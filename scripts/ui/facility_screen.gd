@@ -266,14 +266,30 @@ func _build_guild() -> void:
 	_content.add_child(UIStyle.label("재정: %d G (유지비 합계 추정 %d G/주기)" % [GameState.gold, _total_upkeep()], 15))
 
 	_content.add_child(HSeparator.new())
-	_content.add_child(UIStyle.label("길드원 관리", 18, UIStyle.GOLD_BRIGHT))
-	for m in GameState.members:
+	var member_head := HBoxContainer.new()
+	member_head.add_theme_constant_override("separation", 10)
+	_content.add_child(member_head)
+	var member_title := UIStyle.label("길드원 관리", 18, UIStyle.GOLD_BRIGHT)
+	member_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	member_head.add_child(member_title)
+	member_head.add_child(UIStyle.label("전투력 높은 순", 12, UIStyle.TEXT_DIM))
+	var roster: Array = GameState.members.duplicate()
+	roster.sort_custom(func(a, b):
+		var ca := GameState.get_member_combat_power_value(a)
+		var cb := GameState.get_member_combat_power_value(b)
+		if ca != cb:
+			return ca > cb
+		return str(a.get("name", "")) < str(b.get("name", ""))
+	)
+	for m in roster:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		# Hunt-quality idle frame (same sheet as combat) — not tiny soft portraits.
 		row.add_child(_make_member_sprite(str(m.get("job", "dps")), 72.0))
-		var info := "%s  |  %s  Lv.%d  EXP %d  %s" % [
-			m.get("name"), UIStyle.job_name(m.get("job")), m.get("level"), m.get("exp", 0),
+		var cp_v := GameState.get_member_combat_power_value(m)
+		var info := "%s  |  %s  |  Lv.%d  |  CP %s  |  %s" % [
+			m.get("name"), UIStyle.job_name(m.get("job")), m.get("level"),
+			GameState.format_combat_power(cp_v),
 			"부상" if m.get("injured") else ("파티" if m.get("in_party") else "대기")
 		]
 		var info_l := UIStyle.label(info, 14)
@@ -284,15 +300,31 @@ func _build_guild() -> void:
 
 	_content.add_child(HSeparator.new())
 	_content.add_child(UIStyle.label("파티 구성 (군주 + 4)", 18, UIStyle.GOLD_BRIGHT))
+	var hunt_ids: Array = GameState.get_guild_party("hunt")
+	var party_pwr: Dictionary = GameState.compute_party_combat_power(hunt_ids)
+	_content.add_child(UIStyle.label(
+		"파티 CP %s  (합계 %s · 조합 +%d%%)" % [
+			GameState.format_combat_power(int(party_pwr.get("party_cp", 0))),
+			GameState.format_combat_power(int(party_pwr.get("sum_cp", 0))),
+			int(round(float(party_pwr.get("bonus_frac", 0.0)) * 100.0)),
+		],
+		14, UIStyle.GOLD_BRIGHT
+	))
 	var party := HBoxContainer.new()
-	for m in GameState.members:
-		if m.get("in_party"):
-			var slot := UIStyle.make_panel(true)
-			var vb := VBoxContainer.new()
-			slot.add_child(vb)
-			vb.add_child(UIStyle.label(str(m.get("name")), 13, UIStyle.GOLD_BRIGHT))
-			vb.add_child(UIStyle.label(UIStyle.job_name(m.get("job")), 12, UIStyle.TEXT_DIM))
-			party.add_child(slot)
+	for mid in hunt_ids:
+		var m2: Dictionary = GameState.get_member_by_id(str(mid))
+		if m2.is_empty():
+			continue
+		var slot := UIStyle.make_panel(true)
+		var vb := VBoxContainer.new()
+		slot.add_child(vb)
+		vb.add_child(UIStyle.label(str(m2.get("name")), 13, UIStyle.GOLD_BRIGHT))
+		vb.add_child(UIStyle.label(UIStyle.job_name(m2.get("job")), 12, UIStyle.TEXT_DIM))
+		vb.add_child(UIStyle.label(
+			"CP %s" % GameState.format_combat_power(GameState.get_member_combat_power_value(m2)),
+			12, UIStyle.GOLD
+		))
+		party.add_child(slot)
 	_content.add_child(party)
 
 	_content.add_child(HSeparator.new())
@@ -387,10 +419,21 @@ func _build_warehouse() -> void:
 	_selected_member_id = str(GameState.members[0].get("id")) if GameState.members.size() > 0 else ""
 	var member_opt := OptionButton.new()
 	for m in GameState.members:
-		member_opt.add_item("%s (%s)" % [m.get("name"), UIStyle.job_name(m.get("job"))], member_opt.item_count)
+		var mcp := GameState.get_member_combat_power_value(m)
+		member_opt.add_item("%s (%s) CP %s" % [
+			m.get("name"), UIStyle.job_name(m.get("job")), GameState.format_combat_power(mcp)
+		], member_opt.item_count)
 		member_opt.set_item_metadata(member_opt.item_count - 1, m.get("id"))
-	member_opt.item_selected.connect(func(i): _selected_member_id = str(member_opt.get_item_metadata(i)))
+	var cp_preview := VBoxContainer.new()
+	cp_preview.name = "EquipCPPreview"
+	cp_preview.add_theme_constant_override("separation", 4)
+	member_opt.item_selected.connect(func(i):
+		_selected_member_id = str(member_opt.get_item_metadata(i))
+		_refresh_equip_cp_preview(cp_preview, "", 0)
+	)
 	_content.add_child(member_opt)
+	_content.add_child(cp_preview)
+	_refresh_equip_cp_preview(cp_preview, "", 0)
 	for e2 in GameState.inventory:
 		var item2 := GameState.get_item(e2.get("id"))
 		if str(item2.get("slot", "")) == "":
@@ -398,12 +441,29 @@ func _build_warehouse() -> void:
 		var enh2 := int(e2.get("enhance", 0))
 		var btn := Button.new()
 		var enh_label := (" +%d" % enh2) if enh2 > 0 else ""
-		btn.text = "%s%s 장착 (보유 %d)" % [item2.get("name"), enh_label, e2.get("qty")]
+		var prev := GameState.preview_equip_combat_power(_selected_member_id, str(item2.get("id")), enh2)
+		var delta := int(prev.get("delta", 0))
+		var delta_txt := ("+%d" % delta) if delta >= 0 else str(delta)
+		btn.text = "%s%s 장착 (보유 %d)  CP %s" % [
+			item2.get("name"), enh_label, e2.get("qty"), delta_txt
+		]
 		UIStyle.apply_button(btn)
 		var iid2 := str(item2.get("id"))
 		var enh_copy := enh2
-		btn.pressed.connect(func(): GameState.equip_item(_selected_member_id, iid2, enh_copy))
-		_content.add_child(btn)
+		btn.pressed.connect(func():
+			_refresh_equip_cp_preview(cp_preview, iid2, enh_copy)
+		)
+		var confirm := Button.new()
+		confirm.text = "확정 장착"
+		UIStyle.apply_button(confirm)
+		confirm.pressed.connect(func():
+			GameState.equip_item(_selected_member_id, iid2, enh_copy)
+		)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.add_child(btn)
+		row.add_child(confirm)
+		_content.add_child(row)
 
 
 func _build_infirmary() -> void:
@@ -557,6 +617,45 @@ func _build_gate() -> void:
 	UIStyle.apply_button(back)
 	back.pressed.connect(func(): SceneRouter.go_town())
 	_content.add_child(back)
+
+
+func _refresh_equip_cp_preview(host: VBoxContainer, item_id: String, enhance: int) -> void:
+	## Equipment change preview: current / after / delta (green up, red down).
+	if host == null or not is_instance_valid(host):
+		return
+	for c in host.get_children():
+		c.queue_free()
+	var m := GameState.get_member_by_id(_selected_member_id)
+	if m.is_empty():
+		host.add_child(UIStyle.label("길드원을 선택하세요.", 13, UIStyle.TEXT_DIM))
+		return
+	var cur_cp := GameState.get_member_combat_power_value(m)
+	host.add_child(UIStyle.label(
+		"현재 CP: %s" % GameState.format_combat_power(cur_cp),
+		14, UIStyle.GOLD_BRIGHT
+	))
+	if item_id == "":
+		host.add_child(UIStyle.label("장비를 눌러 장착 전 전투력 변화를 미리 확인하세요.", 12, UIStyle.TEXT_DIM))
+		return
+	var prev: Dictionary = GameState.preview_equip_combat_power(_selected_member_id, item_id, enhance)
+	if prev.is_empty():
+		host.add_child(UIStyle.label("미리보기를 계산할 수 없습니다.", 12, UIStyle.DANGER))
+		return
+	var after_cp: int = int(prev.get("after_cp", cur_cp))
+	var delta: int = int(prev.get("delta", 0))
+	host.add_child(UIStyle.label(
+		"변경 후 CP: %s" % GameState.format_combat_power(after_cp),
+		14, UIStyle.GOLD_BRIGHT
+	))
+	var delta_col := UIStyle.OK if delta > 0 else (UIStyle.DANGER if delta < 0 else UIStyle.TEXT_DIM)
+	var delta_txt := ("+%d" % delta) if delta >= 0 else str(delta)
+	host.add_child(UIStyle.label("변화: %s" % delta_txt, 14, delta_col))
+	var item := GameState.get_item(item_id)
+	var enh_txt := (" +%d" % enhance) if enhance > 0 else ""
+	host.add_child(UIStyle.label(
+		"미리보기: %s%s" % [str(item.get("name", item_id)), enh_txt],
+		12, UIStyle.TEXT_DIM
+	))
 
 
 func _portrait_for(job: String) -> Texture2D:

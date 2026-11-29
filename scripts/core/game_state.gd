@@ -4,6 +4,10 @@ signal state_changed
 signal message_emitted(text: String, is_error: bool)
 
 const SAVE_PATH := "user://guildmaster_save.json"
+const CombatPowerCalculatorScript = preload("res://scripts/combat/combat_power_calculator.gd")
+const PartyPowerCalculatorScript = preload("res://scripts/combat/party_power_calculator.gd")
+const CharacterRoleResolverScript = preload("res://scripts/combat/character_role_resolver.gd")
+const CombatPowerConfigScript = preload("res://scripts/combat/combat_power_config.gd")
 
 var balance: Dictionary = {}
 var catalog_items: Array = []
@@ -752,30 +756,146 @@ func toggle_member_in_party(kind: String, member_id: String) -> bool:
 	return set_guild_party(kind, current)
 
 
-## Combat-derived preview — same formulas as CombatCharacter.setup_from_member.
-## Does not invent DEX/LUK; uses only stored str/vit/agi/int/wis + level.
+## Combat-derived preview — same formulas as CombatCharacter.setup_from_member,
+## plus CP layer fields (equipment-aware). Crit/dodge use CP defaults until combat owns them.
 func compute_combat_preview(member: Dictionary) -> Dictionary:
+	var detail := compute_combat_power_detail(member)
+	if detail.is_empty():
+		return {}
+	return {
+		"hp": int(detail.get("hp", 0)),
+		"atk": int(detail.get("atk", 0)),
+		"matk": int(detail.get("matk", 0)),
+		"def": int(detail.get("def", 0)),
+		"spd": int(detail.get("spd", 0)),
+		"aspd": float(detail.get("aspd", 1.0)),
+		"crit_chance": float(detail.get("crit_chance", 0.0)),
+		"dodge_chance": float(detail.get("dodge_chance", 0.0)),
+		"cp": int(detail.get("cp", 0)),
+		"offense_score": int(detail.get("offense_score", 0)),
+		"survival_score": int(detail.get("survival_score", 0)),
+		"utility_score": int(detail.get("utility_score", 0)),
+		"role": str(detail.get("role", "")),
+		"ehp": int(round(float(detail.get("ehp", 0)))),
+	}
+
+
+func get_equipment_bonuses(member: Dictionary, override_equip: Dictionary = {}) -> Dictionary:
+	## Sum enhanced item stats for weapon/armor/accessory. override_equip replaces slots for preview.
+	var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
+	if not override_equip.is_empty():
+		eq = eq.duplicate(true)
+		for slot in override_equip.keys():
+			eq[slot] = override_equip[slot]
+	var totals := {"atk": 0, "matk": 0, "def": 0, "acc": 0, "crit": 0, "heal": 0}
+	for slot in ["weapon", "armor", "accessory"]:
+		var entry := _normalize_equip_entry(eq.get(slot, ""))
+		var iid := str(entry.get("id", ""))
+		if iid == "":
+			continue
+		var item := get_item(iid)
+		if item.is_empty():
+			continue
+		var enh: int = int(entry.get("enhance", 0))
+		for key in ["atk", "matk", "def", "acc", "crit", "heal"]:
+			if not item.has(key):
+				continue
+			var base_v: int = int(item.get(key, 0))
+			var shown: int = enhanced_stat_value(base_v, enh) if enh > 0 and key in ["atk", "matk", "def", "acc", "crit"] else base_v
+			totals[key] = int(totals.get(key, 0)) + shown
+	return totals
+
+
+func compute_combat_power_detail(member: Dictionary, override_equip: Dictionary = {}) -> Dictionary:
 	if member.is_empty():
 		return {}
 	var bal := _combat_balance if not _combat_balance.is_empty() else _read_json("res://data/combat/balance_combat.json")
-	var level: int = int(member.get("level", 1))
-	var stats: Dictionary = member.get("stats", {})
-	var vit: float = float(stats.get("vit", 5))
-	var stre: float = float(stats.get("str", 5))
-	var agi: float = float(stats.get("agi", 5))
-	var job := str(member.get("job", "dps"))
-	var hp_max: float = float(bal.get("hp_base", 80)) + vit * float(bal.get("hp_vit", 12)) + level * float(bal.get("hp_level", 8))
-	if job == "lord":
-		hp_max += float(bal.get("hp_lord_bonus", 20))
-	var atk: float = float(bal.get("atk_base", 5)) + stre * float(bal.get("atk_str", 2)) + level * float(bal.get("atk_level", 1))
-	var defense: float = float(bal.get("def_base", 2)) + vit * float(bal.get("def_vit", 1)) + level / float(bal.get("def_level_div", 2))
-	var move_speed: float = minf(float(bal.get("move_cap", 220)), float(bal.get("move_base", 115)) + agi * float(bal.get("move_agi", 2.5)))
+	var bonus := get_equipment_bonuses(member, override_equip)
+	return CombatPowerCalculatorScript.compute(member, bal, bonus, CombatPowerConfigScript.get_config())
+
+
+func get_member_combat_power(member_id: String) -> int:
+	var m := get_member_by_id(member_id)
+	if m.is_empty():
+		return 0
+	return int(compute_combat_power_detail(m).get("cp", 0))
+
+
+func get_member_combat_power_value(member: Dictionary) -> int:
+	if member.is_empty():
+		return 0
+	return int(compute_combat_power_detail(member).get("cp", 0))
+
+
+func compute_party_combat_power(member_ids: Array) -> Dictionary:
+	var members_arr: Array = []
+	var bonuses: Array = []
+	for raw in member_ids:
+		var m := get_member_by_id(str(raw))
+		if m.is_empty():
+			continue
+		members_arr.append(m)
+		bonuses.append(get_equipment_bonuses(m))
+	var bal := _combat_balance if not _combat_balance.is_empty() else _read_json("res://data/combat/balance_combat.json")
+	return PartyPowerCalculatorScript.compute(members_arr, bal, CombatPowerConfigScript.get_config(), bonuses)
+
+
+func preview_equip_combat_power(member_id: String, item_id: String, enhance: int = 0) -> Dictionary:
+	## Before confirming equip: current CP → after CP → delta (green/red in UI).
+	var m := get_member_by_id(member_id)
+	if m.is_empty():
+		return {}
+	var item := get_item(item_id)
+	var slot := str(item.get("slot", ""))
+	if slot == "":
+		return {}
+	var current := compute_combat_power_detail(m)
+	var override_eq := {slot: {"id": item_id, "enhance": enhance}}
+	var after := compute_combat_power_detail(m, override_eq)
+	var cur_cp: int = int(current.get("cp", 0))
+	var after_cp: int = int(after.get("cp", 0))
 	return {
-		"hp": int(round(hp_max)),
-		"atk": int(round(atk)),
-		"def": int(round(defense)),
-		"spd": int(round(move_speed)),
+		"current_cp": cur_cp,
+		"after_cp": after_cp,
+		"delta": after_cp - cur_cp,
+		"current": current,
+		"after": after,
+		"slot": slot,
+		"item_id": item_id,
+		"enhance": enhance,
 	}
+
+
+func unequip_item(member_id: String, slot: String) -> bool:
+	if not ["weapon", "armor", "accessory"].has(slot):
+		emit_message("장착 해제할 수 없는 슬롯입니다.", true)
+		return false
+	for m in members:
+		if str(m.get("id", "")) != member_id:
+			continue
+		var eq: Dictionary = m.get("equipment", {})
+		if typeof(eq) != TYPE_DICTIONARY:
+			eq = {"weapon": "", "armor": "", "accessory": ""}
+		var entry := _normalize_equip_entry(eq.get(slot, ""))
+		if str(entry.get("id", "")) == "":
+			emit_message("해당 슬롯에 장착된 장비가 없습니다.", true)
+			return false
+		eq[slot] = ""
+		m["equipment"] = eq
+		emit_message("%s 의 %s 장비를 해제했습니다." % [m.get("name"), slot])
+		state_changed.emit()
+		save_game()
+		return true
+	emit_message("길드원을 찾을 수 없습니다.", true)
+	return false
+
+
+func format_combat_power(cp: int) -> String:
+	return CombatPowerCalculatorScript.format_cp(cp)
+
+
+func resolve_member_role(member: Dictionary) -> String:
+	return CharacterRoleResolverScript.resolve(member)
 
 
 func select_guild_member(member_id: String) -> void:

@@ -10,6 +10,7 @@ const JOB_ROSTER := ["lord", "tank", "dps", "healer", "mage"]
 const SORT_LEVEL_DESC := "level_desc"
 const SORT_LEVEL_ASC := "level_asc"
 const SORT_NAME := "name"
+const SORT_CP_DESC := "cp_desc"
 
 ## Stone / bronze / gold palette — local to formation (does not restyle shop/hall globals).
 const STONE_BG := Color(0.10, 0.085, 0.065, 0.98)
@@ -82,7 +83,7 @@ signal saved(kind: String)
 var party_kind: String = "hunt"
 var _draft_ids: Array = []
 var _filter_job: String = "all"
-var _sort_mode: String = SORT_LEVEL_DESC
+var _sort_mode: String = SORT_CP_DESC
 var _focus_id: String = ""
 var _selected_skill: String = ""
 var _scroll_y: float = 0.0
@@ -102,6 +103,9 @@ var _tile_party_value: Label
 var _tile_avg_value: Label
 var _tile_jobs_value: Label
 var _tile_synergy: Control
+var _tile_cp_value: Label
+var _tile_cp_sum: Label
+var _tile_cp_bonus: Label
 ## job id → {icon: TextureRect, name: Label, count: Label}
 var _job_rows: Dictionary = {}
 var _skill_desc: Label
@@ -462,7 +466,7 @@ func _build_header() -> Control:
 	summary_panel.name = "PartySummaryPanel"
 	summary_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary_panel.clip_contents = false
-	summary_panel.custom_minimum_size = Vector2(0, 120 if _dense else 148)
+	summary_panel.custom_minimum_size = Vector2(0, 138 if _dense else 168)
 	summary_panel.add_theme_stylebox_override("panel", _style_summary_chrome())
 	vb.add_child(summary_panel)
 	var outer := VBoxContainer.new()
@@ -479,13 +483,11 @@ func _build_header() -> Control:
 	comp_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	comp_row.add_theme_constant_override("separation", 8)
 	## Content band ≈ card H (100–110) so tile block + cards share a vertical center.
-	comp_row.custom_minimum_size = Vector2(0, 106 if not _dense else 88)
+	comp_row.custom_minimum_size = Vector2(0, 124 if not _dense else 104)
 	comp_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(comp_row)
 
-	# Left ~30% — headcount (primary) + avg level (secondary) + per-job roster.
-	# Combat power stays off: GameState only has per-member compute_combat_preview.
-	# Synergy stays off: no party bonus table. Do not invent either number.
+	# Left ~30% — headcount + avg level + party CP / composition bonus + per-job roster.
 	var left_wrap := CenterContainer.new()
 	left_wrap.name = "CompSummaryLeft"
 	left_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -542,24 +544,29 @@ func _build_header() -> Control:
 	vb.add_child(tools)
 	var sort := OptionButton.new()
 	sort.custom_minimum_size = Vector2(0, 20)
-	sort.add_item("레벨↓", 0)
-	sort.add_item("레벨↑", 1)
-	sort.add_item("이름", 2)
+	sort.add_item("전투력↓", 0)
+	sort.add_item("레벨↓", 1)
+	sort.add_item("레벨↑", 2)
+	sort.add_item("이름", 3)
 	match _sort_mode:
-		SORT_LEVEL_ASC:
+		SORT_LEVEL_DESC:
 			sort.select(1)
-		SORT_NAME:
+		SORT_LEVEL_ASC:
 			sort.select(2)
+		SORT_NAME:
+			sort.select(3)
 		_:
 			sort.select(0)
 	sort.item_selected.connect(func(i):
 		match i:
 			1:
-				_sort_mode = SORT_LEVEL_ASC
+				_sort_mode = SORT_LEVEL_DESC
 			2:
+				_sort_mode = SORT_LEVEL_ASC
+			3:
 				_sort_mode = SORT_NAME
 			_:
-				_sort_mode = SORT_LEVEL_DESC
+				_sort_mode = SORT_CP_DESC
 		_refresh_lists_only()
 	)
 	tools.add_child(sort)
@@ -951,11 +958,17 @@ func _filtered_members() -> Array:
 				return str(a.get("name", "")) < str(b.get("name", ""))
 			SORT_NAME:
 				return str(a.get("name", "")) < str(b.get("name", ""))
-			_:
+			SORT_LEVEL_DESC:
 				var xa := int(a.get("level", 1))
 				var xb := int(b.get("level", 1))
 				if xa != xb:
 					return xa > xb
+				return str(a.get("name", "")) < str(b.get("name", ""))
+			_:
+				var ca := GameState.get_member_combat_power_value(a)
+				var cb := GameState.get_member_combat_power_value(b)
+				if ca != cb:
+					return ca > cb
 				return str(a.get("name", "")) < str(b.get("name", ""))
 	)
 	return out
@@ -1281,8 +1294,8 @@ func _make_member_card(m: Dictionary) -> Control:
 	top.add_child(UIStyle.label("%s · Lv.%d" % [
 		UIStyle.job_name(str(m.get("job", ""))), int(m.get("level", 1))
 	], 10 if not _dense else 9, INK))
-
 	var preview := GameState.compute_combat_preview(m)
+	top.add_child(UIStyle.label("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 11 if not _dense else 10, METAL_GOLD_BRIGHT))
 	top.add_child(_stat_chip_row(
 		int(preview.get("hp", 0)),
 		int(preview.get("atk", 0)),
@@ -1530,6 +1543,7 @@ func _populate_detail() -> void:
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	meta.add_child(name_l)
 	meta.add_child(UIStyle.label("%s · Lv.%d" % [UIStyle.job_name(job), int(m.get("level", 1))], 11 if not _dense else 9, INK))
+	meta.add_child(UIStyle.label("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 12 if not _dense else 10, METAL_GOLD_BRIGHT))
 	var select_b := Button.new()
 	select_b.text = "편성 해제" if in_draft else "편성"
 	select_b.custom_minimum_size = Vector2(0, 22 if not _dense else 18)
@@ -1540,13 +1554,18 @@ func _populate_detail() -> void:
 	)
 	meta.add_child(select_b)
 
-	# --- Zone 2: HP / ATK / DEF three rows ---
+	# --- Zone 2: CP scores + HP / ATK / DEF ---
 	var zone2 := VBoxContainer.new()
 	zone2.name = "DetailZone2"
 	zone2.add_theme_constant_override("separation", 4)
 	zone2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	zone2.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_detail_box.add_child(zone2)
+	zone2.add_child(UIStyle.label("공격 %d · 생존 %d · 지원 %d" % [
+		int(preview.get("offense_score", 0)),
+		int(preview.get("survival_score", 0)),
+		int(preview.get("utility_score", 0)),
+	], 10 if not _dense else 9, INK_DIM))
 	zone2.add_child(_bar_stat("HP", int(preview.get("hp", 0)), int(caps.get("hp", 300)), Color(0.75, 0.28, 0.28)))
 	zone2.add_child(_bar_stat("ATK", int(preview.get("atk", 0)), int(caps.get("atk", 80)), Color(0.85, 0.65, 0.25)))
 	zone2.add_child(_bar_stat("DEF", int(preview.get("def", 0)), int(caps.get("def", 60)), Color(0.35, 0.55, 0.85)))
@@ -1913,7 +1932,8 @@ func _populate_party_strip() -> void:
 	## portrait leaves room for "마법사". 56px would clip it.
 	## Short windows start at 32px. `_fit_party_slot_faces` raises the face once
 	## the equal cards have actually taken their share of the row.
-	var slot_h := 104.0 if not _dense else 86.0
+	## Slightly taller so name / job / Lv / CP all fit without clipping.
+	var slot_h := 112.0 if not _dense else 94.0
 	var slot_w := 112 if not _dense else 108
 	var face := 48.0 if not _dense else 32.0
 	for i in max_n:
@@ -1982,6 +2002,10 @@ func _populate_party_strip() -> void:
 			var lv_l := UIStyle.label("Lv.%d" % int(m.get("level", 1)), 9 if not _dense else 8, INK_DIM)
 			lv_l.name = "SlotLevel"
 			texts.add_child(lv_l)
+			var slot_cp := GameState.get_member_combat_power_value(m)
+			var cp_l := UIStyle.label("CP %s" % GameState.format_combat_power(slot_cp), 10 if not _dense else 9, METAL_GOLD_BRIGHT)
+			cp_l.name = "SlotCP"
+			texts.add_child(cp_l)
 			## X sits inside the top-right corner. body.offset_right keeps name/portrait clear of it.
 			var xbtn := _make_remove_x_button()
 			xbtn.name = "SlotRemove"
@@ -2170,8 +2194,55 @@ func _build_summary_block() -> Control:
 	_tile_avg_value = avg
 	_avg_label = avg
 
+	## Party CP block — most visible combat-power readout in the summary chrome.
+	var cp_row := HBoxContainer.new()
+	cp_row.name = "PartyCPRow"
+	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cp_row.add_theme_constant_override("separation", 3)
+	metrics.add_child(cp_row)
+	var cicon := TextureRect.new()
+	cicon.texture = _tex(SUMMARY_ICON_COMBAT)
+	var cside := 14.0 if not _dense else 12.0
+	cicon.custom_minimum_size = Vector2(cside, cside)
+	cicon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cicon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cicon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	cicon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cp_row.add_child(cicon)
+	var cp_val := UIStyle.label("CP 0", 13 if not _dense else 11, METAL_GOLD_BRIGHT)
+	cp_val.name = "PartyCPValue"
+	cp_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cp_row.add_child(cp_val)
+	_tile_cp_value = cp_val
+
+	var sum_l := UIStyle.label("합계 0", 9 if not _dense else 8, INK_DIM)
+	sum_l.name = "PartyCPSum"
+	sum_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	metrics.add_child(sum_l)
+	_tile_cp_sum = sum_l
+
+	var bonus_row := HBoxContainer.new()
+	bonus_row.name = "PartyBonusRow"
+	bonus_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	bonus_row.add_theme_constant_override("separation", 3)
+	metrics.add_child(bonus_row)
+	var sicon := TextureRect.new()
+	sicon.texture = _tex(SUMMARY_ICON_SYNERGY)
+	sicon.custom_minimum_size = Vector2(aside, aside)
+	sicon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sicon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sicon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bonus_row.add_child(sicon)
+	bonus_row.add_child(UIStyle.label("조합", 9 if not _dense else 8, INK_DIM))
+	var bonus_l := UIStyle.label("+0%", 10 if not _dense else 9, METAL_GOLD)
+	bonus_l.name = "PartyBonusValue"
+	bonus_row.add_child(bonus_l)
+	_tile_cp_bonus = bonus_l
+	_tile_synergy = bonus_row
+	_bonus_host = bonus_row
+
 	var sep := VSeparator.new()
-	sep.custom_minimum_size = Vector2(2, 64 if not _dense else 52)
+	sep.custom_minimum_size = Vector2(2, 88 if not _dense else 72)
 	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(sep)
 
@@ -2188,8 +2259,6 @@ func _build_summary_block() -> Control:
 	_tile_jobs_value = null
 	_comp_jobs_host = null
 	_comp_label = null
-	_tile_synergy = null
-	_bonus_host = null
 	return row
 
 
@@ -2224,8 +2293,7 @@ func _make_job_count_row(job: String) -> Control:
 
 
 func _update_summary_labels() -> void:
-	## Live headcount, draft average level, and per-job counts.
-	## No party combat-power formula and no synergy table — those stay omitted.
+	## Live headcount, draft average level, party CP / composition bonus, per-job counts.
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
 	var jobs := {}
 	var sum_lv := 0
@@ -2244,6 +2312,22 @@ func _update_summary_labels() -> void:
 			_tile_avg_value.text = "—"
 		else:
 			_tile_avg_value.text = "Lv.%d" % int(round(float(sum_lv) / float(_draft_ids.size())))
+	var pwr: Dictionary = GameState.compute_party_combat_power(_draft_ids)
+	var party_cp: int = int(pwr.get("party_cp", 0))
+	var sum_cp: int = int(pwr.get("sum_cp", 0))
+	var bonus_frac: float = float(pwr.get("bonus_frac", 0.0))
+	if _tile_cp_value:
+		_tile_cp_value.text = "CP %s" % GameState.format_combat_power(party_cp)
+	if _tile_cp_sum:
+		_tile_cp_sum.text = "합계 %s" % GameState.format_combat_power(sum_cp)
+	if _tile_cp_bonus:
+		var PartyPowerCalculatorScript = preload("res://scripts/combat/party_power_calculator.gd")
+		_tile_cp_bonus.text = PartyPowerCalculatorScript.format_bonus_percent(bonus_frac) if bonus_frac > 0.0 else "+0%"
+		_tile_cp_bonus.add_theme_color_override("font_color", METAL_GOLD_BRIGHT if bonus_frac > 0.0 else INK_DIM)
+	if _tile_synergy and is_instance_valid(_tile_synergy):
+		_tile_synergy.visible = true
+	if _bonus_host and is_instance_valid(_bonus_host):
+		_bonus_host.visible = true
 	for job in JOB_ROSTER:
 		var row := _job_rows.get(job, {}) as Dictionary
 		if row.is_empty():
@@ -2259,10 +2343,6 @@ func _update_summary_labels() -> void:
 			name_l.add_theme_color_override("font_color", _job_badge_color(job) if n > 0 else INK_DIM)
 		if icon:
 			icon.modulate = Color(1, 1, 1, 1) if n > 0 else Color(1, 1, 1, 0.38)
-	if _tile_synergy and is_instance_valid(_tile_synergy):
-		_tile_synergy.visible = false
-	if _bonus_host and is_instance_valid(_bonus_host):
-		_bonus_host.visible = false
 
 
 func _style_filter_buttons() -> void:

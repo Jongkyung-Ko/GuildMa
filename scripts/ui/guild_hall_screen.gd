@@ -72,6 +72,8 @@ var _nav_buttons: Dictionary = {}
 var _layout_built: bool = false
 var _formation: Control = null
 var _formation_state: Dictionary = {}
+## Guild-member list sort: true = combat power descending.
+var _member_sort_cp_desc: bool = true
 
 
 func _ready() -> void:
@@ -1047,6 +1049,8 @@ func _refresh_detail() -> void:
 	head.add_child(meta)
 	meta.add_child(UIStyle.label(str(m.get("name", "")), 17, UIStyle.GOLD_BRIGHT))
 	meta.add_child(UIStyle.label("%s  ·  Lv.%d" % [UIStyle.job_name(str(m.get("job", ""))), int(m.get("level", 1))], 13))
+	var preview := GameState.compute_combat_preview(m)
+	meta.add_child(UIStyle.label("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 14, UIStyle.GOLD_BRIGHT))
 	meta.add_child(UIStyle.label("EXP %d / 100" % int(m.get("exp", 0)), 12, UIStyle.TEXT_DIM))
 	var pk := GameState.member_party_kind(str(m.get("id", "")))
 	var party_txt := GameState.guild_party_label(pk) if pk != "" else "대기"
@@ -1054,12 +1058,21 @@ func _refresh_detail() -> void:
 	if bool(m.get("injured", false)):
 		meta.add_child(UIStyle.label("상태: 부상", 12, UIStyle.DANGER))
 
-	var preview := GameState.compute_combat_preview(m)
+	_detail_box.add_child(HSeparator.new())
+	_detail_box.add_child(UIStyle.label("전투력", 14, UIStyle.GOLD))
+	_detail_box.add_child(_stat_row("종합 전투력 (CP)", GameState.format_combat_power(int(preview.get("cp", 0)))))
+	_detail_box.add_child(_stat_row("공격력 점수", str(int(preview.get("offense_score", 0)))))
+	_detail_box.add_child(_stat_row("생존력 점수", str(int(preview.get("survival_score", 0)))))
+	_detail_box.add_child(_stat_row("지원력 점수", str(int(preview.get("utility_score", 0)))))
 	_detail_box.add_child(HSeparator.new())
 	_detail_box.add_child(UIStyle.label("전투 능력치", 14, UIStyle.GOLD))
-	_detail_box.add_child(_stat_row("공격력 (ATK)", str(preview.get("atk", 0))))
-	_detail_box.add_child(_stat_row("방어력 (DEF)", str(preview.get("def", 0))))
-	_detail_box.add_child(_stat_row("체력 (HP)", str(preview.get("hp", 0))))
+	_detail_box.add_child(_stat_row("최대 HP", str(preview.get("hp", 0))))
+	_detail_box.add_child(_stat_row("물리 공격력", str(preview.get("atk", 0))))
+	_detail_box.add_child(_stat_row("마법 공격력", str(preview.get("matk", 0))))
+	_detail_box.add_child(_stat_row("방어력", str(preview.get("def", 0))))
+	_detail_box.add_child(_stat_row("공격속도", "%.2f" % float(preview.get("aspd", 1.0))))
+	_detail_box.add_child(_stat_row("치명타 확률", "%d%%" % int(round(float(preview.get("crit_chance", 0.0)) * 100.0))))
+	_detail_box.add_child(_stat_row("회피율", "%d%%" % int(round(float(preview.get("dodge_chance", 0.0)) * 100.0))))
 	_detail_box.add_child(_stat_row("이동속도 (SPD)", str(preview.get("spd", 0))))
 
 	var stats: Dictionary = m.get("stats", {})
@@ -1080,11 +1093,38 @@ func _refresh_detail() -> void:
 
 	if _mode == MENU_MEMBERS:
 		_detail_box.add_child(HSeparator.new())
-		_detail_box.add_child(UIStyle.label("전체 길드원", 13, UIStyle.TEXT_DIM))
-		for om in GameState.members:
+		var list_head := HBoxContainer.new()
+		list_head.add_theme_constant_override("separation", 8)
+		_detail_box.add_child(list_head)
+		var list_title := UIStyle.label("전체 길드원", 13, UIStyle.TEXT_DIM)
+		list_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list_head.add_child(list_title)
+		var sort_cp := Button.new()
+		sort_cp.text = "전투력↓"
+		sort_cp.custom_minimum_size = Vector2(72, 28)
+		UIStyle.apply_button(sort_cp)
+		sort_cp.pressed.connect(func():
+			_member_sort_cp_desc = not _member_sort_cp_desc
+			_refresh_detail()
+		)
+		list_head.add_child(sort_cp)
+		var roster: Array = GameState.members.duplicate()
+		if _member_sort_cp_desc:
+			roster.sort_custom(func(a, b):
+				var ca := GameState.get_member_combat_power_value(a)
+				var cb := GameState.get_member_combat_power_value(b)
+				if ca != cb:
+					return ca > cb
+				return str(a.get("name", "")) < str(b.get("name", ""))
+			)
+		for om in roster:
 			var row := Button.new()
 			var oid := str(om.get("id", ""))
-			row.text = "%s  %s Lv.%d" % [om.get("name"), UIStyle.job_name(str(om.get("job", ""))), int(om.get("level", 1))]
+			var ocp := GameState.get_member_combat_power_value(om)
+			row.text = "%s  |  %s  |  Lv.%d  |  CP %s" % [
+				om.get("name"), UIStyle.job_name(str(om.get("job", ""))), int(om.get("level", 1)),
+				GameState.format_combat_power(ocp)
+			]
 			row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			row.custom_minimum_size = Vector2(0, 40)
 			UIStyle.apply_button(row)
@@ -1167,7 +1207,10 @@ func _make_party_card(kind: String) -> PanelContainer:
 	head.add_child(title)
 	var ids: Array = GameState.get_guild_party(kind)
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(kind, 5))
+	var party_pwr: Dictionary = GameState.compute_party_combat_power(ids)
 	head.add_child(UIStyle.label("%d/%d" % [ids.size(), max_n], 11, UIStyle.TEXT_DIM))
+	if ids.size() > 0:
+		vb.add_child(UIStyle.label("파티 CP %s" % GameState.format_combat_power(int(party_pwr.get("party_cp", 0))), 11, UIStyle.GOLD_BRIGHT))
 
 	var portraits := HBoxContainer.new()
 	# Dense 844: spread slots across the card — tiny left-clumped faces read as “missing”.
@@ -1395,10 +1438,23 @@ func _open_detail_stats() -> void:
 
 	var preview := GameState.compute_combat_preview(m)
 	var stats: Dictionary = m.get("stats", {})
+	root.add_child(UIStyle.label("종합 전투력", 14, UIStyle.GOLD))
+	root.add_child(UIStyle.label("CP %s  (공격 %d · 생존 %d · 지원 %d)" % [
+		GameState.format_combat_power(int(preview.get("cp", 0))),
+		int(preview.get("offense_score", 0)),
+		int(preview.get("survival_score", 0)),
+		int(preview.get("utility_score", 0)),
+	], 13, UIStyle.GOLD_BRIGHT))
 	root.add_child(UIStyle.label("전투 파생 (전투 공식과 동일)", 14, UIStyle.GOLD))
-	root.add_child(UIStyle.label("ATK %d · DEF %d · HP %d · SPD %d" % [
-		int(preview.get("atk", 0)), int(preview.get("def", 0)),
-		int(preview.get("hp", 0)), int(preview.get("spd", 0))
+	root.add_child(UIStyle.label("HP %d · 물리ATK %d · 마법ATK %d · DEF %d" % [
+		int(preview.get("hp", 0)), int(preview.get("atk", 0)),
+		int(preview.get("matk", 0)), int(preview.get("def", 0)),
+	], 13))
+	root.add_child(UIStyle.label("공속 %.2f · 치명타 %d%% · 회피 %d%% · SPD %d" % [
+		float(preview.get("aspd", 1.0)),
+		int(round(float(preview.get("crit_chance", 0.0)) * 100.0)),
+		int(round(float(preview.get("dodge_chance", 0.0)) * 100.0)),
+		int(preview.get("spd", 0)),
 	], 13))
 	root.add_child(UIStyle.label("기본 STAT", 14, UIStyle.GOLD))
 	root.add_child(UIStyle.label("STR %d · VIT %d · AGI %d · INT %d · WIS %d" % [
@@ -1431,7 +1487,7 @@ func _open_detail_stats() -> void:
 			var it := GameState.get_item(eid)
 			eq_parts.append("%s: %s" % [slot, str(it.get("name", eid))])
 	root.add_child(UIStyle.label(" · ".join(eq_parts), 12))
-	root.add_child(UIStyle.label("장비 수치 보정은 전투에 아직 적용되지 않습니다.", 11, UIStyle.TEXT_DIM))
+	root.add_child(UIStyle.label("장비 수치는 전투력(CP) 계산에 반영됩니다. (실전투 적용은 후속)", 11, UIStyle.TEXT_DIM))
 
 	var close_b := Button.new()
 	close_b.text = "닫기"

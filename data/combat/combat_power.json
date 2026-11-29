@@ -1,0 +1,37 @@
+{
+  "baselines": {
+    "expected_dps": 28.0,
+    "ehp": 220.0,
+    "support": 22.0,
+    "incoming_hit": 40.0
+  },
+  "role_weights": {
+    "tank": { "offense": 0.25, "survival": 0.65, "utility": 0.10 },
+    "dps": { "offense": 0.65, "survival": 0.25, "utility": 0.10 },
+    "healer": { "offense": 0.25, "survival": 0.30, "utility": 0.45 },
+    "mage": { "offense": 0.60, "survival": 0.25, "utility": 0.15 }
+  },
+  "party_bonus": {
+    "per_role": 0.02,
+    "balanced": 0.02,
+    "max": 0.10
+  },
+  "defaults": {
+    "crit_chance": 0.05,
+    "crit_mult": 1.5,
+    "dodge_chance": 0.0,
+    "max_damage_reduction": 0.75
+  },
+  "job_atk_mult": {
+    "tank": 1.0,
+    "lord": 1.0,
+    "dps": 1.08,
+    "healer": 0.55,
+    "mage": 1.12
+  },
+  "support": {
+    "wis_factor": 1.4,
+    "skill_factor": 2.5,
+    "non_healer_heal_frac": 0.15
+  }
+}
