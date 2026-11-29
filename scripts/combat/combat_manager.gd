@@ -57,10 +57,12 @@ func _ready() -> void:
 	hunt_id = str(get_tree().root.get_meta("hunt_id", ""))
 	special_encounter_id = str(get_tree().root.get_meta("special_encounter_id", ""))
 	_ensure_game_state()
+	var fresh_hunt_entry := false
 	if hunt_id != "" and dungeon_id == "" and special_encounter_id == "":
 		var force_new := bool(get_tree().root.get_meta("hunt_force_new", false))
 		# Town→hunt / re-entry always requests entrance spawn (not mid-maze resume).
 		var spawn_at_start := bool(get_tree().root.get_meta("hunt_spawn_at_start", true))
+		fresh_hunt_entry = spawn_at_start
 		GameState.start_hunt_run(hunt_id, force_new, spawn_at_start)
 		get_tree().root.set_meta("hunt_force_new", false)
 		get_tree().root.set_meta("hunt_spawn_at_start", false)
@@ -95,6 +97,9 @@ func _ready() -> void:
 			log_combat("이미 클리어한 방 — 지도를 열어 이동하세요")
 	else:
 		log_combat("전투 시작 — 자동전투 (Phase 2-2)")
+	# Map exists now. Router may have started exploration BGM before the room was known.
+	if is_hunt_combat() and AudioManager:
+		AudioManager.on_enter_combat(fresh_hunt_entry)
 	set_process(true)
 
 
@@ -760,6 +765,9 @@ func _on_hunt_victory() -> void:
 		return
 	_hunt_clear_reported = true
 	GameState.mark_hunt_room_cleared()
+	# Fight is over — return to hunting-ground exploration BGM. Boss bed was already hunt.
+	if AudioManager:
+		AudioManager.on_enter_combat(false)
 	log_combat("방 클리어 — 미니맵에서 연결된 방으로 이동하세요")
 
 

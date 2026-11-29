@@ -51,11 +51,11 @@ func _run() -> void:
 		failed += 1
 	else:
 		_pass("BGM_PATHS.hunt → hunting_ground_bgm.mp3")
-	if str(paths.get("combat", "")) != HUNT_MP3:
-		print("FAIL: combat alias not hunting_ground_bgm")
+	if str(paths.get("combat", "")) != "res://assets/audio/music/tobitate_aoi_sora.mp3":
+		print("FAIL: combat battle path=%s" % str(paths.get("combat", "")))
 		failed += 1
 	else:
-		_pass("BGM_PATHS.combat alias → hunting_ground_bgm")
+		_pass("BGM_PATHS.combat → tobitate_aoi_sora.mp3")
 
 	# --- B. Town → hunt plays hunt MP3 ---
 	am.call("on_enter_town")
@@ -261,19 +261,26 @@ func _run() -> void:
 	combat.queue_free()
 	await process_frame
 
-	# Re-entry BGM from start
+	# BGM follows the room after the move above: uncleared non-boss fights use Tobitate.
 	root.set_meta("hunt_id", "beginner_forest")
 	root.set_meta("dungeon_id", "")
 	am.call("on_enter_combat", true)
 	await _wait_bgm(am)
+	var room_bgm: Dictionary = gs.call("get_current_hunt_room")
+	var expect_key := "hunt"
+	var is_boss := bool(room_bgm.get("boss_flag", false)) or str(room_bgm.get("room_type", "")) == "boss" or str(room_bgm.get("boss_kind", "")) == "hunt_goal"
+	if not room_bgm.is_empty() and not bool(room_bgm.get("cleared", false)) and not is_boss:
+		expect_key = "combat"
 	var rpos: float = float(am.call("get_bgm_playback_position"))
-	print("LOG: re-entry BGM key=%s pos=%.3f" % [am.call("get_current_bgm"), rpos])
-	if str(am.call("get_current_bgm")) != "hunt":
-		print("FAIL: re-entry BGM not hunt"); failed += 1
+	print("LOG: re-entry BGM key=%s expect=%s pos=%.3f" % [am.call("get_current_bgm"), expect_key, rpos])
+	if str(am.call("get_current_bgm")) != expect_key:
+		print("FAIL: room BGM got %s expected %s" % [am.call("get_current_bgm"), expect_key]); failed += 1
 	elif rpos > 5.0:
-		print("FAIL: re-entry BGM mid-track"); failed += 1
+		print("FAIL: BGM restart mid-track"); failed += 1
+	elif expect_key == "combat" and str(paths.get("combat", "")).find("tobitate_aoi_sora.mp3") < 0:
+		print("FAIL: battle file is not Tobitate"); failed += 1
 	else:
-		_pass("Re-entry hunt MP3 from near start")
+		_pass("Room BGM restarted from near start (%s, pos=%.3f)" % [expect_key, rpos])
 
 	print("NOTE: Ear / browser listening NOT VERIFIED.")
 	if failed == 0:

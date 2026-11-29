@@ -13,13 +13,14 @@
 | `title` | `music/sovereign_of_the_keep.mp3` | Game start / title screen |
 | `town` | `music/morning_dew_on_stone.mp3` | Town + facilities |
 | `world_map` | `music/world_map_bgm.mp3` | World map screen |
-| `hunt` / `combat` | `music/hunting_ground_bgm.mp3` | Hunt maze (`on_enter_combat` hunt path) |
-| `boss` / `combat_boss` | `music/boss_battle_bgm.mp3` | Final boss intensity |
+| `hunt` | `music/hunting_ground_bgm.mp3` | Hunt exploration and hunt-goal boss bed |
+| `combat` | `music/tobitate_aoi_sora.mp3` | Non-boss fight BGM (restored from pre-#76) |
+| `boss` / `combat_boss` | `music/boss_battle_bgm.mp3` | Final boss intensity (unchanged) |
 | `credits` | `music/ending_credits_bgm.mp3` | Hook only — **no credits screen yet** |
 | `combat_epic` … `combat_hunting` | `bgm/03`…`02` OGG | Normal combat shuffle playlist |
 | `combat_metal` / `combat_heroic` | OGG | Elite / mid-boss intensity loops |
 
-Fade between tracks uses `FADE_SEC` (1.5s) on the single `BgmPlayer`. Town BGM is unchanged. Legacy `tobitate_aoi_sora.mp3` and `06_combat_boss_intensity.ogg` remain on disk but are no longer the active hunt/boss keys.
+Fade between tracks uses `FADE_SEC` (1.5s) on the single `BgmPlayer`. Town, world-map, hunt-exploration, and boss BGM are unchanged by the battle restore. `tobitate_aoi_sora.mp3` is the active non-boss battle track again (same file as main `05ea413`). `06_combat_boss_intensity.ogg` stays on disk and is not the active boss key.
 
 Normal combat still shuffles Epic → Heroic → Metal → Hunting (end-of-track fade, no consecutive repeat). Web browsers require a first click/key before audio starts.
 
