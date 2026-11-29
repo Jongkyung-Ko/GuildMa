@@ -2129,9 +2129,26 @@ func _make_comp_separator() -> Control:
 	return sep
 
 
+func _style_party_cp_frame() -> StyleBoxFlat:
+	## Gold-rim highlight under headcount (mockup: framed "파티 CP").
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.045, 0.03, 0.96)
+	sb.border_color = METAL_GOLD_BRIGHT
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8 if not _dense else 6
+	sb.content_margin_right = 8 if not _dense else 6
+	sb.content_margin_top = 4 if not _dense else 3
+	sb.content_margin_bottom = 4 if not _dense else 3
+	sb.shadow_color = Color(METAL_GOLD.r, METAL_GOLD.g, METAL_GOLD.b, 0.35)
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(0, 1)
+	return sb
+
+
 func _build_summary_block() -> Control:
 	## SummaryTiles name is kept so the PR #55 measure script still centers this block.
-	## Block stays inside the existing ~106px content band — do not grow the gold panel.
+	## Headcount → gold Party CP frame → avg / sum / bonus (slot CP unchanged).
 	var row := HBoxContainer.new()
 	row.name = "SummaryTiles"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2141,7 +2158,7 @@ func _build_summary_block() -> Control:
 	var metrics := VBoxContainer.new()
 	metrics.name = "SummaryMetrics"
 	metrics.alignment = BoxContainer.ALIGNMENT_CENTER
-	metrics.add_theme_constant_override("separation", 1)
+	metrics.add_theme_constant_override("separation", 2 if not _dense else 1)
 	metrics.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(metrics)
 
@@ -2166,11 +2183,39 @@ func _build_summary_block() -> Control:
 	_tile_party_value = count
 	_count_label = count
 
+	## Keep caption for layout/measure scripts; hide so CP frame sits under 5/5 like the mockup.
 	var cap := UIStyle.label("파티 인원", 9 if not _dense else 8, INK_DIM)
 	cap.name = "PartyCountCaption"
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.visible = false
 	metrics.add_child(cap)
 	_count_sub_label = cap
+
+	## Gold-framed party CP — primary combat-power readout (live draft CP).
+	var cp_frame := PanelContainer.new()
+	cp_frame.name = "PartyCPFrame"
+	cp_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cp_frame.add_theme_stylebox_override("panel", _style_party_cp_frame())
+	metrics.add_child(cp_frame)
+	var cp_row := HBoxContainer.new()
+	cp_row.name = "PartyCPRow"
+	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cp_row.add_theme_constant_override("separation", 4 if not _dense else 3)
+	cp_frame.add_child(cp_row)
+	var cicon := TextureRect.new()
+	cicon.texture = _tex(SUMMARY_ICON_COMBAT)
+	var cside := 16.0 if not _dense else 13.0
+	cicon.custom_minimum_size = Vector2(cside, cside)
+	cicon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cicon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cicon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	cicon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cp_row.add_child(cicon)
+	var cp_val := UIStyle.label("파티 CP 0", 14 if not _dense else 11, METAL_GOLD_BRIGHT)
+	cp_val.name = "PartyCPValue"
+	cp_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cp_row.add_child(cp_val)
+	_tile_cp_value = cp_val
 
 	var secondary := HBoxContainer.new()
 	secondary.name = "AvgLevelRow"
@@ -2193,27 +2238,6 @@ func _build_summary_block() -> Control:
 	secondary.add_child(avg)
 	_tile_avg_value = avg
 	_avg_label = avg
-
-	## Party CP block — most visible combat-power readout in the summary chrome.
-	var cp_row := HBoxContainer.new()
-	cp_row.name = "PartyCPRow"
-	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cp_row.add_theme_constant_override("separation", 3)
-	metrics.add_child(cp_row)
-	var cicon := TextureRect.new()
-	cicon.texture = _tex(SUMMARY_ICON_COMBAT)
-	var cside := 14.0 if not _dense else 12.0
-	cicon.custom_minimum_size = Vector2(cside, cside)
-	cicon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	cicon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	cicon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	cicon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cp_row.add_child(cicon)
-	var cp_val := UIStyle.label("CP 0", 13 if not _dense else 11, METAL_GOLD_BRIGHT)
-	cp_val.name = "PartyCPValue"
-	cp_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cp_row.add_child(cp_val)
-	_tile_cp_value = cp_val
 
 	var sum_l := UIStyle.label("합계 0", 9 if not _dense else 8, INK_DIM)
 	sum_l.name = "PartyCPSum"
@@ -2317,7 +2341,7 @@ func _update_summary_labels() -> void:
 	var sum_cp: int = int(pwr.get("sum_cp", 0))
 	var bonus_frac: float = float(pwr.get("bonus_frac", 0.0))
 	if _tile_cp_value:
-		_tile_cp_value.text = "CP %s" % GameState.format_combat_power(party_cp)
+		_tile_cp_value.text = "파티 CP %s" % GameState.format_combat_power(party_cp)
 	if _tile_cp_sum:
 		_tile_cp_sum.text = "합계 %s" % GameState.format_combat_power(sum_cp)
 	if _tile_cp_bonus:
