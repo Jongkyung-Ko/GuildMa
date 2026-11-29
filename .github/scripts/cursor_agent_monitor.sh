@@ -160,7 +160,15 @@ build_launch_payload() {
   instructions=$(cat <<'EOF'
 You are the implementation agent for GuildMaster.
 
-Follow AGENTS.md and all applicable .cursor/rules. Work on a feature branch, run relevant tests, and open a pull request. Never merge to main. Do not claim visual PASS without independent visual QA.
+Follow AGENTS.md and all applicable .cursor/rules. Never merge to main. Do not claim visual PASS without independent visual QA.
+
+Delivery is mandatory before you finish:
+1. Work on a feature branch named cursor/...
+2. Commit the completed work with a clear message.
+3. Always `git push -u origin HEAD` so the remote has the branch. Local-only work is a failure.
+4. Open or update a pull request against main (autoCreatePR is enabled; still verify the PR exists).
+5. Put the PR URL in your final result summary.
+6. Run relevant tests before that push/PR step.
 
 Read docs/gpt-to-cursor.md and follow the design-review protocol below.
 EOF
@@ -427,6 +435,39 @@ terminal_marker() {
   printf '<!-- cursor-agent-terminal:%s -->\n' "$marker_key"
 }
 
+started_marker() {
+  local marker_key="$1"
+  printf '<!-- cursor-agent-started:%s -->\n' "$marker_key"
+}
+
+build_started_comment() {
+  local marker_key="$1"
+  local -a lines=()
+  lines+=("$(started_marker "$marker_key")")
+  lines+=("")
+  lines+=("**Cursor agent started**")
+  lines+=("")
+  lines+=("- Status: \`started\`")
+  lines+=("- Development request received. The agent is implementing now.")
+  if [[ -n "${AGENT_URL}" ]]; then
+    lines+=("- Agent: ${AGENT_URL}")
+  fi
+  if [[ -n "${AGENT_ID}" ]]; then
+    lines+=("- Agent ID: \`${AGENT_ID}\`")
+  fi
+  if [[ -n "${RUN_ID}" ]]; then
+    lines+=("- Run ID: \`${RUN_ID}\`")
+  fi
+  if [[ -n "${ACTIONS_RUN_URL}" ]]; then
+    lines+=("- Actions: ${ACTIONS_RUN_URL}")
+  fi
+  lines+=("")
+  lines+=("When the run finishes, this issue gets one completion comment with status, the result summary, and the pull request URL after the remote branch is pushed.")
+  lines+=("")
+  lines+=("$(notify_note_text)")
+  printf '%s\n' "${lines[@]}"
+}
+
 build_terminal_comment() {
   local marker_key="$1"
   local label="$2"
@@ -503,10 +544,9 @@ github_post_comment() {
     "/repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}/comments" >/dev/null
 }
 
-terminal_comment_exists() {
-  local marker_key="$1"
-  local marker bodies
-  marker=$(terminal_marker "$marker_key")
+issue_comment_exists() {
+  local marker="$1"
+  local bodies
   marker="${marker%$'\n'}"
   if ! bodies=$(github_list_comment_bodies); then
     return 2
@@ -515,6 +555,54 @@ terminal_comment_exists() {
     return 0
   fi
   return 1
+}
+
+terminal_comment_exists() {
+  local marker_key="$1"
+  issue_comment_exists "$(terminal_marker "$marker_key")"
+}
+
+started_comment_exists() {
+  local marker_key="$1"
+  issue_comment_exists "$(started_marker "$marker_key")"
+}
+
+post_issue_comment_once() {
+  local kind="$1"
+  local marker="$2"
+  local body="$3"
+  local attempt exists_rc
+  for attempt in 1 2 3; do
+    exists_rc=0
+    issue_comment_exists "$marker" || exists_rc=$?
+    if ((exists_rc == 0)); then
+      log_info "${kind} comment already exists for ${marker}; not posting again."
+      append_summary "- Notification: already posted (${kind})"
+      return 0
+    fi
+    if ((exists_rc == 2)); then
+      log_info "Could not list issue comments (attempt ${attempt}/3)."
+      monitor_sleep "$attempt"
+      continue
+    fi
+    if github_post_comment "$body"; then
+      log_info "Posted one ${kind} comment to issue #${ISSUE_NUMBER}."
+      append_summary "- Notification: posted one \`${kind}\` comment"
+      return 0
+    fi
+    log_info "Issue comment request failed (attempt ${attempt}/3)."
+    monitor_sleep "$attempt"
+  done
+  echo "::error::Failed to post the Cursor agent ${kind} comment on issue #${ISSUE_NUMBER}." >&2
+  append_summary "- Notification: failed to post ${kind}"
+  return 1
+}
+
+post_started_update() {
+  local marker_key="$1"
+  local body
+  body=$(build_started_comment "$marker_key")
+  post_issue_comment_once "started" "$(started_marker "$marker_key")" "$body"
 }
 
 post_terminal_update() {
@@ -526,32 +614,9 @@ post_terminal_update() {
   local result="${6:-}"
   local extra="${7:-}"
   local prs="${8:-}"
-  local body attempt exists_rc
+  local body
   body=$(build_terminal_comment "$marker_key" "$label" "$heading" "$elapsed" "$run_duration" "$result" "$extra" "$prs")
-  for attempt in 1 2 3; do
-    exists_rc=0
-    terminal_comment_exists "$marker_key" || exists_rc=$?
-    if ((exists_rc == 0)); then
-      log_info "Terminal comment already exists for ${marker_key}; not posting again."
-      append_summary "- Notification: already posted (${label})"
-      return 0
-    fi
-    if ((exists_rc == 2)); then
-      log_info "Could not list issue comments (attempt ${attempt}/3)."
-      monitor_sleep "$attempt"
-      continue
-    fi
-    if github_post_comment "$body"; then
-      log_info "Posted one ${label} comment to issue #${ISSUE_NUMBER}."
-      append_summary "- Notification: posted one \`${label}\` comment"
-      return 0
-    fi
-    log_info "Issue comment request failed (attempt ${attempt}/3)."
-    monitor_sleep "$attempt"
-  done
-  echo "::error::Failed to post the Cursor agent status comment on issue #${ISSUE_NUMBER}." >&2
-  append_summary "- Notification: failed to post"
-  return 1
+  post_issue_comment_once "$label" "$(terminal_marker "$marker_key")" "$body"
 }
 
 ensure_design_label() {
@@ -631,15 +696,20 @@ run_duration_text() {
 finish_from_run() {
   local json="$1"
   local status="$2"
-  local label heading elapsed run_duration result prs
+  local label heading elapsed run_duration result prs extra=""
   label=$(status_label "$status")
   heading=$(heading_for_label "$label")
   elapsed=$(format_duration "$SECONDS")
   run_duration=$(run_duration_text "$json")
   result=$(run_result_text "$json")
   prs=$(extract_pr_urls "$json")
+  if [[ "$status" == "FINISHED" && -z "$prs" ]]; then
+    extra="Warning: the run finished without a pull request URL. Delivery requires a feature-branch commit, \`git push -u origin HEAD\`, and an open PR against main before the agent finishes. Check the agent URL."
+  elif [[ "$status" == "FINISHED" && -n "$prs" ]]; then
+    extra="Remote delivery looks complete: the completion comment includes the pushed branch pull request."
+  fi
   local posted=0
-  post_terminal_update "$AGENT_ID" "$label" "$heading" "$elapsed" "$run_duration" "$result" "" "$prs" || posted=$?
+  post_terminal_update "$AGENT_ID" "$label" "$heading" "$elapsed" "$run_duration" "$result" "$extra" "$prs" || posted=$?
   append_summary ""
   append_summary "## Cursor agent ${label}"
   if ((posted != 0)); then
@@ -808,6 +878,7 @@ main() {
   fi
   log_info "Cursor agent ${AGENT_ID} run ${RUN_ID:-unknown} started."
   write_start_summary
+  post_started_update "$AGENT_ID" || true
   monitor_run
 }
 
