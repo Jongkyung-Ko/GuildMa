@@ -1,0 +1,36 @@
+Guild party UI main integration — Godot 4.3.stable.official (77dcf97d8)
+Display :1, driver x11, rendering opengl3. Not a visual PASS.
+
+Commands
+  godot4 --headless --path . --audio-driver Dummy -s res://scripts/core/validate_guild_hall.gd
+  DISPLAY=:1 godot4 --path . --display-driver x11 --rendering-driver opengl3 --audio-driver Dummy -s res://scripts/core/validate_party_formation.gd
+  DISPLAY=:1 godot4 --path . --display-driver x11 --rendering-driver opengl3 --audio-driver Dummy -s res://scripts/core/validate_party_menu_layout.gd
+  WIN_SIZE=<size> DISPLAY=:1 godot4 --path . --display-driver x11 --rendering-driver opengl3 --audio-driver Dummy -s res://scripts/core/measure_party_summary_props.gd
+  OUT_DIR=... DISPLAY=:1 godot4 --path . --display-driver x11 --rendering-driver opengl3 --audio-driver Dummy -s res://scripts/core/capture_party_ui_integration.gd
+
+Results
+  validate_guild_hall.gd          PASS
+  validate_party_formation.gd     PASS 21 / 0
+  validate_party_menu_layout.gd   PASS 9 / 0
+  measure 1280x720                exit 0
+  measure 1366x768                exit 0 (same logical layout as 1280; viewport 1280x720)
+  measure 844x390                 exit 0
+  capture before and after        exit 0, non-null PNGs
+
+Summary proportions (measure_party_summary_props.gd)
+  1280x720  panel_H=148 card=127x104 portrait=48 center_delta_Y=0 gap_to_list=43 ratio=0.290 count=5/5 avg=Lv.1 overlaps=false
+  1366x768  same logical metrics as 1280; win=(1366, 768)
+  844x390   panel_H=120 card=170x86 portrait=48 center_delta_Y=0 gap_to_list=58 ratio=0.292 count=5/5 overlaps=false
+            viewport=(1558, 720) five equal cards
+
+Party strip clearance (validate_party_menu_layout.gd, negative means inside)
+  1280 and 1366  편성 clip_over=-23px  파티 저장/닫기 vis_over=-8px
+  844x390        편성 clip_over=-6px   파티 저장/닫기 vis_over=-6px  viewport=(1558, 720)
+
+Formation checks include roster text, 5/5, draft average, empty dash, absent jobs as 0,
+no abbreviation, draft toggle, skill demo, and save.
+
+Captures
+  before/  current main (text nav, assign dialog, mission party strip)
+  after/   this branch (image nav, formation overlay, #71 strip clearance)
+  Files: hall_party_{1280x720,1366x768,844x390}.png and party_formation_{1280x720,1366x768,844x390}.png
