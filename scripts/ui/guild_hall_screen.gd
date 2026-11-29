@@ -3,6 +3,8 @@ extends Control
 ## Guild Hall HQ — landscape-only split layout + stage composition.
 ## Portrait stacked-scroll layout is disabled (game is landscape-only).
 
+const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_panel.gd")
+
 const HALL_BG := "res://assets/backgrounds/guild_interior.png"
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
 ## Idle sheets are ~64px tall; scale up so actors read clearly in the hall.
@@ -25,6 +27,23 @@ const MENU_MEMBERS := "members"
 const MENU_PARTY := "party"
 const MENU_STATS := "stats"
 const MENU_FACILITY := "facility"
+## Left guild menu — extracted from Party Art Kit `04_Components_Reference.png`.
+const NAV_TEX := {
+	MENU_MEMBERS: "res://assets/ui/party/menu/nav_members.png",
+	MENU_PARTY: "res://assets/ui/party/menu/nav_party_normal.png",
+	MENU_STATS: "res://assets/ui/party/menu/nav_stats.png",
+	MENU_FACILITY: "res://assets/ui/party/menu/nav_facility.png",
+}
+const NAV_TEX_SELECTED := {
+	MENU_MEMBERS: "res://assets/ui/party/menu/nav_members.png",
+	MENU_PARTY: "res://assets/ui/party/menu/nav_party_selected.png",
+	MENU_STATS: "res://assets/ui/party/menu/nav_stats.png",
+	MENU_FACILITY: "res://assets/ui/party/menu/nav_facility.png",
+}
+## Content-area layout ratios (1280×720 target).
+const RATIO_NAV := 0.08
+const RATIO_LIST := 0.62
+const RATIO_DETAIL := 0.30
 
 var _mode: String = MENU_MEMBERS
 var _assign_kind: String = ""
@@ -51,6 +70,8 @@ var _overlay: ColorRect
 var _overlay_panel: PanelContainer
 var _nav_buttons: Dictionary = {}
 var _layout_built: bool = false
+var _formation: Control = null
+var _formation_state: Dictionary = {}
 
 
 func _ready() -> void:
@@ -107,15 +128,17 @@ func _build_shell() -> void:
 	_top_bar = UIStyle.make_panel()
 	add_child(_top_bar)
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 10)
+	top_row.add_theme_constant_override("separation", 8)
+	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_top_bar.add_child(top_row)
-	top_row.add_child(UIStyle.label("길드", 18, UIStyle.GOLD_BRIGHT))
-	_top_info = UIStyle.label("", 14)
+	_top_info = UIStyle.label("", 12)
 	_top_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_top_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_top_info.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_top_info.clip_text = true
 	top_row.add_child(_top_info)
 	_town_btn = Button.new()
 	_town_btn.text = "마을로"
+	_town_btn.custom_minimum_size = Vector2(72, 28)
 	UIStyle.apply_button(_town_btn)
 	_town_btn.pressed.connect(func(): SceneRouter.go_town())
 	top_row.add_child(_town_btn)
@@ -128,23 +151,36 @@ func _build_shell() -> void:
 	_body_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_scroll.add_child(_body_host)
 
+	# Image guild menu lives in a named scroll so formation can clip it.
+	var nav_scroll := ScrollContainer.new()
+	nav_scroll.name = "NavScroll"
+	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	nav_scroll.clip_contents = true
+	_body_host.add_child(nav_scroll)
 	_nav_box = VBoxContainer.new()
-	_nav_box.add_theme_constant_override("separation", 6)
-	_body_host.add_child(_nav_box)
-	_nav_box.add_child(UIStyle.label("길드 메뉴", 13, UIStyle.TEXT_DIM))
-	for entry in [
-		[MENU_MEMBERS, "길드원"],
-		[MENU_PARTY, "파티 편성"],
-		[MENU_STATS, "능력치"],
-		[MENU_FACILITY, "시설"],
-	]:
-		var b := Button.new()
-		b.text = str(entry[1])
-		b.custom_minimum_size = Vector2(0, 44)
-		UIStyle.apply_button(b)
-		var mid: String = str(entry[0])
+	_nav_box.add_theme_constant_override("separation", 8)
+	_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_nav_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	nav_scroll.add_child(_nav_box)
+	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+		var wrap := PanelContainer.new()
+		wrap.name = "NavWrap_%s" % mid
+		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var empty := StyleBoxEmpty.new()
+		wrap.add_theme_stylebox_override("panel", empty)
+		var b := TextureButton.new()
+		b.name = "NavBtn_%s" % mid
+		b.ignore_texture_size = true
+		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		b.custom_minimum_size = Vector2(72, 88)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var tex_path := str(NAV_TEX.get(mid, ""))
+		if ResourceLoader.exists(tex_path):
+			b.texture_normal = load(tex_path) as Texture2D
 		b.pressed.connect(_make_mode_cb(mid))
-		_nav_box.add_child(b)
+		wrap.add_child(b)
+		_nav_box.add_child(wrap)
 		_nav_buttons[mid] = b
 
 	_hall_wrap = UIStyle.make_panel()
@@ -259,20 +295,31 @@ func _apply_responsive_layout() -> void:
 		return
 	_dense = _is_dense_landscape()
 	var pad := 6.0 if _dense else 8.0
-	var top_h := 44.0 if _dense else 52.0
-	var foot_h := 44.0 if _dense else 52.0
-	var toast_h := 18.0 if _dense else 22.0
 	var w := size.x
 	var h := size.y
 	if w < 8.0 or h < 8.0:
 		return
+	# Top HUD compact — guild info + town only (formation toolbar is separate).
+	# Keep HUD+formation header ≤ ~15% of 720 when combined (~108px).
+	var top_h := clampf(h * 0.07, 42.0, 52.0)
+	if _dense:
+		top_h = mini(top_h, 42.0)
+	# Match the real button minimum. A dense 36px slot let 파티 저장 / 닫기 hang past the window.
+	var foot_h := _footer_bar_height()
+	var toast_h := 14.0 if _dense else 18.0
 
 	_top_bar.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	_top_bar.offset_left = pad
 	_top_bar.offset_right = -pad
 	_top_bar.offset_top = pad
 	_top_bar.offset_bottom = pad + top_h
-	_town_btn.text = "마을로" if _dense else "마을로 돌아가기"
+	_top_bar.clip_contents = true
+	_top_bar.custom_minimum_size = Vector2(0, top_h)
+	_top_bar.size = Vector2(maxf(w - pad * 2.0, 8.0), top_h)
+	_town_btn.text = "마을로"
+	_town_btn.custom_minimum_size = Vector2(64, maxf(24.0, top_h - 12.0))
+	if _top_info:
+		_top_info.add_theme_font_size_override("font_size", 11 if _dense else 12)
 
 	_toast.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	_toast.offset_left = pad
@@ -282,23 +329,112 @@ func _apply_responsive_layout() -> void:
 	var compact_actions := _body_host.get_node_or_null("CompactActions")
 	if compact_actions:
 		compact_actions.visible = false
-	_footer.visible = true
+	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
+	_footer.visible = not formation_open
 	_footer.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	_footer.offset_left = pad
 	_footer.offset_right = -pad
 	_footer.offset_top = -(pad + foot_h)
 	_footer.offset_bottom = -pad
-	_toast.offset_top = -(pad + foot_h + toast_h)
-	_toast.offset_bottom = -(pad + foot_h)
+	_footer.custom_minimum_size = Vector2(0, foot_h)
+	for foot_child in _footer.get_children():
+		if foot_child is Button:
+			(foot_child as Button).custom_minimum_size.y = minf(44.0, foot_h)
+	var bottom_reserve := (toast_h + 4.0) if formation_open else (foot_h + toast_h + 4.0)
+	_toast.offset_top = -(pad + bottom_reserve)
+	_toast.offset_bottom = -(pad + (4.0 if formation_open else foot_h))
 	_body_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_body_scroll.offset_left = pad
 	_body_scroll.offset_right = -pad
-	_body_scroll.offset_top = pad + top_h + 4.0
-	_body_scroll.offset_bottom = -(pad + foot_h + toast_h + 4.0)
+	# Clear the top bar fully (content can grow past top_h without clip alone).
+	var top_clear := maxf(top_h, _top_bar.size.y if _top_bar.size.y > 0.0 else top_h)
+	_body_scroll.offset_top = pad + top_clear + 4.0
+	_body_scroll.offset_bottom = -(pad + bottom_reserve)
 	var body_h := _body_scroll.size.y if _body_scroll.size.y > 8.0 else h - top_h - foot_h - toast_h - 24.0
 	_layout_wide(w - pad * 2.0, body_h)
 
 	_fit_overlay()
+
+
+func _footer_bar_height() -> float:
+	## The anchor box must be at least the button minimum. Window padding then
+	## keeps 파티 저장 / 닫기 inside the screen. Do not add extra bar height —
+	## that shortens the detail column.
+	var btn_h := 44.0
+	if _footer:
+		for c in _footer.get_children():
+			if c is Button:
+				btn_h = maxf(btn_h, (c as Button).custom_minimum_size.y)
+	return btn_h
+
+
+func _party_button_clearance() -> float:
+	## Pixels to add so each 편성 control clears its clipping parent by 6px.
+	## Zero when the button is already inside, so 1280/1366 keep their strip.
+	if _party_host == null:
+		return 0.0
+	var need := 0.0
+	for card in _party_host.get_children():
+		if not (card is Control):
+			continue
+		var btn: Button = null
+		for node in (card as Node).find_children("*", "Button", true, false):
+			if node is Button and (node as Button).text == "편성":
+				btn = node
+				break
+		if btn == null:
+			continue
+		var clip := _clipping_parent(btn)
+		if clip == null:
+			continue
+		var gap := clip.get_global_rect().end.y - btn.get_global_rect().end.y
+		if gap < 6.0:
+			need = maxf(need, 6.0 - gap)
+	return need
+
+
+func _clipping_parent(c: Control) -> Control:
+	var p := c.get_parent()
+	while p is Control:
+		if (p as Control).clip_contents:
+			return p as Control
+		p = p.get_parent()
+	return null
+
+
+func _party_strip_height(content_h: float, gap: float) -> float:
+	var base := 132.0 if _dense else 156.0
+	var want := base + _party_button_clearance()
+	var hall_floor := 200.0 if _dense else 240.0
+	var max_party := maxf(base, content_h - hall_floor - gap)
+	return minf(want, max_party)
+
+
+func _fit_party_strip() -> void:
+	## Grow only by the amount 편성 is still clipped. Hall and detail keep the rest.
+	if _party_wrap == null or _hall_wrap == null or _body_host == null:
+		return
+	if _formation and is_instance_valid(_formation) and _formation.visible:
+		return
+	var gap := 6.0 if _dense else 8.0
+	var body_h := _body_host.size.y
+	if body_h < 32.0:
+		return
+	var want := _party_strip_height(body_h, gap)
+	var hall_floor := 200.0 if _dense else 240.0
+	var hall_h := maxf(hall_floor, body_h - want - gap)
+	want = maxf(96.0, body_h - hall_h - gap)
+	if absf(want - _party_wrap.size.y) < 1.0 and absf(hall_h - _hall_wrap.size.y) < 1.0:
+		return
+	_hall_wrap.size.y = hall_h
+	_hall_wrap.custom_minimum_size.y = hall_h
+	if _detail_wrap:
+		_detail_wrap.size.y = hall_h
+		_detail_wrap.custom_minimum_size.y = hall_h
+	_party_wrap.position.y = hall_h + gap
+	_party_wrap.size.y = want
+	_party_wrap.custom_minimum_size.y = want
+	_fit_interior()
 
 
 func _layout_wide(content_w: float, content_h: float) -> void:
@@ -309,22 +445,47 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	_ensure_nav_orientation(false)
 	_ensure_party_orientation(false)
 	# Minimize left chrome; keep detail wide enough to read ATK/DEF rows.
-	var nav_w := 96.0 if _dense else 112.0
-	var detail_w := 248.0 if _dense else 268.0
+	# When formation is open, use the same narrow nav as `_fit_formation`.
+	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
+	var nav_w := clampf(content_w * RATIO_NAV, 72.0, 104.0) if formation_open else (96.0 if _dense else 112.0)
+	var detail_w := clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if formation_open else (248.0 if _dense else 268.0)
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * 2.0
-	# Compact party strip — tall enough for 5 readable roster slots + 편성 above footer.
-	var party_h := 132.0 if _dense else 156.0
-	var hall_h := maxf(200.0 if _dense else 240.0, content_h - party_h - gap)
+	# Party info + the 편성 row share one strip. Height follows the cards so the
+	# button is not clipped, and the hall gives up that space instead of scaling away.
+	var party_h := _party_strip_height(content_h, gap)
+	var hall_floor := 200.0 if _dense else 240.0
+	var hall_h := maxf(hall_floor, content_h - party_h - gap)
+	party_h = maxf(96.0, content_h - hall_h - gap)
 
-	_nav_box.position = Vector2(0, 0)
-	_nav_box.size = Vector2(nav_w, content_h)
+	var nav_host := _body_host.get_node_or_null("NavHost") as Control
+	var nav_scroll := _body_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_host == null and nav_scroll == null:
+		var maybe_host := _body_host.get_node_or_null("NavHost")
+		if maybe_host:
+			nav_scroll = maybe_host.get_node_or_null("NavScroll") as ScrollContainer
+	if formation_open:
+		nav_host = _ensure_nav_host()
+		nav_host.position = Vector2(0, 0)
+		nav_host.size = Vector2(nav_w, content_h)
+		nav_host.custom_minimum_size = Vector2(nav_w, content_h)
+		nav_host.clip_contents = true
+		nav_scroll = nav_host.get_node_or_null("NavScroll") as ScrollContainer
+		if nav_scroll:
+			nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	elif nav_scroll:
+		nav_scroll.position = Vector2(0, 0)
+		nav_scroll.size = Vector2(nav_w, content_h)
+		nav_scroll.custom_minimum_size = Vector2(nav_w, content_h)
+	elif nav_host:
+		nav_host.position = Vector2(0, 0)
+		nav_host.size = Vector2(nav_w, content_h)
+		nav_host.custom_minimum_size = Vector2(nav_w, content_h)
+	_nav_box.custom_minimum_size = Vector2(nav_w - 4.0, 0)
 	for mid in _nav_buttons.keys():
-		var b: Button = _nav_buttons[mid]
+		var b: TextureButton = _nav_buttons[mid]
 		if is_instance_valid(b):
-			b.custom_minimum_size = Vector2(0, 34 if _dense else 38)
-			if mid == MENU_PARTY:
-				b.text = "파티편성" if _dense else "파티 편성"
+			b.custom_minimum_size = Vector2(64 if _dense else 72, 80 if _dense else 88)
 
 	_hall_wrap.position = Vector2(nav_w + gap, 0)
 	_hall_wrap.size = Vector2(mid_w, hall_h)
@@ -343,6 +504,10 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	_body_host.size = Vector2(content_w, content_h)
 	# PanelContainer sizes HallRoot on the next layout pass.
 	call_deferred("_fit_interior")
+	if _formation and _formation.visible:
+		call_deferred("_fit_formation")
+	else:
+		call_deferred("_fit_party_strip")
 
 
 func _hall_area() -> Vector2:
@@ -450,7 +615,12 @@ func _set_mode(mode: String) -> void:
 	_mode = mode
 	_close_overlay()
 	if mode == MENU_FACILITY:
+		_hide_formation()
 		_open_facility_panel()
+	elif mode == MENU_PARTY:
+		_open_formation("hunt")
+	else:
+		_hide_formation()
 	_refresh_all()
 
 
@@ -503,33 +673,48 @@ func _on_save_parties() -> void:
 func _refresh_all() -> void:
 	_refresh_top()
 	_refresh_nav()
+	if _formation and _formation.visible:
+		_fit_formation()
+		return
 	_refresh_hall()
 	_refresh_detail()
 	_refresh_party_cards()
 
 
 func _refresh_top() -> void:
-	if _dense:
-		_top_info.text = "%s Lv.%d · 명성 %d · %s · %dG" % [
-			GameState.guild_name, GameState.guild_level, GameState.reputation,
-			GameState.member_count_text(), GameState.gold,
-		]
-	else:
-		_top_info.text = "%s   Lv.%d   명성 %d   길드원 %s   골드 %d" % [
-			GameState.guild_name, GameState.guild_level, GameState.reputation,
-			GameState.member_count_text(), GameState.gold,
-		]
+	_top_info.text = "%s  Lv.%d  ·  명성 %d  ·  길드원 %s  ·  골드 %d" % [
+		GameState.guild_name, GameState.guild_level, GameState.reputation,
+		GameState.member_count_text(), GameState.gold,
+	]
 
 
 func _refresh_nav() -> void:
 	for mid in _nav_buttons.keys():
-		var b: Button = _nav_buttons[mid]
+		var b: TextureButton = _nav_buttons[mid]
 		if not is_instance_valid(b):
 			continue
-		if mid == _mode:
-			b.add_theme_stylebox_override("normal", UIStyle.button_pressed())
-		else:
-			UIStyle.apply_button(b)
+		var selected: bool = str(mid) == _mode
+		var path := str(NAV_TEX_SELECTED.get(mid, "")) if selected else str(NAV_TEX.get(mid, ""))
+		if mid == MENU_PARTY:
+			path = "res://assets/ui/party/menu/nav_party_selected.png" if selected else "res://assets/ui/party/menu/nav_party_normal.png"
+		if ResourceLoader.exists(path):
+			b.texture_normal = load(path) as Texture2D
+		b.modulate = Color(1.12, 1.06, 0.92, 1.0) if selected else Color(0.88, 0.86, 0.82, 1.0)
+		var wrap := b.get_parent() as PanelContainer
+		if wrap:
+			if selected:
+				var rim := StyleBoxFlat.new()
+				rim.bg_color = Color(0, 0, 0, 0)
+				rim.border_color = Color(0.95, 0.78, 0.28, 1)
+				rim.set_border_width_all(2)
+				rim.set_corner_radius_all(4)
+				rim.content_margin_left = 2
+				rim.content_margin_right = 2
+				rim.content_margin_top = 2
+				rim.content_margin_bottom = 2
+				wrap.add_theme_stylebox_override("panel", rim)
+			else:
+				wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 
 func _refresh_hall() -> void:
@@ -935,15 +1120,12 @@ func _equalize_party_card_heights() -> void:
 			max_h = maxf(max_h, (c as Control).get_combined_minimum_size().y)
 	if max_h < 8.0:
 		return
-	# Pad so 편성 + bottom margin never sit on the clip edge.
-	max_h += 8.0 if _dense else 12.0
-	# Never grow past the layout-reserved strip (overflow was covering the footer).
-	if _party_wrap:
-		var avail := maxf(64.0, _party_wrap.size.y - 26.0)
-		max_h = minf(max_h, avail)
+	# Equal card heights at the content minimum. Do not clamp shorter than that —
+	# the clamp was cutting the bottom of 편성 when the strip was a fixed 132px.
 	for c2 in _party_host.get_children():
 		if c2 is Control:
 			(c2 as Control).custom_minimum_size.y = max_h
+	call_deferred("_fit_party_strip")
 
 
 func _make_party_card(kind: String) -> PanelContainer:
@@ -966,12 +1148,12 @@ func _make_party_card(kind: String) -> PanelContainer:
 	sb.set_corner_radius_all(6)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 6
+	sb.content_margin_top = 2 if _dense else 4
+	sb.content_margin_bottom = 3 if _dense else 6
 	card.add_theme_stylebox_override("panel", sb)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
+	vb.add_theme_constant_override("separation", 2 if _dense else 4)
 	vb.alignment = BoxContainer.ALIGNMENT_BEGIN
 	vb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.add_child(vb)
@@ -1036,13 +1218,16 @@ func _make_party_card(kind: String) -> PanelContainer:
 
 	var edit := Button.new()
 	edit.text = "편성"
-	edit.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# Stay at content height. Dense uses a 13px label so the row fits the strip.
+	edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UIStyle.apply_button(edit)
 	# Override mobile 48px min from UIStyle — keep 편성 fully inside the card.
 	var btn_h := 26.0 if _dense else 32.0
 	edit.custom_minimum_size = Vector2(0, btn_h)
 	edit.clip_text = false
+	if _dense:
+		edit.add_theme_font_size_override("font_size", 13)
 	for style_name in ["normal", "hover", "pressed"]:
 		var base_sb: StyleBoxFlat
 		match style_name:
@@ -1053,8 +1238,8 @@ func _make_party_card(kind: String) -> PanelContainer:
 			_:
 				base_sb = UIStyle.button_normal()
 		var compact_sb := base_sb.duplicate() as StyleBoxFlat
-		compact_sb.content_margin_top = 4
-		compact_sb.content_margin_bottom = 4
+		compact_sb.content_margin_top = 2 if _dense else 4
+		compact_sb.content_margin_bottom = 2 if _dense else 4
 		compact_sb.content_margin_left = 8
 		compact_sb.content_margin_right = 8
 		edit.add_theme_stylebox_override(style_name, compact_sb)
@@ -1065,137 +1250,130 @@ func _make_party_card(kind: String) -> PanelContainer:
 
 
 func _open_assign(kind: String) -> void:
-	_assign_kind = kind
-	_draft_ids = GameState.get_guild_party(kind).duplicate()
 	_mode = MENU_PARTY
-	_show_overlay_assign()
+	_refresh_nav()
+	_open_formation(kind)
 
 
-func _show_overlay_assign() -> void:
-	_clear_overlay_body()
-	_fit_overlay()
-	if _hall_layer:
-		_hall_layer.visible = false
-	_overlay.visible = true
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
-	_overlay_panel.add_child(root)
-	root.add_child(UIStyle.label("%s 편성" % GameState.guild_party_label(_assign_kind), 18, UIStyle.GOLD_BRIGHT))
-	root.add_child(UIStyle.label("같은 길드원은 한 임무 파티에만 배치됩니다. 사냥 파티는 전투 출정 명단과 동기화됩니다.", 12, UIStyle.TEXT_DIM))
-	var count := UIStyle.label("", 13)
-	root.add_child(count)
-	_update_assign_count_label(count)
-
-	var split := HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 8 if _dense else 12)
-	root.add_child(split)
-
-	var left_scroll := ScrollContainer.new()
-	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_scroll.custom_minimum_size = Vector2(240 if _dense else 280, 160 if _dense else 220)
-	split.add_child(left_scroll)
-	var left_box := VBoxContainer.new()
-	left_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_scroll.add_child(left_box)
-	left_box.add_child(UIStyle.label("전체 길드원", 14, UIStyle.GOLD))
-	for m in GameState.members:
-		left_box.add_child(_assign_member_row(m))
-
-	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(200, 0)
-	split.add_child(right)
-	right.add_child(UIStyle.label("현재 파티", 14, UIStyle.GOLD))
-	var roster := VBoxContainer.new()
-	right.add_child(roster)
-	_rebuild_draft_roster(roster)
-
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 10)
-	root.add_child(actions)
-	var save_b := Button.new()
-	save_b.text = "저장"
-	save_b.custom_minimum_size = Vector2(0, 44)
-	UIStyle.apply_button(save_b)
-	save_b.pressed.connect(func():
-		if GameState.set_guild_party(_assign_kind, _draft_ids):
-			_close_overlay()
-			_refresh_all()
-	)
-	actions.add_child(save_b)
-	var cancel_b := Button.new()
-	cancel_b.text = "취소"
-	cancel_b.custom_minimum_size = Vector2(0, 44)
-	UIStyle.apply_button(cancel_b)
-	cancel_b.pressed.connect(_close_overlay)
-	actions.add_child(cancel_b)
-
-
-func _assign_member_row(m: Dictionary) -> PanelContainer:
-	var mid := str(m.get("id", ""))
-	var row := UIStyle.make_panel(_draft_ids.has(mid))
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	row.add_child(hb)
-	var tr := TextureRect.new()
-	tr.texture = _portrait_for(str(m.get("job", "lord")))
-	tr.custom_minimum_size = Vector2(36, 36)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	hb.add_child(tr)
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(info)
-	info.add_child(UIStyle.label("%s  Lv.%d" % [m.get("name"), int(m.get("level", 1))], 13))
-	var other := GameState.member_party_kind(mid)
-	var note := ""
-	if _draft_ids.has(mid):
-		note = "선택됨"
-	elif other != "" and other != _assign_kind:
-		note = "다른 파티: %s" % GameState.guild_party_label(other)
+func _open_formation(kind: String) -> void:
+	_assign_kind = kind
+	_mode = MENU_PARTY
+	_refresh_nav()
+	_close_overlay()
+	if _hall_wrap:
+		_hall_wrap.visible = false
+	if _detail_wrap:
+		_detail_wrap.visible = false
+	if _party_wrap:
+		_party_wrap.visible = false
+	if _formation == null:
+		_formation = PartyFormationPanelScript.new()
+		_formation.name = "PartyFormation"
+		_body_host.add_child(_formation)
+		_formation.closed.connect(_on_formation_closed)
+		_formation.saved.connect(func(_k): _refresh_party_cards())
+	_formation.visible = true
+	# Avoid duplicate bottom chrome while formation shows its own party strip + actions.
+	if _footer:
+		_footer.visible = false
+	_apply_responsive_layout()
+	_fit_formation()
+	if not _formation_state.is_empty() and str(_formation_state.get("party_kind", "")) == kind:
+		_formation.call("restore_view_state", _formation_state)
 	else:
-		note = UIStyle.job_name(str(m.get("job", "")))
-	info.add_child(UIStyle.label(note, 11, UIStyle.TEXT_DIM))
-	var btn := Button.new()
-	btn.text = "해제" if _draft_ids.has(mid) else "배치"
-	btn.custom_minimum_size = Vector2(0, 40)
-	UIStyle.apply_button(btn)
-	btn.pressed.connect(func():
-		_toggle_draft(mid)
-		_show_overlay_assign()
-	)
-	hb.add_child(btn)
-	return row
+		_formation.call("setup", kind)
+	# Re-lock shell after rebuild so content min-width cannot spill past the body.
+	_fit_formation()
 
 
-func _toggle_draft(member_id: String) -> void:
-	var sid := str(member_id)
-	if _draft_ids.has(sid):
-		_draft_ids.erase(sid)
+func _fit_formation() -> void:
+	if _formation == null or not is_instance_valid(_formation):
 		return
-	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(_assign_kind, 5))
-	if _draft_ids.size() >= max_n:
-		GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
-		return
-	_draft_ids.append(sid)
+	## Content ratios: nav 8% / list+detail 92% (list 62% + detail 30% of content).
+	var area := _body_host.size
+	if area.x < 8.0 or area.y < 8.0:
+		area = Vector2(maxf(size.x - 16.0, 640.0), maxf(size.y - 120.0, 280.0))
+	var gap := 4.0
+	var right_pad := 12.0
+	var usable := maxf(area.x - gap - right_pad, 400.0)
+	var nav_w := clampf(usable * RATIO_NAV, 72.0, 104.0)
+	if _dense:
+		nav_w = clampf(usable * RATIO_NAV, 64.0, 88.0)
+	var form_w := maxf(200.0, usable - nav_w)
+	var detail_w := clampf(usable * RATIO_DETAIL, 200.0, 380.0)
+	var nav_host := _ensure_nav_host()
+	nav_host.position = Vector2(0, 0)
+	nav_host.size = Vector2(nav_w, area.y)
+	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
+	nav_host.clip_contents = true
+	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll == null:
+		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll:
+		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		nav_scroll.clip_contents = true
+	if _nav_box:
+		_nav_box.custom_minimum_size = Vector2(maxi(1.0, nav_w - 4.0), 0)
+		_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for mid in _nav_buttons.keys():
+		var b: TextureButton = _nav_buttons[mid]
+		if is_instance_valid(b):
+			b.custom_minimum_size = Vector2(maxi(56.0, nav_w - 12.0), 80 if _dense else 88)
+	var fpos := Vector2(nav_w + gap, 0)
+	var fsize := Vector2(form_w, maxf(200.0, area.y))
+	_formation.position = fpos
+	_formation.clip_contents = true
+	_formation.custom_minimum_size = fsize
+	_formation.size = fsize
+	if _formation.has_method("set_layout_ratios"):
+		_formation.call("set_layout_ratios", RATIO_LIST, RATIO_DETAIL, detail_w)
+	if _formation.has_method("_apply_shell_size"):
+		_formation.call("_apply_shell_size", fsize)
 
 
-func _rebuild_draft_roster(box: VBoxContainer) -> void:
-	for c in box.get_children():
-		c.queue_free()
-	if _draft_ids.is_empty():
-		box.add_child(UIStyle.label("(비어 있음)", 12, UIStyle.TEXT_DIM))
-		return
-	for mid in _draft_ids:
-		var m := GameState.get_member_by_id(str(mid))
-		box.add_child(UIStyle.label("· %s (%s)" % [m.get("name", mid), UIStyle.job_name(str(m.get("job", "")))], 12))
+func _ensure_nav_host() -> Control:
+	## Clip host so ScrollContainer content min-width cannot spill into formation.
+	var host := _body_host.get_node_or_null("NavHost") as Control
+	if host != null:
+		return host
+	host = Control.new()
+	host.name = "NavHost"
+	host.clip_contents = true
+	_body_host.add_child(host)
+	_body_host.move_child(host, 0)
+	var nav_scroll := _body_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll and nav_scroll.get_parent() == _body_host:
+		_body_host.remove_child(nav_scroll)
+		host.add_child(nav_scroll)
+		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	return host
 
 
-func _update_assign_count_label(label: Label) -> void:
-	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(_assign_kind, 5))
-	label.text = "선택 %d / %d" % [_draft_ids.size(), max_n]
+func _hide_formation() -> void:
+	if _formation and is_instance_valid(_formation):
+		var st: Variant = _formation.call("view_state")
+		if typeof(st) == TYPE_DICTIONARY:
+			_formation_state = st
+		_formation.visible = false
+	if _footer:
+		_footer.visible = true
+	if _hall_wrap:
+		_hall_wrap.visible = true
+	if _detail_wrap:
+		_detail_wrap.visible = true
+	if _party_wrap:
+		_party_wrap.visible = true
+	_apply_responsive_layout()
+
+
+func _on_formation_closed() -> void:
+	if _formation and is_instance_valid(_formation):
+		var st: Variant = _formation.call("view_state")
+		if typeof(st) == TYPE_DICTIONARY:
+			_formation_state = st
+	_hide_formation()
+	_mode = MENU_MEMBERS
+	_refresh_all()
 
 
 func _open_detail_stats() -> void:
@@ -1308,7 +1486,7 @@ func _clear_overlay_body() -> void:
 
 func _close_overlay() -> void:
 	_overlay.visible = false
-	if _hall_layer:
+	if _hall_layer and not (_formation and _formation.visible):
 		_hall_layer.visible = true
 	_assign_kind = ""
 	_draft_ids.clear()
