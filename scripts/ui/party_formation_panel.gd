@@ -57,6 +57,12 @@ const KIT_CARD_DEFAULT := "res://assets/ui/party/frames/card_frame_default.png"
 const KIT_CARD_SELECTED := "res://assets/ui/party/frames/card_frame_selected.png"
 const KIT_DETAIL_PANEL := "res://assets/ui/party/frames/detail_panel.png"
 const KIT_PARTY_SLOT := "res://assets/ui/party/frames/party_slot_bar.png"
+## Extracted from party-summary-icons-sheet.png (per-icon crops; never shrink whole sheet).
+const SUMMARY_ICON_PARTY := "res://assets/ui/party/summary_icons/icon_party.png"
+const SUMMARY_ICON_AVG := "res://assets/ui/party/summary_icons/icon_avg_level.png"
+const SUMMARY_ICON_JOBS := "res://assets/ui/party/summary_icons/icon_jobs.png"
+const SUMMARY_ICON_COMBAT := "res://assets/ui/party/summary_icons/icon_combat.png"
+const SUMMARY_ICON_SYNERGY := "res://assets/ui/party/summary_icons/icon_synergy.png"
 ## Rect2 = (x0, y0, w, h) in 0–1 frame space — always paired with `card_frame_default`
 ## (340×548). Selected state uses a badge, not the differently-proportioned selected PNG.
 const KIT_PORTRAIT_UV := Rect2(0.132, 0.141, 0.730, 0.445)
@@ -90,6 +96,10 @@ var _comp_label: Label
 var _avg_label: Label
 var _comp_jobs_host: HBoxContainer
 var _bonus_host: Control
+var _tile_party_value: Label
+var _tile_avg_value: Label
+var _tile_jobs_value: Label
+var _tile_synergy: Control
 var _skill_desc: Label
 var _demo_host: Control
 var _demo_sprite: AnimatedSprite2D
@@ -361,7 +371,7 @@ func _rebuild() -> void:
 	var root := VBoxContainer.new()
 	root.name = "FormationRoot"
 	root.clip_contents = true
-	root.add_theme_constant_override("separation", 3 if _dense else 4)
+	root.add_theme_constant_override("separation", 12 if _dense else 14)
 	add_child(root)
 	# Must pin after add_child so FULL_RECT binds to this panel's size.
 	_pin_root_to_shell()
@@ -394,10 +404,10 @@ func _style_summary_chrome() -> StyleBoxFlat:
 	s.border_width_top = 2
 	s.border_width_bottom = 2
 	s.set_corner_radius_all(4)
-	s.content_margin_left = 10
-	s.content_margin_right = 10
-	s.content_margin_top = 6
-	s.content_margin_bottom = 6
+	s.content_margin_left = 8
+	s.content_margin_right = 8
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
 	s.shadow_color = Color(0, 0, 0, 0.45)
 	s.shadow_size = 4
 	return s
@@ -408,7 +418,8 @@ func _build_header() -> Control:
 	var host := Control.new()
 	host.name = "FormationHeader"
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	host.custom_minimum_size = Vector2(0, 128 if _dense else 148)
+	## Tabs + gold summary (~125–145 chrome). ≥12px gap before list via root separation.
+	host.custom_minimum_size = Vector2(0, 176 if _dense else 198)
 	host.clip_contents = false
 	var panel := _make_stone_panel(false, true)
 	host.add_child(panel)
@@ -441,71 +452,58 @@ func _build_header() -> Control:
 	close_b.pressed.connect(func(): closed.emit())
 	tabs.add_child(close_b)
 
-	# One gold frame: ~30% left summary (centered) · ~70% right equal party cards + actions
+	# One gold frame: ~30% left 2×2 icon tiles · ~70% right equal party cards + actions
 	var summary_panel := PanelContainer.new()
 	summary_panel.name = "PartySummaryPanel"
 	summary_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary_panel.clip_contents = false
 	summary_panel.add_theme_stylebox_override("panel", _style_summary_chrome())
 	vb.add_child(summary_panel)
 	var comp_row := HBoxContainer.new()
 	comp_row.name = "PartyCompRow"
 	comp_row.add_theme_constant_override("separation", 8)
-	comp_row.custom_minimum_size = Vector2(0, 86 if not _dense else 68)
+	## Inner content for 2×2 tiles; gold chrome ≈125–145 with style margins.
+	comp_row.custom_minimum_size = Vector2(0, 136 if not _dense else 118)
 	summary_panel.add_child(comp_row)
 
-	# Left 30% — centered summary: big n/5, job icons+counts, real bonus only
+	# Left ~30% — icon-centric 2×2 RPG status tiles (not text+icon side paste)
 	var left_wrap := CenterContainer.new()
 	left_wrap.name = "CompSummaryLeft"
 	left_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_wrap.size_flags_stretch_ratio = 0.3
 	left_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	comp_row.add_child(left_wrap)
-	var left := VBoxContainer.new()
-	left.alignment = BoxContainer.ALIGNMENT_CENTER
-	left.add_theme_constant_override("separation", 4)
-	left_wrap.add_child(left)
+	var tiles := GridContainer.new()
+	tiles.name = "SummaryTiles"
+	tiles.columns = 2
+	tiles.add_theme_constant_override("h_separation", 5 if not _dense else 4)
+	tiles.add_theme_constant_override("v_separation", 4 if not _dense else 3)
+	left_wrap.add_child(tiles)
 
-	var count_box := VBoxContainer.new()
-	count_box.name = "CountBox"
-	count_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	left.add_child(count_box)
-	var party_tag := UIStyle.label("파티", 8, METAL_GOLD)
-	party_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	count_box.add_child(party_tag)
-	_count_label = UIStyle.label("", 24 if not _dense else 18, METAL_GOLD_BRIGHT)
-	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	count_box.add_child(_count_label)
-	_count_sub_label = UIStyle.label("", 8, INK_DIM)
-	_count_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	count_box.add_child(_count_sub_label)
+	## Combat power omitted — no existing party combat-power formula in GameState.
+	var party_tile := _make_summary_tile(SUMMARY_ICON_PARTY, "파티 인원")
+	tiles.add_child(party_tile["root"])
+	_tile_party_value = party_tile["value"]
+	_count_label = _tile_party_value
+	_count_sub_label = party_tile["label"]
 
-	var jobs_col := VBoxContainer.new()
-	jobs_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	jobs_col.add_theme_constant_override("separation", 2)
-	left.add_child(jobs_col)
-	var jobs_hdr := UIStyle.label("직업 구성", 8, METAL_GOLD)
-	jobs_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	jobs_col.add_child(jobs_hdr)
-	_comp_jobs_host = HBoxContainer.new()
-	_comp_jobs_host.name = "CompJobChips"
-	_comp_jobs_host.alignment = BoxContainer.ALIGNMENT_CENTER
-	_comp_jobs_host.add_theme_constant_override("separation", 6)
-	jobs_col.add_child(_comp_jobs_host)
-	_comp_label = UIStyle.label("", 8, INK_DIM)
-	_comp_label.visible = false
-	jobs_col.add_child(_comp_label)
+	var avg_tile := _make_summary_tile(SUMMARY_ICON_AVG, "평균 레벨")
+	tiles.add_child(avg_tile["root"])
+	_tile_avg_value = avg_tile["value"]
+	_avg_label = _tile_avg_value
 
-	_bonus_host = VBoxContainer.new()
-	_bonus_host.name = "CompBonusWrap"
-	_bonus_host.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bonus_host.visible = false
-	left.add_child(_bonus_host)
-	var bonus_hdr := UIStyle.label("편성 보너스", 8, METAL_GOLD)
-	bonus_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bonus_host.add_child(bonus_hdr)
-	_avg_label = UIStyle.label("", 9 if not _dense else 8, UIStyle.OK)
-	_avg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bonus_host.add_child(_avg_label)
+	var jobs_tile := _make_summary_tile(SUMMARY_ICON_JOBS, "직업 구성")
+	tiles.add_child(jobs_tile["root"])
+	_tile_jobs_value = jobs_tile["value"]
+	_comp_jobs_host = null
+	_comp_label = null
+
+	## Synergy tile only mounts when real party-bonus data exists (none today → hidden).
+	var syn_tile := _make_summary_tile(SUMMARY_ICON_SYNERGY, "시너지")
+	_tile_synergy = syn_tile["root"]
+	_tile_synergy.visible = false
+	_bonus_host = _tile_synergy
+	tiles.add_child(_tile_synergy)
 
 	comp_row.add_child(_make_comp_separator())
 
@@ -1984,50 +1982,71 @@ func _refresh_lists_only() -> void:
 
 func _make_comp_separator() -> Control:
 	var sep := VSeparator.new()
-	sep.custom_minimum_size = Vector2(2, 28 if not _dense else 22)
+	sep.custom_minimum_size = Vector2(2, 72 if not _dense else 56)
 	return sep
 
 
-func _make_job_chip(job: String, count: int) -> Control:
-	## Real job portrait as icon — no invented art paths. Compact for top panel.
-	var chip := HBoxContainer.new()
-	chip.add_theme_constant_override("separation", 3)
-	var well := PanelContainer.new()
-	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var wsb := StyleBoxFlat.new()
-	wsb.bg_color = STONE_WELL
-	wsb.border_color = BRONZE
-	wsb.set_border_width_all(1)
-	wsb.set_corner_radius_all(3)
-	wsb.content_margin_left = 1
-	wsb.content_margin_right = 1
-	wsb.content_margin_top = 1
-	wsb.content_margin_bottom = 1
-	well.add_theme_stylebox_override("panel", wsb)
-	chip.add_child(well)
+func _job_abbrev(job: String) -> String:
+	match job:
+		"lord":
+			return "군"
+		"tank":
+			return "탱"
+		"dps":
+			return "딜"
+		"healer":
+			return "힐"
+		"mage":
+			return "마"
+		_:
+			return job.substr(0, 1)
+
+
+func _make_summary_tile(icon_path: String, caption: String) -> Dictionary:
+	## Icon-centric tile: icon (~40–48) stacked over big num + caption (not side paste).
+	var root := PanelContainer.new()
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.clip_contents = false
+	root.custom_minimum_size = Vector2(110 if not _dense else 90, 64 if not _dense else 56)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.045, 0.03, 0.92)
+	sb.border_color = BRONZE
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 2
+	sb.content_margin_right = 2
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	root.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 0)
+	root.add_child(col)
 	var ir := TextureRect.new()
-	ir.texture = _card_portrait_for(job)
-	var side := 18.0 if not _dense else 16.0
+	ir.texture = _tex(icon_path)
+	## Keep crop aspect; display at ~40–48 (never shrink the whole sheet).
+	var side := 40.0 if not _dense else 40.0
 	ir.custom_minimum_size = Vector2(side, side)
 	ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ir.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ir.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.add_child(ir)
-	var texts := VBoxContainer.new()
-	texts.add_theme_constant_override("separation", 0)
-	texts.alignment = BoxContainer.ALIGNMENT_CENTER
-	chip.add_child(texts)
-	texts.add_child(UIStyle.label(UIStyle.job_name(job), 8, INK))
-	texts.add_child(UIStyle.label("×%d" % count, 10 if not _dense else 9, METAL_GOLD_BRIGHT))
-	return chip
+	ir.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ir.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(ir)
+	var value := UIStyle.label("—", 13 if not _dense else 11, METAL_GOLD_BRIGHT)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.clip_text = true
+	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(value)
+	var lab := UIStyle.label(caption, 7 if not _dense else 6, INK_DIM)
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(lab)
+	return {"root": root, "value": value, "label": lab}
 
 
 func _update_summary_labels() -> void:
-	## Live summary panel: prominent count | real job chips. Bonus only when real data exists.
+	## Live 2×2 tiles: party count, avg level, job mix. Synergy only if real; combat power omitted.
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
-	if _count_label:
-		_count_label.text = "%d/%d" % [_draft_ids.size(), max_n]
 	var jobs := {}
 	var sum_lv := 0
 	for mid in _draft_ids:
@@ -2036,31 +2055,44 @@ func _update_summary_labels() -> void:
 		if j != "":
 			jobs[j] = int(jobs.get(j, 0)) + 1
 		sum_lv += int(m.get("level", 1))
-	if _comp_jobs_host and is_instance_valid(_comp_jobs_host):
-		for c in _comp_jobs_host.get_children():
-			c.free()
-		if jobs.is_empty():
-			_comp_jobs_host.add_child(UIStyle.label("구성 없음 — 길드원을 편성하세요", 10 if not _dense else 9, INK_DIM))
+	if _tile_party_value:
+		_tile_party_value.text = "%d/%d" % [_draft_ids.size(), max_n]
+	if _count_label and _count_label != _tile_party_value:
+		_count_label.text = "%d/%d" % [_draft_ids.size(), max_n]
+	if _tile_avg_value:
+		if _draft_ids.is_empty():
+			_tile_avg_value.text = "—"
 		else:
+			_tile_avg_value.text = "Lv.%d" % int(round(float(sum_lv) / float(_draft_ids.size())))
+	if _tile_jobs_value:
+		if jobs.is_empty():
+			_tile_jobs_value.text = "—"
+		else:
+			## Compact mix: letters when all counts are 1, else 군2·탱1 style.
+			var abbrevs: PackedStringArray = PackedStringArray()
+			var parts: PackedStringArray = PackedStringArray()
+			var all_one := true
 			for j in JOB_FILTERS:
 				if j == "all":
 					continue
 				var n: int = int(jobs.get(j, 0))
-				if n > 0:
-					_comp_jobs_host.add_child(_make_job_chip(j, n))
-	if _comp_label:
-		_comp_label.visible = false
-		_comp_label.text = ""
-	# Avg level is real draft data — show under count, never as invented "bonus".
-	if _count_sub_label:
-		if _draft_ids.size() > 0:
-			_count_sub_label.text = "평균 Lv.%d" % int(round(float(sum_lv) / float(_draft_ids.size())))
-		else:
-			_count_sub_label.text = "파티 인원"
-	# No GameState party-bonus table yet → keep bonus chrome hidden (no fake synergies).
-	if _avg_label:
-		_avg_label.text = ""
-	if _bonus_host:
+				if n <= 0:
+					continue
+				var ab := _job_abbrev(j)
+				abbrevs.append(ab)
+				parts.append("%s%d" % [ab, n])
+				if n != 1:
+					all_one = false
+			if abbrevs.is_empty():
+				_tile_jobs_value.text = "—"
+			elif all_one:
+				_tile_jobs_value.text = "".join(abbrevs)
+			else:
+				_tile_jobs_value.text = "·".join(parts)
+	## No GameState party-synergy / combat-power APIs → keep those tiles omitted/hidden.
+	if _tile_synergy:
+		_tile_synergy.visible = false
+	if _bonus_host and _bonus_host != _tile_synergy:
 		_bonus_host.visible = false
 
 
