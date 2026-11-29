@@ -511,19 +511,10 @@ func _build_header() -> Control:
 	_party_row.add_theme_constant_override("separation", 6 if not _dense else 4)
 	_party_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if _dense:
-		var scroll := ScrollContainer.new()
-		scroll.name = "PartySlotsScroll"
-		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		scroll.custom_minimum_size = Vector2(0, 84)
-		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		right.add_child(scroll)
-		_party_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		scroll.add_child(_party_row)
-	else:
-		right.add_child(_party_row)
+	## Five equal cards fill the row. A horizontal scroller pinned them to 108px
+	## on short windows, but content-scale EXPAND makes that row wider than 1280
+	## and left a hole before the action buttons.
+	right.add_child(_party_row)
 
 	var actions := VBoxContainer.new()
 	actions.name = "CompActions"
@@ -774,6 +765,8 @@ func _layout_member_grid_retry() -> void:
 
 
 var _ensure_row_tries: int = 0
+var _party_face_tries: int = 0
+var _party_face_seen: float = 0.0
 
 func _ensure_first_row_uncut() -> void:
 	## Scale kit namecards uniformly via custom_minimum_size only, then re-layout gaps.
@@ -1916,11 +1909,10 @@ func _populate_party_strip() -> void:
 		c.free()
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
 	## Card H stays 104 (PR #55 band 100–110). Portrait target 48–56 on the 1280 row.
-	## @1280 measured card is 127px. After 6+8 margins and an 18px X gutter the text
-	## column is ~46px: a 48px portrait leaves room for "마법사". 56px would clip it,
-	## so 48px is the size that fits five cards without covering the name.
-	## @844 the row is dense and each card is ~108px. A 36px face plus the same gutter
-	## left ~20px and ellipsized names to one glyph, so the face drops to 32px there.
+	## @1280 measured card is 127px. After margins and an 18px X gutter, a 48px
+	## portrait leaves room for "마법사". 56px would clip it.
+	## Short windows start at 32px. `_fit_party_slot_faces` raises the face once
+	## the equal cards have actually taken their share of the row.
 	var slot_h := 104.0 if not _dense else 86.0
 	var slot_w := 112 if not _dense else 108
 	var face := 48.0 if not _dense else 32.0
@@ -1928,7 +1920,7 @@ func _populate_party_strip() -> void:
 		var slot := PanelContainer.new()
 		slot.clip_contents = false
 		slot.custom_minimum_size = Vector2(slot_w, slot_h)
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not _dense else Control.SIZE_SHRINK_BEGIN
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.size_flags_stretch_ratio = 1.0
 		var outer_sb := _style_card_outer(i < _draft_ids.size())
@@ -2012,6 +2004,55 @@ func _populate_party_strip() -> void:
 			empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			slot.add_child(empty)
 		_party_row.add_child(slot)
+	_party_face_tries = 0
+	_party_face_seen = 0.0
+	call_deferred("_fit_party_slot_faces")
+
+
+func _fit_party_slot_faces() -> void:
+	## Dense rows share the 70% band. After layout, grow the portrait up to the
+	## 48px used at 1280 when the formal name still clears the corner X.
+	## Non-dense cards already pick 48px in `_populate_party_strip`.
+	if not _dense:
+		return
+	if _party_row == null or not is_instance_valid(_party_row):
+		return
+	if _party_row.size.x < 40.0 or _party_row.get_child_count() == 0:
+		_party_face_tries += 1
+		if _party_face_tries < 8:
+			call_deferred("_fit_party_slot_faces")
+		return
+	var card0 := _party_row.get_child(0) as Control
+	if card0 == null or card0.size.x < 32.0:
+		_party_face_tries += 1
+		if _party_face_tries < 8:
+			call_deferred("_fit_party_slot_faces")
+		return
+	## Expand layout settles over a couple of frames. Apply once width is stable
+	## so a 108px minimum is not mistaken for the final share of the row.
+	if absf(card0.size.x - _party_face_seen) > 1.0 and _party_face_tries < 6:
+		_party_face_seen = card0.size.x
+		_party_face_tries += 1
+		call_deferred("_fit_party_slot_faces")
+		return
+	_party_face_tries = 0
+	## Measured at face 32 / card 108: the name column is 42px.
+	## text_w = card_w - face - 34. Longest dense name ("세이라") needs ~31px.
+	var face_cap := card0.size.x - 70.0
+	var face := 32.0
+	if face_cap >= 48.0:
+		face = 48.0
+	elif face_cap >= 40.0:
+		face = 40.0
+	elif face_cap >= 36.0:
+		face = 36.0
+	for c in _party_row.get_children():
+		var portrait := c.find_child("SlotPortrait", true, false) as TextureRect
+		if portrait == null:
+			continue
+		if absf(portrait.custom_minimum_size.x - face) < 0.5:
+			continue
+		portrait.custom_minimum_size = Vector2(face, face)
 
 
 # ---------------------------------------------------------------------------
