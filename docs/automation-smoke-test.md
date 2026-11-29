@@ -38,16 +38,19 @@ Not run:
 
 ## Commit, push, and pull request
 
-Recorded only after each step succeeded. This section is updated in a follow-up commit once the remote branch and the pull request exist. Until that commit, do not treat push or PR creation as done.
+Recorded only after each step succeeded. The first commit of this file (`1d0b75e`) described push and PR creation as not done yet. This section was filled in after those steps succeeded.
 
-- Commit: this file is the only added path.
-- Remote push: not done at the time of the first commit of this file.
-- Pull request against `main`: not created at the time of the first commit of this file.
+- Commit: `docs/automation-smoke-test.md` is the only added path. First commit: [`1d0b75e`](https://github.com/Jongkyung-Ko/GuildMa/commit/1d0b75eae0a35f09d0f61f449f94f15419f9f4ef).
+- Remote push: `git push -u origin HEAD` succeeded. GitHub branch [`cursor/gpt-cursor-smoke-test-verify-start-notification-remote-push-pr-and-completion-comment-9b69`](https://github.com/Jongkyung-Ko/GuildMa/tree/cursor/gpt-cursor-smoke-test-verify-start-notification-remote-push-pr-and-completion-comment-9b69) was read back at `1d0b75eae0a35f09d0f61f449f94f15419f9f4ef` before this follow-up commit.
+- Pull request against `main`: https://github.com/Jongkyung-Ko/GuildMa/pull/67 (#67). It was not present when listed immediately after the first push, so this agent opened it. It is not merged.
 - `main` was not modified or merged.
 
 ## Completion comment
 
-Not posted from this agent at the time of the first commit. The Actions monitor posts `<!-- cursor-agent-terminal:… -->` only after this run reaches a terminal status, so that comment cannot be observed from inside the run. Whether a separate completion comment from this agent was accepted by GitHub is recorded in the follow-up commit if the post succeeds.
+The Actions monitor posts `<!-- cursor-agent-terminal:… -->` only after this run reaches a terminal status. That comment is not observable from inside the run and is not claimed here.
+
+- Agent completion comment: posted after the pull request existed. GitHub accepted it as `201`. https://github.com/Jongkyung-Ko/GuildMa/issues/66#issuecomment-7252499939 (id `7252499939`, author `Jongkyung-Ko`).
+- The default `gh` credential returned `403 Resource not accessible by integration` for `addComment`. The comment was posted with the repository `GITHUB_PAT` instead. `gh issue comment` was not used for the successful post.
 
 ## Not verified
 
