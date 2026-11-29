@@ -404,10 +404,10 @@ func _style_summary_chrome() -> StyleBoxFlat:
 	s.border_width_top = 2
 	s.border_width_bottom = 2
 	s.set_corner_radius_all(4)
-	s.content_margin_left = 10
-	s.content_margin_right = 10
-	s.content_margin_top = 6
-	s.content_margin_bottom = 8
+	s.content_margin_left = 8
+	s.content_margin_right = 8
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
 	s.shadow_color = Color(0, 0, 0, 0.45)
 	s.shadow_size = 4
 	return s
@@ -415,18 +415,18 @@ func _style_summary_chrome() -> StyleBoxFlat:
 
 func _build_header() -> Control:
 	## Tabs → gold composition panel (title + icon tiles + member cards) → filters.
-	## Layout measured against party-formation-layout-reference.jpg (@1024→1280: panel ≈138px).
+	## Vertical target @1280: gold panel H 145–155; cards 100–110; centers Δ≤4px.
 	var host := Control.new()
 	host.name = "FormationHeader"
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	## Tabs (~24) + gold panel tall enough for 48px tile icons + ref cards. ≥12px gap via root sep.
-	host.custom_minimum_size = Vector2(0, 232 if _dense else 262)
+	## Tabs (~24) + gold panel (~150) + filter row. ≥12px gap via root sep.
+	host.custom_minimum_size = Vector2(0, 188 if _dense else 198)
 	host.clip_contents = false
 	var panel := _make_stone_panel(false, true)
 	host.add_child(panel)
 	panel.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
+	vb.add_theme_constant_override("separation", 3)
 	panel.add_child(vb)
 
 	# Row 1 — party kind tabs + close
@@ -453,41 +453,44 @@ func _build_header() -> Control:
 	close_b.pressed.connect(func(): closed.emit())
 	tabs.add_child(close_b)
 
-	# Gold frame matching reference: title → left tiles (~32%) | cards (~68%) | clear/save
+	# Gold frame: title → left tiles (~30%) | cards (~70%) | clear/save — panel H ~145–155@1280
 	var summary_panel := PanelContainer.new()
 	summary_panel.name = "PartySummaryPanel"
 	summary_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary_panel.clip_contents = false
+	summary_panel.custom_minimum_size = Vector2(0, 120 if _dense else 148)
 	summary_panel.add_theme_stylebox_override("panel", _style_summary_chrome())
 	vb.add_child(summary_panel)
 	var outer := VBoxContainer.new()
 	outer.name = "CompOuter"
-	outer.add_theme_constant_override("separation", 4)
+	outer.add_theme_constant_override("separation", 1)
 	summary_panel.add_child(outer)
 
-	var title := UIStyle.label("◆  현재 파티 구성  ◆", 11 if not _dense else 9, METAL_GOLD_BRIGHT)
+	var title := UIStyle.label("◆  현재 파티 구성  ◆", 8 if not _dense else 7, METAL_GOLD_BRIGHT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outer.add_child(title)
 
 	var comp_row := HBoxContainer.new()
 	comp_row.name = "PartyCompRow"
-	comp_row.add_theme_constant_override("separation", 10)
-	## Content band: 48px tile icons in 2×2 + ref-style member cards (~110H).
-	comp_row.custom_minimum_size = Vector2(0, 172 if not _dense else 136)
+	comp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	comp_row.add_theme_constant_override("separation", 8)
+	## Content band ≈ card H (100–110) so tile block + cards share a vertical center.
+	comp_row.custom_minimum_size = Vector2(0, 106 if not _dense else 88)
+	comp_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(comp_row)
 
-	# Left ~32% — independent 2×2 tiles: icon TOP large → big number → short label
+	# Left ~30% — 2×2 tiles: icon TOP (36–42) → big number → short label; no empty combat/synergy cells
 	var left_wrap := CenterContainer.new()
 	left_wrap.name = "CompSummaryLeft"
 	left_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_wrap.size_flags_stretch_ratio = 0.32
-	left_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_wrap.size_flags_stretch_ratio = 0.3
+	left_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	comp_row.add_child(left_wrap)
 	var tiles := GridContainer.new()
 	tiles.name = "SummaryTiles"
 	tiles.columns = 2
-	tiles.add_theme_constant_override("h_separation", 8 if not _dense else 5)
-	tiles.add_theme_constant_override("v_separation", 6 if not _dense else 4)
+	tiles.add_theme_constant_override("h_separation", 5 if not _dense else 4)
+	tiles.add_theme_constant_override("v_separation", 3 if not _dense else 2)
 	left_wrap.add_child(tiles)
 
 	## Combat power omitted — no party-level combat-power formula in GameState.
@@ -508,24 +511,25 @@ func _build_header() -> Control:
 	_comp_jobs_host = null
 	_comp_label = null
 
-	## Synergy not mounted until real GameState bonus data exists (keeps 2×2 clean).
+	## Synergy not mounted until real GameState bonus data exists (no empty placeholder tile).
 	_tile_synergy = null
 	_bonus_host = null
 
 	comp_row.add_child(_make_comp_separator())
 
-	# Right ~68% — 5 equal ref-style cards (portrait|meta, red X corner) + clear/save
+	# Right ~70% — 5 equal cards one row (100–110H) + clear/save; vertically centered with tiles
 	var right := HBoxContainer.new()
 	right.name = "CompCardsRight"
-	right.add_theme_constant_override("separation", 8)
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	right.add_theme_constant_override("separation", 6)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_stretch_ratio = 0.68
-	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.size_flags_stretch_ratio = 0.7
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	comp_row.add_child(right)
 
 	_party_row = HBoxContainer.new()
 	_party_row.name = "PartySlots"
-	_party_row.add_theme_constant_override("separation", 8 if not _dense else 5)
+	_party_row.add_theme_constant_override("separation", 6 if not _dense else 4)
 	_party_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _dense:
@@ -533,7 +537,7 @@ func _build_header() -> Control:
 		scroll.name = "PartySlotsScroll"
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		scroll.custom_minimum_size = Vector2(0, 88)
+		scroll.custom_minimum_size = Vector2(0, 84)
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		right.add_child(scroll)
@@ -544,19 +548,19 @@ func _build_header() -> Control:
 
 	var actions := VBoxContainer.new()
 	actions.name = "CompActions"
-	actions.add_theme_constant_override("separation", 6)
+	actions.add_theme_constant_override("separation", 4)
 	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
 	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right.add_child(actions)
 	var clear_b := Button.new()
 	clear_b.text = "전체 비우기"
-	clear_b.custom_minimum_size = Vector2(96 if not _dense else 80, 40 if not _dense else 32)
+	clear_b.custom_minimum_size = Vector2(88 if not _dense else 76, 28 if not _dense else 24)
 	_apply_metal_button(clear_b)
 	clear_b.pressed.connect(_confirm_clear_party)
 	actions.add_child(clear_b)
 	var save_b := Button.new()
 	save_b.text = "편성 완료"
-	save_b.custom_minimum_size = Vector2(96 if not _dense else 80, 40 if not _dense else 32)
+	save_b.custom_minimum_size = Vector2(88 if not _dense else 76, 28 if not _dense else 24)
 	_apply_metal_button(save_b, true)
 	save_b.pressed.connect(_on_confirm)
 	actions.add_child(save_b)
@@ -1931,33 +1935,34 @@ func _populate_party_strip() -> void:
 	for c in _party_row.get_children():
 		c.free()
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
-	## Measured vs layout-reference (@1280): card ≈112W × 110H, face ≈48, gap 8.
-	var slot_h := 110.0 if not _dense else 90.0
-	var slot_w := 120 if not _dense else 100
-	var face := 48.0 if not _dense else 40.0
+	## Target @1280: card H 100–110, face ~40, 5 cards one row, gap 6.
+	var slot_h := 104.0 if not _dense else 86.0
+	var slot_w := 112 if not _dense else 96
+	var face := 40.0 if not _dense else 34.0
 	for i in max_n:
 		var slot := PanelContainer.new()
 		slot.clip_contents = false
 		slot.custom_minimum_size = Vector2(slot_w, slot_h)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not _dense else Control.SIZE_SHRINK_BEGIN
+		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.size_flags_stretch_ratio = 1.0
 		var outer_sb := _style_card_outer(i < _draft_ids.size())
-		outer_sb.content_margin_left = 8
-		outer_sb.content_margin_right = 10
-		outer_sb.content_margin_top = 8
-		outer_sb.content_margin_bottom = 8
+		outer_sb.content_margin_left = 6
+		outer_sb.content_margin_right = 8
+		outer_sb.content_margin_top = 5
+		outer_sb.content_margin_bottom = 5
 		slot.add_theme_stylebox_override("panel", outer_sb)
 		if i < _draft_ids.size():
 			var mid := str(_draft_ids[i])
 			var m := GameState.get_member_by_id(mid)
 			## Single child of PanelContainer: stack hosts body + corner X overlay.
 			var stack := Control.new()
-			stack.custom_minimum_size = Vector2(slot_w - 16.0, slot_h - 16.0)
+			stack.custom_minimum_size = Vector2(slot_w - 14.0, slot_h - 10.0)
 			stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			stack.clip_contents = false
 			slot.add_child(stack)
 			var body := HBoxContainer.new()
-			body.add_theme_constant_override("separation", 8)
+			body.add_theme_constant_override("separation", 6)
 			body.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 			body.offset_right = -12
 			stack.add_child(body)
@@ -1968,10 +1973,10 @@ func _populate_party_strip() -> void:
 			fsb.border_color = BRONZE
 			fsb.set_border_width_all(1)
 			fsb.set_corner_radius_all(3)
-			fsb.content_margin_left = 2
-			fsb.content_margin_right = 2
-			fsb.content_margin_top = 2
-			fsb.content_margin_bottom = 2
+			fsb.content_margin_left = 1
+			fsb.content_margin_right = 1
+			fsb.content_margin_top = 1
+			fsb.content_margin_bottom = 1
 			face_well.add_theme_stylebox_override("panel", fsb)
 			body.add_child(face_well)
 			var tr := TextureRect.new()
@@ -1984,10 +1989,10 @@ func _populate_party_strip() -> void:
 			var texts := VBoxContainer.new()
 			texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			texts.add_theme_constant_override("separation", 3)
+			texts.add_theme_constant_override("separation", 2)
 			texts.alignment = BoxContainer.ALIGNMENT_CENTER
 			body.add_child(texts)
-			var name_l := UIStyle.label(str(m.get("name", mid)), 12 if not _dense else 10, INK)
+			var name_l := UIStyle.label(str(m.get("name", mid)), 11 if not _dense else 9, INK)
 			name_l.clip_text = true
 			name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			texts.add_child(name_l)
@@ -2064,7 +2069,8 @@ func _refresh_lists_only() -> void:
 
 func _make_comp_separator() -> Control:
 	var sep := VSeparator.new()
-	sep.custom_minimum_size = Vector2(2, 100 if not _dense else 80)
+	sep.custom_minimum_size = Vector2(2, 88 if not _dense else 72)
+	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return sep
 
 
@@ -2085,42 +2091,42 @@ func _job_abbrev(job: String) -> String:
 
 
 func _make_summary_tile(icon_path: String, caption: String) -> Dictionary:
-	## Independent tile: large icon TOP → big number → short label (not tiny side icons).
+	## Compact tile for panel H 145–155: icon 36–42 TOP → big number → short label.
 	var root := PanelContainer.new()
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.clip_contents = false
-	root.custom_minimum_size = Vector2(124 if not _dense else 96, 88 if not _dense else 68)
+	root.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	root.clip_contents = true
+	root.custom_minimum_size = Vector2(96 if not _dense else 80, 48 if not _dense else 40)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.055, 0.04, 0.028, 0.94)
 	sb.border_color = BRONZE
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(5)
-	sb.content_margin_left = 4
-	sb.content_margin_right = 4
-	sb.content_margin_top = 3
-	sb.content_margin_bottom = 3
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 1
+	sb.content_margin_right = 1
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
 	root.add_theme_stylebox_override("panel", sb)
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0)
 	root.add_child(col)
 	var ir := TextureRect.new()
 	ir.texture = _tex(icon_path)
-	## Per-icon crop aspect; display ~48px (never shrink the whole sheet).
-	var side := 48.0 if not _dense else 40.0
+	## Per-icon crop aspect; display 36–42px (never shrink the whole sheet).
+	var side := 36.0 if not _dense else 36.0
 	ir.custom_minimum_size = Vector2(side, side)
 	ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ir.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ir.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(ir)
-	var value := UIStyle.label("—", 16 if not _dense else 12, METAL_GOLD_BRIGHT)
+	var value := UIStyle.label("—", 11 if not _dense else 9, METAL_GOLD_BRIGHT)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.clip_text = true
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(value)
-	var lab := UIStyle.label(caption, 8 if not _dense else 7, INK_DIM)
+	var lab := UIStyle.label(caption, 6 if not _dense else 6, INK_DIM)
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(lab)
 	return {"root": root, "value": value, "label": lab}
