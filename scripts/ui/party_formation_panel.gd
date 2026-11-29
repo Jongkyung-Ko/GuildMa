@@ -5,6 +5,8 @@ class_name PartyFormationPanel
 ## Skill demo is visual preview only — no HP/MP/CD combat side effects.
 
 const JOB_FILTERS := ["all", "lord", "tank", "dps", "healer", "mage"]
+## Fixed roster order. Absent jobs stay visible at 0 so the list does not jump.
+const JOB_ROSTER := ["lord", "tank", "dps", "healer", "mage"]
 const SORT_LEVEL_DESC := "level_desc"
 const SORT_LEVEL_ASC := "level_asc"
 const SORT_NAME := "name"
@@ -100,6 +102,8 @@ var _tile_party_value: Label
 var _tile_avg_value: Label
 var _tile_jobs_value: Label
 var _tile_synergy: Control
+## job id → {icon: TextureRect, name: Label, count: Label}
+var _job_rows: Dictionary = {}
 var _skill_desc: Label
 var _demo_host: Control
 var _demo_sprite: AnimatedSprite2D
@@ -479,41 +483,16 @@ func _build_header() -> Control:
 	comp_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(comp_row)
 
-	# Left ~30% — 2×2 tiles: icon TOP (36–42) → big number → short label; no empty combat/synergy cells
+	# Left ~30% — headcount (primary) + avg level (secondary) + per-job roster.
+	# Combat power stays off: GameState only has per-member compute_combat_preview.
+	# Synergy stays off: no party bonus table. Do not invent either number.
 	var left_wrap := CenterContainer.new()
 	left_wrap.name = "CompSummaryLeft"
 	left_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_wrap.size_flags_stretch_ratio = 0.3
 	left_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	comp_row.add_child(left_wrap)
-	var tiles := GridContainer.new()
-	tiles.name = "SummaryTiles"
-	tiles.columns = 2
-	tiles.add_theme_constant_override("h_separation", 5 if not _dense else 4)
-	tiles.add_theme_constant_override("v_separation", 3 if not _dense else 2)
-	left_wrap.add_child(tiles)
-
-	## Combat power omitted — no party-level combat-power formula in GameState.
-	var party_tile := _make_summary_tile(SUMMARY_ICON_PARTY, "파티 인원")
-	tiles.add_child(party_tile["root"])
-	_tile_party_value = party_tile["value"]
-	_count_label = _tile_party_value
-	_count_sub_label = party_tile["label"]
-
-	var avg_tile := _make_summary_tile(SUMMARY_ICON_AVG, "평균 레벨")
-	tiles.add_child(avg_tile["root"])
-	_tile_avg_value = avg_tile["value"]
-	_avg_label = _tile_avg_value
-
-	var jobs_tile := _make_summary_tile(SUMMARY_ICON_JOBS, "직업 구성")
-	tiles.add_child(jobs_tile["root"])
-	_tile_jobs_value = jobs_tile["value"]
-	_comp_jobs_host = null
-	_comp_label = null
-
-	## Synergy not mounted until real GameState bonus data exists (no empty placeholder tile).
-	_tile_synergy = null
-	_bonus_host = null
+	left_wrap.add_child(_build_summary_block())
 
 	comp_row.add_child(_make_comp_separator())
 
@@ -1881,16 +1860,17 @@ func _job_badge_color(job: String) -> Color:
 
 
 func _make_job_row(job: String) -> Control:
-	## Compact class row: colored badge + job name (reference card anatomy).
+	## Formal job name in the existing job color. Badge stays as the color key.
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	row.name = "SlotJob"
+	row.add_theme_constant_override("separation", 3)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var badge := ColorRect.new()
-	badge.custom_minimum_size = Vector2(10, 10)
+	badge.custom_minimum_size = Vector2(6, 6)
 	badge.color = _job_badge_color(job)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(badge)
-	var jl := UIStyle.label(UIStyle.job_name(job), 9 if not _dense else 8, INK)
+	var jl := UIStyle.label(UIStyle.job_name(job), 10 if not _dense else 8, _job_badge_color(job))
 	jl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	jl.clip_text = true
 	jl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1899,12 +1879,12 @@ func _make_job_row(job: String) -> Control:
 
 
 func _make_remove_x_button() -> Button:
-	## Reference-style red circular X at card top-right (not a metal square between cards).
+	## Red circular X, 16px, pinned inside the card's top-right (does not hang over the frame).
 	var xbtn := Button.new()
 	xbtn.text = "×"
 	xbtn.focus_mode = Control.FOCUS_NONE
 	xbtn.mouse_filter = Control.MOUSE_FILTER_STOP
-	xbtn.custom_minimum_size = Vector2(20, 20)
+	xbtn.custom_minimum_size = Vector2(16, 16)
 	var n := StyleBoxFlat.new()
 	n.bg_color = Color(0.72, 0.16, 0.14, 1)
 	n.border_color = Color(0.95, 0.78, 0.35)
@@ -1923,22 +1903,27 @@ func _make_remove_x_button() -> Button:
 	xbtn.add_theme_stylebox_override("pressed", p)
 	xbtn.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
 	xbtn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
-	xbtn.add_theme_font_size_override("font_size", 12)
+	xbtn.add_theme_font_size_override("font_size", 11)
 	return xbtn
 
 
 func _populate_party_strip() -> void:
-	## Five equal ref-style cards: portrait left | name/job/lv right; red X on corner.
+	## Five equal cards, one row: portrait | name (primary) / job / level; X at top-right.
 	## Remove refreshes summary via `_refresh_lists_only`; re-add from center list.
 	if _party_row == null or not is_instance_valid(_party_row):
 		return
 	for c in _party_row.get_children():
 		c.free()
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
-	## Target @1280: card H 100–110, face ~40, 5 cards one row, gap 6.
+	## Card H stays 104 (PR #55 band 100–110). Portrait target 48–56 on the 1280 row.
+	## @1280 measured card is 127px. After 6+8 margins and an 18px X gutter the text
+	## column is ~46px: a 48px portrait leaves room for "마법사". 56px would clip it,
+	## so 48px is the size that fits five cards without covering the name.
+	## @844 the row is dense and each card is ~108px. A 36px face plus the same gutter
+	## left ~20px and ellipsized names to one glyph, so the face drops to 32px there.
 	var slot_h := 104.0 if not _dense else 86.0
-	var slot_w := 112 if not _dense else 96
-	var face := 40.0 if not _dense else 34.0
+	var slot_w := 112 if not _dense else 108
+	var face := 48.0 if not _dense else 32.0
 	for i in max_n:
 		var slot := PanelContainer.new()
 		slot.clip_contents = false
@@ -1947,10 +1932,10 @@ func _populate_party_strip() -> void:
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.size_flags_stretch_ratio = 1.0
 		var outer_sb := _style_card_outer(i < _draft_ids.size())
-		outer_sb.content_margin_left = 6
-		outer_sb.content_margin_right = 8
-		outer_sb.content_margin_top = 5
-		outer_sb.content_margin_bottom = 5
+		outer_sb.content_margin_left = 4 if _dense else 6
+		outer_sb.content_margin_right = 4 if _dense else 6
+		outer_sb.content_margin_top = 4 if _dense else 5
+		outer_sb.content_margin_bottom = 4 if _dense else 5
 		slot.add_theme_stylebox_override("panel", outer_sb)
 		if i < _draft_ids.size():
 			var mid := str(_draft_ids[i])
@@ -1964,7 +1949,8 @@ func _populate_party_strip() -> void:
 			var body := HBoxContainer.new()
 			body.add_theme_constant_override("separation", 6)
 			body.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-			body.offset_right = -12
+			## 16px X sits in this gutter so it does not cover the name. Dense cards are 108px.
+			body.offset_right = -18.0
 			stack.add_child(body)
 			var face_well := PanelContainer.new()
 			face_well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1980,6 +1966,7 @@ func _populate_party_strip() -> void:
 			face_well.add_theme_stylebox_override("panel", fsb)
 			body.add_child(face_well)
 			var tr := TextureRect.new()
+			tr.name = "SlotPortrait"
 			tr.texture = _card_portrait_for(str(m.get("job", "dps")))
 			tr.custom_minimum_size = Vector2(face, face)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1987,27 +1974,30 @@ func _populate_party_strip() -> void:
 			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			face_well.add_child(tr)
 			var texts := VBoxContainer.new()
+			texts.name = "SlotMeta"
 			texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			texts.add_theme_constant_override("separation", 2)
+			texts.add_theme_constant_override("separation", 1)
 			texts.alignment = BoxContainer.ALIGNMENT_CENTER
 			body.add_child(texts)
-			var name_l := UIStyle.label(str(m.get("name", mid)), 11 if not _dense else 9, INK)
+			## Name is the first read; job keeps the formal name + job color; level is secondary.
+			var name_l := UIStyle.label(str(m.get("name", mid)), 13 if not _dense else 11, METAL_GOLD_BRIGHT)
+			name_l.name = "SlotName"
 			name_l.clip_text = true
 			name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			texts.add_child(name_l)
 			texts.add_child(_make_job_row(str(m.get("job", ""))))
-			texts.add_child(UIStyle.label("Lv.%d" % int(m.get("level", 1)), 10 if not _dense else 8, INK_DIM))
+			var lv_l := UIStyle.label("Lv.%d" % int(m.get("level", 1)), 9 if not _dense else 8, INK_DIM)
+			lv_l.name = "SlotLevel"
+			texts.add_child(lv_l)
+			## X sits inside the top-right corner. body.offset_right keeps name/portrait clear of it.
 			var xbtn := _make_remove_x_button()
+			xbtn.name = "SlotRemove"
 			xbtn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-			xbtn.anchor_left = 1.0
-			xbtn.anchor_right = 1.0
-			xbtn.anchor_top = 0.0
-			xbtn.anchor_bottom = 0.0
-			xbtn.offset_left = -6
-			xbtn.offset_right = 14
-			xbtn.offset_top = -10
-			xbtn.offset_bottom = 10
+			xbtn.offset_left = -16
+			xbtn.offset_right = 0
+			xbtn.offset_top = 0
+			xbtn.offset_bottom = 16
 			var mid_copy := mid
 			xbtn.pressed.connect(func():
 				_draft_ids.erase(mid_copy)
@@ -2074,66 +2064,127 @@ func _make_comp_separator() -> Control:
 	return sep
 
 
-func _job_abbrev(job: String) -> String:
-	match job:
-		"lord":
-			return "군"
-		"tank":
-			return "탱"
-		"dps":
-			return "딜"
-		"healer":
-			return "힐"
-		"mage":
-			return "마"
-		_:
-			return job.substr(0, 1)
+func _build_summary_block() -> Control:
+	## SummaryTiles name is kept so the PR #55 measure script still centers this block.
+	## Block stays inside the existing ~106px content band — do not grow the gold panel.
+	var row := HBoxContainer.new()
+	row.name = "SummaryTiles"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8 if not _dense else 4)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var metrics := VBoxContainer.new()
+	metrics.name = "SummaryMetrics"
+	metrics.alignment = BoxContainer.ALIGNMENT_CENTER
+	metrics.add_theme_constant_override("separation", 1)
+	metrics.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(metrics)
+
+	var primary := HBoxContainer.new()
+	primary.name = "PartyCountRow"
+	primary.alignment = BoxContainer.ALIGNMENT_CENTER
+	primary.add_theme_constant_override("separation", 4)
+	metrics.add_child(primary)
+	var picon := TextureRect.new()
+	picon.texture = _tex(SUMMARY_ICON_PARTY)
+	var pside := 26.0 if not _dense else 20.0
+	picon.custom_minimum_size = Vector2(pside, pside)
+	picon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	picon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	primary.add_child(picon)
+	var count := UIStyle.label("0/5", 20 if not _dense else 16, METAL_GOLD_BRIGHT)
+	count.name = "PartyCountValue"
+	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	primary.add_child(count)
+	_tile_party_value = count
+	_count_label = count
+
+	var cap := UIStyle.label("파티 인원", 9 if not _dense else 8, INK_DIM)
+	cap.name = "PartyCountCaption"
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	metrics.add_child(cap)
+	_count_sub_label = cap
+
+	var secondary := HBoxContainer.new()
+	secondary.name = "AvgLevelRow"
+	secondary.alignment = BoxContainer.ALIGNMENT_CENTER
+	secondary.add_theme_constant_override("separation", 3)
+	metrics.add_child(secondary)
+	var aicon := TextureRect.new()
+	aicon.texture = _tex(SUMMARY_ICON_AVG)
+	var aside := 14.0 if not _dense else 12.0
+	aicon.custom_minimum_size = Vector2(aside, aside)
+	aicon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	aicon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	aicon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	aicon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	secondary.add_child(aicon)
+	secondary.add_child(UIStyle.label("평균", 10 if not _dense else 8, INK_DIM))
+	var avg := UIStyle.label("—", 11 if not _dense else 9, INK)
+	avg.name = "AvgLevelValue"
+	avg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	secondary.add_child(avg)
+	_tile_avg_value = avg
+	_avg_label = avg
+
+	var sep := VSeparator.new()
+	sep.custom_minimum_size = Vector2(2, 64 if not _dense else 52)
+	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(sep)
+
+	## One line per job: cropped portrait, formal name, count. All five jobs, 0 when absent.
+	var roster := VBoxContainer.new()
+	roster.name = "JobRoster"
+	roster.add_theme_constant_override("separation", 1)
+	roster.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(roster)
+	_job_rows.clear()
+	for job in JOB_ROSTER:
+		roster.add_child(_make_job_count_row(str(job)))
+
+	_tile_jobs_value = null
+	_comp_jobs_host = null
+	_comp_label = null
+	_tile_synergy = null
+	_bonus_host = null
+	return row
 
 
-func _make_summary_tile(icon_path: String, caption: String) -> Dictionary:
-	## Compact tile for panel H 145–155: icon 36–42 TOP → big number → short label.
-	var root := PanelContainer.new()
-	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	root.clip_contents = true
-	root.custom_minimum_size = Vector2(96 if not _dense else 80, 48 if not _dense else 40)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.04, 0.028, 0.94)
-	sb.border_color = BRONZE
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 1
-	sb.content_margin_right = 1
-	sb.content_margin_top = 0
-	sb.content_margin_bottom = 0
-	root.add_theme_stylebox_override("panel", sb)
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 0)
-	root.add_child(col)
+func _make_job_count_row(job: String) -> Control:
+	## Per-job icon is the existing portrait crop (portrait_*.png atlas), not the jobs shield sheet.
+	var line := HBoxContainer.new()
+	line.name = "JobRow_%s" % job
+	line.add_theme_constant_override("separation", 4 if not _dense else 3)
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var icon_sz := 16.0 if not _dense else 13.0
 	var ir := TextureRect.new()
-	ir.texture = _tex(icon_path)
-	## Per-icon crop aspect; display 36–42px (never shrink the whole sheet).
-	var side := 36.0 if not _dense else 36.0
-	ir.custom_minimum_size = Vector2(side, side)
+	ir.texture = _card_portrait_for(job)
+	ir.custom_minimum_size = Vector2(icon_sz, icon_sz)
 	ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ir.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	ir.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(ir)
-	var value := UIStyle.label("—", 11 if not _dense else 9, METAL_GOLD_BRIGHT)
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	value.clip_text = true
-	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	col.add_child(value)
-	var lab := UIStyle.label(caption, 6 if not _dense else 6, INK_DIM)
-	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(lab)
-	return {"root": root, "value": value, "label": lab}
+	ir.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ir.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(ir)
+	var name_l := UIStyle.label(UIStyle.job_name(job), 11 if not _dense else 9, _job_badge_color(job))
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_l.custom_minimum_size = Vector2(42 if not _dense else 32, 0)
+	line.add_child(name_l)
+	var num := UIStyle.label("0", 12 if not _dense else 10, METAL_GOLD_BRIGHT)
+	num.name = "JobCount"
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	num.custom_minimum_size = Vector2(12, 0)
+	line.add_child(num)
+	_job_rows[job] = {"icon": ir, "name": name_l, "count": num}
+	return line
 
 
 func _update_summary_labels() -> void:
-	## Live 2×2 tiles: party count, avg level, job mix. Synergy only if real; combat power omitted.
+	## Live headcount, draft average level, and per-job counts.
+	## No party combat-power formula and no synergy table — those stay omitted.
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
 	var jobs := {}
 	var sum_lv := 0
@@ -2152,32 +2203,21 @@ func _update_summary_labels() -> void:
 			_tile_avg_value.text = "—"
 		else:
 			_tile_avg_value.text = "Lv.%d" % int(round(float(sum_lv) / float(_draft_ids.size())))
-	if _tile_jobs_value:
-		if jobs.is_empty():
-			_tile_jobs_value.text = "—"
-		else:
-			## Compact mix: letters when all counts are 1, else 군2·탱1 style.
-			var abbrevs: PackedStringArray = PackedStringArray()
-			var parts: PackedStringArray = PackedStringArray()
-			var all_one := true
-			for j in JOB_FILTERS:
-				if j == "all":
-					continue
-				var n: int = int(jobs.get(j, 0))
-				if n <= 0:
-					continue
-				var ab := _job_abbrev(j)
-				abbrevs.append(ab)
-				parts.append("%s%d" % [ab, n])
-				if n != 1:
-					all_one = false
-			if abbrevs.is_empty():
-				_tile_jobs_value.text = "—"
-			elif all_one:
-				_tile_jobs_value.text = "".join(abbrevs)
-			else:
-				_tile_jobs_value.text = "·".join(parts)
-	## No GameState party-synergy / combat-power APIs → those tiles stay omitted.
+	for job in JOB_ROSTER:
+		var row := _job_rows.get(job, {}) as Dictionary
+		if row.is_empty():
+			continue
+		var n: int = int(jobs.get(job, 0))
+		var num := row.get("count") as Label
+		var name_l := row.get("name") as Label
+		var icon := row.get("icon") as CanvasItem
+		if num:
+			num.text = str(n)
+			num.add_theme_color_override("font_color", METAL_GOLD_BRIGHT if n > 0 else INK_DIM)
+		if name_l:
+			name_l.add_theme_color_override("font_color", _job_badge_color(job) if n > 0 else INK_DIM)
+		if icon:
+			icon.modulate = Color(1, 1, 1, 1) if n > 0 else Color(1, 1, 1, 0.38)
 	if _tile_synergy and is_instance_valid(_tile_synergy):
 		_tile_synergy.visible = false
 	if _bonus_host and is_instance_valid(_bonus_host):

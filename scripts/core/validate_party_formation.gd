@@ -64,6 +64,7 @@ func _check_panel_mount() -> void:
 		_fail("formation panel not visible")
 		return
 	_pass("formation panel visible")
+	_check_summary_readability(panel)
 	# Draft toggle via public draft state.
 	var draft: Array = []
 	var draft_v: Variant = panel.get("_draft_ids")
@@ -114,6 +115,91 @@ func _check_panel_mount() -> void:
 		_fail("view_state party_kind")
 	else:
 		_pass("view_state preserves party_kind/filter")
+
+
+func _check_summary_readability(panel: Node) -> void:
+	var roster := panel.find_child("JobRoster", true, false)
+	if roster == null or roster.get_child_count() != 5:
+		_fail("job roster should list all 5 jobs")
+	else:
+		_pass("job roster lists 5 jobs")
+	var expected := ["군주", "탱커", "딜러", "힐러", "마법사"]
+	if roster:
+		for i in roster.get_child_count():
+			var row := roster.get_child(i)
+			var named := ""
+			for c in row.get_children():
+				if c is Label and str(c.name) != "JobCount":
+					named = str(c.text)
+					break
+			if i < expected.size() and named != expected[i]:
+				_fail("job row %d text '%s' want '%s'" % [i, named, expected[i]])
+			elif i < expected.size():
+				_pass("job row %s" % named)
+	var count_l := panel.find_child("PartyCountValue", true, false) as Label
+	var avg_l := panel.find_child("AvgLevelValue", true, false) as Label
+	if count_l == null or count_l.text != "5/5":
+		_fail("party count want 5/5 got %s" % (count_l.text if count_l else "missing"))
+	else:
+		_pass("party count 5/5 is primary")
+	if avg_l == null or avg_l.text != "Lv.1":
+		_fail("avg level want Lv.1 got %s" % (avg_l.text if avg_l else "missing"))
+	else:
+		_pass("avg level from draft")
+	if panel.find_child("SummaryTiles", true, false) == null:
+		_fail("summary block missing")
+	else:
+		_pass("summary block mounted")
+	# Abbreviated one-liner must be gone.
+	if _tree_has_text(panel, "군탱딜힐마"):
+		_fail("abbreviated job string still visible")
+	else:
+		_pass("no abbreviated job string")
+	if panel.find_child("SlotPortrait", true, false) == null:
+		_fail("member card portrait missing")
+	else:
+		_pass("member card portrait present")
+	# Empty draft shows a dash, then restore so later save checks keep the party.
+	var saved: Array = []
+	var draft_v: Variant = panel.get("_draft_ids")
+	if typeof(draft_v) == TYPE_ARRAY:
+		saved = draft_v.duplicate()
+	panel.set("_draft_ids", [])
+	panel.call("_update_summary_labels")
+	avg_l = panel.find_child("AvgLevelValue", true, false) as Label
+	count_l = panel.find_child("PartyCountValue", true, false) as Label
+	if count_l == null or count_l.text != "0/5":
+		_fail("empty party count want 0/5 got %s" % (count_l.text if count_l else "missing"))
+	else:
+		_pass("empty party count 0/5")
+	if avg_l == null or avg_l.text != "—":
+		_fail("empty party avg want dash got %s" % (avg_l.text if avg_l else "missing"))
+	else:
+		_pass("empty party avg is dash")
+	var zero_ok := true
+	if roster:
+		for row in roster.get_children():
+			var num := row.find_child("JobCount", true, false) as Label
+			if num == null or num.text != "0":
+				zero_ok = false
+	if zero_ok:
+		_pass("absent jobs show 0")
+	else:
+		_fail("absent jobs should show 0")
+	panel.set("_draft_ids", saved)
+	panel.call("_update_summary_labels")
+	panel.call("_populate_party_strip")
+
+
+func _tree_has_text(n: Node, text: String) -> bool:
+	if n is Label and str((n as Label).text) == text:
+		return true
+	if n is Button and str((n as Button).text) == text:
+		return true
+	for c in n.get_children():
+		if _tree_has_text(c, text):
+			return true
+	return false
 
 
 func _find_hall(n: Node) -> Node:
