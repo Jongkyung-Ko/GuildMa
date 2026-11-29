@@ -9,9 +9,9 @@ Monitor: `.github/scripts/cursor_agent_monitor.sh`
 
 1. Repository secret `CURSOR_API_KEY`: a Cursor API key. The workflow sends it as Basic auth and does not print it.
 2. Optional secret `ISSUE_NOTIFY_TOKEN`: a fine-grained personal access token or GitHub App token with Issues read and write on this repository. Use it for the completion comment so GitHub applies normal participant notifications. Leave it unset and the comment is posted as `github-actions[bot]`.
-3. The workflow permissions are `contents: read` and `issues: write`.
+3. The workflow permissions are `contents: read` and `issues: write`. The monitor step sets `GITHUB_TOKEN` from `github.token`. That token creates the `needs-design-approval` label and posts the completion comment when `ISSUE_NOTIFY_TOKEN` is unset. When the notify secret is set, it is the comment identity and `github.token` stays on the label call.
 
-The workflow runs only for a newly opened issue whose title starts with `[GPT→Cursor]`. The agent starts from `main`, with `autoCreatePR` enabled, and is instructed to stay on the task in that issue.
+The workflow runs only for a newly opened issue whose title starts with `[GPT→Cursor]`. It does not replay an issue that already exists. After this workflow is on `main`, open a new issue to smoke-test the monitor. The agent starts from `main`, with `autoCreatePR` enabled, and is instructed to stay on the task in that issue.
 
 ## Lifecycle
 

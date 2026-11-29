@@ -35,6 +35,9 @@ jobs:
       - name: Launch and monitor Cursor Cloud Agent
         env:
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          # Always present for label setup and as the comment token when
+          # ISSUE_NOTIFY_TOKEN is unset. The notify secret still wins for comments.
+          GITHUB_TOKEN: ${{ github.token }}
           ISSUE_NOTIFY_TOKEN: ${{ secrets.ISSUE_NOTIFY_TOKEN }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}

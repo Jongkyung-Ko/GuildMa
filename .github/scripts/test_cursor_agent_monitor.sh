@@ -430,6 +430,7 @@ test_workflow_contract() {
   assert_contains "runs monitor" "$text" "bash .github/scripts/cursor_agent_monitor.sh"
   assert_contains "cursor secret" "$text" "secrets.CURSOR_API_KEY"
   assert_contains "optional notify secret" "$text" "secrets.ISSUE_NOTIFY_TOKEN"
+  assert_contains "actions token in step env" "$text" "GITHUB_TOKEN: \${{ github.token }}"
   assert_not_contains "not a cron workflow" "$text" "schedule:"
   local script_text
   script_text="$(cat "${ROOT}/cursor_agent_monitor.sh")"
