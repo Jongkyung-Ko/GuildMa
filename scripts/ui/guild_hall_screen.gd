@@ -305,7 +305,8 @@ func _apply_responsive_layout() -> void:
 	var top_h := clampf(h * 0.07, 42.0, 52.0)
 	if _dense:
 		top_h = mini(top_h, 42.0)
-	var foot_h := 36.0 if _dense else 44.0
+	# Match the real button minimum. A dense 36px slot let 파티 저장 / 닫기 hang past the window.
+	var foot_h := _footer_bar_height()
 	var toast_h := 14.0 if _dense else 18.0
 
 	_top_bar.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
@@ -336,6 +337,10 @@ func _apply_responsive_layout() -> void:
 	_footer.offset_right = -pad
 	_footer.offset_top = -(pad + foot_h)
 	_footer.offset_bottom = -pad
+	_footer.custom_minimum_size = Vector2(0, foot_h)
+	for foot_child in _footer.get_children():
+		if foot_child is Button:
+			(foot_child as Button).custom_minimum_size.y = minf(44.0, foot_h)
 	var bottom_reserve := (toast_h + 4.0) if formation_open else (foot_h + toast_h + 4.0)
 	_toast.offset_top = -(pad + bottom_reserve)
 	_toast.offset_bottom = -(pad + (4.0 if formation_open else foot_h))
@@ -352,6 +357,87 @@ func _apply_responsive_layout() -> void:
 	_fit_overlay()
 
 
+func _footer_bar_height() -> float:
+	## The anchor box must be at least the button minimum. Window padding then
+	## keeps 파티 저장 / 닫기 inside the screen. Do not add extra bar height —
+	## that shortens the detail column.
+	var btn_h := 44.0
+	if _footer:
+		for c in _footer.get_children():
+			if c is Button:
+				btn_h = maxf(btn_h, (c as Button).custom_minimum_size.y)
+	return btn_h
+
+
+func _party_button_clearance() -> float:
+	## Pixels to add so each 편성 control clears its clipping parent by 6px.
+	## Zero when the button is already inside, so 1280/1366 keep their strip.
+	if _party_host == null:
+		return 0.0
+	var need := 0.0
+	for card in _party_host.get_children():
+		if not (card is Control):
+			continue
+		var btn: Button = null
+		for node in (card as Node).find_children("*", "Button", true, false):
+			if node is Button and (node as Button).text == "편성":
+				btn = node
+				break
+		if btn == null:
+			continue
+		var clip := _clipping_parent(btn)
+		if clip == null:
+			continue
+		var gap := clip.get_global_rect().end.y - btn.get_global_rect().end.y
+		if gap < 6.0:
+			need = maxf(need, 6.0 - gap)
+	return need
+
+
+func _clipping_parent(c: Control) -> Control:
+	var p := c.get_parent()
+	while p is Control:
+		if (p as Control).clip_contents:
+			return p as Control
+		p = p.get_parent()
+	return null
+
+
+func _party_strip_height(content_h: float, gap: float) -> float:
+	var base := 132.0 if _dense else 156.0
+	var want := base + _party_button_clearance()
+	var hall_floor := 200.0 if _dense else 240.0
+	var max_party := maxf(base, content_h - hall_floor - gap)
+	return minf(want, max_party)
+
+
+func _fit_party_strip() -> void:
+	## Grow only by the amount 편성 is still clipped. Hall and detail keep the rest.
+	if _party_wrap == null or _hall_wrap == null or _body_host == null:
+		return
+	if _formation and is_instance_valid(_formation) and _formation.visible:
+		return
+	var gap := 6.0 if _dense else 8.0
+	var body_h := _body_host.size.y
+	if body_h < 32.0:
+		return
+	var want := _party_strip_height(body_h, gap)
+	var hall_floor := 200.0 if _dense else 240.0
+	var hall_h := maxf(hall_floor, body_h - want - gap)
+	want = maxf(96.0, body_h - hall_h - gap)
+	if absf(want - _party_wrap.size.y) < 1.0 and absf(hall_h - _hall_wrap.size.y) < 1.0:
+		return
+	_hall_wrap.size.y = hall_h
+	_hall_wrap.custom_minimum_size.y = hall_h
+	if _detail_wrap:
+		_detail_wrap.size.y = hall_h
+		_detail_wrap.custom_minimum_size.y = hall_h
+	_party_wrap.position.y = hall_h + gap
+	_party_wrap.size.y = want
+	_party_wrap.custom_minimum_size.y = want
+	_fit_interior()
+
+
 func _layout_wide(content_w: float, content_h: float) -> void:
 	_body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var compact_actions := _body_host.get_node_or_null("CompactActions")
@@ -366,9 +452,12 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var detail_w := clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if formation_open else (248.0 if _dense else 268.0)
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * 2.0
-	# Compact party strip — tall enough for 5 readable roster slots + 편성 above footer.
-	var party_h := 132.0 if _dense else 156.0
-	var hall_h := maxf(200.0 if _dense else 240.0, content_h - party_h - gap)
+	# Party info + the 편성 row share one strip. Height follows the cards so the
+	# button is not clipped, and the hall gives up that space instead of scaling away.
+	var party_h := _party_strip_height(content_h, gap)
+	var hall_floor := 200.0 if _dense else 240.0
+	var hall_h := maxf(hall_floor, content_h - party_h - gap)
+	party_h = maxf(96.0, content_h - hall_h - gap)
 
 	var nav_host := _body_host.get_node_or_null("NavHost") as Control
 	var nav_scroll := _body_host.get_node_or_null("NavScroll") as ScrollContainer
@@ -418,6 +507,8 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	call_deferred("_fit_interior")
 	if _formation and _formation.visible:
 		call_deferred("_fit_formation")
+	else:
+		call_deferred("_fit_party_strip")
 
 
 func _hall_area() -> Vector2:
@@ -1016,15 +1107,12 @@ func _equalize_party_card_heights() -> void:
 			max_h = maxf(max_h, (c as Control).get_combined_minimum_size().y)
 	if max_h < 8.0:
 		return
-	# Pad so 편성 + bottom margin never sit on the clip edge.
-	max_h += 8.0 if _dense else 12.0
-	# Never grow past the layout-reserved strip (overflow was covering the footer).
-	if _party_wrap:
-		var avail := maxf(64.0, _party_wrap.size.y - 26.0)
-		max_h = minf(max_h, avail)
+	# Equal card heights at the content minimum. Do not clamp shorter than that —
+	# the clamp was cutting the bottom of 편성 when the strip was a fixed 132px.
 	for c2 in _party_host.get_children():
 		if c2 is Control:
 			(c2 as Control).custom_minimum_size.y = max_h
+	call_deferred("_fit_party_strip")
 
 
 func _make_party_card(kind: String) -> PanelContainer:
@@ -1047,12 +1135,12 @@ func _make_party_card(kind: String) -> PanelContainer:
 	sb.set_corner_radius_all(6)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 6
+	sb.content_margin_top = 2 if _dense else 4
+	sb.content_margin_bottom = 3 if _dense else 6
 	card.add_theme_stylebox_override("panel", sb)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
+	vb.add_theme_constant_override("separation", 2 if _dense else 4)
 	vb.alignment = BoxContainer.ALIGNMENT_BEGIN
 	vb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.add_child(vb)
@@ -1117,13 +1205,16 @@ func _make_party_card(kind: String) -> PanelContainer:
 
 	var edit := Button.new()
 	edit.text = "편성"
-	edit.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# Stay at content height. Dense uses a 13px label so the row fits the strip.
+	edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UIStyle.apply_button(edit)
 	# Override mobile 48px min from UIStyle — keep 편성 fully inside the card.
 	var btn_h := 26.0 if _dense else 32.0
 	edit.custom_minimum_size = Vector2(0, btn_h)
 	edit.clip_text = false
+	if _dense:
+		edit.add_theme_font_size_override("font_size", 13)
 	for style_name in ["normal", "hover", "pressed"]:
 		var base_sb: StyleBoxFlat
 		match style_name:
@@ -1134,8 +1225,8 @@ func _make_party_card(kind: String) -> PanelContainer:
 			_:
 				base_sb = UIStyle.button_normal()
 		var compact_sb := base_sb.duplicate() as StyleBoxFlat
-		compact_sb.content_margin_top = 4
-		compact_sb.content_margin_bottom = 4
+		compact_sb.content_margin_top = 2 if _dense else 4
+		compact_sb.content_margin_bottom = 2 if _dense else 4
 		compact_sb.content_margin_left = 8
 		compact_sb.content_margin_right = 8
 		edit.add_theme_stylebox_override(style_name, compact_sb)
