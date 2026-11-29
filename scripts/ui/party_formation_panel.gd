@@ -408,7 +408,7 @@ func _build_header() -> Control:
 	var host := Control.new()
 	host.name = "FormationHeader"
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	host.custom_minimum_size = Vector2(0, 118 if _dense else 132)
+	host.custom_minimum_size = Vector2(0, 128 if _dense else 148)
 	host.clip_contents = false
 	var panel := _make_stone_panel(false, true)
 	host.add_child(panel)
@@ -450,7 +450,7 @@ func _build_header() -> Control:
 	var comp_row := HBoxContainer.new()
 	comp_row.name = "PartyCompRow"
 	comp_row.add_theme_constant_override("separation", 8)
-	comp_row.custom_minimum_size = Vector2(0, 70 if not _dense else 56)
+	comp_row.custom_minimum_size = Vector2(0, 86 if not _dense else 68)
 	summary_panel.add_child(comp_row)
 
 	# Left 30% — centered summary: big n/5, job icons+counts, real bonus only
