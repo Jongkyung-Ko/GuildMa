@@ -30,9 +30,8 @@ func _finish() -> void:
 
 func _run() -> void:
 	print("=== PARTY FORMATION VALIDATION ===")
-	# CombatFieldBounds lives on the stacked branch's combat-scale work and is not on main.
-	# This integration does not modify combat scripts, so that assertion is not portable.
-	_pass("combat scripts unchanged (CombatFieldBounds is outside this port)")
+	# Hunt combat scale is restored for the world map / hunting grounds.
+	# Guild hall actors stay on the main scales and are not coupled to that 0.8 render.
 	await _check_panel_mount()
 	_finish()
 
@@ -55,6 +54,15 @@ func _check_panel_mount() -> void:
 		_fail("guild hall screen missing")
 		return
 	_pass("guild hall loaded")
+	var constants: Dictionary = {}
+	if hall.get_script() != null:
+		constants = hall.get_script().get_script_constant_map()
+	var sprite_scale := float(constants.get("SPRITE_SCALE", -1))
+	var lord_scale := float(constants.get("LORD_SCALE", -1))
+	if not is_equal_approx(sprite_scale, 1.05) or not is_equal_approx(lord_scale, 1.28):
+		_fail("guild hall actor scale regressed (SPRITE_SCALE=%s LORD_SCALE=%s)" % [sprite_scale, lord_scale])
+	else:
+		_pass("guild hall actor scale unchanged (1.05 / 1.28)")
 	hall.call("_open_formation", "hunt")
 	for _j in 8:
 		await process_frame

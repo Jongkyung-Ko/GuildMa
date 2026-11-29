@@ -17,17 +17,30 @@ var _enemy_box: VBoxContainer
 var _log: RichTextLabel
 var _pause_btn: Button
 var _town_btn: Button
+var _speed_btn: Button
 var _auto_label: Label
 var _hunt_mini: Control = null
 var _dungeon_mini: Control = null
 var _modal: CanvasLayer = null
 var _dir_pad: Control = null
+var _boss_hud: Control = null
+
+const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 
 
 func setup(manager: Node) -> void:
 	_manager = manager
 	_build()
+	if _manager and _manager.has_method("get_active_boss"):
+		bind_boss(_manager.get_active_boss())
 	refresh()
+
+
+func bind_boss(boss: Node) -> void:
+	if _boss_hud == null:
+		return
+	if _boss_hud.has_method("bind_boss"):
+		_boss_hud.bind_boss(boss)
 
 
 func _build() -> void:
@@ -59,6 +72,13 @@ func _build() -> void:
 	_auto_label = UIStyle.label("자동전투", 15, UIStyle.OK)
 	top_row.add_child(_auto_label)
 
+	_speed_btn = Button.new()
+	_speed_btn.text = "속도 ×1"
+	_speed_btn.tooltip_text = "전투 속도 순환 (1x → 2x → 4x)"
+	UIStyle.apply_button(_speed_btn)
+	_speed_btn.pressed.connect(_on_speed)
+	top_row.add_child(_speed_btn)
+
 	_pause_btn = Button.new()
 	_pause_btn.text = "일시정지 (Esc)"
 	UIStyle.apply_button(_pause_btn)
@@ -70,6 +90,7 @@ func _build() -> void:
 	UIStyle.apply_button(_town_btn)
 	_town_btn.pressed.connect(_on_town)
 	top_row.add_child(_town_btn)
+	_refresh_speed_btn()
 
 	# Right status panel
 	var right := PanelContainer.new()
@@ -131,6 +152,11 @@ func _build() -> void:
 	_log.add_theme_color_override("default_color", UIStyle.TEXT_DIM)
 	UIStyle.apply_font(_log, 13)
 	bottom.add_child(_log)
+
+	_boss_hud = BOSS_HUD.new()
+	_boss_hud.name = "BossHud"
+	_root.add_child(_boss_hud)
+	_boss_hud.visible = false
 
 	_attach_minimap()
 
@@ -210,12 +236,14 @@ func refresh() -> void:
 				_status.text = "승리! — 층 클리어"
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 				_status.text = "승리! — 방 클리어 (화살표로 이동)"
+			elif _manager.has_method("is_special_encounter") and _manager.is_special_encounter():
+				_status.text = "승리! — 특수 조우 클리어"
 			else:
-				_status.text = "승리! (보상은 후속 Phase)"
+				_status.text = "승리!"
 			_status.add_theme_color_override("font_color", UIStyle.OK)
 			_pause_btn.disabled = true
 		"defeat":
-			_status.text = "패배 (보상은 후속 Phase)"
+			_status.text = "패배"
 			_status.add_theme_color_override("font_color", UIStyle.DANGER)
 			_pause_btn.disabled = true
 
@@ -230,6 +258,7 @@ func refresh() -> void:
 	if _modal != null and is_instance_valid(_modal) and _modal.has_method("set_combat_active"):
 		_modal.set_combat_active(pname == "fighting")
 	_refresh_dir_pad(pname)
+	_refresh_speed_btn()
 
 
 func _refresh_dir_pad(pname: String) -> void:
@@ -284,6 +313,26 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 		row.add_child(hp_l)
 		col.add_child(row)
 		box.add_child(col)
+
+
+func _refresh_speed_btn() -> void:
+	if _speed_btn == null:
+		return
+	var spd := 1.0
+	if _manager != null:
+		# Show selected multiplier even while paused (stored combat_speed).
+		spd = float(_manager.get("combat_speed"))
+		if spd < 0.5:
+			spd = 1.0
+	_speed_btn.text = "속도 ×%d" % int(round(spd))
+	_speed_btn.disabled = false
+
+
+func _on_speed() -> void:
+	if _manager and _manager.has_method("cycle_combat_speed"):
+		_manager.cycle_combat_speed()
+		_refresh_speed_btn()
+		refresh()
 
 
 func _on_pause() -> void:

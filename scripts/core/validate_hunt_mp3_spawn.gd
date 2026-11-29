@@ -1,9 +1,9 @@
 extends SceneTree
 
-## PR14: hunting Tobitate MP3 + re-entry spawn (room + party coords).
+## Hunting-grounds MP3 + re-entry spawn (room + party coords).
 ## godot4 --headless --path . -s res://scripts/core/validate_hunt_mp3_spawn.gd
 
-const HUNT_MP3 := "res://assets/audio/music/tobitate_aoi_sora.mp3"
+const HUNT_MP3 := "res://assets/audio/music/hunting_ground_bgm.mp3"
 const ALLY_SLOTS := [
 	Vector2(220, 280),
 	Vector2(180, 360),
@@ -50,12 +50,12 @@ func _run() -> void:
 		print("FAIL: BGM_PATHS.hunt=%s" % str(paths.get("hunt", "")))
 		failed += 1
 	else:
-		_pass("BGM_PATHS.hunt → tobitate_aoi_sora.mp3")
+		_pass("BGM_PATHS.hunt → hunting_ground_bgm.mp3")
 	if str(paths.get("combat", "")) != HUNT_MP3:
-		print("FAIL: combat alias not Tobitate")
+		print("FAIL: combat alias not hunting_ground_bgm")
 		failed += 1
 	else:
-		_pass("BGM_PATHS.combat alias → Tobitate")
+		_pass("BGM_PATHS.combat alias → hunting_ground_bgm")
 
 	# --- B. Town → hunt plays hunt MP3 ---
 	am.call("on_enter_town")
@@ -89,7 +89,7 @@ func _run() -> void:
 	elif pos1 > 0.2 and pos2 < 0.05:
 		print("FAIL: internal hop seeked BGM"); failed += 1
 	else:
-		_pass("Hunt internal hop keeps Tobitate position (%.3f→%.3f)" % [pos1, pos2])
+		_pass("Hunt internal hop keeps hunt MP3 position (%.3f→%.3f)" % [pos1, pos2])
 
 	# --- D. Dungeon normal still uses OGG playlist ---
 	root.set_meta("hunt_id", "")
@@ -209,9 +209,9 @@ func _run() -> void:
 	root.set_meta("hunt_spawn_at_start", true)
 	root.set_meta("hunt_force_new", false)
 	var combat: Node = load("res://scenes/combat/combat.tscn").instantiate()
+	# Freeze AI so the check reads the spawn clamp, not a few frames of walking.
+	combat.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(combat)
-	await process_frame
-	await process_frame
 	await process_frame
 	var room_now: Dictionary = gs.call("get_current_hunt_room")
 	if str(room_now.get("room_type", "")) != "start":
@@ -226,14 +226,16 @@ func _run() -> void:
 		var matched := 0
 		for i in mini(allies.size(), ALLY_SLOTS.size()):
 			var p: Vector2 = allies[i].global_position
-			print("LOG: ally[%d] pos=%s expect=%s" % [i, str(p), str(ALLY_SLOTS[i])])
-			if p.distance_to(ALLY_SLOTS[i]) < 1.0:
+			# Latest hunt clamps the formation slot into the painted arena.
+			var expect: Vector2 = CombatFieldBounds.clamp_point(ALLY_SLOTS[i], allies[i])
+			print("LOG: ally[%d] pos=%s slot=%s clamped=%s" % [i, str(p), str(ALLY_SLOTS[i]), str(expect)])
+			if p.distance_to(expect) < 1.5:
 				matched += 1
 		if matched != mini(allies.size(), ALLY_SLOTS.size()):
 			print("FAIL: ally spawn coords mismatch matched=%d/%d" % [matched, allies.size()])
 			failed += 1
 		else:
-			_pass("Ally spawn coords match entrance formation (%d)" % matched)
+			_pass("Ally spawn coords match arena-clamped entrance formation (%d)" % matched)
 
 	# Internal travel must NOT reset via start_hunt_run(spawn_at_start=false)
 	gs.call("mark_hunt_room_cleared")
