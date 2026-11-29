@@ -5,11 +5,23 @@ var _window_option: OptionButton
 var _bgm_volume: HSlider
 var _sfx_volume: HSlider
 var _info: Label
+var _panel: PanelContainer
+
+const PANEL_W := 600.0
+const PANEL_H := 520.0
+const PANEL_MARGIN := 16.0
 
 
 func _ready() -> void:
 	_from_title = bool(get_tree().root.get_meta("settings_from_title", true))
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build()
+	if not resized.is_connected(_fit_panel_center):
+		resized.connect(_fit_panel_center)
+	var win := get_window()
+	if win and not win.size_changed.is_connected(_fit_panel_center):
+		win.size_changed.connect(_fit_panel_center)
+	call_deferred("_fit_panel_center")
 
 
 func _build() -> void:
@@ -18,15 +30,19 @@ func _build() -> void:
 	bg.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(bg)
 
-	var panel := UIStyle.make_panel()
-	panel.set_anchors_preset(PRESET_CENTER)
-	panel.position = Vector2(340, 80)
-	panel.custom_minimum_size = Vector2(600, 520)
-	add_child(panel)
+	_panel = UIStyle.make_panel()
+	_panel.name = "SettingsPanel"
+	## Center anchors + half-size offsets (no fixed position like Vector2(340, 80)).
+	_panel.set_anchors_preset(PRESET_CENTER)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_panel.custom_minimum_size = Vector2(PANEL_W, PANEL_H)
+	_apply_center_offsets(PANEL_W, PANEL_H)
+	add_child(_panel)
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	panel.add_child(box)
+	_panel.add_child(box)
 
 	box.add_child(UIStyle.label("설정", 28, UIStyle.GOLD_BRIGHT))
 
@@ -75,6 +91,36 @@ func _build() -> void:
 	box.add_child(back)
 
 
+func _apply_center_offsets(w: float, h: float) -> void:
+	if _panel == null:
+		return
+	_panel.offset_left = -w * 0.5
+	_panel.offset_top = -h * 0.5
+	_panel.offset_right = w * 0.5
+	_panel.offset_bottom = h * 0.5
+	## Lock drawn size to the centered offsets (PanelContainer otherwise grows with content).
+	_panel.size = Vector2(w, h)
+
+
+func _fit_panel_center() -> void:
+	## Keep 600×520 on 1280×720; shrink on short windows so the panel stays on-screen and centered.
+	if _panel == null or not is_instance_valid(_panel):
+		return
+	var avail := size
+	if avail.x < 8.0 or avail.y < 8.0:
+		var win := get_window()
+		if win != null:
+			avail = Vector2(win.size)
+	var w := minf(PANEL_W, maxf(280.0, avail.x - PANEL_MARGIN * 2.0))
+	var h := minf(PANEL_H, maxf(240.0, avail.y - PANEL_MARGIN * 2.0))
+	_panel.custom_minimum_size = Vector2(w, h)
+	_panel.clip_contents = true
+	_panel.set_anchors_preset(PRESET_CENTER)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_apply_center_offsets(w, h)
+
+
 func _on_window_mode(idx: int) -> void:
 	if idx == 1:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -83,6 +129,7 @@ func _on_window_mode(idx: int) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_size(Vector2i(1280, 720))
 		_info.text = "창 모드로 변경했습니다."
+	call_deferred("_fit_panel_center")
 
 
 func _on_bgm_volume(v: float) -> void:
