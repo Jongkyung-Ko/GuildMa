@@ -377,11 +377,8 @@ func _rebuild() -> void:
 	root.add_child(mid)
 	mid.add_child(_build_member_column())
 	mid.add_child(_build_detail_column())
-	var party := _build_party_strip()
-	party.size_flags_vertical = Control.SIZE_SHRINK_END
-	party.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.add_child(party)
-	# Mid-split first so list width is stable; it then reflows the card grid.
+	# Bottom party strip removed — slots live in the top composition panel.
+	# Mid expands into the freed vertical space for the namecard list.
 	call_deferred("_layout_mid_split")
 	call_deferred("_pin_root_to_shell")
 
@@ -407,11 +404,11 @@ func _style_summary_chrome() -> StyleBoxFlat:
 
 
 func _build_header() -> Control:
-	## Tabs → party summary info panel → sort/filter. Summary never collides with tabs/filters.
+	## Tabs → unified composition panel (summary + 5 party cards + actions) → filters.
 	var host := Control.new()
 	host.name = "FormationHeader"
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	host.custom_minimum_size = Vector2(0, 92 if _dense else 108)
+	host.custom_minimum_size = Vector2(0, 118 if _dense else 132)
 	host.clip_contents = false
 	var panel := _make_stone_panel(false, true)
 	host.add_child(panel)
@@ -444,7 +441,7 @@ func _build_header() -> Control:
 	close_b.pressed.connect(func(): closed.emit())
 	tabs.add_child(close_b)
 
-	# Row 1b — clear party summary info panel (count | job breakdown | optional real bonus)
+	# Unified composition panel: left summary | right 5 party cards | clear + save
 	var summary_panel := PanelContainer.new()
 	summary_panel.name = "PartySummaryPanel"
 	summary_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -452,54 +449,104 @@ func _build_header() -> Control:
 	vb.add_child(summary_panel)
 	var comp_row := HBoxContainer.new()
 	comp_row.name = "PartyCompRow"
-	comp_row.add_theme_constant_override("separation", 12)
-	comp_row.custom_minimum_size = Vector2(0, 44 if not _dense else 36)
+	comp_row.add_theme_constant_override("separation", 10)
+	comp_row.custom_minimum_size = Vector2(0, 64 if not _dense else 52)
 	summary_panel.add_child(comp_row)
+
+	# Left — summary (count + job chips + real bonus only)
+	var left := HBoxContainer.new()
+	left.name = "CompSummaryLeft"
+	left.add_theme_constant_override("separation", 8)
+	left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	comp_row.add_child(left)
 
 	var count_box := VBoxContainer.new()
 	count_box.name = "CountBox"
 	count_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	count_box.custom_minimum_size = Vector2(72 if not _dense else 56, 0)
-	comp_row.add_child(count_box)
-	_count_label = UIStyle.label("", 22 if not _dense else 18, METAL_GOLD_BRIGHT)
+	count_box.custom_minimum_size = Vector2(64 if not _dense else 52, 0)
+	left.add_child(count_box)
+	var party_tag := UIStyle.label("파티", 8, METAL_GOLD)
+	party_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count_box.add_child(party_tag)
+	_count_label = UIStyle.label("", 20 if not _dense else 16, METAL_GOLD_BRIGHT)
 	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_box.add_child(_count_label)
-	_count_sub_label = UIStyle.label("파티 인원", 9 if not _dense else 8, INK_DIM)
+	_count_sub_label = UIStyle.label("", 8, INK_DIM)
 	_count_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_box.add_child(_count_sub_label)
 
-	comp_row.add_child(_make_comp_separator())
+	left.add_child(_make_comp_separator())
 
 	var jobs_col := VBoxContainer.new()
-	jobs_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	jobs_col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	jobs_col.add_theme_constant_override("separation", 2)
-	comp_row.add_child(jobs_col)
-	jobs_col.add_child(UIStyle.label("직업 구성", 9 if not _dense else 8, METAL_GOLD))
+	left.add_child(jobs_col)
+	jobs_col.add_child(UIStyle.label("직업 구성", 8, METAL_GOLD))
 	_comp_jobs_host = HBoxContainer.new()
 	_comp_jobs_host.name = "CompJobChips"
-	_comp_jobs_host.add_theme_constant_override("separation", 10)
-	_comp_jobs_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_comp_jobs_host.add_theme_constant_override("separation", 6)
 	jobs_col.add_child(_comp_jobs_host)
-	_comp_label = UIStyle.label("", 9 if not _dense else 8, INK_DIM)
+	_comp_label = UIStyle.label("", 8, INK_DIM)
 	_comp_label.visible = false
 	jobs_col.add_child(_comp_label)
 
-	# Bonus column only mounts when real party-bonus data exists (none in GameState today).
 	_bonus_host = HBoxContainer.new()
 	_bonus_host.name = "CompBonusWrap"
 	_bonus_host.add_theme_constant_override("separation", 6)
 	_bonus_host.visible = false
-	comp_row.add_child(_bonus_host)
+	left.add_child(_bonus_host)
 	_bonus_host.add_child(_make_comp_separator())
 	var bonus_col := VBoxContainer.new()
 	bonus_col.name = "BonusCol"
 	bonus_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bonus_host.add_child(bonus_col)
-	bonus_col.add_child(UIStyle.label("편성 보너스", 9 if not _dense else 8, METAL_GOLD))
-	_avg_label = UIStyle.label("", 10 if not _dense else 9, UIStyle.OK)
+	bonus_col.add_child(UIStyle.label("편성 보너스", 8, METAL_GOLD))
+	_avg_label = UIStyle.label("", 9 if not _dense else 8, UIStyle.OK)
 	bonus_col.add_child(_avg_label)
 
-	# Row 2 — sort + job filter toolbar (separate from summary panel)
+	comp_row.add_child(_make_comp_separator())
+
+	# Right — 5 equal party cards (horizontal scroll on dense/844)
+	_party_row = HBoxContainer.new()
+	_party_row.name = "PartySlots"
+	_party_row.add_theme_constant_override("separation", 5 if not _dense else 4)
+	_party_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_party_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if _dense:
+		var scroll := ScrollContainer.new()
+		scroll.name = "PartySlotsScroll"
+		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		scroll.custom_minimum_size = Vector2(0, 52)
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		comp_row.add_child(scroll)
+		_party_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		scroll.add_child(_party_row)
+	else:
+		comp_row.add_child(_party_row)
+
+	# Actions — clear (confirm) + save
+	var actions := VBoxContainer.new()
+	actions.name = "CompActions"
+	actions.add_theme_constant_override("separation", 4)
+	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	comp_row.add_child(actions)
+	var clear_b := Button.new()
+	clear_b.text = "전체 비우기"
+	clear_b.custom_minimum_size = Vector2(88 if not _dense else 76, 24 if not _dense else 20)
+	_apply_metal_button(clear_b)
+	clear_b.pressed.connect(_confirm_clear_party)
+	actions.add_child(clear_b)
+	var save_b := Button.new()
+	save_b.text = "편성 완료"
+	save_b.custom_minimum_size = Vector2(88 if not _dense else 76, 24 if not _dense else 20)
+	_apply_metal_button(save_b, true)
+	save_b.pressed.connect(_on_confirm)
+	actions.add_child(save_b)
+
+	# Row 2 — sort + job filter (separate from composition panel)
 	var tools := HBoxContainer.new()
 	tools.name = "FilterTools"
 	tools.add_theme_constant_override("separation", 3)
@@ -541,6 +588,7 @@ func _build_header() -> Control:
 		_filter_buttons[jid] = fb
 	_style_filter_buttons()
 	_update_summary_labels()
+	_populate_party_strip()
 	return host
 
 
@@ -848,47 +896,31 @@ func _build_detail_column() -> Control:
 	return host
 
 
-func _build_party_strip() -> Control:
-	## One horizontal panel: label + 5 slots + actions. Nothing clipped below the fold.
-	var host := Control.new()
-	host.name = "PartyStrip"
-	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	host.size_flags_vertical = Control.SIZE_SHRINK_END
-	host.clip_contents = false
-	host.custom_minimum_size = Vector2(0, 64 if _dense else 72)
-	var panel := _make_stone_panel(false, true)
-	host.add_child(panel)
-	panel.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(row)
-	# Slot strip only — composition summary lives under party-type tabs.
-	var title := UIStyle.label("파티원", 11 if not _dense else 10, METAL_GOLD_BRIGHT)
-	title.name = "PartyTitle"
-	row.add_child(title)
-	_party_row = HBoxContainer.new()
-	_party_row.name = "PartySlots"
-	_party_row.add_theme_constant_override("separation", 4)
-	_party_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_party_row)
-	var clear_b := Button.new()
-	clear_b.text = "비우기"
-	clear_b.custom_minimum_size = Vector2(64, 28 if not _dense else 24)
-	_apply_metal_button(clear_b)
-	clear_b.pressed.connect(func():
+func _confirm_clear_party() -> void:
+	## Clear-all requires explicit confirm — never wipe draft without asking.
+	if _draft_ids.is_empty():
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "파티 비우기"
+	dlg.dialog_text = "편성된 파티원을 모두 해제할까요?"
+	dlg.ok_button_text = "비우기"
+	dlg.cancel_button_text = "취소"
+	add_child(dlg)
+	dlg.confirmed.connect(func():
 		_draft_ids.clear()
 		_refresh_lists_only()
+		if is_instance_valid(dlg):
+			dlg.queue_free()
 	)
-	row.add_child(clear_b)
-	var save_b := Button.new()
-	save_b.text = "편성 완료"
-	save_b.custom_minimum_size = Vector2(88 if not _dense else 76, 28 if not _dense else 24)
-	_apply_metal_button(save_b, true)
-	save_b.pressed.connect(_on_confirm)
-	row.add_child(save_b)
-	_populate_party_strip()
-	return host
+	dlg.canceled.connect(func():
+		if is_instance_valid(dlg):
+			dlg.queue_free()
+	)
+	dlg.close_requested.connect(func():
+		if is_instance_valid(dlg):
+			dlg.queue_free()
+	)
+	dlg.popup_centered()
 
 
 func _party_effect_text() -> String:
@@ -1810,39 +1842,37 @@ func _play_skill_demo() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Party strip — portrait slots
+# Party slots inside top composition panel (no bottom strip)
 # ---------------------------------------------------------------------------
 
 func _populate_party_strip() -> void:
-	if _party_row == null:
+	## Five equal cards: portrait · name/job/lv · X remove. Real draft roster only.
+	if _party_row == null or not is_instance_valid(_party_row):
 		return
 	for c in _party_row.get_children():
 		c.free()
-	var strip := find_child("PartyStrip", true, false)
-	if strip:
-		var title := strip.find_child("PartyTitle", true, false) as Label
-		if title:
-			title.text = "파티원"
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
+	var slot_h := 52.0 if not _dense else 44.0
+	var face := 36.0 if not _dense else 30.0
 	for i in max_n:
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(96 if not _dense else 78, 44 if not _dense else 40)
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.custom_minimum_size = Vector2(110 if not _dense else 96, slot_h)
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not _dense else Control.SIZE_SHRINK_BEGIN
 		var outer_sb := _style_card_outer(i < _draft_ids.size())
-		outer_sb.content_margin_left = 3
-		outer_sb.content_margin_right = 3
-		outer_sb.content_margin_top = 2
-		outer_sb.content_margin_bottom = 2
+		outer_sb.content_margin_left = 4
+		outer_sb.content_margin_right = 4
+		outer_sb.content_margin_top = 3
+		outer_sb.content_margin_bottom = 3
 		slot.add_theme_stylebox_override("panel", outer_sb)
 		if i < _draft_ids.size():
 			var mid := str(_draft_ids[i])
 			var m := GameState.get_member_by_id(mid)
 			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 3)
+			row.add_theme_constant_override("separation", 4)
 			slot.add_child(row)
 			var tr := TextureRect.new()
 			tr.texture = _card_portrait_for(str(m.get("job", "dps")))
-			tr.custom_minimum_size = Vector2(28 if not _dense else 24, 28 if not _dense else 24)
+			tr.custom_minimum_size = Vector2(face, face)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1851,11 +1881,15 @@ func _populate_party_strip() -> void:
 			texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			texts.add_theme_constant_override("separation", 0)
 			row.add_child(texts)
-			texts.add_child(UIStyle.label(str(m.get("name", mid)), 10 if not _dense else 9, METAL_GOLD_BRIGHT))
+			var name_l := UIStyle.label(str(m.get("name", mid)), 10 if not _dense else 9, METAL_GOLD_BRIGHT)
+			name_l.clip_text = true
+			name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			texts.add_child(name_l)
 			texts.add_child(UIStyle.label(UIStyle.job_name(str(m.get("job", ""))), 8, INK_DIM))
+			texts.add_child(UIStyle.label("Lv.%d" % int(m.get("level", 1)), 8, INK_DIM))
 			var xbtn := Button.new()
 			xbtn.text = "×"
-			xbtn.custom_minimum_size = Vector2(22, 22)
+			xbtn.custom_minimum_size = Vector2(20, 20)
 			_apply_metal_button(xbtn)
 			var mid_copy := mid
 			xbtn.pressed.connect(func():
@@ -1864,7 +1898,7 @@ func _populate_party_strip() -> void:
 			)
 			row.add_child(xbtn)
 		else:
-			var empty := UIStyle.label("+", 14, INK_DIM)
+			var empty := UIStyle.label("빈 슬롯", 9 if not _dense else 8, INK_DIM)
 			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1923,9 +1957,9 @@ func _make_comp_separator() -> Control:
 
 
 func _make_job_chip(job: String, count: int) -> Control:
-	## Real job portrait as icon — no invented art paths.
+	## Real job portrait as icon — no invented art paths. Compact for top panel.
 	var chip := HBoxContainer.new()
-	chip.add_theme_constant_override("separation", 4)
+	chip.add_theme_constant_override("separation", 3)
 	var well := PanelContainer.new()
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var wsb := StyleBoxFlat.new()
@@ -1933,15 +1967,15 @@ func _make_job_chip(job: String, count: int) -> Control:
 	wsb.border_color = BRONZE
 	wsb.set_border_width_all(1)
 	wsb.set_corner_radius_all(3)
-	wsb.content_margin_left = 2
-	wsb.content_margin_right = 2
-	wsb.content_margin_top = 2
-	wsb.content_margin_bottom = 2
+	wsb.content_margin_left = 1
+	wsb.content_margin_right = 1
+	wsb.content_margin_top = 1
+	wsb.content_margin_bottom = 1
 	well.add_theme_stylebox_override("panel", wsb)
 	chip.add_child(well)
 	var ir := TextureRect.new()
 	ir.texture = _card_portrait_for(job)
-	var side := 22.0 if not _dense else 18.0
+	var side := 18.0 if not _dense else 16.0
 	ir.custom_minimum_size = Vector2(side, side)
 	ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1952,8 +1986,8 @@ func _make_job_chip(job: String, count: int) -> Control:
 	texts.add_theme_constant_override("separation", 0)
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	chip.add_child(texts)
-	texts.add_child(UIStyle.label(UIStyle.job_name(job), 10 if not _dense else 9, INK))
-	texts.add_child(UIStyle.label("×%d" % count, 11 if not _dense else 10, METAL_GOLD_BRIGHT))
+	texts.add_child(UIStyle.label(UIStyle.job_name(job), 8, INK))
+	texts.add_child(UIStyle.label("×%d" % count, 10 if not _dense else 9, METAL_GOLD_BRIGHT))
 	return chip
 
 
