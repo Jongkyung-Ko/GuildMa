@@ -48,4 +48,4 @@ Human-oriented runbook: `docs/autonomous-visual-review.md`
 
 ## GPT issue handoff
 
-Issues titled `[GPT→Cursor]` launch a Cursor Cloud Agent from `.github/workflows/gpt-to-cursor.yml`. The Actions job polls run status once a minute and posts one completion comment on the issue. Ordinary coding does not include screenshots. A design decision uses one `[DESIGN REVIEW REQUIRED]` comment and a real Godot capture. Protocol: `docs/gpt-to-cursor.md`.
+Issues titled `[GPT→Cursor]` launch a Cursor Cloud Agent from `.github/workflows/gpt-to-cursor.yml`. The Actions job polls run status once a minute, posts a `started` comment, then one completion comment. Agents must commit, `git push` the feature branch, and open a PR before finishing (`main` is never auto-merged). Ordinary coding does not include screenshots. A design decision uses one `[DESIGN REVIEW REQUIRED]` comment and a real Godot capture. Protocol: `docs/gpt-to-cursor.md`.

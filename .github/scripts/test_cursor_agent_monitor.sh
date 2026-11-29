@@ -299,6 +299,8 @@ test_launch_payload_protocol() {
   assert_contains "design marker in prompt" "$payload" "[DESIGN REVIEW REQUIRED]"
   assert_contains "no ordinary snapshots" "$payload" "Ordinary coding does not include screenshots"
   assert_contains "screenshot honesty" "$payload" "No runtime screenshot captured"
+  assert_contains "mandatory push" "$payload" 'git push -u origin HEAD'
+  assert_contains "mandatory pr" "$payload" "Open or update a pull request against main"
   assert_eq "auto pr" "$(jq -r '.autoCreatePR' <<<"$payload")" "true"
   assert_eq "starting ref" "$(jq -r '.repos[0].startingRef' <<<"$payload")" "main"
   assert_contains "issue url" "$payload" "https://github.com/Jongkyung-Ko/GuildMa/issues/61"
@@ -315,15 +317,19 @@ test_happy_path_ignores_lifecycle_status() {
   queue_http 200 "" '{"id":"run-2","status":"FINISHED","durationMs":90000,"result":"Opened the pull request.","git":{"branches":[{"prUrl":"https://github.com/Jongkyung-Ko/GuildMa/pull/70"},{"prUrl":"https://github.com/Jongkyung-Ko/GuildMa/pull/70"},{"branch":"other"}]}}'
   run_main
   assert_eq "happy exit" "$RUN_RC" "0"
-  assert_eq "one comment" "${#POSTED_COMMENTS[@]}" "1"
+  assert_eq "started plus completed comments" "${#POSTED_COMMENTS[@]}" "2"
   assert_eq "one poll sleep" "${#MONITOR_SLEEPS[@]}" "1"
   assert_eq "poll interval sleep" "${MONITOR_SLEEPS[0]}" "60"
-  local comment="${POSTED_COMMENTS[0]}"
+  local started="${POSTED_COMMENTS[0]}"
+  local comment="${POSTED_COMMENTS[1]}"
+  assert_contains "started marker" "$started" "<!-- cursor-agent-started:bc-1 -->"
+  assert_contains "started status" "$started" "Status: \`started\`"
   assert_contains "completed" "$comment" "Status: \`completed\`"
   assert_contains "followed latest run" "$comment" "run-2"
   assert_contains "result text" "$comment" "Opened the pull request."
   assert_contains "pr link" "$comment" "https://github.com/Jongkyung-Ko/GuildMa/pull/70"
   assert_eq "pr listed once" "$(count_occurrences "$comment" "https://github.com/Jongkyung-Ko/GuildMa/pull/70")" "1"
+  assert_contains "delivery note" "$comment" "Remote delivery looks complete"
   assert_contains "run duration from api" "$comment" "Run duration: 1m 30s"
   assert_not_contains "does not report IDLE as status" "$comment" "IDLE"
   assert_not_contains "does not report ACTIVE as status" "$comment" "ACTIVE"
@@ -345,7 +351,9 @@ test_unknown_status_keeps_polling() {
   queue_http 200 "" '{"id":"run-9","status":"FINISHED","result":"done after unknown"}'
   run_main
   assert_eq "unknown status still finishes" "$RUN_RC" "0"
-  assert_contains "finished after unknown" "${POSTED_COMMENTS[0]}" "done after unknown"
+  assert_eq "started plus completed for unknown path" "${#POSTED_COMMENTS[@]}" "2"
+  assert_contains "finished after unknown" "${POSTED_COMMENTS[1]}" "done after unknown"
+  assert_contains "missing pr warning" "${POSTED_COMMENTS[1]}" "finished without a pull request URL"
   assert_contains "logged unrecognized" "$RUN_STDERR" "Unrecognized run status 'QUEUED'"
 }
 
@@ -357,9 +365,9 @@ test_error_status() {
   queue_http 200 "" '{"id":"run-err","status":"ERROR","error":"tool failed"}'
   run_main
   assert_eq "error exit" "$RUN_RC" "1"
-  assert_eq "one error comment" "${#POSTED_COMMENTS[@]}" "1"
-  assert_contains "error label" "${POSTED_COMMENTS[0]}" "Status: \`error\`"
-  assert_contains "error result" "${POSTED_COMMENTS[0]}" "tool failed"
+  assert_eq "started plus error comments" "${#POSTED_COMMENTS[@]}" "2"
+  assert_contains "error label" "${POSTED_COMMENTS[1]}" "Status: \`error\`"
+  assert_contains "error result" "${POSTED_COMMENTS[1]}" "tool failed"
 }
 
 test_timeout_keeps_identifiers() {
@@ -370,8 +378,9 @@ test_timeout_keeps_identifiers() {
   run_main
   assert_eq "timeout exit" "$RUN_RC" "1"
   assert_eq "create only" "$MOCK_INDEX" "1"
-  assert_eq "one timeout comment" "${#POSTED_COMMENTS[@]}" "1"
-  local comment="${POSTED_COMMENTS[0]}"
+  assert_eq "started plus timeout comments" "${#POSTED_COMMENTS[@]}" "2"
+  assert_contains "started before timeout" "${POSTED_COMMENTS[0]}" "Status: \`started\`"
+  local comment="${POSTED_COMMENTS[1]}"
   assert_contains "timeout label" "$comment" "Status: \`timeout\`"
   assert_contains "timeout agent id" "$comment" "bc-time"
   assert_contains "timeout run id" "$comment" "run-time"
@@ -400,9 +409,13 @@ test_duplicate_comment_suppressed() {
   AGENT_ID="bc-1"
   AGENT_URL="https://cursor.com/agents/bc-1"
   RUN_ID="run-1"
+  post_started_update "bc-1"
+  post_started_update "bc-1"
   post_terminal_update "bc-1" "completed" "Cursor agent completed" "1s" "" "done" "" ""
   post_terminal_update "bc-1" "completed" "Cursor agent completed" "1s" "" "done" "" ""
-  assert_eq "duplicate suppressed" "${#POSTED_COMMENTS[@]}" "1"
+  assert_eq "started and terminal each once" "${#POSTED_COMMENTS[@]}" "2"
+  assert_contains "started once" "${POSTED_COMMENTS[0]}" "<!-- cursor-agent-started:bc-1 -->"
+  assert_contains "terminal once" "${POSTED_COMMENTS[1]}" "<!-- cursor-agent-terminal:bc-1 -->"
 }
 
 test_missing_notify_token_warns() {

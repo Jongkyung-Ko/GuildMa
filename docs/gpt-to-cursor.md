@@ -1,9 +1,19 @@
 # GPT → Cursor Cloud Agent
 
-Issues titled `[GPT→Cursor]` start a Cursor Cloud Agent and keep one GitHub Actions job watching that run. When the run ends, the job posts one comment on the issue. The user reads that comment from GitHub. GPT reviews the result when the user opens the issue in chat.
+Issues titled `[GPT→Cursor]` start a Cursor Cloud Agent and keep one GitHub Actions job watching that run. The job posts a **started** comment when the agent launches, then one **completion** comment when the run ends. The agent must commit, `git push` the feature branch, and open a PR before finishing. The user reads those comments from GitHub. GPT reviews the result when the user opens the issue in chat.
 
 Workflow: `.github/workflows/gpt-to-cursor.yml`  
 Monitor: `.github/scripts/cursor_agent_monitor.sh`
+
+## Automatic delivery (push)
+
+1. GPT (or a human) opens a `[GPT→Cursor]` issue → that is the development request.
+2. Actions launches the Cloud Agent and comments `started` on the issue.
+3. The agent implements on `cursor/...`, commits, and **must** `git push -u origin HEAD`.
+4. `autoCreatePR: true` opens a PR against `main`. The agent still verifies the PR exists and puts the URL in its result.
+5. When the run is terminal, Actions posts one completion comment with status, result text, and PR URL(s).
+
+`main` is never auto-merged. ChatGPT and other Cursor chats do not receive an automatic message; GitHub issue notifications are the push channel.
 
 ## Setup
 
@@ -55,16 +65,18 @@ Cancelling the Actions run does not cancel the Cursor agent. Re-running the work
 
 ## Notification
 
-The terminal comment is the GitHub notification for that task. It includes:
+The workflow posts at most two issue comments for a successful launch: one `started` comment (`<!-- cursor-agent-started:… -->`) and one terminal comment (`<!-- cursor-agent-terminal:… -->`). Markers keep retries from duplicating either comment.
+
+The terminal comment is the completion notification for that task. It includes:
 
 - status: `completed`, `error`, `cancelled`, `expired`, or `timeout`
 - elapsed monitor time, plus the API run duration when Cursor returns `durationMs`
 - Cursor agent URL and ids
 - result text when the run payload includes it
-- pull request URLs from `run.git.branches[].prUrl`
+- pull request URLs from `run.git.branches[].prUrl` (or a warning when `FINISHED` has no PR URL)
 - a link to the Actions run
 
-An HTML marker `<!-- cursor-agent-terminal:... -->` makes a retry of the same agent skip a second terminal comment. A failed launch uses a separate marker for that Actions run attempt, with status `error`.
+A failed launch uses a separate terminal marker for that Actions run attempt, with status `error`, and does not post a `started` comment.
 
 Who gets notified:
 
