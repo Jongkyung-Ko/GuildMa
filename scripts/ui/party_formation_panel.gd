@@ -441,7 +441,7 @@ func _build_header() -> Control:
 	close_b.pressed.connect(func(): closed.emit())
 	tabs.add_child(close_b)
 
-	# Unified composition panel: left summary | right 5 party cards | clear + save
+	# One gold frame: ~30% left summary (centered) · ~70% right equal party cards + actions
 	var summary_panel := PanelContainer.new()
 	summary_panel.name = "PartySummaryPanel"
 	summary_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -449,68 +449,78 @@ func _build_header() -> Control:
 	vb.add_child(summary_panel)
 	var comp_row := HBoxContainer.new()
 	comp_row.name = "PartyCompRow"
-	comp_row.add_theme_constant_override("separation", 10)
-	comp_row.custom_minimum_size = Vector2(0, 64 if not _dense else 52)
+	comp_row.add_theme_constant_override("separation", 8)
+	comp_row.custom_minimum_size = Vector2(0, 70 if not _dense else 56)
 	summary_panel.add_child(comp_row)
 
-	# Left — summary (count + job chips + real bonus only)
-	var left := HBoxContainer.new()
-	left.name = "CompSummaryLeft"
-	left.add_theme_constant_override("separation", 8)
-	left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	comp_row.add_child(left)
+	# Left 30% — centered summary: big n/5, job icons+counts, real bonus only
+	var left_wrap := CenterContainer.new()
+	left_wrap.name = "CompSummaryLeft"
+	left_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_wrap.size_flags_stretch_ratio = 0.3
+	left_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	comp_row.add_child(left_wrap)
+	var left := VBoxContainer.new()
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_theme_constant_override("separation", 4)
+	left_wrap.add_child(left)
 
 	var count_box := VBoxContainer.new()
 	count_box.name = "CountBox"
 	count_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	count_box.custom_minimum_size = Vector2(64 if not _dense else 52, 0)
 	left.add_child(count_box)
 	var party_tag := UIStyle.label("파티", 8, METAL_GOLD)
 	party_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_box.add_child(party_tag)
-	_count_label = UIStyle.label("", 20 if not _dense else 16, METAL_GOLD_BRIGHT)
+	_count_label = UIStyle.label("", 24 if not _dense else 18, METAL_GOLD_BRIGHT)
 	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_box.add_child(_count_label)
 	_count_sub_label = UIStyle.label("", 8, INK_DIM)
 	_count_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_box.add_child(_count_sub_label)
 
-	left.add_child(_make_comp_separator())
-
 	var jobs_col := VBoxContainer.new()
-	jobs_col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	jobs_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	jobs_col.add_theme_constant_override("separation", 2)
 	left.add_child(jobs_col)
-	jobs_col.add_child(UIStyle.label("직업 구성", 8, METAL_GOLD))
+	var jobs_hdr := UIStyle.label("직업 구성", 8, METAL_GOLD)
+	jobs_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	jobs_col.add_child(jobs_hdr)
 	_comp_jobs_host = HBoxContainer.new()
 	_comp_jobs_host.name = "CompJobChips"
+	_comp_jobs_host.alignment = BoxContainer.ALIGNMENT_CENTER
 	_comp_jobs_host.add_theme_constant_override("separation", 6)
 	jobs_col.add_child(_comp_jobs_host)
 	_comp_label = UIStyle.label("", 8, INK_DIM)
 	_comp_label.visible = false
 	jobs_col.add_child(_comp_label)
 
-	_bonus_host = HBoxContainer.new()
+	_bonus_host = VBoxContainer.new()
 	_bonus_host.name = "CompBonusWrap"
-	_bonus_host.add_theme_constant_override("separation", 6)
+	_bonus_host.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bonus_host.visible = false
 	left.add_child(_bonus_host)
-	_bonus_host.add_child(_make_comp_separator())
-	var bonus_col := VBoxContainer.new()
-	bonus_col.name = "BonusCol"
-	bonus_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bonus_host.add_child(bonus_col)
-	bonus_col.add_child(UIStyle.label("편성 보너스", 8, METAL_GOLD))
+	var bonus_hdr := UIStyle.label("편성 보너스", 8, METAL_GOLD)
+	bonus_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bonus_host.add_child(bonus_hdr)
 	_avg_label = UIStyle.label("", 9 if not _dense else 8, UIStyle.OK)
-	bonus_col.add_child(_avg_label)
+	_avg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bonus_host.add_child(_avg_label)
 
 	comp_row.add_child(_make_comp_separator())
 
-	# Right — 5 equal party cards (horizontal scroll on dense/844)
+	# Right 70% — 5 equal cards (even gaps) + far-right clear/save
+	var right := HBoxContainer.new()
+	right.name = "CompCardsRight"
+	right.add_theme_constant_override("separation", 6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_stretch_ratio = 0.7
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	comp_row.add_child(right)
+
 	_party_row = HBoxContainer.new()
 	_party_row.name = "PartySlots"
-	_party_row.add_theme_constant_override("separation", 5 if not _dense else 4)
+	_party_row.add_theme_constant_override("separation", 6 if not _dense else 4)
 	_party_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _dense:
@@ -518,21 +528,21 @@ func _build_header() -> Control:
 		scroll.name = "PartySlotsScroll"
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		scroll.custom_minimum_size = Vector2(0, 52)
+		scroll.custom_minimum_size = Vector2(0, 54)
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		comp_row.add_child(scroll)
+		right.add_child(scroll)
 		_party_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		scroll.add_child(_party_row)
 	else:
-		comp_row.add_child(_party_row)
+		right.add_child(_party_row)
 
-	# Actions — clear (confirm) + save
 	var actions := VBoxContainer.new()
 	actions.name = "CompActions"
 	actions.add_theme_constant_override("separation", 4)
+	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
 	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	comp_row.add_child(actions)
+	right.add_child(actions)
 	var clear_b := Button.new()
 	clear_b.text = "전체 비우기"
 	clear_b.custom_minimum_size = Vector2(88 if not _dense else 76, 24 if not _dense else 20)
@@ -1846,41 +1856,53 @@ func _play_skill_demo() -> void:
 # ---------------------------------------------------------------------------
 
 func _populate_party_strip() -> void:
-	## Five equal cards: portrait · name/job/lv · X remove. Real draft roster only.
+	## Five equal cards in the 70% right pane. X sits top-right and never covers face/name.
+	## Remove refreshes summary via `_refresh_lists_only`; re-add from center list.
 	if _party_row == null or not is_instance_valid(_party_row):
 		return
 	for c in _party_row.get_children():
 		c.free()
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
-	var slot_h := 52.0 if not _dense else 44.0
-	var face := 36.0 if not _dense else 30.0
+	var slot_h := 58.0 if not _dense else 48.0
+	var face := 34.0 if not _dense else 28.0
 	for i in max_n:
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(110 if not _dense else 96, slot_h)
+		slot.custom_minimum_size = Vector2(118 if not _dense else 100, slot_h)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not _dense else Control.SIZE_SHRINK_BEGIN
+		slot.size_flags_stretch_ratio = 1.0
 		var outer_sb := _style_card_outer(i < _draft_ids.size())
 		outer_sb.content_margin_left = 4
 		outer_sb.content_margin_right = 4
-		outer_sb.content_margin_top = 3
-		outer_sb.content_margin_bottom = 3
+		outer_sb.content_margin_top = 4
+		outer_sb.content_margin_bottom = 4
 		slot.add_theme_stylebox_override("panel", outer_sb)
 		if i < _draft_ids.size():
 			var mid := str(_draft_ids[i])
 			var m := GameState.get_member_by_id(mid)
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 4)
-			slot.add_child(row)
+			## Stack: content row (portrait+meta) with reserved top pad; X overlays top-right.
+			var stack := Control.new()
+			stack.custom_minimum_size = Vector2(0, slot_h - 8.0)
+			stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			stack.clip_contents = false
+			slot.add_child(stack)
+			var body := HBoxContainer.new()
+			body.add_theme_constant_override("separation", 5)
+			body.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+			body.offset_top = 2
+			body.offset_right = -18  ## keep text clear of the X
+			stack.add_child(body)
 			var tr := TextureRect.new()
 			tr.texture = _card_portrait_for(str(m.get("job", "dps")))
 			tr.custom_minimum_size = Vector2(face, face)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			row.add_child(tr)
+			body.add_child(tr)
 			var texts := VBoxContainer.new()
 			texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			texts.add_theme_constant_override("separation", 0)
-			row.add_child(texts)
+			texts.alignment = BoxContainer.ALIGNMENT_CENTER
+			body.add_child(texts)
 			var name_l := UIStyle.label(str(m.get("name", mid)), 10 if not _dense else 9, METAL_GOLD_BRIGHT)
 			name_l.clip_text = true
 			name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1889,14 +1911,24 @@ func _populate_party_strip() -> void:
 			texts.add_child(UIStyle.label("Lv.%d" % int(m.get("level", 1)), 8, INK_DIM))
 			var xbtn := Button.new()
 			xbtn.text = "×"
-			xbtn.custom_minimum_size = Vector2(20, 20)
+			xbtn.focus_mode = Control.FOCUS_NONE
+			xbtn.custom_minimum_size = Vector2(18, 18)
 			_apply_metal_button(xbtn)
+			xbtn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			xbtn.anchor_left = 1.0
+			xbtn.anchor_right = 1.0
+			xbtn.anchor_top = 0.0
+			xbtn.anchor_bottom = 0.0
+			xbtn.offset_left = -18
+			xbtn.offset_right = 0
+			xbtn.offset_top = 0
+			xbtn.offset_bottom = 18
 			var mid_copy := mid
 			xbtn.pressed.connect(func():
 				_draft_ids.erase(mid_copy)
 				_refresh_lists_only()
 			)
-			row.add_child(xbtn)
+			stack.add_child(xbtn)
 		else:
 			var empty := UIStyle.label("빈 슬롯", 9 if not _dense else 8, INK_DIM)
 			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
