@@ -1,0 +1,94 @@
+extends SceneTree
+
+## World map + hunt restore evidence (X11 display required).
+## DISPLAY=:1 godot4 --path . --display-driver x11 -s res://scripts/core/capture_worldmap_hunt_restore.gd
+##
+## Desktop (1366×768) and dense landscape (844×390). Not a visual PASS.
+
+const OUT_DIR := "docs/reviews/worldmap-hunt-restore/captures"
+const ART := "/opt/cursor/artifacts/worldmap-hunt-restore"
+const SIZES := [
+	{"tag": "1366x768", "size": Vector2i(1366, 768)},
+	{"tag": "844x390", "size": Vector2i(844, 390)},
+]
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var ds := str(DisplayServer.get_name())
+	print("=== WORLDMAP HUNT RESTORE CAPTURE === DisplayServer=", ds)
+	if ds == "headless":
+		printerr("ABORT: headless — need real display for evidence PNGs")
+		quit(2)
+		return
+
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + OUT_DIR))
+	DirAccess.make_dir_recursive_absolute(ART)
+
+	var gs: Node = root.get_node("/root/GameState")
+	var sr: Node = root.get_node("/root/SceneRouter")
+	gs.new_game()
+
+	for spec in SIZES:
+		await _resize(spec["size"])
+		sr.go_town()
+		await _settle(8)
+		await _shot("town_map_btn_%s.png" % spec["tag"])
+
+		sr.go_world_map()
+		await _settle(10)
+		await _shot("world_map_%s.png" % spec["tag"])
+
+		sr.go_facility("gate")
+		await _settle(10)
+		await _shot("hunt_gate_%s.png" % spec["tag"])
+
+		sr.go_hunt("beginner_forest", true)
+		await _settle(16)
+		await _shot("hunt_combat_%s.png" % spec["tag"])
+
+		sr.go_hunt("twilight_ruins", true)
+		await _settle(16)
+		await _shot("hunt_twilight_%s.png" % spec["tag"])
+
+	var hunts: Array = gs.call("list_hunts")
+	print("HUNT_COUNT ", hunts.size())
+	for h in hunts:
+		if typeof(h) == TYPE_DICTIONARY:
+			print("HUNT ", h.get("id"), " ", h.get("name"))
+	print("=== WORLDMAP HUNT RESTORE CAPTURE DONE ===")
+	quit(0)
+
+
+func _resize(sz: Vector2i) -> void:
+	var win := root.get_window()
+	if win:
+		win.size = sz
+	await process_frame
+	await process_frame
+
+
+func _settle(frames: int) -> void:
+	for _i in frames:
+		await process_frame
+	await create_timer(0.25).timeout
+
+
+func _shot(name: String) -> void:
+	await process_frame
+	await process_frame
+	var tex: ViewportTexture = root.get_viewport().get_texture()
+	if tex == null:
+		printerr("FAIL no tex ", name)
+		return
+	var img: Image = tex.get_image()
+	if img == null or img.get_width() < 8:
+		printerr("FAIL empty image ", name)
+		return
+	var repo_path := ProjectSettings.globalize_path("res://" + OUT_DIR + "/" + name)
+	img.save_png(repo_path)
+	img.save_png(ART.path_join(name))
+	print("SHOT ", name, " ", img.get_width(), "x", img.get_height(), " bytes ", img.get_data().size())
