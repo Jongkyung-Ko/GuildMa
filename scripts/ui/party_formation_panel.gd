@@ -404,22 +404,23 @@ func _style_summary_chrome() -> StyleBoxFlat:
 	s.border_width_top = 2
 	s.border_width_bottom = 2
 	s.set_corner_radius_all(4)
-	s.content_margin_left = 8
-	s.content_margin_right = 8
-	s.content_margin_top = 4
-	s.content_margin_bottom = 4
+	s.content_margin_left = 10
+	s.content_margin_right = 10
+	s.content_margin_top = 6
+	s.content_margin_bottom = 8
 	s.shadow_color = Color(0, 0, 0, 0.45)
 	s.shadow_size = 4
 	return s
 
 
 func _build_header() -> Control:
-	## Tabs → unified composition panel (summary + 5 party cards + actions) → filters.
+	## Tabs → gold composition panel (title + icon tiles + member cards) → filters.
+	## Layout measured against party-formation-layout-reference.jpg (@1024→1280: panel ≈138px).
 	var host := Control.new()
 	host.name = "FormationHeader"
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	## Tabs + gold summary (~125–145 chrome). ≥12px gap before list via root separation.
-	host.custom_minimum_size = Vector2(0, 176 if _dense else 198)
+	## Tabs (~24) + gold panel tall enough for 48px tile icons + ref cards. ≥12px gap via root sep.
+	host.custom_minimum_size = Vector2(0, 232 if _dense else 262)
 	host.clip_contents = false
 	var panel := _make_stone_panel(false, true)
 	host.add_child(panel)
@@ -452,35 +453,44 @@ func _build_header() -> Control:
 	close_b.pressed.connect(func(): closed.emit())
 	tabs.add_child(close_b)
 
-	# One gold frame: ~30% left 2×2 icon tiles · ~70% right equal party cards + actions
+	# Gold frame matching reference: title → left tiles (~32%) | cards (~68%) | clear/save
 	var summary_panel := PanelContainer.new()
 	summary_panel.name = "PartySummaryPanel"
 	summary_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary_panel.clip_contents = false
 	summary_panel.add_theme_stylebox_override("panel", _style_summary_chrome())
 	vb.add_child(summary_panel)
+	var outer := VBoxContainer.new()
+	outer.name = "CompOuter"
+	outer.add_theme_constant_override("separation", 4)
+	summary_panel.add_child(outer)
+
+	var title := UIStyle.label("◆  현재 파티 구성  ◆", 11 if not _dense else 9, METAL_GOLD_BRIGHT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outer.add_child(title)
+
 	var comp_row := HBoxContainer.new()
 	comp_row.name = "PartyCompRow"
-	comp_row.add_theme_constant_override("separation", 8)
-	## Inner content for 2×2 tiles; gold chrome ≈125–145 with style margins.
-	comp_row.custom_minimum_size = Vector2(0, 136 if not _dense else 118)
-	summary_panel.add_child(comp_row)
+	comp_row.add_theme_constant_override("separation", 10)
+	## Content band: 48px tile icons in 2×2 + ref-style member cards (~110H).
+	comp_row.custom_minimum_size = Vector2(0, 172 if not _dense else 136)
+	outer.add_child(comp_row)
 
-	# Left ~30% — icon-centric 2×2 RPG status tiles (not text+icon side paste)
+	# Left ~32% — independent 2×2 tiles: icon TOP large → big number → short label
 	var left_wrap := CenterContainer.new()
 	left_wrap.name = "CompSummaryLeft"
 	left_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_wrap.size_flags_stretch_ratio = 0.3
+	left_wrap.size_flags_stretch_ratio = 0.32
 	left_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	comp_row.add_child(left_wrap)
 	var tiles := GridContainer.new()
 	tiles.name = "SummaryTiles"
 	tiles.columns = 2
-	tiles.add_theme_constant_override("h_separation", 5 if not _dense else 4)
-	tiles.add_theme_constant_override("v_separation", 4 if not _dense else 3)
+	tiles.add_theme_constant_override("h_separation", 8 if not _dense else 5)
+	tiles.add_theme_constant_override("v_separation", 6 if not _dense else 4)
 	left_wrap.add_child(tiles)
 
-	## Combat power omitted — no existing party combat-power formula in GameState.
+	## Combat power omitted — no party-level combat-power formula in GameState.
 	var party_tile := _make_summary_tile(SUMMARY_ICON_PARTY, "파티 인원")
 	tiles.add_child(party_tile["root"])
 	_tile_party_value = party_tile["value"]
@@ -498,27 +508,24 @@ func _build_header() -> Control:
 	_comp_jobs_host = null
 	_comp_label = null
 
-	## Synergy tile only mounts when real party-bonus data exists (none today → hidden).
-	var syn_tile := _make_summary_tile(SUMMARY_ICON_SYNERGY, "시너지")
-	_tile_synergy = syn_tile["root"]
-	_tile_synergy.visible = false
-	_bonus_host = _tile_synergy
-	tiles.add_child(_tile_synergy)
+	## Synergy not mounted until real GameState bonus data exists (keeps 2×2 clean).
+	_tile_synergy = null
+	_bonus_host = null
 
 	comp_row.add_child(_make_comp_separator())
 
-	# Right 70% — 5 equal cards (even gaps) + far-right clear/save
+	# Right ~68% — 5 equal ref-style cards (portrait|meta, red X corner) + clear/save
 	var right := HBoxContainer.new()
 	right.name = "CompCardsRight"
-	right.add_theme_constant_override("separation", 6)
+	right.add_theme_constant_override("separation", 8)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_stretch_ratio = 0.7
+	right.size_flags_stretch_ratio = 0.68
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	comp_row.add_child(right)
 
 	_party_row = HBoxContainer.new()
 	_party_row.name = "PartySlots"
-	_party_row.add_theme_constant_override("separation", 6 if not _dense else 4)
+	_party_row.add_theme_constant_override("separation", 8 if not _dense else 5)
 	_party_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _dense:
@@ -526,7 +533,7 @@ func _build_header() -> Control:
 		scroll.name = "PartySlotsScroll"
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		scroll.custom_minimum_size = Vector2(0, 54)
+		scroll.custom_minimum_size = Vector2(0, 88)
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		right.add_child(scroll)
@@ -537,19 +544,19 @@ func _build_header() -> Control:
 
 	var actions := VBoxContainer.new()
 	actions.name = "CompActions"
-	actions.add_theme_constant_override("separation", 4)
+	actions.add_theme_constant_override("separation", 6)
 	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
 	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right.add_child(actions)
 	var clear_b := Button.new()
 	clear_b.text = "전체 비우기"
-	clear_b.custom_minimum_size = Vector2(88 if not _dense else 76, 24 if not _dense else 20)
+	clear_b.custom_minimum_size = Vector2(96 if not _dense else 80, 40 if not _dense else 32)
 	_apply_metal_button(clear_b)
 	clear_b.pressed.connect(_confirm_clear_party)
 	actions.add_child(clear_b)
 	var save_b := Button.new()
 	save_b.text = "편성 완료"
-	save_b.custom_minimum_size = Vector2(88 if not _dense else 76, 24 if not _dense else 20)
+	save_b.custom_minimum_size = Vector2(96 if not _dense else 80, 40 if not _dense else 32)
 	_apply_metal_button(save_b, true)
 	save_b.pressed.connect(_on_confirm)
 	actions.add_child(save_b)
@@ -1853,74 +1860,149 @@ func _play_skill_demo() -> void:
 # Party slots inside top composition panel (no bottom strip)
 # ---------------------------------------------------------------------------
 
+func _job_badge_color(job: String) -> Color:
+	match job:
+		"lord":
+			return Color(0.92, 0.78, 0.28)
+		"tank":
+			return Color(0.40, 0.58, 0.92)
+		"dps":
+			return Color(0.90, 0.38, 0.35)
+		"healer":
+			return Color(0.38, 0.82, 0.48)
+		"mage":
+			return Color(0.72, 0.42, 0.92)
+		_:
+			return BRONZE
+
+
+func _make_job_row(job: String) -> Control:
+	## Compact class row: colored badge + job name (reference card anatomy).
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var badge := ColorRect.new()
+	badge.custom_minimum_size = Vector2(10, 10)
+	badge.color = _job_badge_color(job)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(badge)
+	var jl := UIStyle.label(UIStyle.job_name(job), 9 if not _dense else 8, INK)
+	jl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	jl.clip_text = true
+	jl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(jl)
+	return row
+
+
+func _make_remove_x_button() -> Button:
+	## Reference-style red circular X at card top-right (not a metal square between cards).
+	var xbtn := Button.new()
+	xbtn.text = "×"
+	xbtn.focus_mode = Control.FOCUS_NONE
+	xbtn.mouse_filter = Control.MOUSE_FILTER_STOP
+	xbtn.custom_minimum_size = Vector2(20, 20)
+	var n := StyleBoxFlat.new()
+	n.bg_color = Color(0.72, 0.16, 0.14, 1)
+	n.border_color = Color(0.95, 0.78, 0.35)
+	n.set_border_width_all(1)
+	n.set_corner_radius_all(10)
+	n.content_margin_left = 0
+	n.content_margin_right = 0
+	n.content_margin_top = 0
+	n.content_margin_bottom = 0
+	var h := n.duplicate()
+	h.bg_color = Color(0.88, 0.22, 0.18, 1)
+	var p := n.duplicate()
+	p.bg_color = Color(0.55, 0.10, 0.10, 1)
+	xbtn.add_theme_stylebox_override("normal", n)
+	xbtn.add_theme_stylebox_override("hover", h)
+	xbtn.add_theme_stylebox_override("pressed", p)
+	xbtn.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
+	xbtn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	xbtn.add_theme_font_size_override("font_size", 12)
+	return xbtn
+
+
 func _populate_party_strip() -> void:
-	## Five equal cards in the 70% right pane. X sits top-right and never covers face/name.
+	## Five equal ref-style cards: portrait left | name/job/lv right; red X on corner.
 	## Remove refreshes summary via `_refresh_lists_only`; re-add from center list.
 	if _party_row == null or not is_instance_valid(_party_row):
 		return
 	for c in _party_row.get_children():
 		c.free()
 	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
-	var slot_h := 58.0 if not _dense else 48.0
-	var face := 34.0 if not _dense else 28.0
+	## Measured vs layout-reference (@1280): card ≈112W × 110H, face ≈48, gap 8.
+	var slot_h := 110.0 if not _dense else 90.0
+	var slot_w := 120 if not _dense else 100
+	var face := 48.0 if not _dense else 40.0
 	for i in max_n:
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(118 if not _dense else 100, slot_h)
+		slot.clip_contents = false
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not _dense else Control.SIZE_SHRINK_BEGIN
 		slot.size_flags_stretch_ratio = 1.0
 		var outer_sb := _style_card_outer(i < _draft_ids.size())
-		outer_sb.content_margin_left = 4
-		outer_sb.content_margin_right = 4
-		outer_sb.content_margin_top = 4
-		outer_sb.content_margin_bottom = 4
+		outer_sb.content_margin_left = 8
+		outer_sb.content_margin_right = 10
+		outer_sb.content_margin_top = 8
+		outer_sb.content_margin_bottom = 8
 		slot.add_theme_stylebox_override("panel", outer_sb)
 		if i < _draft_ids.size():
 			var mid := str(_draft_ids[i])
 			var m := GameState.get_member_by_id(mid)
-			## Stack: content row (portrait+meta) with reserved top pad; X overlays top-right.
+			## Single child of PanelContainer: stack hosts body + corner X overlay.
 			var stack := Control.new()
-			stack.custom_minimum_size = Vector2(0, slot_h - 8.0)
+			stack.custom_minimum_size = Vector2(slot_w - 16.0, slot_h - 16.0)
 			stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			stack.clip_contents = false
 			slot.add_child(stack)
 			var body := HBoxContainer.new()
-			body.add_theme_constant_override("separation", 5)
+			body.add_theme_constant_override("separation", 8)
 			body.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-			body.offset_top = 2
-			body.offset_right = -18  ## keep text clear of the X
+			body.offset_right = -12
 			stack.add_child(body)
+			var face_well := PanelContainer.new()
+			face_well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var fsb := StyleBoxFlat.new()
+			fsb.bg_color = STONE_WELL
+			fsb.border_color = BRONZE
+			fsb.set_border_width_all(1)
+			fsb.set_corner_radius_all(3)
+			fsb.content_margin_left = 2
+			fsb.content_margin_right = 2
+			fsb.content_margin_top = 2
+			fsb.content_margin_bottom = 2
+			face_well.add_theme_stylebox_override("panel", fsb)
+			body.add_child(face_well)
 			var tr := TextureRect.new()
 			tr.texture = _card_portrait_for(str(m.get("job", "dps")))
 			tr.custom_minimum_size = Vector2(face, face)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			body.add_child(tr)
+			face_well.add_child(tr)
 			var texts := VBoxContainer.new()
 			texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			texts.add_theme_constant_override("separation", 0)
+			texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			texts.add_theme_constant_override("separation", 3)
 			texts.alignment = BoxContainer.ALIGNMENT_CENTER
 			body.add_child(texts)
-			var name_l := UIStyle.label(str(m.get("name", mid)), 10 if not _dense else 9, METAL_GOLD_BRIGHT)
+			var name_l := UIStyle.label(str(m.get("name", mid)), 12 if not _dense else 10, INK)
 			name_l.clip_text = true
 			name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			texts.add_child(name_l)
-			texts.add_child(UIStyle.label(UIStyle.job_name(str(m.get("job", ""))), 8, INK_DIM))
-			texts.add_child(UIStyle.label("Lv.%d" % int(m.get("level", 1)), 8, INK_DIM))
-			var xbtn := Button.new()
-			xbtn.text = "×"
-			xbtn.focus_mode = Control.FOCUS_NONE
-			xbtn.custom_minimum_size = Vector2(18, 18)
-			_apply_metal_button(xbtn)
+			texts.add_child(_make_job_row(str(m.get("job", ""))))
+			texts.add_child(UIStyle.label("Lv.%d" % int(m.get("level", 1)), 10 if not _dense else 8, INK_DIM))
+			var xbtn := _make_remove_x_button()
 			xbtn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 			xbtn.anchor_left = 1.0
 			xbtn.anchor_right = 1.0
 			xbtn.anchor_top = 0.0
 			xbtn.anchor_bottom = 0.0
-			xbtn.offset_left = -18
-			xbtn.offset_right = 0
-			xbtn.offset_top = 0
-			xbtn.offset_bottom = 18
+			xbtn.offset_left = -6
+			xbtn.offset_right = 14
+			xbtn.offset_top = -10
+			xbtn.offset_bottom = 10
 			var mid_copy := mid
 			xbtn.pressed.connect(func():
 				_draft_ids.erase(mid_copy)
@@ -1928,7 +2010,7 @@ func _populate_party_strip() -> void:
 			)
 			stack.add_child(xbtn)
 		else:
-			var empty := UIStyle.label("빈 슬롯", 9 if not _dense else 8, INK_DIM)
+			var empty := UIStyle.label("빈 슬롯", 10 if not _dense else 8, INK_DIM)
 			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1982,7 +2064,7 @@ func _refresh_lists_only() -> void:
 
 func _make_comp_separator() -> Control:
 	var sep := VSeparator.new()
-	sep.custom_minimum_size = Vector2(2, 72 if not _dense else 56)
+	sep.custom_minimum_size = Vector2(2, 100 if not _dense else 80)
 	return sep
 
 
@@ -2003,42 +2085,42 @@ func _job_abbrev(job: String) -> String:
 
 
 func _make_summary_tile(icon_path: String, caption: String) -> Dictionary:
-	## Icon-centric tile: icon (~40–48) stacked over big num + caption (not side paste).
+	## Independent tile: large icon TOP → big number → short label (not tiny side icons).
 	var root := PanelContainer.new()
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.clip_contents = false
-	root.custom_minimum_size = Vector2(110 if not _dense else 90, 64 if not _dense else 56)
+	root.custom_minimum_size = Vector2(124 if not _dense else 96, 88 if not _dense else 68)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.045, 0.03, 0.92)
+	sb.bg_color = Color(0.055, 0.04, 0.028, 0.94)
 	sb.border_color = BRONZE
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 2
-	sb.content_margin_right = 2
-	sb.content_margin_top = 1
-	sb.content_margin_bottom = 1
+	sb.set_corner_radius_all(5)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
 	root.add_theme_stylebox_override("panel", sb)
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 0)
+	col.add_theme_constant_override("separation", 1)
 	root.add_child(col)
 	var ir := TextureRect.new()
 	ir.texture = _tex(icon_path)
-	## Keep crop aspect; display at ~40–48 (never shrink the whole sheet).
-	var side := 40.0 if not _dense else 40.0
+	## Per-icon crop aspect; display ~48px (never shrink the whole sheet).
+	var side := 48.0 if not _dense else 40.0
 	ir.custom_minimum_size = Vector2(side, side)
 	ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ir.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ir.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(ir)
-	var value := UIStyle.label("—", 13 if not _dense else 11, METAL_GOLD_BRIGHT)
+	var value := UIStyle.label("—", 16 if not _dense else 12, METAL_GOLD_BRIGHT)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.clip_text = true
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(value)
-	var lab := UIStyle.label(caption, 7 if not _dense else 6, INK_DIM)
+	var lab := UIStyle.label(caption, 8 if not _dense else 7, INK_DIM)
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(lab)
 	return {"root": root, "value": value, "label": lab}
@@ -2089,10 +2171,10 @@ func _update_summary_labels() -> void:
 				_tile_jobs_value.text = "".join(abbrevs)
 			else:
 				_tile_jobs_value.text = "·".join(parts)
-	## No GameState party-synergy / combat-power APIs → keep those tiles omitted/hidden.
-	if _tile_synergy:
+	## No GameState party-synergy / combat-power APIs → those tiles stay omitted.
+	if _tile_synergy and is_instance_valid(_tile_synergy):
 		_tile_synergy.visible = false
-	if _bonus_host and _bonus_host != _tile_synergy:
+	if _bonus_host and is_instance_valid(_bonus_host):
 		_bonus_host.visible = false
 
 
