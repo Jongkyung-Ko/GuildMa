@@ -823,24 +823,26 @@ func _build_detail_column() -> Control:
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	layer.add_child(bg)
-	# Inner scroll so A/B/C/D (incl. skill demo) stay reachable when mid height shrinks.
-	var inset_l := 16 if not _dense else 10
-	var inset_t := 14 if not _dense else 10
-	var inset_r := 16 if not _dense else 10
-	var inset_b := 14 if not _dense else 10
+	# Safe insets clear ornate detail_panel.png chrome (top spike/ornament is tall).
+	var inset_l := 26 if not _dense else 12
+	var inset_t := 40 if not _dense else 18
+	var inset_r := 26 if not _dense else 12
+	var inset_b := 26 if not _dense else 14
 	var scroll := ScrollContainer.new()
+	scroll.name = "DetailScroll"
 	scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	scroll.offset_left = inset_l
 	scroll.offset_top = inset_t
 	scroll.offset_right = -inset_r
 	scroll.offset_bottom = -inset_b
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.clip_contents = true
 	layer.add_child(scroll)
 	_detail_box = VBoxContainer.new()
 	_detail_box.name = "DetailBox"
 	_detail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_detail_box.add_theme_constant_override("separation", 6 if not _dense else 4)
+	_detail_box.add_theme_constant_override("separation", 8 if not _dense else 5)
 	scroll.add_child(_detail_box)
 	_populate_detail()
 	return host
@@ -1442,7 +1444,8 @@ func _detail_section_sep() -> Control:
 
 
 func _populate_detail() -> void:
-	## Detail zones: A intro · B stats · C skills · D skill demo. Kit frame host unchanged.
+	## Four non-overlapping zones inside kit detail_panel.png (safe insets applied by host).
+	## 1 portrait+meta · 2 HP/ATK/DEF · 3 skill icons+names · 4 desc → preview → limited demo.
 	if _detail_box == null:
 		return
 	for c in _detail_box.get_children():
@@ -1460,49 +1463,35 @@ func _populate_detail() -> void:
 		_skill_desc = null
 		return
 
-	_detail_box.add_theme_constant_override("separation", 5 if not _dense else 4)
+	_detail_box.add_theme_constant_override("separation", 8 if not _dense else 5)
 	var mid := str(m.get("id", ""))
 	var job := str(m.get("job", "dps"))
 	var preview := GameState.compute_combat_preview(m)
 	var caps := _stat_bar_caps(job)
 	var in_draft := _draft_ids.has(mid)
 
-	# --- A: Intro — portrait (aspect kept) + name/job/lv + unassign; not a full-panel hero ---
-	var intro := PanelContainer.new()
-	intro.name = "DetailIntro"
-	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	intro.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var intro_sb := StyleBoxFlat.new()
-	intro_sb.bg_color = Color(0.06, 0.05, 0.035, 0.85)
-	intro_sb.border_color = BRONZE
-	intro_sb.set_border_width_all(1)
-	intro_sb.set_corner_radius_all(4)
-	intro_sb.content_margin_left = 8
-	intro_sb.content_margin_right = 8
-	intro_sb.content_margin_top = 6
-	intro_sb.content_margin_bottom = 6
-	intro.add_theme_stylebox_override("panel", intro_sb)
-	_detail_box.add_child(intro)
-	var hero := HBoxContainer.new()
-	hero.add_theme_constant_override("separation", 10 if not _dense else 7)
-	intro.add_child(hero)
+	# --- Zone 1: portrait left + name/job/lv (+ unassign) right — shrink-only ---
+	var zone1 := HBoxContainer.new()
+	zone1.name = "DetailZone1"
+	zone1.add_theme_constant_override("separation", 8 if not _dense else 6)
+	zone1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zone1.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_detail_box.add_child(zone1)
 
-	# Portrait well ~3:4 aspect; texture keeps aspect (no stretch-to-fill).
-	var face_w := 64.0 if not _dense else 48.0
-	var face_h := 80.0 if not _dense else 60.0
+	var face_side := 56.0 if not _dense else 44.0
 	var stage := PanelContainer.new()
-	stage.custom_minimum_size = Vector2(face_w + 6.0, face_h + 6.0)
+	stage.custom_minimum_size = Vector2(face_side + 4.0, face_side + 4.0)
 	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stage.clip_contents = true
 	stage.add_theme_stylebox_override("panel", _style_inset())
-	hero.add_child(stage)
+	zone1.add_child(stage)
 	var stage_center := CenterContainer.new()
 	stage_center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	stage.add_child(stage_center)
 	var pface := TextureRect.new()
 	pface.texture = _card_portrait_for(job)
-	pface.custom_minimum_size = Vector2(face_w, face_h)
+	pface.custom_minimum_size = Vector2(face_side, face_side)
 	pface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pface.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1511,16 +1500,16 @@ func _populate_detail() -> void:
 	var meta := VBoxContainer.new()
 	meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	meta.add_theme_constant_override("separation", 4)
-	hero.add_child(meta)
-	var name_l := UIStyle.label(str(m.get("name", "")), 16 if not _dense else 13, METAL_GOLD_BRIGHT)
+	meta.add_theme_constant_override("separation", 3)
+	zone1.add_child(meta)
+	var name_l := UIStyle.label(str(m.get("name", "")), 15 if not _dense else 12, METAL_GOLD_BRIGHT)
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	meta.add_child(name_l)
-	meta.add_child(UIStyle.label("%s · Lv.%d" % [UIStyle.job_name(job), int(m.get("level", 1))], 12 if not _dense else 10, INK))
+	meta.add_child(UIStyle.label("%s · Lv.%d" % [UIStyle.job_name(job), int(m.get("level", 1))], 11 if not _dense else 9, INK))
 	var select_b := Button.new()
 	select_b.text = "편성 해제" if in_draft else "편성"
-	select_b.custom_minimum_size = Vector2(0, 24 if not _dense else 20)
+	select_b.custom_minimum_size = Vector2(0, 22 if not _dense else 18)
 	_apply_metal_button(select_b, not in_draft)
 	select_b.pressed.connect(func():
 		_toggle_draft(mid)
@@ -1528,32 +1517,31 @@ func _populate_detail() -> void:
 	)
 	meta.add_child(select_b)
 
-	# --- B: Stats — bar left, number right, unified row spacing ---
-	var stats_sec := VBoxContainer.new()
-	stats_sec.name = "DetailStats"
-	stats_sec.add_theme_constant_override("separation", 5 if not _dense else 4)
-	stats_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats_sec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_detail_box.add_child(stats_sec)
-	stats_sec.add_child(UIStyle.label("능력치", 11 if not _dense else 10, METAL_GOLD))
-	stats_sec.add_child(_bar_stat("HP", int(preview.get("hp", 0)), int(caps.get("hp", 300)), Color(0.75, 0.28, 0.28)))
-	stats_sec.add_child(_bar_stat("ATK", int(preview.get("atk", 0)), int(caps.get("atk", 80)), Color(0.85, 0.65, 0.25)))
-	stats_sec.add_child(_bar_stat("DEF", int(preview.get("def", 0)), int(caps.get("def", 60)), Color(0.35, 0.55, 0.85)))
+	# --- Zone 2: HP / ATK / DEF three rows ---
+	var zone2 := VBoxContainer.new()
+	zone2.name = "DetailZone2"
+	zone2.add_theme_constant_override("separation", 4)
+	zone2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zone2.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_detail_box.add_child(zone2)
+	zone2.add_child(_bar_stat("HP", int(preview.get("hp", 0)), int(caps.get("hp", 300)), Color(0.75, 0.28, 0.28)))
+	zone2.add_child(_bar_stat("ATK", int(preview.get("atk", 0)), int(caps.get("atk", 80)), Color(0.85, 0.65, 0.25)))
+	zone2.add_child(_bar_stat("DEF", int(preview.get("def", 0)), int(caps.get("def", 60)), Color(0.35, 0.55, 0.85)))
 
-	# --- C: Skills — square icon + name + short desc + select; 3-col when 3 ---
-	var skills_sec := VBoxContainer.new()
-	skills_sec.name = "DetailSkills"
-	skills_sec.add_theme_constant_override("separation", 4)
-	skills_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skills_sec.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_box.add_child(skills_sec)
-	skills_sec.add_child(UIStyle.label("스킬", 11 if not _dense else 10, METAL_GOLD))
+	# --- Zone 3: up to 3 square skill icons with names under (no per-icon desc) ---
+	var zone3 := VBoxContainer.new()
+	zone3.name = "DetailZone3"
+	zone3.add_theme_constant_override("separation", 3)
+	zone3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zone3.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_detail_box.add_child(zone3)
+	zone3.add_child(UIStyle.label("스킬", 10 if not _dense else 9, METAL_GOLD))
 
 	var skills: Array = m.get("skills", [])
 	if typeof(skills) != TYPE_ARRAY:
 		skills = []
 	if skills.is_empty():
-		skills_sec.add_child(UIStyle.label("(등록된 스킬 없음)", 11, INK_DIM))
+		zone3.add_child(UIStyle.label("(등록된 스킬 없음)", 11, INK_DIM))
 		_skill_desc = null
 		_demo_host = null
 		_demo_note = null
@@ -1563,24 +1551,21 @@ func _populate_detail() -> void:
 		_selected_skill = str(skills[0])
 
 	var sk_grid := GridContainer.new()
-	sk_grid.columns = 3 if skills.size() >= 3 else maxi(skills.size(), 1)
+	sk_grid.columns = mini(3, maxi(skills.size(), 1))
 	sk_grid.add_theme_constant_override("h_separation", 6 if not _dense else 4)
-	sk_grid.add_theme_constant_override("v_separation", 6 if not _dense else 4)
-	sk_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skills_sec.add_child(sk_grid)
+	sk_grid.add_theme_constant_override("v_separation", 4)
+	sk_grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	zone3.add_child(sk_grid)
 
-	var icon_sz := 28.0 if not _dense else 22.0
+	var icon_sz := 32.0 if not _dense else 24.0
 	for sk in skills:
 		var sk_name := str(sk)
 		if sk_name == "":
 			continue
-		var info: Dictionary = SKILL_INFO.get(sk_name, {})
-		var short_desc := str(info.get("desc", ""))
-		if short_desc.length() > 28:
-			short_desc = short_desc.substr(0, 26) + "…"
 		var sb := Button.new()
-		sb.custom_minimum_size = Vector2(86 if not _dense else 64, 78 if not _dense else 64)
-		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		## Fixed cell — do not stretch a single skill across the full panel width.
+		sb.custom_minimum_size = Vector2(72 if not _dense else 56, icon_sz + 20.0)
+		sb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_apply_metal_button(sb)
 		if sk_name == _selected_skill:
 			sb.add_theme_stylebox_override("normal", UIStyle.button_pressed())
@@ -1591,7 +1576,7 @@ func _populate_detail() -> void:
 		sb.add_child(inner)
 		var well := PanelContainer.new()
 		well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		well.custom_minimum_size = Vector2(icon_sz + 4.0, icon_sz + 4.0)
+		well.custom_minimum_size = Vector2(icon_sz, icon_sz)
 		well.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var wsb := StyleBoxFlat.new()
 		wsb.bg_color = Color(0.08, 0.06, 0.04, 1)
@@ -1608,7 +1593,7 @@ func _populate_detail() -> void:
 		if tex:
 			var ir := TextureRect.new()
 			ir.texture = tex
-			ir.custom_minimum_size = Vector2(icon_sz, icon_sz)
+			ir.custom_minimum_size = Vector2(icon_sz - 4.0, icon_sz - 4.0)
 			ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ir.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1616,55 +1601,74 @@ func _populate_detail() -> void:
 			well.add_child(ir)
 		else:
 			well.add_child(UIStyle.label(sk_name.substr(0, 1), 11, INK))
-		var cap := UIStyle.label(sk_name, 10 if not _dense else 8, INK)
+		var cap := UIStyle.label(sk_name, 9 if not _dense else 8, INK)
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cap.clip_text = true
 		cap.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.add_child(cap)
-		if short_desc != "":
-			var dsc := UIStyle.label(short_desc, 8, INK_DIM)
-			dsc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			dsc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			inner.add_child(dsc)
 		sb.pressed.connect(func():
 			_selected_skill = sk_name
 			_populate_detail()
 		)
 		sk_grid.add_child(sb)
 
+	# --- Zone 4: compact selected-skill desc → preview btn → limited anim host ---
+	var zone4 := VBoxContainer.new()
+	zone4.name = "DetailZone4"
+	zone4.add_theme_constant_override("separation", 4)
+	zone4.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zone4.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_detail_box.add_child(zone4)
+
+	var desc_box := PanelContainer.new()
+	desc_box.name = "SkillDescBox"
+	desc_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desc_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var desc_sb := StyleBoxFlat.new()
+	desc_sb.bg_color = Color(0.06, 0.05, 0.035, 0.95)
+	desc_sb.border_color = BRONZE
+	desc_sb.set_border_width_all(1)
+	desc_sb.set_corner_radius_all(3)
+	desc_sb.content_margin_left = 6
+	desc_sb.content_margin_right = 6
+	desc_sb.content_margin_top = 5
+	desc_sb.content_margin_bottom = 5
+	desc_box.add_theme_stylebox_override("panel", desc_sb)
+	zone4.add_child(desc_box)
 	_skill_desc = UIStyle.label("", 10 if not _dense else 9, INK)
 	_skill_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_skill_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skills_sec.add_child(_skill_desc)
+	_skill_desc.custom_minimum_size = Vector2(0, 28 if not _dense else 24)
+	desc_box.add_child(_skill_desc)
 	_update_skill_desc()
 
-	# --- D: Skill demo — per-skill anim + existing VFX; never mutates combat ---
 	var demo_btn := Button.new()
 	demo_btn.text = "스킬 미리보기"
-	demo_btn.custom_minimum_size = Vector2(0, 22 if not _dense else 20)
+	demo_btn.custom_minimum_size = Vector2(0, 22 if not _dense else 18)
 	_apply_metal_button(demo_btn)
 	demo_btn.pressed.connect(_play_skill_demo)
-	skills_sec.add_child(demo_btn)
+	zone4.add_child(demo_btn)
 
 	_demo_host = Control.new()
 	_demo_host.name = "SkillDemoHost"
-	_demo_host.custom_minimum_size = Vector2(0, 64 if not _dense else 52)
+	## Limited anim host — fixed short height so it cannot invade zones above.
+	_demo_host.custom_minimum_size = Vector2(0, 44 if not _dense else 36)
 	_demo_host.clip_contents = true
 	_demo_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skills_sec.add_child(_demo_host)
+	_demo_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	zone4.add_child(_demo_host)
 	var demo_bg := PanelContainer.new()
 	demo_bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	demo_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	demo_bg.add_theme_stylebox_override("panel", _style_inset())
 	_demo_host.add_child(demo_bg)
-	_demo_note = UIStyle.label("선택 스킬 미리보기 · 전투 수치 미적용", 8, INK_DIM)
+	_demo_note = UIStyle.label("미리보기 · 전투 수치 미적용", 8, INK_DIM)
 	_demo_note.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	_demo_note.offset_top = -16
-	_demo_note.offset_bottom = -2
-	_demo_note.offset_left = 4
-	_demo_note.offset_right = -4
+	_demo_note.offset_top = -14
+	_demo_note.offset_bottom = -1
+	_demo_note.offset_left = 3
+	_demo_note.offset_right = -3
 	_demo_host.add_child(_demo_note)
 
 
@@ -1760,16 +1764,16 @@ func _play_skill_demo() -> void:
 		if _demo_note and is_instance_valid(_demo_note):
 			_demo_note.text = "미리보기 불가 — 애니 없음"
 		return
-	var host_w := maxf(_demo_host.size.x, 120.0)
-	var host_h := maxf(_demo_host.size.y, 52.0)
+	var host_w := maxf(_demo_host.size.x, 100.0)
+	var host_h := maxf(_demo_host.size.y, 36.0)
 	_demo_sprite = AnimatedSprite2D.new()
 	_demo_sprite.sprite_frames = frames
 	_demo_sprite.animation = anim
 	_demo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_demo_sprite.scale = Vector2(1.05, 1.05) if _dense else Vector2(1.2, 1.2)
-	_demo_sprite.position = Vector2(host_w * 0.38, host_h * 0.55)
+	_demo_sprite.scale = Vector2(0.85, 0.85) if _dense else Vector2(0.95, 0.95)
+	_demo_sprite.position = Vector2(host_w * 0.36, host_h * 0.58)
 	_demo_sprite.centered = true
-	_demo_sprite.offset = Vector2(0, -12)
+	_demo_sprite.offset = Vector2(0, -8)
 	_demo_host.add_child(_demo_sprite)
 	_demo_sprite.play()
 	if anim == &"attack":
@@ -1786,8 +1790,8 @@ func _play_skill_demo() -> void:
 			_demo_fx.sprite_frames = fx_frames
 			_demo_fx.animation = &"play"
 			_demo_fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			_demo_fx.scale = Vector2(0.9, 0.9) if _dense else Vector2(1.05, 1.05)
-			_demo_fx.position = Vector2(host_w * 0.68, host_h * 0.45)
+			_demo_fx.scale = Vector2(0.7, 0.7) if _dense else Vector2(0.8, 0.8)
+			_demo_fx.position = Vector2(host_w * 0.7, host_h * 0.42)
 			_demo_fx.centered = true
 			_demo_host.add_child(_demo_fx)
 			_demo_fx.play()
