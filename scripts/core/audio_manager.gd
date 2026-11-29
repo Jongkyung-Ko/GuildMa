@@ -19,10 +19,10 @@ const BGM_PATHS := {
 	"town": "res://assets/audio/music/morning_dew_on_stone.mp3",
 	## World map continent theme.
 	"world_map": "res://assets/audio/music/world_map_bgm.mp3",
-	## Hunting-grounds theme. Not used for dungeon OGG shuffle.
+	## Hunting-grounds exploration and hunt-goal boss bed. Not the in-fight track.
 	"hunt": "res://assets/audio/music/hunting_ground_bgm.mp3",
-	## Legacy alias → same hunting MP3 (explicit play_bgm("combat")).
-	"combat": "res://assets/audio/music/hunting_ground_bgm.mp3",
+	## Pre-#76 battle BGM (main 05ea413 / a6bb993). Non-boss fights only.
+	"combat": "res://assets/audio/music/tobitate_aoi_sora.mp3",
 	## Final-boss / boss-battle MP3 (replaces legacy OGG intensity for `combat_boss`).
 	"boss": "res://assets/audio/music/boss_battle_bgm.mp3",
 	"combat_boss": "res://assets/audio/music/boss_battle_bgm.mp3",
@@ -63,7 +63,7 @@ var _pending_combat_intensity: String = ""
 var _pending_ambience: bool = false
 var _current_bgm: String = ""
 
-## "none" | "hunt" | "playlist" | "elite" | "mid" | "final"
+## "none" | "hunt" | "battle" | "playlist" | "elite" | "mid" | "final"
 var _combat_mode: String = "none"
 var _playlist_queue: Array[String] = []
 var _last_playlist_track: String = ""
@@ -159,6 +159,8 @@ func unlock_audio() -> void:
 		_pending_bgm = ""
 		if pending == "hunt":
 			_play_hunt_bgm(true)
+		elif pending == "combat":
+			_play_battle_bgm(true)
 		else:
 			play_bgm(pending, true)
 	if _pending_ambience:
@@ -378,9 +380,14 @@ func on_enter_credits() -> void:
 func on_enter_combat(restart_bgm: bool = false) -> void:
 	## restart_bgm=true: town→hunt / dungeon floor entry — start BGM at 0.
 	## restart_bgm=false: hunt internal room travel — keep playback position.
-	## Hunt maze always uses hunting_ground MP3; dungeon uses OGG shuffle / F5 / F10.
+	## Hunt exploration and hunt-goal bosses stay on hunting_ground MP3.
+	## Uncleared non-boss hunt fights use the pre-#76 battle MP3 (Tobitate).
+	## Dungeon floors keep the OGG shuffle / F5 / F10 boss MP3.
 	if _is_hunt_context():
-		_play_hunt_bgm(restart_bgm)
+		if _hunt_nonboss_fight_active():
+			_play_battle_bgm(restart_bgm)
+		else:
+			_play_hunt_bgm(restart_bgm)
 		ensure_combat_ambience(restart_bgm)
 		return
 	var intensity := resolve_combat_intensity()
@@ -397,8 +404,24 @@ func _is_hunt_context() -> bool:
 	return hunt_id != "" and dungeon_id == ""
 
 
+func _hunt_nonboss_fight_active() -> bool:
+	## Cleared rooms and missing maps are exploration. Hunt-goal bosses keep the hunt bed.
+	if GameState == null:
+		return false
+	var room: Dictionary = GameState.get_current_hunt_room()
+	if room.is_empty():
+		return false
+	if bool(room.get("cleared", false)):
+		return false
+	var rtype := str(room.get("room_type", ""))
+	var kind := str(room.get("boss_kind", ""))
+	if bool(room.get("boss_flag", false)) or rtype == "boss" or kind == "hunt_goal":
+		return false
+	return true
+
+
 func _play_hunt_bgm(restart: bool) -> void:
-	## Hunting grounds: dedicated MP3 loop. Never fall through to OGG playlist.
+	## Hunting grounds exploration: dedicated MP3 loop. Never fall through to OGG playlist.
 	if not _unlocked:
 		_pending_combat_intensity = ""
 		_pending_bgm = "hunt"
@@ -410,6 +433,21 @@ func _play_hunt_bgm(restart: bool) -> void:
 	_combat_mode = "hunt"
 	_switch_to_track("hunt", true, true, restart)
 	print("AudioManager: hunt BGM key=hunt path=%s restart=%s" % [BGM_PATHS["hunt"], restart])
+
+
+func _play_battle_bgm(restart: bool) -> void:
+	## Restored pre-#76 battle loop (tobitate_aoi_sora.mp3). Not used for bosses.
+	if not _unlocked:
+		_pending_combat_intensity = ""
+		_pending_bgm = "combat"
+		_combat_mode = "battle"
+		return
+	if not restart and _combat_mode == "battle" and _current_bgm == "combat" and _bgm and (_bgm.playing or _switching):
+		return
+	_leave_combat_music_mode()
+	_combat_mode = "battle"
+	_switch_to_track("combat", true, true, restart)
+	print("AudioManager: battle BGM key=combat path=%s restart=%s" % [BGM_PATHS["combat"], restart])
 
 
 func get_bgm_playback_position() -> float:

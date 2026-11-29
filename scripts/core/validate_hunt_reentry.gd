@@ -63,12 +63,14 @@ func _run() -> void:
 	var hunt_mode := str(am.call("get_combat_mode"))
 	var paths: Dictionary = am.get("BGM_PATHS")
 	print("LOG: hunt enter key=%s mode=%s path=%s" % [hunt_track, hunt_mode, paths.get(hunt_track, "")])
-	if hunt_track != "hunt" or hunt_mode != "hunt":
-		print("FAIL: hunt BGM expected hunt/hunt got %s/%s" % [hunt_track, hunt_mode]); failed += 1
+	if hunt_track != "combat" or hunt_mode != "battle":
+		print("FAIL: uncleared entrance expected combat/battle got %s/%s" % [hunt_track, hunt_mode]); failed += 1
+	elif str(paths.get("combat", "")).find("tobitate_aoi_sora.mp3") < 0:
+		print("FAIL: battle path not Tobitate: %s" % str(paths.get("combat", ""))); failed += 1
 	elif str(paths.get("hunt", "")).find("hunting_ground_bgm.mp3") < 0:
 		print("FAIL: hunt path not hunting_ground_bgm: %s" % str(paths.get("hunt", ""))); failed += 1
 	else:
-		_pass("Hunt combat BGM started (hunt / hunting_ground_bgm)")
+		_pass("Uncleared entrance plays restored battle MP3; hunt key stays hunting_ground")
 	var hunt_pos1: float = float(am.call("get_bgm_playback_position"))
 
 	# 3) Move to an adjacent room (must clear first)

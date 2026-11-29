@@ -82,9 +82,8 @@ func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> vo
 	get_tree().root.set_meta("dungeon_id", "")
 	get_tree().root.set_meta("dungeon_floor", 0)
 	get_tree().root.set_meta("special_encounter_id", "")
-	# Fresh town→hunt (or re-entry): restart hunt MP3 from the beginning.
-	if AudioManager:
-		AudioManager.on_enter_combat(true)
+	# BGM starts in combat _ready, after the entrance room exists, so a fight
+	# does not briefly play the exploration track.
 	get_tree().change_scene_to_file(COMBAT)
 
 

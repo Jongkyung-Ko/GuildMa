@@ -42,9 +42,9 @@ const MP3_EXPECT := {
 	"title": "res://assets/audio/music/sovereign_of_the_keep.mp3",
 	"town": "res://assets/audio/music/morning_dew_on_stone.mp3",
 	"world_map": "res://assets/audio/music/world_map_bgm.mp3",
-	## Hunting grounds dedicated key. Legacy "combat" alias kept for play_bgm("combat").
+	## Hunting grounds exploration. Non-boss fights use the restored battle MP3.
 	"hunt": "res://assets/audio/music/hunting_ground_bgm.mp3",
-	"combat": "res://assets/audio/music/hunting_ground_bgm.mp3",
+	"combat": "res://assets/audio/music/tobitate_aoi_sora.mp3",
 	"boss": "res://assets/audio/music/boss_battle_bgm.mp3",
 	"combat_boss": "res://assets/audio/music/boss_battle_bgm.mp3",
 	"credits": "res://assets/audio/music/ending_credits_bgm.mp3",
@@ -323,6 +323,14 @@ func _run() -> void:
 		failed += 1
 	else:
 		_pass("Final boss F10 → combat_boss loop (no shuffle)")
+	if str(paths.get("combat_boss", "")) != "res://assets/audio/music/boss_battle_bgm.mp3":
+		print("FAIL: boss BGM path changed: ", paths.get("combat_boss", ""))
+		failed += 1
+	elif str(paths.get("boss", "")) != "res://assets/audio/music/boss_battle_bgm.mp3":
+		print("FAIL: boss alias path changed: ", paths.get("boss", ""))
+		failed += 1
+	else:
+		_pass("Boss BGM still boss_battle_bgm.mp3")
 
 	# Elite: hunt maze room_type=elite only (no false elite on normal rooms)
 	root.set_meta("dungeon_id", "")
@@ -340,7 +348,7 @@ func _run() -> void:
 				elite_id = str(rid)
 			elif rt == "normal" and normal_id == "":
 				normal_id = str(rid)
-		# Hunt maze always plays hunting_ground MP3 — OGG intensity is dungeon-only.
+		# Non-boss hunt fights use Tobitate. Hunt-goal bosses stay on the hunt bed.
 		root.set_meta("hunt_id", "beginner_forest")
 		root.set_meta("dungeon_id", "")
 		if elite_id == "":
@@ -359,22 +367,31 @@ func _run() -> void:
 			print("LOG: hunt elite BGM key=%s mode=%s path=%s" % [
 				audio.call("get_current_bgm"), audio.call("get_combat_mode"), paths.get(audio.call("get_current_bgm"), "")
 			])
-			if str(audio.call("get_current_bgm")) != "hunt" or str(audio.call("get_combat_mode")) != "hunt":
-				print("FAIL: hunt elite must keep hunt MP3 (got %s / %s)" % [
+			if str(audio.call("get_current_bgm")) != "combat" or str(audio.call("get_combat_mode")) != "battle":
+				print("FAIL: hunt elite must use restored battle MP3 (got %s / %s)" % [
 					audio.call("get_current_bgm"), audio.call("get_combat_mode")
 				])
 				failed += 1
+			elif not str(paths.get("combat", "")).ends_with("tobitate_aoi_sora.mp3"):
+				print("FAIL: battle path is not Tobitate: ", paths.get("combat", ""))
+				failed += 1
 			else:
-				_pass("Hunt elite room → hunt MP3 (not combat_metal)")
+				_pass("Hunt elite room → Tobitate battle MP3 (not combat_metal)")
 		if normal_id != "":
 			map = gs.call("get_active_hunt_map")
 			map["current_room_id"] = normal_id
 			gs.call("_store_active_map", map)
-			if str(audio.call("resolve_combat_intensity")) != "normal":
-				print("FAIL: normal hunt room falsely elite/boss: ", audio.call("resolve_combat_intensity"))
+			var normal_room: Dictionary = gs.call("get_current_hunt_room")
+			var monster_tier := str(audio.call("_highest_enemy_tier", normal_room.get("monsters", [])))
+			var got_intensity := str(audio.call("resolve_combat_intensity"))
+			if monster_tier == "normal" and got_intensity != "normal":
+				print("FAIL: normal hunt room falsely elite/boss: ", got_intensity)
+				failed += 1
+			elif monster_tier != "normal" and got_intensity == "normal":
+				print("FAIL: normal room with %s monsters resolved normal" % monster_tier)
 				failed += 1
 			else:
-				_pass("Normal hunt room not false-elite")
+				_pass("Normal hunt room intensity matches its monsters (%s)" % got_intensity)
 		# Hunt goal: intensity metadata final, BGM stays hunt MP3
 		map = gs.call("get_active_hunt_map")
 		rooms = map.get("rooms", {})
@@ -457,7 +474,7 @@ func _run() -> void:
 	else:
 		_pass("SFX pool size %d (separate from BGM)" % sfx_count)
 
-	# --- Hunt room travel continuity: hunt MP3 must not restart ---
+	# --- Hunt fight uses restored battle MP3; same room does not restart it ---
 	root.set_meta("dungeon_id", "")
 	root.set_meta("dungeon_floor", 0)
 	if gs:
@@ -469,13 +486,16 @@ func _run() -> void:
 	print("LOG: hunt enter BGM key=%s mode=%s path=%s" % [
 		audio.call("get_current_bgm"), audio.call("get_combat_mode"), paths.get(audio.call("get_current_bgm"), "")
 	])
-	if str(audio.call("get_current_bgm")) != "hunt" or str(audio.call("get_combat_mode")) != "hunt":
-		print("FAIL: hunt enter expected hunt/hunt got %s/%s" % [
+	if str(audio.call("get_current_bgm")) != "combat" or str(audio.call("get_combat_mode")) != "battle":
+		print("FAIL: uncleared hunt room expected combat/battle got %s/%s" % [
 			audio.call("get_current_bgm"), audio.call("get_combat_mode")
 		])
 		failed += 1
+	elif not str(paths.get("combat", "")).ends_with("tobitate_aoi_sora.mp3"):
+		print("FAIL: combat path is not pre-#76 Tobitate")
+		failed += 1
 	else:
-		_pass("Hunt enter → hunt MP3 (key=hunt)")
+		_pass("Uncleared hunt room → restored battle MP3 (tobitate)")
 	var cont_track := str(audio.call("get_current_bgm"))
 	var cont_mode := str(audio.call("get_combat_mode"))
 	var cont_pos: float = float(audio.call("get_bgm_playback_position"))
@@ -510,7 +530,23 @@ func _run() -> void:
 		else:
 			_pass("ensure_combat_ambience keeps existing ambience stream")
 
-	# Elite room in hunt still keeps hunt MP3 (no OGG overwrite).
+	# Cleared hunt room is exploration: hunting_ground, not the battle MP3.
+	if gs:
+		gs.call("mark_hunt_room_cleared")
+		audio.call("on_enter_combat", false)
+		await _wait_bgm_ready(audio)
+		if str(audio.call("get_current_bgm")) != "hunt" or str(audio.call("get_combat_mode")) != "hunt":
+			print("FAIL: cleared hunt room expected hunt exploration got %s/%s" % [
+				audio.call("get_current_bgm"), audio.call("get_combat_mode")
+			])
+			failed += 1
+		elif not str(paths.get("hunt", "")).ends_with("hunting_ground_bgm.mp3"):
+			print("FAIL: exploration path changed: ", paths.get("hunt", ""))
+			failed += 1
+		else:
+			_pass("Cleared hunt room → hunting_ground exploration BGM")
+
+	# Elite room in a hunt uses the restored battle MP3 (not the dungeon metal OGG).
 	if gs:
 		var map2: Dictionary = gs.call("get_active_hunt_map")
 		var rooms2: Dictionary = map2.get("rooms", {})
@@ -524,13 +560,16 @@ func _run() -> void:
 			gs.call("_store_active_map", map2)
 			audio.call("on_enter_combat", false)
 			await _wait_bgm_ready(audio)
-			if str(audio.call("get_combat_mode")) != "hunt" or str(audio.call("get_current_bgm")) != "hunt":
-				print("FAIL: hunt elite hop should keep hunt MP3 (got %s / %s)" % [
+			if str(audio.call("get_combat_mode")) != "battle" or str(audio.call("get_current_bgm")) != "combat":
+				print("FAIL: hunt elite hop should keep battle MP3 (got %s / %s)" % [
 					str(audio.call("get_combat_mode")), str(audio.call("get_current_bgm"))
 				])
 				failed += 1
+			elif str(paths.get("combat", "")).ends_with(".ogg"):
+				print("FAIL: hunt elite overwrote battle MP3 with OGG")
+				failed += 1
 			else:
-				_pass("Hunt elite hop keeps hunt MP3 (no OGG overwrite)")
+				_pass("Hunt elite hop keeps Tobitate battle MP3 (no OGG overwrite)")
 
 	# SFX must not pause/stop/seek BGM.
 	audio.call("on_enter_combat")
