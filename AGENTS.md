@@ -45,3 +45,7 @@ Always-on Cursor rules live in `.cursor/rules/`:
 - `guild-hall-landscape.mdc` — sizes and hall criteria
 
 Human-oriented runbook: `docs/autonomous-visual-review.md`
+
+## GPT issue handoff
+
+Issues titled `[GPT→Cursor]` launch a Cursor Cloud Agent from `.github/workflows/gpt-to-cursor.yml`. The Actions job polls run status once a minute and posts one completion comment on the issue. Ordinary coding does not include screenshots. A design decision uses one `[DESIGN REVIEW REQUIRED]` comment and a real Godot capture. Protocol: `docs/gpt-to-cursor.md`.

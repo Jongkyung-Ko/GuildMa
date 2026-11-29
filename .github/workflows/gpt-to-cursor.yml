@@ -1,3 +1,8 @@
+# Launch a Cursor Cloud Agent for issues titled "[GPT→Cursor]" and keep
+# this job alive until the run finishes. Polling is an in-job loop
+# (default 60 seconds), not a cron schedule. The job posts one comment
+# on the originating issue when the run ends, the monitor times out, or
+# launch fails.
 name: GPT to Cursor Cloud Agent
 
 on:
@@ -6,52 +11,41 @@ on:
 
 permissions:
   contents: read
-  issues: read
+  issues: write
+
+concurrency:
+  group: gpt-to-cursor-${{ github.event.issue.number }}
+  cancel-in-progress: false
 
 jobs:
   launch-cursor-agent:
     if: startsWith(github.event.issue.title, '[GPT→Cursor]')
     runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
     steps:
-      - name: Validate Cursor secret
-        env:
-          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
-        run: |
-          if [ -z "$CURSOR_API_KEY" ]; then
-            echo "::error::Repository secret CURSOR_API_KEY is missing."
-            exit 1
-          fi
+      - name: Checkout monitor script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          sparse-checkout-cone-mode: true
 
-      - name: Launch Cursor Cloud Agent
+      - name: Launch and monitor Cursor Cloud Agent
         env:
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          # Always present for label setup and as the comment token when
+          # ISSUE_NOTIFY_TOKEN is unset. The notify secret still wins for comments.
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_NOTIFY_TOKEN: ${{ secrets.ISSUE_NOTIFY_TOKEN }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_URL: ${{ github.event.issue.html_url }}
-        run: |
-          set -euo pipefail
-          PROMPT="$(printf '%s\n\n%s\n\n%s' \
-            "You are the implementation agent for GuildMaster." \
-            "Follow AGENTS.md and all applicable .cursor/rules. Work on a feature branch, run relevant tests, and open a pull request. Never merge to main. Do not claim visual PASS without independent visual QA." \
-            "Task issue: $ISSUE_URL\nTitle: $ISSUE_TITLE\n\n$ISSUE_BODY")"
-          BODY="$(jq -n --arg prompt "$PROMPT" --arg repo "https://github.com/${{ github.repository }}" \
-            '{prompt:{text:$prompt},repos:[{url:$repo,startingRef:"main"}],autoCreatePR:true}')"
-          RESPONSE="$(curl --fail-with-body --silent --show-error \
-            --user "$CURSOR_API_KEY:" \
-            --header "Content-Type: application/json" \
-            --request POST \
-            --url "https://api.cursor.com/v1/agents" \
-            --data "$BODY")"
-          AGENT_URL="$(printf '%s' "$RESPONSE" | jq -r '.agent.url // empty')"
-          AGENT_ID="$(printf '%s' "$RESPONSE" | jq -r '.agent.id // empty')"
-          if [ -z "$AGENT_ID" ]; then
-            echo "::error::Cursor API did not return an agent id."
-            echo "$RESPONSE"
-            exit 1
-          fi
-          {
-            echo "## Cursor Cloud Agent started"
-            echo "- Agent: $AGENT_ID"
-            echo "- [Open agent]($AGENT_URL)"
-            echo "- Source issue: $ISSUE_URL"
-          } >> "$GITHUB_STEP_SUMMARY"
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          POLL_INTERVAL_SECONDS: "60"
+          # Stop the loop before GitHub's 360-minute hosted-job cap so the
+          # timeout comment can still be posted.
+          MAX_RUNTIME_SECONDS: "21000"
+          SUMMARY_INTERVAL_SECONDS: "600"
+        run: bash .github/scripts/cursor_agent_monitor.sh
