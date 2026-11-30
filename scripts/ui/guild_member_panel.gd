@@ -738,22 +738,23 @@ func _refresh_detail_only() -> void:
 	var preview := GameState.compute_combat_preview(m)
 	var stats: Dictionary = m.get("stats", {})
 	var ginfo := _grade_info(m)
-	_detail_box.add_theme_constant_override("separation", 4 if _dense else 6)
+	# Compact separations so attrs + skills fit at 1280×720 without hunting for scroll.
+	_detail_box.add_theme_constant_override("separation", 3 if _dense else 4)
 
-	# --- Hero stage ---
+	# --- Hero stage + combat stats side-by-side (saves vertical room for gauges/skills) ---
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10 if not _dense else 6)
+	top.add_theme_constant_override("separation", 8 if not _dense else 5)
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_box.add_child(top)
 
 	var stage := PanelContainer.new()
-	var stage_sz := Vector2(128, 148) if not _dense else Vector2(78, 96)
+	var stage_sz := Vector2(104, 120) if not _dense else Vector2(72, 88)
 	stage.custom_minimum_size = stage_sz
 	var stage_sb := _style_card_outer(true)
-	stage_sb.content_margin_left = 3
-	stage_sb.content_margin_right = 3
-	stage_sb.content_margin_top = 3
-	stage_sb.content_margin_bottom = 3
+	stage_sb.content_margin_left = 2
+	stage_sb.content_margin_right = 2
+	stage_sb.content_margin_top = 2
+	stage_sb.content_margin_bottom = 2
 	stage.add_theme_stylebox_override("panel", stage_sb)
 	stage.clip_contents = true
 	top.add_child(stage)
@@ -765,21 +766,21 @@ func _refresh_detail_only() -> void:
 	stage_inner.add_child(stage_c)
 	var big := TextureRect.new()
 	big.texture = _card_portrait_for(job)
-	big.custom_minimum_size = stage_sz - Vector2(16, 16)
+	big.custom_minimum_size = stage_sz - Vector2(12, 12)
 	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	big.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	stage_c.add_child(big)
 
 	var meta := VBoxContainer.new()
-	meta.add_theme_constant_override("separation", 4)
+	meta.add_theme_constant_override("separation", 2)
 	meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(meta)
 
 	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 8)
+	name_row.add_theme_constant_override("separation", 6)
 	meta.add_child(name_row)
-	var name_l := UIStyle.label(str(m.get("name", "")), 20 if not _dense else 14, METAL_GOLD_BRIGHT)
+	var name_l := UIStyle.label(str(m.get("name", "")), 18 if not _dense else 13, METAL_GOLD_BRIGHT)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_row.add_child(name_l)
 	var grade_badge := PanelContainer.new()
@@ -787,38 +788,43 @@ func _refresh_detail_only() -> void:
 	gsb.bg_color = PURPLE_GRADE
 	gsb.border_color = METAL_GOLD_BRIGHT
 	gsb.set_border_width_all(2)
-	gsb.set_corner_radius_all(14)
-	gsb.content_margin_left = 10
-	gsb.content_margin_right = 10
-	gsb.content_margin_top = 4
-	gsb.content_margin_bottom = 4
+	gsb.set_corner_radius_all(12)
+	gsb.content_margin_left = 8
+	gsb.content_margin_right = 8
+	gsb.content_margin_top = 2
+	gsb.content_margin_bottom = 2
 	gsb.shadow_color = Color(0.7, 0.4, 0.9, 0.35)
 	gsb.shadow_size = 4
 	grade_badge.add_theme_stylebox_override("panel", gsb)
-	grade_badge.add_child(UIStyle.label(str(ginfo.get("letter", "—")), 14 if not _dense else 12, Color(1, 0.95, 0.9)))
+	grade_badge.add_child(UIStyle.label(str(ginfo.get("letter", "—")), 13 if not _dense else 11, Color(1, 0.95, 0.9)))
 	name_row.add_child(grade_badge)
 
 	var job_line := HBoxContainer.new()
-	job_line.add_theme_constant_override("separation", 6)
+	job_line.add_theme_constant_override("separation", 5)
 	meta.add_child(job_line)
 	var ji := TextureRect.new()
 	ji.texture = _tex(str(JOB_ICON.get(job, JOB_ICON["dps"])))
-	ji.custom_minimum_size = Vector2(22, 22)
+	ji.custom_minimum_size = Vector2(18, 18)
 	ji.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ji.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ji.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	job_line.add_child(ji)
-	job_line.add_child(UIStyle.label("%s   Lv.%d" % [UIStyle.job_name(job), int(m.get("level", 1))], 13, INK))
-	meta.add_child(UIStyle.label("★".repeat(maxi(1, int(ginfo.get("stars", 1)))), 13, METAL_GOLD))
-	meta.add_child(UIStyle.label("전투력 CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 12, METAL_GOLD_BRIGHT))
+	job_line.add_child(UIStyle.label("%s · Lv.%d · %s" % [
+		UIStyle.job_name(job), int(m.get("level", 1)), "★".repeat(maxi(1, int(ginfo.get("stars", 1))))
+	], 12, INK))
+	meta.add_child(UIStyle.label("전투력 CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 11, METAL_GOLD_BRIGHT))
 
-	# --- Combat stats inset ---
-	_detail_box.add_child(UIStyle.label("전투 능력치", 13, METAL_GOLD))
+	# Combat stats live beside the portrait (inset) so gauges/skills stay on-screen.
 	var combat_panel := PanelContainer.new()
-	combat_panel.add_theme_stylebox_override("panel", _style_inset())
-	_detail_box.add_child(combat_panel)
+	var combat_inset := _style_inset()
+	combat_inset.content_margin_left = 6
+	combat_inset.content_margin_right = 6
+	combat_inset.content_margin_top = 4
+	combat_inset.content_margin_bottom = 4
+	combat_panel.add_theme_stylebox_override("panel", combat_inset)
+	meta.add_child(combat_panel)
 	var combat_vb := VBoxContainer.new()
-	combat_vb.add_theme_constant_override("separation", 4)
+	combat_vb.add_theme_constant_override("separation", 2)
 	combat_panel.add_child(combat_vb)
 	combat_vb.add_child(_combat_stat_row(ICON_DIR + "hp_heart.png", "HP", str(int(preview.get("hp", 0)))))
 	combat_vb.add_child(_combat_stat_row(ICON_DIR + "attack_swords.png", "공격력", str(int(preview.get("atk", 0)))))
@@ -827,12 +833,17 @@ func _refresh_detail_only() -> void:
 	combat_vb.add_child(_combat_stat_row(ICON_DIR + "speed_wing.png", "속도", str(int(preview.get("spd", 0)))))
 
 	# --- Base attributes with gauges ---
-	_detail_box.add_child(UIStyle.label("기본 능력치", 13, METAL_GOLD))
+	_detail_box.add_child(UIStyle.label("기본 능력치", 12, METAL_GOLD))
 	var attr_panel := PanelContainer.new()
-	attr_panel.add_theme_stylebox_override("panel", _style_inset())
+	var attr_inset := _style_inset()
+	attr_inset.content_margin_left = 6
+	attr_inset.content_margin_right = 6
+	attr_inset.content_margin_top = 4
+	attr_inset.content_margin_bottom = 4
+	attr_panel.add_theme_stylebox_override("panel", attr_inset)
 	_detail_box.add_child(attr_panel)
 	var attr_vb := VBoxContainer.new()
-	attr_vb.add_theme_constant_override("separation", 5)
+	attr_vb.add_theme_constant_override("separation", 3)
 	attr_panel.add_child(attr_vb)
 	var attr_cap := _attr_cap(stats)
 	var attr_meta := {
@@ -854,12 +865,12 @@ func _refresh_detail_only() -> void:
 		))
 
 	# --- Skills ---
-	_detail_box.add_child(UIStyle.label("스킬 미리보기", 13, METAL_GOLD))
+	_detail_box.add_child(UIStyle.label("스킬 미리보기", 12, METAL_GOLD))
 	var skills: Array = m.get("skills", [])
 	if typeof(skills) != TYPE_ARRAY:
 		skills = []
 	var skill_row := HBoxContainer.new()
-	skill_row.add_theme_constant_override("separation", 8)
+	skill_row.add_theme_constant_override("separation", 6)
 	skill_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_box.add_child(skill_row)
 	if _selected_skill == "" and skills.size() > 0:
@@ -868,7 +879,7 @@ func _refresh_detail_only() -> void:
 		skill_row.add_child(_make_skill_slot(skills, i, int(m.get("level", 1))))
 
 	# --- Traits ---
-	_detail_box.add_child(UIStyle.label("특성", 13, METAL_GOLD))
+	_detail_box.add_child(UIStyle.label("특성", 12, METAL_GOLD))
 	var traits: Array = m.get("traits", [])
 	if typeof(traits) != TYPE_ARRAY:
 		traits = []
@@ -906,8 +917,8 @@ func _refresh_detail_only() -> void:
 
 func _make_skill_slot(skills: Array, index: int, member_level: int) -> Control:
 	var cell := VBoxContainer.new()
-	cell.add_theme_constant_override("separation", 3)
-	cell.custom_minimum_size = Vector2(64 if not _dense else 52, 0)
+	cell.add_theme_constant_override("separation", 2)
+	cell.custom_minimum_size = Vector2(56 if not _dense else 48, 0)
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var unlocked := index < skills.size()
@@ -915,7 +926,7 @@ func _make_skill_slot(skills: Array, index: int, member_level: int) -> Control:
 	var selected := unlocked and sk_name == _selected_skill
 
 	var slot := Control.new()
-	slot.custom_minimum_size = Vector2(56 if not _dense else 44, 56 if not _dense else 44)
+	slot.custom_minimum_size = Vector2(48 if not _dense else 40, 48 if not _dense else 40)
 	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cell.add_child(slot)
 
