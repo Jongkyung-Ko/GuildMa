@@ -56,7 +56,7 @@ func _run() -> void:
 		for _j in 12:
 			await process_frame
 
-		# Full roster view (default selection = first / lord).
+		# Full roster view — 5-col default selection.
 		await _capture("members_full_%s" % tag)
 
 		# Top / header emphasis — same frame (layout evidence); alias for report naming.
@@ -71,6 +71,13 @@ func _run() -> void:
 			for _k in 6:
 				await process_frame
 			await _capture("members_detail_%s" % tag)
+
+			# Skill preview section emphasis (real skill data + scroll into view).
+			if panel.has_method("focus_skill_preview"):
+				await panel.focus_skill_preview()
+				for _ks in 6:
+					await process_frame
+				await _capture("members_skill_preview_%s" % tag)
 
 			# Filter combat
 			panel.set("_filter", "combat")
