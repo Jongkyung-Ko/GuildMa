@@ -4,6 +4,7 @@ extends Control
 ## Portrait stacked-scroll layout is disabled (game is landscape-only).
 
 const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_panel.gd")
+const GuildMemberPanelScript = preload("res://scripts/ui/guild_member_panel.gd")
 
 const HALL_BG := "res://assets/backgrounds/guild_interior.png"
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
@@ -72,6 +73,8 @@ var _nav_buttons: Dictionary = {}
 var _layout_built: bool = false
 var _formation: Control = null
 var _formation_state: Dictionary = {}
+var _members_panel: Control = null
+var _members_panel_state: Dictionary = {}
 ## Guild-member list sort: true = combat power descending.
 var _member_sort_cp_desc: bool = true
 
@@ -93,7 +96,11 @@ func _first_layout() -> void:
 	_apply_responsive_layout()
 	await get_tree().process_frame
 	_fit_interior()
-	_refresh_all()
+	# Default guild-menu entry: member management screen (design kit).
+	if _mode == MENU_MEMBERS:
+		_open_members_panel()
+	else:
+		_refresh_all()
 
 
 func _on_window_resized() -> void:
@@ -332,7 +339,9 @@ func _apply_responsive_layout() -> void:
 	if compact_actions:
 		compact_actions.visible = false
 	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
-	_footer.visible = not formation_open
+	var members_open := _members_panel != null and is_instance_valid(_members_panel) and _members_panel.visible
+	var overlay_panel_open := formation_open or members_open
+	_footer.visible = not overlay_panel_open
 	_footer.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	_footer.offset_left = pad
 	_footer.offset_right = -pad
@@ -342,9 +351,9 @@ func _apply_responsive_layout() -> void:
 	for foot_child in _footer.get_children():
 		if foot_child is Button:
 			(foot_child as Button).custom_minimum_size.y = minf(44.0, foot_h)
-	var bottom_reserve := (toast_h + 4.0) if formation_open else (foot_h + toast_h + 4.0)
+	var bottom_reserve := (toast_h + 4.0) if overlay_panel_open else (foot_h + toast_h + 4.0)
 	_toast.offset_top = -(pad + bottom_reserve)
-	_toast.offset_bottom = -(pad + (4.0 if formation_open else foot_h))
+	_toast.offset_bottom = -(pad + (4.0 if overlay_panel_open else foot_h))
 	_body_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_body_scroll.offset_left = pad
 	_body_scroll.offset_right = -pad
@@ -418,6 +427,8 @@ func _fit_party_strip() -> void:
 		return
 	if _formation and is_instance_valid(_formation) and _formation.visible:
 		return
+	if _members_panel and is_instance_valid(_members_panel) and _members_panel.visible:
+		return
 	var gap := 6.0 if _dense else 8.0
 	var body_h := _body_host.size.y
 	if body_h < 32.0:
@@ -447,10 +458,12 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	_ensure_nav_orientation(false)
 	_ensure_party_orientation(false)
 	# Minimize left chrome; keep detail wide enough to read ATK/DEF rows.
-	# When formation is open, use the same narrow nav as `_fit_formation`.
+	# When formation / member panel is open, use the same narrow nav as `_fit_formation`.
 	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
-	var nav_w := clampf(content_w * RATIO_NAV, 72.0, 104.0) if formation_open else (96.0 if _dense else 112.0)
-	var detail_w := clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if formation_open else (248.0 if _dense else 268.0)
+	var members_open := _members_panel != null and is_instance_valid(_members_panel) and _members_panel.visible
+	var overlay_open := formation_open or members_open
+	var nav_w := clampf(content_w * RATIO_NAV, 72.0, 104.0) if overlay_open else (96.0 if _dense else 112.0)
+	var detail_w := clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if overlay_open else (248.0 if _dense else 268.0)
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * 2.0
 	# Party info + the 편성 row share one strip. Height follows the cards so the
@@ -466,7 +479,7 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 		var maybe_host := _body_host.get_node_or_null("NavHost")
 		if maybe_host:
 			nav_scroll = maybe_host.get_node_or_null("NavScroll") as ScrollContainer
-	if formation_open:
+	if overlay_open:
 		nav_host = _ensure_nav_host()
 		nav_host.position = Vector2(0, 0)
 		nav_host.size = Vector2(nav_w, content_h)
@@ -475,6 +488,9 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 		nav_scroll = nav_host.get_node_or_null("NavScroll") as ScrollContainer
 		if nav_scroll:
 			nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		if members_open:
+			_fit_members_panel()
+			return
 	elif nav_scroll:
 		nav_scroll.position = Vector2(0, 0)
 		nav_scroll.size = Vector2(nav_w, content_h)
@@ -618,11 +634,21 @@ func _set_mode(mode: String) -> void:
 	_close_overlay()
 	if mode == MENU_FACILITY:
 		_hide_formation()
+		_hide_members_panel()
 		_open_facility_panel()
 	elif mode == MENU_PARTY:
+		_hide_members_panel()
 		_open_formation("hunt")
+	elif mode == MENU_MEMBERS:
+		_hide_formation()
+		_open_members_panel()
+	elif mode == MENU_STATS:
+		_hide_formation()
+		_hide_members_panel()
+		_open_detail_stats()
 	else:
 		_hide_formation()
+		_hide_members_panel()
 	_refresh_all()
 
 
@@ -677,6 +703,9 @@ func _refresh_all() -> void:
 	_refresh_nav()
 	if _formation and _formation.visible:
 		_fit_formation()
+		return
+	if _members_panel and _members_panel.visible:
+		_fit_members_panel()
 		return
 	_refresh_hall()
 	_refresh_detail()
@@ -1295,7 +1324,111 @@ func _make_party_card(kind: String) -> PanelContainer:
 func _open_assign(kind: String) -> void:
 	_mode = MENU_PARTY
 	_refresh_nav()
+	_hide_members_panel()
 	_open_formation(kind)
+
+
+func _open_members_panel() -> void:
+	_mode = MENU_MEMBERS
+	_refresh_nav()
+	_close_overlay()
+	_hide_formation()
+	if _hall_wrap:
+		_hall_wrap.visible = false
+	if _detail_wrap:
+		_detail_wrap.visible = false
+	if _party_wrap:
+		_party_wrap.visible = false
+	if _members_panel == null:
+		_members_panel = GuildMemberPanelScript.new()
+		_members_panel.name = "GuildMemberPanel"
+		_body_host.add_child(_members_panel)
+		_members_panel.closed.connect(_on_members_panel_closed)
+		_members_panel.detail_requested.connect(_on_members_detail_requested)
+	_members_panel.visible = true
+	if _footer:
+		_footer.visible = false
+	_apply_responsive_layout()
+	_fit_members_panel()
+	if not _members_panel_state.is_empty():
+		_members_panel.call("restore_view_state", _members_panel_state)
+	else:
+		_members_panel.call("setup")
+	_fit_members_panel()
+
+
+func _fit_members_panel() -> void:
+	if _members_panel == null or not is_instance_valid(_members_panel):
+		return
+	var area := _body_host.size
+	if area.x < 8.0 or area.y < 8.0:
+		area = Vector2(maxf(size.x - 16.0, 640.0), maxf(size.y - 120.0, 280.0))
+	var gap := 4.0
+	var right_pad := 12.0
+	var usable := maxf(area.x - gap - right_pad, 400.0)
+	var nav_w := clampf(usable * RATIO_NAV, 72.0, 104.0)
+	if _dense:
+		nav_w = clampf(usable * RATIO_NAV, 64.0, 88.0)
+	var panel_w := maxf(200.0, usable - nav_w)
+	var nav_host := _ensure_nav_host()
+	nav_host.position = Vector2(0, 0)
+	nav_host.size = Vector2(nav_w, area.y)
+	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
+	nav_host.clip_contents = true
+	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll == null:
+		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll:
+		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		nav_scroll.clip_contents = true
+	if _nav_box:
+		_nav_box.custom_minimum_size = Vector2(maxi(1.0, nav_w - 4.0), 0)
+		_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for mid in _nav_buttons.keys():
+		var b: TextureButton = _nav_buttons[mid]
+		if is_instance_valid(b):
+			b.custom_minimum_size = Vector2(maxi(56.0, nav_w - 12.0), 80 if _dense else 88)
+	var ppos := Vector2(nav_w + gap, 0)
+	var psize := Vector2(panel_w, maxf(200.0, area.y))
+	_members_panel.position = ppos
+	_members_panel.clip_contents = true
+	_members_panel.custom_minimum_size = psize
+	_members_panel.size = psize
+	if _members_panel.has_method("_apply_shell_size"):
+		_members_panel.call("_apply_shell_size", psize)
+
+
+func _hide_members_panel() -> void:
+	if _members_panel and is_instance_valid(_members_panel):
+		var st: Variant = _members_panel.call("view_state")
+		if typeof(st) == TYPE_DICTIONARY:
+			_members_panel_state = st
+		_members_panel.visible = false
+	if _footer and not (_formation and is_instance_valid(_formation) and _formation.visible):
+		_footer.visible = true
+	if _hall_wrap and not (_formation and is_instance_valid(_formation) and _formation.visible):
+		_hall_wrap.visible = true
+	if _detail_wrap and not (_formation and is_instance_valid(_formation) and _formation.visible):
+		_detail_wrap.visible = true
+	if _party_wrap and not (_formation and is_instance_valid(_formation) and _formation.visible):
+		_party_wrap.visible = true
+
+
+func _on_members_panel_closed() -> void:
+	if _members_panel and is_instance_valid(_members_panel):
+		var st: Variant = _members_panel.call("view_state")
+		if typeof(st) == TYPE_DICTIONARY:
+			_members_panel_state = st
+	_hide_members_panel()
+	# Stay on members mode but show the hall stage overview.
+	_mode = MENU_MEMBERS
+	_refresh_all()
+
+
+func _on_members_detail_requested(member_id: String) -> void:
+	if member_id != "":
+		GameState.select_guild_member(member_id)
+	_open_detail_stats()
 
 
 func _open_formation(kind: String) -> void:
@@ -1303,6 +1436,7 @@ func _open_formation(kind: String) -> void:
 	_mode = MENU_PARTY
 	_refresh_nav()
 	_close_overlay()
+	_hide_members_panel()
 	if _hall_wrap:
 		_hall_wrap.visible = false
 	if _detail_wrap:
@@ -1416,6 +1550,7 @@ func _on_formation_closed() -> void:
 			_formation_state = st
 	_hide_formation()
 	_mode = MENU_MEMBERS
+	_open_members_panel()
 	_refresh_all()
 
 

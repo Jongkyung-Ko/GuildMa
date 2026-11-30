@@ -1,0 +1,11 @@
+{
+  "source": "GuildMaster_GuildMember_UI_Kit",
+  "note": "Individual icons for guild member management UI. Do not use reference_guild_member_ui.png as a screen background.",
+  "icons": [
+    "agility_boot.png", "attack_swords.png", "defense_shield.png", "healing_heart.png",
+    "hp_heart.png", "intelligence_book.png", "magic_crystal.png", "role_archer.png",
+    "role_healer.png", "role_mage.png", "role_tank.png", "role_warrior.png",
+    "skill_guard.png", "skill_impact.png", "skill_rage.png", "skill_slash.png",
+    "speed_wing.png", "strength_fist.png", "wisdom_eye.png"
+  ]
+}
