@@ -1,5 +1,5 @@
-PREVIEW_URL=https://sonic-quasar-naafohk.tmp.now
-PREVIEW_CLAIM_URL=https://vercel.com/claim-deployment?code=3755be29-2034-45cf-8dbf-80a31a5a18a1
+PREVIEW_URL=https://spry-lute-ccvwgxf.tmp.now
+PREVIEW_CLAIM_URL=https://vercel.com/claim-deployment?code=138ce552-1b6b-4289-806a-7710f03065f3
 PASSWORD=(none)
 HOST=Vercel anonymous temporary (--temporary)
-NOTE=Expires ~60m unless claimed. Verified HTTP 200 for index.html / index.js / index.wasm / index.pck on 2026-11-30.
+NOTE=Expires ~60m unless claimed. Verified HTTP 200 for index.html / index.js / index.wasm / index.pck on 2026-11-30 (redeploy).
