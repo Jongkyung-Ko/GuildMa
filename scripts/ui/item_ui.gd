@@ -9,6 +9,14 @@ const RARITY_COLORS := {
 	"rare": Color(0.35, 0.55, 0.95),
 	"epic": Color(0.72, 0.38, 0.92),
 	"legendary": Color(1.0, 0.72, 0.18),
+	"mythic": Color(0.95, 0.25, 0.28),
+	## Design v1.2 rarity codes
+	"N": Color(0.62, 0.64, 0.68),
+	"U": Color(0.35, 0.78, 0.42),
+	"R": Color(0.35, 0.55, 0.95),
+	"E": Color(0.72, 0.38, 0.92),
+	"L": Color(1.0, 0.72, 0.18),
+	"M": Color(0.95, 0.25, 0.28),
 }
 
 const CATEGORY_LABELS := {
@@ -33,18 +41,20 @@ static func rarity_color(rarity: String) -> Color:
 
 static func rarity_label(rarity: String) -> String:
 	match rarity:
-		"common":
+		"common", "N":
 			return "일반"
-		"uncommon":
+		"uncommon", "U":
 			return "고급"
-		"rare":
+		"rare", "R":
 			return "희귀"
-		"epic":
+		"epic", "E":
 			return "영웅"
-		"legendary":
+		"legendary", "L":
 			return "전설"
+		"mythic", "M":
+			return "신화"
 		_:
-			return rarity
+			return rarity if rarity != "" else "미정"
 
 
 static func category_label(category: String) -> String:
@@ -55,7 +65,12 @@ static func load_icon(item: Dictionary) -> Texture2D:
 	var path := str(item.get("icon", ""))
 	if path != "" and ResourceLoader.exists(path):
 		return load(path) as Texture2D
-	var by_id := "res://assets/items/%s.png" % str(item.get("id", ""))
+	var icon_path := str(item.get("icon_path", ""))
+	if icon_path != "":
+		var res_path := icon_path if icon_path.begins_with("res://") else ("res://" + icon_path)
+		if ResourceLoader.exists(res_path):
+			return load(res_path) as Texture2D
+	var by_id := "res://assets/items/%s.png" % str(item.get("id", item.get("item_id", "")))
 	if ResourceLoader.exists(by_id):
 		return load(by_id) as Texture2D
 	var legacy := "res://assets/sprites/items/%s.png" % str(item.get("id", ""))
@@ -176,7 +191,8 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 	var lines: Array = []
 	var keys := [
-		["atk", "공격력"], ["matk", "마법 공격"], ["def", "방어력"],
+		["atk", "공격력"], ["matk", "마법 공격"], ["def", "방어력"], ["mdef", "마법 방어"],
+		["hp", "최대 HP"], ["mp", "최대 MP"],
 		["acc", "명중"], ["crit", "치명타"], ["heal", "HP 회복"],
 		["heal_mp", "MP 회복"], ["buff_atk", "일시 공격"],
 		["str", "STR"], ["vit", "VIT"], ["agi", "AGI"],

@@ -8,6 +8,9 @@ const CombatPowerCalculatorScript = preload("res://scripts/combat/combat_power_c
 const PartyPowerCalculatorScript = preload("res://scripts/combat/party_power_calculator.gd")
 const CharacterRoleResolverScript = preload("res://scripts/combat/character_role_resolver.gd")
 const CombatPowerConfigScript = preload("res://scripts/combat/combat_power_config.gd")
+const MemberStatCalculatorScript = preload("res://scripts/combat/member_stat_calculator.gd")
+const MonsterStatCalculatorScript = preload("res://scripts/combat/monster_stat_calculator.gd")
+const ItemRegistryScript = preload("res://scripts/combat/item_registry.gd")
 
 var balance: Dictionary = {}
 var catalog_items: Array = []
@@ -81,12 +84,49 @@ func _process(delta: float) -> void:
 func _load_static_data() -> void:
 	balance = _read_json("res://data/balance.json")
 	catalog_items = _read_json("res://data/items.json").get("items", [])
+	_merge_official_items()
 	adventurer_pool = _read_json("res://data/adventurers.json").get("pool", [])
+	_normalize_adventurer_grades()
 	quest_catalog = _read_json("res://data/quests.json").get("quests", [])
 	dungeon_catalog = _read_json("res://data/combat/dungeons.json")
 	hunt_catalog = _read_json("res://data/combat/hunts.json")
 	boss_catalog = _read_json("res://data/combat/bosses.json")
+	_apply_boss_design_overlay()
 	_combat_balance = _read_json("res://data/combat/balance_combat.json")
+
+
+func _merge_official_items() -> void:
+	## Append design v1.2 official registry; keep legacy shop/blacksmith materials.
+	var seen := {}
+	for it in catalog_items:
+		seen[str(it.get("id", ""))] = true
+	for entry in ItemRegistryScript.catalog_entries():
+		var iid := str(entry.get("id", ""))
+		if iid == "" or seen.has(iid):
+			continue
+		catalog_items.append(entry)
+		seen[iid] = true
+
+
+func _normalize_adventurer_grades() -> void:
+	for adv in adventurer_pool:
+		if typeof(adv) != TYPE_DICTIONARY:
+			continue
+		if not adv.has("grade"):
+			adv["grade"] = MemberStatCalculatorScript.normalize_grade(adv.get("rarity", "C"))
+
+
+func _apply_boss_design_overlay() -> void:
+	## Overlay design fixed boss stats/skills; preserve spawn/sprite/rewards.
+	if typeof(boss_catalog.get("bosses", null)) != TYPE_ARRAY:
+		return
+	boss_catalog["phase_thresholds"] = MonsterStatCalculatorScript.phase_thresholds()
+	var bosses: Array = boss_catalog.get("bosses", [])
+	for i in range(bosses.size()):
+		if typeof(bosses[i]) != TYPE_DICTIONARY:
+			continue
+		bosses[i] = MonsterStatCalculatorScript.apply_boss_design_to_def(bosses[i])
+	boss_catalog["bosses"] = bosses
 
 
 func _read_json(path: String) -> Dictionary:
@@ -135,22 +175,24 @@ func new_game() -> void:
 
 
 func _create_starting_party() -> Array:
+	## Design v1.2: lord balanced attrs; guild roles use job tables + fixed grade C.
 	return [
-		_member("m_lord", "아렌", "lord", 1, {"str": 7, "vit": 7, "agi": 6, "int": 6, "wis": 6}, ["지휘"], false),
-		_member("m_tank", "가렌", "tank", 1, {"str": 8, "vit": 10, "agi": 4, "int": 2, "wis": 3}, ["방패 막기"], false),
-		_member("m_dps", "리사", "dps", 1, {"str": 9, "vit": 5, "agi": 10, "int": 3, "wis": 2}, ["연속 베기"], false),
-		_member("m_healer", "세이라", "healer", 1, {"str": 3, "vit": 6, "agi": 5, "int": 6, "wis": 11}, ["치유"], false),
-		_member("m_mage", "카이", "mage", 1, {"str": 2, "vit": 4, "agi": 5, "int": 11, "wis": 8}, ["마력탄"], false),
+		_member("m_lord", "아렌", "lord", 1, {"str": 10, "vit": 10, "agi": 10, "int": 10, "wis": 10}, ["지휘"], false, "C"),
+		_member("m_tank", "가렌", "tank", 1, {}, ["방패 막기"], false, "C"),
+		_member("m_dps", "리사", "dps", 1, {}, ["연속 베기"], false, "C"),
+		_member("m_healer", "세이라", "healer", 1, {}, ["치유"], false, "C"),
+		_member("m_mage", "카이", "mage", 1, {}, ["마력탄"], false, "C"),
 	]
 
 
-func _member(id: String, name: String, job: String, level: int, stats: Dictionary, skills: Array, injured: bool) -> Dictionary:
+func _member(id: String, name: String, job: String, level: int, stats: Dictionary, skills: Array, injured: bool, grade: String = "C") -> Dictionary:
 	return {
 		"id": id,
 		"name": name,
 		"job": job,
 		"level": level,
 		"exp": 0,
+		"grade": MemberStatCalculatorScript.normalize_grade(grade),
 		"stats": stats.duplicate(true),
 		"skills": skills.duplicate(),
 		"traits": [],
@@ -181,6 +223,16 @@ func items_by_category(category: String) -> Array:
 	for it in catalog_items:
 		if category == "" or category == "all" or str(it.get("category", "")) == category:
 			out.append(it)
+	return out
+
+
+func shop_items_by_category(category: String) -> Array:
+	## Shop lists only priced catalog rows. Design DRAFT items keep price=null until economy is set.
+	var out: Array = []
+	for it in items_by_category(category):
+		if it.get("price", null) == null:
+			continue
+		out.append(it)
 	return out
 
 
@@ -440,6 +492,7 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 	var fee: int = int(adv.get("contract", 0))
 	if not spend_gold(fee):
 		return false
+	var grade := MemberStatCalculatorScript.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
 	var m := _member(
 		adv_id,
 		str(adv.get("name")),
@@ -453,11 +506,14 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 			"wis": int(adv.get("wis", 5)),
 		},
 		adv.get("skills", []),
-		false
+		false,
+		grade
 	)
 	m["traits"] = adv.get("traits", []).duplicate()
 	m["upkeep"] = int(adv.get("upkeep", 40))
 	m["in_party"] = false
+	## Grade is fixed at recruit (design v1.2); training/level-up must not change it.
+	m["grade"] = grade
 	members.append(m)
 	recruited_ids.append(adv_id)
 	emit_message("%s 을(를) 길드에 영입했습니다." % m["name"])
@@ -469,6 +525,10 @@ func buy_item(item_id: String, qty: int = 1) -> bool:
 	var item := get_item(item_id)
 	if item.is_empty():
 		emit_message("존재하지 않는 아이템입니다.", true)
+		return false
+	## Design v1.2: prices undecided → do not invent; refuse buy when price is null/missing.
+	if item.get("price", null) == null:
+		emit_message("가격이 미정인 아이템입니다. (설계서 기준)", true)
 		return false
 	var price: int = int(item.get("price", 0)) * qty
 	if not spend_gold(price):
@@ -764,9 +824,11 @@ func compute_combat_preview(member: Dictionary) -> Dictionary:
 		return {}
 	return {
 		"hp": int(detail.get("hp", 0)),
+		"mp": int(detail.get("mp", 0)),
 		"atk": int(detail.get("atk", 0)),
 		"matk": int(detail.get("matk", 0)),
 		"def": int(detail.get("def", 0)),
+		"mdef": int(detail.get("mdef", 0)),
 		"spd": int(detail.get("spd", 0)),
 		"aspd": float(detail.get("aspd", 1.0)),
 		"crit_chance": float(detail.get("crit_chance", 0.0)),
@@ -776,18 +838,20 @@ func compute_combat_preview(member: Dictionary) -> Dictionary:
 		"survival_score": int(detail.get("survival_score", 0)),
 		"utility_score": int(detail.get("utility_score", 0)),
 		"role": str(detail.get("role", "")),
+		"grade": str(detail.get("grade", "C")),
 		"ehp": int(round(float(detail.get("ehp", 0)))),
 	}
 
 
 func get_equipment_bonuses(member: Dictionary, override_equip: Dictionary = {}) -> Dictionary:
 	## Sum enhanced item stats for weapon/armor/accessory. override_equip replaces slots for preview.
+	## Supports design stat_modifiers (ATK/MATK/DEF/MDEF/HP/MP/CRIT %p) and legacy flat keys.
 	var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
 	if not override_equip.is_empty():
 		eq = eq.duplicate(true)
 		for slot in override_equip.keys():
 			eq[slot] = override_equip[slot]
-	var totals := {"atk": 0, "matk": 0, "def": 0, "acc": 0, "crit": 0, "heal": 0}
+	var totals := {"atk": 0, "matk": 0, "def": 0, "mdef": 0, "hp": 0, "mp": 0, "acc": 0, "crit": 0, "heal": 0}
 	for slot in ["weapon", "armor", "accessory"]:
 		var entry := _normalize_equip_entry(eq.get(slot, ""))
 		var iid := str(entry.get("id", ""))
@@ -797,12 +861,21 @@ func get_equipment_bonuses(member: Dictionary, override_equip: Dictionary = {}) 
 		if item.is_empty():
 			continue
 		var enh: int = int(entry.get("enhance", 0))
-		for key in ["atk", "matk", "def", "acc", "crit", "heal"]:
+		var mods: Dictionary = item.get("stat_modifiers", {}) if typeof(item.get("stat_modifiers", {})) == TYPE_DICTIONARY else {}
+		if not mods.is_empty():
+			for mk in mods.keys():
+				var uk := str(mk).to_lower()
+				var base_v: float = float(mods[mk])
+				var shown: float = float(enhanced_stat_value(int(round(base_v)), enh)) if enh > 0 and uk in ["atk", "matk", "def", "mdef", "acc", "crit"] else base_v
+				totals[uk] = float(totals.get(uk, 0)) + shown
+		for key in ["atk", "matk", "def", "mdef", "hp", "mp", "acc", "crit", "heal"]:
+			if mods.has(key.to_upper()) or mods.has(key):
+				continue
 			if not item.has(key):
 				continue
-			var base_v: int = int(item.get(key, 0))
-			var shown: int = enhanced_stat_value(base_v, enh) if enh > 0 and key in ["atk", "matk", "def", "acc", "crit"] else base_v
-			totals[key] = int(totals.get(key, 0)) + shown
+			var base_v2: int = int(item.get(key, 0))
+			var shown2: int = enhanced_stat_value(base_v2, enh) if enh > 0 and key in ["atk", "matk", "def", "mdef", "acc", "crit"] else base_v2
+			totals[key] = float(totals.get(key, 0)) + float(shown2)
 	return totals
 
 
