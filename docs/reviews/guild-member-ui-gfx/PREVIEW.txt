@@ -1,5 +1,5 @@
-PREVIEW_URL=https://spry-lute-ccvwgxf.tmp.now
-PREVIEW_CLAIM_URL=https://vercel.com/claim-deployment?code=138ce552-1b6b-4289-806a-7710f03065f3
+PREVIEW_URL=https://rushing-saffron-ayx0swg.tmp.now
+PREVIEW_CLAIM_URL=https://vercel.com/claim-deployment?code=f45e0cb8-b5fb-42eb-9cde-28bf9380097c
 PASSWORD=(none)
 HOST=Vercel anonymous temporary (--temporary)
 NOTE=Expires ~60m unless claimed. Verified HTTP 200 for index.html / index.js / index.wasm / index.pck on 2026-11-30 (redeploy).
