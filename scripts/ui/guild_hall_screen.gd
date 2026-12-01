@@ -4,6 +4,7 @@ extends Control
 ## Portrait stacked-scroll layout is disabled (game is landscape-only).
 
 const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_panel.gd")
+const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 
 const HALL_BG := "res://assets/backgrounds/guild_interior.png"
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
@@ -72,6 +73,7 @@ var _nav_buttons: Dictionary = {}
 var _layout_built: bool = false
 var _formation: Control = null
 var _formation_state: Dictionary = {}
+var _member_info: Control = null
 ## Guild-member list sort: true = combat power descending.
 var _member_sort_cp_desc: bool = true
 
@@ -331,8 +333,8 @@ func _apply_responsive_layout() -> void:
 	var compact_actions := _body_host.get_node_or_null("CompactActions")
 	if compact_actions:
 		compact_actions.visible = false
-	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
-	_footer.visible = not formation_open
+	var panel_open := _is_side_panel_open()
+	_footer.visible = not panel_open
 	_footer.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	_footer.offset_left = pad
 	_footer.offset_right = -pad
@@ -342,9 +344,9 @@ func _apply_responsive_layout() -> void:
 	for foot_child in _footer.get_children():
 		if foot_child is Button:
 			(foot_child as Button).custom_minimum_size.y = minf(44.0, foot_h)
-	var bottom_reserve := (toast_h + 4.0) if formation_open else (foot_h + toast_h + 4.0)
+	var bottom_reserve := (toast_h + 4.0) if panel_open else (foot_h + toast_h + 4.0)
 	_toast.offset_top = -(pad + bottom_reserve)
-	_toast.offset_bottom = -(pad + (4.0 if formation_open else foot_h))
+	_toast.offset_bottom = -(pad + (4.0 if panel_open else foot_h))
 	_body_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_body_scroll.offset_left = pad
 	_body_scroll.offset_right = -pad
@@ -412,11 +414,17 @@ func _party_strip_height(content_h: float, gap: float) -> float:
 	return minf(want, max_party)
 
 
+func _is_side_panel_open() -> bool:
+	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
+	var info_open := _member_info != null and is_instance_valid(_member_info) and _member_info.visible
+	return formation_open or info_open
+
+
 func _fit_party_strip() -> void:
 	## Grow only by the amount 편성 is still clipped. Hall and detail keep the rest.
 	if _party_wrap == null or _hall_wrap == null or _body_host == null:
 		return
-	if _formation and is_instance_valid(_formation) and _formation.visible:
+	if _is_side_panel_open():
 		return
 	var gap := 6.0 if _dense else 8.0
 	var body_h := _body_host.size.y
@@ -447,10 +455,10 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	_ensure_nav_orientation(false)
 	_ensure_party_orientation(false)
 	# Minimize left chrome; keep detail wide enough to read ATK/DEF rows.
-	# When formation is open, use the same narrow nav as `_fit_formation`.
-	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
-	var nav_w := clampf(content_w * RATIO_NAV, 72.0, 104.0) if formation_open else (96.0 if _dense else 112.0)
-	var detail_w := clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if formation_open else (248.0 if _dense else 268.0)
+	# When formation/member-info is open, use the same narrow nav as `_fit_formation`.
+	var panel_open := _is_side_panel_open()
+	var nav_w := clampf(content_w * RATIO_NAV, 72.0, 104.0) if panel_open else (96.0 if _dense else 112.0)
+	var detail_w := clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0)
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * 2.0
 	# Party info + the 편성 row share one strip. Height follows the cards so the
@@ -466,7 +474,7 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 		var maybe_host := _body_host.get_node_or_null("NavHost")
 		if maybe_host:
 			nav_scroll = maybe_host.get_node_or_null("NavScroll") as ScrollContainer
-	if formation_open:
+	if panel_open:
 		nav_host = _ensure_nav_host()
 		nav_host.position = Vector2(0, 0)
 		nav_host.size = Vector2(nav_w, content_h)
@@ -508,6 +516,8 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	call_deferred("_fit_interior")
 	if _formation and _formation.visible:
 		call_deferred("_fit_formation")
+	elif _member_info and _member_info.visible:
+		call_deferred("_fit_member_info")
 	else:
 		call_deferred("_fit_party_strip")
 
@@ -618,11 +628,17 @@ func _set_mode(mode: String) -> void:
 	_close_overlay()
 	if mode == MENU_FACILITY:
 		_hide_formation()
+		_hide_member_info()
 		_open_facility_panel()
 	elif mode == MENU_PARTY:
+		_hide_member_info()
 		_open_formation("hunt")
+	elif mode == MENU_STATS:
+		_hide_formation()
+		_open_member_info()
 	else:
 		_hide_formation()
+		_hide_member_info()
 	_refresh_all()
 
 
@@ -677,6 +693,9 @@ func _refresh_all() -> void:
 	_refresh_nav()
 	if _formation and _formation.visible:
 		_fit_formation()
+		return
+	if _member_info and _member_info.visible:
+		_fit_member_info()
 		return
 	_refresh_hall()
 	_refresh_detail()
@@ -1303,6 +1322,7 @@ func _open_formation(kind: String) -> void:
 	_mode = MENU_PARTY
 	_refresh_nav()
 	_close_overlay()
+	_hide_member_info()
 	if _hall_wrap:
 		_hall_wrap.visible = false
 	if _detail_wrap:
@@ -1420,81 +1440,93 @@ func _on_formation_closed() -> void:
 
 
 func _open_detail_stats() -> void:
-	var m := GameState.get_member_by_id(GameState.selected_guild_member_id)
-	if m.is_empty():
+	## Route legacy "상세 능력치" into the party-member info screen.
+	_mode = MENU_STATS
+	_refresh_nav()
+	_open_member_info()
+
+
+func _open_member_info() -> void:
+	_mode = MENU_STATS
+	_refresh_nav()
+	_close_overlay()
+	_hide_formation()
+	if _hall_wrap:
+		_hall_wrap.visible = false
+	if _detail_wrap:
+		_detail_wrap.visible = false
+	if _party_wrap:
+		_party_wrap.visible = false
+	if _member_info == null:
+		_member_info = PartyMemberInfoPanelScript.new()
+		_member_info.name = "PartyMemberInfo"
+		_body_host.add_child(_member_info)
+		_member_info.closed.connect(_on_member_info_closed)
+	_member_info.visible = true
+	if _footer:
+		_footer.visible = false
+	_apply_responsive_layout()
+	_fit_member_info()
+	_member_info.call("setup", GameState.selected_guild_member_id)
+	_fit_member_info()
+
+
+func _fit_member_info() -> void:
+	if _member_info == null or not is_instance_valid(_member_info):
 		return
-	_clear_overlay_body()
-	_fit_overlay()
-	if _hall_layer:
-		_hall_layer.visible = false
-	_overlay.visible = true
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
-	_overlay_panel.add_child(root)
-	root.add_child(UIStyle.label("상세 능력치 — %s" % m.get("name", ""), 18, UIStyle.GOLD_BRIGHT))
-	root.add_child(UIStyle.label("%s  Lv.%d  EXP %d" % [
-		UIStyle.job_name(str(m.get("job", ""))), int(m.get("level", 1)), int(m.get("exp", 0))
-	], 13))
+	var area := _body_host.size
+	if area.x < 8.0 or area.y < 8.0:
+		area = Vector2(maxf(size.x - 16.0, 640.0), maxf(size.y - 120.0, 280.0))
+	var gap := 4.0
+	var right_pad := 12.0
+	var usable := maxf(area.x - gap - right_pad, 400.0)
+	var nav_w := clampf(usable * RATIO_NAV, 72.0, 104.0)
+	if _dense:
+		nav_w = clampf(usable * RATIO_NAV, 64.0, 88.0)
+	var info_w := maxf(200.0, usable - nav_w)
+	var nav_host := _ensure_nav_host()
+	nav_host.position = Vector2(0, 0)
+	nav_host.size = Vector2(nav_w, area.y)
+	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
+	nav_host.clip_contents = true
+	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll == null:
+		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll:
+		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		nav_scroll.clip_contents = true
+	if _nav_box:
+		_nav_box.custom_minimum_size = Vector2(maxi(1.0, nav_w - 4.0), 0)
+		_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for mid in _nav_buttons.keys():
+		var b: TextureButton = _nav_buttons[mid]
+		if is_instance_valid(b):
+			b.custom_minimum_size = Vector2(maxi(56.0, nav_w - 12.0), 80 if _dense else 88)
+	_member_info.position = Vector2(nav_w + gap, 0)
+	_member_info.clip_contents = true
+	var isize := Vector2(info_w, maxf(200.0, area.y))
+	_member_info.custom_minimum_size = isize
+	_member_info.size = isize
 
-	var preview := GameState.compute_combat_preview(m)
-	var stats: Dictionary = m.get("stats", {})
-	root.add_child(UIStyle.label("종합 전투력", 14, UIStyle.GOLD))
-	root.add_child(UIStyle.label("CP %s  (공격 %d · 생존 %d · 지원 %d)" % [
-		GameState.format_combat_power(int(preview.get("cp", 0))),
-		int(preview.get("offense_score", 0)),
-		int(preview.get("survival_score", 0)),
-		int(preview.get("utility_score", 0)),
-	], 13, UIStyle.GOLD_BRIGHT))
-	root.add_child(UIStyle.label("전투 파생 (전투 공식과 동일)", 14, UIStyle.GOLD))
-	root.add_child(UIStyle.label("HP %d · 물리ATK %d · 마법ATK %d · DEF %d" % [
-		int(preview.get("hp", 0)), int(preview.get("atk", 0)),
-		int(preview.get("matk", 0)), int(preview.get("def", 0)),
-	], 13))
-	root.add_child(UIStyle.label("공속 %.2f · 치명타 %d%% · 회피 %d%% · SPD %d" % [
-		float(preview.get("aspd", 1.0)),
-		int(round(float(preview.get("crit_chance", 0.0)) * 100.0)),
-		int(round(float(preview.get("dodge_chance", 0.0)) * 100.0)),
-		int(preview.get("spd", 0)),
-	], 13))
-	root.add_child(UIStyle.label("기본 STAT", 14, UIStyle.GOLD))
-	root.add_child(UIStyle.label("STR %d · VIT %d · AGI %d · INT %d · WIS %d" % [
-		int(stats.get("str", 0)), int(stats.get("vit", 0)), int(stats.get("agi", 0)),
-		int(stats.get("int", 0)), int(stats.get("wis", 0))
-	], 13))
 
-	var skills: Array = m.get("skills", [])
-	root.add_child(UIStyle.label("스킬", 14, UIStyle.GOLD))
-	if skills.is_empty():
-		root.add_child(UIStyle.label("(없음)", 12, UIStyle.TEXT_DIM))
-	else:
-		root.add_child(UIStyle.label(", ".join(PackedStringArray(skills)), 13))
+func _hide_member_info() -> void:
+	if _member_info and is_instance_valid(_member_info):
+		_member_info.visible = false
+	if _footer and not (_formation and _formation.visible):
+		_footer.visible = true
+	if _hall_wrap and not (_formation and _formation.visible):
+		_hall_wrap.visible = true
+	if _detail_wrap and not (_formation and _formation.visible):
+		_detail_wrap.visible = true
+	if _party_wrap and not (_formation and _formation.visible):
+		_party_wrap.visible = true
+	_apply_responsive_layout()
 
-	var traits: Array = m.get("traits", [])
-	root.add_child(UIStyle.label("특성", 14, UIStyle.GOLD))
-	if traits.is_empty():
-		root.add_child(UIStyle.label("(없음)", 12, UIStyle.TEXT_DIM))
-	else:
-		root.add_child(UIStyle.label(", ".join(PackedStringArray(traits)), 13))
 
-	var eq: Dictionary = m.get("equipment", {})
-	root.add_child(UIStyle.label("장비", 14, UIStyle.GOLD))
-	var eq_parts: PackedStringArray = PackedStringArray()
-	for slot in ["weapon", "armor", "accessory"]:
-		var eid := str(eq.get(slot, ""))
-		if eid == "":
-			eq_parts.append("%s: —" % slot)
-		else:
-			var it := GameState.get_item(eid)
-			eq_parts.append("%s: %s" % [slot, str(it.get("name", eid))])
-	root.add_child(UIStyle.label(" · ".join(eq_parts), 12))
-	root.add_child(UIStyle.label("장비 수치는 전투력(CP) 계산에 반영됩니다. (실전투 적용은 후속)", 11, UIStyle.TEXT_DIM))
-
-	var close_b := Button.new()
-	close_b.text = "닫기"
-	close_b.custom_minimum_size = Vector2(0, 44)
-	UIStyle.apply_button(close_b)
-	close_b.pressed.connect(_close_overlay)
-	root.add_child(close_b)
+func _on_member_info_closed() -> void:
+	_hide_member_info()
+	_mode = MENU_MEMBERS
+	_refresh_all()
 
 
 func _open_facility_panel() -> void:
