@@ -186,4 +186,73 @@ func _run() -> void:
 	else:
 		_pass("stat_modifiers ATK/CRIT applied")
 
+	# --- Sprint-1: combat formula + EXP + distinct equip slots ---
+	var CombatFormula = load("res://scripts/combat/combat_formula.gd")
+	var exp1: int = int(CombatFormula.exp_to_next_level(1))
+	var exp2: int = int(CombatFormula.exp_to_next_level(2))
+	var exp2_want: int = int(round(100.0 * pow(2.0, 1.65)))
+	if exp1 != 100:
+		_fail("EXP L1 want 100 got %d" % exp1)
+	else:
+		_pass("EXP curve L1=100")
+	if exp2 != exp2_want:
+		_fail("EXP L2 want %d got %d" % [exp2_want, exp2])
+	else:
+		_pass("EXP curve L2=round(100*2^1.65)")
+
+	var red: float = float(CombatFormula.defense_reduction(100.0, 1))
+	if red <= 0.0 or red > 0.65:
+		_fail("defense_reduction out of range: %s" % red)
+	else:
+		_pass("defense_reduction in (0,0.65]")
+	if absf(float(CombatFormula.clamp_crit(0.9)) - 0.60) > 0.001:
+		_fail("crit cap want 0.60")
+	else:
+		_pass("crit chance cap 0.60")
+	if absf(float(CombatFormula.clamp_dodge(0.9)) - 0.35) > 0.001:
+		_fail("dodge cap want 0.35")
+	else:
+		_pass("dodge chance cap 0.35")
+
+	var shield: Dictionary = gs.call("get_item", "ITM_ARM_SHD_001")
+	var helm: Dictionary = gs.call("get_item", "ITM_ARM_HLM_001")
+	var body: Dictionary = gs.call("get_item", "ITM_ARM_BDY_001")
+	if str(shield.get("slot", "")) != "off":
+		_fail("shield slot want off got %s" % shield.get("slot"))
+	elif str(helm.get("slot", "")) != "head":
+		_fail("helm slot want head got %s" % helm.get("slot"))
+	elif str(body.get("slot", "")) != "body":
+		_fail("body slot want body got %s" % body.get("slot"))
+	else:
+		_pass("OFF/HEAD/BODY map to distinct slots")
+
+	var multi: Dictionary = gs.call("get_equipment_bonuses", {
+		"equipment": {
+			"weapon": {"id": "ITM_WPN_SWD_001", "enhance": 0},
+			"off": {"id": "ITM_ARM_SHD_001", "enhance": 0},
+			"head": {"id": "ITM_ARM_HLM_001", "enhance": 0},
+			"body": {"id": "ITM_ARM_BDY_001", "enhance": 0},
+			"accessory": "",
+		},
+	})
+	# Rusty sword ATK+5; shield/helm/body should each contribute DEF (or HP) so total DEF > single-slot era.
+	if float(multi.get("atk", 0)) < 5.0:
+		_fail("multi-slot atk missing sword: %s" % multi)
+	elif float(multi.get("def", 0)) <= 0.0:
+		_fail("multi-slot should stack DEF from OFF/HEAD/BODY got %s" % multi)
+	else:
+		_pass("multi-slot MAIN+OFF+HEAD+BODY bonuses stack")
+
+	# Legacy armor → body migration
+	var mig_m := {
+		"equipment": {"weapon": "", "armor": {"id": "ITM_ARM_BDY_001", "enhance": 0}, "accessory": ""},
+	}
+	gs.call("_migrate_member_equipment", mig_m)
+	var mig_eq: Dictionary = mig_m.get("equipment", {})
+	var body_e: Dictionary = gs.call("_normalize_equip_entry", mig_eq.get("body", ""))
+	if str(body_e.get("id", "")) != "ITM_ARM_BDY_001":
+		_fail("legacy armor migrate → body failed: %s" % mig_eq)
+	else:
+		_pass("legacy armor slot migrates to body")
+
 	_finish()

@@ -104,14 +104,24 @@ func _impact() -> void:
 	boom_life.start()
 
 	if target != null and is_instance_valid(target) and not target.is_dead and damage > 0.0:
-		target.take_damage(damage, _attacker, {"heavy": true, "magic": true})
-		if _attacker != null and is_instance_valid(_attacker):
+		var dealt := damage
+		var dodged := false
+		var crit := false
+		if _attacker != null and is_instance_valid(_attacker) and _attacker.has_method("deal_combat_hit"):
+			var result: Dictionary = _attacker.deal_combat_hit(target, damage, 1.0, {"heavy": true, "magic": true})
+			dodged = bool(result.get("dodged", false))
+			crit = bool(result.get("crit", false))
+			dealt = float(result.get("damage", 0.0))
+		else:
+			target.take_damage(damage, _attacker, {"heavy": true, "magic": true})
+		if not dodged and _attacker != null and is_instance_valid(_attacker):
 			_attacker.damage_hits += 1
-		if _manager != null and _manager.has_method("log_combat") and _attacker != null:
-			_manager.log_combat("%s → %s  %d" % [_attacker.display_name, target.display_name, int(round(damage))])
-		if _manager != null and _manager.has_method("shake_camera"):
+		if not dodged and _manager != null and _manager.has_method("log_combat") and _attacker != null:
+			var tag := " 치명타" if crit else ""
+			_manager.log_combat("%s → %s  %d%s" % [_attacker.display_name, target.display_name, int(round(dealt)), tag])
+		if not dodged and _manager != null and _manager.has_method("shake_camera"):
 			_manager.shake_camera(3.5, 0.12)
-		CombatFx.hit_stop(_manager, 0.05)
+			CombatFx.hit_stop(_manager, 0.05)
 	queue_free()
 
 

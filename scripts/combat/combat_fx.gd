@@ -21,6 +21,10 @@ static func spawn_number(parent: Node, world_pos: Vector2, amount: int, kind: St
 		"heavy":
 			color = Color(1.0, 0.55, 0.2, 1)
 			size = 19
+		"miss":
+			color = Color(0.72, 0.74, 0.8, 1)
+			text = "MISS"
+			size = 15
 		_:
 			pass
 	var ft := FloatingText.new()

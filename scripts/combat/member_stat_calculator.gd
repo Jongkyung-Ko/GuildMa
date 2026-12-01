@@ -86,6 +86,11 @@ static func compute_member(member: Dictionary) -> Dictionary:
 		var b: float = float(base.get(key, 0))
 		var g: float = float(growth.get(key, 0))
 		out[key] = (b * base_mult) + (g * growth_mult * float(level - 1))
+	var common: Dictionary = design.get("common", {})
+	var crit_cap: float = float(common.get("crit_chance_cap", 0.60))
+	var dodge_cap: float = float(common.get("dodge_chance_cap", 0.35))
+	out["crit"] = clampf(float(out.get("crit", 0.05)), 0.0, crit_cap)
+	out["dodge"] = clampf(float(out.get("dodge", 0.03)), 0.0, dodge_cap)
 	return out
 
 
@@ -115,10 +120,13 @@ static func compute_lord(member: Dictionary) -> Dictionary:
 					derived["dodge"] = float(derived.get("dodge", design.get("common", {}).get("base_dodge_chance", 0.03))) + amount / 100.0
 				_:
 					derived[eff_key] = float(derived.get(eff_key, 0.0)) + amount
-	var dodge_cap: float = float(lord.get("dodge_cap", 0.35))
-	derived["dodge"] = clampf(float(derived.get("dodge", design.get("common", {}).get("base_dodge_chance", 0.03))), 0.0, dodge_cap)
+	var common_l: Dictionary = design.get("common", {})
+	var dodge_cap: float = float(lord.get("dodge_cap", common_l.get("dodge_chance_cap", 0.35)))
+	var crit_cap: float = float(common_l.get("crit_chance_cap", 0.60))
+	derived["dodge"] = clampf(float(derived.get("dodge", common_l.get("base_dodge_chance", 0.03))), 0.0, dodge_cap)
 	if not derived.has("crit"):
-		derived["crit"] = float(design.get("common", {}).get("base_crit_chance", 0.05))
+		derived["crit"] = float(common_l.get("base_crit_chance", 0.05))
+	derived["crit"] = clampf(float(derived.get("crit", 0.05)), 0.0, crit_cap)
 	derived["job"] = "lord"
 	derived["grade"] = "C"
 	derived["level"] = maxi(1, int(member.get("level", 1)))

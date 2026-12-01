@@ -11,12 +11,12 @@
   },
   "slot_map": {
     "MAIN": "weapon",
-    "OFF": "armor",
-    "HEAD": "armor",
-    "BODY": "armor",
-    "HANDS": "armor",
-    "FEET": "armor",
-    "BACK": "armor",
+    "OFF": "off",
+    "HEAD": "head",
+    "BODY": "body",
+    "HANDS": "hands",
+    "FEET": "feet",
+    "BACK": "back",
     "RING": "accessory",
     "NECK": "accessory",
     "CHARM": "accessory"

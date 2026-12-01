@@ -3,8 +3,10 @@
   "source": "GuildMaster_Member_Monster_Stats_v1.2",
   "common": {
     "base_crit_chance": 0.05,
+    "crit_chance_cap": 0.60,
     "crit_damage_mult": 1.5,
     "base_dodge_chance": 0.03,
+    "dodge_chance_cap": 0.35,
     "boss_cc_duration_mult_min": 0.2,
     "boss_cc_duration_mult_max": 0.4,
     "move_unit_to_px": 40.0,
