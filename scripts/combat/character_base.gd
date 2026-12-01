@@ -24,6 +24,7 @@ enum AnimState {
 const MIN_SEPARATION := 100.0
 const SEPARATION_STRENGTH := 4.5
 const SLOT_ARRIVE := 22.0
+const CombatFormulaScript = preload("res://scripts/combat/combat_formula.gd")
 
 var team: Team = Team.ALLY
 var display_name: String = ""
@@ -33,16 +34,23 @@ var member_id: String = ""
 var formation_slot: int = 0
 var preferred_radius: float = 40.0
 var preferred_angle: float = PI
+var level: int = 1
 var hp: float = 1.0
 var hp_max: float = 1.0
 var atk: float = 1.0
+var matk: float = 0.0
 var defense: float = 0.0
+var mdef: float = 0.0
 var move_speed: float = 80.0
 var attack_range: float = 36.0
 var attack_interval: float = 1.0
 var aggro_range: float = 2000.0
 var is_dead: bool = false
 var heal_power: float = 0.0
+var crit_chance: float = 0.05
+var dodge_chance: float = 0.03
+var crit_mult: float = CombatFormulaScript.BASE_CRIT_MULT
+var _pending_magic: bool = false
 
 var _atk_timer: float = 0.0
 var attacks_started: int = 0
@@ -108,33 +116,43 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	member_id = str(member.get("id", ""))
 	display_name = str(member.get("name", "길드원"))
 	job = str(member.get("job", "dps"))
+	level = maxi(1, int(member.get("level", 1)))
 	## Design v1.2 job/lord tables (+ grade). Equipment applied by combat manager / CP layer.
 	var calc := load("res://scripts/combat/member_stat_calculator.gd")
 	var raw: Dictionary = calc.compute_member(member) if calc else {}
 	var units: Dictionary = calc.to_combat_units(raw) if calc and not raw.is_empty() else {}
 	if raw.is_empty():
 		# Fallback only if design data missing.
-		var level: int = int(member.get("level", 1))
 		var stats: Dictionary = member.get("stats", {})
 		var vit: float = float(stats.get("vit", 5))
 		var stre: float = float(stats.get("str", 5))
 		var agi: float = float(stats.get("agi", 5))
 		hp_max = float(balance.get("hp_base", 80)) + vit * float(balance.get("hp_vit", 12)) + level * float(balance.get("hp_level", 8))
 		atk = float(balance.get("atk_base", 5)) + stre * float(balance.get("atk_str", 2)) + level * float(balance.get("atk_level", 1))
+		matk = atk
 		defense = float(balance.get("def_base", 2)) + vit * float(balance.get("def_vit", 1)) + level / float(balance.get("def_level_div", 2))
+		mdef = defense
 		move_speed = minf(float(balance.get("move_cap", 220)), float(balance.get("move_base", 115)) + agi * float(balance.get("move_agi", 2.5)))
 		attack_interval = _job_interval(job, balance)
 		attack_range = float(balance.get("ally_attack_range", 36))
+		crit_chance = CombatFormulaScript.clamp_crit(0.05)
+		dodge_chance = CombatFormulaScript.clamp_dodge(0.03)
+		crit_mult = CombatFormulaScript.BASE_CRIT_MULT
 	else:
 		hp_max = float(raw.get("hp", 100))
 		atk = float(raw.get("atk", 10))
+		matk = float(raw.get("matk", 0))
 		## Mage/healer offense uses MATK in combat swings when higher.
 		if job == "mage" or job == "healer":
-			atk = maxf(atk, float(raw.get("matk", 0)))
+			atk = maxf(atk, matk)
 		defense = float(raw.get("def", 0))
+		mdef = float(raw.get("mdef", 0))
 		move_speed = float(units.get("move_px", 120))
 		attack_interval = float(units.get("attack_interval", 1.0))
 		attack_range = float(units.get("range_px", 60))
+		crit_chance = CombatFormulaScript.clamp_crit(float(raw.get("crit", 0.05)))
+		dodge_chance = CombatFormulaScript.clamp_dodge(float(raw.get("dodge", 0.03)))
+		crit_mult = CombatFormulaScript.BASE_CRIT_MULT
 	hp = hp_max
 	_base_move_speed = move_speed
 	heal_power = atk * float(balance.get("heal_atk_mult", 1.35))
@@ -153,10 +171,17 @@ func setup_from_enemy(data: Dictionary) -> void:
 	job = "enemy"
 	enemy_kind = str(data.get("sprite", data.get("id", "wolf")))
 	enemy_tier = str(data.get("tier", "normal"))
+	level = maxi(1, int(data.get("level", 1)))
 	hp_max = float(data.get("hp", 60))
 	hp = hp_max
 	atk = float(data.get("atk", 8))
+	matk = float(data.get("matk", atk))
 	defense = float(data.get("def", 2))
+	mdef = float(data.get("mdef", defense))
+	crit_chance = CombatFormulaScript.clamp_crit(float(data.get("crit", 0.05)))
+	## Mobs default 0 dodge unless design row provides one (keeps AI smoke stable).
+	dodge_chance = CombatFormulaScript.clamp_dodge(float(data.get("dodge", 0.0)))
+	crit_mult = CombatFormulaScript.BASE_CRIT_MULT
 	move_speed = float(data.get("move", 100)) * 1.35
 	_base_move_speed = move_speed
 	var aspd: float = float(data.get("aspd", 1.0))
@@ -174,6 +199,34 @@ func setup_from_enemy(data: Dictionary) -> void:
 	_apply_role_offsets()
 	if is_inside_tree():
 		_refresh_visuals()
+
+
+## Stats §9.1: resolve dodge/crit + defense-reduction, then apply HP loss.
+func deal_combat_hit(target: CombatCharacter, power: float, skill_coeff: float = 1.0, opts: Dictionary = {}) -> Dictionary:
+	if target == null or not is_instance_valid(target) or target.is_dead:
+		return {"damage": 0.0, "dodged": true, "crit": false}
+	var magic: bool = bool(opts.get("magic", false))
+	var def_stat: float = target.mdef if magic else target.defense
+	var result: Dictionary = CombatFormulaScript.resolve_hit(
+		power,
+		skill_coeff,
+		def_stat,
+		level,
+		crit_chance,
+		crit_mult,
+		target.dodge_chance,
+		float(opts.get("damage_mod", 0.0))
+	)
+	if bool(result.get("dodged", false)):
+		var parent_miss: Node = target.get_parent()
+		CombatFx.spawn_number(parent_miss if parent_miss else target, target.global_position, 0, "miss")
+		if _manager != null and _manager.has_method("log_combat"):
+			_manager.log_combat("%s → %s  빗나감" % [display_name, target.display_name])
+		return result
+	var hit_opts := opts.duplicate()
+	hit_opts["crit"] = bool(result.get("crit", false))
+	target.take_damage(float(result.get("damage", 0.0)), self, hit_opts)
+	return result
 
 
 func apply_move_slow(mult: float, duration: float) -> void:
@@ -452,6 +505,7 @@ func _finish_attack_cycle() -> void:
 	_apply_pending_damage()
 	_pending_target = null
 	_pending_damage = 0.0
+	_pending_magic = false
 	_pending_heal = false
 	_damage_applied = false
 	_attack_elapsed = 0.0
@@ -479,20 +533,27 @@ func _apply_pending_damage() -> void:
 		projectiles_fired += 1
 		return
 
-	# Melee / monster hit
+	# Melee / monster hit — resolve §9.1 formula at connect time.
 	_spawn_melee_vfx(target)
 	var toward := target.global_position - global_position
 	if toward.length() > 1.0:
 		global_position += toward.normalized() * (8.0 if job == "tank" else 5.0)
 	var heavy := job in ["tank", "lord"]
-	target.take_damage(_pending_damage, self, {"heavy": heavy})
+	var result: Dictionary = deal_combat_hit(target, _pending_damage, 1.0, {
+		"heavy": heavy,
+		"magic": _pending_magic,
+	})
 	attacks_landed += 1
+	if bool(result.get("dodged", false)):
+		return
 	damage_hits += 1
+	var dealt: float = float(result.get("damage", 0.0))
 	if heavy and _manager != null and _manager.has_method("shake_camera"):
 		_manager.shake_camera(2.8 if job == "tank" else 1.8, 0.1)
 		CombatFx.hit_stop(_manager, 0.045 if job == "tank" else 0.03)
 	if _manager != null and _manager.has_method("log_combat"):
-		_manager.log_combat("%s → %s  %d" % [display_name, target.display_name, int(round(_pending_damage))])
+		var tag := " 치명타" if bool(result.get("crit", false)) else ""
+		_manager.log_combat("%s → %s  %d%s" % [display_name, target.display_name, int(round(dealt)), tag])
 
 
 func _apply_heal(ally: CombatCharacter) -> void:
@@ -846,12 +907,10 @@ func _perform_attack(target: CombatCharacter) -> void:
 	if not _can_start_attack():
 		return
 	_arm_attack_cooldown()
-	var mit: float = 0.5
-	if _manager != null and _manager.has_method("get_def_mitigation"):
-		mit = float(_manager.get_def_mitigation())
-	var dmg := maxf(1.0, atk - target.defense * mit)
+	## Store attack power; defense-reduction + crit/dodge resolve on connect (§9.1).
 	_pending_target = target
-	_pending_damage = dmg
+	_pending_damage = atk
+	_pending_magic = job == "mage"
 	_pending_heal = false
 	_damage_applied = false
 	_attack_elapsed = 0.0
@@ -1023,7 +1082,7 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	var heavy: bool = bool(opts.get("heavy", false))
 	var magic: bool = bool(opts.get("magic", false))
 	var kind := "heavy" if heavy or magic else "damage"
-	if amount >= atk * 1.4:
+	if bool(opts.get("crit", false)) or amount >= maxf(atk, 1.0) * 1.4:
 		kind = "crit"
 
 	var audio := get_node_or_null("/root/AudioManager")

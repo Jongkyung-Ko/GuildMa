@@ -11,6 +11,7 @@ const LORD_SCRIPT := preload("res://scripts/combat/player_lord_actor.gd")
 const ALLY_SCRIPT := preload("res://scripts/combat/party_member_actor.gd")
 const ENEMY_SCRIPT := preload("res://scripts/combat/enemy_base.gd")
 const BOSS_SCRIPT := preload("res://scripts/combat/boss_actor.gd")
+const CombatFormulaScript = preload("res://scripts/combat/combat_formula.gd")
 
 var balance: Dictionary = {}
 var enemy_catalog: Dictionary = {}
@@ -170,6 +171,7 @@ func cycle_combat_speed() -> float:
 
 
 func get_def_mitigation() -> float:
+	## Legacy balance key retained for tooling; live combat uses CombatFormula §9.1.
 	return float(balance.get("def_mitigation", 0.5))
 
 
@@ -402,12 +404,17 @@ func _spawn_party() -> void:
 			actor.hp_max += float(eq.get("hp", 0))
 			actor.hp = actor.hp_max
 			actor.atk += float(eq.get("atk", 0))
+			actor.matk += float(eq.get("matk", 0))
 			var job_n := str(m.get("job", ""))
 			if job_n == "mage":
 				actor.atk += float(eq.get("matk", 0))
 			elif job_n == "healer":
 				actor.heal_power += float(eq.get("matk", 0)) * float(balance.get("heal_atk_mult", 1.35))
 			actor.defense += float(eq.get("def", 0))
+			actor.mdef += float(eq.get("mdef", 0))
+			actor.crit_chance = CombatFormulaScript.clamp_crit(float(actor.crit_chance) + float(eq.get("crit", 0)) / 100.0)
+			if eq.has("dodge"):
+				actor.dodge_chance = CombatFormulaScript.clamp_dodge(float(actor.dodge_chance) + float(eq.get("dodge", 0)) / 100.0)
 		if actor.has_method("assign_formation"):
 			actor.assign_formation(i)
 		actor.global_position = CombatFieldBounds.clamp_point(slots[i], actor)

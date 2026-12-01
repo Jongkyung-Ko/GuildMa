@@ -28,7 +28,7 @@ func setup_from_boss(def: Dictionary, enemy_fallback: Dictionary = {}) -> void:
 	boss_def = def.duplicate(true)
 	boss_id = str(def.get("id", ""))
 	var merged: Dictionary = enemy_fallback.duplicate(true) if not enemy_fallback.is_empty() else {}
-	for k in ["hp", "atk", "def", "move", "aspd", "aggro_range", "attack_range", "sprite", "name", "color", "texture", "placeholder_art", "painted_idle"]:
+	for k in ["hp", "atk", "matk", "def", "mdef", "level", "crit", "dodge", "move", "aspd", "aggro_range", "attack_range", "sprite", "name", "color", "texture", "placeholder_art", "painted_idle"]:
 		if def.has(k):
 			merged[k] = def[k]
 	# Prefer explicit texture / bosses/<id> sprite for art path wiring.
@@ -378,16 +378,21 @@ func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void
 
 
 func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> void:
-	target.take_damage(dmg, self, {"heavy": true})
-	damage_hits += 1
+	## `dmg` is already power×skill_coeff (and optional matk mix). Resolve §9.1 vs target DEF/MDEF.
+	var magic := str(skill.get("stat", "atk")) == "matk"
+	var result: Dictionary = deal_combat_hit(target, dmg, 1.0, {"heavy": true, "magic": magic})
 	attacks_landed += 1
+	if bool(result.get("dodged", false)):
+		return
+	damage_hits += 1
+	var dealt: float = float(result.get("damage", dmg))
 	var slow_mult := float(skill.get("slow_mult", 1.0))
 	var slow_dur := float(skill.get("slow_duration", 0.0))
 	if slow_dur > 0.0 and slow_mult < 1.0 and target.has_method("apply_move_slow"):
 		target.apply_move_slow(slow_mult, slow_dur)
 	var steal := float(skill.get("lifesteal", 0.0))
 	if steal > 0.0:
-		var heal_amt := dmg * steal
+		var heal_amt := dealt * steal
 		hp = minf(hp_max, hp + heal_amt)
 		hp_changed.emit(hp, hp_max)
 	if _manager != null and _manager.has_method("shake_camera"):

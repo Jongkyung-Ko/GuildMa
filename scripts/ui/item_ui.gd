@@ -28,6 +28,18 @@ const CATEGORY_LABELS := {
 	"material": "재료",
 }
 
+const SLOT_LABELS := {
+	"weapon": "무기(MAIN)",
+	"off": "보조(OFF)",
+	"head": "머리(HEAD)",
+	"body": "몸통(BODY)",
+	"hands": "손(HANDS)",
+	"feet": "발(FEET)",
+	"back": "등(BACK)",
+	"accessory": "장신구",
+	"armor": "방어구(레거시)",
+}
+
 const CATEGORY_ORDER := ["weapon", "armor", "accessory", "consumable", "material"]
 
 const CARD_BG := Color(0.09, 0.08, 0.1, 0.96)
@@ -59,6 +71,10 @@ static func rarity_label(rarity: String) -> String:
 
 static func category_label(category: String) -> String:
 	return CATEGORY_LABELS.get(category, category)
+
+
+static func slot_label(slot: String) -> String:
+	return SLOT_LABELS.get(slot, slot)
 
 
 static func load_icon(item: Dictionary) -> Texture2D:

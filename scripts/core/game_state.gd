@@ -11,6 +11,11 @@ const CombatPowerConfigScript = preload("res://scripts/combat/combat_power_confi
 const MemberStatCalculatorScript = preload("res://scripts/combat/member_stat_calculator.gd")
 const MonsterStatCalculatorScript = preload("res://scripts/combat/monster_stat_calculator.gd")
 const ItemRegistryScript = preload("res://scripts/combat/item_registry.gd")
+const CombatFormulaScript = preload("res://scripts/combat/combat_formula.gd")
+
+## Design Item v1.3 slots. `weapon` = MAIN; legacy `armor` remaps to `body` on equip/load.
+const EQUIP_SLOTS := ["weapon", "off", "head", "body", "hands", "feet", "back", "accessory"]
+const ENHANCEABLE_SLOTS := ["weapon", "off", "head", "body", "hands", "feet", "back", "armor"]
 
 var balance: Dictionary = {}
 var catalog_items: Array = []
@@ -198,9 +203,60 @@ func _member(id: String, name: String, job: String, level: int, stats: Dictionar
 		"traits": [],
 		"upkeep": 20 if job != "lord" else 0,
 		"injured": injured,
-		"equipment": {"weapon": "", "armor": "", "accessory": ""},
+		"equipment": empty_equipment(),
 		"in_party": true,
 	}
+
+
+func empty_equipment() -> Dictionary:
+	var eq := {}
+	for slot in EQUIP_SLOTS:
+		eq[slot] = ""
+	return eq
+
+
+func canonical_equip_slot(slot: String) -> String:
+	## Legacy catalog used a single `armor` slot; design splits OFF/HEAD/BODY/….
+	if slot == "armor":
+		return "body"
+	return slot
+
+
+func exp_required_for_level(current_level: int) -> int:
+	return CombatFormulaScript.exp_to_next_level(current_level)
+
+
+func _apply_exp_and_level(m: Dictionary, amount: int) -> void:
+	if amount <= 0:
+		return
+	m["exp"] = int(m.get("exp", 0)) + amount
+	while int(m["exp"]) >= exp_required_for_level(int(m.get("level", 1))):
+		m["exp"] = int(m["exp"]) - exp_required_for_level(int(m.get("level", 1)))
+		m["level"] = int(m.get("level", 1)) + 1
+		emit_message("%s 레벨 업! (Lv.%d)" % [m.get("name"), m.get("level")])
+
+
+func _migrate_member_equipment(m: Dictionary) -> void:
+	var eq: Dictionary = m.get("equipment", {}) if typeof(m.get("equipment", {})) == TYPE_DICTIONARY else {}
+	var next_eq := empty_equipment()
+	for slot in eq.keys():
+		var key := str(slot)
+		var entry = eq[slot]
+		if key == "armor":
+			var armor_entry := _normalize_equip_entry(entry)
+			if str(armor_entry.get("id", "")) == "":
+				continue
+			var item := get_item(str(armor_entry.get("id", "")))
+			var dest := canonical_equip_slot(str(item.get("slot", "body")))
+			if dest == "" or not EQUIP_SLOTS.has(dest):
+				dest = "body"
+			if str(_normalize_equip_entry(next_eq.get(dest, "")).get("id", "")) == "":
+				next_eq[dest] = armor_entry
+			continue
+		var canon := canonical_equip_slot(key)
+		if EQUIP_SLOTS.has(canon):
+			next_eq[canon] = entry
+	m["equipment"] = next_eq
 
 
 func time_text() -> String:
@@ -351,8 +407,8 @@ func enhanced_stat_value(base_value: int, enhance_level: int) -> int:
 
 func can_enhance_item(item_id: String) -> bool:
 	var item := get_item(item_id)
-	var slot := str(item.get("slot", ""))
-	return slot == "weapon" or slot == "armor"
+	var slot := canonical_equip_slot(str(item.get("slot", "")))
+	return ENHANCEABLE_SLOTS.has(slot) or ENHANCEABLE_SLOTS.has(str(item.get("slot", "")))
 
 
 func enhance_item(item_id: String, current_enhance: int = 0) -> Dictionary:
@@ -541,8 +597,8 @@ func buy_item(item_id: String, qty: int = 1) -> bool:
 
 func equip_item(member_id: String, item_id: String, enhance: int = 0) -> bool:
 	var item := get_item(item_id)
-	var slot: String = str(item.get("slot", ""))
-	if slot == "":
+	var slot: String = canonical_equip_slot(str(item.get("slot", "")))
+	if slot == "" or not EQUIP_SLOTS.has(slot):
 		emit_message("장착할 수 없는 아이템입니다.", true)
 		return false
 	if inventory_qty(item_id, enhance) <= 0:
@@ -550,6 +606,7 @@ func equip_item(member_id: String, item_id: String, enhance: int = 0) -> bool:
 		return false
 	for m in members:
 		if m.get("id") == member_id:
+			_migrate_member_equipment(m)
 			m["equipment"][slot] = {"id": item_id, "enhance": enhance}
 			var enh := (" +%d" % enhance) if enhance > 0 else ""
 			emit_message("%s 에게 %s%s 장착" % [m.get("name"), item.get("name"), enh])
@@ -574,11 +631,7 @@ func train_member(member_id: String) -> bool:
 				emit_message("부상 중인 길드원은 훈련할 수 없습니다.", true)
 				gold += cost
 				return false
-			m["exp"] = int(m.get("exp", 0)) + exp_gain
-			while int(m["exp"]) >= 100:
-				m["exp"] = int(m["exp"]) - 100
-				m["level"] = int(m["level"]) + 1
-				emit_message("%s 레벨 업! (Lv.%d)" % [m["name"], m["level"]])
+			_apply_exp_and_level(m, exp_gain)
 			emit_message("%s 훈련 완료 (+%d EXP)" % [m["name"], exp_gain])
 			state_changed.emit()
 			save_game()
@@ -688,6 +741,9 @@ func load_game() -> bool:
 	hour = int(data.get("hour", 8))
 	minute = int(data.get("minute", 0))
 	members = data.get("members", [])
+	for m in members:
+		if typeof(m) == TYPE_DICTIONARY:
+			_migrate_member_equipment(m)
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
 	active_quests = data.get("active_quests", [])
@@ -844,15 +900,19 @@ func compute_combat_preview(member: Dictionary) -> Dictionary:
 
 
 func get_equipment_bonuses(member: Dictionary, override_equip: Dictionary = {}) -> Dictionary:
-	## Sum enhanced item stats for weapon/armor/accessory. override_equip replaces slots for preview.
+	## Sum enhanced item stats across MAIN/OFF/HEAD/BODY(+…) slots. override_equip for preview.
 	## Supports design stat_modifiers (ATK/MATK/DEF/MDEF/HP/MP/CRIT %p) and legacy flat keys.
 	var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
 	if not override_equip.is_empty():
 		eq = eq.duplicate(true)
 		for slot in override_equip.keys():
-			eq[slot] = override_equip[slot]
+			eq[canonical_equip_slot(str(slot))] = override_equip[slot]
 	var totals := {"atk": 0, "matk": 0, "def": 0, "mdef": 0, "hp": 0, "mp": 0, "acc": 0, "crit": 0, "heal": 0}
-	for slot in ["weapon", "armor", "accessory"]:
+	## Include legacy `armor` key so pre-migrate previews still sum correctly.
+	var slots: Array = EQUIP_SLOTS.duplicate()
+	if eq.has("armor") and not slots.has("armor"):
+		slots.append("armor")
+	for slot in slots:
 		var entry := _normalize_equip_entry(eq.get(slot, ""))
 		var iid := str(entry.get("id", ""))
 		if iid == "":
@@ -919,8 +979,8 @@ func preview_equip_combat_power(member_id: String, item_id: String, enhance: int
 	if m.is_empty():
 		return {}
 	var item := get_item(item_id)
-	var slot := str(item.get("slot", ""))
-	if slot == "":
+	var slot := canonical_equip_slot(str(item.get("slot", "")))
+	if slot == "" or not EQUIP_SLOTS.has(slot):
 		return {}
 	var current := compute_combat_power_detail(m)
 	var override_eq := {slot: {"id": item_id, "enhance": enhance}}
@@ -940,22 +1000,24 @@ func preview_equip_combat_power(member_id: String, item_id: String, enhance: int
 
 
 func unequip_item(member_id: String, slot: String) -> bool:
-	if not ["weapon", "armor", "accessory"].has(slot):
+	var canon := canonical_equip_slot(slot)
+	if not EQUIP_SLOTS.has(canon) and slot != "armor":
 		emit_message("장착 해제할 수 없는 슬롯입니다.", true)
 		return false
 	for m in members:
 		if str(m.get("id", "")) != member_id:
 			continue
+		_migrate_member_equipment(m)
 		var eq: Dictionary = m.get("equipment", {})
 		if typeof(eq) != TYPE_DICTIONARY:
-			eq = {"weapon": "", "armor": "", "accessory": ""}
-		var entry := _normalize_equip_entry(eq.get(slot, ""))
+			eq = empty_equipment()
+		var entry := _normalize_equip_entry(eq.get(canon, ""))
 		if str(entry.get("id", "")) == "":
 			emit_message("해당 슬롯에 장착된 장비가 없습니다.", true)
 			return false
-		eq[slot] = ""
+		eq[canon] = ""
 		m["equipment"] = eq
-		emit_message("%s 의 %s 장비를 해제했습니다." % [m.get("name"), slot])
+		emit_message("%s 의 %s 장비를 해제했습니다." % [m.get("name"), canon])
 		state_changed.emit()
 		save_game()
 		return true
@@ -1479,11 +1541,7 @@ func grant_party_exp(amount: int) -> void:
 	for m in members:
 		if not bool(m.get("in_party", false)):
 			continue
-		m["exp"] = int(m.get("exp", 0)) + amount
-		while int(m["exp"]) >= 100:
-			m["exp"] = int(m["exp"]) - 100
-			m["level"] = int(m.get("level", 1)) + 1
-			emit_message("%s 레벨 업! (Lv.%d)" % [m.get("name"), m.get("level")])
+		_apply_exp_and_level(m, amount)
 	state_changed.emit()
 
 

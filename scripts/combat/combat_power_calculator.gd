@@ -7,6 +7,7 @@ class_name CombatPowerCalculator
 const CombatPowerConfigScript = preload("res://scripts/combat/combat_power_config.gd")
 const CharacterRoleResolverScript = preload("res://scripts/combat/character_role_resolver.gd")
 const MemberStatCalculatorScript = preload("res://scripts/combat/member_stat_calculator.gd")
+const CombatFormulaScript = preload("res://scripts/combat/combat_formula.gd")
 
 
 static func compute(member: Dictionary, combat_balance: Dictionary = {}, equipment_bonus: Dictionary = {}, config: CombatPowerConfig = null) -> Dictionary:
@@ -40,11 +41,9 @@ static func compute(member: Dictionary, combat_balance: Dictionary = {}, equipme
 	var aspd: float = float(base_stats.get("aspd", 1.0))
 	var move_speed: float = float(units.get("move_px", 120))
 	var attack_interval: float = float(units.get("attack_interval", 1.0))
-	var crit_chance: float = float(base_stats.get("crit", 0.05)) + eq_crit / 100.0
-	crit_chance = clampf(crit_chance, 0.0, 0.75)
-	var dodge_chance: float = float(base_stats.get("dodge", 0.03))
-	dodge_chance = clampf(dodge_chance, 0.0, 0.4)
-	var crit_mult: float = float(cfg.defaults.get("crit_mult", 1.5))
+	var crit_chance: float = CombatFormulaScript.clamp_crit(float(base_stats.get("crit", 0.05)) + eq_crit / 100.0)
+	var dodge_chance: float = CombatFormulaScript.clamp_dodge(float(base_stats.get("dodge", 0.03)))
+	var crit_mult: float = float(cfg.defaults.get("crit_mult", CombatFormulaScript.BASE_CRIT_MULT))
 
 	var heal_power: float = matk if job == "healer" else atk
 	heal_power *= float(bal.get("heal_atk_mult", 1.35))
@@ -58,9 +57,10 @@ static func compute(member: Dictionary, combat_balance: Dictionary = {}, equipme
 		offense_power = maxf(atk, matk)
 	var expected_dps: float = offense_power * hits_per_sec * avg_hit_mult
 
-	var mit: float = float(bal.get("def_mitigation", 0.5))
+	## Stats §9.1 defense-reduction (same live combat formula) for EHP estimate.
+	var member_level: int = maxi(1, int(member.get("level", base_stats.get("level", 1))))
 	var incoming: float = float(cfg.baselines.get("incoming_hit", 40.0))
-	var mitigated: float = maxf(float(bal.get("min_damage", 1)), incoming - defense * mit)
+	var mitigated: float = CombatFormulaScript.mitigated_damage(incoming, 1.0, defense, member_level)
 	var damage_reduction: float = clampf(1.0 - mitigated / maxf(1.0, incoming), 0.0, float(cfg.defaults.get("max_damage_reduction", 0.75)))
 	var taken_frac: float = (1.0 - damage_reduction) * (1.0 - dodge_chance)
 	taken_frac = maxf(0.05, taken_frac)

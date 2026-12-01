@@ -57,9 +57,9 @@ static func to_catalog_entry(official: Dictionary) -> Dictionary:
 	var ui_slot := ""
 	if equip_slot != null and str(equip_slot) != "":
 		ui_slot = str(slot_map.get(str(equip_slot), ""))
-		# HEAD/BODY/OFF all map to armor UI slot in current 3-slot equip model.
+		# Design MAIN/OFF/HEAD/BODY(+…) map to distinct slots; never collapse into one armor key.
 		if ui_slot == "":
-			ui_slot = "armor"
+			ui_slot = str(equip_slot).to_lower()
 	var mods: Dictionary = official.get("stat_modifiers", {}) if typeof(official.get("stat_modifiers", {})) == TYPE_DICTIONARY else {}
 	var use_effect: Dictionary = official.get("use_effect", {}) if typeof(official.get("use_effect", {})) == TYPE_DICTIONARY else {}
 	var icon_rel := str(official.get("icon_path", ""))

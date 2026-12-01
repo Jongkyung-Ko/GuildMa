@@ -337,7 +337,7 @@ class ShopPanelRoot extends Control:
 			meta.add_child(UIStyle.label("강화 +%d" % selected_enhance, 13, UIStyle.GOLD_BRIGHT))
 		var slot := str(item.get("slot", ""))
 		if slot != "":
-			meta.add_child(UIStyle.label("장착 부위: %s" % slot, 12, UIStyle.TEXT_DIM))
+			meta.add_child(UIStyle.label("장착 부위: %s" % ItemUI.slot_label(slot), 12, UIStyle.TEXT_DIM))
 
 		var desc := UIStyle.label(str(item.get("desc", "")), 13, UIStyle.TEXT_DIM)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

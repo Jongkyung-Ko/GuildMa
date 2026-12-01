@@ -1484,15 +1484,17 @@ func _open_detail_stats() -> void:
 	var eq: Dictionary = m.get("equipment", {})
 	root.add_child(UIStyle.label("장비", 14, UIStyle.GOLD))
 	var eq_parts: PackedStringArray = PackedStringArray()
-	for slot in ["weapon", "armor", "accessory"]:
-		var eid := str(eq.get(slot, ""))
+	for slot in GameState.EQUIP_SLOTS:
+		var entry: Dictionary = GameState._normalize_equip_entry(eq.get(slot, ""))
+		var eid := str(entry.get("id", ""))
+		var label := ItemUI.slot_label(slot)
 		if eid == "":
-			eq_parts.append("%s: —" % slot)
+			eq_parts.append("%s: —" % label)
 		else:
 			var it := GameState.get_item(eid)
-			eq_parts.append("%s: %s" % [slot, str(it.get("name", eid))])
+			eq_parts.append("%s: %s" % [label, str(it.get("name", eid))])
 	root.add_child(UIStyle.label(" · ".join(eq_parts), 12))
-	root.add_child(UIStyle.label("장비 수치는 전투력(CP) 계산에 반영됩니다. (실전투 적용은 후속)", 11, UIStyle.TEXT_DIM))
+	root.add_child(UIStyle.label("장비 수치는 CP·실전투 모두에 반영됩니다.", 11, UIStyle.TEXT_DIM))
 
 	var close_b := Button.new()
 	close_b.text = "닫기"
