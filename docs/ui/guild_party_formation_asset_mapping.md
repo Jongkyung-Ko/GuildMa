@@ -3,6 +3,12 @@
 Maps PDF UI regions → **package-relative paths** (v1.0 ZIP) and **existing project paths**.  
 Package root: `Design_Documents/party_formation_ui_v1.0/package/`
 
+**후속 확정 문서 (2026-12-01 실측 대조):**
+
+- `docs/ui/party_ui_asset_inventory.md` — 폴더 전수 인벤토리
+- `docs/ui/party_ui_asset_duplicate_check.md` — A/B/C/D 중복 판정
+- `docs/ui/party_ui_final_asset_mapping.md` — 최종 사용 경로
+
 Convention:
 
 - `PKG:` = path relative to package root (this upload).

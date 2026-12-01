@@ -8,6 +8,9 @@
 
 This note is a **design registration** of the uploaded PDF. It does **not** change runtime UI code.
 
+최종 에셋 확정(기존 저장소 ↔ v1.0 ZIP 실측 대조):  
+`docs/ui/party_ui_final_asset_mapping.md` (inventory / duplicate_check 동봉).
+
 ---
 
 ## 1. Screen purpose

@@ -2,6 +2,9 @@
 
 Registration-only comparison. **No runtime files were overwritten.**
 
+상세 전수 조사·최종 A/B/C/D:  
+`docs/ui/party_ui_asset_inventory.md`, `party_ui_asset_duplicate_check.md`, `party_ui_final_asset_mapping.md`.
+
 - **Package root:** `Design_Documents/party_formation_ui_v1.0/package/`
 - **Live kit:** `assets/ui/party/`
 - **Portraits / combat:** `assets/sprites/characters/`
