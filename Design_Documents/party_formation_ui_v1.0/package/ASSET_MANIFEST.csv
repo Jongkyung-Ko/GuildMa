@@ -1,0 +1,26 @@
+﻿file,category,size,source,notes
+assets/icons/job/job_leader.png,job,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/job/job_tank.png,job,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/job/job_dealer.png,job,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/job/job_healer.png,job,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/job/job_mage.png,job,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/stat/stat_hp.png,stat,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/stat/stat_atk.png,stat,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/stat/stat_def.png,stat,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/skill/skill_slash.png,skill,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/skill/skill_guard.png,skill,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/skill/skill_command.png,skill,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/skill/skill_burst.png,skill,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/skill/skill_heal.png,skill,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/skill/skill_arcane.png,skill,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_cancel.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_trash.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_confirm.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_pause.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_play.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_fast_forward.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_home.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_map.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/icons/action/action_location.png,action,256x256,"Generated icon atlas, individually cropped",Gold-framed fantasy RPG icon; outer white background flood-removed.
+assets/frames/ornate_character_card_frame_source.png,frame,1263x1536,User-provided original,"RGB; checkerboard baked into image, not alpha transparency."
+references/party_formation_reference.webp,reference,1536x864,User-provided reference,Layout reference only.
