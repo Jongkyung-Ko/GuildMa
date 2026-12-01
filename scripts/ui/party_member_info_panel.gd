@@ -8,7 +8,6 @@ signal closed
 
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
 const DETAIL_PORTRAIT_DIR := "res://assets/sprites/characters/party_detail/"
-const DETAIL_PANEL := "res://assets/ui/party/frames/detail_panel.png"
 const CP_ICON := "res://assets/ui/party/summary_icons/icon_combat.png"
 
 const JOB_ICON := {
@@ -133,6 +132,8 @@ func _rebuild() -> void:
 	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_host.add_child(list_panel)
 	var list_vb := VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list_vb.add_theme_constant_override("separation", 10)
 	list_panel.add_child(list_vb)
 
@@ -141,16 +142,19 @@ func _rebuild() -> void:
 	list_vb.add_child(title_row)
 	title_row.add_child(_lbl("파티원 목록", 17 if not _dense else 14, GOLD_BRIGHT))
 
-	## Cards stay content-sized (do not stretch tall).
-	var cards_wrap := CenterContainer.new()
-	cards_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cards_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	list_vb.add_child(cards_wrap)
+	## Cards start from the top (not vertically centered).
 	_cards_row = HBoxContainer.new()
+	_cards_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cards_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_cards_row.add_theme_constant_override("separation", 10 if _dense else 14)
 	_cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cards_wrap.add_child(_cards_row)
+	list_vb.add_child(_cards_row)
 	_populate_cards()
+
+	var cards_spacer := Control.new()
+	cards_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cards_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	list_vb.add_child(cards_spacer)
 
 	var hint := _lbl("ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다.", 11, INK_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -179,26 +183,26 @@ func _rebuild() -> void:
 
 
 func _framed_panel(use_kit: bool) -> PanelContainer:
+	## Mockup uses dark navy + thin gold chrome. Avoid stretching kit detail_panel.png
+	## as StyleBoxTexture (its center ornament becomes a giant overlapping crest).
 	var p := PanelContainer.new()
-	if use_kit and ResourceLoader.exists(DETAIL_PANEL):
-		var sb := StyleBoxTexture.new()
-		sb.texture = load(DETAIL_PANEL) as Texture2D
-		sb.content_margin_left = 16
-		sb.content_margin_right = 16
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = NAVY if not use_kit else Color(0.06, 0.07, 0.12, 0.98)
+	sb.border_color = GOLD
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	## Extra inset so portrait/name sit clearly inside the panel chrome.
+	if use_kit:
+		sb.content_margin_left = 20
+		sb.content_margin_right = 20
 		sb.content_margin_top = 16
-		sb.content_margin_bottom = 14
-		p.add_theme_stylebox_override("panel", sb)
+		sb.content_margin_bottom = 16
 	else:
-		var sb2 := StyleBoxFlat.new()
-		sb2.bg_color = NAVY
-		sb2.border_color = GOLD
-		sb2.set_border_width_all(2)
-		sb2.set_corner_radius_all(8)
-		sb2.content_margin_left = 14
-		sb2.content_margin_right = 14
-		sb2.content_margin_top = 12
-		sb2.content_margin_bottom = 12
-		p.add_theme_stylebox_override("panel", sb2)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 12
+		sb.content_margin_bottom = 12
+	p.add_theme_stylebox_override("panel", sb)
 	return p
 
 
@@ -333,6 +337,38 @@ func _select_member(member_id: String) -> void:
 	_rebuild()
 
 
+func _portrait_frame(tex: Texture2D, port_w: float, port_h: float) -> Control:
+	## Portrait drawn first; thin gold chrome drawn on top so art sits under the frame.
+	var host := Control.new()
+	host.custom_minimum_size = Vector2(port_w, port_h)
+	host.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	host.clip_contents = true
+	var bg := ColorRect.new()
+	bg.color = Color(0.04, 0.05, 0.08, 1.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	host.add_child(bg)
+	var big := TextureRect.new()
+	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	big.texture = tex
+	big.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	host.add_child(big)
+	var border := Panel.new()
+	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	border.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.border_color = Color(0.78, 0.64, 0.30)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(3)
+	border.add_theme_stylebox_override("panel", sb)
+	host.add_child(border)
+	return host
+
+
 func _populate_detail(root: VBoxContainer) -> void:
 	var m := GameState.get_member_by_id(_focus_id)
 	if m.is_empty():
@@ -342,44 +378,47 @@ func _populate_detail(root: VBoxContainer) -> void:
 	var preview := GameState.compute_combat_preview(m)
 	var compact := _dense or size.y < 720.0
 
-	root.add_child(_lbl("파티원 상세 정보", 14 if not compact else 12, GOLD_BRIGHT))
+	var title := _lbl("파티원 상세 정보", 14 if not compact else 12, GOLD_BRIGHT)
+	root.add_child(title)
 
+	## Mockup head: landscape portrait under its own gold frame; name block top-aligned beside it.
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
+	head.add_theme_constant_override("separation", 14 if not compact else 10)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.alignment = BoxContainer.ALIGNMENT_BEGIN
 	root.add_child(head)
-	var port_sz := 110.0 if compact else 140.0
-	var big := TextureRect.new()
-	big.custom_minimum_size = Vector2(port_sz, port_sz)
-	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	big.texture = _party_portrait(job)
-	head.add_child(big)
+
+	## Landscape crop like the mockup (wider than tall), clearly inset from panel chrome.
+	var port_w := 176.0 if compact else 220.0
+	var port_h := 112.0 if compact else 140.0
+	head.add_child(_portrait_frame(_party_portrait(job), port_w, port_h))
 
 	var head_vb := VBoxContainer.new()
 	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head_vb.add_theme_constant_override("separation", 4)
+	head_vb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head_vb.add_theme_constant_override("separation", 8 if not compact else 5)
 	head.add_child(head_vb)
 
 	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 6)
+	name_row.add_theme_constant_override("separation", 8)
+	name_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	head_vb.add_child(name_row)
-	name_row.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(24 if compact else 28, 24 if compact else 28)))
-	name_row.add_child(_lbl(str(m.get("name", "")), 20 if not compact else 16, INK))
+	name_row.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(28 if compact else 34, 28 if compact else 34)))
+	name_row.add_child(_lbl(str(m.get("name", "")), 22 if not compact else 18, INK))
 
 	var job_lv := HBoxContainer.new()
-	job_lv.add_theme_constant_override("separation", 6)
+	job_lv.add_theme_constant_override("separation", 8)
 	head_vb.add_child(job_lv)
-	job_lv.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(16, 16)))
-	job_lv.add_child(_lbl(UIStyle.job_name(job), 12, INK))
-	job_lv.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 12, INK))
+	job_lv.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(18, 18)))
+	job_lv.add_child(_lbl(UIStyle.job_name(job), 13 if not compact else 12, INK))
+	job_lv.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 13 if not compact else 12, INK))
 
 	var cp_row := HBoxContainer.new()
-	cp_row.add_theme_constant_override("separation", 5)
+	cp_row.add_theme_constant_override("separation", 6)
 	head_vb.add_child(cp_row)
-	cp_row.add_child(_tex(CP_ICON, Vector2(18, 18)))
-	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 16 if not compact else 14, GOLD_BRIGHT))
-
+	cp_row.add_child(_tex(CP_ICON, Vector2(20 if compact else 22, 20 if compact else 22)))
+	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 17 if not compact else 14, GOLD_BRIGHT))
 	var mid := HBoxContainer.new()
 	mid.add_theme_constant_override("separation", 12)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -447,6 +486,8 @@ func _populate_detail(root: VBoxContainer) -> void:
 
 
 func _stat_row(icon_path: String, label: String, value: String, compact: bool = false) -> Control:
+	var wrap := VBoxContainer.new()
+	wrap.add_theme_constant_override("separation", 2)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.add_child(_tex(icon_path, Vector2(22 if compact else 26, 22 if compact else 26)))
@@ -457,7 +498,14 @@ func _stat_row(icon_path: String, label: String, value: String, compact: bool = 
 	val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(val)
-	return row
+	wrap.add_child(row)
+	## Mockup uses faint horizontal rules between stats.
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0, 1)
+	rule.color = Color(0.45, 0.40, 0.28, 0.45)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(rule)
+	return wrap
 
 
 func _equip_row(m: Dictionary, compact: bool = false) -> Control:
