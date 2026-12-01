@@ -200,8 +200,7 @@ func _rebuild() -> void:
 	_detail_scroll.add_child(scroll_body)
 
 	_populate_detail(scroll_body)
-	## Demo + action buttons pinned inside the framed panel under the scroll area.
-	_build_demo_section(detail_outer)
+	## Action buttons stay pinned at the bottom of the framed panel.
 	_build_footer_into(detail_outer)
 
 
@@ -473,11 +472,12 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 	else:
 		scroll_body.add_child(_skill_row(skills, compact))
 
+	## Skill preview sits directly under owned skills.
+	_build_demo_section(scroll_body, compact)
 
-func _build_demo_section(host: VBoxContainer) -> void:
-	## Pinned under the detail panel so preview + chrome never get clipped.
+
+func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
 	## Use plain Control (not PanelContainer) so DemoCaption/sprites don't inflate min-size.
-	var compact := _dense or size.y < 720.0
 	var wrap := VBoxContainer.new()
 	wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -486,7 +486,7 @@ func _build_demo_section(host: VBoxContainer) -> void:
 	wrap.add_child(_lbl("스킬 애니메이션 미리보기", 11, GOLD))
 
 	_demo_host = Control.new()
-	_demo_host.custom_minimum_size = Vector2(0, 88 if compact else 112)
+	_demo_host.custom_minimum_size = Vector2(0, 96 if compact else 124)
 	_demo_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_demo_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_demo_host.clip_contents = true
