@@ -6,7 +6,7 @@ extends SceneTree
 ##
 ##   xvfb-run -a /tmp/godot --path . -s res://scripts/core/capture_release_path.gd
 
-const OUT := "Guild Hub Layout/internal/pr9-visual-verification"
+const OUT := "docs/reviews/pr9-visual-verification"
 const ART := "/opt/cursor/artifacts/pr9-visual-verification"
 const DID := "shadow_crypt"
 
