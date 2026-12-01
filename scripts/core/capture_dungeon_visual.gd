@@ -9,7 +9,7 @@ extends SceneTree
 ## Autoloads: use /root/GameState (not bare GameState in -s scripts).
 
 const DID := "shadow_crypt"
-const OUT := "Guild Hub Layout/internal/pr9-visual-verification"
+const OUT := "docs/reviews/pr9-visual-verification"
 const ART := "/opt/cursor/artifacts/pr9-visual-verification"
 
 

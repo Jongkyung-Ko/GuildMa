@@ -6,11 +6,11 @@ extends SceneTree
 ##   DISPLAY=:1 godot --path . -s res://scripts/core/capture_audio_pr11.gd
 ##
 ## Writes:
-##   Guild Hub Layout/internal/pr11-audio-ear-verification/
+##   docs/reviews/pr11-audio-ear-verification/
 ##   /opt/cursor/artifacts/pr11-audio-ear-verification/
 
 const DID := "shadow_crypt"
-const OUT_REL := "Guild Hub Layout/internal/pr11-audio-ear-verification"
+const OUT_REL := "docs/reviews/pr11-audio-ear-verification"
 const ART := "/opt/cursor/artifacts/pr11-audio-ear-verification"
 const LOG_NAME := "audiomanager_runtime.log"
 
