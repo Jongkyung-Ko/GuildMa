@@ -51,6 +51,8 @@ func _run() -> void:
 		if hall == null:
 			_fail("hall missing %s" % tag)
 			continue
+		if gs.get("members").size() > 0:
+			gs.call("select_guild_member", str(gs.get("members")[0].get("id", "")))
 		hall.call("_open_member_info")
 		for _j in 16:
 			await process_frame

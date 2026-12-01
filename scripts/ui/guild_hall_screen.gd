@@ -1467,7 +1467,11 @@ func _open_member_info() -> void:
 		_footer.visible = false
 	_apply_responsive_layout()
 	_fit_member_info()
-	_member_info.call("setup", GameState.selected_guild_member_id)
+	var focus_id := GameState.selected_guild_member_id
+	if focus_id == "" and not GameState.members.is_empty():
+		focus_id = str(GameState.members[0].get("id", ""))
+		GameState.select_guild_member(focus_id)
+	_member_info.call("setup", focus_id)
 	_fit_member_info()
 
 

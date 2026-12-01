@@ -8,8 +8,8 @@ signal closed
 
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
 const DETAIL_PORTRAIT_DIR := "res://assets/sprites/characters/party_detail/"
-const CARD_FRAME := "res://assets/ui/party/frames/card_frame_default.png"
 const DETAIL_PANEL := "res://assets/ui/party/frames/detail_panel.png"
+const CP_ICON := "res://assets/ui/party/summary_icons/icon_combat.png"
 
 const JOB_ICON := {
 	"lord": "res://assets/icons/job/job_leader.png",
@@ -17,6 +17,14 @@ const JOB_ICON := {
 	"dps": "res://assets/icons/job/job_dealer.png",
 	"healer": "res://assets/icons/job/job_healer.png",
 	"mage": "res://assets/icons/job/job_mage.png",
+}
+
+const DETAIL_PORTRAIT_FILE := {
+	"lord": "portrait_lord_aren.png",
+	"tank": "portrait_tank_garen.png",
+	"dps": "portrait_dps_risa.png",
+	"healer": "portrait_healer_seira.png",
+	"mage": "portrait_mage_kai.png",
 }
 
 const STAT_ICON_HP := "res://assets/icons/stat/stat_hp.png"
@@ -32,7 +40,6 @@ const EQUIP_ICON := {
 	"boots": "res://assets/icons/equipment/equipment_boots.png",
 }
 
-## Real skill names → package sample icons + SpriteFactory demo bindings.
 const SKILL_META := {
 	"지휘": {"icon": "res://assets/icons/skill/skill_command.png", "demo": "attack", "fx": "slash"},
 	"방패 막기": {"icon": "res://assets/icons/skill/skill_guard.png", "demo": "attack", "fx": "hit"},
@@ -48,12 +55,12 @@ const SKILL_META := {
 const ACTION_HOME := "res://assets/icons/action/action_home.png"
 const ACTION_CANCEL := "res://assets/icons/action/action_cancel.png"
 
-const NAVY := Color(0.07, 0.09, 0.16, 0.96)
-const NAVY_SOFT := Color(0.10, 0.12, 0.20, 0.94)
+const NAVY := Color(0.07, 0.09, 0.16, 0.97)
+const NAVY_SOFT := Color(0.10, 0.12, 0.20, 0.96)
 const GOLD := Color(0.82, 0.68, 0.32)
 const GOLD_BRIGHT := Color(1.0, 0.88, 0.45)
-const INK := Color(0.95, 0.93, 0.88)
-const INK_DIM := Color(0.72, 0.70, 0.64)
+const INK := Color(0.97, 0.95, 0.90)
+const INK_DIM := Color(0.74, 0.72, 0.66)
 
 const DEMO_LOOP_SEC := 2.5
 
@@ -70,7 +77,7 @@ var _demo_host: Control
 var _demo_sprite: AnimatedSprite2D
 var _demo_fx: AnimatedSprite2D
 var _demo_timer: Timer
-var _card_buttons: Dictionary = {} # id -> PanelContainer
+var _card_buttons: Dictionary = {}
 
 
 func setup(member_id: String = "") -> void:
@@ -113,12 +120,12 @@ func _rebuild() -> void:
 	_root.offset_top = 0
 	_root.offset_right = 0
 	_root.offset_bottom = 0
-	_root.add_theme_constant_override("separation", 10 if _dense else 14)
+	_root.add_theme_constant_override("separation", 12 if _dense else 16)
 	add_child(_root)
 
 	_list_host = VBoxContainer.new()
 	_list_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_host.size_flags_stretch_ratio = 1.35
+	_list_host.size_flags_stretch_ratio = 1.45
 	_list_host.add_theme_constant_override("separation", 8)
 	_root.add_child(_list_host)
 
@@ -128,13 +135,21 @@ func _rebuild() -> void:
 	var list_vb := VBoxContainer.new()
 	list_vb.add_theme_constant_override("separation", 10)
 	list_panel.add_child(list_vb)
-	list_vb.add_child(_lbl("파티원 목록", 18 if not _dense else 15, GOLD_BRIGHT))
 
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 6)
+	list_vb.add_child(title_row)
+	title_row.add_child(_lbl("파티원 목록", 17 if not _dense else 14, GOLD_BRIGHT))
+
+	## Cards stay content-sized (do not stretch tall).
+	var cards_wrap := CenterContainer.new()
+	cards_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_vb.add_child(cards_wrap)
 	_cards_row = HBoxContainer.new()
-	_cards_row.add_theme_constant_override("separation", 8 if _dense else 12)
-	_cards_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_cards_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	list_vb.add_child(_cards_row)
+	_cards_row.add_theme_constant_override("separation", 10 if _dense else 14)
+	_cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards_wrap.add_child(_cards_row)
 	_populate_cards()
 
 	var hint := _lbl("ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다.", 11, INK_DIM)
@@ -151,24 +166,15 @@ func _rebuild() -> void:
 	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_host.add_child(detail_panel)
 
+	## Single vertical stack (no scroll) so stats/skills stay visible like the mockup.
 	var detail_outer := VBoxContainer.new()
 	detail_outer.name = "DetailOuter"
 	detail_outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	detail_outer.add_theme_constant_override("separation", 6)
+	detail_outer.add_theme_constant_override("separation", 6 if _dense else 8)
 	detail_panel.add_child(detail_outer)
+	_detail_scroll = null
 
-	_detail_scroll = ScrollContainer.new()
-	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_scroll.size_flags_stretch_ratio = 1.0
-	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	detail_outer.add_child(_detail_scroll)
-	var detail_vb := VBoxContainer.new()
-	detail_vb.name = "DetailBody"
-	detail_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_vb.add_theme_constant_override("separation", 6)
-	_detail_scroll.add_child(detail_vb)
-
-	_populate_detail(detail_vb, detail_outer)
+	_populate_detail(detail_outer)
 	_build_footer()
 
 
@@ -177,9 +183,9 @@ func _framed_panel(use_kit: bool) -> PanelContainer:
 	if use_kit and ResourceLoader.exists(DETAIL_PANEL):
 		var sb := StyleBoxTexture.new()
 		sb.texture = load(DETAIL_PANEL) as Texture2D
-		sb.content_margin_left = 14
-		sb.content_margin_right = 14
-		sb.content_margin_top = 14
+		sb.content_margin_left = 16
+		sb.content_margin_right = 16
+		sb.content_margin_top = 16
 		sb.content_margin_bottom = 14
 		p.add_theme_stylebox_override("panel", sb)
 	else:
@@ -187,17 +193,42 @@ func _framed_panel(use_kit: bool) -> PanelContainer:
 		sb2.bg_color = NAVY
 		sb2.border_color = GOLD
 		sb2.set_border_width_all(2)
-		sb2.set_corner_radius_all(6)
-		sb2.content_margin_left = 12
-		sb2.content_margin_right = 12
-		sb2.content_margin_top = 10
-		sb2.content_margin_bottom = 10
+		sb2.set_corner_radius_all(8)
+		sb2.content_margin_left = 14
+		sb2.content_margin_right = 14
+		sb2.content_margin_top = 12
+		sb2.content_margin_bottom = 12
 		p.add_theme_stylebox_override("panel", sb2)
 	return p
 
 
 func _lbl(text: String, font_size: int, color: Color = INK) -> Label:
-	return UIStyle.label(text, font_size, color)
+	var l := UIStyle.label(text, font_size, color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _tex(path: String, size: Vector2) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.custom_minimum_size = size
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if path != "" and ResourceLoader.exists(path):
+		tr.texture = load(path) as Texture2D
+	return tr
+
+
+func _party_portrait(job: String) -> Texture2D:
+	## Same illustrated portrait for cards and detail (package party_detail).
+	var fname := str(DETAIL_PORTRAIT_FILE.get(job, ""))
+	var alt := DETAIL_PORTRAIT_DIR + fname
+	if fname != "" and ResourceLoader.exists(alt):
+		return load(alt) as Texture2D
+	var existing := PORTRAIT_DIR + "portrait_%s.png" % job
+	if ResourceLoader.exists(existing):
+		return load(existing) as Texture2D
+	return null
 
 
 func _populate_cards() -> void:
@@ -220,23 +251,28 @@ func _populate_cards() -> void:
 
 
 func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
+	## Compact mockup card: square portrait + tight meta block (no vertical stretch).
 	var mid := str(m.get("id", ""))
 	var job := str(m.get("job", ""))
+	## Mockup card: portrait dominates (~square), then name / job / Lv / CP — fixed height.
+	var card_w := 124.0 if _dense else 152.0
+	var portrait_side := card_w - 10.0
 	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size = Vector2(110 if _dense else 140, 220 if _dense else 280)
+	panel.custom_minimum_size = Vector2(card_w, 0)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = NAVY_SOFT
-	sb.border_color = GOLD_BRIGHT if selected else GOLD
+	sb.bg_color = Color(0.08, 0.09, 0.14, 0.98)
+	sb.border_color = GOLD_BRIGHT if selected else Color(0.58, 0.50, 0.30)
 	sb.set_border_width_all(3 if selected else 2)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 8
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 5
 	sb.content_margin_bottom = 8
 	if selected:
-		sb.shadow_color = Color(GOLD_BRIGHT.r, GOLD_BRIGHT.g, GOLD_BRIGHT.b, 0.45)
-		sb.shadow_size = 8
+		sb.shadow_color = Color(1.0, 0.75, 0.25, 0.65)
+		sb.shadow_size = 12
 	panel.add_theme_stylebox_override("panel", sb)
 
 	var btn := Button.new()
@@ -257,59 +293,35 @@ func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	portrait.custom_minimum_size = Vector2(0, 100 if _dense else 130)
-	portrait.texture = _card_portrait(job)
+	portrait.custom_minimum_size = Vector2(portrait_side, portrait_side)
+	portrait.texture = _party_portrait(job)
 	vb.add_child(portrait)
 
-	var name_l := _lbl(str(m.get("name", "")), 15 if not _dense else 13, GOLD_BRIGHT if selected else INK)
+	var name_l := _lbl(str(m.get("name", "")), 16 if not _dense else 13, INK)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(name_l)
 
 	var job_row := HBoxContainer.new()
 	job_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	job_row.add_theme_constant_override("separation", 4)
+	job_row.add_theme_constant_override("separation", 5)
 	job_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(job_row)
-	var job_icon := TextureRect.new()
-	job_icon.custom_minimum_size = Vector2(22, 22)
-	job_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	job_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	job_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var jpath := str(JOB_ICON.get(job, ""))
-	if jpath != "" and ResourceLoader.exists(jpath):
-		job_icon.texture = load(jpath) as Texture2D
-	job_row.add_child(job_icon)
-	job_row.add_child(_lbl(UIStyle.job_name(job), 11, INK_DIM))
+	job_row.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(20, 20)))
+	job_row.add_child(_lbl(UIStyle.job_name(job), 12, INK))
 
-	vb.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 12, INK))
+	var lv := _lbl("Lv.%d" % int(m.get("level", 1)), 12, INK)
+	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(lv)
+
+	var cp_row := HBoxContainer.new()
+	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cp_row.add_theme_constant_override("separation", 4)
+	cp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(cp_row)
+	cp_row.add_child(_tex(CP_ICON, Vector2(16, 16)))
 	var cp := GameState.get_member_combat_power_value(m)
-	vb.add_child(_lbl("CP %s" % GameState.format_combat_power(cp), 12, GOLD))
+	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(cp), 13, GOLD_BRIGHT))
 	return panel
-
-
-func _card_portrait(job: String) -> Texture2D:
-	var path := PORTRAIT_DIR + "portrait_%s.png" % job
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return null
-
-
-func _detail_portrait(job: String) -> Texture2D:
-	## Detail panel uses package party_detail art (non-destructive add). Cards keep existing portraits.
-	var names := {
-		"lord": "portrait_lord_aren.png",
-		"tank": "portrait_tank_garen.png",
-		"dps": "portrait_dps_risa.png",
-		"healer": "portrait_healer_seira.png",
-		"mage": "portrait_mage_kai.png",
-	}
-	var alt := DETAIL_PORTRAIT_DIR + str(names.get(job, ""))
-	if alt != DETAIL_PORTRAIT_DIR and ResourceLoader.exists(alt):
-		return load(alt) as Texture2D
-	var existing := PORTRAIT_DIR + "portrait_%s.png" % job
-	if ResourceLoader.exists(existing):
-		return load(existing) as Texture2D
-	return null
 
 
 func _select_member(member_id: String) -> void:
@@ -321,91 +333,108 @@ func _select_member(member_id: String) -> void:
 	_rebuild()
 
 
-func _populate_detail(vb: VBoxContainer, outer: VBoxContainer) -> void:
+func _populate_detail(root: VBoxContainer) -> void:
 	var m := GameState.get_member_by_id(_focus_id)
 	if m.is_empty():
-		vb.add_child(_lbl("선택된 파티원이 없습니다.", 13, INK_DIM))
+		root.add_child(_lbl("선택된 파티원이 없습니다.", 13, INK_DIM))
 		return
 	var job := str(m.get("job", ""))
 	var preview := GameState.compute_combat_preview(m)
+	var compact := _dense or size.y < 720.0
+
+	root.add_child(_lbl("파티원 상세 정보", 14 if not compact else 12, GOLD_BRIGHT))
 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
-	vb.add_child(head)
+	root.add_child(head)
+	var port_sz := 110.0 if compact else 140.0
 	var big := TextureRect.new()
-	big.custom_minimum_size = Vector2(96 if _dense else 120, 96 if _dense else 120)
+	big.custom_minimum_size = Vector2(port_sz, port_sz)
 	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	big.texture = _detail_portrait(job)
+	big.texture = _party_portrait(job)
 	head.add_child(big)
+
 	var head_vb := VBoxContainer.new()
 	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head_vb.add_theme_constant_override("separation", 4)
 	head.add_child(head_vb)
-	head_vb.add_child(_lbl(str(m.get("name", "")), 20 if not _dense else 16, GOLD_BRIGHT))
-	var job_row := HBoxContainer.new()
-	job_row.add_theme_constant_override("separation", 6)
-	head_vb.add_child(job_row)
-	var ji := TextureRect.new()
-	ji.custom_minimum_size = Vector2(28, 28)
-	ji.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ji.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var jpath := str(JOB_ICON.get(job, ""))
-	if jpath != "" and ResourceLoader.exists(jpath):
-		ji.texture = load(jpath) as Texture2D
-	job_row.add_child(ji)
-	job_row.add_child(_lbl(UIStyle.job_name(job), 13, INK))
-	head_vb.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 13, INK))
-	head_vb.add_child(_lbl("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 14, GOLD))
 
-	vb.add_child(_lbl("능력치", 14, GOLD))
-	vb.add_child(_stat_row(STAT_ICON_HP, "HP", str(int(preview.get("hp", 0)))))
-	vb.add_child(_stat_row(STAT_ICON_ATK, "공격력", str(int(preview.get("atk", 0)))))
-	vb.add_child(_stat_row(STAT_ICON_DEF, "방어력", str(int(preview.get("def", 0)))))
-	vb.add_child(_stat_row(STAT_ICON_MAG, "마법력", str(int(preview.get("matk", 0)))))
-	vb.add_child(_stat_row(STAT_ICON_SPD, "속도", str(int(preview.get("spd", 0)))))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	head_vb.add_child(name_row)
+	name_row.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(24 if compact else 28, 24 if compact else 28)))
+	name_row.add_child(_lbl(str(m.get("name", "")), 20 if not compact else 16, INK))
 
-	vb.add_child(_lbl("주요 장비", 14, GOLD))
-	vb.add_child(_equip_row(m))
+	var job_lv := HBoxContainer.new()
+	job_lv.add_theme_constant_override("separation", 6)
+	head_vb.add_child(job_lv)
+	job_lv.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(16, 16)))
+	job_lv.add_child(_lbl(UIStyle.job_name(job), 12, INK))
+	job_lv.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 12, INK))
 
-	vb.add_child(_lbl("보유 스킬", 14, GOLD))
+	var cp_row := HBoxContainer.new()
+	cp_row.add_theme_constant_override("separation", 5)
+	head_vb.add_child(cp_row)
+	cp_row.add_child(_tex(CP_ICON, Vector2(18, 18)))
+	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 16 if not compact else 14, GOLD_BRIGHT))
+
+	var mid := HBoxContainer.new()
+	mid.add_theme_constant_override("separation", 12)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(mid)
+
+	var stats_col := VBoxContainer.new()
+	stats_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stats_col.add_theme_constant_override("separation", 4)
+	mid.add_child(stats_col)
+	stats_col.add_child(_stat_row(STAT_ICON_HP, "HP", str(int(preview.get("hp", 0))), compact))
+	stats_col.add_child(_stat_row(STAT_ICON_ATK, "공격력", str(int(preview.get("atk", 0))), compact))
+	stats_col.add_child(_stat_row(STAT_ICON_DEF, "방어력", str(int(preview.get("def", 0))), compact))
+	stats_col.add_child(_stat_row(STAT_ICON_MAG, "마법력", str(int(preview.get("matk", 0))), compact))
+	stats_col.add_child(_stat_row(STAT_ICON_SPD, "속도", str(int(preview.get("spd", 0))), compact))
+
+	var eq_col := VBoxContainer.new()
+	eq_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	eq_col.add_theme_constant_override("separation", 4)
+	mid.add_child(eq_col)
+	eq_col.add_child(_lbl("주요 장비", 12, GOLD))
+	eq_col.add_child(_equip_row(m, compact))
+
 	var skills: Array = m.get("skills", [])
+	if _selected_skill == "" or (not skills.is_empty() and not skills.has(_selected_skill)):
+		_selected_skill = str(skills[0]) if not skills.is_empty() else ""
+	root.add_child(_lbl("보유 스킬", 12, GOLD))
 	if skills.is_empty():
-		vb.add_child(_lbl("—", 12, INK_DIM))
-		_selected_skill = ""
+		root.add_child(_lbl("—", 12, INK_DIM))
 	else:
-		if _selected_skill == "" or not skills.has(_selected_skill):
-			_selected_skill = str(skills[0])
-		vb.add_child(_skill_row(skills))
+		root.add_child(_skill_row(skills, compact))
 
-	## Keep animation preview pinned under skills (outside scroll) so it stays visible.
-	outer.add_child(_lbl("스킬 애니메이션 미리보기", 12, GOLD))
+	root.add_child(_lbl("스킬 애니메이션 미리보기", 11, GOLD))
 	_demo_host = Control.new()
-	_demo_host.custom_minimum_size = Vector2(0, 100 if _dense else 132)
+	_demo_host.custom_minimum_size = Vector2(0, 84 if compact else 110)
 	_demo_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_demo_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_demo_host.clip_contents = true
 	var demo_bg := ColorRect.new()
-	demo_bg.name = "DemoBg"
 	demo_bg.color = Color(0.04, 0.06, 0.10, 1.0)
 	demo_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	demo_bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_demo_host.add_child(demo_bg)
 	var demo_border := Panel.new()
-	demo_border.name = "DemoBorder"
 	demo_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	demo_border.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var border_sb := StyleBoxFlat.new()
 	border_sb.bg_color = Color(0, 0, 0, 0)
 	border_sb.border_color = GOLD
 	border_sb.set_border_width_all(1)
-	border_sb.set_corner_radius_all(4)
 	demo_border.add_theme_stylebox_override("panel", border_sb)
 	_demo_host.add_child(demo_border)
-	outer.add_child(_demo_host)
+	root.add_child(_demo_host)
 
 	_demo_timer = Timer.new()
 	_demo_timer.wait_time = DEMO_LOOP_SEC
-	_demo_timer.autostart = false
 	_demo_timer.one_shot = false
 	add_child(_demo_timer)
 	_demo_timer.timeout.connect(_play_skill_demo)
@@ -417,29 +446,24 @@ func _populate_detail(vb: VBoxContainer, outer: VBoxContainer) -> void:
 	_demo_timer.start()
 
 
-func _stat_row(icon_path: String, label: String, value: String) -> Control:
+func _stat_row(icon_path: String, label: String, value: String, compact: bool = false) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(22, 22)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if ResourceLoader.exists(icon_path):
-		icon.texture = load(icon_path) as Texture2D
-	row.add_child(icon)
-	var name_l := _lbl(label, 12, INK_DIM)
-	name_l.custom_minimum_size = Vector2(56, 0)
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(_tex(icon_path, Vector2(22 if compact else 26, 22 if compact else 26)))
+	var name_l := _lbl(label, 11 if compact else 12, INK)
+	name_l.custom_minimum_size = Vector2(44 if compact else 52, 0)
 	row.add_child(name_l)
-	row.add_child(_lbl(value if value != "" else "—", 13, INK))
+	var val := _lbl(value if value != "" else "—", 13 if compact else 15, INK)
+	val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(val)
 	return row
 
 
-func _equip_row(m: Dictionary) -> Control:
-	## Game data slots are weapon/armor/accessory. Helmet/boots UI slots stay empty when absent.
+func _equip_row(m: Dictionary, compact: bool = false) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	var eq: Dictionary = m.get("equipment", {}) if typeof(m.get("equipment", {})) == TYPE_DICTIONARY else {}
-	## UI shows 4 chrome slots; data only has weapon/armor/accessory (no helmet/boots).
 	var slots := [
 		{"ui": "weapon", "data": "weapon"},
 		{"ui": "armor", "data": "armor"},
@@ -447,65 +471,68 @@ func _equip_row(m: Dictionary) -> Control:
 		{"ui": "boots", "data": ""},
 	]
 	for slot in slots:
-		var cell := _equip_cell(str(slot["ui"]), eq, str(slot["data"]))
-		row.add_child(cell)
+		row.add_child(_equip_cell(str(slot["ui"]), eq, str(slot["data"]), compact))
 	return row
 
 
-func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String) -> Control:
+func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String, compact: bool = false) -> Control:
 	var cell := PanelContainer.new()
-	cell.custom_minimum_size = Vector2(56 if _dense else 68, 56 if _dense else 68)
+	var side := 46.0 if compact else 54.0
+	cell.custom_minimum_size = Vector2(side, side + 12.0)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.22, 0.14, 0.32, 0.85)
-	sb.border_color = GOLD
+	sb.bg_color = Color(0.20, 0.12, 0.30, 0.92)
+	sb.border_color = Color(0.72, 0.42, 0.85)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 4
-	sb.content_margin_right = 4
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
+	sb.content_margin_left = 2
+	sb.content_margin_right = 2
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
 	cell.add_theme_stylebox_override("panel", sb)
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 1)
 	cell.add_child(vb)
-	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(28, 28)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var ipath := str(EQUIP_ICON.get(ui_slot, ""))
-	if ipath != "" and ResourceLoader.exists(ipath):
-		icon.texture = load(ipath) as Texture2D
-	vb.add_child(icon)
+	vb.add_child(_tex(str(EQUIP_ICON.get(ui_slot, "")), Vector2(26 if compact else 30, 26 if compact else 30)))
 	var text := "—"
 	if data_slot != "":
 		var raw = eq.get(data_slot, "")
-		var entry: Dictionary = {"id": "", "enhance": 0}
+		var entry := {"id": "", "enhance": 0}
 		if typeof(raw) == TYPE_DICTIONARY:
 			entry = {"id": str(raw.get("id", "")), "enhance": int(raw.get("enhance", 0))}
 		elif str(raw) != "":
 			entry = {"id": str(raw), "enhance": 0}
 		if str(entry.get("id", "")) != "":
-			var item := GameState.get_item(str(entry.get("id", "")))
 			var enh := int(entry.get("enhance", 0))
-			if not item.is_empty():
-				text = "+%d" % enh if enh > 0 else str(item.get("name", entry.get("id", "")))
-			else:
-				text = "+%d" % enh if enh > 0 else str(entry.get("id", ""))
-	vb.add_child(_lbl(text, 10, INK))
+			text = "+%d" % enh if enh > 0 else "장착"
+	var tl := _lbl(text, 9, INK)
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(tl)
 	return cell
 
 
-func _skill_row(skills: Array) -> Control:
+func _skill_row(skills: Array, compact: bool = false) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	for raw in skills:
 		var sname := str(raw)
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 2)
 		var btn := Button.new()
 		btn.toggle_mode = true
 		btn.button_pressed = (sname == _selected_skill)
-		btn.custom_minimum_size = Vector2(56 if _dense else 64, 56 if _dense else 64)
+		var sz := 46.0 if compact else 54.0
+		btn.custom_minimum_size = Vector2(sz, sz)
 		btn.tooltip_text = sname
-		UIStyle.apply_button(btn)
+		btn.focus_mode = Control.FOCUS_NONE
+		var style_n := StyleBoxFlat.new()
+		style_n.bg_color = Color(0.08, 0.09, 0.14, 1.0)
+		style_n.border_color = GOLD_BRIGHT if sname == _selected_skill else Color(0.35, 0.32, 0.22)
+		style_n.set_border_width_all(2 if sname == _selected_skill else 1)
+		style_n.set_corner_radius_all(6)
+		btn.add_theme_stylebox_override("normal", style_n)
+		btn.add_theme_stylebox_override("hover", style_n)
+		btn.add_theme_stylebox_override("pressed", style_n)
 		var meta: Dictionary = SKILL_META.get(sname, {})
 		var ipath := str(meta.get("icon", ""))
 		if ipath != "" and ResourceLoader.exists(ipath):
@@ -516,7 +543,11 @@ func _skill_row(skills: Array) -> Control:
 			btn.text = sname.substr(0, 2)
 		var name_copy := sname
 		btn.pressed.connect(func(): _select_skill(name_copy))
-		row.add_child(btn)
+		cell.add_child(btn)
+		var caption := _lbl(sname, 9 if compact else 10, INK_DIM)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(caption)
+		row.add_child(cell)
 	return row
 
 
@@ -524,11 +555,7 @@ func _select_skill(skill_name: String) -> void:
 	if skill_name == "":
 		return
 	_selected_skill = skill_name
-	var body := _detail_scroll.get_node_or_null("DetailBody") as VBoxContainer
-	if body:
-		_rebuild()
-	else:
-		_play_skill_demo()
+	_rebuild()
 
 
 func _play_skill_demo() -> void:
@@ -555,13 +582,13 @@ func _play_skill_demo() -> void:
 	if anim == &"":
 		return
 	var host_w := maxf(maxf(_demo_host.size.x, _demo_host.get_combined_minimum_size().x), 200.0)
-	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.custom_minimum_size.y), 120.0)
+	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.custom_minimum_size.y), 100.0)
 	_demo_sprite = AnimatedSprite2D.new()
 	_demo_sprite.z_index = 2
 	_demo_sprite.sprite_frames = frames
 	_demo_sprite.animation = anim
 	_demo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_demo_sprite.scale = Vector2(1.6, 1.6) if _dense else Vector2(2.0, 2.0)
+	_demo_sprite.scale = Vector2(1.5, 1.5) if _dense else Vector2(1.9, 1.9)
 	_demo_sprite.position = Vector2(host_w * 0.36, host_h * 0.78)
 	_demo_sprite.centered = true
 	_demo_host.add_child(_demo_sprite)
@@ -588,7 +615,7 @@ func _play_skill_demo() -> void:
 			_demo_fx.sprite_frames = fx_frames
 			_demo_fx.animation = &"play"
 			_demo_fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			_demo_fx.scale = Vector2(1.2, 1.2) if _dense else Vector2(1.5, 1.5)
+			_demo_fx.scale = Vector2(1.15, 1.15) if _dense else Vector2(1.4, 1.4)
 			_demo_fx.position = Vector2(host_w * 0.66, host_h * 0.45)
 			_demo_fx.centered = true
 			_demo_host.add_child(_demo_fx)
