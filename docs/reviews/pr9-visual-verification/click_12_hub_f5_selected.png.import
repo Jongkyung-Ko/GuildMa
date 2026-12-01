@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b230q6gh5ktod"
-path="res://.godot/imported/click_12_hub_f5_selected.png-d8c33950c7c9084ccb5711bd09a5837b.ctex"
+path="res://.godot/imported/click_12_hub_f5_selected.png-4d4d87f61ba04c242cd07d99803823a5.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://docs/reviews/pr9-visual-verification/click_12_hub_f5_selected.png"
-dest_files=["res://.godot/imported/click_12_hub_f5_selected.png-d8c33950c7c9084ccb5711bd09a5837b.ctex"]
+dest_files=["res://.godot/imported/click_12_hub_f5_selected.png-4d4d87f61ba04c242cd07d99803823a5.ctex"]
 
 [params]
 

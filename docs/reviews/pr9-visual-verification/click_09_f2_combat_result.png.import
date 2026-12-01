@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ot2xsh3wuvf0"
-path="res://.godot/imported/click_09_f2_combat_result.png-0e1f8c8ce662f41efd3b9af6c6c59f7b.ctex"
+path="res://.godot/imported/click_09_f2_combat_result.png-de688c5ea9cf645b2edfa05b6b26ef5c.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://docs/reviews/pr9-visual-verification/click_09_f2_combat_result.png"
-dest_files=["res://.godot/imported/click_09_f2_combat_result.png-0e1f8c8ce662f41efd3b9af6c6c59f7b.ctex"]
+dest_files=["res://.godot/imported/click_09_f2_combat_result.png-de688c5ea9cf645b2edfa05b6b26ef5c.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0rm8lajcdcxa"
-path="res://.godot/imported/01_dungeon_hub.png-2828a5c26d187ea6ed85c76ea404ec0b.ctex"
+path="res://.godot/imported/01_dungeon_hub.png-37a2a9cf99f8301c51ddc98ce9e3d87c.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://docs/reviews/pr9-visual-verification/01_dungeon_hub.png"
-dest_files=["res://.godot/imported/01_dungeon_hub.png-2828a5c26d187ea6ed85c76ea404ec0b.ctex"]
+dest_files=["res://.godot/imported/01_dungeon_hub.png-37a2a9cf99f8301c51ddc98ce9e3d87c.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0qi5sul5vak2"
-path="res://.godot/imported/11_mobile_preview.png-4a3597fa529c2c284458a8e4172d6c75.ctex"
+path="res://.godot/imported/11_mobile_preview.png-54007e34d3f93bd262b04ed5b061909a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://docs/reviews/pr9-visual-verification/11_mobile_preview.png"
-dest_files=["res://.godot/imported/11_mobile_preview.png-4a3597fa529c2c284458a8e4172d6c75.ctex"]
+dest_files=["res://.godot/imported/11_mobile_preview.png-54007e34d3f93bd262b04ed5b061909a.ctex"]
 
 [params]
 

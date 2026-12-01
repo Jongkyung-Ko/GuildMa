@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://banrttt6h3gpm"
-path="res://.godot/imported/02_dungeon_f1_combat.png-7576f7b48c209d165a5c89259968b155.ctex"
+path="res://.godot/imported/02_dungeon_f1_combat.png-71b0d0354cced51a7d4f137a2252e8ea.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://docs/reviews/pr9-visual-verification/02_dungeon_f1_combat.png"
-dest_files=["res://.godot/imported/02_dungeon_f1_combat.png-7576f7b48c209d165a5c89259968b155.ctex"]
+dest_files=["res://.godot/imported/02_dungeon_f1_combat.png-71b0d0354cced51a7d4f137a2252e8ea.ctex"]
 
 [params]
 
