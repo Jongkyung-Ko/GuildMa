@@ -162,24 +162,47 @@ func _rebuild() -> void:
 
 	_detail_host = VBoxContainer.new()
 	_detail_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_host.size_flags_stretch_ratio = 1.0
-	_detail_host.add_theme_constant_override("separation", 8)
+	_detail_host.add_theme_constant_override("separation", 6)
 	_root.add_child(_detail_host)
 
 	var detail_panel := _framed_panel(true)
 	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_host.add_child(detail_panel)
 
-	## Single vertical stack (no scroll) so stats/skills stay visible like the mockup.
+	## Upper content scrolls inside a Control host (so ScrollContainer min-size
+	## does not eat the pinned demo/footer height). Demo + buttons stay visible.
 	var detail_outer := VBoxContainer.new()
 	detail_outer.name = "DetailOuter"
 	detail_outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_outer.add_theme_constant_override("separation", 6 if _dense else 8)
 	detail_panel.add_child(detail_outer)
-	_detail_scroll = null
 
-	_populate_detail(detail_outer)
-	_build_footer()
+	var scroll_host := Control.new()
+	scroll_host.name = "DetailScrollHost"
+	scroll_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_host.clip_contents = true
+	detail_outer.add_child(scroll_host)
+
+	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.name = "DetailScroll"
+	_detail_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll_host.add_child(_detail_scroll)
+
+	var scroll_body := VBoxContainer.new()
+	scroll_body.name = "DetailScrollBody"
+	scroll_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_body.add_theme_constant_override("separation", 6 if _dense else 8)
+	_detail_scroll.add_child(scroll_body)
+
+	_populate_detail(scroll_body)
+	## Demo + action buttons pinned inside the framed panel under the scroll area.
+	_build_demo_section(detail_outer)
+	_build_footer_into(detail_outer)
 
 
 func _framed_panel(use_kit: bool) -> PanelContainer:
@@ -193,10 +216,10 @@ func _framed_panel(use_kit: bool) -> PanelContainer:
 	sb.set_corner_radius_all(8)
 	## Extra inset so portrait/name sit clearly inside the panel chrome.
 	if use_kit:
-		sb.content_margin_left = 20
-		sb.content_margin_right = 20
-		sb.content_margin_top = 16
-		sb.content_margin_bottom = 16
+		sb.content_margin_left = 16
+		sb.content_margin_right = 16
+		sb.content_margin_top = 12
+		sb.content_margin_bottom = 10
 	else:
 		sb.content_margin_left = 14
 		sb.content_margin_right = 14
@@ -369,17 +392,16 @@ func _portrait_frame(tex: Texture2D, port_w: float, port_h: float) -> Control:
 	return host
 
 
-func _populate_detail(root: VBoxContainer) -> void:
+func _populate_detail(scroll_body: VBoxContainer) -> void:
 	var m := GameState.get_member_by_id(_focus_id)
 	if m.is_empty():
-		root.add_child(_lbl("선택된 파티원이 없습니다.", 13, INK_DIM))
+		scroll_body.add_child(_lbl("선택된 파티원이 없습니다.", 13, INK_DIM))
 		return
 	var job := str(m.get("job", ""))
 	var preview := GameState.compute_combat_preview(m)
 	var compact := _dense or size.y < 720.0
 
-	var title := _lbl("파티원 상세 정보", 14 if not compact else 12, GOLD_BRIGHT)
-	root.add_child(title)
+	scroll_body.add_child(_lbl("파티원 상세 정보", 14 if not compact else 12, GOLD_BRIGHT))
 
 	## Mockup head: landscape portrait under its own gold frame; name block top-aligned beside it.
 	var head := HBoxContainer.new()
@@ -387,11 +409,11 @@ func _populate_detail(root: VBoxContainer) -> void:
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	root.add_child(head)
+	scroll_body.add_child(head)
 
 	## Landscape crop like the mockup (wider than tall), clearly inset from panel chrome.
-	var port_w := 176.0 if compact else 220.0
-	var port_h := 112.0 if compact else 140.0
+	var port_w := 160.0 if compact else 200.0
+	var port_h := 100.0 if compact else 126.0
 	head.add_child(_portrait_frame(_party_portrait(job), port_w, port_h))
 
 	var head_vb := VBoxContainer.new()
@@ -419,14 +441,15 @@ func _populate_detail(root: VBoxContainer) -> void:
 	head_vb.add_child(cp_row)
 	cp_row.add_child(_tex(CP_ICON, Vector2(20 if compact else 22, 20 if compact else 22)))
 	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 17 if not compact else 14, GOLD_BRIGHT))
+
 	var mid := HBoxContainer.new()
 	mid.add_theme_constant_override("separation", 12)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.add_child(mid)
+	scroll_body.add_child(mid)
 
 	var stats_col := VBoxContainer.new()
 	stats_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats_col.add_theme_constant_override("separation", 4)
+	stats_col.add_theme_constant_override("separation", 3)
 	mid.add_child(stats_col)
 	stats_col.add_child(_stat_row(STAT_ICON_HP, "HP", str(int(preview.get("hp", 0))), compact))
 	stats_col.add_child(_stat_row(STAT_ICON_ATK, "공격력", str(int(preview.get("atk", 0))), compact))
@@ -439,22 +462,33 @@ func _populate_detail(root: VBoxContainer) -> void:
 	eq_col.add_theme_constant_override("separation", 4)
 	mid.add_child(eq_col)
 	eq_col.add_child(_lbl("주요 장비", 12, GOLD))
-	eq_col.add_child(_equip_row(m, compact))
+	eq_col.add_child(_equip_grid(m, compact))
 
 	var skills: Array = m.get("skills", [])
 	if _selected_skill == "" or (not skills.is_empty() and not skills.has(_selected_skill)):
 		_selected_skill = str(skills[0]) if not skills.is_empty() else ""
-	root.add_child(_lbl("보유 스킬", 12, GOLD))
+	scroll_body.add_child(_lbl("보유 스킬", 12, GOLD))
 	if skills.is_empty():
-		root.add_child(_lbl("—", 12, INK_DIM))
+		scroll_body.add_child(_lbl("—", 12, INK_DIM))
 	else:
-		root.add_child(_skill_row(skills, compact))
+		scroll_body.add_child(_skill_row(skills, compact))
 
-	root.add_child(_lbl("스킬 애니메이션 미리보기", 11, GOLD))
+
+func _build_demo_section(host: VBoxContainer) -> void:
+	## Pinned under the detail panel so preview + chrome never get clipped.
+	## Use plain Control (not PanelContainer) so DemoCaption/sprites don't inflate min-size.
+	var compact := _dense or size.y < 720.0
+	var wrap := VBoxContainer.new()
+	wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrap.add_theme_constant_override("separation", 4)
+	host.add_child(wrap)
+	wrap.add_child(_lbl("스킬 애니메이션 미리보기", 11, GOLD))
+
 	_demo_host = Control.new()
-	_demo_host.custom_minimum_size = Vector2(0, 84 if compact else 110)
+	_demo_host.custom_minimum_size = Vector2(0, 88 if compact else 112)
 	_demo_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_demo_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_demo_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_demo_host.clip_contents = true
 	var demo_bg := ColorRect.new()
 	demo_bg.color = Color(0.04, 0.06, 0.10, 1.0)
@@ -470,7 +504,7 @@ func _populate_detail(root: VBoxContainer) -> void:
 	border_sb.set_border_width_all(1)
 	demo_border.add_theme_stylebox_override("panel", border_sb)
 	_demo_host.add_child(demo_border)
-	root.add_child(_demo_host)
+	wrap.add_child(_demo_host)
 
 	_demo_timer = Timer.new()
 	_demo_timer.wait_time = DEMO_LOOP_SEC
@@ -508,9 +542,12 @@ func _stat_row(icon_path: String, label: String, value: String, compact: bool = 
 	return wrap
 
 
-func _equip_row(m: Dictionary, compact: bool = false) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+func _equip_grid(m: Dictionary, compact: bool = false) -> Control:
+	## Explicit 2×2: weapon/armor on row 1, helmet/boots on row 2.
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
 	var eq: Dictionary = m.get("equipment", {}) if typeof(m.get("equipment", {})) == TYPE_DICTIONARY else {}
 	var slots := [
 		{"ui": "weapon", "data": "weapon"},
@@ -519,14 +556,16 @@ func _equip_row(m: Dictionary, compact: bool = false) -> Control:
 		{"ui": "boots", "data": ""},
 	]
 	for slot in slots:
-		row.add_child(_equip_cell(str(slot["ui"]), eq, str(slot["data"]), compact))
-	return row
+		grid.add_child(_equip_cell(str(slot["ui"]), eq, str(slot["data"]), compact))
+	return grid
 
 
 func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String, compact: bool = false) -> Control:
 	var cell := PanelContainer.new()
-	var side := 46.0 if compact else 54.0
-	cell.custom_minimum_size = Vector2(side, side + 12.0)
+	var side := 42.0 if compact else 48.0
+	cell.custom_minimum_size = Vector2(side, side + 14.0)
+	cell.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	cell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.20, 0.12, 0.30, 0.92)
 	sb.border_color = Color(0.72, 0.42, 0.85)
@@ -541,7 +580,7 @@ func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String, compact: bo
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 1)
 	cell.add_child(vb)
-	vb.add_child(_tex(str(EQUIP_ICON.get(ui_slot, "")), Vector2(26 if compact else 30, 26 if compact else 30)))
+	vb.add_child(_tex(str(EQUIP_ICON.get(ui_slot, "")), Vector2(24 if compact else 28, 24 if compact else 28)))
 	var text := "—"
 	if data_slot != "":
 		var raw = eq.get(data_slot, "")
@@ -636,8 +675,8 @@ func _play_skill_demo() -> void:
 	_demo_sprite.sprite_frames = frames
 	_demo_sprite.animation = anim
 	_demo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_demo_sprite.scale = Vector2(1.5, 1.5) if _dense else Vector2(1.9, 1.9)
-	_demo_sprite.position = Vector2(host_w * 0.36, host_h * 0.78)
+	_demo_sprite.scale = Vector2(1.25, 1.25) if _dense else Vector2(1.55, 1.55)
+	_demo_sprite.position = Vector2(host_w * 0.36, host_h * 0.72)
 	_demo_sprite.centered = true
 	_demo_host.add_child(_demo_sprite)
 	_demo_sprite.play()
@@ -670,15 +709,16 @@ func _play_skill_demo() -> void:
 			_demo_fx.play()
 
 
-func _build_footer() -> void:
+func _build_footer_into(host: VBoxContainer) -> void:
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
+	foot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	foot.add_theme_constant_override("separation", 10)
-	_detail_host.add_child(foot)
+	host.add_child(foot)
 
 	var equip_btn := Button.new()
 	equip_btn.text = "장비 관리"
-	equip_btn.custom_minimum_size = Vector2(120, 40)
+	equip_btn.custom_minimum_size = Vector2(110 if _dense else 120, 34 if _dense else 38)
 	UIStyle.apply_button(equip_btn)
 	if ResourceLoader.exists(ACTION_HOME):
 		equip_btn.icon = load(ACTION_HOME) as Texture2D
@@ -688,7 +728,7 @@ func _build_footer() -> void:
 
 	var close_btn := Button.new()
 	close_btn.text = "닫기"
-	close_btn.custom_minimum_size = Vector2(100, 40)
+	close_btn.custom_minimum_size = Vector2(90 if _dense else 100, 34 if _dense else 38)
 	UIStyle.apply_button(close_btn)
 	if ResourceLoader.exists(ACTION_CANCEL):
 		close_btn.icon = load(ACTION_CANCEL) as Texture2D

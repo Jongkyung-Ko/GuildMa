@@ -1507,7 +1507,8 @@ func _fit_member_info() -> void:
 		if is_instance_valid(b):
 			b.custom_minimum_size = Vector2(maxi(56.0, nav_w - 12.0), 80 if _dense else 88)
 	_member_info.position = Vector2(nav_w + gap, 0)
-	_member_info.clip_contents = true
+	## Allow pinned demo/footer to remain visible; upper detail content scrolls instead.
+	_member_info.clip_contents = false
 	var isize := Vector2(info_w, maxf(200.0, area.y))
 	_member_info.custom_minimum_size = isize
 	_member_info.size = isize
