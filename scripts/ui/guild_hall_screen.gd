@@ -19,26 +19,33 @@ const DETAIL_PORTRAIT := {
 	"mage": "portrait_mage_kai.png",
 }
 ## Idle sheets are ~64px tall; scale up so actors read clearly in the hall.
-const SPRITE_SCALE := 1.05
-const LORD_SCALE := 1.28
+const SPRITE_SCALE := 1.38
+const LORD_SCALE := 1.58
 const HALL_MEMBER_CAP := 10
-## Floor line as fraction of the interior texture height (stone floor / rug).
-const INTERIOR_FLOOR_T := 0.82
-const INTERIOR_ASPECT := 1024.0 / 576.0
-const ACTOR_FOOT_MARGIN := 32.0
+## Floor line on banquet rug front edge (시안: closer to table, less empty floor).
+const INTERIOR_FLOOR_T := 0.70
+## guild_hall_members.png cropped to drop excess bottom floor (1024×506).
+const INTERIOR_ASPECT := 1024.0 / 506.0
+const ACTOR_FOOT_MARGIN := 28.0
 const NAMEPLATE_H := 16.0
 const SPRITE_FOOT_OFFSET_Y := -30.0
-## Mild zoom on pinned interior so furniture/actors fill the hall frame.
-const INTERIOR_ZOOM := 1.08
+## Zoom + floor-pin match 시안 banquet framing.
+const INTERIOR_ZOOM := 1.18
+## Feet sit above party strip with full sprite clearance.
+const INTERIOR_FLOOR_PIN := 0.84
+## Design viewport used by project stretch (expand) — restore sprite aspect.
+const DESIGN_ASPECT := 1280.0 / 720.0
 ## Target clear air between opaque sprite edges (combat_00 content, recentered).
 const VISUAL_GAP := 32.0
 ## Padding from opaque sprite edge to hall gold frame.
 const EDGE_SPRITE_PAD := 20.0
+## Left inset so selected nav glow is not clipped by the rail / window edge.
+const NAV_GLOW_INSET := 12.0
 const MENU_MEMBERS := "members"
 const MENU_PARTY := "party"
 const MENU_STATS := "stats"
 const MENU_FACILITY := "facility"
-## Left guild menu — cropped from guild members design kit.
+## Left guild menu — cropped from Guild UI Asset Pack (full border + glow pad).
 const NAV_TEX := {
 	MENU_MEMBERS: "res://assets/ui/party/guild_members/nav/nav_members.png",
 	MENU_PARTY: "res://assets/ui/party/guild_members/nav/nav_party.png",
@@ -46,10 +53,10 @@ const NAV_TEX := {
 	MENU_FACILITY: "res://assets/ui/party/guild_members/nav/nav_facility.png",
 }
 const NAV_TEX_SELECTED := {
-	MENU_MEMBERS: "res://assets/ui/party/guild_members/nav/nav_members.png",
-	MENU_PARTY: "res://assets/ui/party/guild_members/nav/nav_party.png",
-	MENU_STATS: "res://assets/ui/party/guild_members/nav/nav_stats.png",
-	MENU_FACILITY: "res://assets/ui/party/guild_members/nav/nav_facility.png",
+	MENU_MEMBERS: "res://assets/ui/party/guild_members/nav/nav_members_on.png",
+	MENU_PARTY: "res://assets/ui/party/guild_members/nav/nav_party_on.png",
+	MENU_STATS: "res://assets/ui/party/guild_members/nav/nav_stats_on.png",
+	MENU_FACILITY: "res://assets/ui/party/guild_members/nav/nav_facility_on.png",
 }
 const ICON_RES_GOLD := "res://assets/ui/party/guild_members/icons/res_gold.png"
 const ICON_RES_GEM := "res://assets/ui/party/guild_members/icons/res_gem.png"
@@ -198,7 +205,8 @@ func _build_shell() -> void:
 	nav_scroll.name = "NavScroll"
 	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	nav_scroll.clip_contents = true
+	## Allow selected gold glow to paint past the rail — do not clip borders.
+	nav_scroll.clip_contents = false
 	_body_host.add_child(nav_scroll)
 	_nav_box = VBoxContainer.new()
 	_nav_box.add_theme_constant_override("separation", 4)
@@ -262,7 +270,8 @@ func _build_shell() -> void:
 	_hall_layer.name = "HallLayer"
 	_hall_layer.set_anchors_preset(PRESET_FULL_RECT)
 	_hall_layer.mouse_filter = Control.MOUSE_FILTER_PASS
-	_hall_layer.clip_contents = true
+	## Allow taller aspect-corrected sprites to clear the gold frame.
+	_hall_layer.clip_contents = false
 	_hall_root.add_child(_hall_layer)
 	var title_wrap := Control.new()
 	title_wrap.name = "HallTitleWrap"
@@ -413,10 +422,11 @@ func _apply_responsive_layout() -> void:
 	_toast.offset_top = -(pad + bottom_reserve)
 	_toast.offset_bottom = -(pad + (4.0 if (panel_open or members_full) else foot_h))
 	_body_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	## Members page: flush nav to the window left (no dark gutter before selected chrome).
-	var body_left := 0.0 if members_full else pad
+	## Members page: pad + unclip so nav gold glow can paint fully.
+	var body_left := (NAV_GLOW_INSET if members_full else pad)
 	_body_scroll.offset_left = body_left
 	_body_scroll.offset_right = -pad
+	_body_scroll.clip_contents = not members_full
 	# Clear the top bar fully (content can grow past top_h without clip alone).
 	var top_clear := maxf(top_h, _top_bar.size.y if _top_bar.size.y > 0.0 else top_h)
 	_body_scroll.offset_top = pad + top_clear + 4.0
@@ -564,10 +574,13 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 		nav_scroll.position = Vector2(0, 0)
 		nav_scroll.size = Vector2(nav_w, content_h)
 		nav_scroll.custom_minimum_size = Vector2(nav_w, content_h)
+		nav_scroll.clip_contents = false
 	elif nav_host:
 		nav_host.position = Vector2(0, 0)
 		nav_host.size = Vector2(nav_w, content_h)
 		nav_host.custom_minimum_size = Vector2(nav_w, content_h)
+		## Members page: let selected glow breathe past the rail edge.
+		nav_host.clip_contents = false
 	## Explicit sizes — ScrollContainer will not expand children by size_flags alone.
 	_fit_nav_rail(nav_w, content_h)
 
@@ -609,8 +622,8 @@ func _hall_area() -> Vector2:
 
 
 func _fit_interior() -> void:
-	## Cover the hall panel while pinning the art bottom so the stone floor /
-	## throne stay visible (center-crop COVERED was cutting the floor away).
+	## Cover the hall panel and floor-pin so the banquet rug / actors sit like 시안
+	## (crop excess stone floor under the table instead of bottom-pinning it in).
 	if _hall_root == null:
 		return
 	var interior := _hall_root.get_node_or_null("Interior") as TextureRect
@@ -628,8 +641,11 @@ func _fit_interior() -> void:
 	interior.anchor_top = 0.0
 	interior.anchor_right = 0.0
 	interior.anchor_bottom = 0.0
-	# Bottom-pin + horizontal center — throne/fireplace stay framed.
-	interior.position = Vector2((area.x - w) * 0.5, area.y - h)
+	# Floor-pin: INTERIOR_FLOOR_T of the texture lands near INTERIOR_FLOOR_PIN of the panel.
+	var pin_y := area.y * INTERIOR_FLOOR_PIN - h * INTERIOR_FLOOR_T
+	# Keep some top furniture visible; never leave a gap under the panel.
+	pin_y = clampf(pin_y, area.y - h, 0.0)
+	interior.position = Vector2((area.x - w) * 0.5, pin_y)
 	interior.size = Vector2(w, h)
 
 
@@ -867,21 +883,24 @@ func _refresh_top() -> void:
 
 
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
-	## Pack four tiles evenly into the full rail height (flush left, no bottom void).
+	## Pack four tiles evenly; inset so packed gold glow is not clipped.
 	if _nav_box == null:
 		return
 	var nav_sep := 4.0
 	var nav_pad_y := 2.0
 	var tile_h := maxf(44.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
-	## Flush to rail left edge — no inset gutter beside selected chrome.
-	var tile_w := maxf(52.0, nav_w - 2.0)
+	var inset := NAV_GLOW_INSET
+	var tile_w := maxf(52.0, nav_w - inset - 2.0)
 	_nav_box.add_theme_constant_override("separation", int(nav_sep))
 	_nav_box.custom_minimum_size = Vector2(tile_w, rail_h)
 	_nav_box.size = Vector2(tile_w, rail_h)
-	_nav_box.position = Vector2(0, 0)
+	_nav_box.position = Vector2(inset * 0.5, 0)
 	_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_nav_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	var nav_scroll := _nav_box.get_parent() as ScrollContainer
+	if nav_scroll:
+		nav_scroll.clip_contents = false
 	for mid in _nav_buttons.keys():
 		var b: TextureButton = _nav_buttons[mid]
 		if not is_instance_valid(b):
@@ -897,6 +916,7 @@ func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 			wrap.size = Vector2(tile_w, tile_h)
 			wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			wrap.clip_contents = false
 
 
 func _refresh_nav() -> void:
@@ -957,6 +977,17 @@ func _floor_y_for_hall(area: Vector2) -> float:
 	var max_y := area.y - ACTOR_FOOT_MARGIN
 	var min_y := area.y * 0.55
 	return clampf(floor_y, min_y, max_y)
+
+
+func _sprite_scale_vec(base: float) -> Vector2:
+	## CONTENT_SCALE_ASPECT_EXPAND non-uniformly scales wide short windows.
+	## Prefer the physical window aspect (win.size) over the design viewport.
+	var win := get_window()
+	var win_aspect := DESIGN_ASPECT
+	if win and win.size.y > 0:
+		win_aspect = float(win.size.x) / float(win.size.y)
+	var y_mul := clampf(win_aspect / DESIGN_ASPECT, 1.0, 1.4)
+	return Vector2(base, base * y_mul)
 
 
 func _compose_stage(lord: Dictionary, others: Array, area: Vector2) -> void:
@@ -1111,8 +1142,9 @@ func _spawn_hall_actor(
 	var mid := str(member.get("id", ""))
 	var selected := mid == GameState.selected_guild_member_id
 	# Selection/hit box ≈ visible idle body (sheet ~64px * scale, foot offset).
-	var body_w := (34.0 if is_lord else 30.0) * scale_v
-	var body_h := (40.0 if is_lord else 36.0) * scale_v
+	var scl_box := _sprite_scale_vec(scale_v)
+	var body_w := (34.0 if is_lord else 30.0) * scl_box.x
+	var body_h := (40.0 if is_lord else 36.0) * scl_box.y
 	var box_w := maxf(body_w + 8.0, 56.0)
 	var box_h := NAMEPLATE_H + 3.0 + body_h
 	var root := Control.new()
@@ -1191,9 +1223,11 @@ func _spawn_hall_actor(
 	spr.sprite_frames = SpriteFactory.ally_frames(job)
 	spr.animation = &"idle"
 	spr.play()
-	spr.scale = Vector2(scale_v, scale_v)
+	## Keep original art aspect (counteract canvas_items expand squash).
+	var scl := _sprite_scale_vec(scale_v)
+	spr.scale = scl
 	# Feet on shared floor line; nudge X so opaque content centers on foot.
-	var rcx := _sprite_recenter_x(job) * scale_v
+	var rcx := _sprite_recenter_x(job) * scl.x
 	if force_face_left:
 		rcx = -rcx
 	spr.position = Vector2(box_w * 0.5 + rcx, box_h)
@@ -1372,31 +1406,36 @@ func _equalize_party_card_heights() -> void:
 
 
 func _make_party_card(kind: String) -> PanelContainer:
+	## 시안: tinted panel, title banner + count, centered CP, face squares, name pills under.
 	var accent := Color(0.35, 0.55, 0.32)
+	var bg := Color(0.07, 0.12, 0.09, 0.94)
 	match kind:
 		"hunt":
 			accent = Color(0.28, 0.5, 0.3)
+			bg = Color(0.08, 0.14, 0.10, 0.94)
 		"train":
 			accent = Color(0.55, 0.42, 0.18)
+			bg = Color(0.14, 0.11, 0.07, 0.94)
 		"defend":
 			accent = Color(0.25, 0.38, 0.58)
+			bg = Color(0.08, 0.10, 0.16, 0.94)
 	var members_full := (_mode == MENU_MEMBERS and not _is_side_panel_open())
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.05, 0.09, 0.92)
+	sb.bg_color = bg
 	sb.border_color = Color(0.82, 0.66, 0.28, 0.98)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(6)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
 	sb.content_margin_top = 4 if _dense else 6
-	sb.content_margin_bottom = 4 if _dense else 8
+	sb.content_margin_bottom = 6 if _dense else 10
 	card.add_theme_stylebox_override("panel", sb)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 3 if _dense else 5)
+	vb.add_theme_constant_override("separation", 2 if _dense else 4)
 	vb.alignment = BoxContainer.ALIGNMENT_BEGIN
 	vb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.add_child(vb)
@@ -1414,7 +1453,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 		var ht := TextureRect.new()
 		ht.texture = header_tex
 		# Keep banner wide enough that "사냥 파티" etc. stay readable on 844.
-		ht.custom_minimum_size = Vector2(110 if _dense else 168, 24 if _dense else 32)
+		ht.custom_minimum_size = Vector2(110 if _dense else 168, 22 if _dense else 30)
 		ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ht.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ht.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1428,25 +1467,36 @@ func _make_party_card(kind: String) -> PanelContainer:
 	count_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	head.add_child(count_lab)
 
-	# Mockup: party CP sits under the header banner, not beside it.
+	# 시안: party CP centered under the header banner.
 	var cp_row := HBoxContainer.new()
 	cp_row.add_theme_constant_override("separation", 4)
 	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(cp_row)
-	cp_row.add_child(UIStyle.label("파티 CP %s" % GameState.format_combat_power(int(party_pwr.get("party_cp", 0))), 10 if _dense else 12, UIStyle.GOLD_BRIGHT))
+	var cp_val := int(party_pwr.get("party_cp", 0))
+	var cp_lab := UIStyle.label("파티 CP %s" % GameState.format_combat_power(cp_val), 10 if _dense else 12, UIStyle.GOLD_BRIGHT)
+	cp_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cp_row.add_child(cp_lab)
 
+	## Column per slot: face square + name pill overlapping bottom (시안).
 	var portraits := HBoxContainer.new()
 	portraits.add_theme_constant_override("separation", 4 if _dense else 6)
 	portraits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	portraits.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	portraits.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(portraits)
-	## 시안: square face slots with name overlay on the portrait bottom.
 	var slot_sz := 36.0 if _dense else 48.0
 	var name_h := 12.0 if _dense else 14.0
 	var add_tex := _load_tex(ICON_SLOT_ADD)
 	var empty_tex := _load_tex("res://assets/ui/party/guild_members/icons/slot_empty.png")
 	var kind_copy: String = kind
 	for i in max_n:
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", -6 if _dense else -7)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		portraits.add_child(col)
+
 		var slot := PanelContainer.new()
 		var ssb := StyleBoxFlat.new()
 		ssb.bg_color = Color(0.05, 0.06, 0.1, 0.95)
@@ -1459,9 +1509,10 @@ func _make_party_card(kind: String) -> PanelContainer:
 		ssb.content_margin_bottom = 1
 		slot.add_theme_stylebox_override("panel", ssb)
 		slot.custom_minimum_size = Vector2(slot_sz, slot_sz)
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		slot.clip_contents = true
+		col.add_child(slot)
 		if i < ids.size():
 			var mem := GameState.get_member_by_id(str(ids[i]))
 			var face_host := Control.new()
@@ -1475,31 +1526,27 @@ func _make_party_card(kind: String) -> PanelContainer:
 			tr.texture = _face_portrait_for(str(mem.get("job", "lord")))
 			tr.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			## Cover fills the square like 시안 face tiles; face busts stay readable.
+			## Keep face aspect; cover square without squash.
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			tr.tooltip_text = "%s Lv.%d" % [mem.get("name", ""), int(mem.get("level", 1))]
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			face_host.add_child(tr)
-			## 시안: centered name pill on portrait bottom.
+			## Name pill under portrait, overlapping bottom edge like 시안.
 			var name_row := HBoxContainer.new()
-			name_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-			name_row.offset_top = -name_h - 1.0
-			name_row.offset_bottom = -1.0
-			name_row.offset_left = 1.0
-			name_row.offset_right = -1.0
 			name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			name_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			face_host.add_child(name_row)
+			col.add_child(name_row)
 			var nameplate := PanelContainer.new()
 			nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var nsb := StyleBoxFlat.new()
 			nsb.bg_color = Color(0.02, 0.02, 0.04, 0.92)
 			nsb.border_color = Color(0.88, 0.72, 0.3, 0.98)
 			nsb.set_border_width_all(1)
-			nsb.set_corner_radius_all(2)
-			nsb.content_margin_left = 3 if _dense else 5
-			nsb.content_margin_right = 3 if _dense else 5
+			nsb.set_corner_radius_all(8)
+			nsb.content_margin_left = 4 if _dense else 6
+			nsb.content_margin_right = 4 if _dense else 6
 			nsb.content_margin_top = 0
 			nsb.content_margin_bottom = 0
 			nameplate.add_theme_stylebox_override("panel", nsb)
@@ -1528,7 +1575,18 @@ func _make_party_card(kind: String) -> PanelContainer:
 				empty_btn.text = "+"
 				empty_btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 			slot.add_child(empty_btn)
-		portraits.add_child(slot)
+			## Spacer so empty slots share height with named columns.
+			var spacer := Control.new()
+			spacer.custom_minimum_size = Vector2(0, name_h - 4.0)
+			spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(spacer)
+
+	# Soft bottom flourish (시안 gold divider).
+	var flourish := ColorRect.new()
+	flourish.custom_minimum_size = Vector2(0, 2)
+	flourish.color = Color(accent.r, accent.g, accent.b, 0.35)
+	flourish.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(flourish)
 
 	# Mockup members page has no per-column 편성 button; empty + opens formation.
 	if not members_full:
@@ -1619,13 +1677,14 @@ func _fit_formation() -> void:
 	nav_host.position = Vector2(0, 0)
 	nav_host.size = Vector2(nav_w, area.y)
 	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
+	## Formation still needs a hard rail edge; glow pad lives inside the tile texture.
 	nav_host.clip_contents = true
 	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
 	if nav_scroll == null:
 		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
 	if nav_scroll:
 		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-		nav_scroll.clip_contents = true
+		nav_scroll.clip_contents = false
 	_fit_nav_rail(nav_w, area.y)
 	var fpos := Vector2(nav_w + gap, 0)
 	var fsize := Vector2(form_w, maxf(200.0, area.y))
@@ -1743,7 +1802,7 @@ func _fit_member_info() -> void:
 		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
 	if nav_scroll:
 		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-		nav_scroll.clip_contents = true
+		nav_scroll.clip_contents = false
 	_fit_nav_rail(nav_w, area.y)
 	_member_info.position = Vector2(nav_w + gap, 0)
 	## Allow pinned demo/footer to remain visible; upper detail content scrolls instead.
