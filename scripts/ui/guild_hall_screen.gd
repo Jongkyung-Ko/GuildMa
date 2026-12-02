@@ -40,23 +40,23 @@ const VISUAL_GAP := 32.0
 ## Padding from opaque sprite edge to hall gold frame.
 const EDGE_SPRITE_PAD := 20.0
 ## Left inset so selected nav glow is not clipped by the rail / window edge.
-const NAV_GLOW_INSET := 12.0
+const NAV_GLOW_INSET := 10.0
 const MENU_MEMBERS := "members"
 const MENU_PARTY := "party"
 const MENU_STATS := "stats"
 const MENU_FACILITY := "facility"
-## Left guild menu — cropped from Guild UI Asset Pack (full border + glow pad).
+## Left guild menu — Side Menu Icons v1.0 (assets/ui/guild/menu).
 const NAV_TEX := {
-	MENU_MEMBERS: "res://assets/ui/party/guild_members/nav/nav_members.png",
-	MENU_PARTY: "res://assets/ui/party/guild_members/nav/nav_party.png",
-	MENU_STATS: "res://assets/ui/party/guild_members/nav/nav_stats.png",
-	MENU_FACILITY: "res://assets/ui/party/guild_members/nav/nav_facility.png",
+	MENU_MEMBERS: "res://assets/ui/guild/menu/menu_member_off.png",
+	MENU_PARTY: "res://assets/ui/guild/menu/menu_party_off.png",
+	MENU_STATS: "res://assets/ui/guild/menu/menu_ability_off.png",
+	MENU_FACILITY: "res://assets/ui/guild/menu/menu_facility_off.png",
 }
 const NAV_TEX_SELECTED := {
-	MENU_MEMBERS: "res://assets/ui/party/guild_members/nav/nav_members_on.png",
-	MENU_PARTY: "res://assets/ui/party/guild_members/nav/nav_party_on.png",
-	MENU_STATS: "res://assets/ui/party/guild_members/nav/nav_stats_on.png",
-	MENU_FACILITY: "res://assets/ui/party/guild_members/nav/nav_facility_on.png",
+	MENU_MEMBERS: "res://assets/ui/guild/menu/menu_member_on.png",
+	MENU_PARTY: "res://assets/ui/guild/menu/menu_party_on.png",
+	MENU_STATS: "res://assets/ui/guild/menu/menu_ability_on.png",
+	MENU_FACILITY: "res://assets/ui/guild/menu/menu_facility_on.png",
 }
 const ICON_RES_GOLD := "res://assets/ui/party/guild_members/icons/res_gold.png"
 const ICON_RES_GEM := "res://assets/ui/party/guild_members/icons/res_gem.png"
@@ -544,8 +544,8 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var panel_open := _is_side_panel_open()
 	var members_full := (_mode == MENU_MEMBERS and not panel_open)
 	## Leave room for full nav tile + selected rim so left edge is not clipped.
-	## Slightly wider rail so selected glow + square tiles fit without neighbor cover.
-	var nav_w := clampf(content_w * RATIO_NAV, 80.0, 120.0) if panel_open else (112.0 if _dense else 128.0)
+	## Wider rail so ~105px side-menu icons read large (not tiny).
+	var nav_w := clampf(content_w * RATIO_NAV, 88.0, 140.0) if panel_open else (128.0 if _dense else 148.0)
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * (1.0 if members_full else 2.0)
@@ -884,16 +884,17 @@ func _refresh_top() -> void:
 
 
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
-	## Pack four tiles evenly; keep tiles near-square so selected glow is not clipped.
+	## Pack four large square tiles for Side Menu Icons v1.0 (~105px art).
 	if _nav_box == null:
 		return
-	## Extra separation so selected bloom is not covered by the next tile.
-	var nav_sep := 10.0
-	var nav_pad_y := 6.0
-	var tile_h := maxf(48.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
+	## Gap so selected orange bloom is not covered by the next tile.
+	var nav_sep := 8.0
+	var nav_pad_y := 4.0
+	var tile_h := maxf(64.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
 	var inset := NAV_GLOW_INSET
-	## Prefer square-ish tiles so KEEP_ASPECT_CENTERED does not crop glow.
-	var tile_w := maxf(56.0, minf(nav_w - inset - 2.0, tile_h + 4.0))
+	## Keep tiles as large as the rail allows (prefer square).
+	var tile_w := maxf(72.0, nav_w - inset - 2.0)
+	tile_w = minf(tile_w, tile_h + 6.0)
 	_nav_box.add_theme_constant_override("separation", int(nav_sep))
 	_nav_box.custom_minimum_size = Vector2(tile_w, rail_h)
 	_nav_box.size = Vector2(tile_w, rail_h)

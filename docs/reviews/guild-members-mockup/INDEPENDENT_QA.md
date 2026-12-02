@@ -13,3 +13,9 @@
 
 ## Note
 Cursor cannot auto-spawn a second cloud agent from Godot/capture scripts; this PASS is from a separate agent session that Read the PNGs.
+
+## Side Menu Icons v1.0 (2026-12-03 KST)
+
+- Captures: `/opt/cursor/artifacts/guild-hall-audit/` (+ `docs/reviews/guild-members-mockup/captures/after/`)
+- Independent QA agent: `bc-35d5d853-db5b-5122-b8d3-9b1655cacfdf`
+- VERDICT: **PASS** — ON/OFF pack wired; tiles large/readable at 844×390 and 1366×768; glow not hard-clipped.
