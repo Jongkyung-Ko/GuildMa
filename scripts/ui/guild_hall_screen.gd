@@ -40,7 +40,7 @@ const VISUAL_GAP := 32.0
 ## Padding from opaque sprite edge to hall gold frame.
 const EDGE_SPRITE_PAD := 20.0
 ## Left inset so selected nav glow is not clipped by the rail / window edge.
-const NAV_GLOW_INSET := 10.0
+const NAV_GLOW_INSET := 12.0
 const MENU_MEMBERS := "members"
 const MENU_PARTY := "party"
 const MENU_STATS := "stats"
@@ -544,8 +544,8 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var panel_open := _is_side_panel_open()
 	var members_full := (_mode == MENU_MEMBERS and not panel_open)
 	## Leave room for full nav tile + selected rim so left edge is not clipped.
-	## Wider rail so ~105px side-menu icons read large (not tiny).
-	var nav_w := clampf(content_w * RATIO_NAV, 88.0, 140.0) if panel_open else (128.0 if _dense else 148.0)
+	## Wide enough for full menu icon border + glow without hall-panel clip.
+	var nav_w := clampf(content_w * RATIO_NAV, 96.0, 160.0) if panel_open else (142.0 if _dense else 168.0)
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * (1.0 if members_full else 2.0)
@@ -884,35 +884,43 @@ func _refresh_top() -> void:
 
 
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
-	## Pack four large square tiles for Side Menu Icons v1.0 (~105px art).
+	## Pack four large square tiles for Side Menu Icons (full border + glow margin).
 	if _nav_box == null:
 		return
-	## Gap so selected orange bloom is not covered by the next tile.
-	var nav_sep := 8.0
+	## Extra gap so neighbor tiles never cover each other's gold border / glow.
+	var nav_sep := 12.0
 	var nav_pad_y := 4.0
 	var tile_h := maxf(64.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
 	var inset := NAV_GLOW_INSET
-	## Keep tiles as large as the rail allows (prefer square).
-	var tile_w := maxf(72.0, nav_w - inset - 2.0)
-	tile_w = minf(tile_w, tile_h + 6.0)
+	## Keep tiles fully inside the rail — right border must not hit the hall frame.
+	var side_pad := 6.0
+	var tile_w := maxf(72.0, nav_w - inset - side_pad)
+	tile_w = minf(tile_w, tile_h + 2.0)
+	## Hard clamp: left inset + tile + right pad <= nav_w
+	tile_w = minf(tile_w, nav_w - inset - side_pad)
 	_nav_box.add_theme_constant_override("separation", int(nav_sep))
 	_nav_box.custom_minimum_size = Vector2(tile_w, rail_h)
 	_nav_box.size = Vector2(tile_w, rail_h)
 	_nav_box.position = Vector2(inset * 0.5, 0)
-	_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	## Do not expand past tile_w — overflow was clipping into the hall panel.
+	_nav_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_nav_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_nav_box.clip_contents = false
 	var nav_scroll := _nav_box.get_parent() as ScrollContainer
 	if nav_scroll:
 		nav_scroll.clip_contents = false
+		var nav_host := nav_scroll.get_parent() as Control
+		if nav_host:
+			nav_host.clip_contents = false
 	for mid in _nav_buttons.keys():
 		var b: TextureButton = _nav_buttons[mid]
 		if not is_instance_valid(b):
 			continue
 		b.custom_minimum_size = Vector2(tile_w, tile_h)
 		b.size = Vector2(tile_w, tile_h)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		b.clip_contents = false
 		b.ignore_texture_size = true
@@ -920,8 +928,8 @@ func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 		if wrap:
 			wrap.custom_minimum_size = Vector2(tile_w, tile_h)
 			wrap.size = Vector2(tile_w, tile_h)
-			wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			wrap.clip_contents = false
 
 

@@ -19,3 +19,10 @@ Cursor cannot auto-spawn a second cloud agent from Godot/capture scripts; this P
 - Captures: `/opt/cursor/artifacts/guild-hall-audit/` (+ `docs/reviews/guild-members-mockup/captures/after/`)
 - Independent QA agent: `bc-35d5d853-db5b-5122-b8d3-9b1655cacfdf`
 - VERDICT: **PASS** — ON/OFF pack wired; tiles large/readable at 844×390 and 1366×768; glow not hard-clipped.
+
+## Nav border fix — Side Menu Icons (2026-12-03 KST)
+
+- Rebuilt `assets/ui/guild/menu/*` with full rounded gold frames + glow margin (pack crops had clipped L/R borders / neighbor bleed).
+- Widened nav rail; keep tiles inside rail so hall panel cannot clip right edge.
+- Captures: `/opt/cursor/artifacts/guild-hall-audit/` + `docs/reviews/guild-members-mockup/captures/after/`
+- Independent QA: **PASS** (`bc-c281f1c2-275c-505f-8cd2-f069faef9b5e`) — party/ability OFF frames complete at 844×390 and 1366×768.
