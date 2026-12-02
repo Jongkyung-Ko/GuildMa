@@ -9,7 +9,7 @@ const SIZES := [
 	{"tag": "1366x768", "size": Vector2i(1366, 768)},
 ]
 
-var _out_dir: String = "res://docs/reviews/guild-party-ui/evidence"
+var _out_dir: String = "res://docs/reviews/party-formation-mockup/captures"
 var _store_dir: String = ""
 var _failed := 0
 
@@ -39,6 +39,9 @@ func _run() -> void:
 	for spec in SIZES:
 		var tag: String = spec["tag"]
 		win.size = spec["size"]
+		var ui: Node = root.get_node_or_null("/root/UIStyle")
+		if ui and ui.has_method("_apply_display_adapt"):
+			ui.call("_apply_display_adapt")
 		await process_frame
 		await process_frame
 
@@ -46,36 +49,32 @@ func _run() -> void:
 		if err != OK:
 			_fail("guild hall scene")
 			continue
-		for _i in 8:
+		for _i in 10:
 			await process_frame
 		var hall := _find_hall(root)
 		if hall == null:
 			_fail("hall missing %s" % tag)
 			continue
 		hall.call("_open_formation", "hunt")
-		for _j in 10:
+		for _j in 14:
 			await process_frame
+		await create_timer(0.25).timeout
 		await _capture("party_formation_main_%s" % tag)
 
-		# Focus second member + skill demo if possible.
 		var panel = hall.get("_formation")
-		if panel:
+		if panel and panel.has_method("_on_auto_form"):
+			panel.call("_on_auto_form")
+			for _k in 8:
+				await process_frame
+			await create_timer(0.2).timeout
+			await _capture("party_formation_auto_%s" % tag)
 			var members: Array = gs.get("members")
 			if members.size() > 1:
 				panel.set("_focus_id", str(members[1].get("id", "")))
-				var skills: Array = members[1].get("skills", [])
-				if skills.size() > 0:
-					panel.set("_selected_skill", str(skills[0]))
 				panel.call("_refresh_lists_only")
-				for _k in 6:
+				for _m in 6:
 					await process_frame
-				await _capture("party_formation_detail_%s" % tag)
-			# Job filter dps.
-			panel.set("_filter_job", "dps")
-			panel.call("_refresh_lists_only")
-			for _k2 in 4:
-				await process_frame
-			await _capture("party_formation_filter_dps_%s" % tag)
+				await _capture("party_formation_focus_%s" % tag)
 
 	print("=== capture_party_formation done fails=%d ===" % _failed)
 	quit(0 if _failed == 0 else 1)
@@ -102,10 +101,9 @@ func _capture(name: String) -> void:
 	if err != OK:
 		_fail("save %s" % path)
 		return
-	print("WROTE ", path)
+	print("saved ", path, " ", img.get_width(), "x", img.get_height())
 	if _store_dir != "":
 		img.save_png(_store_dir.path_join("%s.png" % name))
-		print("WROTE ", _store_dir.path_join("%s.png" % name))
 
 
 func _resolve(p: String) -> String:
