@@ -883,14 +883,15 @@ func _refresh_top() -> void:
 
 
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
-	## Pack four tiles evenly; inset so packed gold glow is not clipped.
+	## Pack four tiles evenly; keep tiles near-square so selected glow is not clipped.
 	if _nav_box == null:
 		return
-	var nav_sep := 4.0
-	var nav_pad_y := 2.0
-	var tile_h := maxf(44.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
+	var nav_sep := 2.0
+	var nav_pad_y := 4.0
+	var tile_h := maxf(48.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
 	var inset := NAV_GLOW_INSET
-	var tile_w := maxf(52.0, nav_w - inset - 2.0)
+	## Prefer square-ish tiles so KEEP_ASPECT_CENTERED does not crop glow.
+	var tile_w := maxf(56.0, minf(nav_w - inset - 2.0, tile_h + 8.0))
 	_nav_box.add_theme_constant_override("separation", int(nav_sep))
 	_nav_box.custom_minimum_size = Vector2(tile_w, rail_h)
 	_nav_box.size = Vector2(tile_w, rail_h)
@@ -910,6 +911,8 @@ func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		b.clip_contents = false
+		b.ignore_texture_size = true
 		var wrap := b.get_parent() as PanelContainer
 		if wrap:
 			wrap.custom_minimum_size = Vector2(tile_w, tile_h)
