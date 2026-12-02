@@ -1,24 +1,24 @@
-# Guild Members mockup — independent visual QA handoff
+# Guild Members mockup — independent visual QA
+
+## Verdict
+**PASS** (independent visual QA — `bc-6086be47-14e9-5469-9af5-fbac4d5e4e7b`)
 
 ## Cycle
 - Branch: `cursor/guild-members-page-mockup-7edc`
-- Focus: prior FAIL re-fix — 844 rail fill + 1366 selected left gutter
+- Scope: left nav re-crop + even rail fill + selected flush; party face busts + name pills
 
-## Fixes this cycle
-1. **844 rail fill:** `_fit_nav_rail` sets explicit tile sizes; ScrollContainer vertical scroll disabled (children do not expand-fill).
-2. **1366 left gutter:** members page body `offset_left = 0` so selected chrome is flush to the window edge; nav crops include full left glow.
-
-## Captures
+## Captures reviewed
 | Size | Path |
 |------|------|
 | 844×390 | `/opt/cursor/artifacts/guild-hall-audit/mobile_landscape_844x390_main.png` |
 | 1366×768 | `/opt/cursor/artifacts/guild-hall-audit/pc_1366x768_main.png` |
-| Nav zooms | `/opt/cursor/artifacts/guild-members-mockup/m844_nav_crop.png`, `pc_nav_full.png` |
 
 ## Checklist
-1. 844: four tiles span full rail (no large empty void below 시설)
-2. 1366: selected 길드원 flush left (no dark gutter)
-3. Labels still unclipped; party face+name unchanged
+1. 844 rail fill — PASS (four tiles span rail; no large void below 시설)
+2. 1366 selected flush — PASS (chrome at left edge, no dark gutter)
+3. Labels unclipped; party face+name — PASS
 
-## Status
-Independent visual QA owns PASS/FAIL.
+## Prior FAIL history (resolved)
+1. 능력치 label clip — fixed
+2. 844 cramped / empty rail — fixed via explicit `_fit_nav_rail`
+3. 1366 left gutter — fixed via members-page `offset_left = 0`
