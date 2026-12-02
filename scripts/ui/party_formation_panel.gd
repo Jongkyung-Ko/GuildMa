@@ -434,7 +434,9 @@ func _build_member_column() -> Control:
 	sort_b.add_item("전투력 높은 순", 0)
 	sort_b.add_item("레벨 높은 순", 1)
 	sort_b.add_item("이름순", 2)
-	sort_b.custom_minimum_size = Vector2(140 if not _dense else 120, 28)
+	sort_b.clip_text = false
+	sort_b.fit_to_longest_item = true
+	sort_b.custom_minimum_size = Vector2(148 if not _dense else 132, 28)
 	match _sort_mode:
 		SORT_LEVEL_DESC:
 			sort_b.select(1)
@@ -692,13 +694,13 @@ func _build_placement_column() -> Control:
 	bg.texture = stage_tex
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	## Keep mockup stage colors visible (light dim only for slot readability).
-	bg.modulate = Color(0.92, 0.90, 0.95, 1)
+	## Keep mockup hall atmosphere visible under slots.
+	bg.modulate = Color(1.0, 0.98, 1.0, 1)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(bg)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.08, 0.28)
+	dim.color = Color(0.02, 0.03, 0.08, 0.18)
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(dim)
@@ -713,28 +715,33 @@ func _build_placement_column() -> Control:
 	stage.add_child(stage_vb)
 
 	stage_vb.add_child(_row_banner("전열 (3명)"))
+	var front_wrap := CenterContainer.new()
+	front_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	front_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stage_vb.add_child(front_wrap)
 	var front := HBoxContainer.new()
 	front.alignment = BoxContainer.ALIGNMENT_CENTER
-	front.add_theme_constant_override("separation", 10)
-	## Do not EXPAND_FILL — that stretches slot hosts into tall dark bars.
-	front.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	stage_vb.add_child(front)
+	front.add_theme_constant_override("separation", 10 if not _dense else 8)
+	front_wrap.add_child(front)
 	for i in 3:
 		var slot := _make_slot(i, true)
 		_slot_hosts.append(slot)
 		front.add_child(slot)
 
 	var mid_gap := Control.new()
-	mid_gap.custom_minimum_size = Vector2(0, 8 if _dense else 12)
+	mid_gap.custom_minimum_size = Vector2(0, 6 if _dense else 10)
 	mid_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_vb.add_child(mid_gap)
 
 	stage_vb.add_child(_row_banner("후열 (2명)"))
+	var back_wrap := CenterContainer.new()
+	back_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stage_vb.add_child(back_wrap)
 	var back := HBoxContainer.new()
 	back.alignment = BoxContainer.ALIGNMENT_CENTER
-	back.add_theme_constant_override("separation", 14)
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	stage_vb.add_child(back)
+	back.add_theme_constant_override("separation", 14 if not _dense else 10)
+	back_wrap.add_child(back)
 	for i in range(3, 5):
 		var slot := _make_slot(i, false)
 		_slot_hosts.append(slot)
@@ -804,47 +811,35 @@ func _action_btn(text: String, primary: bool, cb: Callable) -> Button:
 
 
 func _make_slot(index: int, is_front: bool) -> Control:
-	var host := Control.new()
+	## VBox stack (no absolute anchors) — prevents stretched hosts that duplicate
+	## nameplates/floor pads far below the portrait (QA ghost overlays).
+	var face := 68.0 if _dense else 84.0
+	var glow := SLOT_FRONT if is_front else SLOT_BACK
+
+	var host := PanelContainer.new()
 	host.name = "PartySlot%d" % (index + 1)
-	## Square portrait + nameplate stack matching mockup placement cards.
-	var face := 72.0 if _dense else 88.0
-	var slot_w := face + 12.0
-	var slot_h := face + 40.0
-	host.custom_minimum_size = Vector2(slot_w, slot_h)
 	host.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	host.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var hs := StyleBoxFlat.new()
+	hs.bg_color = Color(0, 0, 0, 0)
+	hs.set_content_margin_all(0)
+	host.add_theme_stylebox_override("panel", hs)
 
-	## Glowing floor pad (orange front / blue back) — fixed height under nameplate only.
-	var pad := Panel.new()
-	pad.name = "FloorPad"
-	pad.set_anchors_preset(PRESET_CENTER_BOTTOM)
-	pad.anchor_left = 0.08
-	pad.anchor_right = 0.92
-	pad.anchor_top = 1.0
-	pad.anchor_bottom = 1.0
-	pad.offset_top = -22
-	pad.offset_bottom = 2
-	pad.offset_left = 0
-	pad.offset_right = 0
-	var ps := StyleBoxFlat.new()
-	ps.bg_color = Color(0.06, 0.05, 0.04, 0.35)
-	ps.border_color = SLOT_FRONT if is_front else SLOT_BACK
-	ps.set_border_width_all(2)
-	ps.set_corner_radius_all(4)
-	ps.shadow_color = (SLOT_FRONT if is_front else SLOT_BACK) * Color(1, 1, 1, 0.55)
-	ps.shadow_size = 8
-	pad.add_theme_stylebox_override("panel", ps)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	host.add_child(pad)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 2)
+	stack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	host.add_child(stack)
 
-	## Square portrait frame — COVERED on square party_detail busts (full face).
+	var frame_wrap := Control.new()
+	frame_wrap.custom_minimum_size = Vector2(face + 4, face + 4)
+	frame_wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	frame_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(frame_wrap)
+
 	var frame := PanelContainer.new()
 	frame.name = "PortraitFrame"
-	frame.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
-	frame.offset_left = -face * 0.5
-	frame.offset_right = face * 0.5
-	frame.offset_top = 4
-	frame.offset_bottom = 4 + face
+	frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var fs := StyleBoxFlat.new()
 	fs.bg_color = Color(0.05, 0.05, 0.08, 0.95)
 	fs.border_color = GOLD_BRIGHT
@@ -857,13 +852,13 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	frame.add_theme_stylebox_override("panel", fs)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.clip_contents = true
-	host.add_child(frame)
+	frame_wrap.add_child(frame)
 
 	var port := TextureRect.new()
 	port.name = "Portrait"
 	port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	port.custom_minimum_size = Vector2(face - 2, face - 2)
+	port.custom_minimum_size = Vector2(face, face)
 	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(port)
 
@@ -880,36 +875,49 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	var bn := _lbl(str(index + 1), 10, Color(0.1, 0.08, 0.04))
 	bn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.add_child(bn)
-	host.add_child(badge)
-
-	var nameplate := PanelContainer.new()
-	nameplate.name = "NamePlate"
-	nameplate.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	nameplate.offset_top = -20
-	nameplate.offset_left = 2
-	nameplate.offset_right = -2
-	var ns := StyleBoxFlat.new()
-	ns.bg_color = Color(0.05, 0.05, 0.07, 0.92)
-	ns.border_color = GOLD
-	ns.set_border_width_all(1)
-	ns.set_corner_radius_all(3)
-	ns.content_margin_left = 2
-	ns.content_margin_right = 2
-	nameplate.add_theme_stylebox_override("panel", ns)
-	var nl := _lbl("", 9, INK)
-	nl.name = "NameLabel"
-	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	nameplate.add_child(nl)
-	host.add_child(nameplate)
+	frame_wrap.add_child(badge)
 
 	var empty := _lbl("+", 18, INK_DIM)
 	empty.name = "EmptyMark"
 	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	empty.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	empty.offset_bottom = -28
-	host.add_child(empty)
+	frame_wrap.add_child(empty)
+
+	var nameplate := PanelContainer.new()
+	nameplate.name = "NamePlate"
+	nameplate.custom_minimum_size = Vector2(face, 18 if _dense else 20)
+	nameplate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var ns := StyleBoxFlat.new()
+	ns.bg_color = Color(0.05, 0.05, 0.07, 0.92)
+	ns.border_color = glow
+	ns.set_border_width_all(1)
+	ns.set_corner_radius_all(3)
+	ns.content_margin_left = 2
+	ns.content_margin_right = 2
+	nameplate.add_theme_stylebox_override("panel", ns)
+	var nl := _lbl("", 9 if not _dense else 8, INK)
+	nl.name = "NameLabel"
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nameplate.add_child(nl)
+	stack.add_child(nameplate)
+
+	## Floor pad directly under nameplate (mockup orange/cyan glow).
+	var pad := PanelContainer.new()
+	pad.name = "FloorPad"
+	pad.custom_minimum_size = Vector2(face + 8, 10 if _dense else 12)
+	pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var ps := StyleBoxFlat.new()
+	ps.bg_color = glow * Color(1, 1, 1, 0.22)
+	ps.border_color = glow
+	ps.set_border_width_all(2)
+	ps.set_corner_radius_all(3)
+	ps.shadow_color = glow * Color(1, 1, 1, 0.7)
+	ps.shadow_size = 10
+	pad.add_theme_stylebox_override("panel", ps)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(pad)
 
 	var hit := Button.new()
 	hit.flat = true
