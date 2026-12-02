@@ -51,6 +51,10 @@ const ICON_CONFIRM := "res://assets/icons/action/action_confirm.png"
 const ICON_TRASH := "res://assets/icons/action/action_trash.png"
 const FORMATION_BG := "res://assets/ui/party/formation/formation_stage_bg.png"
 const FORMATION_BG_FALLBACK := "res://assets/backgrounds/guild_interior.png"
+const PAD_FRONT := "res://assets/ui/party/formation/pad_front.png"
+const PAD_BACK := "res://assets/ui/party/formation/pad_back.png"
+const ICON_FORM_CHANGE := "res://assets/ui/party/formation/icon_formation_change.png"
+const ICON_AUTO_FORM := "res://assets/ui/party/formation/icon_auto_form.png"
 const CARD_FRAME := "res://assets/ui/party/frames/card_frame_default.png"
 const CARD_SELECTED := "res://assets/ui/party/frames/card_frame_selected.png"
 
@@ -683,7 +687,7 @@ func _build_placement_column() -> Control:
 	var stage := Control.new()
 	stage.name = "FormationStage"
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.custom_minimum_size = Vector2(0, 180 if _dense else 240)
+	stage.custom_minimum_size = Vector2(0, 200 if _dense else 280)
 	stage.clip_contents = true
 	vb.add_child(stage)
 
@@ -694,76 +698,92 @@ func _build_placement_column() -> Control:
 	bg.texture = stage_tex
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	## Keep mockup hall atmosphere visible under slots.
 	bg.modulate = Color(1.0, 0.98, 1.0, 1)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(bg)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.08, 0.18)
+	dim.color = Color(0.02, 0.03, 0.08, 0.12)
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(dim)
 
-	var stage_vb := VBoxContainer.new()
-	stage_vb.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	stage_vb.offset_left = 8
-	stage_vb.offset_right = -8
-	stage_vb.offset_top = 8
-	stage_vb.offset_bottom = -8
-	stage_vb.add_theme_constant_override("separation", 10)
-	stage.add_child(stage_vb)
+	## Free-form perspective board (mockup): front 3 higher/smaller, back 2 lower/larger.
+	var board := Control.new()
+	board.name = "PerspectiveBoard"
+	board.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(board)
 
-	stage_vb.add_child(_row_banner("전열 (3명)"))
-	var front_wrap := CenterContainer.new()
-	front_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	front_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	stage_vb.add_child(front_wrap)
-	var front := HBoxContainer.new()
-	front.alignment = BoxContainer.ALIGNMENT_CENTER
-	front.add_theme_constant_override("separation", 10 if not _dense else 8)
-	front_wrap.add_child(front)
+	board.add_child(_floating_banner("전열 (3명)", Vector2(0.5, 0.04)))
+	## Relative centers (x, y) for pads/slots on the stage.
+	var front_pos := [
+		Vector2(0.22, 0.28), Vector2(0.50, 0.28), Vector2(0.78, 0.28),
+	]
+	var back_pos := [Vector2(0.34, 0.62), Vector2(0.66, 0.62)]
 	for i in 3:
 		var slot := _make_slot(i, true)
 		_slot_hosts.append(slot)
-		front.add_child(slot)
-
-	var mid_gap := Control.new()
-	mid_gap.custom_minimum_size = Vector2(0, 6 if _dense else 10)
-	mid_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_vb.add_child(mid_gap)
-
-	stage_vb.add_child(_row_banner("후열 (2명)"))
-	var back_wrap := CenterContainer.new()
-	back_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	back_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	stage_vb.add_child(back_wrap)
-	var back := HBoxContainer.new()
-	back.alignment = BoxContainer.ALIGNMENT_CENTER
-	back.add_theme_constant_override("separation", 14 if not _dense else 10)
-	back_wrap.add_child(back)
-	for i in range(3, 5):
-		var slot := _make_slot(i, false)
-		_slot_hosts.append(slot)
-		back.add_child(slot)
-
-	var stage_spacer := Control.new()
-	stage_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_vb.add_child(stage_spacer)
+		board.add_child(slot)
+		_anchor_slot(slot, front_pos[i], 0.86 if _dense else 1.0)
+	board.add_child(_floating_banner("후열 (2명)", Vector2(0.5, 0.48)))
+	for j in 2:
+		var slot2 := _make_slot(3 + j, false)
+		_slot_hosts.append(slot2)
+		board.add_child(slot2)
+		_anchor_slot(slot2, back_pos[j], 1.0 if _dense else 1.08)
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 8)
 	vb.add_child(actions)
-	actions.add_child(_action_btn("진형 변경", false, _on_reorder_formation))
-	actions.add_child(_action_btn("자동 편성", false, _on_auto_form))
+	var change_b := _action_btn("진형 변경", false, _on_reorder_formation)
+	change_b.icon = _tex(ICON_FORM_CHANGE)
+	change_b.expand_icon = true
+	actions.add_child(change_b)
+	var auto_b := _action_btn("자동 편성", false, _on_auto_form)
+	auto_b.icon = _tex(ICON_AUTO_FORM)
+	auto_b.expand_icon = true
+	actions.add_child(auto_b)
 	var done := _action_btn("편성 완료", true, _on_confirm)
 	if ResourceLoader.exists(ICON_CONFIRM):
 		done.icon = _tex(ICON_CONFIRM)
 		done.expand_icon = true
 	actions.add_child(done)
 	return col
+
+
+func _floating_banner(text: String, rel: Vector2) -> Control:
+	var wrap := CenterContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.anchor_left = rel.x
+	wrap.anchor_right = rel.x
+	wrap.anchor_top = rel.y
+	wrap.anchor_bottom = rel.y
+	wrap.offset_left = -90
+	wrap.offset_right = 90
+	wrap.offset_top = -14
+	wrap.offset_bottom = 14
+	wrap.add_child(_row_banner(text))
+	return wrap
+
+
+func _anchor_slot(slot: Control, rel: Vector2, scale: float) -> void:
+	## Anchor at relative stage point; offsets size the slot around the floor pad.
+	var min_sz: Vector2 = slot.custom_minimum_size
+	if min_sz == Vector2.ZERO:
+		min_sz = Vector2(100, 140)
+	min_sz *= scale
+	slot.anchor_left = rel.x
+	slot.anchor_right = rel.x
+	slot.anchor_top = rel.y
+	slot.anchor_bottom = rel.y
+	slot.offset_left = -min_sz.x * 0.5
+	slot.offset_right = min_sz.x * 0.5
+	slot.offset_top = -min_sz.y * 0.82
+	slot.offset_bottom = min_sz.y * 0.18
+	## Keep intrinsic content size; offsets define the hit area on stage.
+	slot.custom_minimum_size = Vector2.ZERO
 
 
 func _row_banner(text: String) -> Control:
@@ -811,31 +831,37 @@ func _action_btn(text: String, primary: bool, cb: Callable) -> Button:
 
 
 func _make_slot(index: int, is_front: bool) -> Control:
-	## VBox stack (no absolute anchors) — prevents stretched hosts that duplicate
-	## nameplates/floor pads far below the portrait (QA ghost overlays).
-	var face := 68.0 if _dense else 84.0
+	## Portrait + nameplate stacked above a perspective floor-pad texture (mockup).
+	var face := 64.0 if _dense else 78.0
 	var glow := SLOT_FRONT if is_front else SLOT_BACK
+	var pad_h := 36.0 if _dense else 44.0
+	var pad_w := face + 36.0
 
-	var host := PanelContainer.new()
+	var host := Control.new()
 	host.name = "PartySlot%d" % (index + 1)
+	host.custom_minimum_size = Vector2(pad_w, face + 28.0 + pad_h)
 	host.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	host.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var hs := StyleBoxFlat.new()
-	hs.bg_color = Color(0, 0, 0, 0)
-	hs.set_content_margin_all(0)
-	host.add_theme_stylebox_override("panel", hs)
+	host.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 2)
-	stack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	host.add_child(stack)
+	## Perspective floor pad (drawn first / behind).
+	var pad := TextureRect.new()
+	pad.name = "FloorPad"
+	pad.texture = _tex(PAD_FRONT if is_front else PAD_BACK)
+	pad.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pad.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pad.custom_minimum_size = Vector2(pad_w, pad_h)
+	pad.size = Vector2(pad_w, pad_h)
+	pad.position = Vector2(0, face + 22.0)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(pad)
 
 	var frame_wrap := Control.new()
 	frame_wrap.custom_minimum_size = Vector2(face + 4, face + 4)
-	frame_wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	frame_wrap.size = Vector2(face + 4, face + 4)
+	frame_wrap.position = Vector2((pad_w - face - 4) * 0.5, 0)
 	frame_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(frame_wrap)
+	host.add_child(frame_wrap)
 
 	var frame := PanelContainer.new()
 	frame.name = "PortraitFrame"
@@ -887,7 +913,8 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	var nameplate := PanelContainer.new()
 	nameplate.name = "NamePlate"
 	nameplate.custom_minimum_size = Vector2(face, 18 if _dense else 20)
-	nameplate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	nameplate.size = Vector2(face, 18 if _dense else 20)
+	nameplate.position = Vector2((pad_w - face) * 0.5, face + 2)
 	var ns := StyleBoxFlat.new()
 	ns.bg_color = Color(0.05, 0.05, 0.07, 0.92)
 	ns.border_color = glow
@@ -901,23 +928,7 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nameplate.add_child(nl)
-	stack.add_child(nameplate)
-
-	## Floor pad directly under nameplate (mockup orange/cyan glow).
-	var pad := PanelContainer.new()
-	pad.name = "FloorPad"
-	pad.custom_minimum_size = Vector2(face + 8, 10 if _dense else 12)
-	pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var ps := StyleBoxFlat.new()
-	ps.bg_color = glow * Color(1, 1, 1, 0.22)
-	ps.border_color = glow
-	ps.set_border_width_all(2)
-	ps.set_corner_radius_all(3)
-	ps.shadow_color = glow * Color(1, 1, 1, 0.7)
-	ps.shadow_size = 10
-	pad.add_theme_stylebox_override("panel", ps)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(pad)
+	host.add_child(nameplate)
 
 	var hit := Button.new()
 	hit.flat = true
