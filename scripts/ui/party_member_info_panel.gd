@@ -76,6 +76,7 @@ var _demo_host: Control
 var _demo_sprite: AnimatedSprite2D
 var _demo_fx: AnimatedSprite2D
 var _demo_timer: Timer
+var _demo_caption: Label
 var _card_buttons: Dictionary = {}
 
 
@@ -124,7 +125,8 @@ func _rebuild() -> void:
 
 	_list_host = VBoxContainer.new()
 	_list_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_host.size_flags_stretch_ratio = 1.25
+	## Give the detail column more width so the skill demo stage is not a ~256px strip.
+	_list_host.size_flags_stretch_ratio = 1.05
 	_list_host.add_theme_constant_override("separation", 8)
 	_root.add_child(_list_host)
 
@@ -163,7 +165,7 @@ func _rebuild() -> void:
 	_detail_host = VBoxContainer.new()
 	_detail_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_host.size_flags_stretch_ratio = 1.15
+	_detail_host.size_flags_stretch_ratio = 1.35
 	_detail_host.add_theme_constant_override("separation", 6)
 	_root.add_child(_detail_host)
 
@@ -480,7 +482,8 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 
 
 func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
-	## Use plain Control (not PanelContainer) so DemoCaption/sprites don't inflate min-size.
+	## Plain Control host: opaque-aware center-fit keeps the full body inside the gold box
+	## (web-safe — avoids SubViewport stretch quirks on GitHub Pages).
 	var wrap := VBoxContainer.new()
 	wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -489,10 +492,11 @@ func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
 	wrap.add_child(_lbl("스킬 애니메이션 미리보기", 11, GOLD))
 
 	_demo_host = Control.new()
-	## Combat frames ~112–120px; expand downward so scaled sprites keep full feet.
-	_demo_host.custom_minimum_size = Vector2(0, 190 if compact else 252)
+	## Room for opaque combat body (~87–100px) at ~1.4–1.7× with padding.
+	_demo_host.custom_minimum_size = Vector2(0, 210 if compact else 280)
 	_demo_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_demo_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	## false: wide combat canvases may extend past the box; opaque body is center-fitted inside.
 	_demo_host.clip_contents = false
 
 	var demo_bg := ColorRect.new()
@@ -510,7 +514,14 @@ func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
 	demo_border.add_theme_stylebox_override("panel", border_sb)
 	_demo_host.add_child(demo_border)
 	wrap.add_child(_demo_host)
-	## Extra air under the preview so feet never meet the footer chrome.
+
+	_demo_caption = _lbl("", 11, GOLD_BRIGHT)
+	_demo_caption.name = "DemoCaption"
+	_demo_caption.position = Vector2(8, 6)
+	_demo_caption.z_index = 4
+	_demo_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_demo_host.add_child(_demo_caption)
+
 	var demo_tail := Control.new()
 	demo_tail.custom_minimum_size = Vector2(0, 10 if compact else 14)
 	demo_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -652,41 +663,114 @@ func _select_skill(skill_name: String) -> void:
 	_rebuild()
 
 
-func _demo_layout_metrics(frame_h: float) -> Dictionary:
-	var host_w := maxf(maxf(_demo_host.size.x, _demo_host.get_combined_minimum_size().x), 200.0)
-	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.custom_minimum_size.y), 180.0)
-	## Large foot pad: opaque combat pixels sit near the canvas bottom edge.
-	var foot_pad := 40.0 if _dense else 52.0
-	var top_pad := 28.0
-	var max_scale := maxf(0.65, (host_h - top_pad - foot_pad) / maxf(frame_h, 1.0))
-	var use_scale := minf(1.0 if _dense else 1.12, max_scale)
+func _load_texture_image(tex: Texture2D) -> Image:
+	if tex == null:
+		return null
+	var img: Image = tex.get_image()
+	if img != null and not img.is_empty():
+		return img
+	var path := tex.resource_path
+	if path == "" and tex is AtlasTexture:
+		var atlas := (tex as AtlasTexture).atlas
+		if atlas != null:
+			path = atlas.resource_path
+	if path.begins_with("res://") and ResourceLoader.exists(path):
+		var abs_path := ProjectSettings.globalize_path(path)
+		if FileAccess.file_exists(abs_path):
+			var loaded := Image.load_from_file(abs_path)
+			if loaded != null and not loaded.is_empty():
+				return loaded
+	return null
+
+
+func _texture_opaque_rect(tex: Texture2D) -> Rect2:
+	## Tight alpha bbox so wide foot-aligned combat canvases don't leave the body half-off.
+	if tex == null:
+		return Rect2()
+	var img := _load_texture_image(tex)
+	if img == null or img.is_empty():
+		return Rect2(0, 0, tex.get_width(), tex.get_height())
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img = img.duplicate()
+		img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var min_x := w
+	var min_y := h
+	var max_x := -1
+	var max_y := -1
+	for y in h:
+		for x in w:
+			if img.get_pixel(x, y).a > 0.12:
+				min_x = mini(min_x, x)
+				min_y = mini(min_y, y)
+				max_x = maxi(max_x, x)
+				max_y = maxi(max_y, y)
+	if max_x < min_x:
+		return Rect2(0, 0, w, h)
+	return Rect2(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
+
+
+func _anim_union_opaque_rect(frames: SpriteFrames, anim: StringName) -> Rect2:
+	var union := Rect2()
+	var count := frames.get_frame_count(anim)
+	for i in count:
+		var tex := frames.get_frame_texture(anim, i)
+		var r := _texture_opaque_rect(tex)
+		if r.size == Vector2.ZERO:
+			continue
+		union = r if union.size == Vector2.ZERO else union.merge(r)
+	if union.size == Vector2.ZERO:
+		var fallback := frames.get_frame_texture(anim, 0)
+		if fallback != null:
+			return Rect2(0, 0, fallback.get_width(), fallback.get_height())
+	return union
+
+
+func _demo_stage_size() -> Vector2:
+	if _demo_host == null or not is_instance_valid(_demo_host):
+		return Vector2(240, 280)
+	## Prefer the real laid-out size; fall back to minimum when first building.
+	var w := _demo_host.size.x
+	var h := _demo_host.size.y
+	if w < 8.0:
+		w = maxf(_demo_host.custom_minimum_size.x, 200.0)
+	if h < 8.0:
+		h = maxf(_demo_host.custom_minimum_size.y, 200.0)
+	return Vector2(w, h)
+
+
+func _demo_layout_metrics(frames: SpriteFrames, anim: StringName) -> Dictionary:
+	## Center-fit opaque combat pixels inside the demo host (not the full wide canvas).
+	var stage := _demo_stage_size()
+	var pad_x := 20.0
+	var pad_y := 26.0  ## leave room for caption at top + foot clearance
+	var usable := Vector2(maxi(stage.x - pad_x * 2.0, 32.0), maxi(stage.y - pad_y * 2.0, 32.0))
+	var opaque := _anim_union_opaque_rect(frames, anim)
+	var frame_tex := frames.get_frame_texture(anim, 0)
+	var tex_size := Vector2(frame_tex.get_width(), frame_tex.get_height()) if frame_tex else opaque.size
+	var content := opaque.size if opaque.size.x > 1.0 and opaque.size.y > 1.0 else tex_size
+	var scale_x := usable.x / maxf(content.x, 1.0)
+	var scale_y := usable.y / maxf(content.y, 1.0)
+	## 92% of max fit keeps a clear margin so attack arcs stay inside the gold box.
+	var use_scale := minf(scale_x, scale_y) * 0.92
+	use_scale = clampf(use_scale, 0.7, 1.75 if not _dense else 1.45)
+	var tex_center := tex_size * 0.5
+	var opaque_center := opaque.position + opaque.size * 0.5 if opaque.size.x > 1.0 else tex_center
+	## Slightly below geometric center so caption doesn't collide with ears/hair.
+	var stage_center := Vector2(stage.x * 0.5, stage.y * 0.52)
+	var sprite_pos := stage_center - (opaque_center - tex_center) * use_scale
+	var fx_pos := sprite_pos + Vector2(content.x * use_scale * 0.35, -content.y * use_scale * 0.05)
 	return {
-		"w": host_w,
-		"h": host_h,
 		"scale": use_scale,
-		"sprite_pos": Vector2(host_w * 0.38, host_h - foot_pad - frame_h * use_scale * 0.5),
-		"fx_pos": Vector2(host_w * 0.68, host_h * 0.38),
+		"sprite_pos": sprite_pos,
+		"fx_pos": fx_pos,
+		"opaque": opaque,
+		"stage": stage,
 	}
 
 
-func _refit_demo_sprites() -> void:
-	if _demo_host == null or not is_instance_valid(_demo_host):
-		return
-	if _demo_sprite == null or not is_instance_valid(_demo_sprite):
-		_play_skill_demo()
-		return
-	var tex: Texture2D = _demo_sprite.sprite_frames.get_frame_texture(_demo_sprite.animation, 0) if _demo_sprite.sprite_frames else null
-	var frame_h := float(tex.get_height()) if tex != null else 116.0
-	var m := _demo_layout_metrics(frame_h)
-	var sc: float = m["scale"]
-	_demo_sprite.scale = Vector2(sc, sc)
-	_demo_sprite.position = m["sprite_pos"]
-	if _demo_fx != null and is_instance_valid(_demo_fx):
-		_demo_fx.scale = Vector2(sc * 0.9, sc * 0.9)
-		_demo_fx.position = m["fx_pos"]
-
-
-func _play_skill_demo() -> void:
+func _clear_demo_sprites() -> void:
 	if _demo_host == null or not is_instance_valid(_demo_host):
 		return
 	for c in _demo_host.get_children():
@@ -694,6 +778,27 @@ func _play_skill_demo() -> void:
 			c.queue_free()
 	_demo_sprite = null
 	_demo_fx = null
+
+
+func _refit_demo_sprites() -> void:
+	if _demo_host == null or not is_instance_valid(_demo_host):
+		return
+	if _demo_sprite == null or not is_instance_valid(_demo_sprite) or _demo_sprite.sprite_frames == null:
+		_play_skill_demo()
+		return
+	var layout := _demo_layout_metrics(_demo_sprite.sprite_frames, _demo_sprite.animation)
+	var sc: float = layout["scale"]
+	_demo_sprite.scale = Vector2(sc, sc)
+	_demo_sprite.position = layout["sprite_pos"]
+	if _demo_fx != null and is_instance_valid(_demo_fx):
+		_demo_fx.scale = Vector2(sc * 0.9, sc * 0.9)
+		_demo_fx.position = layout["fx_pos"]
+
+
+func _play_skill_demo() -> void:
+	if _demo_host == null or not is_instance_valid(_demo_host):
+		return
+	_clear_demo_sprites()
 	var m := GameState.get_member_by_id(_focus_id)
 	if m.is_empty():
 		return
@@ -709,9 +814,7 @@ func _play_skill_demo() -> void:
 		anim = &"idle" if frames.has_animation("idle") else &""
 	if anim == &"":
 		return
-	var frame_tex := frames.get_frame_texture(anim, 0)
-	var frame_h := float(frame_tex.get_height()) if frame_tex != null else 116.0
-	var layout := _demo_layout_metrics(frame_h)
+	var layout := _demo_layout_metrics(frames, anim)
 	var use_scale: float = layout["scale"]
 	_demo_sprite = AnimatedSprite2D.new()
 	_demo_sprite.z_index = 2
@@ -723,14 +826,8 @@ func _play_skill_demo() -> void:
 	_demo_sprite.position = layout["sprite_pos"]
 	_demo_host.add_child(_demo_sprite)
 	_demo_sprite.play()
-	var caption := _demo_host.get_node_or_null("DemoCaption") as Label
-	if caption == null:
-		caption = _lbl("", 11, GOLD_BRIGHT)
-		caption.name = "DemoCaption"
-		caption.z_index = 4
-		caption.position = Vector2(8, 6)
-		_demo_host.add_child(caption)
-	caption.text = _selected_skill if _selected_skill != "" else "—"
+	if _demo_caption != null and is_instance_valid(_demo_caption):
+		_demo_caption.text = _selected_skill if _selected_skill != "" else "—"
 	if anim == &"attack":
 		_demo_sprite.animation_finished.connect(func():
 			if is_instance_valid(_demo_sprite):

@@ -4,6 +4,7 @@ extends SceneTree
 ## DISPLAY=:1 godot4 --path . --display-driver x11 -s res://scripts/core/capture_party_member_info.gd
 
 const SIZES := [
+	{"tag": "844x390", "size": Vector2i(844, 390)},
 	{"tag": "1366x768", "size": Vector2i(1366, 768)},
 	{"tag": "1536x864", "size": Vector2i(1536, 864)},
 ]
@@ -38,6 +39,9 @@ func _run() -> void:
 	for spec in SIZES:
 		var tag: String = spec["tag"]
 		win.size = spec["size"]
+		var ui: Node = root.get_node_or_null("/root/UIStyle")
+		if ui and ui.has_method("_apply_display_adapt"):
+			ui.call("_apply_display_adapt")
 		await process_frame
 		await process_frame
 
