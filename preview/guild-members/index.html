@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>길드원 페이지 미리보기 — GuildMaster</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a0e17; --gold:#d4af37; --muted:#9aa3b2; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Noto Sans KR", system-ui, sans-serif; background:var(--bg); color:#f2f4f8; padding:24px 16px 48px; }
+  h1 { font-size:1.35rem; font-weight:700; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 20px; font-size:.95rem; }
+  a.play { display:inline-block; margin:0 0 28px; padding:10px 16px; border:1px solid var(--gold); color:var(--gold); text-decoration:none; border-radius:8px; }
+  a.play:hover { background:rgba(212,175,55,.12); }
+  section { margin-bottom:36px; }
+  h2 { font-size:1.05rem; color:var(--gold); margin:0 0 12px; font-weight:600; }
+  .grid { display:grid; gap:16px; grid-template-columns:1fr; }
+  @media (min-width:900px){ .grid.two { grid-template-columns:1fr 1fr; } }
+  figure { margin:0; background:#121722; border:1px solid #2a3344; border-radius:10px; overflow:hidden; }
+  figcaption { padding:10px 12px; font-size:.85rem; color:var(--muted); border-top:1px solid #2a3344; }
+  img { display:block; width:100%; height:auto; background:#000; }
+  .badge { display:inline-block; font-size:.75rem; padding:2px 8px; border-radius:999px; border:1px solid var(--gold); color:var(--gold); margin-left:8px; vertical-align:middle; }
+</style>
+</head>
+<body>
+  <h1>길드원 페이지 미리보기 <span class="badge">QA PASS</span></h1>
+  <p class="sub">시안 대비 캡처 (844×390 · 1366×768). 플레이 가능한 Web 빌드는 아래 버튼으로.</p>
+  <a class="play" href="../index.html">▶ 게임 Web 빌드 열기 (마을 → 길드 홀)</a>
+
+  <section>
+    <h2>시안 (참고)</h2>
+    <div class="grid">
+      <figure>
+        <img src="mockup_ref.jpg" alt="길드원 시안">
+        <figcaption>첨부 시안</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>구현 결과</h2>
+    <div class="grid two">
+      <figure>
+        <img src="pc_1366x768_main.png" alt="PC 1366x768">
+        <figcaption>PC · 1366×768</figcaption>
+      </figure>
+      <figure>
+        <img src="mobile_landscape_844x390_main.png" alt="Mobile 844x390">
+        <figcaption>Landscape · 844×390</figcaption>
+      </figure>
+    </div>
+  </section>
+</body>
+</html>
