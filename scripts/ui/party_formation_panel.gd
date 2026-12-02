@@ -49,13 +49,17 @@ const ICON_BACK := "res://assets/icons/job/job_mage.png"
 const ICON_TYPE := "res://assets/ui/party/summary_icons/icon_jobs.png"
 const ICON_CONFIRM := "res://assets/icons/action/action_confirm.png"
 const ICON_TRASH := "res://assets/icons/action/action_trash.png"
-const FORMATION_BG := "res://assets/backgrounds/guild_interior.png"
+const FORMATION_BG := "res://assets/ui/party/formation/formation_stage_bg.png"
+const FORMATION_BG_FALLBACK := "res://assets/backgrounds/guild_interior.png"
 const CARD_FRAME := "res://assets/ui/party/frames/card_frame_default.png"
 const CARD_SELECTED := "res://assets/ui/party/frames/card_frame_selected.png"
+
+const JOB_FILTERS := ["all", "lord", "tank", "dps", "healer", "mage"]
 
 var party_kind: String = "hunt"
 var _draft_ids: Array = []
 var _sort_mode: String = SORT_CP_DESC
+var _filter_job: String = "all"
 var _focus_id: String = ""
 var _dense: bool = false
 var _shell_lock: Vector2 = Vector2.ZERO
@@ -65,6 +69,7 @@ var _target_detail_w: float = 0.0
 
 var _tex_cache: Dictionary = {}
 var _kind_buttons: Dictionary = {}
+var _filter_buttons: Dictionary = {}
 var _member_scroll: ScrollContainer
 var _member_row: HBoxContainer
 var _slot_hosts: Array = []  ## Controls for slots 0..4
@@ -104,6 +109,7 @@ func setup(kind: String = "hunt") -> void:
 
 func restore_view_state(state: Dictionary) -> void:
 	_sort_mode = str(state.get("sort_mode", _sort_mode))
+	_filter_job = str(state.get("filter_job", _filter_job))
 	_focus_id = str(state.get("focus_id", _focus_id))
 	party_kind = str(state.get("party_kind", party_kind))
 	var draft = state.get("draft_ids", _draft_ids)
@@ -118,7 +124,7 @@ func view_state() -> Dictionary:
 		"focus_id": _focus_id,
 		"party_kind": party_kind,
 		"draft_ids": _draft_ids.duplicate(),
-		"filter_job": "all",
+		"filter_job": _filter_job,
 		"selected_skill": "",
 		"scroll_y": 0.0,
 	}
@@ -149,10 +155,16 @@ func _on_resized() -> void:
 func _tex(path: String) -> Texture2D:
 	if path == "" or _tex_cache.has(path):
 		return _tex_cache.get(path, null)
-	if not ResourceLoader.exists(path):
-		_tex_cache[path] = null
-		return null
-	var t := load(path) as Texture2D
+	var t: Texture2D = null
+	if ResourceLoader.exists(path):
+		t = load(path) as Texture2D
+	if t == null:
+		## Fallback for freshly-added PNGs before Godot import cache exists.
+		var abs_path := ProjectSettings.globalize_path(path) if path.begins_with("res://") else path
+		if FileAccess.file_exists(abs_path):
+			var img := Image.load_from_file(abs_path)
+			if img != null and not img.is_empty():
+				t = ImageTexture.create_from_image(img)
 	_tex_cache[path] = t
 	return t
 
@@ -208,6 +220,7 @@ func _rebuild() -> void:
 	for c in get_children():
 		c.free()
 	_kind_buttons.clear()
+	_filter_buttons.clear()
 	_slot_hosts.clear()
 	_member_scroll = null
 	_member_row = null
@@ -398,10 +411,10 @@ func _build_member_column() -> Control:
 	stack.custom_minimum_size = Vector2(0, 200 if _dense else 280)
 	panel.add_child(stack)
 
-	## Faded crest watermark (mockup).
+	## Faded crest watermark (mockup) — fills empty area under compact cards.
 	var crest := TextureRect.new()
 	crest.texture = _tex(ICON_TYPE)
-	crest.modulate = Color(1, 1, 1, 0.08)
+	crest.modulate = Color(1, 1, 1, 0.10)
 	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	crest.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -410,7 +423,7 @@ func _build_member_column() -> Control:
 
 	var vb := VBoxContainer.new()
 	vb.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 6)
 	stack.add_child(vb)
 
 	var head := HBoxContainer.new()
@@ -422,21 +435,58 @@ func _build_member_column() -> Control:
 	sort_b.add_item("레벨 높은 순", 1)
 	sort_b.add_item("이름순", 2)
 	sort_b.custom_minimum_size = Vector2(140 if not _dense else 120, 28)
+	match _sort_mode:
+		SORT_LEVEL_DESC:
+			sort_b.select(1)
+		SORT_NAME:
+			sort_b.select(2)
+		_:
+			sort_b.select(0)
 	sort_b.item_selected.connect(_on_sort_selected)
 	head.add_child(sort_b)
 	vb.add_child(head)
 
+	## Job filter chip row (all + each job).
+	var filter_row := HBoxContainer.new()
+	filter_row.name = "JobFilterRow"
+	filter_row.add_theme_constant_override("separation", 6)
+	vb.add_child(filter_row)
+	for job_id in JOB_FILTERS:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(36 if _dense else 42, 28 if _dense else 32)
+		if job_id == "all":
+			b.text = "전체"
+		else:
+			b.icon = _tex(str(JOB_ICON.get(job_id, "")))
+			b.expand_icon = true
+			b.tooltip_text = str(JOB_KO.get(job_id, job_id))
+		var jid := str(job_id)
+		b.pressed.connect(func(): _set_job_filter(jid))
+		_filter_buttons[jid] = b
+		filter_row.add_child(b)
+	_style_filter_buttons()
+
+	## Cards stay natural height at the TOP — do not expand into the panel floor.
 	_member_scroll = ScrollContainer.new()
-	_member_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_member_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_member_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_member_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_member_scroll.custom_minimum_size = Vector2(0, 148 if _dense else 168)
 	vb.add_child(_member_scroll)
 	_member_row = HBoxContainer.new()
 	_member_row.name = "MemberCards"
-	_member_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_member_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_member_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_member_row.add_theme_constant_override("separation", 10 if not _dense else 8)
 	_member_scroll.add_child(_member_row)
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(spacer)
 
 	var hint := _lbl("ⓘ 길드원 중 최대 5명까지 파티에 편성할 수 있습니다.", 11 if not _dense else 9, INK_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -455,20 +505,52 @@ func _on_sort_selected(idx: int) -> void:
 	_populate_members()
 
 
+func _set_job_filter(job_id: String) -> void:
+	_filter_job = job_id
+	_style_filter_buttons()
+	_populate_members()
+
+
+func _style_filter_buttons() -> void:
+	for job_id in _filter_buttons.keys():
+		var b: Button = _filter_buttons[job_id]
+		var on := str(job_id) == _filter_job
+		b.button_pressed = on
+		var s := _panel_style(
+			Color(0.40, 0.26, 0.08, 1) if on else Color(0.12, 0.12, 0.18, 1),
+			GOLD_BRIGHT if on else GOLD,
+			4
+		)
+		b.add_theme_stylebox_override("normal", s)
+		b.add_theme_stylebox_override("pressed", s)
+		b.add_theme_color_override("font_color", GOLD_BRIGHT if on else INK)
+
+
 func _populate_members() -> void:
 	if _member_row == null:
 		return
 	for c in _member_row.get_children():
 		c.queue_free()
-	var list: Array = GameState.members.duplicate()
+	var list: Array = []
+	for m in GameState.members:
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if _filter_job != "all" and str(m.get("job", "")) != _filter_job:
+			continue
+		list.append(m)
 	if _sort_mode == SORT_NAME:
 		list.sort_custom(func(a, b): return str(a.get("name", "")) < str(b.get("name", "")))
 	else:
 		list.sort_custom(func(a, b): return _member_sort_key(a) > _member_sort_key(b))
-	_lbl_member_title.text = "보유 길드원 목록 (%d명)" % list.size()
+	var total := GameState.members.size()
+	_lbl_member_title.text = "보유 길드원 목록 (%d명)" % (list.size() if _filter_job == "all" else list.size())
+	if _filter_job != "all":
+		_lbl_member_title.text = "보유 길드원 목록 (%d/%d명 · %s)" % [
+			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
+		]
+	else:
+		_lbl_member_title.text = "보유 길드원 목록 (%d명)" % total
 	for m in list:
-		if typeof(m) != TYPE_DICTIONARY:
-			continue
 		_member_row.add_child(_make_member_card(m))
 
 
@@ -485,11 +567,18 @@ func _make_member_card(m: Dictionary) -> Control:
 	var in_party := _draft_ids.has(mid)
 
 	var card := PanelContainer.new()
-	## Compact mockup-like cards (avoid tall empty bodies).
-	card.custom_minimum_size = Vector2(112 if _dense else 130, 168 if _dense else 200)
+	## Tight mockup card — portrait + 4 text rows, no empty body stretch.
+	var port_side := 84 if _dense else 96
+	card.custom_minimum_size = Vector2(port_side + 12, port_side + 58)
+	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var border := ORANGE if selected else (GOLD_BRIGHT if in_party else GOLD)
 	var fill := Color(0.14, 0.11, 0.07, 0.98) if selected else NAVY_SOFT
-	var sb := _panel_style(fill, border, 6)
+	var sb := _panel_style(fill, border, 4)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
 	if selected:
 		sb.shadow_color = Color(1.0, 0.55, 0.15, 0.55)
 		sb.shadow_size = 10
@@ -497,35 +586,37 @@ func _make_member_card(m: Dictionary) -> Control:
 	card.add_theme_stylebox_override("panel", sb)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 3)
+	vb.add_theme_constant_override("separation", 1)
+	vb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.add_child(vb)
 
 	var port_host := ColorRect.new()
 	port_host.color = Color(0.04, 0.05, 0.08, 1)
-	port_host.custom_minimum_size = Vector2(96 if _dense else 112, 96 if _dense else 112)
+	port_host.custom_minimum_size = Vector2(port_side, port_side)
+	port_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	port_host.clip_contents = true
 	vb.add_child(port_host)
 	var port := TextureRect.new()
 	port.name = "SlotPortrait"
 	port.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	port.texture = _portrait_tex(job)
+	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	port.texture = _card_portrait_tex(job)
 	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_host.add_child(port)
 
-	vb.add_child(_lbl(str(m.get("name", "?")), 13 if not _dense else 11, INK))
+	vb.add_child(_lbl(str(m.get("name", "?")), 11 if not _dense else 9, INK))
 	var job_row := HBoxContainer.new()
-	job_row.add_theme_constant_override("separation", 4)
-	job_row.add_child(_icon(str(JOB_ICON.get(job, "")), 16))
-	job_row.add_child(_lbl(str(JOB_KO.get(job, job)), 10, INK_DIM))
+	job_row.add_theme_constant_override("separation", 3)
+	job_row.add_child(_icon(str(JOB_ICON.get(job, "")), 12))
+	job_row.add_child(_lbl(str(JOB_KO.get(job, job)), 8, INK_DIM))
 	vb.add_child(job_row)
-	vb.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 10, INK_DIM))
+	vb.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 8, INK_DIM))
 	var cp := GameState.get_member_combat_power_value(m)
 	var cp_row := HBoxContainer.new()
-	cp_row.add_theme_constant_override("separation", 4)
-	cp_row.add_child(_icon(ICON_COMBAT, 14))
-	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(cp), 11 if not _dense else 10, GOLD_BRIGHT))
+	cp_row.add_theme_constant_override("separation", 2)
+	cp_row.add_child(_icon(ICON_COMBAT, 11))
+	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(cp), 9 if not _dense else 8, GOLD_BRIGHT))
 	vb.add_child(cp_row)
 
 	var btn := Button.new()
@@ -537,11 +628,20 @@ func _make_member_card(m: Dictionary) -> Control:
 	return card
 
 
-func _portrait_tex(job: String) -> Texture2D:
+func _card_portrait_tex(job: String) -> Texture2D:
+	## Prefer illustrated party_detail for list cards.
 	var detail := str(DETAIL_PORTRAIT.get(job, ""))
 	var t := _tex(detail)
 	if t != null:
 		return t
+	return _tex("res://assets/sprites/characters/portrait_%s.png" % job)
+
+
+func _slot_portrait_tex(job: String) -> Texture2D:
+	## Mockup slots use illustrated bust portraits in square frames (party_detail).
+	var detail := _card_portrait_tex(job)
+	if detail != null:
+		return detail
 	return _tex("res://assets/sprites/characters/portrait_%s.png" % job)
 
 
@@ -586,15 +686,19 @@ func _build_placement_column() -> Control:
 	vb.add_child(stage)
 
 	var bg := TextureRect.new()
-	bg.texture = _tex(FORMATION_BG)
+	var stage_tex := _tex(FORMATION_BG)
+	if stage_tex == null:
+		stage_tex = _tex(FORMATION_BG_FALLBACK)
+	bg.texture = stage_tex
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.modulate = Color(0.55, 0.55, 0.65, 1)
+	## Keep mockup stage colors visible (light dim only for slot readability).
+	bg.modulate = Color(0.92, 0.90, 0.95, 1)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(bg)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.06, 0.45)
+	dim.color = Color(0.02, 0.03, 0.08, 0.28)
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(dim)
@@ -612,23 +716,34 @@ func _build_placement_column() -> Control:
 	var front := HBoxContainer.new()
 	front.alignment = BoxContainer.ALIGNMENT_CENTER
 	front.add_theme_constant_override("separation", 10)
-	front.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	## Do not EXPAND_FILL — that stretches slot hosts into tall dark bars.
+	front.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stage_vb.add_child(front)
 	for i in 3:
 		var slot := _make_slot(i, true)
 		_slot_hosts.append(slot)
 		front.add_child(slot)
 
+	var mid_gap := Control.new()
+	mid_gap.custom_minimum_size = Vector2(0, 8 if _dense else 12)
+	mid_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_vb.add_child(mid_gap)
+
 	stage_vb.add_child(_row_banner("후열 (2명)"))
 	var back := HBoxContainer.new()
 	back.alignment = BoxContainer.ALIGNMENT_CENTER
 	back.add_theme_constant_override("separation", 14)
-	back.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stage_vb.add_child(back)
 	for i in range(3, 5):
 		var slot := _make_slot(i, false)
 		_slot_hosts.append(slot)
 		back.add_child(slot)
+
+	var stage_spacer := Control.new()
+	stage_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_vb.add_child(stage_spacer)
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -691,42 +806,71 @@ func _action_btn(text: String, primary: bool, cb: Callable) -> Button:
 func _make_slot(index: int, is_front: bool) -> Control:
 	var host := Control.new()
 	host.name = "PartySlot%d" % (index + 1)
-	host.custom_minimum_size = Vector2(78 if _dense else 96, 118 if _dense else 148)
+	## Square portrait + nameplate stack matching mockup placement cards.
+	var face := 72.0 if _dense else 88.0
+	var slot_w := face + 12.0
+	var slot_h := face + 40.0
+	host.custom_minimum_size = Vector2(slot_w, slot_h)
 	host.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	host.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-	## Glowing floor pad (orange front / blue back).
+	## Glowing floor pad (orange front / blue back) — fixed height under nameplate only.
 	var pad := Panel.new()
-	pad.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	pad.offset_top = -36
-	pad.offset_left = -4
-	pad.offset_right = 4
+	pad.name = "FloorPad"
+	pad.set_anchors_preset(PRESET_CENTER_BOTTOM)
+	pad.anchor_left = 0.08
+	pad.anchor_right = 0.92
+	pad.anchor_top = 1.0
+	pad.anchor_bottom = 1.0
+	pad.offset_top = -22
+	pad.offset_bottom = 2
+	pad.offset_left = 0
+	pad.offset_right = 0
 	var ps := StyleBoxFlat.new()
-	ps.bg_color = Color(0.08, 0.07, 0.06, 0.85)
+	ps.bg_color = Color(0.06, 0.05, 0.04, 0.35)
 	ps.border_color = SLOT_FRONT if is_front else SLOT_BACK
-	ps.set_border_width_all(3)
-	ps.set_corner_radius_all(8)
+	ps.set_border_width_all(2)
+	ps.set_corner_radius_all(4)
 	ps.shadow_color = (SLOT_FRONT if is_front else SLOT_BACK) * Color(1, 1, 1, 0.55)
 	ps.shadow_size = 8
 	pad.add_theme_stylebox_override("panel", ps)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(pad)
 
+	## Square portrait frame — COVERED on square party_detail busts (full face).
+	var frame := PanelContainer.new()
+	frame.name = "PortraitFrame"
+	frame.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+	frame.offset_left = -face * 0.5
+	frame.offset_right = face * 0.5
+	frame.offset_top = 4
+	frame.offset_bottom = 4 + face
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color(0.05, 0.05, 0.08, 0.95)
+	fs.border_color = GOLD_BRIGHT
+	fs.set_border_width_all(2)
+	fs.set_corner_radius_all(4)
+	fs.content_margin_left = 1
+	fs.content_margin_right = 1
+	fs.content_margin_top = 1
+	fs.content_margin_bottom = 1
+	frame.add_theme_stylebox_override("panel", fs)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_contents = true
+	host.add_child(frame)
+
 	var port := TextureRect.new()
 	port.name = "Portrait"
 	port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	port.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	port.offset_left = 10
-	port.offset_right = -10
-	port.offset_top = 16
-	port.offset_bottom = -40
+	port.custom_minimum_size = Vector2(face - 2, face - 2)
 	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	host.add_child(port)
+	frame.add_child(port)
 
 	var badge := PanelContainer.new()
-	badge.position = Vector2(2, 2)
+	badge.position = Vector2(0, 0)
 	var bs := StyleBoxFlat.new()
-	bs.bg_color = Color(0.85, 0.65, 0.15, 1)
+	bs.bg_color = Color(0.92, 0.72, 0.18, 1)
 	bs.set_corner_radius_all(10)
 	bs.content_margin_left = 5
 	bs.content_margin_right = 5
@@ -741,14 +885,14 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	var nameplate := PanelContainer.new()
 	nameplate.name = "NamePlate"
 	nameplate.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	nameplate.offset_top = -22
-	nameplate.offset_left = 4
-	nameplate.offset_right = -4
+	nameplate.offset_top = -20
+	nameplate.offset_left = 2
+	nameplate.offset_right = -2
 	var ns := StyleBoxFlat.new()
 	ns.bg_color = Color(0.05, 0.05, 0.07, 0.92)
 	ns.border_color = GOLD
 	ns.set_border_width_all(1)
-	ns.set_corner_radius_all(4)
+	ns.set_corner_radius_all(3)
 	ns.content_margin_left = 2
 	ns.content_margin_right = 2
 	nameplate.add_theme_stylebox_override("panel", ns)
@@ -961,14 +1105,17 @@ func _refresh_slots() -> void:
 		var host: Control = _slot_hosts[i]
 		if host == null or not is_instance_valid(host):
 			continue
-		var port := host.get_node_or_null("Portrait") as TextureRect
+		var frame := host.get_node_or_null("PortraitFrame") as Control
+		var port := host.find_child("Portrait", true, false) as TextureRect
 		var empty := host.get_node_or_null("EmptyMark") as Label
 		var name_l := host.find_child("NameLabel", true, false) as Label
 		if i < _draft_ids.size():
 			var m: Dictionary = GameState.get_member_by_id(str(_draft_ids[i]))
 			if port:
-				port.texture = _portrait_tex(str(m.get("job", "dps")))
+				port.texture = _slot_portrait_tex(str(m.get("job", "dps")))
 				port.visible = true
+			if frame:
+				frame.visible = true
 			if empty:
 				empty.visible = false
 			if name_l:
@@ -977,6 +1124,8 @@ func _refresh_slots() -> void:
 			if port:
 				port.texture = null
 				port.visible = false
+			if frame:
+				frame.visible = false
 			if empty:
 				empty.visible = true
 			if name_l:
