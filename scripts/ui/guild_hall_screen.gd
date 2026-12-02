@@ -9,6 +9,15 @@ const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_p
 const HALL_BG := "res://assets/backgrounds/guild_hall_members.png"
 const HALL_BG_FALLBACK := "res://assets/backgrounds/guild_interior.png"
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
+## Face-focused busts for party strip slots (시안: 얼굴 + 이름 오버레이).
+const DETAIL_PORTRAIT_DIR := "res://assets/sprites/characters/party_detail/"
+const DETAIL_PORTRAIT := {
+	"lord": "portrait_lord_aren.png",
+	"tank": "portrait_tank_garen.png",
+	"dps": "portrait_dps_risa.png",
+	"healer": "portrait_healer_seira.png",
+	"mage": "portrait_mage_kai.png",
+}
 ## Idle sheets are ~64px tall; scale up so actors read clearly in the hall.
 const SPRITE_SCALE := 1.05
 const LORD_SCALE := 1.28
@@ -204,7 +213,8 @@ func _build_shell() -> void:
 		b.name = "NavBtn_%s" % mid
 		b.ignore_texture_size = true
 		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		b.custom_minimum_size = Vector2(72, 88)
+		## Mockup nav tiles are ~68×50 (icon+label); keep aspect, don't stretch tall.
+		b.custom_minimum_size = Vector2(72, 54)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var tex_path := str(NAV_TEX.get(mid, ""))
 		var nav_tex := _load_tex(tex_path)
@@ -515,7 +525,8 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	# Mockup guild-members page: no right detail column — hall + party strips fill width.
 	var panel_open := _is_side_panel_open()
 	var members_full := (_mode == MENU_MEMBERS and not panel_open)
-	var nav_w := clampf(content_w * RATIO_NAV, 72.0, 104.0) if panel_open else (96.0 if _dense else 112.0)
+	## Leave room for full nav tile + selected rim so left edge is not clipped.
+	var nav_w := clampf(content_w * RATIO_NAV, 80.0, 120.0) if panel_open else (104.0 if _dense else 120.0)
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * (1.0 if members_full else 2.0)
@@ -553,7 +564,7 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	for mid in _nav_buttons.keys():
 		var b: TextureButton = _nav_buttons[mid]
 		if is_instance_valid(b):
-			b.custom_minimum_size = Vector2(64 if _dense else 72, 80 if _dense else 88)
+			b.custom_minimum_size = Vector2(68 if _dense else 76, 52 if _dense else 56)
 
 	_hall_wrap.position = Vector2(nav_w + gap, 0)
 	_hall_wrap.size = Vector2(mid_w, hall_h)
@@ -1397,56 +1408,84 @@ func _make_party_card(kind: String) -> PanelContainer:
 	cp_row.add_child(UIStyle.label("파티 CP %s" % GameState.format_combat_power(int(party_pwr.get("party_cp", 0))), 10 if _dense else 12, UIStyle.GOLD_BRIGHT))
 
 	var portraits := HBoxContainer.new()
-	portraits.add_theme_constant_override("separation", 3 if _dense else 4)
+	portraits.add_theme_constant_override("separation", 4 if _dense else 6)
 	portraits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	portraits.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	vb.add_child(portraits)
-	var slot_sz := 30.0 if _dense else 40.0
-	var face_sz := 24.0 if _dense else 30.0
+	## 시안: square face slots with name overlay on the portrait bottom.
+	var slot_sz := 36.0 if _dense else 48.0
+	var name_h := 12.0 if _dense else 14.0
 	var add_tex := _load_tex(ICON_SLOT_ADD)
 	var empty_tex := _load_tex("res://assets/ui/party/guild_members/icons/slot_empty.png")
 	var kind_copy: String = kind
 	for i in max_n:
 		var slot := PanelContainer.new()
 		var ssb := StyleBoxFlat.new()
-		ssb.bg_color = Color(0.06, 0.07, 0.11, 0.92)
-		ssb.border_color = Color(0.85, 0.7, 0.32, 0.95)
-		ssb.set_border_width_all(1)
-		ssb.set_corner_radius_all(4)
-		ssb.content_margin_left = 2
-		ssb.content_margin_right = 2
-		ssb.content_margin_top = 2
-		ssb.content_margin_bottom = 2
+		ssb.bg_color = Color(0.05, 0.06, 0.1, 0.95)
+		ssb.border_color = Color(0.9, 0.74, 0.28, 0.98)
+		ssb.set_border_width_all(2)
+		ssb.set_corner_radius_all(5)
+		ssb.content_margin_left = 1
+		ssb.content_margin_right = 1
+		ssb.content_margin_top = 1
+		ssb.content_margin_bottom = 1
 		slot.add_theme_stylebox_override("panel", ssb)
-		slot.custom_minimum_size = Vector2(slot_sz, slot_sz + (12.0 if not _dense else 10.0))
+		slot.custom_minimum_size = Vector2(slot_sz, slot_sz)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		slot.clip_contents = true
 		if i < ids.size():
 			var mem := GameState.get_member_by_id(str(ids[i]))
-			var col := VBoxContainer.new()
-			col.add_theme_constant_override("separation", 1)
-			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			slot.add_child(col)
+			var face_host := Control.new()
+			face_host.custom_minimum_size = Vector2(slot_sz - 4.0, slot_sz - 4.0)
+			face_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			face_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			face_host.clip_contents = true
+			face_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			slot.add_child(face_host)
 			var tr := TextureRect.new()
-			tr.texture = _portrait_for(str(mem.get("job", "lord")))
-			tr.custom_minimum_size = Vector2(face_sz, face_sz)
-			tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tr.texture = _face_portrait_for(str(mem.get("job", "lord")))
+			tr.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			## Cover fills the square like 시안 face tiles; face busts stay readable.
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			tr.tooltip_text = "%s Lv.%d" % [mem.get("name", ""), int(mem.get("level", 1))]
-			col.add_child(tr)
-			var nm := UIStyle.label(str(mem.get("name", "")), 9, UIStyle.TEXT)
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			face_host.add_child(tr)
+			## 시안: centered name pill on portrait bottom.
+			var name_row := HBoxContainer.new()
+			name_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			name_row.offset_top = -name_h - 1.0
+			name_row.offset_bottom = -1.0
+			name_row.offset_left = 1.0
+			name_row.offset_right = -1.0
+			name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			face_host.add_child(name_row)
+			var nameplate := PanelContainer.new()
+			nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var nsb := StyleBoxFlat.new()
+			nsb.bg_color = Color(0.02, 0.02, 0.04, 0.92)
+			nsb.border_color = Color(0.88, 0.72, 0.3, 0.98)
+			nsb.set_border_width_all(1)
+			nsb.set_corner_radius_all(2)
+			nsb.content_margin_left = 3 if _dense else 5
+			nsb.content_margin_right = 3 if _dense else 5
+			nsb.content_margin_top = 0
+			nsb.content_margin_bottom = 0
+			nameplate.add_theme_stylebox_override("panel", nsb)
+			var nm := UIStyle.label(str(mem.get("name", "")), 8 if _dense else 10, UIStyle.TEXT)
 			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			nm.clip_text = true
-			nm.custom_minimum_size = Vector2(0, 12)
-			col.add_child(nm)
+			nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			nameplate.add_child(nm)
+			name_row.add_child(nameplate)
 		else:
 			var empty_btn := Button.new()
 			empty_btn.flat = true
 			empty_btn.focus_mode = Control.FOCUS_NONE
-			empty_btn.custom_minimum_size = Vector2(face_sz, face_sz)
+			empty_btn.custom_minimum_size = Vector2(slot_sz - 4.0, slot_sz - 4.0)
 			empty_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			empty_btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			empty_btn.pressed.connect(func(): _open_assign(kind_copy))
@@ -1543,9 +1582,9 @@ func _fit_formation() -> void:
 	var gap := 4.0
 	var right_pad := 12.0
 	var usable := maxf(area.x - gap - right_pad, 400.0)
-	var nav_w := clampf(usable * RATIO_NAV, 72.0, 104.0)
+	var nav_w := clampf(usable * RATIO_NAV, 80.0, 120.0)
 	if _dense:
-		nav_w = clampf(usable * RATIO_NAV, 64.0, 88.0)
+		nav_w = clampf(usable * RATIO_NAV, 72.0, 104.0)
 	var form_w := maxf(200.0, usable - nav_w)
 	var detail_w := clampf(usable * RATIO_DETAIL, 200.0, 380.0)
 	var nav_host := _ensure_nav_host()
@@ -1565,7 +1604,7 @@ func _fit_formation() -> void:
 	for mid in _nav_buttons.keys():
 		var b: TextureButton = _nav_buttons[mid]
 		if is_instance_valid(b):
-			b.custom_minimum_size = Vector2(maxi(56.0, nav_w - 12.0), 80 if _dense else 88)
+			b.custom_minimum_size = Vector2(maxi(60.0, nav_w - 16.0), 52 if _dense else 56)
 	var fpos := Vector2(nav_w + gap, 0)
 	var fsize := Vector2(form_w, maxf(200.0, area.y))
 	_formation.position = fpos
@@ -1668,9 +1707,9 @@ func _fit_member_info() -> void:
 	var gap := 4.0
 	var right_pad := 12.0
 	var usable := maxf(area.x - gap - right_pad, 400.0)
-	var nav_w := clampf(usable * RATIO_NAV, 72.0, 104.0)
+	var nav_w := clampf(usable * RATIO_NAV, 80.0, 120.0)
 	if _dense:
-		nav_w = clampf(usable * RATIO_NAV, 64.0, 88.0)
+		nav_w = clampf(usable * RATIO_NAV, 72.0, 104.0)
 	var info_w := maxf(200.0, usable - nav_w)
 	var nav_host := _ensure_nav_host()
 	nav_host.position = Vector2(0, 0)
@@ -1689,7 +1728,7 @@ func _fit_member_info() -> void:
 	for mid in _nav_buttons.keys():
 		var b: TextureButton = _nav_buttons[mid]
 		if is_instance_valid(b):
-			b.custom_minimum_size = Vector2(maxi(56.0, nav_w - 12.0), 80 if _dense else 88)
+			b.custom_minimum_size = Vector2(maxi(60.0, nav_w - 16.0), 52 if _dense else 56)
 	_member_info.position = Vector2(nav_w + gap, 0)
 	## Allow pinned demo/footer to remain visible; upper detail content scrolls instead.
 	_member_info.clip_contents = false
@@ -1775,6 +1814,16 @@ func _portrait_for(job: String) -> Texture2D:
 	if ResourceLoader.exists(path):
 		return load(path)
 	return load(PORTRAIT_DIR + "portrait_lord.png")
+
+
+func _face_portrait_for(job: String) -> Texture2D:
+	## Party strip uses illustrated face busts (시안), falling back to job portraits.
+	var fname := str(DETAIL_PORTRAIT.get(job, ""))
+	if not fname.is_empty():
+		var detail_path := DETAIL_PORTRAIT_DIR + fname
+		if ResourceLoader.exists(detail_path):
+			return load(detail_path)
+	return _portrait_for(job)
 
 
 func _unhandled_input(event: InputEvent) -> void:
