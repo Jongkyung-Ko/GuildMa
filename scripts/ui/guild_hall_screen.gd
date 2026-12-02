@@ -199,23 +199,27 @@ func _build_shell() -> void:
 	nav_scroll.clip_contents = true
 	_body_host.add_child(nav_scroll)
 	_nav_box = VBoxContainer.new()
-	_nav_box.add_theme_constant_override("separation", 8)
+	_nav_box.add_theme_constant_override("separation", 6)
 	_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_nav_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_nav_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	nav_scroll.add_child(_nav_box)
 	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
 		var wrap := PanelContainer.new()
 		wrap.name = "NavWrap_%s" % mid
 		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var empty := StyleBoxEmpty.new()
 		wrap.add_theme_stylebox_override("panel", empty)
 		var b := TextureButton.new()
 		b.name = "NavBtn_%s" % mid
 		b.ignore_texture_size = true
 		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		## Mockup nav tiles are ~68×50 (icon+label); keep aspect, don't stretch tall.
+		## Tile height is set in layout to fill the rail evenly (QA: no cramped lower tiles).
 		b.custom_minimum_size = Vector2(72, 54)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var tex_path := str(NAV_TEX.get(mid, ""))
 		var nav_tex := _load_tex(tex_path)
 		if nav_tex:
@@ -560,11 +564,26 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 		nav_host.position = Vector2(0, 0)
 		nav_host.size = Vector2(nav_w, content_h)
 		nav_host.custom_minimum_size = Vector2(nav_w, content_h)
-	_nav_box.custom_minimum_size = Vector2(nav_w - 4.0, 0)
+	## Four tiles share the full rail height evenly so lower labels are not clipped.
+	var nav_sep := 6.0
+	var nav_pad := 4.0
+	var tile_h := maxf(48.0, (content_h - nav_pad * 2.0 - nav_sep * 3.0) / 4.0)
+	var tile_w := maxf(56.0, nav_w - 10.0)
+	_nav_box.add_theme_constant_override("separation", int(nav_sep))
+	_nav_box.custom_minimum_size = Vector2(nav_w - 4.0, content_h - nav_pad)
+	_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for mid in _nav_buttons.keys():
 		var b: TextureButton = _nav_buttons[mid]
 		if is_instance_valid(b):
-			b.custom_minimum_size = Vector2(68 if _dense else 76, 52 if _dense else 56)
+			b.custom_minimum_size = Vector2(tile_w, tile_h)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+			var wrap := b.get_parent() as PanelContainer
+			if wrap:
+				wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				wrap.custom_minimum_size = Vector2(tile_w, tile_h)
 
 	_hall_wrap.position = Vector2(nav_w + gap, 0)
 	_hall_wrap.size = Vector2(mid_w, hall_h)
@@ -871,22 +890,12 @@ func _refresh_nav() -> void:
 		var nav_tex := _load_tex(path)
 		if nav_tex:
 			b.texture_normal = nav_tex
-		b.modulate = Color(1.15, 1.08, 0.95, 1.0) if selected else Color(0.82, 0.80, 0.76, 1.0)
+		## Members tile already carries selected chrome; avoid inset rim (left gutter).
+		b.modulate = Color(1.0, 1.0, 1.0, 1.0) if selected else Color(0.88, 0.86, 0.82, 1.0)
 		var wrap := b.get_parent() as PanelContainer
 		if wrap:
-			if selected:
-				var rim := StyleBoxFlat.new()
-				rim.bg_color = Color(0, 0, 0, 0)
-				rim.border_color = Color(0.95, 0.78, 0.28, 1)
-				rim.set_border_width_all(2)
-				rim.set_corner_radius_all(4)
-				rim.content_margin_left = 2
-				rim.content_margin_right = 2
-				rim.content_margin_top = 2
-				rim.content_margin_bottom = 2
-				wrap.add_theme_stylebox_override("panel", rim)
-			else:
-				wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+			## No extra StyleBox margins — keep texture flush in the tile bounds.
+			wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 
 func _refresh_hall() -> void:
@@ -1598,13 +1607,21 @@ func _fit_formation() -> void:
 	if nav_scroll:
 		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		nav_scroll.clip_contents = true
+	var form_nav_sep := 6.0
+	var form_tile_h := maxf(48.0, (area.y - 8.0 - form_nav_sep * 3.0) / 4.0)
+	var form_tile_w := maxf(56.0, nav_w - 10.0)
 	if _nav_box:
-		_nav_box.custom_minimum_size = Vector2(maxi(1.0, nav_w - 4.0), 0)
+		_nav_box.add_theme_constant_override("separation", int(form_nav_sep))
+		_nav_box.custom_minimum_size = Vector2(maxi(1.0, nav_w - 4.0), area.y - 4.0)
 		_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for mid in _nav_buttons.keys():
 		var b: TextureButton = _nav_buttons[mid]
 		if is_instance_valid(b):
-			b.custom_minimum_size = Vector2(maxi(60.0, nav_w - 16.0), 52 if _dense else 56)
+			b.custom_minimum_size = Vector2(form_tile_w, form_tile_h)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	var fpos := Vector2(nav_w + gap, 0)
 	var fsize := Vector2(form_w, maxf(200.0, area.y))
 	_formation.position = fpos
@@ -1722,13 +1739,21 @@ func _fit_member_info() -> void:
 	if nav_scroll:
 		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		nav_scroll.clip_contents = true
+	var info_nav_sep := 6.0
+	var info_tile_h := maxf(48.0, (area.y - 8.0 - info_nav_sep * 3.0) / 4.0)
+	var info_tile_w := maxf(56.0, nav_w - 10.0)
 	if _nav_box:
-		_nav_box.custom_minimum_size = Vector2(maxi(1.0, nav_w - 4.0), 0)
+		_nav_box.add_theme_constant_override("separation", int(info_nav_sep))
+		_nav_box.custom_minimum_size = Vector2(maxi(1.0, nav_w - 4.0), area.y - 4.0)
 		_nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for mid in _nav_buttons.keys():
 		var b: TextureButton = _nav_buttons[mid]
 		if is_instance_valid(b):
-			b.custom_minimum_size = Vector2(maxi(60.0, nav_w - 16.0), 52 if _dense else 56)
+			b.custom_minimum_size = Vector2(info_tile_w, info_tile_h)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_member_info.position = Vector2(nav_w + gap, 0)
 	## Allow pinned demo/footer to remain visible; upper detail content scrolls instead.
 	_member_info.clip_contents = false
