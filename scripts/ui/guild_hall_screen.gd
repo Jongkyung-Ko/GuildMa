@@ -70,10 +70,12 @@ const HEADER_PARTY := {
 	"train": "res://assets/ui/party/guild_members/headers/header_train.png",
 	"defend": "res://assets/ui/party/guild_members/headers/header_defend.png",
 }
-## Content-area layout ratios (1280×720 target).
-const RATIO_NAV := 0.08
+## Content-area layout ratios for formation list/detail (nav is fixed chrome).
 const RATIO_LIST := 0.62
 const RATIO_DETAIL := 0.30
+## Left menu rail — same width on 길드원 / 파티 편성 / 능력치 (icons must not shrink).
+const NAV_W_DENSE := 142.0
+const NAV_W_WIDE := 168.0
 
 var _mode: String = MENU_MEMBERS
 var _assign_kind: String = ""
@@ -538,14 +540,12 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 		compact_actions.visible = false
 	_ensure_nav_orientation(false)
 	_ensure_party_orientation(false)
-	# Minimize left chrome; keep detail wide enough to read ATK/DEF rows.
-	# When formation/member-info is open, use the same narrow nav as `_fit_formation`.
+	# Keep left menu chrome fixed; when formation/member-info opens, shrink the center.
 	# Mockup guild-members page: no right detail column — hall + party strips fill width.
 	var panel_open := _is_side_panel_open()
 	var members_full := (_mode == MENU_MEMBERS and not panel_open)
-	## Leave room for full nav tile + selected rim so left edge is not clipped.
-	## Wide enough for full menu icon border + glow without hall-panel clip.
-	var nav_w := clampf(content_w * RATIO_NAV, 96.0, 160.0) if panel_open else (142.0 if _dense else 168.0)
+	## Full menu icon border + glow; do not shrink when a side panel opens.
+	var nav_w := _stable_nav_width()
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * (1.0 if members_full else 2.0)
@@ -567,10 +567,12 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 		nav_host.position = Vector2(0, 0)
 		nav_host.size = Vector2(nav_w, content_h)
 		nav_host.custom_minimum_size = Vector2(nav_w, content_h)
-		nav_host.clip_contents = true
+		## Same unclipped rail as 길드원 — menu glow/borders must not shrink or clip.
+		nav_host.clip_contents = false
 		nav_scroll = nav_host.get_node_or_null("NavScroll") as ScrollContainer
 		if nav_scroll:
 			nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+			nav_scroll.clip_contents = false
 	elif nav_scroll:
 		nav_scroll.position = Vector2(0, 0)
 		nav_scroll.size = Vector2(nav_w, content_h)
@@ -1672,27 +1674,30 @@ func _open_formation(kind: String) -> void:
 	_fit_formation()
 
 
+func _stable_nav_width() -> float:
+	## Same rail width as the 길드원 page so menu frames/icons never resize.
+	return NAV_W_DENSE if _dense else NAV_W_WIDE
+
+
 func _fit_formation() -> void:
 	if _formation == null or not is_instance_valid(_formation):
 		return
-	## Content ratios: nav 8% / list+detail 92% (list 62% + detail 30% of content).
+	## Fixed nav chrome; center (list+detail) absorbs the remaining width.
 	var area := _body_host.size
 	if area.x < 8.0 or area.y < 8.0:
 		area = Vector2(maxf(size.x - 16.0, 640.0), maxf(size.y - 120.0, 280.0))
 	var gap := 4.0
 	var right_pad := 12.0
 	var usable := maxf(area.x - gap - right_pad, 400.0)
-	var nav_w := clampf(usable * RATIO_NAV, 80.0, 120.0)
-	if _dense:
-		nav_w = clampf(usable * RATIO_NAV, 72.0, 104.0)
+	var nav_w := _stable_nav_width()
 	var form_w := maxf(200.0, usable - nav_w)
 	var detail_w := clampf(usable * RATIO_DETAIL, 200.0, 380.0)
 	var nav_host := _ensure_nav_host()
 	nav_host.position = Vector2(0, 0)
 	nav_host.size = Vector2(nav_w, area.y)
 	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
-	## Formation still needs a hard rail edge; glow pad lives inside the tile texture.
-	nav_host.clip_contents = true
+	## Keep glow visible; tiles already pad inside the texture.
+	nav_host.clip_contents = false
 	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
 	if nav_scroll == null:
 		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
@@ -1802,15 +1807,13 @@ func _fit_member_info() -> void:
 	var gap := 4.0
 	var right_pad := 12.0
 	var usable := maxf(area.x - gap - right_pad, 400.0)
-	var nav_w := clampf(usable * RATIO_NAV, 80.0, 120.0)
-	if _dense:
-		nav_w = clampf(usable * RATIO_NAV, 72.0, 104.0)
+	var nav_w := _stable_nav_width()
 	var info_w := maxf(200.0, usable - nav_w)
 	var nav_host := _ensure_nav_host()
 	nav_host.position = Vector2(0, 0)
 	nav_host.size = Vector2(nav_w, area.y)
 	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
-	nav_host.clip_contents = true
+	nav_host.clip_contents = false
 	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
 	if nav_scroll == null:
 		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
