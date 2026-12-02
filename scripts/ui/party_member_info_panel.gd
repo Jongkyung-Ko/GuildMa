@@ -124,7 +124,7 @@ func _rebuild() -> void:
 
 	_list_host = VBoxContainer.new()
 	_list_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_host.size_flags_stretch_ratio = 1.45
+	_list_host.size_flags_stretch_ratio = 1.25
 	_list_host.add_theme_constant_override("separation", 8)
 	_root.add_child(_list_host)
 
@@ -163,7 +163,7 @@ func _rebuild() -> void:
 	_detail_host = VBoxContainer.new()
 	_detail_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_host.size_flags_stretch_ratio = 1.0
+	_detail_host.size_flags_stretch_ratio = 1.15
 	_detail_host.add_theme_constant_override("separation", 6)
 	_root.add_child(_detail_host)
 
@@ -200,6 +200,10 @@ func _rebuild() -> void:
 	_detail_scroll.add_child(scroll_body)
 
 	_populate_detail(scroll_body)
+	## Skill preview stays pinned under the scroll (visually under 보유 스킬)
+	## so the animation box is never cropped by the ScrollContainer viewport.
+	var compact_demo := _dense
+	_build_demo_section(detail_outer, compact_demo)
 	## Action buttons stay pinned at the bottom of the framed panel.
 	_build_footer_into(detail_outer)
 
@@ -398,7 +402,9 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 		return
 	var job := str(m.get("job", ""))
 	var preview := GameState.compute_combat_preview(m)
-	var compact := _dense or size.y < 720.0
+	## Compact only on dense (narrow) layouts — short body height alone must not
+	## shrink the skill demo until feet clip.
+	var compact := _dense
 
 	scroll_body.add_child(_lbl("파티원 상세 정보", 14 if not compact else 12, GOLD_BRIGHT))
 
@@ -472,9 +478,6 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 	else:
 		scroll_body.add_child(_skill_row(skills, compact))
 
-	## Skill preview sits directly under owned skills.
-	_build_demo_section(scroll_body, compact)
-
 
 func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
 	## Use plain Control (not PanelContainer) so DemoCaption/sprites don't inflate min-size.
@@ -486,10 +489,12 @@ func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
 	wrap.add_child(_lbl("스킬 애니메이션 미리보기", 11, GOLD))
 
 	_demo_host = Control.new()
-	_demo_host.custom_minimum_size = Vector2(0, 96 if compact else 124)
+	## Combat frames ~112–120px; expand downward so scaled sprites keep full feet.
+	_demo_host.custom_minimum_size = Vector2(0, 190 if compact else 252)
 	_demo_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_demo_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_demo_host.clip_contents = true
+	_demo_host.clip_contents = false
+
 	var demo_bg := ColorRect.new()
 	demo_bg.color = Color(0.04, 0.06, 0.10, 1.0)
 	demo_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -505,16 +510,18 @@ func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
 	demo_border.add_theme_stylebox_override("panel", border_sb)
 	_demo_host.add_child(demo_border)
 	wrap.add_child(_demo_host)
+	## Extra air under the preview so feet never meet the footer chrome.
+	var demo_tail := Control.new()
+	demo_tail.custom_minimum_size = Vector2(0, 10 if compact else 14)
+	demo_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(demo_tail)
 
 	_demo_timer = Timer.new()
 	_demo_timer.wait_time = DEMO_LOOP_SEC
 	_demo_timer.one_shot = false
 	add_child(_demo_timer)
 	_demo_timer.timeout.connect(_play_skill_demo)
-	_demo_host.resized.connect(func():
-		if _demo_sprite == null or not is_instance_valid(_demo_sprite):
-			_play_skill_demo()
-	)
+	_demo_host.resized.connect(_refit_demo_sprites)
 	call_deferred("_play_skill_demo")
 	_demo_timer.start()
 
@@ -645,6 +652,40 @@ func _select_skill(skill_name: String) -> void:
 	_rebuild()
 
 
+func _demo_layout_metrics(frame_h: float) -> Dictionary:
+	var host_w := maxf(maxf(_demo_host.size.x, _demo_host.get_combined_minimum_size().x), 200.0)
+	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.custom_minimum_size.y), 180.0)
+	## Large foot pad: opaque combat pixels sit near the canvas bottom edge.
+	var foot_pad := 40.0 if _dense else 52.0
+	var top_pad := 28.0
+	var max_scale := maxf(0.65, (host_h - top_pad - foot_pad) / maxf(frame_h, 1.0))
+	var use_scale := minf(1.0 if _dense else 1.12, max_scale)
+	return {
+		"w": host_w,
+		"h": host_h,
+		"scale": use_scale,
+		"sprite_pos": Vector2(host_w * 0.38, host_h - foot_pad - frame_h * use_scale * 0.5),
+		"fx_pos": Vector2(host_w * 0.68, host_h * 0.38),
+	}
+
+
+func _refit_demo_sprites() -> void:
+	if _demo_host == null or not is_instance_valid(_demo_host):
+		return
+	if _demo_sprite == null or not is_instance_valid(_demo_sprite):
+		_play_skill_demo()
+		return
+	var tex: Texture2D = _demo_sprite.sprite_frames.get_frame_texture(_demo_sprite.animation, 0) if _demo_sprite.sprite_frames else null
+	var frame_h := float(tex.get_height()) if tex != null else 116.0
+	var m := _demo_layout_metrics(frame_h)
+	var sc: float = m["scale"]
+	_demo_sprite.scale = Vector2(sc, sc)
+	_demo_sprite.position = m["sprite_pos"]
+	if _demo_fx != null and is_instance_valid(_demo_fx):
+		_demo_fx.scale = Vector2(sc * 0.9, sc * 0.9)
+		_demo_fx.position = m["fx_pos"]
+
+
 func _play_skill_demo() -> void:
 	if _demo_host == null or not is_instance_valid(_demo_host):
 		return
@@ -668,16 +709,18 @@ func _play_skill_demo() -> void:
 		anim = &"idle" if frames.has_animation("idle") else &""
 	if anim == &"":
 		return
-	var host_w := maxf(maxf(_demo_host.size.x, _demo_host.get_combined_minimum_size().x), 200.0)
-	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.custom_minimum_size.y), 100.0)
+	var frame_tex := frames.get_frame_texture(anim, 0)
+	var frame_h := float(frame_tex.get_height()) if frame_tex != null else 116.0
+	var layout := _demo_layout_metrics(frame_h)
+	var use_scale: float = layout["scale"]
 	_demo_sprite = AnimatedSprite2D.new()
 	_demo_sprite.z_index = 2
 	_demo_sprite.sprite_frames = frames
 	_demo_sprite.animation = anim
 	_demo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_demo_sprite.scale = Vector2(1.25, 1.25) if _dense else Vector2(1.55, 1.55)
-	_demo_sprite.position = Vector2(host_w * 0.36, host_h * 0.72)
+	_demo_sprite.scale = Vector2(use_scale, use_scale)
 	_demo_sprite.centered = true
+	_demo_sprite.position = layout["sprite_pos"]
 	_demo_host.add_child(_demo_sprite)
 	_demo_sprite.play()
 	var caption := _demo_host.get_node_or_null("DemoCaption") as Label
@@ -702,8 +745,8 @@ func _play_skill_demo() -> void:
 			_demo_fx.sprite_frames = fx_frames
 			_demo_fx.animation = &"play"
 			_demo_fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			_demo_fx.scale = Vector2(1.15, 1.15) if _dense else Vector2(1.4, 1.4)
-			_demo_fx.position = Vector2(host_w * 0.66, host_h * 0.45)
+			_demo_fx.scale = Vector2(use_scale * 0.9, use_scale * 0.9)
+			_demo_fx.position = layout["fx_pos"]
 			_demo_fx.centered = true
 			_demo_host.add_child(_demo_fx)
 			_demo_fx.play()
