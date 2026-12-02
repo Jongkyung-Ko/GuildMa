@@ -544,7 +544,8 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var panel_open := _is_side_panel_open()
 	var members_full := (_mode == MENU_MEMBERS and not panel_open)
 	## Leave room for full nav tile + selected rim so left edge is not clipped.
-	var nav_w := clampf(content_w * RATIO_NAV, 80.0, 120.0) if panel_open else (104.0 if _dense else 120.0)
+	## Slightly wider rail so selected glow + square tiles fit without neighbor cover.
+	var nav_w := clampf(content_w * RATIO_NAV, 80.0, 120.0) if panel_open else (112.0 if _dense else 128.0)
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * (1.0 if members_full else 2.0)
@@ -886,12 +887,13 @@ func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 	## Pack four tiles evenly; keep tiles near-square so selected glow is not clipped.
 	if _nav_box == null:
 		return
-	var nav_sep := 2.0
-	var nav_pad_y := 4.0
+	## Extra separation so selected bloom is not covered by the next tile.
+	var nav_sep := 10.0
+	var nav_pad_y := 6.0
 	var tile_h := maxf(48.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
 	var inset := NAV_GLOW_INSET
 	## Prefer square-ish tiles so KEEP_ASPECT_CENTERED does not crop glow.
-	var tile_w := maxf(56.0, minf(nav_w - inset - 2.0, tile_h + 8.0))
+	var tile_w := maxf(56.0, minf(nav_w - inset - 2.0, tile_h + 4.0))
 	_nav_box.add_theme_constant_override("separation", int(nav_sep))
 	_nav_box.custom_minimum_size = Vector2(tile_w, rail_h)
 	_nav_box.size = Vector2(tile_w, rail_h)
