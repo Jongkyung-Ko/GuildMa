@@ -108,21 +108,38 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	member_id = str(member.get("id", ""))
 	display_name = str(member.get("name", "길드원"))
 	job = str(member.get("job", "dps"))
-	var level: int = int(member.get("level", 1))
-	var stats: Dictionary = member.get("stats", {})
-	var vit: float = float(stats.get("vit", 5))
-	var stre: float = float(stats.get("str", 5))
-	var agi: float = float(stats.get("agi", 5))
-	hp_max = float(balance.get("hp_base", 80)) + vit * float(balance.get("hp_vit", 12)) + level * float(balance.get("hp_level", 8))
-	if job == "lord":
-		hp_max += float(balance.get("hp_lord_bonus", 20))
+	## Design v1.2 job/lord tables (+ grade). Equipment applied by combat manager / CP layer.
+	var calc := load("res://scripts/combat/member_stat_calculator.gd")
+	var raw: Dictionary = calc.compute_member(member) if calc else {}
+	var units: Dictionary = calc.to_combat_units(raw) if calc and not raw.is_empty() else {}
+	if raw.is_empty():
+		# Fallback only if design data missing.
+		var level: int = int(member.get("level", 1))
+		var stats: Dictionary = member.get("stats", {})
+		var vit: float = float(stats.get("vit", 5))
+		var stre: float = float(stats.get("str", 5))
+		var agi: float = float(stats.get("agi", 5))
+		hp_max = float(balance.get("hp_base", 80)) + vit * float(balance.get("hp_vit", 12)) + level * float(balance.get("hp_level", 8))
+		atk = float(balance.get("atk_base", 5)) + stre * float(balance.get("atk_str", 2)) + level * float(balance.get("atk_level", 1))
+		defense = float(balance.get("def_base", 2)) + vit * float(balance.get("def_vit", 1)) + level / float(balance.get("def_level_div", 2))
+		move_speed = minf(float(balance.get("move_cap", 220)), float(balance.get("move_base", 115)) + agi * float(balance.get("move_agi", 2.5)))
+		attack_interval = _job_interval(job, balance)
+		attack_range = float(balance.get("ally_attack_range", 36))
+	else:
+		hp_max = float(raw.get("hp", 100))
+		atk = float(raw.get("atk", 10))
+		## Mage/healer offense uses MATK in combat swings when higher.
+		if job == "mage" or job == "healer":
+			atk = maxf(atk, float(raw.get("matk", 0)))
+		defense = float(raw.get("def", 0))
+		move_speed = float(units.get("move_px", 120))
+		attack_interval = float(units.get("attack_interval", 1.0))
+		attack_range = float(units.get("range_px", 60))
 	hp = hp_max
-	atk = float(balance.get("atk_base", 5)) + stre * float(balance.get("atk_str", 2)) + level * float(balance.get("atk_level", 1))
-	defense = float(balance.get("def_base", 2)) + vit * float(balance.get("def_vit", 1)) + level / float(balance.get("def_level_div", 2))
-	move_speed = minf(float(balance.get("move_cap", 220)), float(balance.get("move_base", 115)) + agi * float(balance.get("move_agi", 2.5)))
-	attack_interval = _job_interval(job, balance)
+	_base_move_speed = move_speed
 	heal_power = atk * float(balance.get("heal_atk_mult", 1.35))
-	attack_range = float(balance.get("ally_attack_range", 36))
+	if job == "healer" and not raw.is_empty():
+		heal_power = float(raw.get("matk", atk)) * float(balance.get("heal_atk_mult", 1.35))
 	aggro_range = 2000.0
 	_apply_role_offsets()
 	if is_inside_tree():
@@ -185,36 +202,25 @@ func _job_interval(j: String, balance: Dictionary) -> float:
 
 
 func _apply_role_offsets() -> void:
+	## Formation spacing only — combat numbers come from design tables (no extra atk mult).
 	match job:
 		"tank":
-			attack_range = 72.0
-			move_speed *= 0.98
-			preferred_radius = 62.0
+			preferred_radius = maxf(48.0, attack_range * 0.9)
 			preferred_angle = PI + 0.08
 		"lord":
-			attack_range = 70.0
-			preferred_radius = 60.0
+			preferred_radius = maxf(48.0, attack_range * 0.9)
 			preferred_angle = PI - 0.65
 		"dps":
-			attack_range = 68.0
-			atk *= 1.08
-			preferred_radius = 58.0
+			preferred_radius = maxf(48.0, attack_range * 0.85)
 			preferred_angle = PI + 0.8
 		"healer":
-			attack_range = 160.0
-			atk *= 0.55
-			move_speed *= 0.95
-			preferred_radius = 130.0
+			preferred_radius = maxf(100.0, attack_range * 0.75)
 			preferred_angle = PI - 1.15
 		"mage":
-			attack_range = 170.0
-			atk *= 1.12
-			move_speed *= 0.92
-			preferred_radius = 140.0
+			preferred_radius = maxf(110.0, attack_range * 0.75)
 			preferred_angle = PI + 1.2
 		"enemy":
 			# Must stay INSIDE attack_range or chase AI never swings.
-			# (Previously forced ~52px while wolf attack_range was ~28.)
 			preferred_radius = maxf(12.0, attack_range * 0.72)
 			preferred_angle = 0.15 + float(formation_slot) * 0.55
 		_:

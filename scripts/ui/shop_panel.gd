@@ -236,7 +236,7 @@ class ShopPanelRoot extends Control:
 		selected_id = ""
 		selected_enhance = 0
 		if mode == "buy":
-			var list: Array = GameState.items_by_category(category)
+			var list: Array = GameState.shop_items_by_category(category)
 			if list.size() > 0:
 				selected_id = str(list[0].get("id", ""))
 			return
@@ -254,7 +254,7 @@ class ShopPanelRoot extends Control:
 		for c in _grid.get_children():
 			c.free()
 		if mode == "buy":
-			for item in GameState.items_by_category(category):
+			for item in GameState.shop_items_by_category(category):
 				_grid.add_child(_make_buy_card(item))
 		else:
 			var any := false

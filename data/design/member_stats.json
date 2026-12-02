@@ -1,0 +1,63 @@
+{
+  "version": "1.2",
+  "source": "GuildMaster_Member_Monster_Stats_v1.2",
+  "common": {
+    "base_crit_chance": 0.05,
+    "crit_damage_mult": 1.5,
+    "base_dodge_chance": 0.03,
+    "boss_cc_duration_mult_min": 0.2,
+    "boss_cc_duration_mult_max": 0.4,
+    "move_unit_to_px": 40.0,
+    "range_unit_to_px": 40.0
+  },
+  "jobs": {
+    "tank": {
+      "base": {"hp": 260, "mp": 60, "atk": 18, "matk": 4, "def": 20, "mdef": 12, "aspd": 0.85, "move": 3.0, "range": 1.4, "crit": 0.03},
+      "growth": {"hp": 18, "mp": 3, "atk": 1.2, "matk": 0.4, "def": 1.8, "mdef": 1.0}
+    },
+    "dps": {
+      "base": {"hp": 180, "mp": 50, "atk": 28, "matk": 5, "def": 10, "mdef": 8, "aspd": 1.2, "move": 3.5, "range": 1.5, "crit": 0.08},
+      "growth": {"hp": 11, "mp": 2, "atk": 2.0, "matk": 0.5, "def": 0.8, "mdef": 0.6}
+    },
+    "healer": {
+      "base": {"hp": 190, "mp": 100, "atk": 8, "matk": 22, "def": 11, "mdef": 16, "aspd": 0.9, "move": 3.2, "range": 4.5, "crit": 0.05},
+      "growth": {"hp": 12, "mp": 5, "atk": 0.5, "matk": 1.3, "def": 0.9, "mdef": 1.2}
+    },
+    "mage": {
+      "base": {"hp": 160, "mp": 120, "atk": 6, "matk": 30, "def": 8, "mdef": 14, "aspd": 0.85, "move": 3.1, "range": 5.0, "crit": 0.05},
+      "growth": {"hp": 10, "mp": 6, "atk": 0.4, "matk": 2.1, "def": 0.6, "mdef": 1.0}
+    }
+  },
+  "grades": {
+    "S": {"base_mult": 1.10, "growth_mult": 1.20, "rare_chance_mult": 2.00},
+    "A": {"base_mult": 1.06, "growth_mult": 1.12, "rare_chance_mult": 1.50},
+    "B": {"base_mult": 1.03, "growth_mult": 1.06, "rare_chance_mult": 1.20},
+    "C": {"base_mult": 1.00, "growth_mult": 1.00, "rare_chance_mult": 1.00},
+    "D": {"base_mult": 0.97, "growth_mult": 0.94, "rare_chance_mult": 0.70}
+  },
+  "grade_core_stats": ["hp", "mp", "atk", "matk", "def", "mdef"],
+  "legacy_rarity_to_grade": {
+    "일반": "C",
+    "숙련": "B",
+    "특수": "A",
+    "희귀": "A",
+    "전설": "S",
+    "common": "C",
+    "uncommon": "B",
+    "rare": "A",
+    "epic": "A",
+    "legendary": "S"
+  },
+  "lord": {
+    "initial_attrs": {"str": 10, "int": 10, "vit": 10, "agi": 10, "wis": 10},
+    "initial_derived": {"hp": 220, "mp": 80, "atk": 20, "matk": 20, "def": 10, "mdef": 10, "aspd": 1.0, "move": 3.3, "range": 1.5, "crit": 0.05},
+    "per_point": {
+      "str": {"atk": 2},
+      "int": {"matk": 2},
+      "vit": {"hp": 12, "def": 0.5},
+      "agi": {"aspd_pct_points": 0.5, "dodge_pct_points": 0.15},
+      "wis": {"mp": 8, "mdef": 0.5}
+    },
+    "dodge_cap": 0.35
+  }
+}

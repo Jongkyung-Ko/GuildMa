@@ -396,6 +396,18 @@ func _spawn_party() -> void:
 		_ally_root.add_child(actor)
 		actor.bind_manager(self)
 		actor.setup_from_member(m, balance)
+		## Design v1.2: equipment modifiers apply after grade/level base stats.
+		var eq: Dictionary = GameState.get_equipment_bonuses(m) if GameState else {}
+		if not eq.is_empty() and is_instance_valid(actor):
+			actor.hp_max += float(eq.get("hp", 0))
+			actor.hp = actor.hp_max
+			actor.atk += float(eq.get("atk", 0))
+			var job_n := str(m.get("job", ""))
+			if job_n == "mage":
+				actor.atk += float(eq.get("matk", 0))
+			elif job_n == "healer":
+				actor.heal_power += float(eq.get("matk", 0)) * float(balance.get("heal_atk_mult", 1.35))
+			actor.defense += float(eq.get("def", 0))
 		if actor.has_method("assign_formation"):
 			actor.assign_formation(i)
 		actor.global_position = CombatFieldBounds.clamp_point(slots[i], actor)

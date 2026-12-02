@@ -175,9 +175,13 @@ func _enter_phase(idx: int, silent: bool = false) -> void:
 		phase_index = 0
 		phase_label = ""
 		return
+	var prev := phase_index
 	phase_index = clampi(idx, 0, phases.size() - 1)
 	var ph: Dictionary = phases[phase_index]
 	phase_label = str(ph.get("label", "phase_%d" % phase_index))
+	## Design v1.2 phase 3 (HP ≤40%): ATK +20%. Applied once when entering final phase.
+	if phase_index == phases.size() - 1 and prev != phase_index and phases.size() >= 3:
+		atk *= 1.2
 	if not silent:
 		phase_changed.emit(str(ph.get("id", "p%d" % phase_index)), phase_label)
 		if _manager != null and _manager.has_method("log_combat"):
@@ -307,11 +311,22 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 	if _sprite and not boss_def.is_empty():
 		_apply_tint_from_data(boss_def)
 	var cd := float(skill.get("cooldown", 5.0))
+	## Design v1.2 phase 3: skill cooldown −15%.
+	var phases: Array = boss_def.get("phases", [])
+	if phases.size() >= 3 and phase_index >= phases.size() - 1:
+		cd *= 0.85
 	_skill_cds[skill_id] = cd
 	skill_used.emit(skill_id, str(skill.get("name", skill_id)))
 	var kind := str(skill.get("kind", "melee"))
 	var mult := float(skill.get("damage_mult", 1.0))
-	var dmg := maxf(1.0, atk * mult)
+	var power := atk
+	if str(skill.get("stat", "atk")) == "matk":
+		power = float(boss_def.get("matk", atk))
+		## Phase 3 ATK buff also mirrors onto MATK-based skills via current atk ratio is not applied;
+		## keep matk from design table (fixed). Optional matk_mult adds mixed damage.
+	var dmg := maxf(1.0, power * mult)
+	if skill.has("matk_mult"):
+		dmg += float(boss_def.get("matk", 0)) * float(skill.get("matk_mult", 0.0))
 	var target := _find_target()
 
 	match kind:
