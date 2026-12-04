@@ -1821,6 +1821,9 @@ func _fit_member_info() -> void:
 	_member_info.position = Vector2(nav_w + gap, 0)
 	## Allow pinned demo/footer to remain visible; upper detail content scrolls instead.
 	_member_info.clip_contents = false
+	## Body ScrollContainer clips by default — keep skill demo feet from being cropped.
+	if _body_scroll:
+		_body_scroll.clip_contents = false
 	var isize := Vector2(info_w, maxf(200.0, area.y))
 	_member_info.custom_minimum_size = isize
 	_member_info.size = isize
@@ -1829,6 +1832,8 @@ func _fit_member_info() -> void:
 func _hide_member_info() -> void:
 	if _member_info and is_instance_valid(_member_info):
 		_member_info.visible = false
+	if _body_scroll:
+		_body_scroll.clip_contents = true
 	if _footer and not (_formation and _formation.visible):
 		_footer.visible = true
 	if _hall_wrap and not (_formation and _formation.visible):
