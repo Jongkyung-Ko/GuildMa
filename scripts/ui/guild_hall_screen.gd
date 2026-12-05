@@ -91,6 +91,14 @@ const MI_NAV_GLYPH := {
 	MENU_STATS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/glyphs/glyph_facility_%s.png",
 }
+## Full bar art from the member-info menu sheet (off / glowing on). Native ~3.6:1.
+const MI_NAV_BAR := {
+	MENU_MEMBERS: "res://assets/ui/guild/menu/bars/bar_members_%s.png",
+	MENU_PARTY: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
+	MENU_STATS: "res://assets/ui/guild/menu/bars/bar_roster_%s.png",
+	MENU_FACILITY: "res://assets/ui/guild/menu/bars/bar_town_%s.png",
+}
+const MI_NAV_BAR_ASPECT := 469.0 / 130.0
 
 var _mode: String = MENU_MEMBERS
 var _assign_kind: String = ""
@@ -968,17 +976,16 @@ func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 
 
 func _fit_member_info_nav(nav_w: float, rail_h: float) -> void:
-	## Horizontal icon+label bars — 시안 ratios (1.6–1.8:1, ~8–9% screen H).
-	## PanelContainer stacks children vertically — keep a single child (InfoNavRow).
-	var screen_h := maxf(size.y, 390.0)
-	var menu_h := clampf(screen_h * 0.085, 36.0, 72.0)
-	var menu_w := clampf(nav_w * 0.93, menu_h * 1.6, menu_h * 1.85)
-	menu_w = minf(menu_w, nav_w - 4.0)
-	var nav_sep := clampf(menu_h * 0.30, 10.0, 22.0)
-	var icon_px := clampf(menu_h * 0.48, 28.0, 36.0)
-	var font_px := 20 if not _dense else 16
-	if menu_h < 44.0:
-		font_px = 15
+	## Painted bars from the menu sheet. Keep native aspect (no stretch).
+	var menu_w := minf(nav_w * 0.96, nav_w - 4.0)
+	var menu_h := menu_w / MI_NAV_BAR_ASPECT
+	var nav_sep := maxf(menu_h * 0.28, 8.0)
+	var need := menu_h * 4.0 + nav_sep * 3.0
+	if need > rail_h - 6.0 and need > 1.0:
+		var scale := (rail_h - 6.0) / need
+		menu_h *= scale
+		menu_w = menu_h * MI_NAV_BAR_ASPECT
+		nav_sep *= scale
 	_nav_box.add_theme_constant_override("separation", int(nav_sep))
 	_nav_box.custom_minimum_size = Vector2(menu_w, rail_h)
 	_nav_box.size = Vector2(menu_w, rail_h)
@@ -1000,35 +1007,39 @@ func _fit_member_info_nav(nav_w: float, rail_h: float) -> void:
 		var wrap := _nav_wrap_for(b)
 		if wrap == null:
 			continue
-		## Park TextureButton outside the PanelContainer so it is not stacked.
-		if b.get_parent() == wrap:
-			wrap.remove_child(b)
-			if _body_host and b.get_parent() != _body_host:
-				_body_host.add_child(b)
-			b.visible = false
-			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		## One child only — the painted bar. Hide the old icon+label row.
+		var row := wrap.get_node_or_null("InfoNavRow") as Control
+		if row:
+			row.visible = false
+		if b.get_parent() != wrap:
+			var old_p := b.get_parent()
+			if old_p:
+				old_p.remove_child(b)
+			wrap.add_child(b)
+		wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		wrap.custom_minimum_size = Vector2(menu_w, menu_h)
 		wrap.size = Vector2(menu_w, menu_h)
 		wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		wrap.clip_contents = false
 		var selected: bool = str(mid) == _mode
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.07, 0.09, 0.16, 0.98)
-		sb.border_color = Color(1.0, 0.88, 0.45) if selected else Color(0.72, 0.58, 0.28)
-		sb.set_border_width_all(3 if selected else 2)
-		sb.set_corner_radius_all(6)
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
-		if selected:
-			sb.shadow_color = Color(1.0, 0.78, 0.28, 0.70)
-			sb.shadow_size = 10
-		wrap.add_theme_stylebox_override("panel", sb)
-		var row := _ensure_info_nav_row(wrap, str(mid), menu_w, menu_h, icon_px, font_px, selected)
-		if row:
-			row.visible = true
+		var fmt := str(MI_NAV_BAR.get(mid, ""))
+		var bar_path := fmt % ("on" if selected else "off")
+		var bar_tex := _load_tex(bar_path)
+		if bar_tex:
+			b.texture_normal = bar_tex
+			b.texture_pressed = bar_tex
+			b.texture_hover = bar_tex
+		b.visible = true
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		b.ignore_texture_size = true
+		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		b.modulate = Color.WHITE
+		b.custom_minimum_size = Vector2(menu_w, menu_h)
+		b.size = Vector2(menu_w, menu_h)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.clip_contents = false
 
 
 func _nav_wrap_for(b: TextureButton) -> PanelContainer:
