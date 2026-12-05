@@ -1,0 +1,108 @@
+extends SceneTree
+
+## Headless check: half-size combat slots, picker lists owned usable items, use spends one.
+## godot4 --path . --headless -s res://scripts/core/validate_combat_item_slots.gd
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var gs: Node = root.get_node("/root/GameState")
+	var sr: Node = root.get_node("/root/SceneRouter")
+	gs.new_game()
+	gs.add_item("potion_hp_s", 4)
+	gs.add_item("potion_mp_s", 2)
+	gs.add_item("ore_iron", 3)
+	sr.go_combat()
+	var combat: Node = null
+	for _i in 40:
+		await process_frame
+		combat = current_scene
+		if combat != null and combat.has_method("get_allies") and combat.has_method("toggle_pause"):
+			break
+	if combat == null or not combat.has_method("get_allies"):
+		push_error("FAIL no combat scene")
+		quit(1)
+		return
+	if str(combat.get_phase_name()) == "fighting":
+		combat.toggle_pause()
+	var bar := _find(combat, "CombatItemSlots")
+	if bar == null:
+		push_error("FAIL missing CombatItemSlots")
+		quit(1)
+		return
+	var slot: Button = _find(bar, "ItemSlot0")
+	if slot == null or int(slot.custom_minimum_size.x) != int(bar.slot_size()) or int(bar.slot_size()) != 32:
+		push_error("FAIL slot size %s" % str(slot.custom_minimum_size if slot else Vector2.ZERO))
+		quit(1)
+		return
+	bar.open_slot(0)
+	await process_frame
+	if not bar.is_picker_open():
+		push_error("FAIL picker did not open")
+		quit(1)
+		return
+	var ids: Array = bar.picker_item_ids()
+	if not ids.has("potion_hp_s") or not ids.has("potion_mp_s") or ids.has("ore_iron"):
+		push_error("FAIL picker ids %s" % str(ids))
+		quit(1)
+		return
+	var allies: Array = combat.get_allies()
+	if allies.is_empty():
+		push_error("FAIL no allies")
+		quit(1)
+		return
+	var ally: Node = allies[0]
+	if float(ally.mp_max) <= 0.0:
+		push_error("FAIL ally has no MP pool")
+		quit(1)
+		return
+	ally.hp = maxf(1.0, float(ally.hp_max) * 0.4)
+	var hp_before := float(ally.hp)
+	bar.assign_slot(0, "potion_hp_s")
+	if bar.assigned_id(0) != "potion_hp_s" or bar.is_picker_open():
+		push_error("FAIL assign did not stick")
+		quit(1)
+		return
+	var used: Dictionary = bar.use_assigned(0)
+	if not bool(used.get("ok", false)) or float(ally.hp) <= hp_before:
+		push_error("FAIL hp potion %s hp %s -> %s" % [str(used), hp_before, ally.hp])
+		quit(1)
+		return
+	if int(gs.inventory_qty("potion_hp_s")) != 3:
+		push_error("FAIL hp qty %s" % str(gs.inventory_qty("potion_hp_s")))
+		quit(1)
+		return
+	ally.hp = float(ally.hp_max)
+	var blocked: Dictionary = bar.use_assigned(0)
+	if bool(blocked.get("ok", false)) or int(gs.inventory_qty("potion_hp_s")) != 3:
+		push_error("FAIL full-hp potion was spent %s" % str(blocked))
+		quit(1)
+		return
+	ally.mp = 0.0
+	bar.assign_slot(1, "potion_mp_s")
+	var mp_used: Dictionary = bar.use_assigned(1)
+	if not bool(mp_used.get("ok", false)) or float(ally.mp) <= 0.0:
+		push_error("FAIL mp potion %s mp %s" % [str(mp_used), ally.mp])
+		quit(1)
+		return
+	if int(gs.inventory_qty("potion_mp_s")) != 1:
+		push_error("FAIL mp qty %s" % str(gs.inventory_qty("potion_mp_s")))
+		quit(1)
+		return
+	print("PASS combat item slots size=32 picker=%s" % str(ids))
+	quit(0)
+
+
+func _find(n: Node, wanted: String) -> Node:
+	if n == null:
+		return null
+	if str(n.name) == wanted:
+		return n
+	for c in n.get_children():
+		var hit := _find(c, wanted)
+		if hit != null:
+			return hit
+	return null

@@ -9,6 +9,7 @@ const HUNT_MODAL := preload("res://scripts/exploration/hunt_map_modal.gd")
 const HUNT_DIR_PAD := preload("res://scripts/exploration/hunt_direction_pad.gd")
 const DUNGEON_MINIMAP := preload("res://scripts/dungeon/dungeon_minimap.gd")
 const HUNT_RESULT := preload("res://scripts/combat/hunt_battle_result.gd")
+const ITEM_SLOTS := preload("res://scripts/combat/combat_item_slots.gd")
 
 var _manager: Node = null
 var _root: Control
@@ -26,6 +27,7 @@ var _modal: CanvasLayer = null
 var _dir_pad: Control = null
 var _boss_hud: Control = null
 var _result_card: Control = null
+var _item_slots: Control = null
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 
@@ -160,6 +162,14 @@ func _build() -> void:
 	_root.add_child(_boss_hud)
 	_boss_hud.visible = false
 
+	_item_slots = ITEM_SLOTS.new()
+	_item_slots.name = "CombatItemSlots"
+	_item_slots.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_item_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_item_slots)
+	if _item_slots.has_method("setup"):
+		_item_slots.setup(_manager)
+
 	_attach_minimap()
 
 
@@ -260,6 +270,8 @@ func refresh() -> void:
 		_dungeon_mini.refresh()
 	if _modal != null and is_instance_valid(_modal) and _modal.has_method("set_combat_active"):
 		_modal.set_combat_active(pname == "fighting")
+	if _item_slots != null and is_instance_valid(_item_slots) and _item_slots.has_method("refresh_qty"):
+		_item_slots.refresh_qty()
 	_refresh_result_card()
 	_refresh_dir_pad(pname)
 	_refresh_speed_btn()

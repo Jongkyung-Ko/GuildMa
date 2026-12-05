@@ -224,6 +224,83 @@ func log_combat(line: String) -> void:
 		_log_lines = _log_lines.slice(_log_lines.size() - 40)
 
 
+## Drink one owned consumable. HP goes to the most wounded living ally,
+## MP to the ally with the most missing MP, attack buffs to every living ally.
+## Does not spend the item when nobody can receive the effect.
+func use_combat_item(item_id: String) -> Dictionary:
+	if GameState == null:
+		return {"ok": false, "reason": "없는 아이템"}
+	var item: Dictionary = GameState.get_item(item_id)
+	if item.is_empty():
+		return {"ok": false, "reason": "없는 아이템"}
+	if GameState.inventory_qty(item_id) <= 0:
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var heal_amt := float(item.get("heal", 0))
+	var mp_amt := float(item.get("heal_mp", 0))
+	var buff := float(item.get("buff_atk", 0))
+	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0:
+		return {"ok": false, "reason": "전투에서 쓸 수 없는 아이템"}
+	var heal_target: Node = null
+	var mp_target: Node = null
+	if heal_amt > 0.0:
+		heal_target = _most_wounded_ally()
+		if heal_target == null:
+			return {"ok": false, "reason": "회복할 아군이 없습니다"}
+	if mp_amt > 0.0:
+		mp_target = _lowest_mp_ally()
+		if mp_target == null:
+			return {"ok": false, "reason": "마나를 회복할 아군이 없습니다"}
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var name := str(item.get("name", item_id))
+	if heal_target != null and heal_target.has_method("receive_heal"):
+		heal_target.receive_heal(heal_amt)
+		log_combat("%s 사용 — %s HP +%d" % [name, str(heal_target.display_name), int(heal_amt)])
+	if mp_target != null and mp_target.has_method("receive_mp"):
+		mp_target.receive_mp(mp_amt)
+		log_combat("%s 사용 — %s MP +%d" % [name, str(mp_target.display_name), int(mp_amt)])
+	if buff > 0.0:
+		for a in _allies:
+			if a != null and is_instance_valid(a) and not bool(a.is_dead):
+				a.atk += buff
+		log_combat("%s 사용 — 공격 +%d" % [name, int(buff)])
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+	return {"ok": true, "reason": ""}
+
+
+func _most_wounded_ally() -> Node:
+	var best: Node = null
+	var best_ratio := 1.0
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		var mx := float(a.hp_max)
+		if mx <= 0.0 or float(a.hp) >= mx:
+			continue
+		var ratio := float(a.hp) / mx
+		if best == null or ratio < best_ratio:
+			best = a
+			best_ratio = ratio
+	return best
+
+
+func _lowest_mp_ally() -> Node:
+	var best: Node = null
+	var best_missing := 0.0
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		var mx := float(a.mp_max)
+		if mx <= 0.0 or float(a.mp) >= mx:
+			continue
+		var missing := mx - float(a.mp)
+		if best == null or missing > best_missing:
+			best = a
+			best_missing = missing
+	return best
+
+
 func toggle_pause() -> void:
 	if phase == Phase.VICTORY or phase == Phase.DEFEAT:
 		return
@@ -418,6 +495,8 @@ func _spawn_party() -> void:
 		if not eq.is_empty() and is_instance_valid(actor):
 			actor.hp_max += float(eq.get("hp", 0))
 			actor.hp = actor.hp_max
+			actor.mp_max += float(eq.get("mp", 0))
+			actor.mp = actor.mp_max
 			actor.atk += float(eq.get("atk", 0))
 			var job_n := str(m.get("job", ""))
 			if job_n == "mage":
