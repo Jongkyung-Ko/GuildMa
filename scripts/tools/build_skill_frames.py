@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a 6-frame transparent cast for every core skill.
+"""Build a 12-frame transparent cast for every core skill.
 
 Job skills reuse the official action still: the body holds the pose while the
 effect draws on, strikes, and fades. The lord has no still, so those three
@@ -20,8 +20,9 @@ OUT_DIR = ROOT / "assets/sprites/skills/frames"
 LORD_DIR = ROOT / "assets/sprites/characters/lord"
 MANIFEST = ROOT / "data/skills/skill_frames.json"
 
-FRAME_COUNT = 6
+FRAME_COUNT = 12
 FPS = 12
+IMPACT_FRAME = 7
 MAX_H = 360
 CANVAS_PAD = 96
 
@@ -177,6 +178,26 @@ def pad_image(im: Image.Image, pad: int) -> Image.Image:
 	return out
 
 
+def _sample(keys: list, count: int) -> list:
+	"""Spread a short key list across `count` frames."""
+	out = []
+	last = len(keys) - 1
+	for i in range(count):
+		x = 0.0 if count == 1 else i * last / (count - 1)
+		a = int(x)
+		b = min(a + 1, last)
+		t = x - a
+		ka, kb = keys[a], keys[b]
+		if isinstance(ka, tuple):
+			out.append((
+				int(round(ka[0] + (kb[0] - ka[0]) * t)),
+				int(round(ka[1] + (kb[1] - ka[1]) * t)),
+			))
+		else:
+			out.append(ka + (kb - ka) * t)
+	return out
+
+
 def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 	rgba = load_keyed_rgb(src)
 	body_a, fx_a = split_layers(rgba)
@@ -203,7 +224,7 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 	mask_p = np.zeros((H, W), dtype=bool)
 	mask_p[CANVAS_PAD:CANVAS_PAD + h, CANVAS_PAD:CANVAS_PAD + w] = mask
 
-	shifts = {
+	shifts = _sample({
 		"sweep": [(-28, 8), (-14, 4), (0, 0), (18, -6), (10, 0), (0, 2)],
 		"dash": [(-70, 10), (-24, 4), (20, -2), (78, -8), (108, 0), (86, 6)],
 		"rise": [(-6, 10), (-2, 4), (4, 0), (8, -8), (2, -2), (0, 2)],
@@ -211,8 +232,8 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 		"grow": [(0, 4), (0, 2), (0, 0), (0, -2), (0, 0), (0, 2)],
 		"ring": [(0, 6), (2, 2), (0, -2), (-2, 0), (0, 0), (0, 2)],
 		"aura": [(0, 2), (0, 0), (0, -2), (0, 0), (0, 0), (0, 2)],
-	}[mode]
-	reveal_t = {
+	}[mode], FRAME_COUNT)
+	reveal_t = _sample({
 		"sweep": [0.0, 0.28, 0.62, 1.0, 1.0, 1.0],
 		"dash": [0.0, 0.2, 0.55, 1.0, 1.0, 1.0],
 		"rise": [0.0, 0.15, 0.45, 1.0, 1.0, 1.0],
@@ -220,8 +241,8 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 		"grow": [0.0, 0.35, 0.7, 1.0, 1.0, 1.0],
 		"ring": [0.0, 0.34, 0.67, 1.0, 1.0, 1.0],
 		"aura": [0.0, 0.4, 0.75, 1.0, 1.0, 1.0],
-	}[mode]
-	scales = {
+	}[mode], FRAME_COUNT)
+	scales = _sample({
 		"sweep": [1, 1, 1, 1, 1.04, 1.1],
 		"dash": [1, 1, 1, 1, 1.05, 1.12],
 		"rise": [0.7, 0.85, 1, 1, 1.08, 1.16],
@@ -229,8 +250,8 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 		"grow": [0.2, 0.45, 0.75, 1, 1.08, 1.2],
 		"ring": [0.92, 0.96, 1, 1.04, 1.12, 1.22],
 		"aura": [0.88, 0.94, 1, 1.04, 1.08, 1.02],
-	}[mode]
-	alphas = [0.0, 0.75, 1.0, 1.0, 0.72, 0.28]
+	}[mode], FRAME_COUNT)
+	alphas = _sample([0.0, 0.75, 1.0, 1.0, 0.72, 0.28], FRAME_COUNT)
 	reveal_mode = {
 		"sweep": "sweep",
 		"dash": "sweep",
@@ -245,7 +266,7 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 	for i in range(FRAME_COUNT):
 		base = blank_like(H, W)
 		dx, dy = shifts[i]
-		if mode == "dash" and i >= 2:
+		if mode == "dash" and i >= FRAME_COUNT // 3:
 			for back, fade in ((2, 0.28), (1, 0.45)):
 				paste(base, with_alpha(body, fade), dx - back * 36, dy + back * 4)
 		paste(base, body, dx, dy)
@@ -378,37 +399,40 @@ def _draw_streaks(base: Image.Image, x: int, y: int, reach: int, alpha: float) -
 def compose_lord(kind: str) -> list[Image.Image]:
 	canvas = (760, 460)
 	if kind == "command":
-		poses = [3, 4, 5, 6, 6, 5]
-		shifts = [(0, 0), (0, -4), (6, -8), (10, -6), (4, 0), (0, 0)]
+		pose_keys = [3, 4, 5, 6, 6, 5]
+		shift_keys = [(0, 0), (0, -4), (6, -8), (10, -6), (4, 0), (0, 0)]
 	elif kind == "guard":
-		poses = [2, 3, 3, 4, 3, 2]
-		shifts = [(0, 0), (0, 0), (0, -2), (0, 0), (0, 0), (0, 2)]
+		pose_keys = [2, 3, 3, 4, 3, 2]
+		shift_keys = [(0, 0), (0, 0), (0, -2), (0, 0), (0, 0), (0, 2)]
 	else:
-		poses = [4, 5, 6, 7, 6, 5]
-		shifts = [(-20, 4), (10, 0), (50, -6), (110, -10), (90, -4), (60, 0)]
+		pose_keys = [4, 5, 6, 7, 6, 5]
+		shift_keys = [(-20, 4), (10, 0), (50, -6), (110, -10), (90, -4), (60, 0)]
+	poses = [int(round(v)) for v in _sample(pose_keys, FRAME_COUNT)]
+	shifts = _sample(shift_keys, FRAME_COUNT)
 	frames = []
 	for i in range(FRAME_COUNT):
+		u = i / max(1, FRAME_COUNT - 1)
 		base = Image.new("RGBA", canvas, (0, 0, 0, 0))
 		sprite = _lord_sprite(poses[i])
 		dx, dy = shifts[i]
 		sx = 150 + dx
 		sy = canvas[1] - sprite.size[1] - 36 + dy
 		if kind == "charge":
-			_draw_streaks(base, sx + 8, sy + sprite.size[1] // 2, 24 + i * 36, 0.25 + 0.12 * i)
+			_draw_streaks(base, sx + 8, sy + sprite.size[1] // 2, int(24 + u * 180), 0.25 + 0.55 * u)
 		base.paste(sprite, (sx, sy), sprite)
 		cx = sx + int(sprite.size[0] * 0.40)
 		cy = sy + int(sprite.size[1] * 0.42)
 		if kind == "command":
 			color = (255, 214, 80)
-			for n, radius in enumerate((28 + i * 18, 48 + i * 22)):
-				_draw_ring(base, cx, cy, radius, color, 3, max(0.15, 0.85 - i * 0.08) * (1 if n == 0 else 0.65))
+			for n, radius in enumerate((28 + u * 90, 48 + u * 110)):
+				_draw_ring(base, cx, cy, radius, color, 3, max(0.15, 0.9 - u * 0.55) * (1 if n == 0 else 0.65))
 		elif kind == "guard":
 			color = (90, 190, 255)
-			_draw_ring(base, cx + 70, cy, 36 + i * 14, color, 4, 0.35 + i * 0.1)
-			_draw_ring(base, cx + 70, cy, 18 + i * 6, (180, 230, 255), 2, 0.5)
+			_draw_ring(base, cx + 70, cy, 36 + u * 70, color, 4, 0.35 + u * 0.5)
+			_draw_ring(base, cx + 70, cy, 18 + u * 30, (180, 230, 255), 2, 0.45 + u * 0.2)
 		else:
-			flash = max(0.0, 1.0 - abs(i - 3) * 0.45)
-			_draw_ring(base, cx + sprite.size[0] // 3, cy + 8, 8 + i * 3, (255, 244, 190), 3, flash)
+			flash = max(0.0, 1.0 - abs(i - IMPACT_FRAME) * 0.22)
+			_draw_ring(base, cx + sprite.size[0] // 3, cy + 8, 8 + u * 22, (255, 244, 190), 3, flash)
 		frames.append(base)
 	return _fit(frames)
 
@@ -475,8 +499,8 @@ def save_skill(skill_id: str, frames: list[Image.Image]) -> dict:
 		"name": NAMES[skill_id],
 		"dir": f"res://assets/sprites/skills/frames/{skill_id}",
 		"frames": names,
-		"impact_frame": 3,
-		"anchor": anchor_of(frames[3]),
+		"impact_frame": IMPACT_FRAME,
+		"anchor": anchor_of(frames[IMPACT_FRAME]),
 	}
 
 

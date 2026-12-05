@@ -1,6 +1,6 @@
 {
   "fps": 12,
-  "frame_count": 6,
+  "frame_count": 12,
   "loop": false,
   "skills": {
     "SK_TNK_001": {
@@ -12,12 +12,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.4145,
-        0.9472
+        0.4152,
+        0.95
       ]
     },
     "SK_TNK_002": {
@@ -29,12 +35,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.5332,
-        0.9167
+        0.533,
+        0.9222
       ]
     },
     "SK_TNK_003": {
@@ -46,12 +58,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.5081,
-        0.9667
+        0.5094,
+        0.9694
       ]
     },
     "SK_DPS_001": {
@@ -63,11 +81,17 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.57,
+        0.5698,
         0.9639
       ]
     },
@@ -80,12 +104,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.4735,
-        0.9583
+        0.478,
+        0.9611
       ]
     },
     "SK_DPS_003": {
@@ -97,11 +127,17 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.5726,
+        0.5721,
         0.9667
       ]
     },
@@ -114,11 +150,17 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.3829,
+        0.3835,
         0.9722
       ]
     },
@@ -131,12 +173,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.5624,
-        0.9083
+        0.5629,
+        0.9139
       ]
     },
     "SK_HLR_003": {
@@ -148,12 +196,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.5496,
-        0.9111
+        0.5494,
+        0.9139
       ]
     },
     "SK_MAG_001": {
@@ -165,11 +219,17 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.4187,
+        0.42,
         0.9778
       ]
     },
@@ -182,11 +242,17 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.4085,
+        0.4122,
         0.9694
       ]
     },
@@ -199,11 +265,17 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.48,
+        0.4811,
         0.9778
       ]
     },
@@ -216,12 +288,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.466,
-        0.9322
+        0.4634,
+        0.9351
       ]
     },
     "SK_LRD_002": {
@@ -233,12 +311,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.3959,
-        0.9713
+        0.3951,
+        0.9714
       ]
     },
     "SK_LRD_003": {
@@ -250,12 +334,18 @@
         "frame_02.png",
         "frame_03.png",
         "frame_04.png",
-        "frame_05.png"
+        "frame_05.png",
+        "frame_06.png",
+        "frame_07.png",
+        "frame_08.png",
+        "frame_09.png",
+        "frame_10.png",
+        "frame_11.png"
       ],
-      "impact_frame": 3,
+      "impact_frame": 7,
       "anchor": [
-        0.6295,
-        0.9238
+        0.6272,
+        0.9274
       ]
     }
   }
