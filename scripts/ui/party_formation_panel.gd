@@ -11,6 +11,7 @@ signal saved(kind: String)
 const SORT_CP_DESC := "cp_desc"
 const SORT_LEVEL_DESC := "level_desc"
 const SORT_NAME := "name"
+const MEMBER_CARDS_PER_ROW := 5
 
 const NAVY := Color(0.06, 0.07, 0.12, 0.98)
 const NAVY_SOFT := Color(0.10, 0.12, 0.20, 0.96)
@@ -75,7 +76,7 @@ var _tex_cache: Dictionary = {}
 var _kind_buttons: Dictionary = {}
 var _filter_buttons: Dictionary = {}
 var _member_scroll: ScrollContainer
-var _member_row: HBoxContainer
+var _member_grid: GridContainer
 var _slot_hosts: Array = []  ## Controls for slots 0..4
 var _lbl_count: Label
 var _lbl_cp: Label
@@ -227,7 +228,7 @@ func _rebuild() -> void:
 	_filter_buttons.clear()
 	_slot_hosts.clear()
 	_member_scroll = null
-	_member_row = null
+	_member_grid = null
 	clip_contents = true
 	if _shell_lock != Vector2.ZERO:
 		custom_minimum_size = _shell_lock
@@ -474,25 +475,23 @@ func _build_member_column() -> Control:
 		filter_row.add_child(b)
 	_style_filter_buttons()
 
-	## Cards stay natural height at the TOP — do not expand into the panel floor.
+	## Five cards per row. Extra members start the next row; scroll down if needed.
 	_member_scroll = ScrollContainer.new()
-	_member_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_member_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_member_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_member_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_member_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_member_scroll.custom_minimum_size = Vector2(0, 148 if _dense else 168)
 	vb.add_child(_member_scroll)
-	_member_row = HBoxContainer.new()
-	_member_row.name = "MemberCards"
-	_member_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_member_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_member_row.add_theme_constant_override("separation", 10 if not _dense else 8)
-	_member_scroll.add_child(_member_row)
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(spacer)
+	_member_grid = GridContainer.new()
+	_member_grid.name = "MemberCards"
+	_member_grid.columns = MEMBER_CARDS_PER_ROW
+	_member_grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_member_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var card_sep := 8 if _dense else 10
+	_member_grid.add_theme_constant_override("h_separation", card_sep)
+	_member_grid.add_theme_constant_override("v_separation", card_sep)
+	_member_scroll.add_child(_member_grid)
 
 	var hint := _lbl("ⓘ 길드원 중 최대 5명까지 파티에 편성할 수 있습니다.", 11 if not _dense else 9, INK_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -533,10 +532,10 @@ func _style_filter_buttons() -> void:
 
 
 func _populate_members() -> void:
-	if _member_row == null:
+	if _member_grid == null:
 		return
-	for c in _member_row.get_children():
-		c.queue_free()
+	for c in _member_grid.get_children():
+		c.free()
 	var list: Array = []
 	for m in GameState.members:
 		if typeof(m) != TYPE_DICTIONARY:
@@ -557,7 +556,7 @@ func _populate_members() -> void:
 	else:
 		_lbl_member_title.text = "보유 길드원 목록 (%d명)" % total
 	for m in list:
-		_member_row.add_child(_make_member_card(m))
+		_member_grid.add_child(_make_member_card(m))
 
 
 func _member_sort_key(m: Dictionary) -> float:
