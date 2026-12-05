@@ -78,15 +78,11 @@ func _check_links_table(gs: Node) -> void:
 		_fail("Elderwood must be open hunt cursed_marsh → gorgon")
 	else:
 		_pass("Elderwood open hunt=cursed_marsh")
-	# Only Elderwood open for now
-	var open_n := 0
-	for link in links:
-		if bool(link.get("open", false)):
-			open_n += 1
-	if open_n != 1:
-		_fail("expected exactly 1 open village, got %d" % open_n)
+	if str(ew.get("dungeon_id")) != "den_worldroot":
+		_fail("Elderwood dungeon_id %s != den_worldroot" % str(ew.get("dungeon_id")))
 	else:
-		_pass("exactly one open village (Elderwood)")
+		_pass("Elderwood dungeon=den_worldroot")
+	_check_each_village_has_hunt_and_dungeon(gs)
 
 
 func _check_nine_bosses(gs: Node) -> void:
@@ -212,19 +208,82 @@ func _check_elderwood_gorgon_path(gs: Node) -> void:
 
 
 func _check_closed_village_not_fake(gs: Node) -> void:
+	# Entry is resolved without a scene change. Every village hunt and dungeon must plan cleanly.
 	var sr: Node = root.get_node_or_null("/root/SceneRouter")
-	# Don't actually change scene — inspect return dict by calling a dry path.
-	# go_village_expedition changes scene on success; for closed it should return ok=false first.
-	# Temporarily wrap: only test get_village_boss_link open flag + manual check.
-	var frost: Dictionary = gs.get_village_boss_link("frostheim")
-	if bool(frost.get("open", false)):
-		_fail("frostheim should not be open")
-	else:
-		_pass("frostheim closed (data-ready)")
-	# SceneRouter early-out before scene change
-	if sr:
-		var res: Dictionary = sr.go_village_expedition("frostheim", true)
-		if bool(res.get("ok", false)):
-			_fail("closed village expedition incorrectly ok")
+	if sr == null or not sr.has_method("go_village_hunt") or not sr.has_method("go_village_dungeon"):
+		_fail("SceneRouter missing go_village_hunt/go_village_dungeon")
+		return
+	_pass("go_village_hunt and go_village_dungeon present")
+	for vid in ["frostheim", "stoneguard", "gravehall", "elderwood", "moonshadow", "mistfall", "demonfall", "deadcrown", "abyssgate"]:
+		var hunt_plan: Dictionary = gs.plan_village_entry(vid, "hunt")
+		var dun_plan: Dictionary = gs.plan_village_entry(vid, "dungeon")
+		if not bool(hunt_plan.get("ok", false)) or not bool(dun_plan.get("ok", false)):
+			_fail("%s entry plan hunt=%s dungeon=%s" % [vid, str(hunt_plan), str(dun_plan)])
 		else:
-			_pass("closed village expedition blocked: %s" % str(res.get("reason")))
+			_pass("%s hunt+dungeon entry planned" % vid)
+
+
+func _check_each_village_has_hunt_and_dungeon(gs: Node) -> void:
+	var expect := {
+		"frostheim": {"v": 1, "min": 1, "max": 12, "boss_lv": 12, "hunt": "beginner_forest", "dungeon": "den_frost_fang", "boss": "fenrir"},
+		"demonfall": {"v": 2, "min": 13, "max": 24, "boss_lv": 24, "hunt": "blue_meadow", "dungeon": "den_crimson_altar", "boss": "malkav"},
+		"deadcrown": {"v": 3, "min": 25, "max": 36, "boss_lv": 36, "hunt": "twilight_ruins", "dungeon": "den_lich_archive", "boss": "malachi"},
+		"elderwood": {"v": 4, "min": 37, "max": 48, "boss_lv": 48, "hunt": "cursed_marsh", "dungeon": "den_worldroot", "boss": "gorgon"},
+		"moonshadow": {"v": 5, "min": 49, "max": 60, "boss_lv": 60, "hunt": "abyss_border", "dungeon": "den_bloodmoon", "boss": "lilith"},
+		"gravehall": {"v": 6, "min": 61, "max": 72, "boss_lv": 72, "hunt": "abyss_shrine", "dungeon": "den_ossuary", "boss": "bone_golem"},
+		"stoneguard": {"v": 7, "min": 73, "max": 84, "boss_lv": 84, "hunt": "ancient_battlefield", "dungeon": "den_iron_tusk", "boss": "behemoth"},
+		"abyssgate": {"v": 8, "min": 85, "max": 96, "boss_lv": 96, "hunt": "storm_ridge", "dungeon": "den_black_keep", "boss": "vorak"},
+		"mistfall": {"v": 9, "min": 97, "max": 100, "boss_lv": 100, "hunt": "doom_void", "dungeon": "den_eternal_ice", "boss": "morgana"},
+	}
+	var enemy_ids := {}
+	var ef := FileAccess.open("res://data/combat/enemies.json", FileAccess.READ)
+	if ef == null:
+		_fail("enemies.json missing")
+	else:
+		var edata = JSON.parse_string(ef.get_as_text())
+		for row in edata.get("enemies", []):
+			enemy_ids[str(row.get("id", ""))] = true
+	var seen_hunt := {}
+	var seen_dun := {}
+	for vid in expect.keys():
+		var want: Dictionary = expect[vid]
+		var summary: Dictionary = gs.village_content_summary(vid)
+		if not bool(summary.get("ok", false)):
+			_fail("%s content summary missing" % vid)
+			continue
+		if int(summary.get("design_village", 0)) != int(want["v"]):
+			_fail("%s design_village %s != %s" % [vid, summary.get("design_village"), want["v"]])
+		if str(summary.get("hunt_id")) != str(want["hunt"]) or str(summary.get("dungeon_id")) != str(want["dungeon"]):
+			_fail("%s ids hunt=%s dungeon=%s" % [vid, summary.get("hunt_id"), summary.get("dungeon_id")])
+		if int(summary.get("hunt_level_min")) != int(want["min"]) or int(summary.get("hunt_level_max")) != int(want["max"]):
+			_fail("%s hunt levels %s-%s" % [vid, summary.get("hunt_level_min"), summary.get("hunt_level_max")])
+		if int(summary.get("dungeon_level")) != int(want["boss_lv"]):
+			_fail("%s dungeon boss level %s != %s" % [vid, summary.get("dungeon_level"), want["boss_lv"]])
+		if not bool(summary.get("open", false)):
+			_fail("%s should be enterable" % vid)
+		if seen_hunt.has(str(summary.get("hunt_id"))) or seen_dun.has(str(summary.get("dungeon_id"))):
+			_fail("%s hunt/dungeon id reused" % vid)
+		seen_hunt[str(summary.get("hunt_id"))] = true
+		seen_dun[str(summary.get("dungeon_id"))] = true
+		var hunt: Dictionary = gs.get_hunt_def(str(want["hunt"]))
+		if str(hunt.get("boss_id")) != str(want["boss"]):
+			_fail("%s hunt boss %s" % [vid, hunt.get("boss_id")])
+		for pool_key in ["monster_pool", "elite_pool"]:
+			for mid in hunt.get(pool_key, []):
+				if not enemy_ids.has(str(mid)):
+					_fail("%s missing enemy %s" % [vid, mid])
+		if not enemy_ids.has(str(hunt.get("boss_enemy", ""))):
+			_fail("%s missing boss enemy %s" % [vid, hunt.get("boss_enemy")])
+		var ddef: Dictionary = gs.get_dungeon_def(str(want["dungeon"]))
+		var final_floor: Dictionary = gs.get_dungeon_floor_def(str(want["dungeon"]), int(ddef.get("max_floor", 0)))
+		if str(final_floor.get("boss_id", "")) != str(want["boss"]) or str(final_floor.get("boss", "")) != "final":
+			_fail("%s dungeon final boss %s" % [vid, final_floor])
+		var map: Dictionary = MazeGenerator.generate(hunt, int(hunt.get("example_seed", 1)))
+		var has_boss_room := false
+		for rid in map.get("rooms", {}).keys():
+			if str(map["rooms"][rid].get("room_type", "")) == "boss":
+				has_boss_room = true
+		if not has_boss_room:
+			_fail("%s hunt maze has no boss room" % vid)
+		else:
+			_pass("%s hunt Lv.%d–%d dungeon boss Lv.%d" % [vid, int(want["min"]), int(want["max"]), int(want["boss_lv"])])

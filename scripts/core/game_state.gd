@@ -1406,6 +1406,64 @@ func get_village_boss_link(village_id: String) -> Dictionary:
 	return {}
 
 
+func village_content_summary(village_id: String) -> Dictionary:
+	## Hunt band = design doc §4. Dungeon level = design doc §5.2 boss level.
+	var link := get_village_boss_link(village_id)
+	var hunt := get_hunt_def(str(link.get("hunt_id", "")))
+	var dungeon := get_dungeon_def(str(link.get("dungeon_id", "")))
+	var hmin := int(hunt.get("rec_level", 0))
+	var hmax := int(hunt.get("rec_level_max", hmin))
+	var dlv := int(dungeon.get("boss_level", 0))
+	return {
+		"ok": not link.is_empty() and not hunt.is_empty() and not dungeon.is_empty(),
+		"open": bool(link.get("open", false)),
+		"link": link,
+		"village_name_ko": str(link.get("village_name_ko", village_id)),
+		"castle_id": str(link.get("castle_id", "")),
+		"castle_name_ko": str(link.get("castle_name_ko", "")),
+		"hunt_id": str(hunt.get("id", "")),
+		"hunt_name": str(hunt.get("name", "")),
+		"hunt_level_min": hmin,
+		"hunt_level_max": hmax,
+		"dungeon_id": str(dungeon.get("id", "")),
+		"dungeon_name": str(dungeon.get("name", "")),
+		"dungeon_level": dlv,
+		"boss_id": str(link.get("boss_id", "")),
+		"design_village": int(link.get("design_village", 0)),
+	}
+
+
+func plan_village_entry(village_id: String, kind: String) -> Dictionary:
+	## Resolve hunt or dungeon entry without changing the scene.
+	var summary := village_content_summary(village_id)
+	if summary.get("link", {}).is_empty():
+		return {"ok": false, "reason": "마을 연계 데이터 없음"}
+	if not bool(summary.get("open", false)):
+		return {"ok": false, "reason": "아직 개방되지 않은 거점입니다."}
+	if kind == "hunt":
+		if str(summary.get("hunt_id", "")) == "":
+			return {"ok": false, "reason": "사냥터가 없습니다."}
+		return {
+			"ok": true,
+			"kind": "hunt",
+			"hunt_id": str(summary.get("hunt_id", "")),
+			"boss_id": str(summary.get("boss_id", "")),
+			"design_village": int(summary.get("design_village", 0)),
+		}
+	if kind == "dungeon":
+		if str(summary.get("dungeon_id", "")) == "":
+			return {"ok": false, "reason": "던전이 없습니다."}
+		return {
+			"ok": true,
+			"kind": "dungeon",
+			"dungeon_id": str(summary.get("dungeon_id", "")),
+			"boss_id": str(summary.get("boss_id", "")),
+			"dungeon_level": int(summary.get("dungeon_level", 0)),
+			"design_village": int(summary.get("design_village", 0)),
+		}
+	return {"ok": false, "reason": "알 수 없는 입장"}
+
+
 func get_boss_def(boss_id: String) -> Dictionary:
 	for b in list_bosses():
 		if str(b.get("id", "")) == boss_id:

@@ -1,8 +1,8 @@
 extends Control
 
 ## World map: painted continent + data-driven village/castle markers.
-## Villages link to bosses via data/world/village_boss_links.json.
-## Only open villages (Elderwood→Gorgon) launch real expeditions; others stay data-ready.
+## Each village enters one hunt and one dungeon (data/world/village_boss_links.json).
+## Levels follow GuildMaster_Member_Monster_Stats_v1.2.md §4 (hunt) and §5.2 (dungeon boss).
 
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BG_PATH := "res://assets/backgrounds/world_map_background.jpg"
@@ -22,6 +22,7 @@ var _panel_body: Label
 var _panel_bosses: Label
 var _travel_btn: Button
 var _expedition_btn: Button
+var _dungeon_btn: Button
 var _status_label: Label
 var _marker_buttons: Dictionary = {}
 
@@ -159,7 +160,7 @@ func _build_select_panel() -> void:
 	box.add_child(_panel_bosses)
 
 	_status_label = UIStyle.label(
-		"마을을 선택하면 연계 보스·사냥터가 표시됩니다. 개방된 거점만 출정할 수 있습니다.",
+		"마을을 선택하면 그 마을의 사냥터와 던전 레벨이 표시됩니다.",
 		12,
 		UIStyle.TEXT_DIM
 	)
@@ -167,11 +168,18 @@ func _build_select_panel() -> void:
 	box.add_child(_status_label)
 
 	_expedition_btn = Button.new()
-	_expedition_btn.text = "사냥 출정"
-	_expedition_btn.custom_minimum_size = Vector2(0, 42)
+	_expedition_btn.text = "사냥터 입장"
+	_expedition_btn.custom_minimum_size = Vector2(0, 40)
 	UIStyle.apply_button(_expedition_btn)
-	_expedition_btn.pressed.connect(_start_expedition)
+	_expedition_btn.pressed.connect(_start_hunt)
 	box.add_child(_expedition_btn)
+
+	_dungeon_btn = Button.new()
+	_dungeon_btn.text = "던전 입장"
+	_dungeon_btn.custom_minimum_size = Vector2(0, 40)
+	UIStyle.apply_button(_dungeon_btn)
+	_dungeon_btn.pressed.connect(_start_dungeon)
+	box.add_child(_dungeon_btn)
 
 	_travel_btn = Button.new()
 	_travel_btn.text = "출발 마을로 돌아가기"
@@ -323,9 +331,9 @@ func _select_marker(mid: String) -> void:
 	_panel_body.text = str(m.get("blurb", ""))
 
 	var bosses = m.get("bosses", [])
-	var link: Dictionary = {}
-	if GameState:
-		link = GameState.get_village_boss_link(mid)
+	var summary: Dictionary = {}
+	if GameState and kind == "village":
+		summary = GameState.village_content_summary(mid)
 	if typeof(bosses) == TYPE_ARRAY and bosses.size() > 0:
 		var lines: PackedStringArray = PackedStringArray()
 		lines.append("관련 보스")
@@ -333,37 +341,48 @@ func _select_marker(mid: String) -> void:
 			if typeof(b) != TYPE_DICTIONARY:
 				continue
 			lines.append("· %s (%s)" % [str(b.get("name_ko", "")), str(b.get("name", ""))])
+		lines.append("")
+		lines.append(_castle_village_levels(str(m.get("region", ""))))
 		_panel_bosses.text = "\n".join(lines)
-	elif not link.is_empty():
-		var bid := str(link.get("boss_id", ""))
+	elif bool(summary.get("ok", false)):
+		var bid := str(summary.get("boss_id", ""))
 		var bdef: Dictionary = GameState.get_boss_def(bid) if GameState else {}
 		var bname := str(bdef.get("name", bid))
-		_panel_bosses.text = "연계 보스 · %s\n%s" % [bname, str(link.get("label_ko", ""))]
+		_panel_bosses.text = "설계 마을 %d · 보스 %s\n사냥터 %s  Lv.%d–%d\n던전 %s  보스 Lv.%d" % [
+			int(summary.get("design_village", 0)),
+			bname,
+			str(summary.get("hunt_name", "")),
+			int(summary.get("hunt_level_min", 0)),
+			int(summary.get("hunt_level_max", 0)),
+			str(summary.get("dungeon_name", "")),
+			int(summary.get("dungeon_level", 0)),
+		]
 	else:
 		_panel_bosses.text = ""
 
 	_travel_btn.text = "출발 마을로 돌아가기"
 	_travel_btn.disabled = false
 
-	if kind == "village" and not link.is_empty() and bool(link.get("open", false)):
-		_expedition_btn.visible = true
-		_expedition_btn.disabled = false
-		_expedition_btn.text = "출정 — %s" % str(link.get("label_ko", "사냥터"))
-		_status_label.text = "개방된 거점입니다. 출정 시 실제 보스 전투로 이어집니다."
-	elif kind == "village" and not link.is_empty():
-		_expedition_btn.visible = true
-		_expedition_btn.disabled = true
-		_expedition_btn.text = "미개방 — %s" % str(link.get("label_ko", "연계 준비됨"))
-		_status_label.text = "데이터는 준비되어 있으나 아직 출정할 수 없습니다. (가짜 개방 없음)"
+	var can_enter := kind == "village" and bool(summary.get("ok", false)) and bool(summary.get("open", false))
+	_expedition_btn.visible = kind == "village"
+	_dungeon_btn.visible = kind == "village"
+	_expedition_btn.disabled = not can_enter
+	_dungeon_btn.disabled = not can_enter
+	if can_enter:
+		_expedition_btn.text = "사냥터 입장  Lv.%d–%d" % [
+			int(summary.get("hunt_level_min", 0)),
+			int(summary.get("hunt_level_max", 0)),
+		]
+		_dungeon_btn.text = "던전 입장  보스 Lv.%d" % int(summary.get("dungeon_level", 0))
+		_status_label.text = "이 마을에서 사냥터와 던전을 각각 들어갈 수 있습니다."
+	elif kind == "village":
+		_expedition_btn.text = "사냥터 없음"
+		_dungeon_btn.text = "던전 없음"
+		_status_label.text = "이 마을의 사냥터·던전 데이터가 없습니다."
+	elif kind == "castle":
+		_status_label.text = "성채는 소속 마을의 사냥터·던전 레벨만 보여 줍니다."
 	else:
-		_expedition_btn.visible = kind == "village"
-		_expedition_btn.disabled = true
-		_expedition_btn.text = "연계 정보 없음" if kind == "village" else "성채는 정보 표시만"
-		_status_label.text = (
-			"성채는 보스 목록만 표시합니다."
-			if kind == "castle"
-			else "마을을 선택하세요."
-		)
+		_status_label.text = "마을을 선택하세요."
 
 	# Selection chrome on markers.
 	for idk in _marker_buttons.keys():
@@ -383,16 +402,52 @@ func _return_home() -> void:
 	SceneRouter.go_town()
 
 
-func _start_expedition() -> void:
+func _castle_village_levels(region: String) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append("소속 마을")
+	for marker in _markers:
+		if typeof(marker) != TYPE_DICTIONARY:
+			continue
+		if str(marker.get("kind", "")) != "village":
+			continue
+		if str(marker.get("region", "")) != region:
+			continue
+		var vid := str(marker.get("id", ""))
+		var summary: Dictionary = GameState.village_content_summary(vid) if GameState else {}
+		if summary.is_empty() or not bool(summary.get("ok", false)):
+			lines.append("· %s" % str(marker.get("name_ko", vid)))
+			continue
+		lines.append("· %s  사냥 Lv.%d–%d / 던전 Lv.%d" % [
+			str(marker.get("name_ko", vid)),
+			int(summary.get("hunt_level_min", 0)),
+			int(summary.get("hunt_level_max", 0)),
+			int(summary.get("dungeon_level", 0)),
+		])
+	return "\n".join(lines)
+
+
+func _start_hunt() -> void:
+	_enter_selected("hunt")
+
+
+func _start_dungeon() -> void:
+	_enter_selected("dungeon")
+
+
+func _enter_selected(kind: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
 	if _selected_id == "":
 		return
-	var result: Dictionary = SceneRouter.go_village_expedition(_selected_id, true)
+	var result: Dictionary = {}
+	if kind == "dungeon":
+		result = SceneRouter.go_village_dungeon(_selected_id)
+	else:
+		result = SceneRouter.go_village_hunt(_selected_id, true)
 	if not bool(result.get("ok", false)):
 		if GameState:
-			GameState.emit_message(str(result.get("reason", "출정할 수 없습니다.")), true)
-		_status_label.text = str(result.get("reason", "출정 실패"))
+			GameState.emit_message(str(result.get("reason", "입장할 수 없습니다.")), true)
+		_status_label.text = str(result.get("reason", "입장 실패"))
 
 
 func _unhandled_input(event: InputEvent) -> void:

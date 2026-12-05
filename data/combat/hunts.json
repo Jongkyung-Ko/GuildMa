@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "hunts": [
     {
       "id": "beginner_forest",
@@ -75,7 +75,9 @@
           "낡은 보물 상자터"
         ],
         "boss": "펜리르의 둥지"
-      }
+      },
+      "village_id": "frostheim",
+      "design_village": 1
     },
     {
       "id": "blue_meadow",
@@ -151,7 +153,9 @@
           "비밀 오아시스"
         ],
         "boss": "말카브의 야영지"
-      }
+      },
+      "village_id": "demonfall",
+      "design_village": 2
     },
     {
       "id": "twilight_ruins",
@@ -227,7 +231,9 @@
           "숨겨진 납골당"
         ],
         "boss": "말라키의 제단"
-      }
+      },
+      "village_id": "deadcrown",
+      "design_village": 3
     },
     {
       "id": "cursed_marsh",
@@ -304,7 +310,9 @@
           "이교도 보관소"
         ],
         "boss": "고르곤의 눈"
-      }
+      },
+      "village_id": "elderwood",
+      "design_village": 4
     },
     {
       "id": "abyss_border",
@@ -382,6 +390,320 @@
           "별빛 제단"
         ],
         "boss": "릴리스의 옥좌"
+      },
+      "village_id": "moonshadow",
+      "design_village": 5
+    },
+    {
+      "id": "abyss_shrine",
+      "name": "심연 제단",
+      "region": "심연 제단",
+      "blurb": "독과 약화가 깔린 심연 제단. 마을 6 사냥터.",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "tier": 6,
+      "rec_level": 61,
+      "rec_level_max": 72,
+      "grid": [
+        7,
+        6
+      ],
+      "room_count": 22,
+      "loop_edges": 7,
+      "example_seed": 401,
+      "concurrent_min": 26,
+      "concurrent_max": 32,
+      "difficulty": {
+        "hp_mult": 2.9,
+        "atk_mult": 2.15,
+        "def_mult": 1.9,
+        "aspd_mult": 1.22,
+        "aggro_mult": 1.5,
+        "elite_chance": 0.36,
+        "reward_gold_mult": 2.9,
+        "reward_exp_mult": 2.6
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 2.0,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "abyss_lurker",
+        "abyss_priest"
+      ],
+      "elite_pool": [
+        "elite_abyss_lurker",
+        "elite_abyss_priest"
+      ],
+      "boss_id": "bone_golem",
+      "boss_enemy": "boss_bone_golem",
+      "reward_table": {
+        "gold_per_kill_min": 20,
+        "gold_per_kill_max": 38,
+        "exp_per_kill": 52,
+        "material_chance": 0.3,
+        "materials": [
+          "crystal_shadow",
+          "ore_mithril",
+          "part_core"
+        ]
+      },
+      "room_names": {
+        "start": "제단 입구",
+        "normal": [
+          "독안개 회랑",
+          "사제의 통로",
+          "잠복 웅덩이",
+          "검은 계단",
+          "의식 잔해",
+          "균열 복도",
+          "이끼 석실",
+          "심연 다리"
+        ],
+        "elite": [
+          "사제 성소",
+          "잠복자의 굴"
+        ],
+        "treasure": [
+          "봉인 궤짝",
+          "숨은 납골 틈"
+        ],
+        "boss": "거신의 제단"
+      }
+    },
+    {
+      "id": "ancient_battlefield",
+      "name": "고대 전장",
+      "region": "고대 전장",
+      "blurb": "골렘과 저주받은 기사가 지키는 옛 전쟁터. 마을 7 사냥터.",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "tier": 7,
+      "rec_level": 73,
+      "rec_level_max": 84,
+      "grid": [
+        7,
+        6
+      ],
+      "room_count": 22,
+      "loop_edges": 8,
+      "example_seed": 507,
+      "concurrent_min": 28,
+      "concurrent_max": 34,
+      "difficulty": {
+        "hp_mult": 3.4,
+        "atk_mult": 2.45,
+        "def_mult": 2.15,
+        "aspd_mult": 1.24,
+        "aggro_mult": 1.55,
+        "elite_chance": 0.4,
+        "reward_gold_mult": 3.4,
+        "reward_exp_mult": 3.0
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.9,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "ancient_war_golem",
+        "cursed_knight"
+      ],
+      "elite_pool": [
+        "elite_ancient_war_golem",
+        "elite_cursed_knight"
+      ],
+      "boss_id": "behemoth",
+      "boss_enemy": "boss_behemoth",
+      "reward_table": {
+        "gold_per_kill_min": 26,
+        "gold_per_kill_max": 48,
+        "exp_per_kill": 66,
+        "material_chance": 0.32,
+        "materials": [
+          "ore_mithril",
+          "part_core",
+          "crystal_light"
+        ]
+      },
+      "room_names": {
+        "start": "전장 입구",
+        "normal": [
+          "부서진 방벽",
+          "기사 진영",
+          "골렘 잔해",
+          "참호 길",
+          "녹슨 병영",
+          "돌진 평원",
+          "무너진 망루",
+          "깃발 광장"
+        ],
+        "elite": [
+          "전쟁 골렘 터",
+          "저주 기사단"
+        ],
+        "treasure": [
+          "군수 창고",
+          "묻힌 금고"
+        ],
+        "boss": "강철엄니의 전장"
+      }
+    },
+    {
+      "id": "storm_ridge",
+      "name": "폭풍 능선",
+      "region": "폭풍 능선",
+      "blurb": "비룡과 혼돈 술사가 몰아치는 능선. 마을 8 사냥터.",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "tier": 8,
+      "rec_level": 85,
+      "rec_level_max": 96,
+      "grid": [
+        7,
+        7
+      ],
+      "room_count": 24,
+      "loop_edges": 8,
+      "example_seed": 808,
+      "concurrent_min": 30,
+      "concurrent_max": 36,
+      "difficulty": {
+        "hp_mult": 3.9,
+        "atk_mult": 2.75,
+        "def_mult": 2.4,
+        "aspd_mult": 1.26,
+        "aggro_mult": 1.6,
+        "elite_chance": 0.44,
+        "reward_gold_mult": 3.9,
+        "reward_exp_mult": 3.4
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.8,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "storm_wyvern",
+        "chaos_sorcerer"
+      ],
+      "elite_pool": [
+        "elite_storm_wyvern",
+        "elite_chaos_sorcerer"
+      ],
+      "boss_id": "vorak",
+      "boss_enemy": "boss_vorak",
+      "reward_table": {
+        "gold_per_kill_min": 32,
+        "gold_per_kill_max": 58,
+        "exp_per_kill": 82,
+        "material_chance": 0.34,
+        "materials": [
+          "crystal_fire",
+          "crystal_shadow",
+          "special_memory_shard"
+        ]
+      },
+      "room_names": {
+        "start": "능선 입구",
+        "normal": [
+          "벼랑 길",
+          "번개 바위",
+          "술사 원",
+          "바람 협곡",
+          "비룡 둥지 턱",
+          "혼돈 균열",
+          "구름 다리",
+          "벼락 평원"
+        ],
+        "elite": [
+          "폭풍 둥지",
+          "혼돈 제단"
+        ],
+        "treasure": [
+          "벼랑 금고",
+          "숨은 수정 틈"
+        ],
+        "boss": "칠흑의 능선"
+      }
+    },
+    {
+      "id": "doom_void",
+      "name": "종말의 공허",
+      "region": "종말의 공허",
+      "blurb": "파수병과 공허 사냥꾼이 지키는 끝자락. 마을 9 사냥터.",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "tier": 9,
+      "rec_level": 97,
+      "rec_level_max": 100,
+      "grid": [
+        7,
+        7
+      ],
+      "room_count": 24,
+      "loop_edges": 8,
+      "example_seed": 909,
+      "concurrent_min": 32,
+      "concurrent_max": 38,
+      "difficulty": {
+        "hp_mult": 4.4,
+        "atk_mult": 3.05,
+        "def_mult": 2.65,
+        "aspd_mult": 1.28,
+        "aggro_mult": 1.65,
+        "elite_chance": 0.48,
+        "reward_gold_mult": 4.4,
+        "reward_exp_mult": 3.8
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.7,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "end_sentinel",
+        "void_hunter"
+      ],
+      "elite_pool": [
+        "elite_end_sentinel",
+        "elite_void_hunter"
+      ],
+      "boss_id": "morgana",
+      "boss_enemy": "boss_morgana",
+      "reward_table": {
+        "gold_per_kill_min": 40,
+        "gold_per_kill_max": 70,
+        "exp_per_kill": 100,
+        "material_chance": 0.36,
+        "materials": [
+          "special_memory_shard",
+          "part_core",
+          "crystal_shadow"
+        ]
+      },
+      "room_names": {
+        "start": "공허 입구",
+        "normal": [
+          "종말 회랑",
+          "파수 광장",
+          "공허 틈",
+          "얼어붙은 허공",
+          "마지막 다리",
+          "침묵 석실",
+          "끝의 계단",
+          "붕괴 가장자리"
+        ],
+        "elite": [
+          "파수병 진",
+          "공허 사냥터"
+        ],
+        "treasure": [
+          "종말의 금고",
+          "잊힌 제단"
+        ],
+        "boss": "영겁의 공허"
       }
     }
   ]
