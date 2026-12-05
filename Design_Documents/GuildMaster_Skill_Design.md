@@ -128,8 +128,8 @@
 | `SK_MAG_002` | 화염구 | `assets/icons/skill/core/SK_MAG_002_ICON.png` | `assets/sprites/skills/actions/SK_MAG_002_ACT.png` | `Assets/Skills/Effects/SK_MAG_002_FX.png` | 아이콘·액션 초안 |
 | `SK_MAG_003` | 냉기탄 | `assets/icons/skill/core/SK_MAG_003_ICON.png` | `assets/sprites/skills/actions/SK_MAG_003_ACT.png` | `Assets/Skills/Effects/SK_MAG_003_FX.png` | 아이콘·액션 초안 |
 
-## 10. 구현 전제
+## 10. 구현 상태
 
-이 문서는 설계다. 캐릭터 데이터와 전투 시전에는 아직 연결하지 않는다. 지금 게임의 길드원은 직업당 표시 이름 하나를 갖고, 아군 전투는 기본 공격만 사용한다.
+새 게임, 저장 불러오기, 영입 시 그 직업의 핵심 스킬 3개가 멤버에게 들어간다. 멤버 정보 화면은 아이콘 3개와, 고른 스킬의 액션 장면을 보여 준다. 군주 3종은 이름만 있고 전용 아이콘·액션은 아직 없다.
 
-연결할 때는 멤버의 스킬 목록에 위 3개 ID를 넣고, 멤버 정보 화면은 ID로 아이콘을 찾는다. 전투력 계산은 보유 스킬 수를 더하므로, 1개에서 3개로 늘면 전투력이 올라간다.
+아군 전투는 아직 기본 공격만 사용한다. 전투력은 보유 스킬 수를 더하므로, 1개에서 3개로 늘면 올라간다.

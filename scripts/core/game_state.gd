@@ -207,7 +207,26 @@ func _create_starting_party() -> Array:
 		m["portrait"] = "res://assets/sprites/characters/portrait_drafts/%s" % str(row[4])
 		m["sprite_dir"] = "res://assets/sprites/characters/motion_drafts/%s" % str(row[5])
 		party.append(m)
+	for m in party:
+		_apply_job_core_skills(m)
 	return party
+
+
+## Design: GuildMaster_Skill_Design.md. Every member of a job knows that job's three core skills.
+const JOB_CORE_SKILLS := {
+	"lord": ["지휘", "수비", "돌격"],
+	"tank": ["방패 막기", "도발", "견고함"],
+	"dps": ["연속 베기", "급습", "일섬"],
+	"healer": ["치유", "축복", "보호막"],
+	"mage": ["마력탄", "화염구", "냉기탄"],
+}
+
+
+func _apply_job_core_skills(member: Dictionary) -> void:
+	var kit: Array = JOB_CORE_SKILLS.get(str(member.get("job", "")), [])
+	if kit.is_empty():
+		return
+	member["skills"] = kit.duplicate()
 
 
 func _member(id: String, name: String, job: String, level: int, stats: Dictionary, skills: Array, injured: bool, grade: String = "C") -> Dictionary:
@@ -535,6 +554,7 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 		grade
 	)
 	m["traits"] = adv.get("traits", []).duplicate()
+	_apply_job_core_skills(m)
 	m["upkeep"] = int(adv.get("upkeep", 40))
 	m["in_party"] = false
 	## Grade is fixed at recruit (design v1.2); training/level-up must not change it.
@@ -713,6 +733,9 @@ func load_game() -> bool:
 	hour = int(data.get("hour", 8))
 	minute = int(data.get("minute", 0))
 	members = data.get("members", [])
+	for m in members:
+		if typeof(m) == TYPE_DICTIONARY:
+			_apply_job_core_skills(m)
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
 	active_quests = data.get("active_quests", [])
