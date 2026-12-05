@@ -39,6 +39,9 @@ var _rewards_granted: bool = false
 var _kill_gold: int = 0
 var _kill_exp: int = 0
 var _kill_items: Dictionary = {}
+## Last hunt fight payout. Empty until a hunt room fight ends.
+var _battle_result: Dictionary = {}
+var _battle_result_dismissed: bool = true
 ## Combat playback speed (1 → 2 → 4 → 1). Default 1x. Independent of Engine.time_scale (hit-stop).
 var combat_speed: float = 1.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
@@ -298,12 +301,26 @@ func travel_hunt_direction(dir: String) -> void:
 	travel_hunt_room(str(o))
 
 
+func get_battle_result() -> Dictionary:
+	return _battle_result
+
+
+func is_battle_result_open() -> bool:
+	return is_hunt_combat() and not _battle_result_dismissed and not _battle_result.is_empty()
+
+
+func dismiss_battle_result() -> void:
+	_battle_result_dismissed = true
+
+
 func _reload_room_encounter() -> void:
 	_clear_living_enemies_quiet()
 	_rewards_granted = false
 	_kill_gold = 0
 	_kill_exp = 0
 	_kill_items.clear()
+	_battle_result = {}
+	_battle_result_dismissed = true
 	_active_boss = null
 	var room := GameState.get_current_hunt_room()
 	log_combat("이동 — %s" % str(room.get("name", room_id_safe())))
@@ -721,28 +738,42 @@ func _grant_victory_rewards() -> void:
 	if _rewards_granted:
 		return
 	_rewards_granted = true
+	var before := _party_progress_snapshot()
+	var gold := 0
+	var exp := 0
+	var items: Dictionary = {}
 	var boss := get_active_boss()
 	if boss != null and str(boss.boss_id) != "":
 		var summary: Dictionary = GameState.grant_boss_rewards(str(boss.boss_id))
-		log_combat("보스 보상 — +%dG / EXP %d" % [int(summary.get("gold", 0)), int(summary.get("exp", 0))])
-		for mid in summary.get("items", {}).keys():
-			log_combat("  재료 %s x%d" % [mid, int(summary.get("items", {})[mid])])
-		return
-	if _kill_gold > 0:
-		GameState.add_gold(_kill_gold)
-	if _kill_exp > 0:
-		GameState.grant_party_exp(_kill_exp)
-	for mid in _kill_items.keys():
-		GameState.add_item(str(mid), int(_kill_items[mid]))
-	if _kill_gold > 0 or _kill_exp > 0:
-		log_combat("보상 — +%dG / EXP %d" % [_kill_gold, _kill_exp])
-	GameState.save_game()
+		gold = int(summary.get("gold", 0))
+		exp = int(summary.get("exp", 0))
+		var raw = summary.get("items", {})
+		if typeof(raw) == TYPE_DICTIONARY:
+			items = raw
+		log_combat("보스 보상 — +%dG / EXP %d" % [gold, exp])
+		for mid in items.keys():
+			log_combat("  재료 %s x%d" % [mid, int(items[mid])])
+	else:
+		gold = _kill_gold
+		exp = _kill_exp
+		items = _kill_items.duplicate()
+		if gold > 0:
+			GameState.add_gold(gold)
+		if exp > 0:
+			GameState.grant_party_exp(exp)
+		for mid in items.keys():
+			GameState.add_item(str(mid), int(items[mid]))
+		if gold > 0 or exp > 0:
+			log_combat("보상 — +%dG / EXP %d" % [gold, exp])
+		GameState.save_game()
+	_store_battle_result("victory", gold, exp, items, before)
 
 
 func _grant_defeat_rewards() -> void:
 	if _rewards_granted:
 		return
 	_rewards_granted = true
+	var before := _party_progress_snapshot()
 	var hc: Dictionary = balance.get("hunt_content", {})
 	var g := int(round(float(_kill_gold) * float(hc.get("defeat_gold_frac", 0.15))))
 	var e := int(round(float(_kill_exp) * float(hc.get("defeat_exp_frac", 0.1))))
@@ -754,6 +785,53 @@ func _grant_defeat_rewards() -> void:
 	if g > 0 or e > 0:
 		log_combat("패배 위로 보상 — +%dG / EXP %d" % [g, e])
 	GameState.save_game()
+	_store_battle_result("defeat", g, e, {}, before)
+
+
+func _party_progress_snapshot() -> Dictionary:
+	var out := {}
+	if GameState == null:
+		return out
+	for m in GameState.members:
+		if typeof(m) != TYPE_DICTIONARY or not bool(m.get("in_party", false)):
+			continue
+		var mid := str(m.get("id", ""))
+		out[mid] = {"level": int(m.get("level", 1)), "exp": int(m.get("exp", 0))}
+	return out
+
+
+func _store_battle_result(outcome: String, gold: int, exp: int, items: Dictionary, before: Dictionary) -> void:
+	if not is_hunt_combat():
+		return
+	var members: Array = []
+	for m in GameState.members:
+		if typeof(m) != TYPE_DICTIONARY or not bool(m.get("in_party", false)):
+			continue
+		var mid := str(m.get("id", ""))
+		var prev: Dictionary = before.get(mid, {})
+		var lv0 := int(prev.get("level", m.get("level", 1)))
+		var lv1 := int(m.get("level", lv0))
+		members.append({
+			"id": mid,
+			"name": str(m.get("name", mid)),
+			"job": str(m.get("job", "")),
+			"level_before": lv0,
+			"level_after": lv1,
+			"exp": int(m.get("exp", 0)),
+			"leveled_up": lv1 > lv0,
+		})
+	var hunt_map := GameState.get_active_hunt_map()
+	var room := GameState.get_current_hunt_room()
+	_battle_result = {
+		"outcome": outcome,
+		"hunt_name": str(hunt_map.get("hunt_name", hunt_id)),
+		"room_name": str(room.get("name", "")),
+		"gold": gold,
+		"exp": exp,
+		"items": items.duplicate(true),
+		"members": members,
+	}
+	_battle_result_dismissed = false
 
 
 func _on_dungeon_victory() -> void:
