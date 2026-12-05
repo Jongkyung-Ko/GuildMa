@@ -140,40 +140,32 @@ func _rebuild() -> void:
 	var list_vb := VBoxContainer.new()
 	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	list_vb.add_theme_constant_override("separation", 8)
+	list_vb.add_theme_constant_override("separation", 10)
 	list_panel.add_child(list_vb)
 
-	## Title ~9% of list panel height (approx via min size + expand).
+	## 파티원 목록 interior — restore prior top-aligned card row + bottom hint.
 	var title_row := HBoxContainer.new()
-	title_row.custom_minimum_size = Vector2(0, 28 if _dense else 36)
 	title_row.add_theme_constant_override("separation", 6)
 	list_vb.add_child(title_row)
-	title_row.add_child(_lbl("파티원 목록", _fs(20, 16), GOLD_BRIGHT))
+	title_row.add_child(_lbl("파티원 목록", 17 if not _dense else 14, GOLD_BRIGHT))
 
-	## Card band ~48% of list panel — center cards vertically in the band.
-	var cards_band := CenterContainer.new()
-	cards_band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cards_band.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cards_band.size_flags_stretch_ratio = 4.8
-	list_vb.add_child(cards_band)
+	## Cards start from the top (not vertically centered).
 	_cards_row = HBoxContainer.new()
-	_cards_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_cards_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_cards_row.add_theme_constant_override("separation", 8 if _dense else 12)
+	_cards_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cards_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_cards_row.add_theme_constant_override("separation", 10 if _dense else 14)
 	_cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cards_band.add_child(_cards_row)
+	list_vb.add_child(_cards_row)
 	_populate_cards()
 
-	var hint_wrap := Control.new()
-	hint_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hint_wrap.size_flags_stretch_ratio = 1.0
-	hint_wrap.custom_minimum_size = Vector2(0, 36 if _dense else 48)
-	list_vb.add_child(hint_wrap)
-	var hint := _lbl("ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다.", _fs(14, 11), INK_DIM)
+	var cards_spacer := Control.new()
+	cards_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cards_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	list_vb.add_child(cards_spacer)
+
+	var hint := _lbl("ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다.", 11, INK_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	hint_wrap.add_child(hint)
+	list_vb.add_child(hint)
 
 	_detail_host = VBoxContainer.new()
 	_detail_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -229,15 +221,10 @@ func _apply_size_targets() -> void:
 	_demo_host.custom_minimum_size = Vector2(0, demo_h)
 	_demo_host.size.y = demo_h
 	_refit_demo_sprites()
-	## Card widths ≈ 17–18% of list panel.
+	## Keep restored card widths; only nudge separation with panel size.
 	if is_instance_valid(_cards_row) and _cards_row.get_child_count() > 0:
-		var list_w := maxf(size.x * LIST_RATIO, 400.0)
-		var card_w := clampf(list_w * 0.175, 96.0, 168.0)
-		var sep := maxf(card_w * 0.03, 6.0)
-		_cards_row.add_theme_constant_override("separation", int(sep))
-		for c in _cards_row.get_children():
-			if c is PanelContainer:
-				(c as PanelContainer).custom_minimum_size.x = card_w
+		var sep := 10 if _dense else 14
+		_cards_row.add_theme_constant_override("separation", sep)
 
 
 func _framed_panel(use_kit: bool) -> PanelContainer:
@@ -312,9 +299,11 @@ func _populate_cards() -> void:
 
 
 func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
+	## Prior mockup card: square portrait + name / job / Lv / CP (top-aligned row).
 	var mid := str(m.get("id", ""))
 	var job := str(m.get("job", ""))
-	var card_w := 118.0 if _dense else 148.0
+	var card_w := 124.0 if _dense else 152.0
+	var portrait_side := card_w - 10.0
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(card_w, 0)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -333,70 +322,53 @@ func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
 		sb.shadow_size = 12
 	panel.add_theme_stylebox_override("panel", sb)
 
-	## Single PanelContainer child — multiple children would stack vertically.
-	var root := Control.new()
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.custom_minimum_size = Vector2(card_w - 10.0, 0)
-	panel.add_child(root)
-
-	var vb := VBoxContainer.new()
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_theme_constant_override("separation", 4)
-	vb.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	root.add_child(vb)
-
+	## PanelContainer fits every child to the same content rect (overlay hit + content).
 	var btn := Button.new()
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	btn.pressed.connect(func(): _select_member(mid))
-	var empty_sb := StyleBoxEmpty.new()
-	btn.add_theme_stylebox_override("normal", empty_sb)
-	btn.add_theme_stylebox_override("hover", empty_sb)
-	btn.add_theme_stylebox_override("pressed", empty_sb)
-	btn.add_theme_stylebox_override("focus", empty_sb)
-	root.add_child(btn)
+	panel.add_child(btn)
 
-	## Portrait ~55–60% of card height; leave room for name/job/CP under it.
-	var portrait_side := clampf(card_w - 12.0, 72.0, card_w * 0.92)
-	var portrait_h := portrait_side * 0.92
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_theme_constant_override("separation", 4)
+	vb.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	panel.add_child(vb)
+
 	var portrait := TextureRect.new()
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	portrait.custom_minimum_size = Vector2(portrait_side, portrait_h)
+	portrait.custom_minimum_size = Vector2(portrait_side, portrait_side)
 	portrait.texture = _party_portrait(job)
 	vb.add_child(portrait)
 
-	var name_l := _lbl(str(m.get("name", "")), _fs(18, 15), INK)
+	var name_l := _lbl(str(m.get("name", "")), 16 if not _dense else 13, INK)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(name_l)
 
-	## 시안: job icon + job name + Lv on one line.
 	var job_row := HBoxContainer.new()
 	job_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	job_row.add_theme_constant_override("separation", 4)
+	job_row.add_theme_constant_override("separation", 5)
 	job_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	job_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(job_row)
-	job_row.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(16, 16)))
-	var job_l := _lbl("%s Lv.%d" % [UIStyle.job_name(job), int(m.get("level", 1))], _fs(14, 12), INK)
-	job_l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	job_row.add_child(job_l)
+	job_row.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(20, 20)))
+	job_row.add_child(_lbl(UIStyle.job_name(job), 12, INK))
+
+	var lv := _lbl("Lv.%d" % int(m.get("level", 1)), 12, INK)
+	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(lv)
 
 	var cp_row := HBoxContainer.new()
 	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	cp_row.add_theme_constant_override("separation", 4)
 	cp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cp_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(cp_row)
 	cp_row.add_child(_tex(CP_ICON, Vector2(16, 16)))
 	var cp := GameState.get_member_combat_power_value(m)
-	var cp_l := _lbl("CP %s" % GameState.format_combat_power(cp), _fs(16, 13), GOLD_BRIGHT)
-	cp_l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	cp_row.add_child(cp_l)
+	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(cp), 13, GOLD_BRIGHT))
 	return panel
 
 
