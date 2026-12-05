@@ -56,7 +56,7 @@ var _base_matk: float = 0.0
 var _base_def: float = 0.0
 var _base_mdef: float = 0.0
 var _skill_ids: Array = []
-var _skill_cds: Dictionary = {}
+var _core_cds: Dictionary = {}
 var _buffs: Array = []
 var _damage_taken_mult: float = 1.0
 var _barrier: float = 0.0
@@ -1216,8 +1216,8 @@ func apply_saved_mp(member: Dictionary) -> void:
 
 
 func clear_skill_cooldowns() -> void:
-	for sid in _skill_cds.keys():
-		_skill_cds[sid] = 0.0
+	for sid in _core_cds.keys():
+		_core_cds[sid] = 0.0
 
 
 func apply_taunt(source: CombatCharacter, duration: float) -> void:
@@ -1233,7 +1233,7 @@ func cast_skill_now(skill_id: String, target: CombatCharacter = null) -> bool:
 		return false
 	if not _skill_can_payoff(skill, target):
 		return false
-	return _resolve_skill(str(skill.get("id", skill_id)), skill, target)
+	return _resolve_core_skill(str(skill.get("id", skill_id)), skill, target)
 
 
 func _basic_is_magic() -> bool:
@@ -1250,7 +1250,7 @@ func _attack_or_skill(target: CombatCharacter) -> void:
 
 func _load_skill_kit(member: Dictionary) -> void:
 	_skill_ids.clear()
-	_skill_cds.clear()
+	_core_cds.clear()
 	var raw: Array = member.get("skills", [])
 	for entry in raw:
 		var skill := SkillCatalog.get_skill(str(entry))
@@ -1258,12 +1258,12 @@ func _load_skill_kit(member: Dictionary) -> void:
 			continue
 		var sid := str(skill.get("id", ""))
 		_skill_ids.append(sid)
-		_skill_cds[sid] = 0.0
+		_core_cds[sid] = 0.0
 
 
 func _tick_skill_state(delta: float) -> void:
-	for sid in _skill_cds.keys():
-		_skill_cds[sid] = maxf(0.0, float(_skill_cds[sid]) - delta)
+	for sid in _core_cds.keys():
+		_core_cds[sid] = maxf(0.0, float(_core_cds[sid]) - delta)
 	var kept: Array = []
 	var changed := false
 	for b in _buffs:
@@ -1341,7 +1341,7 @@ func _try_cast_ready_skill(target: CombatCharacter) -> bool:
 		return false
 	for raw in _skill_ids:
 		var sid := str(raw)
-		if float(_skill_cds.get(sid, 0.0)) > 0.0:
+		if float(_core_cds.get(sid, 0.0)) > 0.0:
 			continue
 		var skill := SkillCatalog.get_skill(sid)
 		if skill.is_empty():
@@ -1350,7 +1350,7 @@ func _try_cast_ready_skill(target: CombatCharacter) -> bool:
 			continue
 		if not _skill_can_payoff(skill, target):
 			continue
-		return _resolve_skill(sid, skill, target)
+		return _resolve_core_skill(sid, skill, target)
 	return false
 
 
@@ -1377,12 +1377,12 @@ func _skill_can_payoff(skill: Dictionary, target: CombatCharacter) -> bool:
 			return global_position.distance_to(target.global_position) <= attack_range + 8.0
 
 
-func _resolve_skill(skill_id: String, skill: Dictionary, target: CombatCharacter) -> bool:
+func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatCharacter) -> bool:
 	var cost := float(skill.get("mp", 0.0))
 	if mp + 0.001 < cost:
 		return false
 	mp = maxf(0.0, mp - cost)
-	_skill_cds[skill_id] = float(skill.get("cooldown", 5.0))
+	_core_cds[skill_id] = float(skill.get("cooldown", 5.0))
 	var kind := str(skill.get("kind", ""))
 	match kind:
 		"buff_party":

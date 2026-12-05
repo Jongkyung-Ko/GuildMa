@@ -53,12 +53,12 @@ func _run() -> void:
 		if panel == null:
 			_fail("panel missing %s" % tag)
 			continue
-		panel.call("_select_skill", "방패 막기")
+		panel.call("_select_skill", "SK_TNK_001")
 		for _k in 10:
 			await process_frame
 		await create_timer(0.3).timeout
 		await _capture("tank_guard_%s" % tag)
-		panel.call("_select_skill", "도발")
+		panel.call("_select_skill", "SK_TNK_002")
 		for _n in 8:
 			await process_frame
 		await create_timer(0.25).timeout
@@ -66,7 +66,7 @@ func _run() -> void:
 		panel.call("_select_member", "m_mage")
 		for _p in 8:
 			await process_frame
-		panel.call("_select_skill", "화염구")
+		panel.call("_select_skill", "SK_MAG_002")
 		for _q in 8:
 			await process_frame
 		await create_timer(0.25).timeout
