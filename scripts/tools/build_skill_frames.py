@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build a 6-frame transparent cast for every core skill.
+"""Build a 12-frame transparent cast for every core skill.
 
-Job skills reuse the official action still: the body holds the pose while the
-effect draws on, strikes, and fades. The lord has no still, so those three
-use the lord combat sprite's own frames plus a drawn effect.
+Job skills reuse the official action still. Garen, Lisa, and Seira peel the
+spell off the body and play a real wind-up, strike, and fade. The other jobs
+keep a lighter pass: the body holds while the effect draws on. The lord has
+no still, so those three use the lord combat sprite plus a drawn effect.
 """
 
 from __future__ import annotations
@@ -20,8 +21,9 @@ OUT_DIR = ROOT / "assets/sprites/skills/frames"
 LORD_DIR = ROOT / "assets/sprites/characters/lord"
 MANIFEST = ROOT / "data/skills/skill_frames.json"
 
-FRAME_COUNT = 6
+FRAME_COUNT = 12
 FPS = 12
+IMPACT_FRAME = 7
 MAX_H = 360
 CANVAS_PAD = 96
 
@@ -177,6 +179,26 @@ def pad_image(im: Image.Image, pad: int) -> Image.Image:
 	return out
 
 
+def _sample(keys: list, count: int) -> list:
+	"""Spread a short key list across `count` frames."""
+	out = []
+	last = len(keys) - 1
+	for i in range(count):
+		x = 0.0 if count == 1 else i * last / (count - 1)
+		a = int(x)
+		b = min(a + 1, last)
+		t = x - a
+		ka, kb = keys[a], keys[b]
+		if isinstance(ka, tuple):
+			out.append((
+				int(round(ka[0] + (kb[0] - ka[0]) * t)),
+				int(round(ka[1] + (kb[1] - ka[1]) * t)),
+			))
+		else:
+			out.append(ka + (kb - ka) * t)
+	return out
+
+
 def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 	rgba = load_keyed_rgb(src)
 	body_a, fx_a = split_layers(rgba)
@@ -203,7 +225,7 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 	mask_p = np.zeros((H, W), dtype=bool)
 	mask_p[CANVAS_PAD:CANVAS_PAD + h, CANVAS_PAD:CANVAS_PAD + w] = mask
 
-	shifts = {
+	shifts = _sample({
 		"sweep": [(-28, 8), (-14, 4), (0, 0), (18, -6), (10, 0), (0, 2)],
 		"dash": [(-70, 10), (-24, 4), (20, -2), (78, -8), (108, 0), (86, 6)],
 		"rise": [(-6, 10), (-2, 4), (4, 0), (8, -8), (2, -2), (0, 2)],
@@ -211,8 +233,8 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 		"grow": [(0, 4), (0, 2), (0, 0), (0, -2), (0, 0), (0, 2)],
 		"ring": [(0, 6), (2, 2), (0, -2), (-2, 0), (0, 0), (0, 2)],
 		"aura": [(0, 2), (0, 0), (0, -2), (0, 0), (0, 0), (0, 2)],
-	}[mode]
-	reveal_t = {
+	}[mode], FRAME_COUNT)
+	reveal_t = _sample({
 		"sweep": [0.0, 0.28, 0.62, 1.0, 1.0, 1.0],
 		"dash": [0.0, 0.2, 0.55, 1.0, 1.0, 1.0],
 		"rise": [0.0, 0.15, 0.45, 1.0, 1.0, 1.0],
@@ -220,8 +242,8 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 		"grow": [0.0, 0.35, 0.7, 1.0, 1.0, 1.0],
 		"ring": [0.0, 0.34, 0.67, 1.0, 1.0, 1.0],
 		"aura": [0.0, 0.4, 0.75, 1.0, 1.0, 1.0],
-	}[mode]
-	scales = {
+	}[mode], FRAME_COUNT)
+	scales = _sample({
 		"sweep": [1, 1, 1, 1, 1.04, 1.1],
 		"dash": [1, 1, 1, 1, 1.05, 1.12],
 		"rise": [0.7, 0.85, 1, 1, 1.08, 1.16],
@@ -229,8 +251,8 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 		"grow": [0.2, 0.45, 0.75, 1, 1.08, 1.2],
 		"ring": [0.92, 0.96, 1, 1.04, 1.12, 1.22],
 		"aura": [0.88, 0.94, 1, 1.04, 1.08, 1.02],
-	}[mode]
-	alphas = [0.0, 0.75, 1.0, 1.0, 0.72, 0.28]
+	}[mode], FRAME_COUNT)
+	alphas = _sample([0.0, 0.75, 1.0, 1.0, 0.72, 0.28], FRAME_COUNT)
 	reveal_mode = {
 		"sweep": "sweep",
 		"dash": "sweep",
@@ -245,7 +267,7 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 	for i in range(FRAME_COUNT):
 		base = blank_like(H, W)
 		dx, dy = shifts[i]
-		if mode == "dash" and i >= 2:
+		if mode == "dash" and i >= FRAME_COUNT // 3:
 			for back, fade in ((2, 0.28), (1, 0.45)):
 				paste(base, with_alpha(body, fade), dx - back * 36, dy + back * 4)
 		paste(base, body, dx, dy)
@@ -378,37 +400,530 @@ def _draw_streaks(base: Image.Image, x: int, y: int, reach: int, alpha: float) -
 def compose_lord(kind: str) -> list[Image.Image]:
 	canvas = (760, 460)
 	if kind == "command":
-		poses = [3, 4, 5, 6, 6, 5]
-		shifts = [(0, 0), (0, -4), (6, -8), (10, -6), (4, 0), (0, 0)]
+		pose_keys = [3, 4, 5, 6, 6, 5]
+		shift_keys = [(0, 0), (0, -4), (6, -8), (10, -6), (4, 0), (0, 0)]
 	elif kind == "guard":
-		poses = [2, 3, 3, 4, 3, 2]
-		shifts = [(0, 0), (0, 0), (0, -2), (0, 0), (0, 0), (0, 2)]
+		pose_keys = [2, 3, 3, 4, 3, 2]
+		shift_keys = [(0, 0), (0, 0), (0, -2), (0, 0), (0, 0), (0, 2)]
 	else:
-		poses = [4, 5, 6, 7, 6, 5]
-		shifts = [(-20, 4), (10, 0), (50, -6), (110, -10), (90, -4), (60, 0)]
+		pose_keys = [4, 5, 6, 7, 6, 5]
+		shift_keys = [(-20, 4), (10, 0), (50, -6), (110, -10), (90, -4), (60, 0)]
+	poses = [int(round(v)) for v in _sample(pose_keys, FRAME_COUNT)]
+	shifts = _sample(shift_keys, FRAME_COUNT)
 	frames = []
 	for i in range(FRAME_COUNT):
+		u = i / max(1, FRAME_COUNT - 1)
 		base = Image.new("RGBA", canvas, (0, 0, 0, 0))
 		sprite = _lord_sprite(poses[i])
 		dx, dy = shifts[i]
 		sx = 150 + dx
 		sy = canvas[1] - sprite.size[1] - 36 + dy
 		if kind == "charge":
-			_draw_streaks(base, sx + 8, sy + sprite.size[1] // 2, 24 + i * 36, 0.25 + 0.12 * i)
+			_draw_streaks(base, sx + 8, sy + sprite.size[1] // 2, int(24 + u * 180), 0.25 + 0.55 * u)
 		base.paste(sprite, (sx, sy), sprite)
 		cx = sx + int(sprite.size[0] * 0.40)
 		cy = sy + int(sprite.size[1] * 0.42)
 		if kind == "command":
 			color = (255, 214, 80)
-			for n, radius in enumerate((28 + i * 18, 48 + i * 22)):
-				_draw_ring(base, cx, cy, radius, color, 3, max(0.15, 0.85 - i * 0.08) * (1 if n == 0 else 0.65))
+			for n, radius in enumerate((28 + u * 90, 48 + u * 110)):
+				_draw_ring(base, cx, cy, radius, color, 3, max(0.15, 0.9 - u * 0.55) * (1 if n == 0 else 0.65))
 		elif kind == "guard":
 			color = (90, 190, 255)
-			_draw_ring(base, cx + 70, cy, 36 + i * 14, color, 4, 0.35 + i * 0.1)
-			_draw_ring(base, cx + 70, cy, 18 + i * 6, (180, 230, 255), 2, 0.5)
+			_draw_ring(base, cx + 70, cy, 36 + u * 70, color, 4, 0.35 + u * 0.5)
+			_draw_ring(base, cx + 70, cy, 18 + u * 30, (180, 230, 255), 2, 0.45 + u * 0.2)
 		else:
-			flash = max(0.0, 1.0 - abs(i - 3) * 0.45)
-			_draw_ring(base, cx + sprite.size[0] // 3, cy + 8, 8 + i * 3, (255, 244, 190), 3, flash)
+			flash = max(0.0, 1.0 - abs(i - IMPACT_FRAME) * 0.22)
+			_draw_ring(base, cx + sprite.size[0] // 3, cy + 8, 8 + u * 22, (255, 244, 190), 3, flash)
+		frames.append(base)
+	return _fit(frames)
+
+
+def _hsv(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+	r = rgb[:, :, 0].astype(np.int16)
+	g = rgb[:, :, 1].astype(np.int16)
+	b = rgb[:, :, 2].astype(np.int16)
+	mx = rgb.max(axis=2).astype(np.int16)
+	mn = rgb.min(axis=2).astype(np.int16)
+	sat = (mx - mn) / np.maximum(mx, 1)
+	d = np.maximum(mx - mn, 1).astype(np.float32)
+	hue = np.zeros(mx.shape, np.float32)
+	mr = mx == r
+	mg = mx == g
+	mb = mx == b
+	hue[mr] = ((g - b)[mr] / d[mr]) % 6
+	hue[mg] = ((b - r)[mg] / d[mg]) + 2
+	hue[mb] = ((r - g)[mb] / d[mb]) + 4
+	return r, g, b, mx, sat, hue / 6.0
+
+
+def _components(mask: np.ndarray, min_n: int = 1) -> list[list[tuple[int, int]]]:
+	seen = np.zeros(mask.shape, dtype=bool)
+	found: list[list[tuple[int, int]]] = []
+	h, w = mask.shape
+	ys, xs = np.nonzero(mask)
+	for y, x in zip(ys.tolist(), xs.tolist()):
+		if seen[y, x]:
+			continue
+		stack = [(y, x)]
+		seen[y, x] = True
+		cells: list[tuple[int, int]] = []
+		while stack:
+			cy, cx = stack.pop()
+			cells.append((cy, cx))
+			for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+				if ny < 0 or nx < 0 or ny >= h or nx >= w:
+					continue
+				if seen[ny, nx] or not mask[ny, nx]:
+					continue
+				seen[ny, nx] = True
+				stack.append((ny, nx))
+		if len(cells) >= min_n:
+			found.append(cells)
+	return found
+
+
+def _paint(mask: np.ndarray, cells: list[tuple[int, int]]) -> None:
+	if not cells:
+		return
+	ys, xs = zip(*cells)
+	mask[list(ys), list(xs)] = True
+
+
+def _run_lengths(mask: np.ndarray, axis: int) -> np.ndarray:
+	"""Length of the contiguous True run through each pixel along axis."""
+	if axis == 1:
+		work = mask
+	else:
+		work = mask.T
+	h, w = work.shape
+	lengths = np.zeros((h, w), dtype=np.int32)
+	for y in range(h):
+		row = work[y]
+		if not row.any():
+			continue
+		padded = np.pad(row, (1, 1))
+		starts = row & ~padded[:-2]
+		ids = np.cumsum(starts)
+		ids = np.where(row, ids, 0)
+		counts = np.bincount(ids)
+		lengths[y] = np.where(ids > 0, counts[ids], 0)
+	return lengths if axis == 1 else lengths.T
+
+
+def _mask_from_components(shape: tuple[int, int], comps: list, pred) -> np.ndarray:
+	mask = np.zeros(shape, dtype=bool)
+	for cells in comps:
+		ys = np.fromiter((c[0] for c in cells), dtype=np.int32, count=len(cells))
+		xs = np.fromiter((c[1] for c in cells), dtype=np.int32, count=len(cells))
+		if pred(ys, xs):
+			mask[ys, xs] = True
+	return mask
+
+
+def motion_effect_mask(skill_id: str, rgb: np.ndarray) -> np.ndarray:
+	"""Pull the spell off the character so the cast can grow, travel, and fade."""
+	r, g, b, mx, sat, hue = _hsv(rgb)
+	vis = mx > 42
+	h, w = vis.shape
+	yy, xx = np.mgrid[0:h, 0:w]
+	empty = np.zeros((h, w), dtype=bool)
+
+	if skill_id == "SK_TNK_001":
+		plate = vis & (mx < 105) & (xx > int(w * 0.45)) & (sat < 0.55)
+		edge = int(np.percentile(xx[plate], 97)) if plate.any() else int(w * 0.74)
+		burst = vis & (xx >= edge - 18) & (mx >= 90) & (r > b + 25) & (r > 70)
+		return burst
+
+	if skill_id == "SK_TNK_002":
+		red = vis & (r > 60) & (g < 46) & (b < 55) & ((r - g) > 48)
+		core = vis & ~red
+		cys, cxs = np.nonzero(core)
+		if len(cxs) < 30:
+			return red
+		cx = float(cxs.mean())
+		cy = float(cys.mean())
+		dist = np.hypot(xx - cx, yy - cy)
+		rad = float(np.percentile(dist[core], 84))
+		white = vis & (dist > rad * 1.12) & (mx > 200) & (sat < 0.38)
+		return red | white
+
+	if skill_id == "SK_TNK_003":
+		# The wall is painted into the body. Zoom the whole still instead of peeling it.
+		return empty
+
+	if skill_id == "SK_DPS_001":
+		cand = vis & (mx > 140) & (sat > 0.28) & (hue > 0.05) & (hue < 0.18) & (xx > int(w * 0.40))
+		comps = _components(cand, 400)
+
+		def keep_arc(ys: np.ndarray, xs: np.ndarray) -> bool:
+			return float(xs.mean()) > w * 0.58 and len(xs) > 1200
+
+		return _mask_from_components((h, w), comps, keep_arc)
+
+	if skill_id == "SK_DPS_002":
+		pale = vis & (mn_channel(rgb) > 55) & (mx > 80) & (sat < 0.55) & (xx < int(w * 0.70))
+		thick = _run_lengths(pale, 0)
+		wide = _run_lengths(pale, 1)
+		return pale & (thick <= 5) & (wide >= 28)
+
+	if skill_id == "SK_DPS_003":
+		cand = vis & (mx > 155) & (sat > 0.2) & (hue > 0.05) & (hue < 0.18) & (xx > int(w * 0.56))
+		comps = _components(cand, 40)
+
+		def keep_beam(ys: np.ndarray, xs: np.ndarray) -> bool:
+			return int(ys.max() - ys.min()) > 90 and float(xs.mean()) > w * 0.62
+
+		return _mask_from_components((h, w), comps, keep_beam)
+
+	if skill_id == "SK_HLR_001":
+		green = vis & (hue > 0.18) & (hue < 0.52) & (sat > 0.12) & (mx > 28) & (g + 8 > r) & (g > b)
+		# The crozier sits in a narrow column. Leave it on the body.
+		staff_col = (xx > int(w * 0.50)) & (xx < int(w * 0.64))
+		return green & ~staff_col
+
+	if skill_id == "SK_HLR_002":
+		# Loose sparkles only. The cleric, staff, and painted rays stay in one piece.
+		comps = _components(vis, 12)
+		return _mask_from_components(
+			(h, w),
+			comps,
+			lambda ys, xs: 12 <= len(xs) <= 700 and int(ys.max() - ys.min()) < 70 and int(xs.max() - xs.min()) < 70,
+		)
+
+	if skill_id == "SK_HLR_003":
+		return vis & (hue > 0.40) & (hue < 0.62) & (sat > 0.25)
+
+	return empty
+
+
+def mn_channel(rgb: np.ndarray) -> np.ndarray:
+	return rgb.min(axis=2).astype(np.int16)
+
+
+def _anchor_mask(mask: np.ndarray, side: str) -> tuple[float, float]:
+	ys, xs = np.nonzero(mask)
+	h, w = mask.shape
+	if len(xs) == 0:
+		return w / 2, h / 2
+	if side == "left":
+		cut = np.quantile(xs, 0.1)
+		sel = xs <= cut
+	elif side == "bottom":
+		cut = np.quantile(ys, 0.88)
+		sel = ys >= cut
+	else:
+		sel = np.ones(len(xs), dtype=bool)
+	return float(xs[sel].mean()), float(ys[sel].mean())
+
+
+def _place_effect(
+	fx_im: Image.Image,
+	mask_p: np.ndarray,
+	reveal_mode: str,
+	reveal_t: float,
+	scale: float,
+	alpha: float,
+	anchor: tuple[float, float],
+	canvas: tuple[int, int],
+	dx: int,
+	dy: int,
+) -> Image.Image | None:
+	if alpha <= 0.02 or scale <= 0.02 or reveal_t <= 0.0:
+		return None
+	shown = reveal(mask_p, reveal_mode, reveal_t, anchor)
+	if int(shown.sum()) < 8:
+		return None
+	fx = np.array(fx_im)
+	fx[:, :, 3] = np.where(shown, fx[:, :, 3], 0)
+	pic = Image.fromarray(fx)
+	pic = scale_around(pic, scale, anchor, canvas)
+	pic = with_alpha(pic, alpha)
+	if dx or dy:
+		shifted = Image.new("RGBA", canvas, (0, 0, 0, 0))
+		shifted.paste(pic, (dx, dy), pic)
+		return shifted
+	return pic
+
+
+def _dilate(mask: np.ndarray, rad: int) -> np.ndarray:
+	acc = mask.copy()
+	h, w = mask.shape
+	for dy in range(-rad, rad + 1):
+		for dx in range(-rad, rad + 1):
+			if dx * dx + dy * dy > rad * rad:
+				continue
+			acc[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] |= mask[
+				max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)
+			]
+	return acc
+
+
+def _ray_fan(base: Image.Image, ox: int, oy: int, length: float, alpha: float) -> None:
+	if length < 6 or alpha <= 0.02:
+		return
+	arr = np.array(base)
+	h, w = arr.shape[:2]
+	col = np.array([255, 214, 96], np.float32) / 255.0
+	for i in range(12):
+		ang = -2.65 + i * (1.85 / 11)
+		c = float(np.cos(ang))
+		s = float(np.sin(ang))
+		steps = int(length)
+		for t in range(0, steps, 2):
+			x = int(ox + c * t)
+			y = int(oy + s * t)
+			if x < 1 or y < 1 or x >= w - 1 or y >= h - 1:
+				continue
+			fade = alpha * (1.0 - t / steps) * (1.0 if i % 2 == 0 else 0.65)
+			for oy2, ox2 in ((0, 0), (0, 1), (1, 0), (-1, 0)):
+				yy = y + oy2
+				xx = x + ox2
+				src_a = fade * (1.0 if oy2 == 0 and ox2 == 0 else 0.45)
+				dst_a = arr[yy, xx, 3].astype(np.float32) / 255.0
+				out_a = src_a + dst_a * (1.0 - src_a)
+				if out_a <= 0:
+					continue
+				for k in range(3):
+					dst = arr[yy, xx, k].astype(np.float32) / 255.0
+					arr[yy, xx, k] = (col[k] * src_a + dst * dst_a * (1.0 - src_a)) / out_a * 255
+				arr[yy, xx, 3] = out_a * 255
+	base.paste(Image.fromarray(arr))
+
+
+def compose_zoom(src: Path) -> list[Image.Image]:
+	"""Grow and plant the whole still. Used when the spell cannot be peeled off."""
+	rgba = load_keyed_rgb(src)
+	im = pad_image(Image.fromarray(rgba), 280)
+	arr = np.array(im)
+	ys, xs = np.nonzero(arr[:, :, 3] > 8)
+	anchor = (float(xs.mean()), float(ys.mean()))
+	wide, high = im.size
+	scales = [0.32, 0.46, 0.6, 0.74, 0.88, 1.0, 1.12, 1.22, 1.06, 1.14, 1.04, 1.0]
+	drops = [-60, -44, -28, -12, 2, 14, 28, 10, 0, 8, 0, 0]
+	frames: list[Image.Image] = []
+	for i in range(FRAME_COUNT):
+		base = blank_like(high, wide)
+		paste(base, scale_around(im, scales[i], anchor, (wide, high)), 0, drops[i])
+		frames.append(base)
+	return _fit(frames)
+
+
+def compose_heal(src: Path) -> list[Image.Image]:
+	"""Bring the green light in without cutting the crozier."""
+	rgba = load_keyed_rgb(src)
+	rgb = rgba[:, :, :3]
+	r, g, b, mx, sat, hue = _hsv(rgb)
+	vis = mx > 42
+	green = vis & (hue > 0.20) & (hue < 0.50) & (sat > 0.15) & (g + 6 > r) & (g > b)
+	gold = vis & (hue < 0.17) & (sat > 0.22) & (r > 90) & (g > 40)
+	hide = green & ~_dilate(gold, 8)
+	pad = 80
+	opens = [0.0, 0.15, 0.35, 0.55, 0.75, 0.92, 1.0, 1.0, 0.7, 0.4, 0.15, 0.0]
+	lifts = [6, 2, 0, -4, -8, -12, -14, -8, -2, 0, 2, 4]
+	frames: list[Image.Image] = []
+	for i in range(FRAME_COUNT):
+		layer = rgba.copy()
+		layer[hide, 3] = (layer[hide, 3].astype(np.float32) * opens[i]).astype(np.uint8)
+		im = pad_image(Image.fromarray(layer), pad)
+		base = blank_like(im.size[1], im.size[0])
+		paste(base, im, 0, lifts[i])
+		frames.append(base)
+	return _fit(frames)
+
+
+def compose_blessing(src: Path) -> list[Image.Image]:
+	"""Fade the light in around a staff that stays whole."""
+	rgba = load_keyed_rgb(src)
+	h, w = rgba.shape[:2]
+	yy, xx = np.mgrid[0:h, 0:w]
+	vis = rgba[:, :, 3] > 0
+	girl = (xx < int(w * 0.60)) & (yy > int(h * 0.16))
+	hx, hy = w * 0.67, h * 0.16
+	bx, by = w * 0.64, h * 0.72
+	# Distance to the staff segment, so the crozier never gets clipped.
+	vx, vy = bx - hx, by - hy
+	seg = vx * vx + vy * vy
+	t = np.clip(((xx - hx) * vx + (yy - hy) * vy) / seg, 0.0, 1.0)
+	dist = np.hypot(xx - (hx + t * vx), yy - (hy + t * vy))
+	pad = 160
+	reach = [175, 200, 230, 270, 310, 350, 420, 360, 280, 220, 190, 175]
+	fans = [0, 40, 90, 140, 190, 240, 280, 200, 120, 50, 16, 0]
+	fan_a = [0.0, 0.5, 0.8, 1.0, 1.0, 1.0, 1.0, 0.55, 0.28, 0.1, 0.0, 0.0]
+	lifts = [14, 4, -6, -16, -28, -36, -40, -22, -6, 2, 8, 12]
+	frames: list[Image.Image] = []
+	for i in range(FRAME_COUNT):
+		layer = rgba.copy()
+		hide = vis & ~girl & (dist > reach[i])
+		layer[hide, 3] = 0
+		im = pad_image(Image.fromarray(layer), pad)
+		base = blank_like(im.size[1], im.size[0])
+		paste(base, im, 0, lifts[i])
+		_ray_fan(base, int(pad + hx), int(pad + hy + lifts[i]), fans[i], fan_a[i])
+		frames.append(base)
+	return _fit(frames)
+
+
+def compose_motion(skill_id: str, src: Path) -> list[Image.Image]:
+	"""Wind-up, strike, and fade. The spell leaves the body and changes size."""
+	if skill_id == "SK_TNK_003":
+		return compose_zoom(src)
+	if skill_id == "SK_HLR_001":
+		return compose_heal(src)
+	if skill_id == "SK_HLR_002":
+		return compose_blessing(src)
+	rgba = load_keyed_rgb(src)
+	mask = motion_effect_mask(skill_id, rgba[:, :, :3])
+	if int(mask.sum()) < 40 and skill_id != "SK_HLR_002":
+		mask = effect_mask(rgba)
+	body_a = rgba.copy()
+	fx_a = rgba.copy()
+	body_a[mask, 3] = 0
+	fx_a[~mask, 3] = 0
+	pad = 460 if skill_id == "SK_DPS_002" else 400
+	body = pad_image(Image.fromarray(body_a), pad)
+	fx_im = pad_image(Image.fromarray(fx_a), pad)
+	h, w = rgba.shape[:2]
+	H, W = body.size[1], body.size[0]
+	mask_p = np.zeros((H, W), dtype=bool)
+	mask_p[pad:pad + h, pad:pad + w] = mask
+	canvas = (W, H)
+
+	def anchored(side: str, local: np.ndarray | None = None) -> tuple[float, float]:
+		use = mask_p if local is None else local
+		ax, ay = _anchor_mask(use, side)
+		if local is None:
+			return ax, ay
+		return ax, ay
+
+	frames: list[Image.Image] = []
+	if skill_id == "SK_DPS_001":
+		anchor = anchored("left")
+		for i in range(FRAME_COUNT):
+			step = i // 4
+			local = i % 4
+			base = blank_like(H, W)
+			dx = -50 + step * 90 + [0, 28, 48, 36][local]
+			dy = [12, -10, 4, 14][local]
+			if local == 0 and step > 0:
+				paste(base, with_alpha(body, 0.3), dx - 80, dy + 10)
+			paste(base, body, dx, dy)
+			yoff = [-130, 0, 110][step]
+			pic = _place_effect(
+				fx_im, mask_p, "sweep",
+				[0.2, 0.6, 1.0, 1.0][local],
+				[0.75, 1.05, 1.22, 1.3][local],
+				[1.0, 1.0, 0.85, 0.0][local],
+				anchor, canvas, 16 + local * 36, yoff,
+			)
+			if pic is not None:
+				base.alpha_composite(pic)
+			frames.append(base)
+		return _fit(frames)
+
+	# One spell layer. Early frames are the bare pose; the strike fills the picture.
+	plans = {
+		"SK_TNK_001": dict(
+			side="left", reveal="radial",
+			dx=[-90, -60, -20, 20, 70, 120, 150, 80, 20, -10, 0, 0],
+			dy=[10, 8, 4, 0, -8, -14, -8, 6, 10, 6, 2, 0],
+			sc=[0.0, 0.18, 0.4, 0.65, 0.9, 1.15, 1.4, 1.55, 1.25, 0.9, 0.5, 0.2],
+			al=[0.0, 0.55, 0.9, 1.0, 1.0, 1.0, 1.0, 0.85, 0.55, 0.3, 0.15, 0.0],
+			rv=[0.0, 0.35, 0.6, 0.85, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			fx=([0, 0, 10, 24, 40, 70, 110, 150, 190, 220, 250, 280], [0, 0, -4, -8, -6, 0, 6, 10, 14, 16, 18, 20]),
+		),
+		"SK_TNK_002": dict(
+			side="center", reveal="ring",
+			dx=[-30, -10, 20, 50, 90, 120, 80, 30, 0, -16, 0, 8],
+			dy=[16, 10, 4, -4, -16, -22, -10, 0, 8, 6, 2, 0],
+			sc=[0.0, 0.28, 0.42, 0.58, 0.78, 1.0, 1.2, 1.38, 1.55, 1.4, 1.2, 0.95],
+			al=[0.0, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8, 0.55, 0.35, 0.18, 0.0],
+			rv=[0.0, 0.22, 0.4, 0.58, 0.78, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			fx=([0] * 12, [0] * 12),
+		),
+		"SK_TNK_003": dict(
+			side="center", reveal="radial",
+			dx=[0] * 12,
+			dy=[22, 16, 10, 4, 0, -10, -14, -8, 0, 2, 0, 4],
+			sc=[0.0, 0.22, 0.38, 0.55, 0.72, 0.9, 1.05, 1.18, 1.04, 1.16, 1.02, 0.94],
+			al=[0.0, 0.6, 0.85, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8, 1.0, 0.75, 0.55],
+			rv=[0.0, 0.4, 0.6, 0.8, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			fx=([0] * 12, [0] * 12),
+		),
+		"SK_DPS_002": dict(
+			side="left", reveal="sweep",
+			dx=[-260, -180, -80, 20, 120, 220, 320, 400, 360, 300, 270, 250],
+			dy=[8, 4, 0, -6, -10, -8, -2, 4, 8, 6, 4, 2],
+			sc=[0.0, 0.4, 0.7, 1.0, 1.15, 1.25, 1.3, 1.2, 1.0, 0.7, 0.35, 0.0],
+			al=[0.0, 0.45, 0.75, 1.0, 1.0, 1.0, 1.0, 0.75, 0.45, 0.22, 0.08, 0.0],
+			rv=[0.0, 0.35, 0.6, 0.85, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			fx=([0] * 12, [0] * 12),
+			ghosts=True,
+		),
+		"SK_DPS_003": dict(
+			side="bottom", reveal="rise",
+			dx=[-40, -16, 10, 36, 60, 40, 16, 0, 0, 0, 0, 0],
+			dy=[12, 8, 2, -4, -10, -6, 0, 4, 2, 0, 0, 0],
+			sc=[0.0, 0.2, 0.4, 0.65, 0.9, 1.15, 1.4, 1.55, 1.15, 0.7, 0.3, 0.0],
+			al=[0.0, 0.65, 0.9, 1.0, 1.0, 1.0, 1.0, 0.8, 0.45, 0.2, 0.08, 0.0],
+			rv=[0.0, 0.25, 0.45, 0.7, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			fx=([0, 4, 8, 10, 8, 4, 0, 0, 0, 0, 0, 0], [0] * 12),
+		),
+		"SK_HLR_001": dict(
+			side="left", reveal="radial",
+			dx=[0] * 12,
+			dy=[8, 6, 2, 0, -4, -10, -14, -10, -4, 0, 2, 4],
+			sc=[1.0] * 12,
+			al=[0.0, 0.55, 0.85, 1.0, 1.0, 1.0, 1.0, 1.0, 0.7, 0.9, 0.4, 0.12],
+			rv=[0.0, 0.4, 0.65, 0.85, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			fx=([0, 6, 14, 22, 28, 36, 48, 60, 78, 96, 110, 120], [-4, -8, -12, -10, -6, 0, 6, 12, 18, 22, 26, 30]),
+		),
+		"SK_HLR_002": dict(
+			side="center", reveal="radial",
+			dx=[0] * 12,
+			dy=[24, 12, 0, -14, -30, -44, -52, -36, -14, 0, 10, 16],
+			sc=[0.0, 0.4, 0.7, 0.9, 1.05, 1.15, 1.2, 1.15, 0.9, 0.55, 0.25, 0.0],
+			al=[0.0, 0.8, 1.0, 1.0, 1.0, 1.0, 1.0, 0.75, 0.4, 0.2, 0.08, 0.0],
+			rv=[0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			fx=([0] * 12, [0] * 12),
+			fan=([0, 40, 80, 120, 160, 200, 230, 190, 120, 60, 20, 0],
+				[0, 0.55, 0.8, 1.0, 1.0, 1.0, 1.0, 0.65, 0.35, 0.15, 0.05, 0]),
+		),
+		"SK_HLR_003": dict(
+			side="left", reveal="radial",
+			dx=[-16, -8, 0, 10, 22, 16, 6, 0, 0, 0, 0, 0],
+			dy=[6, 4, 2, 0, -4, -2, 0, 2, 0, 0, 0, 0],
+			sc=[0.0, 0.1, 0.22, 0.4, 0.6, 0.82, 1.05, 1.22, 1.08, 1.24, 1.12, 1.0],
+			al=[0.0, 0.5, 0.8, 1.0, 1.0, 1.0, 1.0, 1.0, 0.82, 1.0, 0.9, 0.8],
+			rv=[0.0, 0.35, 0.55, 0.75, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			fx=([0] * 12, [0] * 12),
+		),
+	}
+	plan = plans[skill_id]
+	anchor = anchored(plan["side"])
+	if skill_id == "SK_HLR_002":
+		anchor = (pad + w * 0.66, pad + h * 0.2)
+	for i in range(FRAME_COUNT):
+		base = blank_like(H, W)
+		dx, dy = int(plan["dx"][i]), int(plan["dy"][i])
+		if plan.get("ghosts") and 2 <= i <= 8:
+			for back, fade in ((2, 0.22), (1, 0.4)):
+				paste(base, with_alpha(body, fade), dx - back * 90, dy + back * 6)
+		paste(base, body, dx, dy)
+		fx_dx, fx_dy = int(plan["fx"][0][i]), int(plan["fx"][1][i])
+		pic = _place_effect(
+			fx_im, mask_p, plan["reveal"], plan["rv"][i], plan["sc"][i], plan["al"][i],
+			anchor, canvas, fx_dx, fx_dy,
+		)
+		if pic is not None:
+			base.alpha_composite(pic)
+		if "fan" in plan:
+			_ray_fan(
+				base,
+				int(anchor[0] + dx),
+				int(anchor[1] + dy),
+				plan["fan"][0][i],
+				plan["fan"][1][i],
+			)
 		frames.append(base)
 	return _fit(frames)
 
@@ -475,20 +990,38 @@ def save_skill(skill_id: str, frames: list[Image.Image]) -> dict:
 		"name": NAMES[skill_id],
 		"dir": f"res://assets/sprites/skills/frames/{skill_id}",
 		"frames": names,
-		"impact_frame": 3,
-		"anchor": anchor_of(frames[3]),
+		"impact_frame": IMPACT_FRAME,
+		"anchor": anchor_of(frames[IMPACT_FRAME]),
 	}
 
 
-def main() -> None:
+MOTION_SKILLS = {
+	"SK_TNK_001", "SK_TNK_002", "SK_TNK_003",
+	"SK_DPS_001", "SK_DPS_002", "SK_DPS_003",
+	"SK_HLR_001", "SK_HLR_002", "SK_HLR_003",
+}
+
+
+def main(only: list[str] | None = None) -> None:
 	OUT_DIR.mkdir(parents=True, exist_ok=True)
 	skills = {}
+	if only and MANIFEST.exists():
+		prior = json.loads(MANIFEST.read_text(encoding="utf-8"))
+		skills = dict(prior.get("skills", {}))
 	for skill_id, mode in JOB_SKILLS.items():
+		if only and skill_id not in only:
+			continue
 		src = ACT_DIR / f"{skill_id}_ACT.png"
-		frames = compose_from_still(src, mode)
+		if skill_id in MOTION_SKILLS:
+			frames = compose_motion(skill_id, src)
+			mode = "motion"
+		else:
+			frames = compose_from_still(src, mode)
 		skills[skill_id] = save_skill(skill_id, frames)
 		print(skill_id, frames[0].size, mode)
 	for skill_id, kind in LORD_SKILLS.items():
+		if only and skill_id not in only:
+			continue
 		frames = compose_lord(kind)
 		skills[skill_id] = save_skill(skill_id, frames)
 		print(skill_id, frames[0].size, kind)
@@ -504,4 +1037,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-	main()
+	import sys
+	main(sys.argv[1:] or None)
