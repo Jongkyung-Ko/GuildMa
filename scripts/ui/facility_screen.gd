@@ -65,41 +65,44 @@ func _build_shell() -> void:
 	town_btn.pressed.connect(func(): SceneRouter.go_town())
 	top_row.add_child(town_btn)
 
-	# Left nav — scroll so all facilities stay reachable at 844×390 / 1280 / 1366.
-	var nav := UIStyle.make_panel()
-	nav.name = "FacilityNav"
-	nav.anchor_left = 0.0
-	nav.anchor_right = 0.0
-	nav.anchor_top = 0.0
-	nav.anchor_bottom = 1.0
-	nav.offset_left = 8
-	nav.offset_right = 188
-	nav.offset_top = 76
-	nav.offset_bottom = -40
-	nav.clip_contents = true
-	add_child(nav)
-	var nav_scroll := ScrollContainer.new()
-	nav_scroll.name = "FacilityNavScroll"
-	nav_scroll.set_anchors_preset(PRESET_FULL_RECT)
-	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	nav_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	nav.add_child(nav_scroll)
-	var nav_box := VBoxContainer.new()
-	nav_box.add_theme_constant_override("separation", 6)
-	nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nav_scroll.add_child(nav_box)
-	nav_box.add_child(UIStyle.label("시설", 16, UIStyle.TEXT_DIM))
-	for fid in FACILITY_ORDER:
-		var b := Button.new()
-		b.text = UIStyle.facility_name(fid)
-		b.custom_minimum_size = Vector2(0, 36)
-		UIStyle.apply_button(b)
-		if fid == facility_id:
-			b.add_theme_stylebox_override("normal", UIStyle.button_pressed())
-		b.pressed.connect(_make_nav_cb(fid))
-		nav_box.add_child(b)
+	# Hunt select uses the full width for atmosphere banners. Other facilities keep the nav.
+	var hunt_select := facility_id == "gate"
+	if not hunt_select:
+		# Left nav — scroll so all facilities stay reachable at 844×390 / 1280 / 1366.
+		var nav := UIStyle.make_panel()
+		nav.name = "FacilityNav"
+		nav.anchor_left = 0.0
+		nav.anchor_right = 0.0
+		nav.anchor_top = 0.0
+		nav.anchor_bottom = 1.0
+		nav.offset_left = 8
+		nav.offset_right = 188
+		nav.offset_top = 76
+		nav.offset_bottom = -40
+		nav.clip_contents = true
+		add_child(nav)
+		var nav_scroll := ScrollContainer.new()
+		nav_scroll.name = "FacilityNavScroll"
+		nav_scroll.set_anchors_preset(PRESET_FULL_RECT)
+		nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		nav_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		nav.add_child(nav_scroll)
+		var nav_box := VBoxContainer.new()
+		nav_box.add_theme_constant_override("separation", 6)
+		nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nav_scroll.add_child(nav_box)
+		nav_box.add_child(UIStyle.label("시설", 16, UIStyle.TEXT_DIM))
+		for fid in FACILITY_ORDER:
+			var b := Button.new()
+			b.text = UIStyle.facility_name(fid)
+			b.custom_minimum_size = Vector2(0, 36)
+			UIStyle.apply_button(b)
+			if fid == facility_id:
+				b.add_theme_stylebox_override("normal", UIStyle.button_pressed())
+			b.pressed.connect(_make_nav_cb(fid))
+			nav_box.add_child(b)
 
 	# Main area — anchor to viewport so right-edge content stays visible
 	_main_host = UIStyle.make_panel()
@@ -107,7 +110,7 @@ func _build_shell() -> void:
 	_main_host.anchor_right = 1.0
 	_main_host.anchor_top = 0.0
 	_main_host.anchor_bottom = 1.0
-	_main_host.offset_left = 200
+	_main_host.offset_left = 8 if hunt_select else 200
 	_main_host.offset_right = -8
 	_main_host.offset_top = 76
 	_main_host.offset_bottom = -40
@@ -121,16 +124,17 @@ func _build_shell() -> void:
 	# Shop/blacksmith trade UIs remount `_main_box` immediately — skip loading an
 	# interior texture that would be freed the same frame (BGM hitch on web).
 	if facility_id != "shop" and facility_id != "blacksmith":
-		_left_visual = VBoxContainer.new()
-		_left_visual.custom_minimum_size = Vector2(340, 0)
-		_main_box.add_child(_left_visual)
-		var interior := TextureRect.new()
-		interior.name = "InteriorTex"
-		interior.custom_minimum_size = Vector2(340, 280)
-		UIStyle.apply_cover_texture(interior, load(INTERIOR.get(facility_id, INTERIOR["guild"])) as Texture2D)
-		_left_visual.add_child(interior)
-		_left_visual.add_child(UIStyle.label(UIStyle.facility_name(facility_id), 22, UIStyle.GOLD_BRIGHT))
-		_left_visual.add_child(UIStyle.label(_facility_blurb(), 14, UIStyle.TEXT_DIM))
+		if not hunt_select:
+			_left_visual = VBoxContainer.new()
+			_left_visual.custom_minimum_size = Vector2(340, 0)
+			_main_box.add_child(_left_visual)
+			var interior := TextureRect.new()
+			interior.name = "InteriorTex"
+			interior.custom_minimum_size = Vector2(340, 280)
+			UIStyle.apply_cover_texture(interior, load(INTERIOR.get(facility_id, INTERIOR["guild"])) as Texture2D)
+			_left_visual.add_child(interior)
+			_left_visual.add_child(UIStyle.label(UIStyle.facility_name(facility_id), 22, UIStyle.GOLD_BRIGHT))
+			_left_visual.add_child(UIStyle.label(_facility_blurb(), 14, UIStyle.TEXT_DIM))
 
 		_right_scroll = ScrollContainer.new()
 		_right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -145,7 +149,7 @@ func _build_shell() -> void:
 
 	_toast = UIStyle.label("", 14, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	_toast.offset_left = 210
+	_toast.offset_left = 16 if hunt_select else 210
 	_toast.offset_right = -20
 	_toast.offset_top = -36
 	_toast.offset_bottom = -8
@@ -521,6 +525,103 @@ func _build_quest() -> void:
 		_content.add_child(card)
 
 
+func _fit_hunt_banner(banner: Control) -> void:
+	## Keep each hunt card a 4:1 strip so the painted scene stays a long rectangle.
+	var w := banner.size.x
+	if w < 32.0:
+		return
+	var h := w / 4.0
+	if absf(banner.custom_minimum_size.y - h) > 1.0:
+		banner.custom_minimum_size.y = h
+
+
+func _make_hunt_banner(hunt: Dictionary) -> Control:
+	var hid := str(hunt.get("id", ""))
+	var banner := Panel.new()
+	banner.name = "HuntBanner_%s" % hid
+	banner.clip_contents = true
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner.custom_minimum_size = Vector2(0, 120)
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0.05, 0.06, 0.09)
+	frame.border_color = UIStyle.GOLD
+	frame.set_border_width_all(2)
+	frame.set_corner_radius_all(6)
+	banner.add_theme_stylebox_override("panel", frame)
+
+	var path := "res://assets/ui/hunts/banner_%s.png" % hid
+	var pic := TextureRect.new()
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.offset_left = 2
+	pic.offset_top = 2
+	pic.offset_right = -2
+	pic.offset_bottom = -2
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(path):
+		UIStyle.apply_cover_texture(pic, load(path) as Texture2D)
+	banner.add_child(pic)
+
+	var bar := ColorRect.new()
+	bar.color = Color(0.04, 0.05, 0.08, 0.72)
+	bar.anchor_left = 0.0
+	bar.anchor_right = 1.0
+	bar.anchor_top = 0.72
+	bar.anchor_bottom = 1.0
+	bar.offset_left = 2
+	bar.offset_right = -2
+	bar.offset_bottom = -2
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(bar)
+
+	var row := HBoxContainer.new()
+	row.anchor_left = 0.0
+	row.anchor_right = 1.0
+	row.anchor_top = 0.72
+	row.anchor_bottom = 1.0
+	row.offset_left = 16
+	row.offset_right = -12
+	row.offset_top = 4
+	row.offset_bottom = -6
+	row.add_theme_constant_override("separation", 10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner.add_child(row)
+
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 2)
+	info.add_child(UIStyle.label(str(hunt.get("name", hid)), 18, UIStyle.GOLD_BRIGHT))
+	info.add_child(UIStyle.label(
+		"Lv.%d–%d  ·  %s" % [
+			int(hunt.get("rec_level", 1)),
+			int(hunt.get("rec_level_max", 1)),
+			str(hunt.get("region", "")),
+		],
+		13, UIStyle.TEXT
+	))
+	row.add_child(info)
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	var go := Button.new()
+	go.text = "출정"
+	go.custom_minimum_size = Vector2(72, 36)
+	UIStyle.apply_button(go)
+	var id_copy := hid
+	go.pressed.connect(func(): SceneRouter.go_hunt(id_copy, false))
+	actions.add_child(go)
+	var anew := Button.new()
+	anew.text = "새 맵"
+	anew.custom_minimum_size = Vector2(72, 36)
+	UIStyle.apply_button(anew)
+	anew.pressed.connect(func(): SceneRouter.go_hunt(id_copy, true))
+	actions.add_child(anew)
+	row.add_child(actions)
+
+	banner.resized.connect(func(): _fit_hunt_banner(banner))
+	return banner
+
+
 func _build_gate() -> void:
 	_content.add_child(UIStyle.label("사냥터 · 던전", 20, UIStyle.GOLD_BRIGHT))
 	var hint := UIStyle.label(
@@ -533,31 +634,7 @@ func _build_gate() -> void:
 
 	_content.add_child(UIStyle.label("일반 사냥터 (미로 탐험)", 15, UIStyle.GOLD_BRIGHT))
 	for h in GameState.list_hunts():
-		var hid := str(h.get("id", ""))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var al := UIStyle.label(
-			"%s (Lv.%d–%d)" % [str(h.get("name")), int(h.get("rec_level", 1)), int(h.get("rec_level_max", 1))],
-			14
-		)
-		al.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		al.clip_text = true
-		row.add_child(al)
-		var go := Button.new()
-		go.text = "출정"
-		go.custom_minimum_size = Vector2(64, 0)
-		UIStyle.apply_button(go)
-		var id_copy := hid
-		go.pressed.connect(func(): SceneRouter.go_hunt(id_copy, false))
-		row.add_child(go)
-		var anew := Button.new()
-		anew.text = "새 맵"
-		anew.custom_minimum_size = Vector2(64, 0)
-		UIStyle.apply_button(anew)
-		anew.pressed.connect(func(): SceneRouter.go_hunt(id_copy, true))
-		row.add_child(anew)
-		_content.add_child(row)
+		_content.add_child(_make_hunt_banner(h))
 
 	_content.add_child(UIStyle.label("던전 (수직 하강)", 15, UIStyle.GOLD_BRIGHT))
 	var dun_row := HBoxContainer.new()
