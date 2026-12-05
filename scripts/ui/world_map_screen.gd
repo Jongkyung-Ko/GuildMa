@@ -23,6 +23,7 @@ var _panel_bosses: Label
 var _travel_btn: Button
 var _expedition_btn: Button
 var _dungeon_btn: Button
+var _town_btn: Button
 var _status_label: Label
 var _marker_buttons: Dictionary = {}
 
@@ -169,17 +170,24 @@ func _build_select_panel() -> void:
 
 	_expedition_btn = Button.new()
 	_expedition_btn.text = "사냥터 입장"
-	_expedition_btn.custom_minimum_size = Vector2(0, 40)
+	_expedition_btn.custom_minimum_size = Vector2(0, 36)
 	UIStyle.apply_button(_expedition_btn)
 	_expedition_btn.pressed.connect(_start_hunt)
 	box.add_child(_expedition_btn)
 
 	_dungeon_btn = Button.new()
 	_dungeon_btn.text = "던전 입장"
-	_dungeon_btn.custom_minimum_size = Vector2(0, 40)
+	_dungeon_btn.custom_minimum_size = Vector2(0, 36)
 	UIStyle.apply_button(_dungeon_btn)
 	_dungeon_btn.pressed.connect(_start_dungeon)
 	box.add_child(_dungeon_btn)
+
+	_town_btn = Button.new()
+	_town_btn.text = "마을 풍경"
+	_town_btn.custom_minimum_size = Vector2(0, 36)
+	UIStyle.apply_button(_town_btn)
+	_town_btn.pressed.connect(_open_village_town)
+	box.add_child(_town_btn)
 
 	_travel_btn = Button.new()
 	_travel_btn.text = "출발 마을로 돌아가기"
@@ -366,6 +374,8 @@ func _select_marker(mid: String) -> void:
 	var can_enter := kind == "village" and bool(summary.get("ok", false)) and bool(summary.get("open", false))
 	_expedition_btn.visible = kind == "village"
 	_dungeon_btn.visible = kind == "village"
+	_town_btn.visible = kind == "village"
+	_town_btn.disabled = kind != "village"
 	_expedition_btn.disabled = not can_enter
 	_dungeon_btn.disabled = not can_enter
 	if can_enter:
@@ -399,7 +409,18 @@ func _select_marker(mid: String) -> void:
 func _return_home() -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	SceneRouter.go_town()
+	SceneRouter.go_home_town()
+
+
+func _open_village_town() -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	if _selected_id == "":
+		return
+	var marker := _find_marker(_selected_id)
+	if str(marker.get("kind", "")) != "village":
+		return
+	SceneRouter.go_village_town(_selected_id)
 
 
 func _castle_village_levels(region: String) -> String:

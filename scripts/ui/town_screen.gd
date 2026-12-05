@@ -54,8 +54,10 @@ func _build_world() -> void:
 	bg.size = Vector2(1280, 720)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Design plate is already 1280×720 — cover keeps aspect if source differs.
-	UIStyle.apply_cover_texture(bg, load("res://assets/backgrounds/town_bg.png") as Texture2D)
+	var plate := _current_village_plate()
+	UIStyle.apply_cover_texture(bg, load(str(plate.get("town_bg"))) as Texture2D)
 	world.add_child(bg)
+	world.set_meta("village_name_ko", str(plate.get("name_ko", "엘더우드")))
 
 	for b in BUILDINGS:
 		_add_building(world, b)
@@ -206,8 +208,38 @@ func _build_hud() -> void:
 	add_child(_toast)
 
 
+func _current_village_plate() -> Dictionary:
+	var vid := str(get_tree().root.get_meta("village_town_id", "elderwood"))
+	var fallback := "res://assets/backgrounds/town_bg.png"
+	var bg := "res://assets/backgrounds/villages/%s.png" % vid
+	if not ResourceLoader.exists(bg):
+		bg = fallback
+	var name_ko := "엘더우드"
+	var region := ""
+	var path := "res://data/world/world_map_markers.json"
+	if FileAccess.file_exists(path):
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f != null:
+			var data = JSON.parse_string(f.get_as_text())
+			if typeof(data) == TYPE_DICTIONARY:
+				for m in data.get("markers", []):
+					if typeof(m) != TYPE_DICTIONARY or str(m.get("id", "")) != vid:
+						continue
+					name_ko = str(m.get("name_ko", name_ko))
+					region = str(m.get("region_name_ko", ""))
+					var listed := str(m.get("town_bg", ""))
+					if listed != "" and ResourceLoader.exists(listed):
+						bg = listed
+					break
+	return {"id": vid, "name_ko": name_ko, "region": region, "town_bg": bg}
+
+
 func _refresh_hud() -> void:
-	_hud_guild.text = "길드: %s  Lv.%d" % [GameState.guild_name, GameState.guild_level]
+	var world := get_node_or_null("TownWorld")
+	var vname := "엘더우드"
+	if world != null:
+		vname = str(world.get_meta("village_name_ko", vname))
+	_hud_guild.text = "%s · 길드: %s  Lv.%d" % [vname, GameState.guild_name, GameState.guild_level]
 	_hud_rep.text = "명성 %d" % GameState.reputation
 	_hud_gold.text = "골드 %s G" % _format_num(GameState.gold)
 	_hud_members.text = "길드원 %s" % GameState.member_count_text()

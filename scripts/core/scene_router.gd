@@ -31,6 +31,18 @@ func go_town() -> void:
 	get_tree().change_scene_to_file(TOWN)
 
 
+func go_home_town() -> void:
+	get_tree().root.set_meta("village_town_id", "elderwood")
+	go_town()
+
+
+func go_village_town(village_id: String) -> void:
+	if village_id == "":
+		village_id = "elderwood"
+	get_tree().root.set_meta("village_town_id", village_id)
+	go_town()
+
+
 func go_world_map() -> void:
 	current_facility = ""
 	if GameState and GameState.active_hunt_id != "":

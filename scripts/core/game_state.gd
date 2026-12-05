@@ -169,6 +169,8 @@ func new_game() -> void:
 	add_item("ore_iron", 4)
 	add_item("crystal_fire", 2)
 	is_playing = true
+	if is_inside_tree():
+		get_tree().root.set_meta("village_town_id", "elderwood")
 	save_game()
 	emit_message("새 게임을 시작합니다. 마을에 오신 것을 환영합니다.")
 	state_changed.emit()
