@@ -178,13 +178,36 @@ func new_game() -> void:
 
 func _create_starting_party() -> Array:
 	## Design v1.2: lord balanced attrs; guild roles use job tables + fixed grade C.
-	return [
+	## The first five stay the hunt party. The rest join the guild on standby.
+	var party: Array = [
 		_member("m_lord", "아렌", "lord", 1, {"str": 10, "vit": 10, "agi": 10, "int": 10, "wis": 10}, ["지휘"], false, "C"),
 		_member("m_tank", "가렌", "tank", 1, {}, ["방패 막기"], false, "C"),
 		_member("m_dps", "리사", "dps", 1, {}, ["연속 베기"], false, "C"),
 		_member("m_healer", "세이라", "healer", 1, {}, ["치유"], false, "C"),
 		_member("m_mage", "카이", "mage", 1, {}, ["마력탄"], false, "C"),
 	]
+	# id, name, job, skill, portrait file, motion folder
+	var bench: Array = [
+		["m_bram", "브람", "tank", "방패 막기", "portrait_tank_bram.png", "tank_bram"],
+		["m_nera", "네라", "dps", "연속 베기", "portrait_dps_nera.png", "dps_nera"],
+		["m_mira", "미라", "healer", "치유", "portrait_healer_mira.png", "healer_mira"],
+		["m_ysolde", "이솔데", "mage", "마력탄", "portrait_mage_ysolde.png", "mage_ysolde"],
+		["m_hilda", "힐다", "tank", "방패 막기", "portrait_tank_hilda.png", "tank_hilda"],
+		["m_voss", "보스", "dps", "연속 베기", "portrait_dps_voss.png", "dps_voss"],
+		["m_lune", "루네", "healer", "치유", "portrait_healer_lune.png", "healer_lune"],
+		["m_quill", "퀼", "mage", "마력탄", "portrait_mage_quill.png", "mage_quill"],
+		["m_orin", "오린", "tank", "방패 막기", "portrait_tank_orin.png", "tank_orin"],
+		["m_soren", "소렌", "dps", "연속 베기", "portrait_dps_soren.png", "dps_soren"],
+		["m_theo", "테오", "healer", "치유", "portrait_healer_theo.png", "healer_theo"],
+		["m_nia", "니아", "mage", "마력탄", "portrait_mage_nia.png", "mage_nia"],
+	]
+	for row in bench:
+		var m := _member(str(row[0]), str(row[1]), str(row[2]), 1, {}, [str(row[3])], false, "C")
+		m["in_party"] = false
+		m["portrait"] = "res://assets/sprites/characters/portrait_drafts/%s" % str(row[4])
+		m["sprite_dir"] = "res://assets/sprites/characters/motion_drafts/%s" % str(row[5])
+		party.append(m)
+	return party
 
 
 func _member(id: String, name: String, job: String, level: int, stats: Dictionary, skills: Array, injured: bool, grade: String = "C") -> Dictionary:

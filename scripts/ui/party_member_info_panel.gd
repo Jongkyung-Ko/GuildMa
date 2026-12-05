@@ -268,7 +268,11 @@ func _tex(path: String, sz: Vector2) -> TextureRect:
 	return tr
 
 
-func _party_portrait(job: String) -> Texture2D:
+func _party_portrait(job: String, member: Dictionary = {}) -> Texture2D:
+	## Same illustrated portrait for cards and detail (package party_detail).
+	var custom := str(member.get("portrait", ""))
+	if custom != "" and ResourceLoader.exists(custom):
+		return load(custom) as Texture2D
 	var fname := str(DETAIL_PORTRAIT_FILE.get(job, ""))
 	var alt := DETAIL_PORTRAIT_DIR + fname
 	if fname != "" and ResourceLoader.exists(alt):
@@ -342,7 +346,7 @@ func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	portrait.custom_minimum_size = Vector2(portrait_side, portrait_side)
-	portrait.texture = _party_portrait(job)
+	portrait.texture = _party_portrait(job, m)
 	vb.add_child(portrait)
 
 	var name_l := _lbl(str(m.get("name", "")), 16 if not _dense else 13, INK)
@@ -432,7 +436,7 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 	## 시안: wide landscape bust next to name / job / CP text.
 	var port_w := 160.0 if compact else 210.0
 	var port_h := 100.0 if compact else 128.0
-	head.add_child(_portrait_frame(_party_portrait(job), port_w, port_h))
+	head.add_child(_portrait_frame(_party_portrait(job, m), port_w, port_h))
 
 	var head_vb := VBoxContainer.new()
 	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -713,7 +717,7 @@ func _play_skill_demo() -> void:
 	var meta: Dictionary = SKILL_META.get(_selected_skill, {})
 	var demo := str(meta.get("demo", "idle"))
 	var fx_kind := str(meta.get("fx", ""))
-	var frames := SpriteFactory.ally_frames(job)
+	var frames := SpriteFactory.ally_frames(job, str(m.get("sprite_dir", "")))
 	if frames == null:
 		return
 	var anim := StringName(demo)

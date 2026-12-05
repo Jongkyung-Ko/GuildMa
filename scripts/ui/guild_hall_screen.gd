@@ -1195,8 +1195,6 @@ func _compose_stage(lord: Dictionary, others: Array, area: Vector2) -> void:
 	## Sprites are optically recentered so foot X == content center.
 	var floor_y := _floor_y_for_hall(area)
 	var center_x := area.x * 0.5
-	var scale_mem := SPRITE_SCALE
-	var scale_lord := LORD_SCALE
 	var show: Array = []
 	for i in mini(others.size(), HALL_MEMBER_CAP):
 		show.append(others[i])
@@ -1205,50 +1203,65 @@ func _compose_stage(lord: Dictionary, others: Array, area: Vector2) -> void:
 	var right_list: Array = show.slice(left_n, show.size())
 	left_list.reverse()
 
-	var lord_r := _content_radius(str(lord.get("job", "lord")) if not lord.is_empty() else "lord", scale_lord)
-	var left_inner_r := 0.0
-	var right_inner_r := 0.0
-	if not left_list.is_empty():
-		left_inner_r = _content_radius(str(left_list[0].get("job", "dps")), scale_mem)
-	if not right_list.is_empty():
-		right_inner_r = _content_radius(str(right_list[0].get("job", "dps")), scale_mem)
-	# Per-side clearances — equal VISUAL air, not equal foot distances.
-	var clear_l := lord_r + left_inner_r + VISUAL_GAP if not left_list.is_empty() else VISUAL_GAP
-	var clear_r := lord_r + right_inner_r + VISUAL_GAP if not right_list.is_empty() else VISUAL_GAP
-	var left_steps: Array = _flank_visual_steps(left_list, scale_mem)
-	var right_steps: Array = _flank_visual_steps(right_list, scale_mem)
-
-	var lo := EDGE_SPRITE_PAD
-	var hi := area.x - EDGE_SPRITE_PAD
-	if not left_list.is_empty():
-		lo = _content_radius(str(left_list[left_list.size() - 1].get("job", "dps")), scale_mem) + EDGE_SPRITE_PAD
-	if not right_list.is_empty():
-		hi = area.x - (
-			_content_radius(str(right_list[right_list.size() - 1].get("job", "dps")), scale_mem) + EDGE_SPRITE_PAD
-		)
-
+	## A full bench needs a smaller scale so outer sprites stay inside the gold frame.
+	var crowded := show.size() > 6
+	var edge_pad := EDGE_SPRITE_PAD + (56.0 if crowded else 0.0)
+	var fit := 1.0
+	var scale_mem := SPRITE_SCALE
+	var scale_lord := LORD_SCALE
 	var gap_scale := 1.0
+	var clear_l := VISUAL_GAP
+	var clear_r := VISUAL_GAP
 	var left_xs: Array = []
 	var right_xs: Array = []
-	for _attempt in 8:
-		left_xs = [] if left_list.is_empty() else _flank_xs_from_steps(
-			center_x - clear_l * gap_scale, -1.0, left_steps, gap_scale
-		)
-		right_xs = [] if right_list.is_empty() else _flank_xs_from_steps(
-			center_x + clear_r * gap_scale, 1.0, right_steps, gap_scale
-		)
-		var min_x := center_x
-		var max_x := center_x
-		for v in left_xs:
-			min_x = minf(min_x, float(v))
-		for v2 in right_xs:
-			max_x = maxf(max_x, float(v2))
-		if min_x >= lo - 0.5 and max_x <= hi + 0.5:
+	for _fit_i in 8:
+		scale_mem = SPRITE_SCALE * fit
+		scale_lord = LORD_SCALE * fit
+		var lord_r := _content_radius(str(lord.get("job", "lord")) if not lord.is_empty() else "lord", scale_lord)
+		var left_inner_r := 0.0
+		var right_inner_r := 0.0
+		if not left_list.is_empty():
+			left_inner_r = _content_radius(str(left_list[0].get("job", "dps")), scale_mem)
+		if not right_list.is_empty():
+			right_inner_r = _content_radius(str(right_list[0].get("job", "dps")), scale_mem)
+		clear_l = lord_r + left_inner_r + VISUAL_GAP if not left_list.is_empty() else VISUAL_GAP
+		clear_r = lord_r + right_inner_r + VISUAL_GAP if not right_list.is_empty() else VISUAL_GAP
+		var left_steps: Array = _flank_visual_steps(left_list, scale_mem)
+		var right_steps: Array = _flank_visual_steps(right_list, scale_mem)
+		var lo := edge_pad
+		var hi := area.x - edge_pad
+		if not left_list.is_empty():
+			lo = _content_radius(str(left_list[left_list.size() - 1].get("job", "dps")), scale_mem) + edge_pad
+		if not right_list.is_empty():
+			hi = area.x - (
+				_content_radius(str(right_list[right_list.size() - 1].get("job", "dps")), scale_mem) + edge_pad
+			)
+		gap_scale = 1.0
+		var placed_ok := false
+		for _attempt in 8:
+			left_xs = [] if left_list.is_empty() else _flank_xs_from_steps(
+				center_x - clear_l * gap_scale, -1.0, left_steps, gap_scale
+			)
+			right_xs = [] if right_list.is_empty() else _flank_xs_from_steps(
+				center_x + clear_r * gap_scale, 1.0, right_steps, gap_scale
+			)
+			var min_x := center_x
+			var max_x := center_x
+			for v in left_xs:
+				min_x = minf(min_x, float(v))
+			for v2 in right_xs:
+				max_x = maxf(max_x, float(v2))
+			if min_x >= lo - 0.5 and max_x <= hi + 0.5:
+				placed_ok = true
+				break
+			var need_l := maxf(0.0, lo - min_x)
+			var need_r := maxf(0.0, max_x - hi)
+			var span := maxf(1.0, max_x - min_x)
+			var floor_gap := 0.72 if crowded else 0.45
+			gap_scale = clampf(gap_scale * maxf(floor_gap, (span - need_l - need_r) / span), floor_gap, 1.0)
+		if placed_ok or fit <= 0.5:
 			break
-		var need_l := maxf(0.0, lo - min_x)
-		var need_r := maxf(0.0, max_x - hi)
-		var span := maxf(1.0, max_x - min_x)
-		gap_scale = clampf(gap_scale * maxf(0.45, (span - need_l - need_r) / span), 0.45, 1.0)
+		fit *= 0.88
 
 	for i in left_list.size():
 		_spawn_hall_actor(left_list[i], Vector2(float(left_xs[i]), floor_y), scale_mem, false, 40 - i * 2, false)
@@ -1265,13 +1278,15 @@ func _compose_stage(lord: Dictionary, others: Array, area: Vector2) -> void:
 		" clear_l=", clear_l * gap_scale,
 		" clear_r=", clear_r * gap_scale,
 		" gap_scale=", gap_scale,
+		" fit=", fit,
 		" left=", left_list.size(),
 		" right=", right_list.size()
 	)
 
 	if others.size() > HALL_MEMBER_CAP:
-		var more := UIStyle.label("+%d명 더 있음" % (others.size() - HALL_MEMBER_CAP), 11, UIStyle.TEXT_DIM)
-		more.position = Vector2(10, 8)
+		var more := UIStyle.label("+%d명 더 있음" % (others.size() - HALL_MEMBER_CAP), 12, UIStyle.GOLD_BRIGHT)
+		more.position = Vector2(10, maxf(36.0, area.y - 52.0))
+		more.z_index = 60
 		_hall_layer.add_child(more)
 
 
@@ -1326,7 +1341,9 @@ func _flank_xs_from_steps(inner_x: float, dir: float, steps: Array, gap_scale: f
 	var x := inner_x
 	xs.append(x)
 	for i in steps.size():
-		x = x + dir * float(steps[i]) * gap_scale
+		# Keep nameplates from stacking when a crowded row compresses sprite gaps.
+		var step := maxf(float(steps[i]) * gap_scale, NAMEPLATE_H + 42.0)
+		x = x + dir * step
 		xs.append(x)
 	return xs
 
@@ -1419,15 +1436,17 @@ func _spawn_hall_actor(
 			root.add_child(line)
 
 	var job := str(member.get("job", "dps"))
+	var sprite_dir := str(member.get("sprite_dir", ""))
 	var spr := AnimatedSprite2D.new()
-	spr.sprite_frames = SpriteFactory.ally_frames(job)
+	spr.sprite_frames = SpriteFactory.ally_frames(job, sprite_dir)
 	spr.animation = &"idle"
 	spr.play()
 	## Keep original art aspect (counteract canvas_items expand squash).
 	var scl := _sprite_scale_vec(scale_v)
 	spr.scale = scl
 	# Feet on shared floor line; nudge X so opaque content centers on foot.
-	var rcx := _sprite_recenter_x(job) * scl.x
+	# Member sheets are already centered in the job canvas, so skip the job offset.
+	var rcx := 0.0 if sprite_dir != "" else _sprite_recenter_x(job) * scl.x
 	if force_face_left:
 		rcx = -rcx
 	spr.position = Vector2(box_w * 0.5 + rcx, box_h)
@@ -1471,7 +1490,7 @@ func _refresh_detail() -> void:
 	head.add_theme_constant_override("separation", 10)
 	_detail_box.add_child(head)
 	var portrait := TextureRect.new()
-	portrait.texture = _portrait_for(str(m.get("job", "lord")))
+	portrait.texture = _member_portrait(m, false)
 	portrait.custom_minimum_size = Vector2(64, 64)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1723,7 +1742,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 			face_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			slot.add_child(face_host)
 			var tr := TextureRect.new()
-			tr.texture = _face_portrait_for(str(mem.get("job", "lord")))
+			tr.texture = _member_portrait(mem, true)
 			tr.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			## Keep face aspect; cover square without squash.
@@ -2091,6 +2110,14 @@ func _close_overlay() -> void:
 	_assign_kind = ""
 	_draft_ids.clear()
 	_clear_overlay_body()
+
+
+func _member_portrait(member: Dictionary, face: bool) -> Texture2D:
+	var custom := str(member.get("portrait", ""))
+	if custom != "" and ResourceLoader.exists(custom):
+		return load(custom)
+	var job := str(member.get("job", "lord"))
+	return _face_portrait_for(job) if face else _portrait_for(job)
 
 
 func _portrait_for(job: String) -> Texture2D:
