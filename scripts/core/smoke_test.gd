@@ -28,6 +28,15 @@ func _run() -> void:
 		ok = false
 	else:
 		print("OK starting roster: ", gs.members.size(), " hunt ", in_party)
+	var skill_ok := true
+	for m in gs.members:
+		var skills: Array = m.get("skills", [])
+		if skills.size() != 3:
+			printerr("FAIL job skills ", m.get("name"), " ", skills)
+			skill_ok = false
+			ok = false
+	if skill_ok:
+		print("OK job core skills: 3 each")
 
 	var gold0: int = gs.gold
 	if not gs.buy_item("potion_hp_s", 1):
