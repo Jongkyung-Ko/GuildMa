@@ -74,6 +74,31 @@ const HEADER_PARTY := {
 const RATIO_NAV := 0.08
 const RATIO_LIST := 0.62
 const RATIO_DETAIL := 0.30
+## Party-member info 시안 (1794×876): left 12.5% / list 52.8% / detail 31.2%.
+const MI_RATIO_NAV := 0.125
+const MI_RATIO_LIST := 0.528
+const MI_RATIO_DETAIL := 0.312
+const MI_NAV_LABEL := {
+	MENU_MEMBERS: "길드원",
+	MENU_PARTY: "파티 편성",
+	MENU_STATS: "길드원",
+	MENU_FACILITY: "마을로",
+}
+const MI_NAV_GLYPH := {
+	MENU_MEMBERS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
+	MENU_PARTY: "res://assets/ui/guild/menu/glyphs/glyph_party_%s.png",
+	## 시안 uses the people glyph for the selected third item as well.
+	MENU_STATS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
+	MENU_FACILITY: "res://assets/ui/guild/menu/glyphs/glyph_facility_%s.png",
+}
+## Full bar art from the member-info menu sheet (off / glowing on). Native ~3.6:1.
+const MI_NAV_BAR := {
+	MENU_MEMBERS: "res://assets/ui/guild/menu/bars/bar_members_%s.png",
+	MENU_PARTY: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
+	MENU_STATS: "res://assets/ui/guild/menu/bars/bar_roster_%s.png",
+	MENU_FACILITY: "res://assets/ui/guild/menu/bars/bar_town_%s.png",
+}
+const MI_NAV_BAR_ASPECT := 3.55
 
 var _mode: String = MENU_MEMBERS
 var _assign_kind: String = ""
@@ -106,6 +131,9 @@ var _layout_built: bool = false
 var _formation: Control = null
 var _formation_state: Dictionary = {}
 var _member_info: Control = null
+## When true, left rail uses horizontal icon+label bars (member-info 시안).
+var _member_info_nav_mode: bool = false
+var _info_nav_labels: Dictionary = {}
 ## Guild-member list sort: true = combat power descending.
 var _member_sort_cp_desc: bool = true
 
@@ -375,10 +403,14 @@ func _apply_responsive_layout() -> void:
 	if w < 8.0 or h < 8.0:
 		return
 	# Top HUD compact — guild info + town only (formation toolbar is separate).
-	# Keep HUD+formation header ≤ ~15% of 720 when combined (~108px).
-	var top_h := clampf(h * 0.07, 42.0, 52.0)
-	if _dense:
-		top_h = mini(top_h, 42.0)
+	# Member-info 시안: top bar ≈ 8.3% of screen height.
+	var top_h: float
+	if _member_info != null and is_instance_valid(_member_info) and _member_info.visible:
+		top_h = clampf(h * 0.083, 48.0, 72.0)
+	else:
+		top_h = clampf(h * 0.07, 42.0, 52.0)
+		if _dense:
+			top_h = mini(top_h, 42.0)
 	# Match the real button minimum. A dense 36px slot let 파티 저장 / 닫기 hang past the window.
 	var foot_h := _footer_bar_height()
 	var toast_h := 14.0 if _dense else 18.0
@@ -545,7 +577,8 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var members_full := (_mode == MENU_MEMBERS and not panel_open)
 	## Leave room for full nav tile + selected rim so left edge is not clipped.
 	## Wide enough for full menu icon border + glow without hall-panel clip.
-	var nav_w := clampf(content_w * RATIO_NAV, 96.0, 160.0) if panel_open else (142.0 if _dense else 168.0)
+	## Same menu rail on every guild page so the painted bars keep one aspect and size.
+	var nav_w := _nav_rail_width(content_w)
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * (1.0 if members_full else 2.0)
@@ -792,6 +825,10 @@ func _make_mode_cb(mode: String) -> Callable:
 
 
 func _set_mode(mode: String) -> void:
+	## Painted bar art labels the 4th item 마을로 on every guild page.
+	if mode == MENU_FACILITY:
+		SceneRouter.go_town()
+		return
 	_mode = mode
 	_close_overlay()
 	if mode == MENU_FACILITY:
@@ -883,26 +920,33 @@ func _refresh_top() -> void:
 	]
 
 
+func _nav_rail_width(content_w: float) -> float:
+	## 12.5% of the page on every guild screen. Never the full body width.
+	return clampf(content_w * MI_RATIO_NAV, 108.0, 260.0)
+
+
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
-	## Pack four large square tiles for Side Menu Icons (full border + glow margin).
 	if _nav_box == null:
 		return
-	## Extra gap so neighbor tiles never cover each other's gold border / glow.
-	var nav_sep := 12.0
-	var nav_pad_y := 4.0
-	var tile_h := maxf(64.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
-	var inset := NAV_GLOW_INSET
-	## Keep tiles fully inside the rail — right border must not hit the hall frame.
-	var side_pad := 6.0
-	var tile_w := maxf(72.0, nav_w - inset - side_pad)
-	tile_w = minf(tile_w, tile_h + 2.0)
-	## Hard clamp: left inset + tile + right pad <= nav_w
-	tile_w = minf(tile_w, nav_w - inset - side_pad)
+	## Every guild page uses the same painted bars (native aspect, no redraw).
+	_fit_member_info_nav(nav_w, rail_h)
+
+
+func _fit_member_info_nav(nav_w: float, rail_h: float) -> void:
+	## Painted bars from the menu sheet. Keep native aspect (no stretch).
+	var menu_w := minf(nav_w * 0.96, nav_w - 4.0)
+	var menu_h := menu_w / MI_NAV_BAR_ASPECT
+	var nav_sep := maxf(menu_h * 0.28, 8.0)
+	var need := menu_h * 4.0 + nav_sep * 3.0
+	if need > rail_h - 6.0 and need > 1.0:
+		var scale := (rail_h - 6.0) / need
+		menu_h *= scale
+		menu_w = menu_h * MI_NAV_BAR_ASPECT
+		nav_sep *= scale
 	_nav_box.add_theme_constant_override("separation", int(nav_sep))
-	_nav_box.custom_minimum_size = Vector2(tile_w, rail_h)
-	_nav_box.size = Vector2(tile_w, rail_h)
-	_nav_box.position = Vector2(inset * 0.5, 0)
-	## Do not expand past tile_w — overflow was clipping into the hall panel.
+	_nav_box.custom_minimum_size = Vector2(menu_w, rail_h)
+	_nav_box.size = Vector2(menu_w, rail_h)
+	_nav_box.position = Vector2(maxf((nav_w - menu_w) * 0.5, 2.0), 0)
 	_nav_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_nav_box.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -910,45 +954,187 @@ func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 	var nav_scroll := _nav_box.get_parent() as ScrollContainer
 	if nav_scroll:
 		nav_scroll.clip_contents = false
+		nav_scroll.z_index = 6
 		var nav_host := nav_scroll.get_parent() as Control
-		if nav_host:
+		if nav_host and str(nav_host.name) == "NavHost":
 			nav_host.clip_contents = false
-	for mid in _nav_buttons.keys():
-		var b: TextureButton = _nav_buttons[mid]
-		if not is_instance_valid(b):
+			nav_host.z_index = 6
+	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+		var b: TextureButton = _nav_buttons.get(mid)
+		if b == null or not is_instance_valid(b):
 			continue
-		b.custom_minimum_size = Vector2(tile_w, tile_h)
-		b.size = Vector2(tile_w, tile_h)
+		var wrap := _nav_wrap_for(b)
+		if wrap == null:
+			continue
+		## One child only — the painted bar. Hide the old icon+label row.
+		var row := wrap.get_node_or_null("InfoNavRow") as Control
+		if row:
+			row.visible = false
+		if b.get_parent() != wrap:
+			var old_p := b.get_parent()
+			if old_p:
+				old_p.remove_child(b)
+			wrap.add_child(b)
+		wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		wrap.custom_minimum_size = Vector2(menu_w, menu_h)
+		wrap.size = Vector2(menu_w, menu_h)
+		wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wrap.clip_contents = false
+		var selected: bool = str(mid) == _mode
+		var fmt := str(MI_NAV_BAR.get(mid, ""))
+		var bar_path := fmt % ("on" if selected else "off")
+		var bar_tex := _load_tex(bar_path)
+		if bar_tex:
+			b.texture_normal = bar_tex
+			b.texture_pressed = bar_tex
+			b.texture_hover = bar_tex
+		b.visible = true
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		b.ignore_texture_size = true
+		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		b.modulate = Color.WHITE
+		b.custom_minimum_size = Vector2(menu_w, menu_h)
+		b.size = Vector2(menu_w, menu_h)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		b.clip_contents = false
-		b.ignore_texture_size = true
-		var wrap := b.get_parent() as PanelContainer
-		if wrap:
-			wrap.custom_minimum_size = Vector2(tile_w, tile_h)
-			wrap.size = Vector2(tile_w, tile_h)
-			wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			wrap.clip_contents = false
+
+
+func _nav_wrap_for(b: TextureButton) -> PanelContainer:
+	if b == null:
+		return null
+	var p := b.get_parent()
+	if p is PanelContainer and str(p.name).begins_with("NavWrap_"):
+		return p as PanelContainer
+	## TextureButton may be parked on body host while in info-nav mode.
+	var wrap_name := "NavWrap_%s" % _nav_id_for_button(b)
+	if _nav_box:
+		var w := _nav_box.get_node_or_null(wrap_name) as PanelContainer
+		if w:
+			return w
+	return null
+
+
+func _nav_id_for_button(b: TextureButton) -> String:
+	for mid in _nav_buttons.keys():
+		if _nav_buttons[mid] == b:
+			return str(mid)
+	var n := str(b.name)
+	if n.begins_with("NavBtn_"):
+		return n.substr(7)
+	return ""
+
+
+func _ensure_info_nav_row(wrap: PanelContainer, mid: String, menu_w: float, menu_h: float, icon_px: float, font_px: int, selected: bool) -> Control:
+	var row_name := "InfoNavRow"
+	var row := wrap.get_node_or_null(row_name) as Button
+	if row == null:
+		row = Button.new()
+		row.name = row_name
+		row.focus_mode = Control.FOCUS_NONE
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.pressed.connect(_make_mode_cb(mid))
+		## Clear button chrome — wrap StyleBox provides the frame.
+		var empty := StyleBoxEmpty.new()
+		row.add_theme_stylebox_override("normal", empty)
+		row.add_theme_stylebox_override("hover", empty)
+		row.add_theme_stylebox_override("pressed", empty)
+		row.add_theme_stylebox_override("focus", empty)
+		wrap.add_child(row)
+		var hb := HBoxContainer.new()
+		hb.name = "InfoNavHB"
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.alignment = BoxContainer.ALIGNMENT_BEGIN
+		hb.add_theme_constant_override("separation", 10)
+		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		row.add_child(hb)
+		var icon := TextureRect.new()
+		icon.name = "InfoNavIcon"
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(icon)
+		var lab := Label.new()
+		lab.name = "InfoNavLabel"
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(lab)
+		_info_nav_labels[mid] = lab
+	row.custom_minimum_size = Vector2(menu_w - 8.0, menu_h - 8.0)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var hb2 := row.get_node_or_null("InfoNavHB") as HBoxContainer
+	if hb2:
+		var icon2 := hb2.get_node_or_null("InfoNavIcon") as TextureRect
+		if icon2:
+			icon2.custom_minimum_size = Vector2(icon_px, icon_px)
+			var glyph_fmt := str(MI_NAV_GLYPH.get(mid, ""))
+			var state := "on" if selected else "off"
+			var gpath := glyph_fmt % state if glyph_fmt != "" else ""
+			var gtex := _load_tex(gpath)
+			if gtex == null:
+				gtex = _load_tex(str(NAV_TEX_SELECTED.get(mid, "")) if selected else str(NAV_TEX.get(mid, "")))
+			icon2.texture = gtex
+		var lab2 := hb2.get_node_or_null("InfoNavLabel") as Label
+		if lab2:
+			lab2.text = str(MI_NAV_LABEL.get(mid, ""))
+			lab2.add_theme_font_size_override("font_size", font_px)
+			lab2.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55) if selected else Color(0.97, 0.95, 0.90))
+	return row
+
+
+func _hide_info_nav_row(mid: String) -> void:
+	var b: TextureButton = _nav_buttons.get(mid)
+	if b == null or not is_instance_valid(b):
+		return
+	var wrap := _nav_box.get_node_or_null("NavWrap_%s" % mid) as PanelContainer
+	if wrap == null:
+		return
+	var row := wrap.get_node_or_null("InfoNavRow") as Control
+	if row:
+		row.visible = false
+	## Restore TextureButton as the sole PanelContainer child.
+	if b.get_parent() != wrap:
+		var old_p := b.get_parent()
+		if old_p:
+			old_p.remove_child(b)
+		wrap.add_child(b)
+	b.visible = true
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+
+
+func _set_member_info_nav_mode(enabled: bool) -> void:
+	_member_info_nav_mode = enabled
+	if not enabled:
+		for mid in _nav_buttons.keys():
+			_hide_info_nav_row(str(mid))
 
 
 func _refresh_nav() -> void:
-	for mid in _nav_buttons.keys():
-		var b: TextureButton = _nav_buttons[mid]
-		if not is_instance_valid(b):
-			continue
-		var selected: bool = str(mid) == _mode
-		var path := str(NAV_TEX_SELECTED.get(mid, "")) if selected else str(NAV_TEX.get(mid, ""))
-		var nav_tex := _load_tex(path)
-		if nav_tex:
-			b.texture_normal = nav_tex
-		## Members tile already carries selected chrome; avoid inset rim (left gutter).
-		b.modulate = Color(1.0, 1.0, 1.0, 1.0) if selected else Color(0.88, 0.86, 0.82, 1.0)
-		var wrap := b.get_parent() as PanelContainer
-		if wrap:
-			## No extra StyleBox margins — keep texture flush in the tile bounds.
-			wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	## Refit inside the left rail only. The scroll's parent is the whole page
+	## on the hall, and sizing from that width parks the bars under the hall.
+	if _nav_box == null or not is_instance_valid(_nav_box):
+		return
+	var scroll := _nav_box.get_parent() as Control
+	var host := scroll.get_parent() as Control if scroll else null
+	var content_w := _body_host.size.x if _body_host and _body_host.size.x > 8.0 else maxf(size.x - 16.0, 640.0)
+	var content_h := _body_host.size.y if _body_host and _body_host.size.y > 8.0 else 400.0
+	var rail_w := _nav_rail_width(content_w)
+	var rail_h := maxf(content_h, 200.0)
+	if host and str(host.name) == "NavHost" and host.size.x > 8.0:
+		rail_w = host.size.x
+		rail_h = maxf(host.size.y, 200.0)
+	if scroll:
+		scroll.custom_minimum_size = Vector2(rail_w, 0)
+		scroll.size = Vector2(rail_w, rail_h)
+	_fit_member_info_nav(rail_w, rail_h)
 
 
 func _refresh_hall() -> void:
@@ -1694,18 +1880,16 @@ func _open_formation(kind: String) -> void:
 func _fit_formation() -> void:
 	if _formation == null or not is_instance_valid(_formation):
 		return
-	## Content ratios: nav 8% / list+detail 92% (list 62% + detail 30% of content).
+	## Same columns as member info: nav 12.5% / center 52.8% / detail 31.2%.
 	var area := _body_host.size
 	if area.x < 8.0 or area.y < 8.0:
 		area = Vector2(maxf(size.x - 16.0, 640.0), maxf(size.y - 120.0, 280.0))
-	var gap := 4.0
-	var right_pad := 12.0
+	var gap := clampf(size.x * 0.007, 6.0, 14.0)
+	var right_pad := clampf(size.x * 0.006, 6.0, 12.0)
 	var usable := maxf(area.x - gap - right_pad, 400.0)
-	var nav_w := clampf(usable * RATIO_NAV, 80.0, 120.0)
-	if _dense:
-		nav_w = clampf(usable * RATIO_NAV, 72.0, 104.0)
+	var nav_w := _nav_rail_width(usable)
 	var form_w := maxf(200.0, usable - nav_w)
-	var detail_w := clampf(usable * RATIO_DETAIL, 200.0, 380.0)
+	var detail_w := usable * MI_RATIO_DETAIL
 	var nav_host := _ensure_nav_host()
 	nav_host.position = Vector2(0, 0)
 	nav_host.size = Vector2(nav_w, area.y)
@@ -1721,14 +1905,24 @@ func _fit_formation() -> void:
 	_fit_nav_rail(nav_w, area.y)
 	var fpos := Vector2(nav_w + gap, 0)
 	var fsize := Vector2(form_w, maxf(200.0, area.y))
-	_formation.position = fpos
+	_pin_panel_beside_nav(_formation, fpos, fsize)
 	_formation.clip_contents = true
-	_formation.custom_minimum_size = fsize
-	_formation.size = fsize
 	if _formation.has_method("set_layout_ratios"):
-		_formation.call("set_layout_ratios", RATIO_LIST, RATIO_DETAIL, detail_w)
+		_formation.call("set_layout_ratios", MI_RATIO_LIST, MI_RATIO_DETAIL, detail_w)
 	if _formation.has_method("_apply_shell_size"):
 		_formation.call("_apply_shell_size", fsize)
+
+
+func _pin_panel_beside_nav(panel: Control, pos: Vector2, panel_size: Vector2) -> void:
+	## Full-rect anchors ignore size and cover the left menu.
+	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	panel.anchor_right = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_right = 0.0
+	panel.offset_bottom = 0.0
+	panel.position = pos
+	panel.custom_minimum_size = panel_size
+	panel.size = panel_size
 
 
 func _ensure_nav_host() -> Control:
@@ -1785,6 +1979,7 @@ func _open_detail_stats() -> void:
 
 func _open_member_info() -> void:
 	_mode = MENU_STATS
+	_set_member_info_nav_mode(true)
 	_refresh_nav()
 	_close_overlay()
 	_hide_formation()
@@ -1815,21 +2010,21 @@ func _open_member_info() -> void:
 func _fit_member_info() -> void:
 	if _member_info == null or not is_instance_valid(_member_info):
 		return
+	_member_info_nav_mode = true
 	var area := _body_host.size
 	if area.x < 8.0 or area.y < 8.0:
 		area = Vector2(maxf(size.x - 16.0, 640.0), maxf(size.y - 120.0, 280.0))
-	var gap := 4.0
-	var right_pad := 12.0
+	## Panel gap 0.5–1% of screen width; content uses ~85% height via body host.
+	var gap := clampf(size.x * 0.007, 6.0, 14.0)
+	var right_pad := clampf(size.x * 0.006, 6.0, 12.0)
 	var usable := maxf(area.x - gap - right_pad, 400.0)
-	var nav_w := clampf(usable * RATIO_NAV, 80.0, 120.0)
-	if _dense:
-		nav_w = clampf(usable * RATIO_NAV, 72.0, 104.0)
-	var info_w := maxf(200.0, usable - nav_w)
+	var nav_w := _nav_rail_width(usable)
+	var info_w := maxf(240.0, usable - nav_w)
 	var nav_host := _ensure_nav_host()
 	nav_host.position = Vector2(0, 0)
 	nav_host.size = Vector2(nav_w, area.y)
 	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
-	nav_host.clip_contents = true
+	nav_host.clip_contents = false
 	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
 	if nav_scroll == null:
 		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
@@ -1837,15 +2032,15 @@ func _fit_member_info() -> void:
 		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		nav_scroll.clip_contents = false
 	_fit_nav_rail(nav_w, area.y)
-	_member_info.position = Vector2(nav_w + gap, 0)
 	## Allow pinned demo/footer to remain visible; upper detail content scrolls instead.
+	_pin_panel_beside_nav(_member_info, Vector2(nav_w + gap, 0), Vector2(info_w, maxf(200.0, area.y)))
 	_member_info.clip_contents = false
-	var isize := Vector2(info_w, maxf(200.0, area.y))
-	_member_info.custom_minimum_size = isize
-	_member_info.size = isize
+	if _member_info.has_method("_apply_size_targets"):
+		_member_info.call("_apply_size_targets")
 
 
 func _hide_member_info() -> void:
+	_set_member_info_nav_mode(false)
 	if _member_info and is_instance_valid(_member_info):
 		_member_info.visible = false
 	if _footer and not (_formation and _formation.visible):
