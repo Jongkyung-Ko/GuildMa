@@ -8,6 +8,8 @@ const HUNT_MINIMAP := preload("res://scripts/exploration/hunt_minimap.gd")
 const HUNT_MODAL := preload("res://scripts/exploration/hunt_map_modal.gd")
 const HUNT_DIR_PAD := preload("res://scripts/exploration/hunt_direction_pad.gd")
 const DUNGEON_MINIMAP := preload("res://scripts/dungeon/dungeon_minimap.gd")
+const HUNT_RESULT := preload("res://scripts/combat/hunt_battle_result.gd")
+const ITEM_SLOTS := preload("res://scripts/combat/combat_item_slots.gd")
 
 var _manager: Node = null
 var _root: Control
@@ -24,6 +26,8 @@ var _dungeon_mini: Control = null
 var _modal: CanvasLayer = null
 var _dir_pad: Control = null
 var _boss_hud: Control = null
+var _result_card: Control = null
+var _item_slots: Control = null
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 
@@ -158,6 +162,14 @@ func _build() -> void:
 	_root.add_child(_boss_hud)
 	_boss_hud.visible = false
 
+	_item_slots = ITEM_SLOTS.new()
+	_item_slots.name = "CombatItemSlots"
+	_item_slots.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_item_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_item_slots)
+	if _item_slots.has_method("setup"):
+		_item_slots.setup(_manager)
+
 	_attach_minimap()
 
 
@@ -181,6 +193,7 @@ func _attach_minimap() -> void:
 		_hunt_mini.open_requested.connect(_open_hunt_modal)
 		_hunt_mini.refresh()
 		_dir_pad = HUNT_DIR_PAD.new()
+		_dir_pad.name = "HuntDirectionPad"
 		_root.add_child(_dir_pad)
 		_dir_pad.travel_dir.connect(_on_dir_travel)
 
@@ -257,6 +270,9 @@ func refresh() -> void:
 		_dungeon_mini.refresh()
 	if _modal != null and is_instance_valid(_modal) and _modal.has_method("set_combat_active"):
 		_modal.set_combat_active(pname == "fighting")
+	if _item_slots != null and is_instance_valid(_item_slots) and _item_slots.has_method("refresh_qty"):
+		_item_slots.refresh_qty()
+	_refresh_result_card()
 	_refresh_dir_pad(pname)
 	_refresh_speed_btn()
 
@@ -264,11 +280,33 @@ func refresh() -> void:
 func _refresh_dir_pad(pname: String) -> void:
 	if _dir_pad == null or not is_instance_valid(_dir_pad):
 		return
-	# Hunt victory / cleared-room idle only — never during fight or dungeon.
+	# Hunt victory / cleared-room idle only — never during fight, dungeon, or the result card.
 	var hunt: bool = _manager != null and _manager.has_method("is_hunt_combat") and bool(_manager.is_hunt_combat())
-	var show: bool = hunt and pname == "victory"
+	var result_open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
+	var show: bool = hunt and pname == "victory" and not result_open
 	if _dir_pad.has_method("refresh"):
 		_dir_pad.refresh(show)
+
+
+func _refresh_result_card() -> void:
+	var open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
+	if not open:
+		if _result_card != null and is_instance_valid(_result_card):
+			_result_card.visible = false
+		return
+	if _result_card == null or not is_instance_valid(_result_card):
+		_result_card = HUNT_RESULT.new()
+		_result_card.name = "HuntBattleResult"
+		add_child(_result_card)
+		_result_card.connect("continued", _on_result_continued)
+	if _result_card.has_method("show_result"):
+		_result_card.show_result(_manager.get_battle_result())
+
+
+func _on_result_continued() -> void:
+	if _manager and _manager.has_method("dismiss_battle_result"):
+		_manager.dismiss_battle_result()
+	refresh()
 
 
 func _on_dir_travel(dir: String) -> void:

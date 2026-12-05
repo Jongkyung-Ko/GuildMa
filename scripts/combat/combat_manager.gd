@@ -39,6 +39,9 @@ var _rewards_granted: bool = false
 var _kill_gold: int = 0
 var _kill_exp: int = 0
 var _kill_items: Dictionary = {}
+## Last hunt fight payout. Empty until a hunt room fight ends.
+var _battle_result: Dictionary = {}
+var _battle_result_dismissed: bool = true
 ## Combat playback speed (1 → 2 → 4 → 1). Default 1x. Independent of Engine.time_scale (hit-stop).
 var combat_speed: float = 1.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
@@ -221,6 +224,83 @@ func log_combat(line: String) -> void:
 		_log_lines = _log_lines.slice(_log_lines.size() - 40)
 
 
+## Drink one owned consumable. HP goes to the most wounded living ally,
+## MP to the ally with the most missing MP, attack buffs to every living ally.
+## Does not spend the item when nobody can receive the effect.
+func use_combat_item(item_id: String) -> Dictionary:
+	if GameState == null:
+		return {"ok": false, "reason": "없는 아이템"}
+	var item: Dictionary = GameState.get_item(item_id)
+	if item.is_empty():
+		return {"ok": false, "reason": "없는 아이템"}
+	if GameState.inventory_qty(item_id) <= 0:
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var heal_amt := float(item.get("heal", 0))
+	var mp_amt := float(item.get("heal_mp", 0))
+	var buff := float(item.get("buff_atk", 0))
+	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0:
+		return {"ok": false, "reason": "전투에서 쓸 수 없는 아이템"}
+	var heal_target: Node = null
+	var mp_target: Node = null
+	if heal_amt > 0.0:
+		heal_target = _most_wounded_ally()
+		if heal_target == null:
+			return {"ok": false, "reason": "회복할 아군이 없습니다"}
+	if mp_amt > 0.0:
+		mp_target = _lowest_mp_ally()
+		if mp_target == null:
+			return {"ok": false, "reason": "마나를 회복할 아군이 없습니다"}
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var name := str(item.get("name", item_id))
+	if heal_target != null and heal_target.has_method("receive_heal"):
+		heal_target.receive_heal(heal_amt)
+		log_combat("%s 사용 — %s HP +%d" % [name, str(heal_target.display_name), int(heal_amt)])
+	if mp_target != null and mp_target.has_method("receive_mp"):
+		mp_target.receive_mp(mp_amt)
+		log_combat("%s 사용 — %s MP +%d" % [name, str(mp_target.display_name), int(mp_amt)])
+	if buff > 0.0:
+		for a in _allies:
+			if a != null and is_instance_valid(a) and not bool(a.is_dead):
+				a.atk += buff
+		log_combat("%s 사용 — 공격 +%d" % [name, int(buff)])
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+	return {"ok": true, "reason": ""}
+
+
+func _most_wounded_ally() -> Node:
+	var best: Node = null
+	var best_ratio := 1.0
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		var mx := float(a.hp_max)
+		if mx <= 0.0 or float(a.hp) >= mx:
+			continue
+		var ratio := float(a.hp) / mx
+		if best == null or ratio < best_ratio:
+			best = a
+			best_ratio = ratio
+	return best
+
+
+func _lowest_mp_ally() -> Node:
+	var best: Node = null
+	var best_missing := 0.0
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		var mx := float(a.mp_max)
+		if mx <= 0.0 or float(a.mp) >= mx:
+			continue
+		var missing := mx - float(a.mp)
+		if best == null or missing > best_missing:
+			best = a
+			best_missing = missing
+	return best
+
+
 func toggle_pause() -> void:
 	if phase == Phase.VICTORY or phase == Phase.DEFEAT:
 		return
@@ -298,12 +378,26 @@ func travel_hunt_direction(dir: String) -> void:
 	travel_hunt_room(str(o))
 
 
+func get_battle_result() -> Dictionary:
+	return _battle_result
+
+
+func is_battle_result_open() -> bool:
+	return is_hunt_combat() and not _battle_result_dismissed and not _battle_result.is_empty()
+
+
+func dismiss_battle_result() -> void:
+	_battle_result_dismissed = true
+
+
 func _reload_room_encounter() -> void:
 	_clear_living_enemies_quiet()
 	_rewards_granted = false
 	_kill_gold = 0
 	_kill_exp = 0
 	_kill_items.clear()
+	_battle_result = {}
+	_battle_result_dismissed = true
 	_active_boss = null
 	var room := GameState.get_current_hunt_room()
 	log_combat("이동 — %s" % str(room.get("name", room_id_safe())))
@@ -401,6 +495,8 @@ func _spawn_party() -> void:
 		if not eq.is_empty() and is_instance_valid(actor):
 			actor.hp_max += float(eq.get("hp", 0))
 			actor.hp = actor.hp_max
+			actor.mp_max += float(eq.get("mp", 0))
+			actor.mp = actor.mp_max
 			actor.atk += float(eq.get("atk", 0))
 			var job_n := str(m.get("job", ""))
 			if job_n == "mage":
@@ -721,28 +817,42 @@ func _grant_victory_rewards() -> void:
 	if _rewards_granted:
 		return
 	_rewards_granted = true
+	var before := _party_progress_snapshot()
+	var gold := 0
+	var exp := 0
+	var items: Dictionary = {}
 	var boss := get_active_boss()
 	if boss != null and str(boss.boss_id) != "":
 		var summary: Dictionary = GameState.grant_boss_rewards(str(boss.boss_id))
-		log_combat("보스 보상 — +%dG / EXP %d" % [int(summary.get("gold", 0)), int(summary.get("exp", 0))])
-		for mid in summary.get("items", {}).keys():
-			log_combat("  재료 %s x%d" % [mid, int(summary.get("items", {})[mid])])
-		return
-	if _kill_gold > 0:
-		GameState.add_gold(_kill_gold)
-	if _kill_exp > 0:
-		GameState.grant_party_exp(_kill_exp)
-	for mid in _kill_items.keys():
-		GameState.add_item(str(mid), int(_kill_items[mid]))
-	if _kill_gold > 0 or _kill_exp > 0:
-		log_combat("보상 — +%dG / EXP %d" % [_kill_gold, _kill_exp])
-	GameState.save_game()
+		gold = int(summary.get("gold", 0))
+		exp = int(summary.get("exp", 0))
+		var raw = summary.get("items", {})
+		if typeof(raw) == TYPE_DICTIONARY:
+			items = raw
+		log_combat("보스 보상 — +%dG / EXP %d" % [gold, exp])
+		for mid in items.keys():
+			log_combat("  재료 %s x%d" % [mid, int(items[mid])])
+	else:
+		gold = _kill_gold
+		exp = _kill_exp
+		items = _kill_items.duplicate()
+		if gold > 0:
+			GameState.add_gold(gold)
+		if exp > 0:
+			GameState.grant_party_exp(exp)
+		for mid in items.keys():
+			GameState.add_item(str(mid), int(items[mid]))
+		if gold > 0 or exp > 0:
+			log_combat("보상 — +%dG / EXP %d" % [gold, exp])
+		GameState.save_game()
+	_store_battle_result("victory", gold, exp, items, before)
 
 
 func _grant_defeat_rewards() -> void:
 	if _rewards_granted:
 		return
 	_rewards_granted = true
+	var before := _party_progress_snapshot()
 	var hc: Dictionary = balance.get("hunt_content", {})
 	var g := int(round(float(_kill_gold) * float(hc.get("defeat_gold_frac", 0.15))))
 	var e := int(round(float(_kill_exp) * float(hc.get("defeat_exp_frac", 0.1))))
@@ -754,6 +864,53 @@ func _grant_defeat_rewards() -> void:
 	if g > 0 or e > 0:
 		log_combat("패배 위로 보상 — +%dG / EXP %d" % [g, e])
 	GameState.save_game()
+	_store_battle_result("defeat", g, e, {}, before)
+
+
+func _party_progress_snapshot() -> Dictionary:
+	var out := {}
+	if GameState == null:
+		return out
+	for m in GameState.members:
+		if typeof(m) != TYPE_DICTIONARY or not bool(m.get("in_party", false)):
+			continue
+		var mid := str(m.get("id", ""))
+		out[mid] = {"level": int(m.get("level", 1)), "exp": int(m.get("exp", 0))}
+	return out
+
+
+func _store_battle_result(outcome: String, gold: int, exp: int, items: Dictionary, before: Dictionary) -> void:
+	if not is_hunt_combat():
+		return
+	var members: Array = []
+	for m in GameState.members:
+		if typeof(m) != TYPE_DICTIONARY or not bool(m.get("in_party", false)):
+			continue
+		var mid := str(m.get("id", ""))
+		var prev: Dictionary = before.get(mid, {})
+		var lv0 := int(prev.get("level", m.get("level", 1)))
+		var lv1 := int(m.get("level", lv0))
+		members.append({
+			"id": mid,
+			"name": str(m.get("name", mid)),
+			"job": str(m.get("job", "")),
+			"level_before": lv0,
+			"level_after": lv1,
+			"exp": int(m.get("exp", 0)),
+			"leveled_up": lv1 > lv0,
+		})
+	var hunt_map := GameState.get_active_hunt_map()
+	var room := GameState.get_current_hunt_room()
+	_battle_result = {
+		"outcome": outcome,
+		"hunt_name": str(hunt_map.get("hunt_name", hunt_id)),
+		"room_name": str(room.get("name", "")),
+		"gold": gold,
+		"exp": exp,
+		"items": items.duplicate(true),
+		"members": members,
+	}
+	_battle_result_dismissed = false
 
 
 func _on_dungeon_victory() -> void:

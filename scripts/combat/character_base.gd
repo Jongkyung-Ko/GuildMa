@@ -36,6 +36,8 @@ var preferred_radius: float = 40.0
 var preferred_angle: float = PI
 var hp: float = 1.0
 var hp_max: float = 1.0
+var mp: float = 0.0
+var mp_max: float = 0.0
 var atk: float = 1.0
 var defense: float = 0.0
 var move_speed: float = 80.0
@@ -129,6 +131,7 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 		attack_range = float(balance.get("ally_attack_range", 36))
 	else:
 		hp_max = float(raw.get("hp", 100))
+		mp_max = float(raw.get("mp", 0))
 		atk = float(raw.get("atk", 10))
 		## Mage/healer offense uses MATK in combat swings when higher.
 		if job == "mage" or job == "healer":
@@ -138,6 +141,7 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 		attack_interval = float(units.get("attack_interval", 1.0))
 		attack_range = float(units.get("range_px", 60))
 	hp = hp_max
+	mp = mp_max
 	_base_move_speed = move_speed
 	heal_power = atk * float(balance.get("heal_atk_mult", 1.35))
 	if job == "healer" and not raw.is_empty():
@@ -1075,6 +1079,12 @@ func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:
 		if _sprite:
 			_sprite.modulate = Color(0.75, 1.25, 0.85, 1)
 			_flash_t = 0.14
+
+
+func receive_mp(amount: float) -> void:
+	if is_dead or mp_max <= 0.0:
+		return
+	mp = minf(mp_max, mp + amount)
 
 
 func _die() -> void:
