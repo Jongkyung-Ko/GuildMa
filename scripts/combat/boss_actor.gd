@@ -28,7 +28,7 @@ func setup_from_boss(def: Dictionary, enemy_fallback: Dictionary = {}) -> void:
 	boss_def = def.duplicate(true)
 	boss_id = str(def.get("id", ""))
 	var merged: Dictionary = enemy_fallback.duplicate(true) if not enemy_fallback.is_empty() else {}
-	for k in ["hp", "atk", "def", "move", "aspd", "aggro_range", "attack_range", "sprite", "name", "color", "texture", "placeholder_art", "painted_idle"]:
+	for k in ["hp", "atk", "matk", "def", "mdef", "move", "aspd", "aggro_range", "attack_range", "sprite", "name", "color", "texture", "placeholder_art", "painted_idle"]:
 		if def.has(k):
 			merged[k] = def[k]
 	# Prefer explicit texture / bosses/<id> sprite for art path wiring.

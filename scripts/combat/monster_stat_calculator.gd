@@ -103,6 +103,7 @@ static func build_enemy_def(monster_row: Dictionary, level: int, tier: String = 
 		"move": float(stats.get("move_px", 120)),
 		"attack_range": float(stats.get("range_px", 52)),
 		"aggro_range": 900.0,
+		"cc_duration_mult": float(stats.get("cc_duration_mult", 1.0)),
 		"behavior": "chase_melee",
 		"design_type": type_id,
 		"design_level": level,

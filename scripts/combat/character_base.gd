@@ -46,6 +46,23 @@ var attack_interval: float = 1.0
 var aggro_range: float = 2000.0
 var is_dead: bool = false
 var heal_power: float = 0.0
+var matk: float = 0.0
+var mdef: float = 0.0
+var crit_chance: float = 0.05
+## Crowd-control duration scale. Bosses use the design midpoint (30% of normal).
+var cc_duration_mult: float = 1.0
+var _base_atk: float = 1.0
+var _base_matk: float = 0.0
+var _base_def: float = 0.0
+var _base_mdef: float = 0.0
+var _skill_ids: Array = []
+var _skill_cds: Dictionary = {}
+var _buffs: Array = []
+var _damage_taken_mult: float = 1.0
+var _barrier: float = 0.0
+var _barrier_t: float = 0.0
+var _taunt_target: CombatCharacter = null
+var _taunt_t: float = 0.0
 
 var _atk_timer: float = 0.0
 var attacks_started: int = 0
@@ -133,10 +150,10 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 		hp_max = float(raw.get("hp", 100))
 		mp_max = float(raw.get("mp", 0))
 		atk = float(raw.get("atk", 10))
-		## Mage/healer offense uses MATK in combat swings when higher.
-		if job == "mage" or job == "healer":
-			atk = maxf(atk, float(raw.get("matk", 0)))
+		matk = float(raw.get("matk", 0))
 		defense = float(raw.get("def", 0))
+		mdef = float(raw.get("mdef", 0))
+		crit_chance = float(raw.get("crit", 0.05))
 		move_speed = float(units.get("move_px", 120))
 		attack_interval = float(units.get("attack_interval", 1.0))
 		attack_range = float(units.get("range_px", 60))
@@ -145,8 +162,10 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	_base_move_speed = move_speed
 	heal_power = atk * float(balance.get("heal_atk_mult", 1.35))
 	if job == "healer" and not raw.is_empty():
-		heal_power = float(raw.get("matk", atk)) * float(balance.get("heal_atk_mult", 1.35))
+		heal_power = matk * float(balance.get("heal_atk_mult", 1.35))
 	aggro_range = 2000.0
+	_load_skill_kit(member)
+	commit_base_stats()
 	_apply_role_offsets()
 	if is_inside_tree():
 		_refresh_visuals()
@@ -162,7 +181,15 @@ func setup_from_enemy(data: Dictionary) -> void:
 	hp_max = float(data.get("hp", 60))
 	hp = hp_max
 	atk = float(data.get("atk", 8))
+	matk = float(data.get("matk", 0))
 	defense = float(data.get("def", 2))
+	mdef = float(data.get("mdef", data.get("def", 2)))
+	if data.has("cc_duration_mult"):
+		cc_duration_mult = float(data.get("cc_duration_mult", 1.0))
+	elif str(data.get("boss_id", "")) != "" or str(data.get("tier", "")).begins_with("boss"):
+		cc_duration_mult = SkillCatalog.boss_cc_mult()
+	else:
+		cc_duration_mult = 1.0
 	move_speed = float(data.get("move", 100)) * 1.35
 	_base_move_speed = move_speed
 	var aspd: float = float(data.get("aspd", 1.0))
@@ -177,6 +204,7 @@ func setup_from_enemy(data: Dictionary) -> void:
 	if typeof(c) == TYPE_ARRAY and c.size() >= 3:
 		var a := float(c[3]) if c.size() > 3 else 1.0
 		_enemy_tint = Color(float(c[0]), float(c[1]), float(c[2]), a)
+	commit_base_stats()
 	_apply_role_offsets()
 	if is_inside_tree():
 		_refresh_visuals()
@@ -553,6 +581,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
+	_tick_skill_state(delta)
 
 	if is_dead:
 		return
@@ -599,8 +628,10 @@ func _physics_process(delta: float) -> void:
 			_finish_attack_cycle()
 		return
 
-	# Healer: prefer heal when someone is hurt
+	# Healer: a ready core skill, then the basic heal.
 	if job == "healer" and team == Team.ALLY and _can_start_attack():
+		if _try_cast_ready_skill(_find_target()):
+			return
 		var hurt := _find_heal_target()
 		if hurt != null:
 			_face_toward(hurt)
@@ -639,7 +670,7 @@ func _physics_process(delta: float) -> void:
 					_set_anim_state(AnimState.IDLE)
 					_play_anim("idle")
 				if _can_start_attack():
-					_perform_attack(target)
+					_attack_or_skill(target)
 				return
 			_set_anim_state(AnimState.WALK)
 			_play_anim("walk")
@@ -655,7 +686,7 @@ func _physics_process(delta: float) -> void:
 				_set_anim_state(AnimState.IDLE)
 				_play_anim("idle")
 			if _can_start_attack():
-				_perform_attack(target)
+				_attack_or_skill(target)
 			return
 
 	# Melee / monsters: attack as soon as in range — do not wait for perfect slot.
@@ -676,7 +707,7 @@ func _physics_process(delta: float) -> void:
 			_set_anim_state(AnimState.IDLE)
 			_play_anim("idle")
 		if _can_start_attack():
-			_perform_attack(target)
+			_attack_or_skill(target)
 		return
 
 	# Out of range — move to slot / close distance
@@ -758,6 +789,8 @@ func _draw() -> void:
 
 
 func _find_target() -> CombatCharacter:
+	if _taunt_t > 0.0 and _taunt_target != null and is_instance_valid(_taunt_target) and not _taunt_target.is_dead:
+		return _taunt_target
 	if _manager == null or not _manager.has_method("get_opponents"):
 		return null
 	var foes: Array = _manager.get_opponents(team)
@@ -855,7 +888,10 @@ func _perform_attack(target: CombatCharacter) -> void:
 	var mit: float = 0.5
 	if _manager != null and _manager.has_method("get_def_mitigation"):
 		mit = float(_manager.get_def_mitigation())
-	var dmg := maxf(1.0, atk - target.defense * mit)
+	var magic := _basic_is_magic()
+	var raw := matk if magic and matk > 0.0 else atk
+	var resist := target.mdef if magic else target.defense
+	var dmg := SkillCatalog.mitigate(raw, resist, mit)
 	_pending_target = target
 	_pending_damage = dmg
 	_pending_heal = false
@@ -1021,6 +1057,13 @@ func _spawn_heal_vfx(ally: CombatCharacter) -> void:
 func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictionary = {}) -> void:
 	if is_dead:
 		return
+	amount *= _damage_taken_mult
+	if _barrier > 0.0 and amount > 0.0:
+		var absorb := minf(_barrier, amount)
+		_barrier -= absorb
+		amount -= absorb
+	if amount <= 0.01:
+		return
 	hp = maxf(0.0, hp - amount)
 	if _hp_bar:
 		_hp_bar.value = hp
@@ -1154,3 +1197,401 @@ func hp_ratio() -> float:
 
 func get_anim_state_name() -> String:
 	return String(AnimState.find_key(_anim_state))
+
+
+func commit_base_stats() -> void:
+	_base_atk = atk
+	_base_matk = matk
+	_base_def = defense
+	_base_mdef = mdef
+	_buffs.clear()
+	_recompute_buffs()
+
+
+func apply_saved_mp(member: Dictionary) -> void:
+	if member.has("mp"):
+		mp = clampf(float(member.get("mp", mp_max)), 0.0, mp_max)
+	else:
+		mp = mp_max
+
+
+func clear_skill_cooldowns() -> void:
+	for sid in _skill_cds.keys():
+		_skill_cds[sid] = 0.0
+
+
+func apply_taunt(source: CombatCharacter, duration: float) -> void:
+	if source == null or not is_instance_valid(source):
+		return
+	_taunt_target = source
+	_taunt_t = maxf(_taunt_t, duration * cc_duration_mult)
+
+
+func cast_skill_now(skill_id: String, target: CombatCharacter = null) -> bool:
+	var skill := SkillCatalog.get_skill(skill_id)
+	if skill.is_empty():
+		return false
+	if not _skill_can_payoff(skill, target):
+		return false
+	return _resolve_skill(str(skill.get("id", skill_id)), skill, target)
+
+
+func _basic_is_magic() -> bool:
+	return team == Team.ALLY and job in ["mage", "healer"]
+
+
+func _attack_or_skill(target: CombatCharacter) -> void:
+	if not _can_start_attack():
+		return
+	if _try_cast_ready_skill(target):
+		return
+	_perform_attack(target)
+
+
+func _load_skill_kit(member: Dictionary) -> void:
+	_skill_ids.clear()
+	_skill_cds.clear()
+	var raw: Array = member.get("skills", [])
+	for entry in raw:
+		var skill := SkillCatalog.get_skill(str(entry))
+		if skill.is_empty():
+			continue
+		var sid := str(skill.get("id", ""))
+		_skill_ids.append(sid)
+		_skill_cds[sid] = 0.0
+
+
+func _tick_skill_state(delta: float) -> void:
+	for sid in _skill_cds.keys():
+		_skill_cds[sid] = maxf(0.0, float(_skill_cds[sid]) - delta)
+	var kept: Array = []
+	var changed := false
+	for b in _buffs:
+		if typeof(b) != TYPE_DICTIONARY:
+			changed = true
+			continue
+		b["t"] = float(b.get("t", 0.0)) - delta
+		if float(b["t"]) > 0.0:
+			kept.append(b)
+		else:
+			changed = true
+	if changed:
+		_buffs = kept
+		_recompute_buffs()
+	if _barrier_t > 0.0:
+		_barrier_t -= delta
+		if _barrier_t <= 0.0:
+			_barrier = 0.0
+			_barrier_t = 0.0
+	if _taunt_t > 0.0:
+		_taunt_t -= delta
+		if _taunt_t <= 0.0:
+			_taunt_target = null
+			_taunt_t = 0.0
+
+
+func _recompute_buffs() -> void:
+	var atk_b := 0.0
+	var matk_b := 0.0
+	var def_b := 0.0
+	var mdef_b := 0.0
+	var dr := 0.0
+	for b in _buffs:
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		atk_b += float(b.get("atk_bonus", 0.0))
+		matk_b += float(b.get("matk_bonus", 0.0))
+		def_b += float(b.get("def_bonus", 0.0))
+		mdef_b += float(b.get("mdef_bonus", 0.0))
+		dr = maxf(dr, float(b.get("dr", 0.0)))
+	atk = _base_atk * (1.0 + atk_b)
+	matk = _base_matk * (1.0 + matk_b)
+	defense = _base_def * (1.0 + def_b)
+	mdef = _base_mdef * (1.0 + mdef_b)
+	_damage_taken_mult = maxf(0.05, 1.0 - dr)
+	if job == "healer":
+		var mult := 1.35
+		if not _balance.is_empty():
+			mult = float(_balance.get("heal_atk_mult", 1.35))
+		heal_power = matk * mult
+
+
+func _upsert_buff(skill_id: String, skill: Dictionary) -> void:
+	var kept: Array = []
+	for b in _buffs:
+		if typeof(b) != TYPE_DICTIONARY or str(b.get("id", "")) != skill_id:
+			kept.append(b)
+	kept.append({
+		"id": skill_id,
+		"t": float(skill.get("duration", 4.0)),
+		"atk_bonus": float(skill.get("atk_bonus", 0.0)),
+		"matk_bonus": float(skill.get("matk_bonus", 0.0)),
+		"def_bonus": float(skill.get("def_bonus", 0.0)),
+		"mdef_bonus": float(skill.get("mdef_bonus", 0.0)),
+		"dr": float(skill.get("dr", 0.0)),
+	})
+	_buffs = kept
+	_recompute_buffs()
+
+
+func _try_cast_ready_skill(target: CombatCharacter) -> bool:
+	if team != Team.ALLY or _skill_ids.is_empty():
+		return false
+	if not _can_start_attack():
+		return false
+	for raw in _skill_ids:
+		var sid := str(raw)
+		if float(_skill_cds.get(sid, 0.0)) > 0.0:
+			continue
+		var skill := SkillCatalog.get_skill(sid)
+		if skill.is_empty():
+			continue
+		if mp + 0.001 < float(skill.get("mp", 0.0)):
+			continue
+		if not _skill_can_payoff(skill, target):
+			continue
+		return _resolve_skill(sid, skill, target)
+	return false
+
+
+func _skill_can_payoff(skill: Dictionary, target: CombatCharacter) -> bool:
+	var kind := str(skill.get("kind", ""))
+	match kind:
+		"buff_party", "guard":
+			return true
+		"heal":
+			if bool(skill.get("party", false)):
+				return _any_hurt_ally()
+			return _skill_heal_target(skill) != null
+		"shield":
+			var ally := _lowest_living_ally()
+			if ally == null:
+				return false
+			var amount := matk * float(skill.get("coeff", 0.0))
+			return ally._barrier + 0.5 < amount
+		"taunt":
+			return not _enemies_in_radius(global_position, float(skill.get("radius", 160.0))).is_empty()
+		_:
+			if target == null or not is_instance_valid(target) or target.is_dead:
+				return false
+			return global_position.distance_to(target.global_position) <= attack_range + 8.0
+
+
+func _resolve_skill(skill_id: String, skill: Dictionary, target: CombatCharacter) -> bool:
+	var cost := float(skill.get("mp", 0.0))
+	if mp + 0.001 < cost:
+		return false
+	mp = maxf(0.0, mp - cost)
+	_skill_cds[skill_id] = float(skill.get("cooldown", 5.0))
+	var kind := str(skill.get("kind", ""))
+	match kind:
+		"buff_party":
+			for ally in _living_allies():
+				ally._upsert_buff(skill_id, skill)
+		"guard":
+			_upsert_buff(skill_id, skill)
+			var frac := float(skill.get("shield_frac", 0.0))
+			if frac > 0.0:
+				_barrier = maxf(_barrier, hp_max * frac)
+				_barrier_t = maxf(_barrier_t, float(skill.get("duration", 4.0)))
+		"heal":
+			_cast_heal(skill)
+		"shield":
+			var ally := _lowest_living_ally()
+			if ally != null:
+				var amount := matk * float(skill.get("coeff", 0.0))
+				if ally._barrier < amount:
+					ally._barrier = amount
+					ally._barrier_t = float(skill.get("duration", 6.0))
+				_spawn_skill_fx(ally, str(skill.get("fx", "heal")))
+		"taunt":
+			_cast_taunt(skill)
+		"aoe":
+			_cast_aoe(skill, target)
+		_:
+			_cast_strike(skill, target)
+	if _manager != null and _manager.has_method("log_combat"):
+		_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
+	_begin_skill_swing()
+	return true
+
+
+func _cast_heal(skill: Dictionary) -> void:
+	var amount := maxf(1.0, matk * float(skill.get("coeff", 1.0)))
+	var targets: Array = []
+	if bool(skill.get("party", false)):
+		for ally in _living_allies():
+			if ally.hp < ally.hp_max - 0.5:
+				targets.append(ally)
+	else:
+		var one := _skill_heal_target(skill)
+		if one != null:
+			targets.append(one)
+	for ally in targets:
+		var who := ally as CombatCharacter
+		if who == null:
+			continue
+		who.receive_heal(amount, self)
+		heals_landed += 1
+		_spawn_skill_fx(who, str(skill.get("fx", "heal")))
+
+
+func _cast_taunt(skill: Dictionary) -> void:
+	var radius := float(skill.get("radius", 160.0))
+	var duration := float(skill.get("duration", 5.0))
+	for foe in _enemies_in_radius(global_position, radius):
+		var amounts := _strike_amounts(skill, foe)
+		_deal_skill_hits(foe, skill, amounts)
+		foe.apply_taunt(self, duration)
+		_spawn_skill_fx(foe, str(skill.get("fx", "hit")))
+
+
+func _cast_aoe(skill: Dictionary, target: CombatCharacter) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	var radius := float(skill.get("radius", 120.0))
+	for foe in _enemies_in_radius(target.global_position, radius):
+		var amounts := _strike_amounts(skill, foe)
+		_deal_skill_hits(foe, skill, amounts)
+		_spawn_skill_fx(foe, str(skill.get("fx", "magic")))
+
+
+func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
+	if target == null or not is_instance_valid(target) or target.is_dead:
+		return
+	if str(skill.get("kind", "")) == "dash":
+		var toward := target.global_position - global_position
+		if toward.length() > attack_range * 0.45:
+			var dest := global_position + toward.normalized() * minf(140.0, toward.length() * 0.65)
+			global_position = CombatFieldBounds.clamp_point(dest, self)
+	var amounts := _strike_amounts(skill, target)
+	_deal_skill_hits(target, skill, amounts)
+	_spawn_skill_fx(target, str(skill.get("fx", "slash")))
+
+
+func _strike_amounts(skill: Dictionary, target: CombatCharacter) -> Array:
+	var mit := 0.5
+	if _manager != null and _manager.has_method("get_def_mitigation"):
+		mit = float(_manager.get_def_mitigation())
+	return SkillCatalog.strike_amounts(skill, atk, matk, target.defense, target.mdef, target.hp_ratio(), mit)
+
+
+func _deal_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	var magic := str(skill.get("stat", "atk")) == "matk" and float(skill.get("atk_coeff", 0.0)) <= 0.0
+	var bonus := float(skill.get("crit_bonus", 0.0))
+	var crit := bonus > 0.0 and randf() < clampf(crit_chance + bonus, 0.0, 0.95)
+	var mult := SkillCatalog.crit_mult() if crit else 1.0
+	for raw in amounts:
+		if target.is_dead:
+			break
+		target.take_damage(float(raw) * mult, self, {"heavy": true, "magic": magic, "crit": crit})
+		damage_hits += 1
+		attacks_landed += 1
+	var slow := float(skill.get("slow_mult", 1.0))
+	var dur := float(skill.get("duration", 0.0))
+	if slow < 1.0 and dur > 0.0 and not target.is_dead:
+		target.apply_move_slow(slow, dur * target.cc_duration_mult)
+
+
+func _begin_skill_swing() -> void:
+	_arm_attack_cooldown()
+	_pending_target = null
+	_pending_damage = 0.0
+	_pending_heal = false
+	_damage_applied = true
+	_attack_elapsed = 0.0
+	_attack_timeout = maxf(1.2, attack_interval * 1.25)
+	_set_anim_state(AnimState.ATTACK_START)
+	_play_anim("attack", true)
+	_set_anim_state(AnimState.ATTACK_WINDUP)
+
+
+func _skill_heal_target(_skill: Dictionary) -> CombatCharacter:
+	return _lowest_hurt_ally()
+
+
+func _any_hurt_ally() -> bool:
+	for raw in _living_allies():
+		var ally := raw as CombatCharacter
+		if ally != null and ally.hp < ally.hp_max - 0.5:
+			return true
+	return false
+
+
+func _lowest_hurt_ally() -> CombatCharacter:
+	var best: CombatCharacter = null
+	var best_r := 2.0
+	for raw in _living_allies():
+		var ally := raw as CombatCharacter
+		if ally == null:
+			continue
+		var r := ally.hp_ratio()
+		if r < 0.999 and r < best_r:
+			best = ally
+			best_r = r
+	return best
+
+
+func _lowest_living_ally() -> CombatCharacter:
+	var best: CombatCharacter = null
+	var best_r := 2.0
+	for raw in _living_allies():
+		var ally := raw as CombatCharacter
+		if ally == null:
+			continue
+		var r := ally.hp_ratio()
+		if r < best_r:
+			best = ally
+			best_r = r
+	return best
+
+
+func _living_allies() -> Array:
+	var out: Array = []
+	if _manager != null and _manager.has_method("get_allies"):
+		for a in _manager.get_allies():
+			var who := a as CombatCharacter
+			if who != null and is_instance_valid(who) and not who.is_dead:
+				out.append(who)
+	if out.is_empty():
+		out.append(self)
+	return out
+
+
+func _enemies_in_radius(origin: Vector2, radius: float) -> Array:
+	var out: Array = []
+	if _manager == null or not _manager.has_method("get_opponents"):
+		return out
+	for foe in _manager.get_opponents(team):
+		var who := foe as CombatCharacter
+		if who == null or not is_instance_valid(who) or who.is_dead:
+			continue
+		if origin.distance_to(who.global_position) <= radius:
+			out.append(who)
+	return out
+
+
+func _spawn_skill_fx(target: CombatCharacter, kind: String) -> void:
+	if target == null or not is_instance_valid(target) or kind == "":
+		return
+	if kind == "heal":
+		_spawn_heal_vfx(target)
+		return
+	var frames := SpriteFactory.vfx_frames(kind)
+	if frames == null or not frames.has_animation("play"):
+		return
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var fx := AnimatedSprite2D.new()
+	fx.sprite_frames = frames
+	fx.animation = &"play"
+	fx.centered = true
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fx.z_index = 40
+	parent_node.add_child(fx)
+	fx.global_position = target.global_position + Vector2(0, -16)
+	fx.play()
+	fx.animation_finished.connect(fx.queue_free)

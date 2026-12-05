@@ -496,14 +496,15 @@ func _spawn_party() -> void:
 			actor.hp_max += float(eq.get("hp", 0))
 			actor.hp = actor.hp_max
 			actor.mp_max += float(eq.get("mp", 0))
-			actor.mp = actor.mp_max
 			actor.atk += float(eq.get("atk", 0))
-			var job_n := str(m.get("job", ""))
-			if job_n == "mage":
-				actor.atk += float(eq.get("matk", 0))
-			elif job_n == "healer":
-				actor.heal_power += float(eq.get("matk", 0)) * float(balance.get("heal_atk_mult", 1.35))
+			actor.matk += float(eq.get("matk", 0))
 			actor.defense += float(eq.get("def", 0))
+			actor.mdef += float(eq.get("mdef", 0))
+			actor.crit_chance += float(eq.get("crit", 0)) / 100.0
+			if actor.has_method("commit_base_stats"):
+				actor.commit_base_stats()
+		if actor.has_method("apply_saved_mp"):
+			actor.apply_saved_mp(m)
 		if actor.has_method("assign_formation"):
 			actor.assign_formation(i)
 		actor.global_position = CombatFieldBounds.clamp_point(slots[i], actor)
@@ -817,6 +818,7 @@ func _grant_victory_rewards() -> void:
 	if _rewards_granted:
 		return
 	_rewards_granted = true
+	_settle_party_mp()
 	var before := _party_progress_snapshot()
 	var gold := 0
 	var exp := 0
@@ -852,6 +854,7 @@ func _grant_defeat_rewards() -> void:
 	if _rewards_granted:
 		return
 	_rewards_granted = true
+	_settle_party_mp()
 	var before := _party_progress_snapshot()
 	var hc: Dictionary = balance.get("hunt_content", {})
 	var g := int(round(float(_kill_gold) * float(hc.get("defeat_gold_frac", 0.15))))
@@ -865,6 +868,22 @@ func _grant_defeat_rewards() -> void:
 		log_combat("패배 위로 보상 — +%dG / EXP %d" % [g, e])
 	GameState.save_game()
 	_store_battle_result("defeat", g, e, {}, before)
+
+
+func _settle_party_mp() -> void:
+	## Each finished battle returns a fraction of max MP. Cooldowns reset with the next fight.
+	if GameState == null:
+		return
+	for a in _allies:
+		if a == null or not is_instance_valid(a):
+			continue
+		if not a.has_method("apply_saved_mp"):
+			continue
+		var restored: float = GameState.restore_mp_after_battle(str(a.member_id), float(a.mp), float(a.mp_max))
+		a.mp = restored
+		if a.has_method("clear_skill_cooldowns"):
+			a.clear_skill_cooldowns()
+	log_combat("마력 회복 — 최대 MP의 %d%%" % int(round(SkillCatalog.mp_restore_frac() * 100.0)))
 
 
 func _party_progress_snapshot() -> Dictionary:

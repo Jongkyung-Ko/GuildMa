@@ -1,0 +1,89 @@
+{
+  "mp_restore_frac": 0.15,
+  "boss_cc_duration_mult": 0.3,
+  "crit_mult": 1.5,
+  "jobs": {
+    "lord": ["SK_LRD_001", "SK_LRD_002", "SK_LRD_003"],
+    "tank": ["SK_TNK_001", "SK_TNK_002", "SK_TNK_003"],
+    "dps": ["SK_DPS_001", "SK_DPS_002", "SK_DPS_003"],
+    "healer": ["SK_HLR_001", "SK_HLR_002", "SK_HLR_003"],
+    "mage": ["SK_MAG_001", "SK_MAG_002", "SK_MAG_003"]
+  },
+  "skills": {
+    "SK_LRD_001": {
+      "name": "지휘", "job": "lord", "kind": "buff_party",
+      "mp": 20, "cooldown": 16, "duration": 6,
+      "atk_bonus": 0.15, "matk_bonus": 0.15, "fx": "slash"
+    },
+    "SK_LRD_002": {
+      "name": "수비", "job": "lord", "kind": "buff_party",
+      "mp": 20, "cooldown": 16, "duration": 6,
+      "def_bonus": 0.15, "mdef_bonus": 0.15, "fx": "hit"
+    },
+    "SK_LRD_003": {
+      "name": "돌격", "job": "lord", "kind": "dash",
+      "mp": 15, "cooldown": 8,
+      "atk_coeff": 1.4, "matk_coeff": 0.6, "fx": "slash"
+    },
+    "SK_TNK_001": {
+      "name": "방패 막기", "job": "tank", "kind": "guard",
+      "mp": 12, "cooldown": 10, "duration": 4,
+      "dr": 0.4, "fx": "hit"
+    },
+    "SK_TNK_002": {
+      "name": "도발", "job": "tank", "kind": "taunt",
+      "mp": 15, "cooldown": 12, "duration": 5, "radius": 160,
+      "stat": "atk", "coeff": 0.4, "fx": "hit"
+    },
+    "SK_TNK_003": {
+      "name": "견고함", "job": "tank", "kind": "guard",
+      "mp": 18, "cooldown": 14, "duration": 8,
+      "def_bonus": 0.3, "shield_frac": 0.15, "fx": "hit"
+    },
+    "SK_DPS_001": {
+      "name": "연속 베기", "job": "dps", "kind": "multi_hit",
+      "mp": 10, "cooldown": 6,
+      "stat": "atk", "coeff": 0.55, "hits": 3, "fx": "slash"
+    },
+    "SK_DPS_002": {
+      "name": "급습", "job": "dps", "kind": "dash",
+      "mp": 12, "cooldown": 8,
+      "stat": "atk", "coeff": 1.4, "crit_bonus": 0.15, "fx": "slash"
+    },
+    "SK_DPS_003": {
+      "name": "일섬", "job": "dps", "kind": "execute",
+      "mp": 18, "cooldown": 12,
+      "stat": "atk", "coeff": 2.0, "execute_coeff": 2.6, "execute_hp": 0.4, "fx": "slash"
+    },
+    "SK_HLR_001": {
+      "name": "치유", "job": "healer", "kind": "heal",
+      "mp": 18, "cooldown": 5,
+      "stat": "matk", "coeff": 2.2, "fx": "heal"
+    },
+    "SK_HLR_002": {
+      "name": "축복", "job": "healer", "kind": "heal",
+      "mp": 30, "cooldown": 14,
+      "stat": "matk", "coeff": 1.0, "party": true, "fx": "heal"
+    },
+    "SK_HLR_003": {
+      "name": "보호막", "job": "healer", "kind": "shield",
+      "mp": 22, "cooldown": 12, "duration": 6,
+      "stat": "matk", "coeff": 1.6, "fx": "heal"
+    },
+    "SK_MAG_001": {
+      "name": "마력탄", "job": "mage", "kind": "bolt",
+      "mp": 8, "cooldown": 4,
+      "stat": "matk", "coeff": 1.3, "fx": "magic"
+    },
+    "SK_MAG_002": {
+      "name": "화염구", "job": "mage", "kind": "aoe",
+      "mp": 20, "cooldown": 9, "radius": 120,
+      "stat": "matk", "coeff": 1.6, "fx": "magic"
+    },
+    "SK_MAG_003": {
+      "name": "냉기탄", "job": "mage", "kind": "bolt",
+      "mp": 16, "cooldown": 10, "duration": 3,
+      "stat": "matk", "coeff": 0.9, "slow_mult": 0.6, "fx": "magic"
+    }
+  }
+}

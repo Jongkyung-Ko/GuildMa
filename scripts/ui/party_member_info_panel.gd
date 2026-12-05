@@ -662,11 +662,23 @@ func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String, compact: bo
 	return cell
 
 
+func _skill_label(key: String) -> String:
+	var name := SkillCatalog.display_name(key)
+	return name if name != "" else key
+
+
+func _meta_for(key: String) -> Dictionary:
+	if SKILL_META.has(key):
+		return SKILL_META[key]
+	return SKILL_META.get(_skill_label(key), {})
+
+
 func _skill_row(skills: Array, compact: bool = false) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	for raw in skills:
 		var sname := str(raw)
+		var label := _skill_label(sname)
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
 		var btn := Button.new()
@@ -674,7 +686,7 @@ func _skill_row(skills: Array, compact: bool = false) -> Control:
 		btn.button_pressed = (sname == _selected_skill)
 		var sz := 42.0 if compact else 50.0
 		btn.custom_minimum_size = Vector2(sz, sz)
-		btn.tooltip_text = sname
+		btn.tooltip_text = label
 		btn.focus_mode = Control.FOCUS_NONE
 		var style_n := StyleBoxFlat.new()
 		style_n.bg_color = Color(0.08, 0.09, 0.14, 1.0)
@@ -684,18 +696,18 @@ func _skill_row(skills: Array, compact: bool = false) -> Control:
 		btn.add_theme_stylebox_override("normal", style_n)
 		btn.add_theme_stylebox_override("hover", style_n)
 		btn.add_theme_stylebox_override("pressed", style_n)
-		var meta: Dictionary = SKILL_META.get(sname, {})
+		var meta: Dictionary = _meta_for(sname)
 		var ipath := str(meta.get("icon", ""))
 		if ipath != "" and ResourceLoader.exists(ipath):
 			btn.icon = load(ipath) as Texture2D
 			btn.expand_icon = true
 			btn.text = ""
 		else:
-			btn.text = sname.substr(0, 2)
+			btn.text = label.substr(0, 2)
 		var name_copy := sname
 		btn.pressed.connect(func(): _select_skill(name_copy))
 		cell.add_child(btn)
-		var caption := _lbl(sname, 9 if compact else 10, INK_DIM)
+		var caption := _lbl(label, 9 if compact else 10, INK_DIM)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(caption)
 		row.add_child(cell)
@@ -767,7 +779,7 @@ func _set_demo_caption() -> void:
 		caption.z_index = 4
 		caption.position = Vector2(8, 6)
 		_demo_host.add_child(caption)
-	caption.text = _selected_skill if _selected_skill != "" else "—"
+	caption.text = _skill_label(_selected_skill) if _selected_skill != "" else "—"
 
 
 func _play_skill_demo() -> void:
@@ -782,7 +794,7 @@ func _play_skill_demo() -> void:
 	if m.is_empty():
 		return
 	var job := str(m.get("job", "dps"))
-	var meta: Dictionary = SKILL_META.get(_selected_skill, {})
+	var meta: Dictionary = _meta_for(_selected_skill)
 	var act_path := str(meta.get("act", ""))
 	if act_path != "" and ResourceLoader.exists(act_path):
 		var act := TextureRect.new()

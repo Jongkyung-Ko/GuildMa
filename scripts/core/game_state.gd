@@ -212,21 +212,21 @@ func _create_starting_party() -> Array:
 	return party
 
 
-## Design: GuildMaster_Skill_Design.md. Every member of a job knows that job's three core skills.
-const JOB_CORE_SKILLS := {
-	"lord": ["지휘", "수비", "돌격"],
-	"tank": ["방패 막기", "도발", "견고함"],
-	"dps": ["연속 베기", "급습", "일섬"],
-	"healer": ["치유", "축복", "보호막"],
-	"mage": ["마력탄", "화염구", "냉기탄"],
-}
-
-
+## Design: GuildMaster_Skill_Design.md. Every member of a job knows that job's three core skill IDs.
 func _apply_job_core_skills(member: Dictionary) -> void:
-	var kit: Array = JOB_CORE_SKILLS.get(str(member.get("job", "")), [])
+	var kit: Array = SkillCatalog.job_kit(str(member.get("job", "")))
 	if kit.is_empty():
 		return
 	member["skills"] = kit.duplicate()
+
+
+func restore_mp_after_battle(member_id: String, current: float, maximum: float) -> float:
+	## A battle refunds a fraction of max MP. Current MP carries between battles.
+	var restored := SkillCatalog.restored_mp(current, maximum)
+	var m := get_member_by_id(member_id)
+	if not m.is_empty():
+		m["mp"] = restored
+	return restored
 
 
 func _member(id: String, name: String, job: String, level: int, stats: Dictionary, skills: Array, injured: bool, grade: String = "C") -> Dictionary:
