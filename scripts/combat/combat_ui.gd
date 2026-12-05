@@ -231,6 +231,11 @@ func refresh() -> void:
 		"fighting":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
 				_status.text = "던전 전투 — %d층" % int(_manager.dungeon_floor)
+			elif _manager.has_method("is_escort_combat") and _manager.is_escort_combat():
+				_status.text = "호위 %d/7 — %s" % [
+					GameState.escort_cell(),
+					GameState.escort_cell_name(str(_manager.escort_village_id)),
+				]
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 				var room: Dictionary = GameState.get_current_hunt_room()
 				_status.text = "사냥 — %s" % str(room.get("name", "탐험"))
@@ -245,7 +250,9 @@ func refresh() -> void:
 			_pause_btn.disabled = false
 			_pause_btn.text = "재개 (Esc)"
 		"victory":
-			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
+			if _manager.has_method("is_escort_combat") and _manager.is_escort_combat():
+				_status.text = "승리! — 호위 완료"
+			elif _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
 				_status.text = "승리! — 층 클리어"
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 				_status.text = "승리! — 방 클리어 (화살표로 이동)"

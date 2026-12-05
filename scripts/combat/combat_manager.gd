@@ -32,6 +32,8 @@ var hunt_id: String = ""
 var _hunt_clear_reported: bool = false
 ## Special named encounter (vorak_rift / morgana_sanctum) — not maze/dungeon floor.
 var special_encounter_id: String = ""
+## Village escort run. Linear 7 cells, not the hunt maze.
+var escort_village_id: String = ""
 var _spawn_queue: Array = []
 var _respawn_timer: float = 0.0
 var _active_boss: Node = null
@@ -59,6 +61,7 @@ func _ready() -> void:
 	dungeon_floor = int(get_tree().root.get_meta("dungeon_floor", 0))
 	hunt_id = str(get_tree().root.get_meta("hunt_id", ""))
 	special_encounter_id = str(get_tree().root.get_meta("special_encounter_id", ""))
+	escort_village_id = str(get_tree().root.get_meta("escort_village_id", ""))
 	_ensure_game_state()
 	var fresh_hunt_entry := false
 	if hunt_id != "" and dungeon_id == "" and special_encounter_id == "":
@@ -84,6 +87,11 @@ func _ready() -> void:
 			str(GameState.get_dungeon_def(dungeon_id).get("name", dungeon_id)),
 			dungeon_floor,
 			tag,
+		])
+	elif is_escort_combat():
+		log_combat("호위 시작 — %s (%d/7)" % [
+			GameState.escort_cell_name(escort_village_id),
+			GameState.escort_cell(),
 		])
 	elif is_hunt_combat():
 		var room := GameState.get_current_hunt_room()
@@ -328,6 +336,9 @@ func return_to_town() -> void:
 		# Full leave: always pass local hunt_id so reset works even if active_hunt_id was cleared.
 		if hunt_id != "" and GameState and special_encounter_id == "":
 			GameState.leave_hunt_session(hunt_id)
+		if escort_village_id != "" and GameState:
+			GameState.fail_escort()
+			get_tree().root.set_meta("escort_village_id", "")
 		SceneRouter.go_town()
 
 
@@ -346,6 +357,10 @@ func is_hunt_combat() -> bool:
 
 func is_special_encounter() -> bool:
 	return special_encounter_id != ""
+
+
+func is_escort_combat() -> bool:
+	return escort_village_id != "" and dungeon_id == "" and special_encounter_id == ""
 
 
 func get_active_boss() -> Node:
@@ -601,15 +616,24 @@ func _is_boss_def(data: Dictionary) -> bool:
 
 func _apply_hunt_difficulty(data: Dictionary) -> Dictionary:
 	var out := data.duplicate(true)
-	if not is_hunt_combat():
+	var scale_hunt := ""
+	var stat_scale := 1.0
+	if is_escort_combat():
+		scale_hunt = str(GameState._mission_def(escort_village_id).get("hunt_id", ""))
+		stat_scale = GameState.mission_escort_stat_scale(escort_village_id)
+	elif is_hunt_combat():
+		scale_hunt = hunt_id
+		var room := GameState.get_current_hunt_room()
+		stat_scale = GameState.mission_scout_stat_scale(hunt_id, str(room.get("name", "")))
+	else:
 		return out
-	var hunt := GameState.get_hunt_def(hunt_id)
+	var hunt := GameState.get_hunt_def(scale_hunt)
 	var diff: Dictionary = hunt.get("difficulty", {})
-	if diff.is_empty():
+	if diff.is_empty() and stat_scale == 1.0:
 		return out
-	out["hp"] = float(out.get("hp", 40)) * float(diff.get("hp_mult", 1.0))
-	out["atk"] = float(out.get("atk", 8)) * float(diff.get("atk_mult", 1.0))
-	out["def"] = float(out.get("def", 2)) * float(diff.get("def_mult", 1.0))
+	out["hp"] = float(out.get("hp", 40)) * float(diff.get("hp_mult", 1.0)) * stat_scale
+	out["atk"] = float(out.get("atk", 8)) * float(diff.get("atk_mult", 1.0)) * stat_scale
+	out["def"] = float(out.get("def", 2)) * float(diff.get("def_mult", 1.0)) * stat_scale
 	out["aspd"] = float(out.get("aspd", 1.0)) * float(diff.get("aspd_mult", 1.0))
 	out["aggro_range"] = float(out.get("aggro_range", 900)) * float(diff.get("aggro_mult", 1.0))
 	out["exp"] = int(round(float(out.get("exp", 10)) * float(diff.get("reward_exp_mult", 1.0))))
@@ -666,6 +690,13 @@ func _resolve_enemy_roster() -> Array:
 	var list: Array = enemy_catalog.get("enemies", [])
 	if list.is_empty():
 		return []
+	if is_escort_combat():
+		var eout: Array = []
+		for eid in GameState.escort_spawn_ids(escort_village_id):
+			var edata := _enemy_def_by_id(str(eid))
+			if not edata.is_empty():
+				eout.append(edata)
+		return eout
 	# Special named boss encounter (Vorak / Morgana) — one boss, never a hunt pack.
 	if special_encounter_id != "":
 		var bdef := GameState.get_boss_for_special_encounter(special_encounter_id)
@@ -768,6 +799,7 @@ func _accumulate_kill_rewards(who: Node) -> void:
 	_kill_gold += randi_range(gmin, gmax)
 	_kill_exp += int(data.get("exp", 8))
 	if is_hunt_combat():
+		GameState.notify_mission_kill(hunt_id, eid)
 		var hunt := GameState.get_hunt_def(hunt_id)
 		var table: Dictionary = hunt.get("reward_table", {})
 		if randf() < float(table.get("material_chance", 0.0)):
@@ -791,6 +823,12 @@ func _check_end_conditions() -> void:
 		# Waves remaining — keep fighting.
 		return
 	else:
+		if is_escort_combat() and not GameState.escort_is_last_cell():
+			log_combat("칸 클리어 — %s" % GameState.escort_cell_name(escort_village_id))
+			_grant_victory_rewards()
+			GameState.advance_escort_cell()
+			_reload_escort_cell()
+			return
 		phase = Phase.VICTORY
 		Engine.time_scale = 1.0
 		_hit_stop_t = 0.0
@@ -799,6 +837,7 @@ func _check_end_conditions() -> void:
 		_on_dungeon_victory()
 		_on_hunt_victory()
 		_on_special_victory()
+		_on_escort_victory()
 		return
 	var allies_alive := false
 	for a in _allies:
@@ -811,6 +850,8 @@ func _check_end_conditions() -> void:
 		_hit_stop_t = 0.0
 		log_combat("패배 — 파티 전원 전투불능")
 		_grant_defeat_rewards()
+		if is_escort_combat():
+			GameState.fail_escort()
 
 
 func _grant_victory_rewards() -> void:
@@ -832,6 +873,8 @@ func _grant_victory_rewards() -> void:
 		log_combat("보스 보상 — +%dG / EXP %d" % [gold, exp])
 		for mid in items.keys():
 			log_combat("  재료 %s x%d" % [mid, int(items[mid])])
+			if is_hunt_combat():
+				GameState.notify_mission_gather(hunt_id, str(mid), int(items[mid]))
 	else:
 		gold = _kill_gold
 		exp = _kill_exp
@@ -842,6 +885,8 @@ func _grant_victory_rewards() -> void:
 			GameState.grant_party_exp(exp)
 		for mid in items.keys():
 			GameState.add_item(str(mid), int(items[mid]))
+			if is_hunt_combat():
+				GameState.notify_mission_gather(hunt_id, str(mid), int(items[mid]))
 		if gold > 0 or exp > 0:
 			log_combat("보상 — +%dG / EXP %d" % [gold, exp])
 		GameState.save_game()
@@ -938,6 +983,45 @@ func _on_hunt_victory() -> void:
 	if AudioManager:
 		AudioManager.on_enter_combat(false)
 	log_combat("방 클리어 — 미니맵에서 연결된 방으로 이동하세요")
+
+
+func _on_escort_victory() -> void:
+	if not is_escort_combat():
+		return
+	if GameState.finish_escort_success(escort_village_id):
+		log_combat("호위 완료 — 마을 게시판에 다음 의뢰가 올라옵니다")
+		get_tree().root.set_meta("escort_village_id", "")
+
+
+func _reload_escort_cell() -> void:
+	_clear_living_enemies_quiet()
+	_rewards_granted = false
+	_kill_gold = 0
+	_kill_exp = 0
+	_kill_items.clear()
+	_active_boss = null
+	for a in _allies:
+		if a == null or not is_instance_valid(a):
+			continue
+		var was_dead: bool = bool(a.get("is_dead")) or float(a.hp) <= 0.0
+		var hp_before: float = float(a.hp)
+		if a.has_method("reset_for_next_encounter"):
+			a.reset_for_next_encounter()
+		if was_dead:
+			a.hp = maxf(1.0, float(a.hp_max) * 0.35)
+		else:
+			a.hp = minf(float(a.hp_max), hp_before + float(a.hp_max) * 0.15)
+		if a.has_signal("hp_changed"):
+			a.hp_changed.emit(a.hp, a.hp_max)
+	_spawn_enemies()
+	phase = Phase.FIGHTING
+	log_combat("다음 칸 — %s (%d/7)" % [
+		GameState.escort_cell_name(escort_village_id),
+		GameState.escort_cell(),
+	])
+	if AudioManager:
+		AudioManager.on_enter_combat()
+	_ui.refresh()
 
 
 func _on_special_victory() -> void:
