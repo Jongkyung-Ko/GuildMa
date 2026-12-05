@@ -102,7 +102,7 @@ func _build_top_bar() -> void:
 	top.add_child(row)
 
 	row.add_child(UIStyle.label("세계 지도", 20, UIStyle.GOLD_BRIGHT))
-	row.add_child(UIStyle.label("마을·성채를 선택하세요", 14, UIStyle.TEXT_DIM))
+	row.add_child(UIStyle.label("마을을 클릭하면 들어갑니다", 14, UIStyle.TEXT_DIM))
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -161,7 +161,7 @@ func _build_select_panel() -> void:
 	box.add_child(_panel_bosses)
 
 	_status_label = UIStyle.label(
-		"마을을 선택하면 그 마을의 사냥터와 던전 레벨이 표시됩니다.",
+		"마을 마커를 클릭하면 그 마을로 들어갑니다. 성채는 소속 마을 정보를 보여 줍니다.",
 		12,
 		UIStyle.TEXT_DIM
 	)
@@ -252,14 +252,16 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	btn.set_anchors_preset(PRESET_FULL_RECT)
 	btn.modulate = Color(1, 1, 1, 0)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.tooltip_text = name_ko
+	if is_castle:
+		btn.tooltip_text = name_ko
+	else:
+		btn.tooltip_text = "%s — 클릭하면 들어갑니다" % name_ko
 	root.add_child(btn)
 
 	var id_copy := mid
+	var kind_copy := kind
 	btn.pressed.connect(func():
-		if AudioManager:
-			AudioManager.play_ui_click()
-		_select_marker(id_copy)
+		_on_marker_pressed(id_copy, kind_copy)
 	)
 	btn.mouse_entered.connect(func():
 		plate.modulate = Color(1.15, 1.1, 0.95, 1)
@@ -404,6 +406,15 @@ func _select_marker(mid: String) -> void:
 			plate.modulate = Color(1.25, 1.15, 0.85, 1)
 		else:
 			plate.modulate = Color(1, 1, 1, 1)
+
+
+func _on_marker_pressed(mid: String, kind: String) -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	if kind == "village":
+		SceneRouter.go_village_town(mid)
+		return
+	_select_marker(mid)
 
 
 func _return_home() -> void:
