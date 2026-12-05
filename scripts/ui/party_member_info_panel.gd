@@ -1,8 +1,9 @@
 extends Control
 class_name PartyMemberInfoPanel
 
-## Guild Hall — party member info / detail screen (mockup layout, live GameState data).
-## Does not replace PartyFormationPanel. Skill preview is SpriteFactory loop only.
+## Party member info screen — layout ratios from 시안 (1794×876 base).
+## Center list ~52.8% / detail ~31.2% of full screen (set by parent); internal
+## vertical splits follow the design spec. Keep portrait/frame aspect (no stretch).
 
 signal closed
 
@@ -29,8 +30,6 @@ const DETAIL_PORTRAIT_FILE := {
 const STAT_ICON_HP := "res://assets/icons/stat/stat_hp.png"
 const STAT_ICON_ATK := "res://assets/icons/stat/stat_atk.png"
 const STAT_ICON_DEF := "res://assets/icons/stat/stat_def.png"
-const STAT_ICON_MAG := "res://assets/icons/stats/stat_magic.png"
-const STAT_ICON_SPD := "res://assets/icons/stats/stat_speed.png"
 
 const EQUIP_ICON := {
 	"weapon": "res://assets/icons/equipment/equipment_weapon.png",
@@ -53,13 +52,17 @@ const SKILL_META := {
 
 const ACTION_HOME := "res://assets/icons/action/action_home.png"
 const ACTION_CANCEL := "res://assets/icons/action/action_cancel.png"
+const DEMO_BG := "res://assets/backgrounds/combat_bg.png"
 
 const NAVY := Color(0.07, 0.09, 0.16, 0.97)
-const NAVY_SOFT := Color(0.10, 0.12, 0.20, 0.96)
 const GOLD := Color(0.82, 0.68, 0.32)
 const GOLD_BRIGHT := Color(1.0, 0.88, 0.45)
 const INK := Color(0.97, 0.95, 0.90)
 const INK_DIM := Color(0.74, 0.72, 0.66)
+
+## Internal width split of this panel (maps to full-screen 52.8 : 31.2).
+const LIST_RATIO := 52.8 / (52.8 + 31.2)
+const DETAIL_RATIO := 31.2 / (52.8 + 31.2)
 
 const DEMO_LOOP_SEC := 2.5
 
@@ -73,10 +76,12 @@ var _cards_row: HBoxContainer
 var _detail_host: VBoxContainer
 var _detail_scroll: ScrollContainer
 var _demo_host: Control
+var _demo_wrap: VBoxContainer
 var _demo_sprite: AnimatedSprite2D
 var _demo_fx: AnimatedSprite2D
 var _demo_timer: Timer
 var _card_buttons: Dictionary = {}
+var _detail_panel: PanelContainer
 
 
 func setup(member_id: String = "") -> void:
@@ -101,6 +106,11 @@ func _first_member_id() -> String:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_dense = size.x > 0.0 and size.x < 1100.0
+		call_deferred("_apply_size_targets")
+
+
+func _fs(pc: float, mobile: float) -> int:
+	return int(mobile if _dense else pc)
 
 
 func _rebuild() -> void:
@@ -110,22 +120,18 @@ func _rebuild() -> void:
 	_demo_sprite = null
 	_demo_fx = null
 	_demo_timer = null
+	_demo_wrap = null
+	_detail_panel = null
 
 	_root = HBoxContainer.new()
-	_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_root.anchor_right = 1.0
-	_root.anchor_bottom = 1.0
-	_root.offset_left = 0
-	_root.offset_top = 0
-	_root.offset_right = 0
-	_root.offset_bottom = 0
-	_root.add_theme_constant_override("separation", 12 if _dense else 16)
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_theme_constant_override("separation", int(maxf(size.x * 0.008, 8.0)))
 	add_child(_root)
 
 	_list_host = VBoxContainer.new()
 	_list_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_host.size_flags_stretch_ratio = 1.25
-	_list_host.add_theme_constant_override("separation", 8)
+	_list_host.size_flags_stretch_ratio = LIST_RATIO
+	_list_host.add_theme_constant_override("separation", 0)
 	_root.add_child(_list_host)
 
 	var list_panel := _framed_panel(false)
@@ -137,6 +143,7 @@ func _rebuild() -> void:
 	list_vb.add_theme_constant_override("separation", 10)
 	list_panel.add_child(list_vb)
 
+	## 파티원 목록 interior — restore prior top-aligned card row + bottom hint.
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 6)
 	list_vb.add_child(title_row)
@@ -163,26 +170,26 @@ func _rebuild() -> void:
 	_detail_host = VBoxContainer.new()
 	_detail_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_host.size_flags_stretch_ratio = 1.15
-	_detail_host.add_theme_constant_override("separation", 6)
+	_detail_host.size_flags_stretch_ratio = DETAIL_RATIO
+	_detail_host.add_theme_constant_override("separation", 0)
 	_root.add_child(_detail_host)
 
-	var detail_panel := _framed_panel(true)
-	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_host.add_child(detail_panel)
+	_detail_panel = _framed_panel(true)
+	_detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail_host.add_child(_detail_panel)
 
-	## Upper content scrolls inside a Control host (so ScrollContainer min-size
-	## does not eat the pinned demo/footer height). Demo + buttons stay visible.
 	var detail_outer := VBoxContainer.new()
 	detail_outer.name = "DetailOuter"
 	detail_outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_outer.add_theme_constant_override("separation", 6 if _dense else 8)
-	detail_panel.add_child(detail_outer)
+	_detail_panel.add_child(detail_outer)
 
+	## Upper block ~ title+head+stats (~65%); demo ~35%.
 	var scroll_host := Control.new()
 	scroll_host.name = "DetailScrollHost"
 	scroll_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_host.size_flags_stretch_ratio = 0.65
 	scroll_host.clip_contents = true
 	detail_outer.add_child(scroll_host)
 
@@ -200,34 +207,43 @@ func _rebuild() -> void:
 	_detail_scroll.add_child(scroll_body)
 
 	_populate_detail(scroll_body)
-	## Skill preview stays pinned under the scroll (visually under 보유 스킬)
-	## so the animation box is never cropped by the ScrollContainer viewport.
-	var compact_demo := _dense
-	_build_demo_section(detail_outer, compact_demo)
-	## Action buttons stay pinned at the bottom of the framed panel.
+	_build_demo_section(detail_outer)
 	_build_footer_into(detail_outer)
+	call_deferred("_apply_size_targets")
+
+
+func _apply_size_targets() -> void:
+	if not is_instance_valid(_demo_host) or not is_instance_valid(_detail_panel):
+		return
+	## Skill animation ≈ 35% of detail panel height; width 92–94%.
+	var dh := maxf(_detail_panel.size.y, 200.0)
+	var demo_h := clampf(dh * 0.35, 140.0, 320.0)
+	_demo_host.custom_minimum_size = Vector2(0, demo_h)
+	_demo_host.size.y = demo_h
+	_refit_demo_sprites()
+	## Keep restored card widths; only nudge separation with panel size.
+	if is_instance_valid(_cards_row) and _cards_row.get_child_count() > 0:
+		var sep := 10 if _dense else 14
+		_cards_row.add_theme_constant_override("separation", sep)
 
 
 func _framed_panel(use_kit: bool) -> PanelContainer:
-	## Mockup uses dark navy + thin gold chrome. Avoid stretching kit detail_panel.png
-	## as StyleBoxTexture (its center ornament becomes a giant overlapping crest).
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = NAVY if not use_kit else Color(0.06, 0.07, 0.12, 0.98)
 	sb.border_color = GOLD
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(8)
-	## Extra inset so portrait/name sit clearly inside the panel chrome.
 	if use_kit:
-		sb.content_margin_left = 16
-		sb.content_margin_right = 16
-		sb.content_margin_top = 12
-		sb.content_margin_bottom = 10
-	else:
 		sb.content_margin_left = 14
 		sb.content_margin_right = 14
-		sb.content_margin_top = 12
-		sb.content_margin_bottom = 12
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 8
+	else:
+		sb.content_margin_left = 12
+		sb.content_margin_right = 12
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
 	p.add_theme_stylebox_override("panel", sb)
 	return p
 
@@ -235,13 +251,16 @@ func _framed_panel(use_kit: bool) -> PanelContainer:
 func _lbl(text: String, font_size: int, color: Color = INK) -> Label:
 	var l := UIStyle.label(text, font_size, color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	## Prefer shrink-to-content so HBox rows keep readable text (clip only when needed).
+	l.clip_text = false
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return l
 
 
-func _tex(path: String, size: Vector2) -> TextureRect:
+func _tex(path: String, sz: Vector2) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.custom_minimum_size = size
+	tr.custom_minimum_size = sz
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if path != "" and ResourceLoader.exists(path):
@@ -250,7 +269,6 @@ func _tex(path: String, size: Vector2) -> TextureRect:
 
 
 func _party_portrait(job: String) -> Texture2D:
-	## Same illustrated portrait for cards and detail (package party_detail).
 	var fname := str(DETAIL_PORTRAIT_FILE.get(job, ""))
 	var alt := DETAIL_PORTRAIT_DIR + fname
 	if fname != "" and ResourceLoader.exists(alt):
@@ -281,10 +299,9 @@ func _populate_cards() -> void:
 
 
 func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
-	## Compact mockup card: square portrait + tight meta block (no vertical stretch).
+	## Prior mockup card: square portrait + name / job / Lv / CP (top-aligned row).
 	var mid := str(m.get("id", ""))
 	var job := str(m.get("job", ""))
-	## Mockup card: portrait dominates (~square), then name / job / Lv / CP — fixed height.
 	var card_w := 124.0 if _dense else 152.0
 	var portrait_side := card_w - 10.0
 	var panel := PanelContainer.new()
@@ -305,6 +322,7 @@ func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
 		sb.shadow_size = 12
 	panel.add_theme_stylebox_override("panel", sb)
 
+	## PanelContainer fits every child to the same content rect (overlay hit + content).
 	var btn := Button.new()
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
@@ -364,7 +382,6 @@ func _select_member(member_id: String) -> void:
 
 
 func _portrait_frame(tex: Texture2D, port_w: float, port_h: float) -> Control:
-	## Portrait drawn first; thin gold chrome drawn on top so art sits under the frame.
 	var host := Control.new()
 	host.custom_minimum_size = Vector2(port_w, port_h)
 	host.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -402,50 +419,48 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 		return
 	var job := str(m.get("job", ""))
 	var preview := GameState.compute_combat_preview(m)
-	## Compact only on dense (narrow) layouts — short body height alone must not
-	## shrink the skill demo until feet clip.
 	var compact := _dense
 
-	scroll_body.add_child(_lbl("파티원 상세 정보", 14 if not compact else 12, GOLD_BRIGHT))
+	scroll_body.add_child(_lbl("파티원 상세 정보", _fs(18, 14), GOLD_BRIGHT))
 
-	## Mockup head: landscape portrait under its own gold frame; name block top-aligned beside it.
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14 if not compact else 10)
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	head.alignment = BoxContainer.ALIGNMENT_BEGIN
 	scroll_body.add_child(head)
 
-	## Landscape crop like the mockup (wider than tall), clearly inset from panel chrome.
-	var port_w := 160.0 if compact else 200.0
-	var port_h := 100.0 if compact else 126.0
+	## 시안: wide landscape bust next to name / job / CP text.
+	var port_w := 160.0 if compact else 210.0
+	var port_h := 100.0 if compact else 128.0
 	head.add_child(_portrait_frame(_party_portrait(job), port_w, port_h))
 
 	var head_vb := VBoxContainer.new()
 	head_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head_vb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head_vb.add_theme_constant_override("separation", 8 if not compact else 5)
 	head.add_child(head_vb)
 
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 8)
-	name_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	head_vb.add_child(name_row)
-	name_row.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(28 if compact else 34, 28 if compact else 34)))
-	name_row.add_child(_lbl(str(m.get("name", "")), 22 if not compact else 18, INK))
+	var name_l := _lbl(str(m.get("name", "")), _fs(24, 18), INK)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_vb.add_child(name_l)
 
 	var job_lv := HBoxContainer.new()
 	job_lv.add_theme_constant_override("separation", 8)
+	job_lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_vb.add_child(job_lv)
 	job_lv.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(18, 18)))
-	job_lv.add_child(_lbl(UIStyle.job_name(job), 13 if not compact else 12, INK))
-	job_lv.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 13 if not compact else 12, INK))
+	var job_l := _lbl("%s Lv.%d" % [UIStyle.job_name(job), int(m.get("level", 1))], _fs(16, 13), INK)
+	job_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	job_lv.add_child(job_l)
 
 	var cp_row := HBoxContainer.new()
 	cp_row.add_theme_constant_override("separation", 6)
+	cp_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_vb.add_child(cp_row)
 	cp_row.add_child(_tex(CP_ICON, Vector2(20 if compact else 22, 20 if compact else 22)))
-	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 17 if not compact else 14, GOLD_BRIGHT))
+	var cp_l := _lbl("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), _fs(20, 15), GOLD_BRIGHT)
+	cp_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cp_row.add_child(cp_l)
 
 	var mid := HBoxContainer.new()
 	mid.add_theme_constant_override("separation", 12)
@@ -456,50 +471,66 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 	stats_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats_col.add_theme_constant_override("separation", 3)
 	mid.add_child(stats_col)
+	## 시안 shows HP / ATK / DEF prominently.
 	stats_col.add_child(_stat_row(STAT_ICON_HP, "HP", str(int(preview.get("hp", 0))), compact))
 	stats_col.add_child(_stat_row(STAT_ICON_ATK, "공격력", str(int(preview.get("atk", 0))), compact))
 	stats_col.add_child(_stat_row(STAT_ICON_DEF, "방어력", str(int(preview.get("def", 0))), compact))
-	stats_col.add_child(_stat_row(STAT_ICON_MAG, "마법력", str(int(preview.get("matk", 0))), compact))
-	stats_col.add_child(_stat_row(STAT_ICON_SPD, "속도", str(int(preview.get("spd", 0))), compact))
 
 	var eq_col := VBoxContainer.new()
 	eq_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	eq_col.add_theme_constant_override("separation", 4)
 	mid.add_child(eq_col)
-	eq_col.add_child(_lbl("주요 장비", 12, GOLD))
+	eq_col.add_child(_lbl("주요 장비", _fs(15, 12), GOLD))
 	eq_col.add_child(_equip_grid(m, compact))
 
 	var skills: Array = m.get("skills", [])
 	if _selected_skill == "" or (not skills.is_empty() and not skills.has(_selected_skill)):
 		_selected_skill = str(skills[0]) if not skills.is_empty() else ""
-	scroll_body.add_child(_lbl("보유 스킬", 12, GOLD))
+	## Skills stay available for demo selection but sit above the pinned animation.
+	scroll_body.add_child(_lbl("보유 스킬", _fs(15, 12), GOLD))
 	if skills.is_empty():
 		scroll_body.add_child(_lbl("—", 12, INK_DIM))
 	else:
 		scroll_body.add_child(_skill_row(skills, compact))
 
 
-func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
-	## Use plain Control (not PanelContainer) so DemoCaption/sprites don't inflate min-size.
-	var wrap := VBoxContainer.new()
-	wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wrap.add_theme_constant_override("separation", 4)
-	host.add_child(wrap)
-	wrap.add_child(_lbl("스킬 애니메이션 미리보기", 11, GOLD))
+func _build_demo_section(host: VBoxContainer) -> void:
+	_demo_wrap = VBoxContainer.new()
+	_demo_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_demo_wrap.size_flags_stretch_ratio = 0.35
+	_demo_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_demo_wrap.add_theme_constant_override("separation", 4)
+	host.add_child(_demo_wrap)
+	_demo_wrap.add_child(_lbl("스킬 애니메이션 미리보기", _fs(18, 14), GOLD))
 
 	_demo_host = Control.new()
-	## Combat frames ~112–120px; expand downward so scaled sprites keep full feet.
-	_demo_host.custom_minimum_size = Vector2(0, 190 if compact else 252)
+	_demo_host.custom_minimum_size = Vector2(0, 180 if _dense else 240)
 	_demo_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_demo_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_demo_host.clip_contents = false
+	_demo_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	## Contain: never crop character outside the frame.
+	_demo_host.clip_contents = true
 
-	var demo_bg := ColorRect.new()
-	demo_bg.color = Color(0.04, 0.06, 0.10, 1.0)
+	## Background and character are separate layers (Contain, no stretch).
+	var demo_bg := TextureRect.new()
+	demo_bg.name = "DemoBg"
 	demo_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	demo_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	demo_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	demo_bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	if ResourceLoader.exists(DEMO_BG):
+		demo_bg.texture = load(DEMO_BG) as Texture2D
+	else:
+		var fallback := ColorRect.new()
+		fallback.color = Color(0.04, 0.06, 0.10, 1.0)
+		fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fallback.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		_demo_host.add_child(fallback)
 	_demo_host.add_child(demo_bg)
+	var demo_dim := ColorRect.new()
+	demo_dim.color = Color(0.02, 0.03, 0.06, 0.28)
+	demo_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	demo_dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_demo_host.add_child(demo_dim)
 	var demo_border := Panel.new()
 	demo_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	demo_border.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -509,12 +540,7 @@ func _build_demo_section(host: VBoxContainer, compact: bool = false) -> void:
 	border_sb.set_border_width_all(1)
 	demo_border.add_theme_stylebox_override("panel", border_sb)
 	_demo_host.add_child(demo_border)
-	wrap.add_child(_demo_host)
-	## Extra air under the preview so feet never meet the footer chrome.
-	var demo_tail := Control.new()
-	demo_tail.custom_minimum_size = Vector2(0, 10 if compact else 14)
-	demo_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_child(demo_tail)
+	_demo_wrap.add_child(_demo_host)
 
 	_demo_timer = Timer.new()
 	_demo_timer.wait_time = DEMO_LOOP_SEC
@@ -532,15 +558,14 @@ func _stat_row(icon_path: String, label: String, value: String, compact: bool = 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.add_child(_tex(icon_path, Vector2(22 if compact else 26, 22 if compact else 26)))
-	var name_l := _lbl(label, 11 if compact else 12, INK)
-	name_l.custom_minimum_size = Vector2(44 if compact else 52, 0)
+	var name_l := _lbl(label, _fs(16, 13), INK)
+	name_l.custom_minimum_size = Vector2(52 if compact else 64, 0)
 	row.add_child(name_l)
-	var val := _lbl(value if value != "" else "—", 13 if compact else 15, INK)
+	var val := _lbl(value if value != "" else "—", _fs(18, 14), INK)
 	val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(val)
 	wrap.add_child(row)
-	## Mockup uses faint horizontal rules between stats.
 	var rule := ColorRect.new()
 	rule.custom_minimum_size = Vector2(0, 1)
 	rule.color = Color(0.45, 0.40, 0.28, 0.45)
@@ -550,17 +575,15 @@ func _stat_row(icon_path: String, label: String, value: String, compact: bool = 
 
 
 func _equip_grid(m: Dictionary, compact: bool = false) -> Control:
-	## Explicit 2×2: weapon/armor on row 1, helmet/boots on row 2.
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	var eq: Dictionary = m.get("equipment", {}) if typeof(m.get("equipment", {})) == TYPE_DICTIONARY else {}
+	## 시안 shows two primary slots prominently.
 	var slots := [
 		{"ui": "weapon", "data": "weapon"},
 		{"ui": "armor", "data": "armor"},
-		{"ui": "helmet", "data": "accessory"},
-		{"ui": "boots", "data": ""},
 	]
 	for slot in slots:
 		grid.add_child(_equip_cell(str(slot["ui"]), eq, str(slot["data"]), compact))
@@ -569,8 +592,8 @@ func _equip_grid(m: Dictionary, compact: bool = false) -> Control:
 
 func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String, compact: bool = false) -> Control:
 	var cell := PanelContainer.new()
-	var side := 42.0 if compact else 48.0
-	cell.custom_minimum_size = Vector2(side, side + 14.0)
+	var side := 48.0 if compact else 56.0
+	cell.custom_minimum_size = Vector2(side, side)
 	cell.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	cell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var sb := StyleBoxFlat.new()
@@ -578,30 +601,14 @@ func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String, compact: bo
 	sb.border_color = Color(0.72, 0.42, 0.85)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 2
-	sb.content_margin_right = 2
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 2
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
 	cell.add_theme_stylebox_override("panel", sb)
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 1)
-	cell.add_child(vb)
-	vb.add_child(_tex(str(EQUIP_ICON.get(ui_slot, "")), Vector2(24 if compact else 28, 24 if compact else 28)))
-	var text := "—"
-	if data_slot != "":
-		var raw = eq.get(data_slot, "")
-		var entry := {"id": "", "enhance": 0}
-		if typeof(raw) == TYPE_DICTIONARY:
-			entry = {"id": str(raw.get("id", "")), "enhance": int(raw.get("enhance", 0))}
-		elif str(raw) != "":
-			entry = {"id": str(raw), "enhance": 0}
-		if str(entry.get("id", "")) != "":
-			var enh := int(entry.get("enhance", 0))
-			text = "+%d" % enh if enh > 0 else "장착"
-	var tl := _lbl(text, 9, INK)
-	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(tl)
+	var center := CenterContainer.new()
+	cell.add_child(center)
+	center.add_child(_tex(str(EQUIP_ICON.get(ui_slot, "")), Vector2(28 if compact else 32, 28 if compact else 32)))
 	return cell
 
 
@@ -615,7 +622,7 @@ func _skill_row(skills: Array, compact: bool = false) -> Control:
 		var btn := Button.new()
 		btn.toggle_mode = true
 		btn.button_pressed = (sname == _selected_skill)
-		var sz := 46.0 if compact else 54.0
+		var sz := 42.0 if compact else 50.0
 		btn.custom_minimum_size = Vector2(sz, sz)
 		btn.tooltip_text = sname
 		btn.focus_mode = Control.FOCUS_NONE
@@ -652,20 +659,24 @@ func _select_skill(skill_name: String) -> void:
 	_rebuild()
 
 
-func _demo_layout_metrics(frame_h: float) -> Dictionary:
+func _demo_layout_metrics(frame_h: float, frame_w: float = 80.0) -> Dictionary:
 	var host_w := maxf(maxf(_demo_host.size.x, _demo_host.get_combined_minimum_size().x), 200.0)
-	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.custom_minimum_size.y), 180.0)
-	## Large foot pad: opaque combat pixels sit near the canvas bottom edge.
-	var foot_pad := 40.0 if _dense else 52.0
-	var top_pad := 28.0
-	var max_scale := maxf(0.65, (host_h - top_pad - foot_pad) / maxf(frame_h, 1.0))
-	var use_scale := minf(1.0 if _dense else 1.12, max_scale)
+	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.custom_minimum_size.y), 160.0)
+	## Contain: fit whole sprite inside frame (no crop outside border).
+	var pad_x := host_w * 0.06
+	var foot_pad := 28.0 if _dense else 36.0
+	var top_pad := 20.0
+	var avail_w := maxf(host_w - pad_x * 2.0, 80.0)
+	var avail_h := maxf(host_h - top_pad - foot_pad, 80.0)
+	var sx := avail_w / maxf(frame_w, 1.0)
+	var sy := avail_h / maxf(frame_h, 1.0)
+	var use_scale := minf(minf(sx, sy), 1.12 if not _dense else 1.0)
 	return {
 		"w": host_w,
 		"h": host_h,
 		"scale": use_scale,
 		"sprite_pos": Vector2(host_w * 0.38, host_h - foot_pad - frame_h * use_scale * 0.5),
-		"fx_pos": Vector2(host_w * 0.68, host_h * 0.38),
+		"fx_pos": Vector2(host_w * 0.68, host_h * 0.40),
 	}
 
 
@@ -677,7 +688,8 @@ func _refit_demo_sprites() -> void:
 		return
 	var tex: Texture2D = _demo_sprite.sprite_frames.get_frame_texture(_demo_sprite.animation, 0) if _demo_sprite.sprite_frames else null
 	var frame_h := float(tex.get_height()) if tex != null else 116.0
-	var m := _demo_layout_metrics(frame_h)
+	var frame_w := float(tex.get_width()) if tex != null else 80.0
+	var m := _demo_layout_metrics(frame_h, frame_w)
 	var sc: float = m["scale"]
 	_demo_sprite.scale = Vector2(sc, sc)
 	_demo_sprite.position = m["sprite_pos"]
@@ -711,7 +723,8 @@ func _play_skill_demo() -> void:
 		return
 	var frame_tex := frames.get_frame_texture(anim, 0)
 	var frame_h := float(frame_tex.get_height()) if frame_tex != null else 116.0
-	var layout := _demo_layout_metrics(frame_h)
+	var frame_w := float(frame_tex.get_width()) if frame_tex != null else 80.0
+	var layout := _demo_layout_metrics(frame_h, frame_w)
 	var use_scale: float = layout["scale"]
 	_demo_sprite = AnimatedSprite2D.new()
 	_demo_sprite.z_index = 2

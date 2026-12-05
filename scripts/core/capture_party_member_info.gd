@@ -4,7 +4,7 @@ extends SceneTree
 ## DISPLAY=:1 godot4 --path . --display-driver x11 -s res://scripts/core/capture_party_member_info.gd
 
 const SIZES := [
-	{"tag": "1366x768", "size": Vector2i(1366, 768)},
+	{"tag": "1794x876", "size": Vector2i(1794, 876)},
 	{"tag": "1536x864", "size": Vector2i(1536, 864)},
 ]
 
