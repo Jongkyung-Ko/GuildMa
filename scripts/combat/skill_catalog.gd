@@ -5,9 +5,11 @@ class_name SkillCatalog
 ## Physical hits use DEF. Magic hits use MDEF. Same mitigation: raw - resist * mit.
 
 const DATA_PATH := "res://data/skills/core_skills.json"
+const FRAME_PATH := "res://data/skills/skill_frames.json"
 
 static var _cache: Dictionary = {}
 static var _by_name: Dictionary = {}
+static var _frame_doc: Dictionary = {}
 
 
 static func _data() -> Dictionary:
@@ -141,3 +143,46 @@ static func strike_amounts(
 			dealt += mitigate(raw_magic, target_mdef, mit)
 		out.append(dealt)
 	return out
+
+
+static func _frames() -> Dictionary:
+	if not _frame_doc.is_empty():
+		return _frame_doc
+	if not FileAccess.file_exists(FRAME_PATH):
+		return {}
+	var f := FileAccess.open(FRAME_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	_frame_doc = parsed
+	return _frame_doc
+
+
+static func cast_frames(key: String) -> SpriteFrames:
+	## Transparent cast sequence for the member-info preview. Empty when the skill has no frames.
+	var sid := resolve_id(key)
+	if sid == "":
+		return null
+	var row: Variant = _frames().get("skills", {}).get(sid, {})
+	if typeof(row) != TYPE_DICTIONARY:
+		return null
+	var names: Array = row.get("frames", [])
+	if names.is_empty():
+		return null
+	var folder := str(row.get("dir", ""))
+	var sf := SpriteFrames.new()
+	sf.add_animation("play")
+	sf.set_animation_speed("play", float(_frames().get("fps", 12)))
+	sf.set_animation_loop("play", true)
+	for raw in names:
+		var path := "%s/%s" % [folder, str(raw)]
+		if not ResourceLoader.exists(path):
+			continue
+		var tex := load(path) as Texture2D
+		if tex != null:
+			sf.add_frame("play", tex)
+	if sf.get_frame_count("play") < 2:
+		return null
+	return sf

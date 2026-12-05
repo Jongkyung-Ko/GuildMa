@@ -121,7 +121,10 @@ func _check_panel() -> void:
 		var demo: Node = panel.get("_demo_sprite") as Node
 		var host: Node = panel.get("_demo_host") as Node
 		var act: Node = host.get_node_or_null("SkillAct") if host != null else null
-		if demo == null and act == null:
+		var cast := demo as AnimatedSprite2D
+		if cast != null and cast.sprite_frames != null and cast.sprite_frames.get_frame_count(&"play") >= 6:
+			_pass("skill cast playing (%d frames)" % cast.sprite_frames.get_frame_count(&"play"))
+		elif demo == null and act == null:
 			_fail("skill preview missing")
 		else:
 			_pass("skill preview visible")

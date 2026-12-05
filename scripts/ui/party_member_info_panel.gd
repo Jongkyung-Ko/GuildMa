@@ -745,6 +745,10 @@ func _demo_layout_metrics(frame_h: float, frame_w: float = 80.0) -> Dictionary:
 func _refit_demo_sprites() -> void:
 	if _demo_host == null or not is_instance_valid(_demo_host):
 		return
+	var cast := _demo_host.get_node_or_null("SkillCast") as AnimatedSprite2D
+	if cast != null:
+		_layout_skill_cast(cast)
+		return
 	var act := _demo_host.get_node_or_null("SkillAct") as TextureRect
 	if act != null:
 		_layout_skill_act(act)
@@ -762,6 +766,23 @@ func _refit_demo_sprites() -> void:
 	if _demo_fx != null and is_instance_valid(_demo_fx):
 		_demo_fx.scale = Vector2(sc * 0.9, sc * 0.9)
 		_demo_fx.position = m["fx_pos"]
+
+
+func _layout_skill_cast(sprite: AnimatedSprite2D) -> void:
+	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(sprite.animation):
+		return
+	var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, 0)
+	if tex == null:
+		return
+	var host_w := maxf(maxf(_demo_host.size.x, _demo_host.get_combined_minimum_size().x), 200.0)
+	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.get_combined_minimum_size().y), 160.0)
+	var pad_x := 12.0
+	var pad_y := 28.0
+	var avail_w := maxf(host_w - pad_x * 2.0, 80.0)
+	var avail_h := maxf(host_h - pad_y, 80.0)
+	var sc := minf(avail_w / maxf(float(tex.get_width()), 1.0), avail_h / maxf(float(tex.get_height()), 1.0))
+	sprite.scale = Vector2(sc, sc)
+	sprite.position = Vector2(host_w * 0.5, host_h * 0.52)
 
 
 func _layout_skill_act(act: TextureRect) -> void:
@@ -794,6 +815,20 @@ func _play_skill_demo() -> void:
 	if m.is_empty():
 		return
 	var job := str(m.get("job", "dps"))
+	var cast := SkillCatalog.cast_frames(_selected_skill)
+	if cast != null:
+		_demo_sprite = AnimatedSprite2D.new()
+		_demo_sprite.name = "SkillCast"
+		_demo_sprite.z_index = 2
+		_demo_sprite.sprite_frames = cast
+		_demo_sprite.animation = &"play"
+		_demo_sprite.centered = true
+		_demo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_demo_host.add_child(_demo_sprite)
+		_layout_skill_cast(_demo_sprite)
+		_demo_sprite.play()
+		_set_demo_caption()
+		return
 	var meta: Dictionary = _meta_for(_selected_skill)
 	var act_path := str(meta.get("act", ""))
 	if act_path != "" and ResourceLoader.exists(act_path):
