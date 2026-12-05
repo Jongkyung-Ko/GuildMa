@@ -119,10 +119,12 @@ func _check_panel() -> void:
 		for _m in 6:
 			await process_frame
 		var demo: Node = panel.get("_demo_sprite") as Node
-		if demo == null:
-			_fail("skill demo sprite missing")
+		var host: Node = panel.get("_demo_host") as Node
+		var act: Node = host.get_node_or_null("SkillAct") if host != null else null
+		if demo == null and act == null:
+			_fail("skill preview missing")
 		else:
-			_pass("skill demo sprite playing")
+			_pass("skill preview visible")
 	# Formation still available and independent.
 	hall.call("_open_formation", "hunt")
 	for _n in 8:

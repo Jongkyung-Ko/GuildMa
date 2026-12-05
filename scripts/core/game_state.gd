@@ -207,7 +207,26 @@ func _create_starting_party() -> Array:
 		m["portrait"] = "res://assets/sprites/characters/portrait_drafts/%s" % str(row[4])
 		m["sprite_dir"] = "res://assets/sprites/characters/motion_drafts/%s" % str(row[5])
 		party.append(m)
+	for m in party:
+		_apply_job_core_skills(m)
 	return party
+
+
+## Design: GuildMaster_Skill_Design.md. Every member of a job knows that job's three core skill IDs.
+func _apply_job_core_skills(member: Dictionary) -> void:
+	var kit: Array = SkillCatalog.job_kit(str(member.get("job", "")))
+	if kit.is_empty():
+		return
+	member["skills"] = kit.duplicate()
+
+
+func restore_mp_after_battle(member_id: String, current: float, maximum: float) -> float:
+	## A battle refunds a fraction of max MP. Current MP carries between battles.
+	var restored := SkillCatalog.restored_mp(current, maximum)
+	var m := get_member_by_id(member_id)
+	if not m.is_empty():
+		m["mp"] = restored
+	return restored
 
 
 func _member(id: String, name: String, job: String, level: int, stats: Dictionary, skills: Array, injured: bool, grade: String = "C") -> Dictionary:
@@ -535,6 +554,7 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 		grade
 	)
 	m["traits"] = adv.get("traits", []).duplicate()
+	_apply_job_core_skills(m)
 	m["upkeep"] = int(adv.get("upkeep", 40))
 	m["in_party"] = false
 	## Grade is fixed at recruit (design v1.2); training/level-up must not change it.
@@ -713,6 +733,9 @@ func load_game() -> bool:
 	hour = int(data.get("hour", 8))
 	minute = int(data.get("minute", 0))
 	members = data.get("members", [])
+	for m in members:
+		if typeof(m) == TYPE_DICTIONARY:
+			_apply_job_core_skills(m)
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
 	active_quests = data.get("active_quests", [])

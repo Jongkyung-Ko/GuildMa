@@ -40,14 +40,20 @@ const EQUIP_ICON := {
 
 const SKILL_META := {
 	"지휘": {"icon": "res://assets/icons/skill/skill_command.png", "demo": "attack", "fx": "slash"},
-	"방패 막기": {"icon": "res://assets/icons/skill/skill_guard.png", "demo": "attack", "fx": "hit"},
-	"연속 베기": {"icon": "res://assets/icons/skill/skill_slash.png", "demo": "attack", "fx": "slash"},
-	"치유": {"icon": "res://assets/icons/skill/skill_heal.png", "demo": "attack", "fx": "heal"},
-	"마력탄": {"icon": "res://assets/icons/skill/skill_arcane.png", "demo": "attack", "fx": "magic"},
-	"화염구": {"icon": "res://assets/icons/skill/skill_burst.png", "demo": "attack", "fx": "magic"},
-	"도발": {"icon": "res://assets/icons/skill/skill_guard.png", "demo": "attack", "fx": "hit"},
-	"견고함": {"icon": "res://assets/icons/skill/skill_guard.png", "demo": "idle", "fx": ""},
-	"급습": {"icon": "res://assets/icons/skill/skill_slash.png", "demo": "attack", "fx": "slash"},
+	"수비": {"icon": "res://assets/icons/skill/skill_guard.png", "demo": "idle", "fx": ""},
+	"돌격": {"icon": "res://assets/icons/skill/skill_slash.png", "demo": "attack", "fx": "slash"},
+	"방패 막기": {"icon": "res://assets/icons/skill/core/SK_TNK_001_ICON.png", "act": "res://assets/sprites/skills/actions/SK_TNK_001_ACT.png", "demo": "attack", "fx": "hit"},
+	"도발": {"icon": "res://assets/icons/skill/core/SK_TNK_002_ICON.png", "act": "res://assets/sprites/skills/actions/SK_TNK_002_ACT.png", "demo": "attack", "fx": "hit"},
+	"견고함": {"icon": "res://assets/icons/skill/core/SK_TNK_003_ICON.png", "act": "res://assets/sprites/skills/actions/SK_TNK_003_ACT.png", "demo": "idle", "fx": ""},
+	"연속 베기": {"icon": "res://assets/icons/skill/core/SK_DPS_001_ICON.png", "act": "res://assets/sprites/skills/actions/SK_DPS_001_ACT.png", "demo": "attack", "fx": "slash"},
+	"급습": {"icon": "res://assets/icons/skill/core/SK_DPS_002_ICON.png", "act": "res://assets/sprites/skills/actions/SK_DPS_002_ACT.png", "demo": "attack", "fx": "slash"},
+	"일섬": {"icon": "res://assets/icons/skill/core/SK_DPS_003_ICON.png", "act": "res://assets/sprites/skills/actions/SK_DPS_003_ACT.png", "demo": "attack", "fx": "slash"},
+	"치유": {"icon": "res://assets/icons/skill/core/SK_HLR_001_ICON.png", "act": "res://assets/sprites/skills/actions/SK_HLR_001_ACT.png", "demo": "attack", "fx": "heal"},
+	"축복": {"icon": "res://assets/icons/skill/core/SK_HLR_002_ICON.png", "act": "res://assets/sprites/skills/actions/SK_HLR_002_ACT.png", "demo": "attack", "fx": "heal"},
+	"보호막": {"icon": "res://assets/icons/skill/core/SK_HLR_003_ICON.png", "act": "res://assets/sprites/skills/actions/SK_HLR_003_ACT.png", "demo": "idle", "fx": ""},
+	"마력탄": {"icon": "res://assets/icons/skill/core/SK_MAG_001_ICON.png", "act": "res://assets/sprites/skills/actions/SK_MAG_001_ACT.png", "demo": "attack", "fx": "magic"},
+	"화염구": {"icon": "res://assets/icons/skill/core/SK_MAG_002_ICON.png", "act": "res://assets/sprites/skills/actions/SK_MAG_002_ACT.png", "demo": "attack", "fx": "magic"},
+	"냉기탄": {"icon": "res://assets/icons/skill/core/SK_MAG_003_ICON.png", "act": "res://assets/sprites/skills/actions/SK_MAG_003_ACT.png", "demo": "attack", "fx": "magic"},
 }
 
 const ACTION_HOME := "res://assets/icons/action/action_home.png"
@@ -656,11 +662,23 @@ func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String, compact: bo
 	return cell
 
 
+func _skill_label(key: String) -> String:
+	var name := SkillCatalog.display_name(key)
+	return name if name != "" else key
+
+
+func _meta_for(key: String) -> Dictionary:
+	if SKILL_META.has(key):
+		return SKILL_META[key]
+	return SKILL_META.get(_skill_label(key), {})
+
+
 func _skill_row(skills: Array, compact: bool = false) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	for raw in skills:
 		var sname := str(raw)
+		var label := _skill_label(sname)
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
 		var btn := Button.new()
@@ -668,7 +686,7 @@ func _skill_row(skills: Array, compact: bool = false) -> Control:
 		btn.button_pressed = (sname == _selected_skill)
 		var sz := 42.0 if compact else 50.0
 		btn.custom_minimum_size = Vector2(sz, sz)
-		btn.tooltip_text = sname
+		btn.tooltip_text = label
 		btn.focus_mode = Control.FOCUS_NONE
 		var style_n := StyleBoxFlat.new()
 		style_n.bg_color = Color(0.08, 0.09, 0.14, 1.0)
@@ -678,18 +696,18 @@ func _skill_row(skills: Array, compact: bool = false) -> Control:
 		btn.add_theme_stylebox_override("normal", style_n)
 		btn.add_theme_stylebox_override("hover", style_n)
 		btn.add_theme_stylebox_override("pressed", style_n)
-		var meta: Dictionary = SKILL_META.get(sname, {})
+		var meta: Dictionary = _meta_for(sname)
 		var ipath := str(meta.get("icon", ""))
 		if ipath != "" and ResourceLoader.exists(ipath):
 			btn.icon = load(ipath) as Texture2D
 			btn.expand_icon = true
 			btn.text = ""
 		else:
-			btn.text = sname.substr(0, 2)
+			btn.text = label.substr(0, 2)
 		var name_copy := sname
 		btn.pressed.connect(func(): _select_skill(name_copy))
 		cell.add_child(btn)
-		var caption := _lbl(sname, 9 if compact else 10, INK_DIM)
+		var caption := _lbl(label, 9 if compact else 10, INK_DIM)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(caption)
 		row.add_child(cell)
@@ -727,6 +745,10 @@ func _demo_layout_metrics(frame_h: float, frame_w: float = 80.0) -> Dictionary:
 func _refit_demo_sprites() -> void:
 	if _demo_host == null or not is_instance_valid(_demo_host):
 		return
+	var act := _demo_host.get_node_or_null("SkillAct") as TextureRect
+	if act != null:
+		_layout_skill_act(act)
+		return
 	if _demo_sprite == null or not is_instance_valid(_demo_sprite):
 		_play_skill_demo()
 		return
@@ -742,11 +764,29 @@ func _refit_demo_sprites() -> void:
 		_demo_fx.position = m["fx_pos"]
 
 
+func _layout_skill_act(act: TextureRect) -> void:
+	var host_w := maxf(maxf(_demo_host.size.x, _demo_host.get_combined_minimum_size().x), 200.0)
+	var host_h := maxf(maxf(_demo_host.size.y, _demo_host.custom_minimum_size.y), 160.0)
+	act.position = Vector2(8, 24)
+	act.size = Vector2(maxf(host_w - 16.0, 80.0), maxf(host_h - 32.0, 80.0))
+
+
+func _set_demo_caption() -> void:
+	var caption := _demo_host.get_node_or_null("DemoCaption") as Label
+	if caption == null:
+		caption = _lbl("", 11, GOLD_BRIGHT)
+		caption.name = "DemoCaption"
+		caption.z_index = 4
+		caption.position = Vector2(8, 6)
+		_demo_host.add_child(caption)
+	caption.text = _skill_label(_selected_skill) if _selected_skill != "" else "—"
+
+
 func _play_skill_demo() -> void:
 	if _demo_host == null or not is_instance_valid(_demo_host):
 		return
 	for c in _demo_host.get_children():
-		if c is AnimatedSprite2D:
+		if c is AnimatedSprite2D or str(c.name) == "SkillAct":
 			c.queue_free()
 	_demo_sprite = null
 	_demo_fx = null
@@ -754,7 +794,21 @@ func _play_skill_demo() -> void:
 	if m.is_empty():
 		return
 	var job := str(m.get("job", "dps"))
-	var meta: Dictionary = SKILL_META.get(_selected_skill, {})
+	var meta: Dictionary = _meta_for(_selected_skill)
+	var act_path := str(meta.get("act", ""))
+	if act_path != "" and ResourceLoader.exists(act_path):
+		var act := TextureRect.new()
+		act.name = "SkillAct"
+		act.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		act.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		act.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		act.texture = load(act_path) as Texture2D
+		act.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		act.z_index = 2
+		_demo_host.add_child(act)
+		_layout_skill_act(act)
+		_set_demo_caption()
+		return
 	var demo := str(meta.get("demo", "idle"))
 	var fx_kind := str(meta.get("fx", ""))
 	var frames := SpriteFactory.ally_frames(job, str(m.get("sprite_dir", "")))
@@ -780,14 +834,7 @@ func _play_skill_demo() -> void:
 	_demo_sprite.position = layout["sprite_pos"]
 	_demo_host.add_child(_demo_sprite)
 	_demo_sprite.play()
-	var caption := _demo_host.get_node_or_null("DemoCaption") as Label
-	if caption == null:
-		caption = _lbl("", 11, GOLD_BRIGHT)
-		caption.name = "DemoCaption"
-		caption.z_index = 4
-		caption.position = Vector2(8, 6)
-		_demo_host.add_child(caption)
-	caption.text = _selected_skill if _selected_skill != "" else "—"
+	_set_demo_caption()
 	if anim == &"attack":
 		_demo_sprite.animation_finished.connect(func():
 			if is_instance_valid(_demo_sprite):
