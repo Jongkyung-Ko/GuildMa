@@ -19,11 +19,15 @@ func _run() -> void:
 		gs._ready()
 
 	gs.new_game()
-	if gs.members.size() != 5:
-		printerr("FAIL starting party size")
+	var in_party := 0
+	for m in gs.members:
+		if bool(m.get("in_party", false)):
+			in_party += 1
+	if gs.members.size() != 17 or in_party != 5:
+		printerr("FAIL starting roster size ", gs.members.size(), " in_party ", in_party)
 		ok = false
 	else:
-		print("OK starting party: ", gs.members.size())
+		print("OK starting roster: ", gs.members.size(), " hunt ", in_party)
 
 	var gold0: int = gs.gold
 	if not gs.buy_item("potion_hp_s", 1):

@@ -607,7 +607,7 @@ func _make_member_card(m: Dictionary) -> Control:
 	port.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	port.texture = _card_portrait_tex(job)
+	port.texture = _card_portrait_tex(job, m)
 	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_host.add_child(port)
 
@@ -634,8 +634,11 @@ func _make_member_card(m: Dictionary) -> Control:
 	return card
 
 
-func _card_portrait_tex(job: String) -> Texture2D:
+func _card_portrait_tex(job: String, member: Dictionary = {}) -> Texture2D:
 	## Prefer illustrated party_detail for list cards.
+	var custom := str(member.get("portrait", ""))
+	if custom != "" and ResourceLoader.exists(custom):
+		return _tex(custom)
 	var detail := str(DETAIL_PORTRAIT.get(job, ""))
 	var t := _tex(detail)
 	if t != null:
@@ -643,9 +646,9 @@ func _card_portrait_tex(job: String) -> Texture2D:
 	return _tex("res://assets/sprites/characters/portrait_%s.png" % job)
 
 
-func _slot_portrait_tex(job: String) -> Texture2D:
+func _slot_portrait_tex(job: String, member: Dictionary = {}) -> Texture2D:
 	## Mockup slots use illustrated bust portraits in square frames (party_detail).
-	var detail := _card_portrait_tex(job)
+	var detail := _card_portrait_tex(job, member)
 	if detail != null:
 		return detail
 	return _tex("res://assets/sprites/characters/portrait_%s.png" % job)
@@ -1131,7 +1134,7 @@ func _refresh_slots() -> void:
 		if i < _draft_ids.size():
 			var m: Dictionary = GameState.get_member_by_id(str(_draft_ids[i]))
 			if port:
-				port.texture = _slot_portrait_tex(str(m.get("job", "dps")))
+				port.texture = _slot_portrait_tex(str(m.get("job", "dps")), m)
 				port.visible = true
 			if frame:
 				frame.visible = true

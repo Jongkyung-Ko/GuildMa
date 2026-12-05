@@ -10,8 +10,10 @@ const PIVOT_PATH := "res://data/combat/sprite_pivots.json"
 static var _pivot_cache: Dictionary = {}
 
 
-static func ally_frames(job: String) -> SpriteFrames:
+static func ally_frames(job: String, sprite_dir: String = "") -> SpriteFrames:
 	var base := "res://assets/sprites/characters/%s" % job
+	if sprite_dir != "" and ResourceLoader.exists(sprite_dir + "/combat_00.png"):
+		base = sprite_dir
 	var sf := SpriteFrames.new()
 	_add_seq(sf, "idle", base, "combat_%02d.png", [0, 1], 4.0, true)
 	_add_seq(sf, "walk", base, "combat_%02d.png", [0, 1, 2, 3], 10.0, true)

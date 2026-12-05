@@ -285,7 +285,7 @@ func _build_guild() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		# Hunt-quality idle frame (same sheet as combat) — not tiny soft portraits.
-		row.add_child(_make_member_sprite(str(m.get("job", "dps")), 72.0))
+		row.add_child(_make_member_sprite(m, 72.0))
 		var cp_v := GameState.get_member_combat_power_value(m)
 		var info := "%s  |  %s  |  Lv.%d  |  CP %s  |  %s" % [
 			m.get("name"), UIStyle.job_name(m.get("job")), m.get("level"),
@@ -665,21 +665,26 @@ func _portrait_for(job: String) -> Texture2D:
 	return load("res://assets/sprites/characters/portrait_lord.png")
 
 
-func _idle_frame_for(job: String) -> Texture2D:
+func _idle_frame_for(member: Dictionary) -> Texture2D:
 	## Prefer combat idle sheet (hunt visual) over low-res portrait thumbs.
-	var sheet := "res://assets/sprites/characters/%s/combat_00.png" % job
+	var job := str(member.get("job", "dps"))
+	var sprite_dir := str(member.get("sprite_dir", ""))
+	var sheet := sprite_dir + "/combat_00.png" if sprite_dir != "" else "res://assets/sprites/characters/%s/combat_00.png" % job
 	if ResourceLoader.exists(sheet):
 		return load(sheet) as Texture2D
+	var custom := str(member.get("portrait", ""))
+	if custom != "" and ResourceLoader.exists(custom):
+		return load(custom) as Texture2D
 	return _portrait_for(job)
 
 
-func _make_member_sprite(job: String, size: float = 72.0) -> Control:
+func _make_member_sprite(member: Dictionary, size: float = 72.0) -> Control:
 	## Static hunt-sheet frame at NEAREST — matches combat art quality without anim cost.
 	var host := Control.new()
 	host.custom_minimum_size = Vector2(size, size)
 	host.clip_contents = true
 	var tr := TextureRect.new()
-	tr.texture = _idle_frame_for(job)
+	tr.texture = _idle_frame_for(member)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

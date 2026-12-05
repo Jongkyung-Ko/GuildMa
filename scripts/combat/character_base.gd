@@ -30,6 +30,7 @@ var display_name: String = ""
 var job: String = ""
 var enemy_kind: String = "wolf"
 var member_id: String = ""
+var sprite_dir: String = ""
 var formation_slot: int = 0
 var preferred_radius: float = 40.0
 var preferred_angle: float = PI
@@ -108,6 +109,7 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	member_id = str(member.get("id", ""))
 	display_name = str(member.get("name", "길드원"))
 	job = str(member.get("job", "dps"))
+	sprite_dir = str(member.get("sprite_dir", ""))
 	## Design v1.2 job/lord tables (+ grade). Equipment applied by combat manager / CP layer.
 	var calc := load("res://scripts/combat/member_stat_calculator.gd")
 	var raw: Dictionary = calc.compute_member(member) if calc else {}
@@ -319,7 +321,7 @@ func _refresh_visuals() -> void:
 		return
 	if team == Team.ALLY:
 		var j := job if job != "" else "dps"
-		_sprite.sprite_frames = SpriteFactory.ally_frames(j)
+		_sprite.sprite_frames = SpriteFactory.ally_frames(j, sprite_dir)
 		_attack_active_idx = SpriteFactory.attack_active_frame(j)
 		_sprite_pivot = SpriteFactory.job_pivot(j)
 		_face_right = true
