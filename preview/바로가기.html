@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="길드마스터">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0e17">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link rel="icon" href="index.icon.png">
+<title>GuildMaster 바로가기</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a0e17; --gold:#d4af37; --card:#121722; --line:#2a3344; --muted:#9aa3b2; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; min-height:100dvh; display:flex; align-items:center; justify-content:center;
+    font-family:"Noto Sans KR", system-ui, sans-serif; background:
+      radial-gradient(1200px 600px at 50% -10%, #1a2438 0%, var(--bg) 55%);
+    color:#f2f4f8; padding:24px 16px;
+  }
+  .card {
+    width:min(420px, 100%); background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:28px 22px 22px; box-shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  .brand { display:flex; gap:14px; align-items:center; margin-bottom:18px; }
+  .brand img { width:56px; height:56px; border-radius:12px; border:1px solid var(--line); }
+  h1 { margin:0; font-size:1.25rem; }
+  p { margin:4px 0 0; color:var(--muted); font-size:.9rem; line-height:1.4; }
+  .links { display:grid; gap:10px; margin-top:22px; }
+  a.btn {
+    display:block; text-align:center; text-decoration:none; padding:14px 16px;
+    border-radius:12px; font-weight:700; font-size:1rem; border:1px solid transparent;
+  }
+  a.primary { background:linear-gradient(180deg,#e6c35a,#b8922a); color:#1a1205; }
+  a.secondary { background:transparent; border-color:var(--gold); color:var(--gold); }
+  .hint { margin-top:16px; font-size:.78rem; color:var(--muted); line-height:1.45; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <img src="index.apple-touch-icon.png" alt="GuildMaster">
+      <div>
+        <h1>GuildMaster</h1>
+        <p>임시 미리보기 바로가기</p>
+      </div>
+    </div>
+    <div class="links">
+      <a class="btn primary" href="index.html?v=3e416b4">게임 실행 (최신 파티원 정보)</a>
+      <a class="btn secondary" href="guild-members/?v=3e416b4">최신 화면 캡처</a>
+    </div>
+    <p class="hint">휴대폰: 공유 → 홈 화면에 추가하면 이 페이지가 바로가기가 됩니다.<br>PC: 주소를 즐겨찾기에 추가하세요.</p>
+  </div>
+</body>
+</html>
