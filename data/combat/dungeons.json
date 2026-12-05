@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "dungeons": [
     {
       "id": "shadow_crypt",
@@ -24,61 +24,528 @@
         "1": {
           "name": "입구 회랑",
           "difficulty": 1,
-          "enemies": ["slime", "slime", "wolf"]
+          "enemies": [
+            "slime",
+            "slime",
+            "wolf"
+          ]
         },
         "2": {
           "name": "이끼 석실",
           "difficulty": 2,
-          "enemies": ["slime", "wolf", "goblin"]
+          "enemies": [
+            "slime",
+            "wolf",
+            "goblin"
+          ]
         },
         "3": {
           "name": "뼈무더기 통로",
           "difficulty": 2,
-          "enemies": ["wolf", "goblin", "wolf"]
+          "enemies": [
+            "wolf",
+            "goblin",
+            "wolf"
+          ]
         },
         "4": {
           "name": "어두운 예배당",
           "difficulty": 3,
-          "enemies": ["goblin", "goblin", "wolf"]
+          "enemies": [
+            "goblin",
+            "goblin",
+            "wolf"
+          ]
         },
         "5": {
           "name": "중층 감시실",
           "difficulty": 4,
-          "enemies": ["boss_bone_golem"],
+          "enemies": [
+            "boss_bone_golem"
+          ],
           "boss": "mid",
           "boss_id": "bone_golem"
         },
         "6": {
           "name": "금이 간 회랑",
           "difficulty": 4,
-          "enemies": ["wolf", "goblin", "slime", "wolf"]
+          "enemies": [
+            "wolf",
+            "goblin",
+            "slime",
+            "wolf"
+          ]
         },
         "7": {
           "name": "봉인된 서고",
           "difficulty": 5,
-          "enemies": ["goblin", "wolf", "goblin"]
+          "enemies": [
+            "goblin",
+            "wolf",
+            "goblin"
+          ]
         },
         "8": {
           "name": "지하 예배당",
           "difficulty": 5,
-          "enemies": ["wolf", "goblin", "wolf", "slime"]
+          "enemies": [
+            "wolf",
+            "goblin",
+            "wolf",
+            "slime"
+          ]
         },
         "9": {
           "name": "최종 계단참",
           "difficulty": 6,
-          "enemies": ["goblin", "goblin", "wolf", "goblin"]
+          "enemies": [
+            "goblin",
+            "goblin",
+            "wolf",
+            "goblin"
+          ]
         },
         "10": {
           "name": "군주의 묘실",
           "difficulty": 7,
-          "enemies": ["boss_behemoth"],
+          "enemies": [
+            "boss_behemoth"
+          ],
           "boss": "final",
           "boss_id": "behemoth"
         },
         "11": {
           "name": "심층 잔해",
           "difficulty": 6,
-          "enemies": ["wolf", "goblin", "slime", "goblin"]
+          "enemies": [
+            "wolf",
+            "goblin",
+            "slime",
+            "goblin"
+          ]
+        }
+      }
+    },
+    {
+      "id": "den_frost_fang",
+      "name": "서리 송곳니 굴",
+      "blurb": "서리 송곳니가 숨은 얕은 굴. 마을 1 던전.",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "rec_level": 1,
+      "rec_level_max": 12,
+      "boss_level": 12,
+      "boss_id": "fenrir",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_fenrir",
+          "boss_id": "fenrir",
+          "label": "최종 보스 · 서리송곳니 펜리르"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "숲 굴 입구",
+          "difficulty": 1,
+          "enemies": [
+            "field_rat_pack",
+            "forest_goblin"
+          ]
+        },
+        "2": {
+          "name": "서리 통로",
+          "difficulty": 6,
+          "enemies": [
+            "elite_field_rat_pack",
+            "elite_forest_goblin"
+          ]
+        },
+        "3": {
+          "name": "송곳니의 둥지",
+          "difficulty": 12,
+          "enemies": [
+            "boss_fenrir"
+          ],
+          "boss": "final",
+          "boss_id": "fenrir"
+        }
+      }
+    },
+    {
+      "id": "den_crimson_altar",
+      "name": "홍염 제단",
+      "blurb": "홍염이 남은 제단. 마을 2 던전.",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "rec_level": 13,
+      "rec_level_max": 24,
+      "boss_level": 24,
+      "boss_id": "malkav",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_malkav",
+          "boss_id": "malkav",
+          "label": "최종 보스 · 홍염의 바르가스"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "제단 앞마당",
+          "difficulty": 13,
+          "enemies": [
+            "swamp_wolf",
+            "shell_warrior"
+          ]
+        },
+        "2": {
+          "name": "불탄 회랑",
+          "difficulty": 18,
+          "enemies": [
+            "elite_swamp_wolf",
+            "elite_shell_warrior"
+          ]
+        },
+        "3": {
+          "name": "홍염의 제단",
+          "difficulty": 24,
+          "enemies": [
+            "boss_malkav"
+          ],
+          "boss": "final",
+          "boss_id": "malkav"
+        }
+      }
+    },
+    {
+      "id": "den_lich_archive",
+      "name": "망자의 서고",
+      "blurb": "저주가 쌓인 서고. 마을 3 던전.",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "rec_level": 25,
+      "rec_level_max": 36,
+      "boss_level": 36,
+      "boss_id": "malachi",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_malachi",
+          "boss_id": "malachi",
+          "label": "최종 보스 · 망자의 대현자 모르그"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "서고 입구",
+          "difficulty": 25,
+          "enemies": [
+            "ruin_wraith",
+            "black_iron_orc"
+          ]
+        },
+        "2": {
+          "name": "저주 서가",
+          "difficulty": 30,
+          "enemies": [
+            "elite_ruin_wraith",
+            "elite_black_iron_orc"
+          ]
+        },
+        "3": {
+          "name": "대현자의 서고",
+          "difficulty": 36,
+          "enemies": [
+            "boss_malachi"
+          ],
+          "boss": "final",
+          "boss_id": "malachi"
+        }
+      }
+    },
+    {
+      "id": "den_worldroot",
+      "name": "고대수 뿌리굴",
+      "blurb": "거목 뿌리가 얽힌 굴. 마을 4 던전.",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "rec_level": 37,
+      "rec_level_max": 48,
+      "boss_level": 48,
+      "boss_id": "gorgon",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_gorgon",
+          "boss_id": "gorgon",
+          "label": "최종 보스 · 고대수 키클로트"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "뿌리 입구",
+          "difficulty": 37,
+          "enemies": [
+            "desert_raider",
+            "sand_tracker"
+          ]
+        },
+        "2": {
+          "name": "얽힌 근실",
+          "difficulty": 42,
+          "enemies": [
+            "elite_desert_raider",
+            "elite_sand_tracker"
+          ]
+        },
+        "3": {
+          "name": "고대수의 심부",
+          "difficulty": 48,
+          "enemies": [
+            "boss_gorgon"
+          ],
+          "boss": "final",
+          "boss_id": "gorgon"
+        }
+      }
+    },
+    {
+      "id": "den_bloodmoon",
+      "name": "혈월 성소",
+      "blurb": "달빛이 붉은 성소. 마을 5 던전.",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "rec_level": 49,
+      "rec_level_max": 60,
+      "boss_level": 60,
+      "boss_id": "lilith",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_lilith",
+          "boss_id": "lilith",
+          "label": "최종 보스 · 유혹의 세라피나"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "성소 문",
+          "difficulty": 49,
+          "enemies": [
+            "flame_lizard",
+            "ember_shaman"
+          ]
+        },
+        "2": {
+          "name": "혈월 회랑",
+          "difficulty": 54,
+          "enemies": [
+            "elite_flame_lizard",
+            "elite_ember_shaman"
+          ]
+        },
+        "3": {
+          "name": "세라피나의 성소",
+          "difficulty": 60,
+          "enemies": [
+            "boss_lilith"
+          ],
+          "boss": "final",
+          "boss_id": "lilith"
+        }
+      }
+    },
+    {
+      "id": "den_ossuary",
+      "name": "묘지 거신 납골당",
+      "blurb": "거신이 잠든 납골당. 마을 6 던전.",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "rec_level": 61,
+      "rec_level_max": 72,
+      "boss_level": 72,
+      "boss_id": "bone_golem",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_bone_golem",
+          "boss_id": "bone_golem",
+          "label": "최종 보스 · 묘지의 거신 바르둠"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "납골 입구",
+          "difficulty": 61,
+          "enemies": [
+            "abyss_lurker",
+            "abyss_priest"
+          ]
+        },
+        "2": {
+          "name": "뼈의 회랑",
+          "difficulty": 66,
+          "enemies": [
+            "elite_abyss_lurker",
+            "elite_abyss_priest"
+          ]
+        },
+        "3": {
+          "name": "거신의 묘실",
+          "difficulty": 72,
+          "enemies": [
+            "boss_bone_golem"
+          ],
+          "boss": "final",
+          "boss_id": "bone_golem"
+        }
+      }
+    },
+    {
+      "id": "den_iron_tusk",
+      "name": "강철엄니 갱도",
+      "blurb": "철갑 돌진이 울리는 갱도. 마을 7 던전.",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "rec_level": 73,
+      "rec_level_max": 84,
+      "boss_level": 84,
+      "boss_id": "behemoth",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_behemoth",
+          "boss_id": "behemoth",
+          "label": "최종 보스 · 강철엄니 그라모크"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "갱도 입구",
+          "difficulty": 73,
+          "enemies": [
+            "ancient_war_golem",
+            "cursed_knight"
+          ]
+        },
+        "2": {
+          "name": "철갑 막장",
+          "difficulty": 78,
+          "enemies": [
+            "elite_ancient_war_golem",
+            "elite_cursed_knight"
+          ]
+        },
+        "3": {
+          "name": "엄니의 심층",
+          "difficulty": 84,
+          "enemies": [
+            "boss_behemoth"
+          ],
+          "boss": "final",
+          "boss_id": "behemoth"
+        }
+      }
+    },
+    {
+      "id": "den_black_keep",
+      "name": "칠흑 성채",
+      "blurb": "검은 갑주가 지키는 성채 지하. 마을 8 던전.",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "rec_level": 85,
+      "rec_level_max": 96,
+      "boss_level": 96,
+      "boss_id": "vorak",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_vorak",
+          "boss_id": "vorak",
+          "label": "최종 보스 · 칠흑군주 아자르"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "성채 지하문",
+          "difficulty": 85,
+          "enemies": [
+            "storm_wyvern",
+            "chaos_sorcerer"
+          ]
+        },
+        "2": {
+          "name": "흑갑 복도",
+          "difficulty": 90,
+          "enemies": [
+            "elite_storm_wyvern",
+            "elite_chaos_sorcerer"
+          ]
+        },
+        "3": {
+          "name": "칠흑의 옥좌",
+          "difficulty": 96,
+          "enemies": [
+            "boss_vorak"
+          ],
+          "boss": "final",
+          "boss_id": "vorak"
+        }
+      }
+    },
+    {
+      "id": "den_eternal_ice",
+      "name": "영겁의 빙실",
+      "blurb": "끝이 얼어붙은 빙실. 마을 9 던전.",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "rec_level": 97,
+      "rec_level_max": 100,
+      "boss_level": 100,
+      "boss_id": "morgana",
+      "max_floor": 3,
+      "boss_floors": {
+        "3": {
+          "type": "final",
+          "enemy_id": "boss_morgana",
+          "boss_id": "morgana",
+          "label": "최종 보스 · 영겁의 빙령 니벨"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "빙실 문",
+          "difficulty": 97,
+          "enemies": [
+            "end_sentinel",
+            "void_hunter"
+          ]
+        },
+        "2": {
+          "name": "절대영도 홀",
+          "difficulty": 98,
+          "enemies": [
+            "elite_end_sentinel",
+            "elite_void_hunter"
+          ]
+        },
+        "3": {
+          "name": "영겁의 핵",
+          "difficulty": 100,
+          "enemies": [
+            "boss_morgana"
+          ],
+          "boss": "final",
+          "boss_id": "morgana"
         }
       }
     }

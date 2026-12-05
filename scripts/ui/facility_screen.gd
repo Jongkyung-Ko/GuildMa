@@ -522,56 +522,34 @@ func _build_quest() -> void:
 
 
 func _build_gate() -> void:
-	_content.add_child(UIStyle.label("사냥터 · 던전", 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label("마을별 사냥터 · 던전", 20, UIStyle.GOLD_BRIGHT))
 	var hint := UIStyle.label(
-		"일반 사냥터는 미로형 연결 통로로만 이동합니다. 던전은 층 하강 방식입니다.",
+		"마을마다 사냥터 1곳과 던전 1곳입니다. 사냥터 레벨은 설계 마을 권장 구간, 던전 레벨은 그 마을 보스 레벨입니다.",
 		13, UIStyle.TEXT_DIM
 	)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_child(hint)
 
-	_content.add_child(UIStyle.label("일반 사냥터 (미로 탐험)", 15, UIStyle.GOLD_BRIGHT))
-	for h in GameState.list_hunts():
-		var hid := str(h.get("id", ""))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var al := UIStyle.label(
-			"%s (Lv.%d–%d)" % [str(h.get("name")), int(h.get("rec_level", 1)), int(h.get("rec_level_max", 1))],
-			14
-		)
-		al.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		al.clip_text = true
-		row.add_child(al)
-		var go := Button.new()
-		go.text = "출정"
-		go.custom_minimum_size = Vector2(64, 0)
-		UIStyle.apply_button(go)
-		var id_copy := hid
-		go.pressed.connect(func(): SceneRouter.go_hunt(id_copy, false))
-		row.add_child(go)
-		var anew := Button.new()
-		anew.text = "새 맵"
-		anew.custom_minimum_size = Vector2(64, 0)
-		UIStyle.apply_button(anew)
-		anew.pressed.connect(func(): SceneRouter.go_hunt(id_copy, true))
-		row.add_child(anew)
-		_content.add_child(row)
-
-	_content.add_child(UIStyle.label("던전 (수직 하강)", 15, UIStyle.GOLD_BRIGHT))
-	var dun_row := HBoxContainer.new()
-	dun_row.add_theme_constant_override("separation", 10)
-	var dun_lbl := UIStyle.label("그림자 지하묘", 15, UIStyle.TEXT)
-	dun_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dun_row.add_child(dun_lbl)
-	var dun_btn := Button.new()
-	dun_btn.text = "입장"
-	dun_btn.custom_minimum_size = Vector2(80, 0)
-	UIStyle.apply_button(dun_btn)
-	dun_btn.pressed.connect(func(): SceneRouter.go_dungeon("shadow_crypt"))
-	dun_row.add_child(dun_btn)
-	_content.add_child(dun_row)
+	var castle_order := ["icecrown", "eldria", "abysscal"]
+	var grouped := {}
+	for link in GameState.list_village_boss_links():
+		if typeof(link) != TYPE_DICTIONARY:
+			continue
+		var cid := str(link.get("castle_id", ""))
+		if not grouped.has(cid):
+			grouped[cid] = []
+		grouped[cid].append(link)
+	for cid in castle_order:
+		var rows: Array = grouped.get(cid, [])
+		if rows.is_empty():
+			continue
+		var castle_name := str(rows[0].get("castle_name_ko", cid))
+		_content.add_child(UIStyle.label(castle_name, 16, UIStyle.GOLD_BRIGHT))
+		var sorted_rows := rows.duplicate()
+		sorted_rows.sort_custom(func(a, b): return int(a.get("design_village", 0)) < int(b.get("design_village", 0)))
+		for link in sorted_rows:
+			_add_village_gate_row(str(link.get("village_id", "")))
 
 	_content.add_child(UIStyle.label("특수 보스 조우 (단독)", 15, UIStyle.GOLD_BRIGHT))
 	for enc in [
@@ -599,6 +577,62 @@ func _build_gate() -> void:
 		erow.add_child(ebtn)
 		_content.add_child(erow)
 
+	_add_gate_back_row()
+
+
+func _add_village_gate_row(village_id: String) -> void:
+	var summary: Dictionary = GameState.village_content_summary(village_id)
+	if not bool(summary.get("ok", false)):
+		return
+	var card := UIStyle.make_panel(false)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	card.add_child(vb)
+	vb.add_child(UIStyle.label(
+		"%s  ·  설계 마을 %d" % [str(summary.get("village_name_ko", village_id)), int(summary.get("design_village", 0))],
+		15, UIStyle.GOLD_BRIGHT
+	))
+	var hunt_row := HBoxContainer.new()
+	hunt_row.add_theme_constant_override("separation", 8)
+	var hunt_lbl := UIStyle.label(
+		"사냥터  %s  Lv.%d–%d" % [
+			str(summary.get("hunt_name", "")),
+			int(summary.get("hunt_level_min", 0)),
+			int(summary.get("hunt_level_max", 0)),
+		],
+		14
+	)
+	hunt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hunt_row.add_child(hunt_lbl)
+	var hunt_btn := Button.new()
+	hunt_btn.text = "입장"
+	hunt_btn.custom_minimum_size = Vector2(72, 0)
+	UIStyle.apply_button(hunt_btn)
+	var vid_hunt := village_id
+	hunt_btn.pressed.connect(func(): SceneRouter.go_village_hunt(vid_hunt, true))
+	hunt_row.add_child(hunt_btn)
+	vb.add_child(hunt_row)
+
+	var dun_row := HBoxContainer.new()
+	dun_row.add_theme_constant_override("separation", 8)
+	var dun_lbl := UIStyle.label(
+		"던전  %s  보스 Lv.%d" % [str(summary.get("dungeon_name", "")), int(summary.get("dungeon_level", 0))],
+		14
+	)
+	dun_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dun_row.add_child(dun_lbl)
+	var dun_btn := Button.new()
+	dun_btn.text = "입장"
+	dun_btn.custom_minimum_size = Vector2(72, 0)
+	UIStyle.apply_button(dun_btn)
+	var vid_dun := village_id
+	dun_btn.pressed.connect(func(): SceneRouter.go_village_dungeon(vid_dun))
+	dun_row.add_child(dun_btn)
+	vb.add_child(dun_row)
+	_content.add_child(card)
+
+
+func _add_gate_back_row() -> void:
 	var test_row := HBoxContainer.new()
 	test_row.add_theme_constant_override("separation", 10)
 	var test_lbl := UIStyle.label("전투 시험 (미로 없음)", 15, UIStyle.TEXT_DIM)
