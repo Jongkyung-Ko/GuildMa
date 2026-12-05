@@ -301,6 +301,36 @@
       "icon": "res://assets/items/leather_scrap.png"
     },
     {
+      "id": "ore_copper",
+      "name": "구리 광석",
+      "category": "material",
+      "rarity": "common",
+      "price": 40,
+      "desc": "푸른 초원에서 나오는 무른 광석.",
+      "slot": "",
+      "icon": "res://assets/items/iron_ore.png"
+    },
+    {
+      "id": "crystal_nature",
+      "name": "자연의 결정",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 180,
+      "desc": "습지 마력이 굳은 푸른 결정.",
+      "slot": "",
+      "icon": "res://assets/items/fire_crystal.png"
+    },
+    {
+      "id": "special_memory_shard",
+      "name": "기억의 파편",
+      "category": "material",
+      "rarity": "rare",
+      "price": 640,
+      "desc": "종말의 공허에서만 떨어지는 희귀 파편.",
+      "slot": "",
+      "icon": "res://assets/items/fire_crystal.png"
+    },
+    {
       "id": "enhance_stone",
       "name": "강화석",
       "category": "material",

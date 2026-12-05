@@ -67,10 +67,10 @@ func _run() -> void:
 	else:
 		print("OK infirmary heal")
 
-	if not gs.accept_quest("q_wolf"):
+	if not gs.accept_mission("elderwood", "kill"):
 		printerr("FAIL quest")
 		ok = false
-	elif gs.accept_quest("q_wolf"):
+	elif gs.accept_mission("elderwood", "kill"):
 		printerr("FAIL duplicate quest")
 		ok = false
 	else:

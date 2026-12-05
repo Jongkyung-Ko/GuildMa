@@ -179,7 +179,7 @@ func _facility_blurb() -> String:
 		"infirmary":
 			return "부상 길드원을 회복합니다."
 		"quest":
-			return "의뢰를 수락합니다."
+			return "이 마을의 퇴치, 채집, 정찰, 호위를 수행합니다."
 		"gate":
 			return "사냥터로 이동합니다. (전투는 다음 단계)"
 		_:
@@ -497,26 +497,40 @@ func _build_infirmary() -> void:
 
 
 func _build_quest() -> void:
+	var village_id := str(get_tree().root.get_meta("village_town_id", "elderwood"))
+	var summary: Dictionary = GameState.village_content_summary(village_id)
 	_content.add_child(UIStyle.label("의뢰 게시판", 20, UIStyle.GOLD_BRIGHT))
-	_content.add_child(UIStyle.label("진행 중 의뢰: %d" % GameState.active_quests.size(), 14, UIStyle.TEXT_DIM))
-	for q in GameState.quest_catalog:
-		var active := false
-		for aq in GameState.active_quests:
-			if aq.get("id") == q.get("id"):
-				active = true
-				break
-		var card := UIStyle.make_panel(active)
+	_content.add_child(UIStyle.label(str(summary.get("village_name_ko", village_id)), 14, UIStyle.TEXT_DIM))
+	var rows: Array = GameState.mission_rows(village_id)
+	if rows.is_empty():
+		_content.add_child(UIStyle.label("이 마을의 의뢰가 없습니다.", 14, UIStyle.TEXT_DIM))
+		return
+	for row in rows:
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		var underway := str(row.get("action", "")) != "accept"
+		var card := UIStyle.make_panel(underway)
 		var vb := VBoxContainer.new()
 		card.add_child(vb)
-		vb.add_child(UIStyle.label("%s  (난이도 %d)" % [q.get("name"), q.get("difficulty")], 16, UIStyle.GOLD_BRIGHT))
-		vb.add_child(UIStyle.label(str(q.get("desc")), 13, UIStyle.TEXT_DIM))
-		vb.add_child(UIStyle.label("보상: %d G / 명성 %d" % [q.get("gold"), q.get("reputation")], 13))
+		vb.add_child(UIStyle.label("%s  (회차 %d)" % [str(row.get("title", "")), int(row.get("n", 0)) + 1], 16, UIStyle.GOLD_BRIGHT))
+		vb.add_child(UIStyle.label(str(row.get("detail", "")), 13, UIStyle.TEXT_DIM))
+		vb.add_child(UIStyle.label("보상: %d G / 명성 %d" % [int(row.get("gold", 0)), int(row.get("reputation", 0))], 13))
 		var btn := Button.new()
-		btn.text = "진행 중" if active else "수락"
-		btn.disabled = active
+		btn.text = str(row.get("button", "수락"))
+		btn.disabled = not bool(row.get("enabled", true))
 		UIStyle.apply_button(btn)
-		var qid := str(q.get("id"))
-		btn.pressed.connect(func(): GameState.accept_quest(qid))
+		var action := str(row.get("action", ""))
+		var typ := str(row.get("type", ""))
+		var vid := village_id
+		btn.pressed.connect(func():
+			if action == "accept":
+				GameState.accept_mission(vid, typ)
+			elif action == "report":
+				GameState.report_mission(vid, typ)
+			elif action == "escort":
+				if GameState.begin_escort(vid):
+					SceneRouter.go_escort(vid)
+		)
 		vb.add_child(btn)
 		_content.add_child(card)
 

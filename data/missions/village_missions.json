@@ -1,0 +1,103 @@
+{
+  "villages": [
+    {
+      "village_id": "frostheim",
+      "hunt_id": "beginner_forest",
+      "hunt_name": "초보자의 숲",
+      "escort_name": "숲길 호위",
+      "escort_cells": ["숲 입구", "동쪽 숲길", "개울가", "이끼 계곡", "고목 광장", "버섯 군락", "안개 오솔길"],
+      "kill": {"enemy_id": "forest_goblin", "enemy_name": "숲 고블린", "name": "숲 고블린 퇴치", "count": 8, "gold": 300, "reputation": 4},
+      "gather": {"item_id": "leather_scrap", "name": "가죽 조각 수집", "count": 4, "gold": 180, "reputation": 3},
+      "scout": {"room_name": "버섯 군락", "name": "버섯 군락 정찰", "gold": 240, "reputation": 4},
+      "escort": {"gold": 480, "reputation": 6}
+    },
+    {
+      "village_id": "demonfall",
+      "hunt_id": "blue_meadow",
+      "hunt_name": "푸른 초원",
+      "escort_name": "초원길 호위",
+      "escort_cells": ["초원 입구", "꽃밭 오솔길", "돌담 길", "연못가", "건초 언덕", "목초지", "버려진 마차"],
+      "kill": {"enemy_id": "swamp_wolf", "enemy_name": "늪지 늑대", "name": "늪지 늑대 퇴치", "count": 10, "gold": 600, "reputation": 8},
+      "gather": {"item_id": "ore_copper", "name": "구리 광석 수집", "count": 5, "gold": 360, "reputation": 6},
+      "scout": {"room_name": "바람 언덕", "name": "바람 언덕 정찰", "gold": 480, "reputation": 8},
+      "escort": {"gold": 960, "reputation": 12}
+    },
+    {
+      "village_id": "deadcrown",
+      "hunt_id": "twilight_ruins",
+      "hunt_name": "황혼의 폐허",
+      "escort_name": "폐허 길 호위",
+      "escort_cells": ["무너진 정문", "돌계단 회랑", "낡은 병영", "성벽 틈", "우물 광장", "안뜰", "망루 밑"],
+      "kill": {"enemy_id": "ruin_wraith", "enemy_name": "폐허 망령", "name": "폐허 망령 퇴치", "count": 12, "gold": 900, "reputation": 12},
+      "gather": {"item_id": "ore_iron", "name": "철광석 수집", "count": 5, "gold": 540, "reputation": 9},
+      "scout": {"room_name": "기도실 잔해", "name": "기도실 잔해 정찰", "gold": 720, "reputation": 12},
+      "escort": {"gold": 1440, "reputation": 18}
+    },
+    {
+      "village_id": "elderwood",
+      "hunt_id": "cursed_marsh",
+      "hunt_name": "저주받은 습지",
+      "escort_name": "습지 길 호위",
+      "escort_cells": ["습지 가장자리", "독안개 길", "썩은 다리", "이끼 수렁", "버드나무 군락", "가시 늪", "검은 연못"],
+      "kill": {"enemy_id": "desert_raider", "enemy_name": "사막 약탈자", "name": "사막 약탈자 퇴치", "count": 12, "gold": 1200, "reputation": 16},
+      "gather": {"item_id": "crystal_nature", "name": "자연의 결정 수집", "count": 6, "gold": 720, "reputation": 12},
+      "scout": {"room_name": "검은 연못", "name": "검은 연못 정찰", "gold": 960, "reputation": 16},
+      "escort": {"gold": 1920, "reputation": 24}
+    },
+    {
+      "village_id": "moonshadow",
+      "hunt_id": "abyss_border",
+      "hunt_name": "심연의 경계",
+      "escort_name": "균열 길 호위",
+      "escort_cells": ["균열 입구", "흑요석 통로", "심층 교량", "핏빛 석실", "균열 가장자리", "그림자 계단", "봉인 잔해"],
+      "kill": {"enemy_id": "flame_lizard", "enemy_name": "화염 도마뱀", "name": "화염 도마뱀 퇴치", "count": 14, "gold": 1500, "reputation": 20},
+      "gather": {"item_id": "crystal_fire", "name": "화염 결정 수집", "count": 6, "gold": 900, "reputation": 15},
+      "scout": {"room_name": "핏빛 석실", "name": "핏빛 석실 정찰", "gold": 1200, "reputation": 20},
+      "escort": {"gold": 2400, "reputation": 30}
+    },
+    {
+      "village_id": "gravehall",
+      "hunt_id": "abyss_shrine",
+      "hunt_name": "심연 제단",
+      "escort_name": "제단 길 호위",
+      "escort_cells": ["제단 입구", "독안개 회랑", "사제의 통로", "검은 계단", "의식 잔해", "균열 복도", "심연 다리"],
+      "kill": {"enemy_id": "abyss_lurker", "enemy_name": "심연 잠복자", "name": "심연 잠복자 퇴치", "count": 16, "gold": 1800, "reputation": 24},
+      "gather": {"item_id": "ore_mithril", "name": "미스릴 광석 수집", "count": 6, "gold": 1080, "reputation": 18},
+      "scout": {"room_name": "의식 잔해", "name": "의식 잔해 정찰", "gold": 1440, "reputation": 24},
+      "escort": {"gold": 2880, "reputation": 36}
+    },
+    {
+      "village_id": "stoneguard",
+      "hunt_id": "ancient_battlefield",
+      "hunt_name": "고대 전장",
+      "escort_name": "전장 길 호위",
+      "escort_cells": ["전장 입구", "부서진 방벽", "참호 길", "녹슨 병영", "돌진 평원", "무너진 망루", "깃발 광장"],
+      "kill": {"enemy_id": "cursed_knight", "enemy_name": "저주받은 기사", "name": "저주받은 기사 퇴치", "count": 16, "gold": 2100, "reputation": 28},
+      "gather": {"item_id": "ore_mithril", "name": "전장의 미스릴", "count": 7, "gold": 1260, "reputation": 21},
+      "scout": {"room_name": "깃발 광장", "name": "깃발 광장 정찰", "gold": 1680, "reputation": 28},
+      "escort": {"gold": 3360, "reputation": 42}
+    },
+    {
+      "village_id": "abyssgate",
+      "hunt_id": "storm_ridge",
+      "hunt_name": "폭풍 능선",
+      "escort_name": "능선 길 호위",
+      "escort_cells": ["능선 입구", "벼랑 길", "번개 바위", "바람 협곡", "구름 다리", "벼락 평원", "비룡 둥지 턱"],
+      "kill": {"enemy_id": "storm_wyvern", "enemy_name": "폭풍 비룡", "name": "폭풍 비룡 퇴치", "count": 18, "gold": 2400, "reputation": 32},
+      "gather": {"item_id": "crystal_fire", "name": "능선의 화염 결정", "count": 7, "gold": 1440, "reputation": 24},
+      "scout": {"room_name": "번개 바위", "name": "번개 바위 정찰", "gold": 1920, "reputation": 32},
+      "escort": {"gold": 3840, "reputation": 48}
+    },
+    {
+      "village_id": "mistfall",
+      "hunt_id": "doom_void",
+      "hunt_name": "종말의 공허",
+      "escort_name": "공허 길 호위",
+      "escort_cells": ["공허 입구", "종말 회랑", "파수 광장", "공허 틈", "얼어붙은 허공", "끝의 계단", "마지막 다리"],
+      "kill": {"enemy_id": "end_sentinel", "enemy_name": "종말의 파수병", "name": "종말의 파수병 퇴치", "count": 20, "gold": 2500, "reputation": 36},
+      "gather": {"item_id": "special_memory_shard", "name": "기억의 파편 수집", "count": 8, "gold": 1500, "reputation": 27},
+      "scout": {"room_name": "마지막 다리", "name": "마지막 다리 정찰", "gold": 2000, "reputation": 36},
+      "escort": {"gold": 4000, "reputation": 54}
+    }
+  ]
+}

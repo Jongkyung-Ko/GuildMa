@@ -16,6 +16,12 @@ var balance: Dictionary = {}
 var catalog_items: Array = []
 var adventurer_pool: Array = []
 var quest_catalog: Array = []
+var mission_catalog: Array = []
+## Per village+type completion count. Next offer uses this as cycle n.
+var mission_clears: Dictionary = {}
+## Accepted missions only. Offers are derived from mission_clears.
+var mission_active: Array = []
+const MISSION_TYPES := ["kill", "gather", "scout", "escort"]
 var dungeon_catalog: Dictionary = {}
 var hunt_catalog: Dictionary = {}
 var boss_catalog: Dictionary = {}
@@ -88,6 +94,7 @@ func _load_static_data() -> void:
 	adventurer_pool = _read_json("res://data/adventurers.json").get("pool", [])
 	_normalize_adventurer_grades()
 	quest_catalog = _read_json("res://data/quests.json").get("quests", [])
+	mission_catalog = _read_json("res://data/missions/village_missions.json").get("villages", [])
 	dungeon_catalog = _read_json("res://data/combat/dungeons.json")
 	hunt_catalog = _read_json("res://data/combat/hunts.json")
 	boss_catalog = _read_json("res://data/combat/bosses.json")
@@ -151,6 +158,8 @@ func new_game() -> void:
 	minute = int(balance.get("starting_minute", 0))
 	inventory = []
 	active_quests = []
+	mission_clears = {}
+	mission_active = []
 	recruited_ids = []
 	dungeon_progress = {}
 	hunt_progress = {}
@@ -649,6 +658,407 @@ func accept_quest(quest_id: String) -> bool:
 	return false
 
 
+func mission_scale(n: int) -> float:
+	return 1.0 + 0.10 * float(maxi(0, n))
+
+
+func mission_scaled_count(base: int, n: int) -> int:
+	var scaled := int(round(float(base) * mission_scale(n)))
+	return maxi(base + maxi(0, n), scaled)
+
+
+func mission_gold(base_gold: int, n: int) -> int:
+	return int(round(float(base_gold) * mission_scale(n)))
+
+
+func mission_reputation(base_rep: int, n: int) -> int:
+	var rep := base_rep
+	for i in range(1, maxi(0, n) + 1):
+		var scaled := int(round(float(base_rep) * mission_scale(i)))
+		rep = maxi(rep, scaled)
+	return rep
+
+
+func mission_rows(village_id: String) -> Array:
+	var def := _mission_def(village_id)
+	if def.is_empty():
+		return []
+	var rows: Array = []
+	for typ in MISSION_TYPES:
+		rows.append(_mission_row(def, typ))
+	return rows
+
+
+func accept_mission(village_id: String, typ: String) -> bool:
+	if not MISSION_TYPES.has(typ) or _mission_def(village_id).is_empty():
+		emit_message("의뢰를 찾을 수 없습니다.", true)
+		return false
+	if not _mission_active_entry(village_id, typ).is_empty():
+		emit_message("이미 수락한 의뢰입니다.", true)
+		return false
+	var n := mission_clear_count(village_id, typ)
+	var entry := {
+		"village_id": village_id,
+		"type": typ,
+		"n": n,
+		"progress": 0,
+		"status": "escort_ready" if typ == "escort" else "active",
+		"escort_cell": 0,
+	}
+	mission_active.append(entry)
+	emit_message("의뢰 수락: %s" % _mission_title(_mission_def(village_id), typ))
+	state_changed.emit()
+	save_game()
+	return true
+
+
+func report_mission(village_id: String, typ: String) -> bool:
+	var entry := _mission_active_entry(village_id, typ)
+	if entry.is_empty() or str(entry.get("status", "")) != "ready":
+		emit_message("보고할 의뢰가 없습니다.", true)
+		return false
+	if typ == "gather":
+		var need := _mission_required(village_id, entry)
+		var item_id := str(_mission_type_block(_mission_def(village_id), typ).get("item_id", ""))
+		if inventory_qty(item_id) < need or not remove_item(item_id, need):
+			emit_message("재료가 부족합니다.", true)
+			return false
+	_pay_mission(village_id, entry)
+	_bump_mission_clear(village_id, typ, int(entry.get("n", 0)))
+	mission_active.erase(entry)
+	emit_message("의뢰 완료: %s" % _mission_title(_mission_def(village_id), typ))
+	state_changed.emit()
+	save_game()
+	return true
+
+
+func begin_escort(village_id: String) -> bool:
+	var entry := _mission_active_entry(village_id, "escort")
+	if entry.is_empty() or str(entry.get("status", "")) != "escort_ready":
+		emit_message("시작할 호위 의뢰가 없습니다.", true)
+		return false
+	entry["escort_cell"] = 1
+	save_game()
+	state_changed.emit()
+	return true
+
+
+func escort_in_progress() -> bool:
+	for entry in mission_active:
+		if str(entry.get("type", "")) == "escort" and int(entry.get("escort_cell", 0)) > 0:
+			return true
+	return false
+
+
+func escort_cell() -> int:
+	for entry in mission_active:
+		if str(entry.get("type", "")) == "escort" and int(entry.get("escort_cell", 0)) > 0:
+			return int(entry.get("escort_cell", 0))
+	return 0
+
+
+func escort_cell_name(village_id: String) -> String:
+	var cells: Array = _mission_def(village_id).get("escort_cells", [])
+	var cell := 1
+	var entry := _mission_active_entry(village_id, "escort")
+	if not entry.is_empty():
+		cell = maxi(1, int(entry.get("escort_cell", 1)))
+	var idx := clampi(cell - 1, 0, maxi(0, cells.size() - 1))
+	if cells.is_empty():
+		return ""
+	return str(cells[idx])
+
+
+func escort_is_last_cell() -> bool:
+	return escort_cell() >= 7
+
+
+func advance_escort_cell() -> int:
+	for entry in mission_active:
+		if str(entry.get("type", "")) != "escort":
+			continue
+		var cell := int(entry.get("escort_cell", 0))
+		if cell <= 0 or cell >= 7:
+			continue
+		entry["escort_cell"] = cell + 1
+		save_game()
+		return int(entry["escort_cell"])
+	return 0
+
+
+func finish_escort_success(village_id: String) -> bool:
+	var entry := _mission_active_entry(village_id, "escort")
+	if entry.is_empty():
+		return false
+	if int(entry.get("escort_cell", 0)) < 7:
+		return false
+	_pay_mission(village_id, entry)
+	_bump_mission_clear(village_id, "escort", int(entry.get("n", 0)))
+	mission_active.erase(entry)
+	emit_message("호위 완료: %s" % str(_mission_def(village_id).get("escort_name", "호위")))
+	state_changed.emit()
+	save_game()
+	return true
+
+
+func fail_escort() -> void:
+	var failed := false
+	for entry in mission_active:
+		if str(entry.get("type", "")) != "escort":
+			continue
+		if int(entry.get("escort_cell", 0)) <= 0:
+			continue
+		entry["escort_cell"] = 0
+		entry["status"] = "escort_ready"
+		failed = true
+	if not failed:
+		return
+	emit_message("호위 실패. 게시판에서 다시 시작할 수 있습니다.", true)
+	state_changed.emit()
+	save_game()
+
+
+func escort_spawn_ids(village_id: String) -> Array:
+	var entry := _mission_active_entry(village_id, "escort")
+	var n := int(entry.get("n", 0)) if not entry.is_empty() else mission_clear_count(village_id, "escort")
+	var cell := int(entry.get("escort_cell", 1)) if not entry.is_empty() else 1
+	var hunt := get_hunt_def(str(_mission_def(village_id).get("hunt_id", "")))
+	var pool: Array = hunt.get("monster_pool", [])
+	var elite: Array = hunt.get("elite_pool", [])
+	if pool.is_empty():
+		return []
+	var count := mission_scaled_count(3, n)
+	var ids: Array = []
+	if cell >= 5 and not elite.is_empty():
+		ids.append(str(elite[(cell - 5) % elite.size()]))
+		for i in range(count - 1):
+			ids.append(str(pool[i % pool.size()]))
+	else:
+		for i in range(count):
+			ids.append(str(pool[i % pool.size()]))
+	return ids
+
+
+func mission_escort_stat_scale(village_id: String) -> float:
+	var entry := _mission_active_entry(village_id, "escort")
+	var n := int(entry.get("n", 0)) if not entry.is_empty() else 0
+	return mission_scale(n)
+
+
+func mission_scout_stat_scale(hunt_id: String, room_name: String) -> float:
+	if hunt_id == "" or room_name == "":
+		return 1.0
+	for entry in mission_active:
+		if str(entry.get("type", "")) != "scout":
+			continue
+		if str(entry.get("status", "")) == "ready":
+			continue
+		var def := _mission_def(str(entry.get("village_id", "")))
+		if str(def.get("hunt_id", "")) != hunt_id:
+			continue
+		var scout: Dictionary = def.get("scout", {})
+		if str(scout.get("room_name", "")) != room_name:
+			continue
+		return mission_scale(int(entry.get("n", 0)))
+	return 1.0
+
+
+func notify_mission_kill(hunt_id: String, enemy_id: String) -> void:
+	if hunt_id == "" or enemy_id == "":
+		return
+	for entry in mission_active:
+		if str(entry.get("type", "")) != "kill" or str(entry.get("status", "")) != "active":
+			continue
+		var def := _mission_def(str(entry.get("village_id", "")))
+		if str(def.get("hunt_id", "")) != hunt_id:
+			continue
+		var target := str(def.get("kill", {}).get("enemy_id", ""))
+		if enemy_id != target and enemy_id != "elite_%s" % target:
+			continue
+		_advance_mission_progress(entry, 1)
+		return
+
+
+func notify_mission_gather(hunt_id: String, item_id: String, qty: int) -> void:
+	if hunt_id == "" or item_id == "" or qty <= 0:
+		return
+	for entry in mission_active:
+		if str(entry.get("type", "")) != "gather" or str(entry.get("status", "")) != "active":
+			continue
+		var def := _mission_def(str(entry.get("village_id", "")))
+		if str(def.get("hunt_id", "")) != hunt_id:
+			continue
+		if str(def.get("gather", {}).get("item_id", "")) != item_id:
+			continue
+		_advance_mission_progress(entry, qty)
+		return
+
+
+func notify_mission_scout(hunt_id: String, room_name: String) -> void:
+	if hunt_id == "" or room_name == "":
+		return
+	for entry in mission_active:
+		if str(entry.get("type", "")) != "scout" or str(entry.get("status", "")) != "active":
+			continue
+		var def := _mission_def(str(entry.get("village_id", "")))
+		if str(def.get("hunt_id", "")) != hunt_id:
+			continue
+		if str(def.get("scout", {}).get("room_name", "")) != room_name:
+			continue
+		_advance_mission_progress(entry, 1)
+		return
+
+
+func mission_clear_count(village_id: String, typ: String) -> int:
+	var row = mission_clears.get(village_id, {})
+	if typeof(row) != TYPE_DICTIONARY:
+		return 0
+	return int(row.get(typ, 0))
+
+
+func _load_mission_state(raw) -> void:
+	mission_clears = {}
+	mission_active = []
+	if typeof(raw) != TYPE_DICTIONARY:
+		return
+	var clears = raw.get("clears", {})
+	if typeof(clears) == TYPE_DICTIONARY:
+		mission_clears = clears.duplicate(true)
+	var active = raw.get("active", [])
+	if typeof(active) == TYPE_ARRAY:
+		mission_active = active.duplicate(true)
+	for entry in mission_active:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		if str(entry.get("type", "")) == "escort" and int(entry.get("escort_cell", 0)) > 0:
+			entry["escort_cell"] = 0
+			entry["status"] = "escort_ready"
+
+
+func _mission_def(village_id: String) -> Dictionary:
+	for row in mission_catalog:
+		if typeof(row) == TYPE_DICTIONARY and str(row.get("village_id", "")) == village_id:
+			return row
+	return {}
+
+
+func _mission_type_block(def: Dictionary, typ: String) -> Dictionary:
+	var block = def.get(typ, {})
+	return block if typeof(block) == TYPE_DICTIONARY else {}
+
+
+func _mission_title(def: Dictionary, typ: String) -> String:
+	if typ == "escort":
+		return str(def.get("escort_name", "호위"))
+	return str(_mission_type_block(def, typ).get("name", typ))
+
+
+func _mission_active_entry(village_id: String, typ: String) -> Dictionary:
+	for entry in mission_active:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		if str(entry.get("village_id", "")) == village_id and str(entry.get("type", "")) == typ:
+			return entry
+	return {}
+
+
+func _mission_required(village_id: String, entry: Dictionary) -> int:
+	var typ := str(entry.get("type", ""))
+	var block := _mission_type_block(_mission_def(village_id), typ)
+	var n := int(entry.get("n", 0))
+	if typ == "kill" or typ == "gather":
+		return mission_scaled_count(int(block.get("count", 1)), n)
+	if typ == "scout":
+		return 1
+	return 7
+
+
+func _mission_row(def: Dictionary, typ: String) -> Dictionary:
+	var village_id := str(def.get("village_id", ""))
+	var entry := _mission_active_entry(village_id, typ)
+	var n := int(entry.get("n", mission_clear_count(village_id, typ))) if not entry.is_empty() else mission_clear_count(village_id, typ)
+	var block := _mission_type_block(def, typ)
+	var title := _mission_title(def, typ)
+	var detail := ""
+	var need := 1
+	if typ == "kill":
+		need = mission_scaled_count(int(block.get("count", 1)), n)
+		detail = "%s에서 %s %d마리" % [str(def.get("hunt_name", "")), str(block.get("enemy_name", "")), need]
+	elif typ == "gather":
+		need = mission_scaled_count(int(block.get("count", 1)), n)
+		var item_name := str(block.get("name", ""))
+		var item := get_item(str(block.get("item_id", "")))
+		if not item.is_empty():
+			item_name = str(item.get("name", item_name))
+		detail = "%s에서 %s %d개" % [str(def.get("hunt_name", "")), item_name, need]
+	elif typ == "scout":
+		detail = "%s의 %s 클리어" % [str(def.get("hunt_name", "")), str(block.get("room_name", ""))]
+		need = 1
+	else:
+		need = mission_scaled_count(3, n)
+		detail = "한 방향 7칸. 칸마다 몹 %d. 5칸부터 정예 1." % need
+	var progress := int(entry.get("progress", 0)) if not entry.is_empty() else 0
+	var button := "수락"
+	var action := "accept"
+	var enabled := true
+	if not entry.is_empty():
+		if typ == "escort":
+			button = "호위 시작"
+			action = "escort"
+		elif str(entry.get("status", "")) == "ready":
+			button = "보고"
+			action = "report"
+		else:
+			button = "진행 중 %d/%d" % [progress, need]
+			action = ""
+			enabled = false
+	return {
+		"village_id": village_id,
+		"type": typ,
+		"title": title,
+		"detail": detail,
+		"progress": progress,
+		"need": need,
+		"gold": mission_gold(int(block.get("gold", 0)), n),
+		"reputation": mission_reputation(int(block.get("reputation", 0)), n),
+		"button": button,
+		"action": action,
+		"enabled": enabled,
+		"n": n,
+	}
+
+
+func _advance_mission_progress(entry: Dictionary, amount: int) -> void:
+	if str(entry.get("status", "")) != "active":
+		return
+	var village_id := str(entry.get("village_id", ""))
+	var need := _mission_required(village_id, entry)
+	var before := int(entry.get("progress", 0))
+	entry["progress"] = before + amount
+	if int(entry["progress"]) >= need and str(entry.get("status", "")) == "active":
+		entry["status"] = "ready"
+		emit_message("의뢰 조건 달성: %s" % _mission_title(_mission_def(village_id), str(entry.get("type", ""))))
+	state_changed.emit()
+	save_game()
+
+
+func _pay_mission(village_id: String, entry: Dictionary) -> void:
+	var typ := str(entry.get("type", ""))
+	var block := _mission_type_block(_mission_def(village_id), typ)
+	var n := int(entry.get("n", 0))
+	var gold_gain := mission_gold(int(block.get("gold", 0)), n)
+	var rep_gain := mission_reputation(int(block.get("reputation", 0)), n)
+	add_gold(gold_gain)
+	reputation += rep_gain
+	emit_message("의뢰 보상 +%d G / 명성 %d" % [gold_gain, rep_gain])
+
+
+func _bump_mission_clear(village_id: String, typ: String, accepted_n: int) -> void:
+	if typeof(mission_clears.get(village_id, null)) != TYPE_DICTIONARY:
+		mission_clears[village_id] = {}
+	mission_clears[village_id][typ] = accepted_n + 1
+
+
 func set_injured_for_test(member_id: String, value: bool = true) -> void:
 	for m in members:
 		if m.get("id") == member_id:
@@ -677,6 +1087,10 @@ func save_game() -> void:
 		"members": members,
 		"inventory": inventory,
 		"active_quests": active_quests,
+		"mission_state": {
+			"clears": mission_clears,
+			"active": mission_active,
+		},
 		"recruited_ids": recruited_ids,
 		"dungeon_progress": dungeon_progress,
 		"hunt_progress": hunt_progress,
@@ -716,6 +1130,7 @@ func load_game() -> bool:
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
 	active_quests = data.get("active_quests", [])
+	_load_mission_state(data.get("mission_state", {}))
 	recruited_ids = data.get("recruited_ids", [])
 	dungeon_progress = data.get("dungeon_progress", {})
 	if typeof(dungeon_progress) != TYPE_DICTIONARY:
@@ -1337,6 +1752,7 @@ func mark_hunt_room_cleared(room_id: String = "") -> void:
 		emit_message("%s 클리어 (미로 목표 보스)" % str(rooms[rid].get("name", rid)))
 	else:
 		emit_message("%s 클리어" % str(rooms[rid].get("name", rid)))
+	notify_mission_scout(active_hunt_id, str(rooms[rid].get("name", "")))
 	_store_active_map(map)
 
 

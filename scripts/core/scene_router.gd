@@ -26,6 +26,9 @@ func go_town() -> void:
 	# If a hunt session is still marked active (edge paths), clear re-entry spawn.
 	if GameState and GameState.active_hunt_id != "":
 		GameState.leave_hunt_session()
+	if GameState:
+		GameState.fail_escort()
+	get_tree().root.set_meta("escort_village_id", "")
 	if AudioManager:
 		AudioManager.on_enter_town()
 	get_tree().change_scene_to_file(TOWN)
@@ -74,6 +77,7 @@ func go_facility(facility_id: String) -> void:
 func go_combat(_hunt_id: String = "phase_2_1_test") -> void:
 	current_facility = ""
 	get_tree().root.set_meta("combat_hunt_id", _hunt_id)
+	get_tree().root.set_meta("escort_village_id", "")
 	get_tree().root.set_meta("hunt_id", "")
 	get_tree().root.set_meta("dungeon_id", "")
 	get_tree().root.set_meta("dungeon_floor", 0)
@@ -84,8 +88,23 @@ func go_combat(_hunt_id: String = "phase_2_1_test") -> void:
 
 
 ## Hunting-ground maze expedition (node graph). Separate from dungeon floors.
+func go_escort(village_id: String) -> void:
+	current_facility = ""
+	get_tree().root.set_meta("escort_village_id", village_id)
+	get_tree().root.set_meta("hunt_id", "")
+	get_tree().root.set_meta("hunt_force_new", false)
+	get_tree().root.set_meta("dungeon_id", "")
+	get_tree().root.set_meta("dungeon_floor", 0)
+	get_tree().root.set_meta("special_encounter_id", "")
+	get_tree().root.set_meta("combat_hunt_id", "escort_%s" % village_id)
+	if AudioManager:
+		AudioManager.on_enter_combat(true)
+	get_tree().change_scene_to_file(COMBAT)
+
+
 func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> void:
 	current_facility = ""
+	get_tree().root.set_meta("escort_village_id", "")
 	get_tree().root.set_meta("hunt_id", hunt_id)
 	get_tree().root.set_meta("hunt_force_new", force_new)
 	# Town→hunt / re-entry: always spawn at entrance (internal travel never uses go_hunt).
