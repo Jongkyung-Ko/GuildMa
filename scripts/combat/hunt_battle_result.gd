@@ -28,8 +28,7 @@ var _subtitle: Label
 var _gold: Label
 var _exp: Label
 var _items: Label
-var _party: VBoxContainer
-var _party_scroll: ScrollContainer
+var _party: GridContainer
 var _shown_key: String = ""
 
 
@@ -86,7 +85,7 @@ func _build() -> void:
 	col.add_child(columns)
 
 	var rewards := VBoxContainer.new()
-	rewards.custom_minimum_size = Vector2(230, 0)
+	rewards.custom_minimum_size = Vector2(168, 0)
 	rewards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rewards.add_theme_constant_override("separation", 4)
 	columns.add_child(rewards)
@@ -95,26 +94,24 @@ func _build() -> void:
 	_exp = UIStyle.label("", 16, UIStyle.TEXT)
 	_items = UIStyle.label("", 14, UIStyle.TEXT)
 	_items.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_items.custom_minimum_size.x = 220
+	_items.custom_minimum_size.x = 160
 	rewards.add_child(_gold)
 	rewards.add_child(_exp)
 	rewards.add_child(_items)
 
 	var party_col := VBoxContainer.new()
-	party_col.custom_minimum_size = Vector2(260, 0)
+	party_col.custom_minimum_size = Vector2(280, 0)
 	party_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	party_col.add_theme_constant_override("separation", 4)
 	columns.add_child(party_col)
 	party_col.add_child(UIStyle.label("파티", 14, UIStyle.GOLD))
-	_party_scroll = ScrollContainer.new()
-	_party_scroll.custom_minimum_size = Vector2(250, 108)
-	_party_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_party_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	party_col.add_child(_party_scroll)
-	_party = VBoxContainer.new()
+	# Two columns, no scroll: every level-up stays on the card at 844×390.
+	_party = GridContainer.new()
+	_party.columns = 2
+	_party.add_theme_constant_override("h_separation", 12)
+	_party.add_theme_constant_override("v_separation", 2)
 	_party.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_party.add_theme_constant_override("separation", 3)
-	_party_scroll.add_child(_party)
+	party_col.add_child(_party)
 
 	var btn_row := CenterContainer.new()
 	col.add_child(btn_row)
@@ -173,36 +170,46 @@ func _fill_party(members) -> void:
 		c.queue_free()
 	if typeof(members) != TYPE_ARRAY:
 		return
+	var ordered: Array = []
+	var rest: Array = []
 	for entry in members:
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
+		var lv0 := int(entry.get("level_before", 1))
+		var lv1 := int(entry.get("level_after", lv0))
+		if bool(entry.get("leveled_up", false)) or lv1 > lv0:
+			ordered.append(entry)
+		else:
+			rest.append(entry)
+	ordered.append_array(rest)
+	for entry in ordered:
 		var lv0 := int(entry.get("level_before", 1))
 		var lv1 := int(entry.get("level_after", lv0))
 		var leveled := bool(entry.get("leveled_up", false)) or lv1 > lv0
 		var text := ""
 		var color := UIStyle.TEXT
 		if leveled:
-			text = "%s  Lv.%d → Lv.%d  레벨 업" % [str(entry.get("name", "")), lv0, lv1]
+			text = "%s  Lv.%d→%d  레벨 업" % [str(entry.get("name", "")), lv0, lv1]
 			color = UIStyle.GOLD_BRIGHT
 		else:
-			text = "%s  Lv.%d  경험치 %d/%d" % [
+			text = "%s  Lv.%d  %d/%d" % [
 				str(entry.get("name", "")),
 				lv1,
 				int(entry.get("exp", 0)),
 				EXP_PER_LEVEL,
 			]
 		var row := UIStyle.label(text, 13, color)
-		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.clip_text = false
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_party.add_child(row)
 
 
 func _fit() -> void:
 	var card := get_node_or_null("Center/Card") as Control
-	var scroll := _party_scroll
-	if card == null or scroll == null:
+	if card == null or _party == null:
 		return
 	var view := get_viewport_rect().size
-	var short := view.y < 430.0
-	card.custom_minimum_size.x = clampf(560.0, 320.0, maxf(320.0, view.x - 28.0))
-	# Five party rows stay on screen at 844×390. Scrolling is only a fallback.
-	scroll.custom_minimum_size.y = 108.0 if short else 120.0
+	# Use the window width so two party columns fit without clipping "레벨 업".
+	card.custom_minimum_size.x = clampf(minf(760.0, view.x - 28.0), 480.0, maxf(480.0, view.x - 20.0))
+	_party.columns = 2 if view.x >= 640.0 else 1
