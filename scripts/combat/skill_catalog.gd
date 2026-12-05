@@ -160,13 +160,28 @@ static func _frames() -> Dictionary:
 	return _frame_doc
 
 
-static func cast_frames(key: String) -> SpriteFrames:
+static func _cast_row(sid: String, sprite_dir: String) -> Dictionary:
+	## Bench members keep their own cast. Everyone else uses the shared job cast.
+	if sprite_dir != "":
+		var who := sprite_dir.trim_suffix("/").get_file()
+		var mem: Variant = _frames().get("members", {}).get(who, {})
+		if typeof(mem) == TYPE_DICTIONARY:
+			var owned: Variant = mem.get(sid, {})
+			if typeof(owned) == TYPE_DICTIONARY and not (owned as Dictionary).is_empty():
+				return owned
+	var shared: Variant = _frames().get("skills", {}).get(sid, {})
+	if typeof(shared) != TYPE_DICTIONARY:
+		return {}
+	return shared
+
+
+static func cast_frames(key: String, sprite_dir: String = "") -> SpriteFrames:
 	## Transparent cast sequence for the member-info preview. Empty when the skill has no frames.
 	var sid := resolve_id(key)
 	if sid == "":
 		return null
-	var row: Variant = _frames().get("skills", {}).get(sid, {})
-	if typeof(row) != TYPE_DICTIONARY:
+	var row := _cast_row(sid, sprite_dir)
+	if row.is_empty():
 		return null
 	var names: Array = row.get("frames", [])
 	if names.is_empty():

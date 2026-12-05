@@ -815,7 +815,7 @@ func _play_skill_demo() -> void:
 	if m.is_empty():
 		return
 	var job := str(m.get("job", "dps"))
-	var cast := SkillCatalog.cast_frames(_selected_skill)
+	var cast := SkillCatalog.cast_frames(_selected_skill, str(m.get("sprite_dir", "")))
 	if cast != null:
 		_demo_sprite = AnimatedSprite2D.new()
 		_demo_sprite.name = "SkillCast"
