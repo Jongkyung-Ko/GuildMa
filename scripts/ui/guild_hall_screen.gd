@@ -98,7 +98,7 @@ const MI_NAV_BAR := {
 	MENU_STATS: "res://assets/ui/guild/menu/bars/bar_roster_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/bars/bar_town_%s.png",
 }
-const MI_NAV_BAR_ASPECT := 469.0 / 130.0
+const MI_NAV_BAR_ASPECT := 3.55
 
 var _mode: String = MENU_MEMBERS
 var _assign_kind: String = ""
@@ -577,7 +577,8 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var members_full := (_mode == MENU_MEMBERS and not panel_open)
 	## Leave room for full nav tile + selected rim so left edge is not clipped.
 	## Wide enough for full menu icon border + glow without hall-panel clip.
-	var nav_w := clampf(content_w * RATIO_NAV, 96.0, 160.0) if panel_open else (142.0 if _dense else 168.0)
+	## Same menu rail on every guild page so the painted bars keep one aspect and size.
+	var nav_w := clampf(content_w * MI_RATIO_NAV, 108.0, 260.0)
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * (1.0 if members_full else 2.0)
@@ -824,8 +825,8 @@ func _make_mode_cb(mode: String) -> Callable:
 
 
 func _set_mode(mode: String) -> void:
-	## Member-info 시안: 4th rail item is "마을로".
-	if mode == MENU_FACILITY and _member_info_nav_mode:
+	## Painted bar art labels the 4th item 마을로 on every guild page.
+	if mode == MENU_FACILITY:
 		SceneRouter.go_town()
 		return
 	_mode = mode
@@ -922,57 +923,8 @@ func _refresh_top() -> void:
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 	if _nav_box == null:
 		return
-	if _member_info_nav_mode:
-		_fit_member_info_nav(nav_w, rail_h)
-		return
-	## Pack four large square tiles for Side Menu Icons (full border + glow margin).
-	## Extra gap so neighbor tiles never cover each other's gold border / glow.
-	var nav_sep := 12.0
-	var nav_pad_y := 4.0
-	var tile_h := maxf(64.0, (rail_h - nav_pad_y * 2.0 - nav_sep * 3.0) / 4.0)
-	var inset := NAV_GLOW_INSET
-	## Keep tiles fully inside the rail — right border must not hit the hall frame.
-	var side_pad := 6.0
-	var tile_w := maxf(72.0, nav_w - inset - side_pad)
-	tile_w = minf(tile_w, tile_h + 2.0)
-	## Hard clamp: left inset + tile + right pad <= nav_w
-	tile_w = minf(tile_w, nav_w - inset - side_pad)
-	_nav_box.add_theme_constant_override("separation", int(nav_sep))
-	_nav_box.custom_minimum_size = Vector2(tile_w, rail_h)
-	_nav_box.size = Vector2(tile_w, rail_h)
-	_nav_box.position = Vector2(inset * 0.5, 0)
-	## Do not expand past tile_w — overflow was clipping into the hall panel.
-	_nav_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_nav_box.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_nav_box.clip_contents = false
-	var nav_scroll := _nav_box.get_parent() as ScrollContainer
-	if nav_scroll:
-		nav_scroll.clip_contents = false
-		var nav_host := nav_scroll.get_parent() as Control
-		if nav_host:
-			nav_host.clip_contents = false
-	for mid in _nav_buttons.keys():
-		var b: TextureButton = _nav_buttons[mid]
-		if not is_instance_valid(b):
-			continue
-		b.visible = true
-		b.custom_minimum_size = Vector2(tile_w, tile_h)
-		b.size = Vector2(tile_w, tile_h)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		b.clip_contents = false
-		b.ignore_texture_size = true
-		var wrap := b.get_parent() as PanelContainer
-		if wrap:
-			wrap.custom_minimum_size = Vector2(tile_w, tile_h)
-			wrap.size = Vector2(tile_w, tile_h)
-			wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			wrap.clip_contents = false
-			wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		_hide_info_nav_row(str(mid))
+	## Every guild page uses the same painted bars (native aspect, no redraw).
+	_fit_member_info_nav(nav_w, rail_h)
 
 
 func _fit_member_info_nav(nav_w: float, rail_h: float) -> void:
@@ -1159,26 +1111,18 @@ func _set_member_info_nav_mode(enabled: bool) -> void:
 
 
 func _refresh_nav() -> void:
-	if _member_info_nav_mode:
-		## Horizontal bars restyle themselves in `_fit_member_info_nav`.
-		if _member_info and _member_info.visible:
-			_fit_member_info()
-		return
-	for mid in _nav_buttons.keys():
-		var b: TextureButton = _nav_buttons[mid]
-		if not is_instance_valid(b):
-			continue
-		var selected: bool = str(mid) == _mode
-		var path := str(NAV_TEX_SELECTED.get(mid, "")) if selected else str(NAV_TEX.get(mid, ""))
-		var nav_tex := _load_tex(path)
-		if nav_tex:
-			b.texture_normal = nav_tex
-		## Members tile already carries selected chrome; avoid inset rim (left gutter).
-		b.modulate = Color(1.0, 1.0, 1.0, 1.0) if selected else Color(0.88, 0.86, 0.82, 1.0)
-		var wrap := b.get_parent() as PanelContainer
-		if wrap:
-			## No extra StyleBox margins — keep texture flush in the tile bounds.
-			wrap.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	## Bars are the only guild menu art. Refit from the rail host so size does not shrink.
+	var rail_w := 160.0
+	var rail_h := 400.0
+	if _nav_box and is_instance_valid(_nav_box):
+		var scroll := _nav_box.get_parent() as Control
+		var host := scroll.get_parent() as Control if scroll else null
+		if host and host.size.x > 8.0:
+			rail_w = host.size.x
+			rail_h = maxf(host.size.y, 200.0)
+		elif _nav_box.size.y > 8.0:
+			rail_h = _nav_box.size.y
+	_fit_member_info_nav(rail_w, rail_h)
 
 
 func _refresh_hall() -> void:
@@ -1905,18 +1849,16 @@ func _open_formation(kind: String) -> void:
 func _fit_formation() -> void:
 	if _formation == null or not is_instance_valid(_formation):
 		return
-	## Content ratios: nav 8% / list+detail 92% (list 62% + detail 30% of content).
+	## Same columns as member info: nav 12.5% / center 52.8% / detail 31.2%.
 	var area := _body_host.size
 	if area.x < 8.0 or area.y < 8.0:
 		area = Vector2(maxf(size.x - 16.0, 640.0), maxf(size.y - 120.0, 280.0))
-	var gap := 4.0
-	var right_pad := 12.0
+	var gap := clampf(size.x * 0.007, 6.0, 14.0)
+	var right_pad := clampf(size.x * 0.006, 6.0, 12.0)
 	var usable := maxf(area.x - gap - right_pad, 400.0)
-	var nav_w := clampf(usable * RATIO_NAV, 80.0, 120.0)
-	if _dense:
-		nav_w = clampf(usable * RATIO_NAV, 72.0, 104.0)
+	var nav_w := clampf(usable * MI_RATIO_NAV, 108.0, 260.0)
 	var form_w := maxf(200.0, usable - nav_w)
-	var detail_w := clampf(usable * RATIO_DETAIL, 200.0, 380.0)
+	var detail_w := usable * MI_RATIO_DETAIL
 	var nav_host := _ensure_nav_host()
 	nav_host.position = Vector2(0, 0)
 	nav_host.size = Vector2(nav_w, area.y)
@@ -1937,7 +1879,7 @@ func _fit_formation() -> void:
 	_formation.custom_minimum_size = fsize
 	_formation.size = fsize
 	if _formation.has_method("set_layout_ratios"):
-		_formation.call("set_layout_ratios", RATIO_LIST, RATIO_DETAIL, detail_w)
+		_formation.call("set_layout_ratios", MI_RATIO_LIST, MI_RATIO_DETAIL, detail_w)
 	if _formation.has_method("_apply_shell_size"):
 		_formation.call("_apply_shell_size", fsize)
 
