@@ -30,7 +30,7 @@
 | 쿨다운 | 사용한 뒤 다시 쓰기까지 초 |
 | 유형 | `타격`, `돌진`, `광역`, `회복`, `보호`, `도발`, `강화` |
 
-아이콘·모션·이펙트 파일명은 능력치 설계서 9.2의 접미사를 쓴다. 예: `SK_TNK_001_ICON.png`. 파일이 생기기 전에는 멤버 정보 화면의 기존 직업 아이콘으로 대신 보여 준다.
+아이콘·모션·이펙트 파일명은 능력치 설계서 9.2의 접미사를 쓴다. 예: `SK_TNK_001_ICON.png`. 추가된 12명이 쓰는 탱커·DPS·힐러·마법사 아이콘 초안은 `assets/icons/skill/core/`에 있다. 시전 모션과 이펙트는 아직 없다. 군주 3종 아이콘도 아직 없다.
 
 ---
 
@@ -115,18 +115,18 @@
 | `SK_LRD_001` | 지휘 | `Assets/Skills/Icons/Lord/SK_LRD_001_ICON.png` | `Assets/Skills/Animations/Lord/SK_LRD_001_ACT.png` | `Assets/Skills/Effects/SK_LRD_001_FX.png` | 설계 |
 | `SK_LRD_002` | 수비 | `Assets/Skills/Icons/Lord/SK_LRD_002_ICON.png` | `Assets/Skills/Animations/Lord/SK_LRD_002_ACT.png` | `Assets/Skills/Effects/SK_LRD_002_FX.png` | 설계 |
 | `SK_LRD_003` | 돌격 | `Assets/Skills/Icons/Lord/SK_LRD_003_ICON.png` | `Assets/Skills/Animations/Lord/SK_LRD_003_ACT.png` | `Assets/Skills/Effects/SK_LRD_003_FX.png` | 설계 |
-| `SK_TNK_001` | 방패 막기 | `Assets/Skills/Icons/Tanker/SK_TNK_001_ICON.png` | `Assets/Skills/Animations/Tanker/SK_TNK_001_ACT.png` | `Assets/Skills/Effects/SK_TNK_001_FX.png` | 설계 |
-| `SK_TNK_002` | 도발 | `Assets/Skills/Icons/Tanker/SK_TNK_002_ICON.png` | `Assets/Skills/Animations/Tanker/SK_TNK_002_ACT.png` | `Assets/Skills/Effects/SK_TNK_002_FX.png` | 설계 |
-| `SK_TNK_003` | 견고함 | `Assets/Skills/Icons/Tanker/SK_TNK_003_ICON.png` | `Assets/Skills/Animations/Tanker/SK_TNK_003_ACT.png` | `Assets/Skills/Effects/SK_TNK_003_FX.png` | 설계 |
-| `SK_DPS_001` | 연속 베기 | `Assets/Skills/Icons/DPS/SK_DPS_001_ICON.png` | `Assets/Skills/Animations/DPS/SK_DPS_001_ACT.png` | `Assets/Skills/Effects/SK_DPS_001_FX.png` | 설계 |
-| `SK_DPS_002` | 급습 | `Assets/Skills/Icons/DPS/SK_DPS_002_ICON.png` | `Assets/Skills/Animations/DPS/SK_DPS_002_ACT.png` | `Assets/Skills/Effects/SK_DPS_002_FX.png` | 설계 |
-| `SK_DPS_003` | 일섬 | `Assets/Skills/Icons/DPS/SK_DPS_003_ICON.png` | `Assets/Skills/Animations/DPS/SK_DPS_003_ACT.png` | `Assets/Skills/Effects/SK_DPS_003_FX.png` | 설계 |
-| `SK_HLR_001` | 치유 | `Assets/Skills/Icons/Healer/SK_HLR_001_ICON.png` | `Assets/Skills/Animations/Healer/SK_HLR_001_ACT.png` | `Assets/Skills/Effects/SK_HLR_001_FX.png` | 설계 |
-| `SK_HLR_002` | 축복 | `Assets/Skills/Icons/Healer/SK_HLR_002_ICON.png` | `Assets/Skills/Animations/Healer/SK_HLR_002_ACT.png` | `Assets/Skills/Effects/SK_HLR_002_FX.png` | 설계 |
-| `SK_HLR_003` | 보호막 | `Assets/Skills/Icons/Healer/SK_HLR_003_ICON.png` | `Assets/Skills/Animations/Healer/SK_HLR_003_ACT.png` | `Assets/Skills/Effects/SK_HLR_003_FX.png` | 설계 |
-| `SK_MAG_001` | 마력탄 | `Assets/Skills/Icons/Mage/SK_MAG_001_ICON.png` | `Assets/Skills/Animations/Mage/SK_MAG_001_ACT.png` | `Assets/Skills/Effects/SK_MAG_001_FX.png` | 설계 |
-| `SK_MAG_002` | 화염구 | `Assets/Skills/Icons/Mage/SK_MAG_002_ICON.png` | `Assets/Skills/Animations/Mage/SK_MAG_002_ACT.png` | `Assets/Skills/Effects/SK_MAG_002_FX.png` | 설계 |
-| `SK_MAG_003` | 냉기탄 | `Assets/Skills/Icons/Mage/SK_MAG_003_ICON.png` | `Assets/Skills/Animations/Mage/SK_MAG_003_ACT.png` | `Assets/Skills/Effects/SK_MAG_003_FX.png` | 설계 |
+| `SK_TNK_001` | 방패 막기 | `assets/icons/skill/core/SK_TNK_001_ICON.png` | `Assets/Skills/Animations/Tanker/SK_TNK_001_ACT.png` | `Assets/Skills/Effects/SK_TNK_001_FX.png` | 아이콘 초안 |
+| `SK_TNK_002` | 도발 | `assets/icons/skill/core/SK_TNK_002_ICON.png` | `Assets/Skills/Animations/Tanker/SK_TNK_002_ACT.png` | `Assets/Skills/Effects/SK_TNK_002_FX.png` | 아이콘 초안 |
+| `SK_TNK_003` | 견고함 | `assets/icons/skill/core/SK_TNK_003_ICON.png` | `Assets/Skills/Animations/Tanker/SK_TNK_003_ACT.png` | `Assets/Skills/Effects/SK_TNK_003_FX.png` | 아이콘 초안 |
+| `SK_DPS_001` | 연속 베기 | `assets/icons/skill/core/SK_DPS_001_ICON.png` | `Assets/Skills/Animations/DPS/SK_DPS_001_ACT.png` | `Assets/Skills/Effects/SK_DPS_001_FX.png` | 아이콘 초안 |
+| `SK_DPS_002` | 급습 | `assets/icons/skill/core/SK_DPS_002_ICON.png` | `Assets/Skills/Animations/DPS/SK_DPS_002_ACT.png` | `Assets/Skills/Effects/SK_DPS_002_FX.png` | 아이콘 초안 |
+| `SK_DPS_003` | 일섬 | `assets/icons/skill/core/SK_DPS_003_ICON.png` | `Assets/Skills/Animations/DPS/SK_DPS_003_ACT.png` | `Assets/Skills/Effects/SK_DPS_003_FX.png` | 아이콘 초안 |
+| `SK_HLR_001` | 치유 | `assets/icons/skill/core/SK_HLR_001_ICON.png` | `Assets/Skills/Animations/Healer/SK_HLR_001_ACT.png` | `Assets/Skills/Effects/SK_HLR_001_FX.png` | 아이콘 초안 |
+| `SK_HLR_002` | 축복 | `assets/icons/skill/core/SK_HLR_002_ICON.png` | `Assets/Skills/Animations/Healer/SK_HLR_002_ACT.png` | `Assets/Skills/Effects/SK_HLR_002_FX.png` | 아이콘 초안 |
+| `SK_HLR_003` | 보호막 | `assets/icons/skill/core/SK_HLR_003_ICON.png` | `Assets/Skills/Animations/Healer/SK_HLR_003_ACT.png` | `Assets/Skills/Effects/SK_HLR_003_FX.png` | 아이콘 초안 |
+| `SK_MAG_001` | 마력탄 | `assets/icons/skill/core/SK_MAG_001_ICON.png` | `Assets/Skills/Animations/Mage/SK_MAG_001_ACT.png` | `Assets/Skills/Effects/SK_MAG_001_FX.png` | 아이콘 초안 |
+| `SK_MAG_002` | 화염구 | `assets/icons/skill/core/SK_MAG_002_ICON.png` | `Assets/Skills/Animations/Mage/SK_MAG_002_ACT.png` | `Assets/Skills/Effects/SK_MAG_002_FX.png` | 아이콘 초안 |
+| `SK_MAG_003` | 냉기탄 | `assets/icons/skill/core/SK_MAG_003_ICON.png` | `Assets/Skills/Animations/Mage/SK_MAG_003_ACT.png` | `Assets/Skills/Effects/SK_MAG_003_FX.png` | 아이콘 초안 |
 
 ## 10. 구현 전제
 
