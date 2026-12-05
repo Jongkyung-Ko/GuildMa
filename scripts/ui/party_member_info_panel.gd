@@ -65,6 +65,7 @@ const LIST_RATIO := 52.8 / (52.8 + 31.2)
 const DETAIL_RATIO := 31.2 / (52.8 + 31.2)
 
 const DEMO_LOOP_SEC := 2.5
+const MEMBER_CARDS_PER_ROW := 5
 
 var _focus_id: String = ""
 var _selected_skill: String = ""
@@ -72,7 +73,7 @@ var _dense: bool = false
 
 var _root: HBoxContainer
 var _list_host: VBoxContainer
-var _cards_row: HBoxContainer
+var _cards_row: GridContainer
 var _detail_host: VBoxContainer
 var _detail_scroll: ScrollContainer
 var _demo_host: Control
@@ -149,19 +150,23 @@ func _rebuild() -> void:
 	list_vb.add_child(title_row)
 	title_row.add_child(_lbl("파티원 목록", 17 if not _dense else 14, GOLD_BRIGHT))
 
-	## Cards start from the top (not vertically centered).
-	_cards_row = HBoxContainer.new()
+	## Five cards per row, starting at the top. Further members use the next row.
+	var cards_scroll := ScrollContainer.new()
+	cards_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cards_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cards_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	list_vb.add_child(cards_scroll)
+	_cards_row = GridContainer.new()
+	_cards_row.name = "MemberCards"
+	_cards_row.columns = MEMBER_CARDS_PER_ROW
 	_cards_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cards_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_cards_row.add_theme_constant_override("separation", 10 if _dense else 14)
-	_cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	list_vb.add_child(_cards_row)
+	var card_sep := 10 if _dense else 14
+	_cards_row.add_theme_constant_override("h_separation", card_sep)
+	_cards_row.add_theme_constant_override("v_separation", card_sep)
+	cards_scroll.add_child(_cards_row)
 	_populate_cards()
-
-	var cards_spacer := Control.new()
-	cards_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cards_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	list_vb.add_child(cards_spacer)
 
 	var hint := _lbl("ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다.", 11, INK_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -213,6 +218,7 @@ func _rebuild() -> void:
 
 
 func _apply_size_targets() -> void:
+	_fit_member_card_grid()
 	if not is_instance_valid(_demo_host) or not is_instance_valid(_detail_panel):
 		return
 	## Skill animation ≈ 35% of detail panel height; width 92–94%.
@@ -221,10 +227,30 @@ func _apply_size_targets() -> void:
 	_demo_host.custom_minimum_size = Vector2(0, demo_h)
 	_demo_host.size.y = demo_h
 	_refit_demo_sprites()
-	## Keep restored card widths; only nudge separation with panel size.
-	if is_instance_valid(_cards_row) and _cards_row.get_child_count() > 0:
-		var sep := 10 if _dense else 14
-		_cards_row.add_theme_constant_override("separation", sep)
+
+
+func _fit_member_card_grid() -> void:
+	## Five columns, sized so the whole row stays inside the list.
+	if not is_instance_valid(_cards_row):
+		return
+	var sep := 10 if _dense else 14
+	_cards_row.add_theme_constant_override("h_separation", sep)
+	_cards_row.add_theme_constant_override("v_separation", sep)
+	var scroll := _cards_row.get_parent() as Control
+	var avail := scroll.size.x if scroll else 0.0
+	if avail < 40.0:
+		return
+	var cap := 124.0 if _dense else 152.0
+	var col := (avail - float(sep * (MEMBER_CARDS_PER_ROW - 1)) - 6.0) / float(MEMBER_CARDS_PER_ROW)
+	col = clampf(col, 68.0, cap)
+	var portrait_side := maxf(col - 10.0, 48.0)
+	for card in _cards_row.get_children():
+		if not (card is PanelContainer):
+			continue
+		(card as Control).custom_minimum_size = Vector2(col, 0)
+		var portrait := card.find_child("CardPortrait", true, false) as TextureRect
+		if portrait:
+			portrait.custom_minimum_size = Vector2(portrait_side, portrait_side)
 
 
 func _framed_panel(use_kit: bool) -> PanelContainer:
@@ -268,19 +294,32 @@ func _tex(path: String, sz: Vector2) -> TextureRect:
 	return tr
 
 
+func _load_portrait_tex(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if ResourceLoader.exists(path):
+		var loaded := load(path) as Texture2D
+		if loaded != null:
+			return loaded
+	## Import cache can miss newly added PNGs; read the file directly.
+	var abs_path := ProjectSettings.globalize_path(path) if path.begins_with("res://") else path
+	if FileAccess.file_exists(abs_path):
+		var img := Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
 func _party_portrait(job: String, member: Dictionary = {}) -> Texture2D:
 	## Same illustrated portrait for cards and detail (package party_detail).
-	var custom := str(member.get("portrait", ""))
-	if custom != "" and ResourceLoader.exists(custom):
-		return load(custom) as Texture2D
+	var custom := _load_portrait_tex(str(member.get("portrait", "")))
+	if custom != null:
+		return custom
 	var fname := str(DETAIL_PORTRAIT_FILE.get(job, ""))
-	var alt := DETAIL_PORTRAIT_DIR + fname
-	if fname != "" and ResourceLoader.exists(alt):
-		return load(alt) as Texture2D
-	var existing := PORTRAIT_DIR + "portrait_%s.png" % job
-	if ResourceLoader.exists(existing):
-		return load(existing) as Texture2D
-	return null
+	var alt := _load_portrait_tex(DETAIL_PORTRAIT_DIR + fname) if fname != "" else null
+	if alt != null:
+		return alt
+	return _load_portrait_tex(PORTRAIT_DIR + "portrait_%s.png" % job)
 
 
 func _populate_cards() -> void:
@@ -342,6 +381,7 @@ func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
 	panel.add_child(vb)
 
 	var portrait := TextureRect.new()
+	portrait.name = "CardPortrait"
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
