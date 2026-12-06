@@ -77,6 +77,13 @@ var _balance: Dictionary = {}
 var _sprite_pivot: Vector2 = Vector2(48, 72)
 ## Base sheet scale × CombatFieldBounds.COMBAT_RENDER_SCALE (80% render — source PNGs untouched).
 var _sprite_scale: float = 0.95 * CombatFieldBounds.COMBAT_RENDER_SCALE
+## Hunt skill cast overlay (full character + effect). Cast PNGs are ~3× combat sheets;
+## 0.42 keeps the body near combat size while leaving room for the drawn effect.
+const SKILL_CAST_LOCAL_SCALE := 0.42
+var _skill_cast: AnimatedSprite2D = null
+var _skill_cast_active: bool = false
+var _skill_cast_skip_fx: bool = false
+var _skill_cast_id: String = ""
 
 var _anim_state: AnimState = AnimState.IDLE
 var _pending_target: CombatCharacter = null
@@ -483,6 +490,7 @@ func _on_anim_finished() -> void:
 
 func _finish_attack_cycle() -> void:
 	## Always leave attack states so the next swing can start (missed signals OK).
+	_end_skill_cast()
 	_apply_pending_damage()
 	_pending_target = null
 	_pending_damage = 0.0
@@ -567,12 +575,13 @@ func _combat_delta(delta: float) -> float:
 
 
 func _sync_anim_speed() -> void:
-	if _sprite == null:
-		return
 	var spd := 1.0
 	if _manager != null and _manager.has_method("get_combat_speed"):
 		spd = float(_manager.get_combat_speed())
-	_sprite.speed_scale = spd
+	if _sprite != null:
+		_sprite.speed_scale = spd
+	if _skill_cast != null and is_instance_valid(_skill_cast):
+		_skill_cast.speed_scale = spd
 
 
 func _physics_process(delta: float) -> void:
@@ -616,14 +625,20 @@ func _physics_process(delta: float) -> void:
 		_clamp_to_field()
 		# Missed animation_finished / interrupted attack → never soft-lock.
 		# Grace window so play() can start before we treat "not playing" as finished.
-		var anim_dead := (
-			_attack_elapsed > 0.12
-			and (
-				_sprite == null
-				or _sprite.animation != "attack"
-				or not _sprite.is_playing()
-			)
-		)
+		var anim_dead := false
+		if _attack_elapsed > 0.12:
+			if _skill_cast_active:
+				anim_dead = (
+					_skill_cast == null
+					or not is_instance_valid(_skill_cast)
+					or not _skill_cast.is_playing()
+				)
+			else:
+				anim_dead = (
+					_sprite == null
+					or _sprite.animation != "attack"
+					or not _sprite.is_playing()
+				)
 		if anim_dead or _attack_elapsed >= _attack_timeout:
 			_finish_attack_cycle()
 		return
@@ -867,6 +882,7 @@ func _begin_hit_reaction() -> void:
 		return
 	if _sprite == null:
 		return
+	_end_skill_cast()
 	_set_anim_state(AnimState.HIT)
 	var lock := 0.15
 	if _sprite.sprite_frames and _sprite.sprite_frames.has_animation("hit"):
@@ -1139,6 +1155,7 @@ func _die() -> void:
 	_pending_damage = 0.0
 	_pending_heal = false
 	_damage_applied = true
+	_end_skill_cast()
 	_set_anim_state(AnimState.DEATH)
 	var death_frames := 1
 	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("death"):
@@ -1383,6 +1400,8 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 		return false
 	mp = maxf(0.0, mp - cost)
 	_core_cds[skill_id] = float(skill.get("cooldown", 5.0))
+	## Cast frames already draw the effect — skip the shared slash/hit/heal spark.
+	_skill_cast_skip_fx = not SkillCatalog.cast_meta(skill_id, sprite_dir).is_empty()
 	var kind := str(skill.get("kind", ""))
 	match kind:
 		"buff_party":
@@ -1412,7 +1431,9 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 			_cast_strike(skill, target)
 	if _manager != null and _manager.has_method("log_combat"):
 		_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
-	_begin_skill_swing()
+	if not _begin_skill_cast(skill_id):
+		_begin_skill_swing()
+	_skill_cast_skip_fx = false
 	return true
 
 
@@ -1508,6 +1529,79 @@ func _begin_skill_swing() -> void:
 	_set_anim_state(AnimState.ATTACK_WINDUP)
 
 
+func _begin_skill_cast(skill_id: String) -> bool:
+	## Play the dedicated cast sequence in place of the generic attack anim.
+	var frames := SkillCatalog.cast_frames(skill_id, sprite_dir, false)
+	if frames == null or not frames.has_animation("play"):
+		return false
+	var count := frames.get_frame_count("play")
+	if count < 2:
+		return false
+	_end_skill_cast()
+	_arm_attack_cooldown()
+	_pending_target = null
+	_pending_damage = 0.0
+	_pending_heal = false
+	_damage_applied = true
+	_attack_elapsed = 0.0
+	var fps := maxf(frames.get_animation_speed("play"), 1.0)
+	_attack_timeout = maxf(1.2, float(count) / fps + 0.35)
+	_skill_cast_id = skill_id
+	_skill_cast_active = true
+	_set_anim_state(AnimState.ATTACK_START)
+	if _sprite != null:
+		_sprite.visible = false
+		_sprite.pause()
+	_skill_cast = AnimatedSprite2D.new()
+	_skill_cast.name = "SkillCast"
+	_skill_cast.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_skill_cast.sprite_frames = frames
+	_skill_cast.animation = &"play"
+	_skill_cast.centered = false
+	_skill_cast.z_index = 2
+	var tex := frames.get_frame_texture("play", 0)
+	var w := float(tex.get_width()) if tex != null else 1.0
+	var h := float(tex.get_height()) if tex != null else 1.0
+	var meta := SkillCatalog.cast_meta(skill_id, sprite_dir)
+	var anchor: Variant = meta.get("anchor", [0.5, 0.95])
+	var ax := 0.5
+	var ay := 0.95
+	if typeof(anchor) == TYPE_ARRAY and (anchor as Array).size() >= 2:
+		ax = float(anchor[0])
+		ay = float(anchor[1])
+	var sc := SKILL_CAST_LOCAL_SCALE
+	_skill_cast.scale = Vector2(sc, sc)
+	## Foot pixel lands on VisualPivot origin (same contract as combat sheets).
+	_skill_cast.position = Vector2(-ax * w * sc, -ay * h * sc)
+	if _visual_root != null:
+		_visual_root.add_child(_skill_cast)
+	else:
+		add_child(_skill_cast)
+	_skill_cast.animation_finished.connect(_on_skill_cast_finished)
+	_sync_anim_speed()
+	_skill_cast.play()
+	_set_anim_state(AnimState.ATTACK_WINDUP)
+	return true
+
+
+func _on_skill_cast_finished() -> void:
+	if not _skill_cast_active:
+		return
+	_finish_attack_cycle()
+
+
+func _end_skill_cast() -> void:
+	_skill_cast_active = false
+	_skill_cast_id = ""
+	if _skill_cast != null and is_instance_valid(_skill_cast):
+		if _skill_cast.animation_finished.is_connected(_on_skill_cast_finished):
+			_skill_cast.animation_finished.disconnect(_on_skill_cast_finished)
+		_skill_cast.queue_free()
+	_skill_cast = null
+	if _sprite != null:
+		_sprite.visible = true
+
+
 func _skill_heal_target(_skill: Dictionary) -> CombatCharacter:
 	return _lowest_hurt_ally()
 
@@ -1574,6 +1668,8 @@ func _enemies_in_radius(origin: Vector2, radius: float) -> Array:
 
 
 func _spawn_skill_fx(target: CombatCharacter, kind: String) -> void:
+	if _skill_cast_skip_fx:
+		return
 	if target == null or not is_instance_valid(target) or kind == "":
 		return
 	if kind == "heal":
