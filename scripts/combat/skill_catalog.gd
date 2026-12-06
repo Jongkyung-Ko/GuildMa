@@ -175,12 +175,17 @@ static func _cast_row(sid: String, sprite_dir: String) -> Dictionary:
 	return shared
 
 
-static func cast_frames(key: String, sprite_dir: String = "") -> SpriteFrames:
-	## Transparent cast sequence for the member-info preview. Empty when the skill has no frames.
+static func cast_meta(key: String, sprite_dir: String = "") -> Dictionary:
+	## Manifest row for a cast (dir / frames / impact_frame / anchor). Empty when missing.
 	var sid := resolve_id(key)
 	if sid == "":
-		return null
-	var row := _cast_row(sid, sprite_dir)
+		return {}
+	return _cast_row(sid, sprite_dir)
+
+
+static func cast_frames(key: String, sprite_dir: String = "", loop: bool = true) -> SpriteFrames:
+	## Transparent cast sequence for the member-info preview / hunt cast. Empty when missing.
+	var row := cast_meta(key, sprite_dir)
 	if row.is_empty():
 		return null
 	var names: Array = row.get("frames", [])
@@ -190,7 +195,7 @@ static func cast_frames(key: String, sprite_dir: String = "") -> SpriteFrames:
 	var sf := SpriteFrames.new()
 	sf.add_animation("play")
 	sf.set_animation_speed("play", float(_frames().get("fps", 12)))
-	sf.set_animation_loop("play", true)
+	sf.set_animation_loop("play", loop)
 	for raw in names:
 		var path := "%s/%s" % [folder, str(raw)]
 		if not ResourceLoader.exists(path):

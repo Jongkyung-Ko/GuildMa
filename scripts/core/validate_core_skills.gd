@@ -193,4 +193,54 @@ func _check_actors(gs: Node) -> void:
 			_fail("마력탄 dealt %s, want 19" % dealt)
 		else:
 			_pass("마력탄 in combat uses MDEF")
+		if not bool(mage.get("_skill_cast_active")):
+			_fail("mage skill cast overlay missing")
+		else:
+			var mage_cast := mage.get("_skill_cast") as AnimatedSprite2D
+			if mage_cast == null or mage_cast.sprite_frames == null \
+					or mage_cast.sprite_frames.get_frame_count(&"play") < 12:
+				_fail("mage cast frame count")
+			else:
+				_pass("mage hunt cast plays 12 frames")
+	# Lead tank cast uses shared SK_TNK frames.
+	tank.mp = tank.mp_max
+	tank.clear_skill_cooldowns()
+	if not tank.cast_skill_now("SK_TNK_002", enemy):
+		_fail("도발 did not cast for lead overlay check")
+	elif not bool(tank.get("_skill_cast_active")):
+		_fail("lead tank skill cast overlay missing")
+	else:
+		var lead_cast := tank.get("_skill_cast") as AnimatedSprite2D
+		var lead_tex: Texture2D = null
+		if lead_cast != null and lead_cast.sprite_frames != null:
+			lead_tex = lead_cast.sprite_frames.get_frame_texture(&"play", 0)
+		var lead_path := lead_tex.resource_path if lead_tex != null else ""
+		if lead_path.contains("/frames/SK_TNK_002/") and not lead_path.contains("/members/"):
+			_pass("lead tank cast uses shared frames")
+		else:
+			_fail("lead tank cast path %s" % lead_path)
+	# Bench tank cast uses member-specific frames.
+	var bram := CombatCharacter.new()
+	host.add_child(bram)
+	bram.bind_manager(mgr)
+	mgr.allies = [bram]
+	var bram_member: Dictionary = gs.get_member_by_id("m_bram")
+	bram.setup_from_member(bram_member, {})
+	bram.set_physics_process(false)
+	bram.global_position = Vector2(100, 140)
+	bram.mp = bram.mp_max
+	if not bram.cast_skill_now("SK_TNK_001", enemy):
+		_fail("브람 방패 막기 did not cast")
+	elif not bool(bram.get("_skill_cast_active")):
+		_fail("bench tank skill cast overlay missing")
+	else:
+		var bench_cast := bram.get("_skill_cast") as AnimatedSprite2D
+		var bench_tex: Texture2D = null
+		if bench_cast != null and bench_cast.sprite_frames != null:
+			bench_tex = bench_cast.sprite_frames.get_frame_texture(&"play", 0)
+		var bench_path := bench_tex.resource_path if bench_tex != null else ""
+		if bench_path.contains("tank_bram") and bench_cast.sprite_frames.get_frame_count(&"play") >= 12:
+			_pass("bench tank cast uses own frames")
+		else:
+			_fail("bench tank cast path %s" % bench_path)
 	host.queue_free()
