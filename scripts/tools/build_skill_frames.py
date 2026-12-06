@@ -29,13 +29,19 @@ MAX_H = 360
 CANVAS_PAD = 96
 
 
-def load_keyed_rgb(path: Path, black: int = 28) -> np.ndarray:
+def load_keyed_rgb(path: Path, plate: int = 10, body: int = 48) -> np.ndarray:
+	"""Key the black ACT plate without shaving the character's dark outline.
+
+	A hard mx<=42 cut removes hat/cloak ink and leaves grass showing through the
+	silhouette during casts. Keep dark rim pixels that touch the solid body.
+	"""
 	im = Image.open(path).convert("RGB")
 	rgb = np.asarray(im).astype(np.uint8)
 	mx = rgb.max(axis=2)
-	alpha = np.where(mx <= black, 0, 255).astype(np.uint8)
-	# Drop the dark fringe the black plate leaves on the silhouette.
-	alpha = np.where(mx <= black + 14, 0, alpha)
+	solid = mx > body
+	ring = _dilate(solid, 2)
+	outline = (mx > plate) & ~solid & ring
+	alpha = np.where(solid | outline, 255, 0).astype(np.uint8)
 	return np.dstack([rgb, alpha])
 
 
@@ -225,6 +231,36 @@ def harden_opaque(rgba: np.ndarray, keep: int = 40) -> np.ndarray:
 	return out
 
 
+def reinforce_cast_outline(rgba: np.ndarray, ink: tuple[int, int, int] = (18, 8, 10)) -> np.ndarray:
+	"""Restore a crisp silhouette so cast bodies read as solid over grass.
+
+	ACT stills lose ink to the black plate; without a dark rim the midtone cloak
+	reads as translucent and the outline looks like it vanished mid-cast.
+	"""
+	out = rgba.copy()
+	body = out[:, :, 3] >= 200
+	if not body.any():
+		return out
+	ring = _dilate(body, 1) & ~body
+	out[ring, 0] = ink[0]
+	out[ring, 1] = ink[1]
+	out[ring, 2] = ink[2]
+	out[ring, 3] = 255
+	# Crush kept fringe + outer body rim toward ink so soft AI edges stay readable.
+	fringe = body & _dilate(~body, 2)
+	mx = out[:, :, :3].max(axis=2)
+	crush = fringe & (mx < 120)
+	for c, v in enumerate(ink):
+		channel = out[:, :, c]
+		out[:, :, c] = np.where(crush, np.minimum(channel, np.uint8(v + 10)), channel)
+	return out
+
+
+def solid_cast_body(rgba: np.ndarray) -> np.ndarray:
+	"""Fully opaque cast body with a readable dark outline."""
+	return reinforce_cast_outline(harden_opaque(rgba))
+
+
 def paste(base: Image.Image, over: Image.Image, dx: int, dy: int) -> None:
 	if dx == 0 and dy == 0:
 		base.alpha_composite(over)
@@ -275,7 +311,7 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 		fx_a = rgba.copy()
 		body_a = rgba.copy()
 		body_a[:, :, 3] = 0
-	body_a = harden_opaque(body_a)
+	body_a = solid_cast_body(body_a)
 	origin_side = "bottom" if mode == "rise" else "left"
 	ox, oy = _origin(mask, origin_side if mode in ("radial", "rise", "grow") else "center")
 	if mode == "ring":
@@ -820,7 +856,7 @@ def _ray_fan(base: Image.Image, ox: int, oy: int, length: float, alpha: float) -
 
 def compose_zoom(src: Path) -> list[Image.Image]:
 	"""Grow and plant the whole still. Used when the spell cannot be peeled off."""
-	rgba = load_keyed_rgb(src)
+	rgba = solid_cast_body(load_keyed_rgb(src))
 	im = pad_image(Image.fromarray(rgba), 280)
 	arr = np.array(im)
 	ys, xs = np.nonzero(arr[:, :, 3] > 8)
@@ -838,7 +874,7 @@ def compose_zoom(src: Path) -> list[Image.Image]:
 
 def compose_heal(src: Path) -> list[Image.Image]:
 	"""Bring the green light in without cutting the crozier."""
-	rgba = load_keyed_rgb(src)
+	rgba = harden_opaque(load_keyed_rgb(src))
 	rgb = rgba[:, :, :3]
 	r, g, b, mx, sat, hue = _hsv(rgb)
 	vis = mx > 42
@@ -861,7 +897,7 @@ def compose_heal(src: Path) -> list[Image.Image]:
 
 def compose_blessing(src: Path) -> list[Image.Image]:
 	"""Fade the light in around a staff that stays whole."""
-	rgba = load_keyed_rgb(src)
+	rgba = harden_opaque(load_keyed_rgb(src))
 	h, w = rgba.shape[:2]
 	yy, xx = np.mgrid[0:h, 0:w]
 	vis = rgba[:, :, 3] > 0
@@ -907,7 +943,7 @@ def compose_motion(skill_id: str, src: Path) -> list[Image.Image]:
 	fx_a = rgba.copy()
 	body_a[mask, 3] = 0
 	fx_a[~mask, 3] = 0
-	body_a = harden_opaque(body_a)
+	body_a = solid_cast_body(body_a)
 	pad = 460 if skill_id == "SK_DPS_002" else 400
 	body = pad_image(Image.fromarray(body_a), pad)
 	fx_im = pad_image(Image.fromarray(fx_a), pad)
@@ -1088,7 +1124,7 @@ def compose_mage(skill_id: str, src: Path) -> list[Image.Image]:
 	fx_a[cling, :3] = rgba[cling, :3]
 	fx_a[cling, 3] = rgba[cling, 3]
 	mask |= cling
-	body_a = harden_opaque(clean_left_rim_ghost(body_a))
+	body_a = solid_cast_body(clean_left_rim_ghost(body_a))
 	pad = 420
 	body = pad_image(Image.fromarray(body_a), pad)
 	fx_im = pad_image(Image.fromarray(fx_a), pad)
