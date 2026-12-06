@@ -43,6 +43,80 @@ def load_rgba(path: Path) -> np.ndarray:
 	return np.asarray(Image.open(path).convert("RGBA"))
 
 
+def clean_left_rim_ghost(rgba: np.ndarray) -> np.ndarray:
+	"""Drop the baked-in left afterimage on mage ACT stills.
+
+	AI stills often leave a thin opaque→gap→opaque double rim on the cape/hat.
+	Over grass that reads as a sliding rectangular ghost behind the caster.
+	"""
+	out = rgba.copy()
+	h, w = out.shape[:2]
+	a = out[:, :, 3]
+	# Mark candidate left-sliver pixels (thin run, then a real gap, then body).
+	ghost = np.zeros((h, w), dtype=bool)
+	for y in range(h):
+		xs = np.nonzero(a[y] > 40)[0]
+		if len(xs) < 6:
+			continue
+		runs: list[tuple[int, int]] = []
+		start = int(xs[0])
+		prev = int(xs[0])
+		for x in xs[1:]:
+			x = int(x)
+			if x - prev > 2:
+				runs.append((start, prev))
+				start = x
+			prev = x
+		runs.append((start, prev))
+		if len(runs) < 2:
+			continue
+		fw = runs[0][1] - runs[0][0] + 1
+		gap = runs[1][0] - runs[0][1] - 1
+		if fw <= 18 and 3 <= gap <= 36:
+			ghost[y, runs[0][0] : runs[0][1] + 1] = True
+		# Valley pattern inside a continuous left edge.
+		x0 = runs[0][0]
+		if x0 + 36 < w:
+			strip = a[y, x0 : x0 + 36]
+			if int(strip[0]) >= 180:
+				valley = int(strip[4:16].min())
+				rebuild = int(strip[16:32].max())
+				if valley < 90 and rebuild > 180:
+					cut = 4 + int(np.argmin(strip[4:16]))
+					ghost[y, x0 : x0 + cut + 1] = True
+	# Keep only ghost pixels that form a vertical strip (true afterimage),
+	# so jagged hair tips with a one-row gap are not shaved off.
+	keep = np.zeros_like(ghost)
+	for y in range(h):
+		xs = np.nonzero(ghost[y])[0]
+		if len(xs) == 0:
+			continue
+		# Neighbor rows must also carry ghost mass nearby.
+		support = 0
+		for dy in (-2, -1, 1, 2):
+			yy = y + dy
+			if 0 <= yy < h and ghost[yy].any():
+				# Horizontal overlap with this row's ghost band.
+				if np.intersect1d(xs, np.nonzero(ghost[yy])[0], assume_unique=False).size > 0:
+					support += 1
+				elif abs(int(xs.mean()) - int(np.nonzero(ghost[yy])[0].mean())) <= 14:
+					support += 1
+		if support >= 1:
+			keep[y] = ghost[y]
+	out[keep, 3] = 0
+	# Harden remaining left silhouette (no soft halo over grass).
+	a = out[:, :, 3]
+	for y in range(h):
+		xs = np.nonzero(a[y] > 40)[0]
+		if len(xs) == 0:
+			continue
+		x0 = int(xs[0])
+		span = min(8, w - x0)
+		edge = out[y, x0 : x0 + span, 3]
+		out[y, x0 : x0 + span, 3] = np.where(edge > 40, 255, edge)
+	return out
+
+
 def effect_mask(rgba: np.ndarray) -> np.ndarray:
 	"""Glow that sits outside the body, not the face, hair, or weapon."""
 	rgb = rgba[:, :, :3].astype(np.int16)
@@ -629,6 +703,36 @@ def motion_effect_mask(skill_id: str, rgb: np.ndarray) -> np.ndarray:
 	if skill_id == "SK_HLR_003":
 		return vis & (hue > 0.40) & (hue < 0.62) & (sat > 0.25)
 
+	if skill_id in ("SK_MAG_001", "SK_MAG_002", "SK_MAG_003"):
+		## Peel only the spell. Cape/hat rims must stay on the body — when they ride
+		## along in the FX layer, grow/radial scales them into a sliding ghost.
+		core = vis & (mx > 28) & (mx < 190) & (sat < 0.55)
+		cys, cxs = np.nonzero(core)
+		if len(cxs) < 30:
+			return empty
+		cx = float(cxs.mean())
+		cy = float(cys.mean())
+		body_right = float(np.percentile(cxs, 88))
+		core_rad = float(np.percentile(np.hypot(cxs.astype(float) - cx, cys.astype(float) - cy), 92))
+		if skill_id == "SK_MAG_002":
+			# Hot fire only — red cape fabric must not ride the FX grow.
+			spell = vis & (r > 190) & (g > 70) & (b < 100) & (r > b + 50) & (mx > 200)
+			# Embers / white-hot core of the fireball.
+			spell |= vis & (r > 220) & (g > 160) & (b < 160) & (r + 10 > g) & (mx > 220)
+		elif skill_id == "SK_MAG_003":
+			# Ice bolt: saturated blue plus the white-hot core.
+			spell = vis & (
+				((b > 140) & (b > r + 18) & (b + 5 >= g) & (sat > 0.12) & (mx > 130))
+				| ((mx > 210) & (b + 8 >= r) & (b + 8 >= g) & (b > 160))
+			)
+		else:
+			spell = vis & (r > 110) & (b > 140) & (g < 100) & (sat > 0.22) & (mx > 150)
+			spell |= vis & (r > 160) & (b > 160) & (g < 140) & (mx > 200)
+		# Spell lives clearly past the torso.
+		spell &= xx > body_right + 4
+		spell &= ~((xx < cx) & (np.hypot(xx - cx, yy - cy) < core_rad))
+		return spell
+
 	return empty
 
 
@@ -964,6 +1068,95 @@ def compose_motion(skill_id: str, src: Path) -> list[Image.Image]:
 	return _fit(frames)
 
 
+def compose_mage(skill_id: str, src: Path) -> list[Image.Image]:
+	"""Pin the caster's feet and only animate the spell — no sliding ghost body."""
+	rgba = clean_left_rim_ghost(load_keyed_rgb(src))
+	mask = motion_effect_mask(skill_id, rgba[:, :, :3])
+	if int(mask.sum()) < 80:
+		# Last resort: keep the whole still pinned (no grow-on-body).
+		mask = np.zeros(rgba.shape[:2], dtype=bool)
+	body_a = rgba.copy()
+	fx_a = rgba.copy()
+	body_a[mask, 3] = 0
+	fx_a[~mask, 3] = 0
+	# Strip leftover spell color that clung to the body after the mask peel.
+	br, bg, bb = body_a[:, :, 0], body_a[:, :, 1], body_a[:, :, 2]
+	ba = body_a[:, :, 3] > 0
+	yy, xx = np.mgrid[0:rgba.shape[0], 0:rgba.shape[1]]
+	# Torso right edge from the midtone body (ignore leftover spell mass).
+	mx0 = rgba[:, :, :3].max(axis=2).astype(np.int16)
+	mn0 = rgba[:, :, :3].min(axis=2).astype(np.int16)
+	sat0 = (mx0 - mn0) / np.maximum(mx0, 1)
+	core0 = (rgba[:, :, 3] > 0) & (mx0 > 28) & (mx0 < 190) & (sat0 < 0.55)
+	cxs0 = np.nonzero(core0)[1]
+	body_right = float(np.percentile(cxs0, 88)) if len(cxs0) else 0.0
+	mxb = np.maximum(np.maximum(br, bg), bb)
+	if skill_id == "SK_MAG_002":
+		cling = ba & (xx > body_right - 4) & (
+			((br > 190) & (bg > 70) & (bb < 100) & (br > bb + 50))
+			| ((br > 220) & (bg > 160) & (bb < 160) & (mxb > 220))
+		)
+	elif skill_id == "SK_MAG_003":
+		cling = ba & (xx > body_right - 4) & (
+			((bb > 140) & (bb > br + 15))
+			| ((mxb > 210) & (bb + 8 >= br) & (bb + 8 >= bg) & (bb > 160))
+		)
+	else:
+		cling = ba & (xx > body_right - 4) & (
+			((br > 110) & (bb > 140) & (bg < 100))
+			| ((br > 160) & (bb > 160) & (bg < 140) & (mxb > 200))
+		)
+	body_a[cling, 3] = 0
+	# Keep cling pixels on the FX layer too.
+	fx_a[cling, :3] = rgba[cling, :3]
+	fx_a[cling, 3] = rgba[cling, 3]
+	mask |= cling
+	body_a = clean_left_rim_ghost(body_a)
+	pad = 420
+	body = pad_image(Image.fromarray(body_a), pad)
+	fx_im = pad_image(Image.fromarray(fx_a), pad)
+	h, w = rgba.shape[:2]
+	H, W = body.size[1], body.size[0]
+	mask_p = np.zeros((H, W), dtype=bool)
+	mask_p[pad:pad + h, pad:pad + w] = mask
+	canvas = (W, H)
+	# Staff tip ≈ left edge of the spell (or right edge of the body if peel failed).
+	if mask_p.any():
+		ox, oy = _anchor_mask(mask_p, "left")
+	else:
+		bys, bxs = np.nonzero(np.array(body)[:, :, 3] > 16)
+		ox = float(bxs.max()) if len(bxs) else W * 0.55
+		oy = float(bys.mean()) if len(bys) else H * 0.45
+	# Reveal + grow the spell; body never moves.
+	if skill_id == "SK_MAG_002":
+		scales = [0.15, 0.28, 0.42, 0.58, 0.75, 0.92, 1.08, 1.2, 1.05, 0.85, 0.55, 0.25]
+		alphas = [0.0, 0.55, 0.85, 1.0, 1.0, 1.0, 1.0, 0.95, 0.7, 0.4, 0.18, 0.0]
+		reveals = [0.15, 0.35, 0.55, 0.75, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+		mode = "sweep"
+	elif skill_id == "SK_MAG_003":
+		scales = [0.2, 0.35, 0.5, 0.7, 0.9, 1.05, 1.18, 1.25, 1.1, 0.85, 0.5, 0.2]
+		alphas = [0.0, 0.5, 0.8, 1.0, 1.0, 1.0, 1.0, 0.9, 0.6, 0.35, 0.15, 0.0]
+		reveals = [0.2, 0.4, 0.6, 0.8, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+		mode = "radial"
+	else:
+		scales = [0.2, 0.4, 0.6, 0.85, 1.0, 1.12, 1.2, 1.15, 0.95, 0.65, 0.35, 0.12]
+		alphas = [0.0, 0.6, 0.9, 1.0, 1.0, 1.0, 1.0, 0.85, 0.55, 0.3, 0.12, 0.0]
+		reveals = [0.25, 0.5, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+		mode = "radial"
+	frames: list[Image.Image] = []
+	for i in range(FRAME_COUNT):
+		base = blank_like(H, W)
+		paste(base, body, 0, 0)
+		pic = _place_effect(
+			fx_im, mask_p, mode, reveals[i], scales[i], alphas[i],
+			(ox, oy), canvas, 0, 0,
+		)
+		if pic is not None:
+			base.alpha_composite(pic)
+		frames.append(base)
+	return _fit(frames)
+
+
 JOB_SKILLS = {
 	"SK_TNK_001": "grow",
 	"SK_TNK_002": "ring",
@@ -974,9 +1167,9 @@ JOB_SKILLS = {
 	"SK_HLR_001": "grow",
 	"SK_HLR_002": "ring",
 	"SK_HLR_003": "grow",
-	"SK_MAG_001": "radial",
-	"SK_MAG_002": "grow",
-	"SK_MAG_003": "radial",
+	"SK_MAG_001": "mage",
+	"SK_MAG_002": "mage",
+	"SK_MAG_003": "mage",
 }
 
 LORD_SKILLS = {
@@ -1024,9 +1217,10 @@ CAST_BODY = {
 	"SK_HLR_001": (255, 151, 352),
 	"SK_HLR_002": (197, 132, 345),
 	"SK_HLR_003": (265, 157, 323),
-	"SK_MAG_001": (345, 211, 353),
-	"SK_MAG_002": (339, 181, 347),
-	"SK_MAG_003": (344, 254, 352),
+	# Pivot x = planted foot band (keeps the caster from sliding when the spell grows).
+	"SK_MAG_001": (331, 194, 336),
+	"SK_MAG_002": (326, 189, 332),
+	"SK_MAG_003": (322, 195, 331),
 }
 
 # First frame the hunt plays. SK_TNK_003 grows the whole still from 32%; on the field
@@ -1090,6 +1284,8 @@ MOTION_SKILLS = {
 	"SK_HLR_001", "SK_HLR_002", "SK_HLR_003",
 }
 
+MAGE_SKILLS = {"SK_MAG_001", "SK_MAG_002", "SK_MAG_003"}
+
 
 def main(only: list[str] | None = None) -> None:
 	OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1101,7 +1297,10 @@ def main(only: list[str] | None = None) -> None:
 		if only and skill_id not in only:
 			continue
 		src = ACT_DIR / f"{skill_id}_ACT.png"
-		if skill_id in MOTION_SKILLS:
+		if skill_id in MAGE_SKILLS:
+			frames = compose_mage(skill_id, src)
+			mode = "mage"
+		elif skill_id in MOTION_SKILLS:
 			frames = compose_motion(skill_id, src)
 			mode = "motion"
 		else:
