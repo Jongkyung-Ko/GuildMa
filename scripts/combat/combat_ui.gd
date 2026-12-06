@@ -28,8 +28,18 @@ var _dir_pad: Control = null
 var _boss_hud: Control = null
 var _result_card: Control = null
 var _item_slots: Control = null
+var _tactics_row: HBoxContainer = null
+var _stance_buttons: Dictionary = {}
+var _focus_label: Label = null
+var _clear_focus_btn: Button = null
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
+const STANCE_LABELS := {
+	"aggressive": "공격",
+	"defensive": "방어",
+	"heal_focus": "치유우선",
+	"retreat": "후퇴",
+}
 
 
 func setup(manager: Node) -> void:
@@ -76,6 +86,19 @@ func _build() -> void:
 	_auto_label = UIStyle.label("자동전투", 15, UIStyle.OK)
 	top_row.add_child(_auto_label)
 
+	_focus_label = UIStyle.label("집중: —", 14, UIStyle.TEXT_DIM)
+	_focus_label.clip_text = true
+	_focus_label.custom_minimum_size.x = 120
+	top_row.add_child(_focus_label)
+
+	_clear_focus_btn = Button.new()
+	_clear_focus_btn.text = "집중해제"
+	_clear_focus_btn.tooltip_text = "집중 공격 대상 해제"
+	_clear_focus_btn.visible = false
+	UIStyle.apply_button(_clear_focus_btn)
+	_clear_focus_btn.pressed.connect(_on_clear_focus)
+	top_row.add_child(_clear_focus_btn)
+
 	_speed_btn = Button.new()
 	_speed_btn.text = "속도 ×1"
 	_speed_btn.tooltip_text = "전투 속도 순환 (1x → 2x → 4x)"
@@ -106,7 +129,7 @@ func _build() -> void:
 	right.offset_left = -268
 	right.offset_right = -10
 	right.offset_top = 72
-	right.offset_bottom = -118
+	right.offset_bottom = -156
 	right.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	_root.add_child(right)
 
@@ -130,6 +153,43 @@ func _build() -> void:
 	_enemy_box.custom_minimum_size.x = 220
 	right_col.add_child(_enemy_box)
 
+	# Tactics bar (party-wide stance). Focus is set by clicking enemies.
+	var tactics_panel := PanelContainer.new()
+	tactics_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	tactics_panel.anchor_left = 0.0
+	tactics_panel.anchor_right = 1.0
+	tactics_panel.anchor_top = 1.0
+	tactics_panel.anchor_bottom = 1.0
+	tactics_panel.offset_left = 12
+	tactics_panel.offset_right = -278
+	tactics_panel.offset_top = -148
+	tactics_panel.offset_bottom = -100
+	tactics_panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	_root.add_child(tactics_panel)
+
+	_tactics_row = HBoxContainer.new()
+	_tactics_row.add_theme_constant_override("separation", 8)
+	tactics_panel.add_child(_tactics_row)
+	_tactics_row.add_child(UIStyle.label("전술", 14, UIStyle.GOLD_BRIGHT))
+	_stance_buttons.clear()
+	var stance_group := ButtonGroup.new()
+	for sid in ["aggressive", "defensive", "heal_focus", "retreat"]:
+		var btn := Button.new()
+		btn.text = str(STANCE_LABELS.get(sid, sid))
+		btn.toggle_mode = true
+		btn.button_group = stance_group
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.tooltip_text = _stance_tooltip(sid)
+		UIStyle.apply_button(btn)
+		var captured: String = sid
+		btn.pressed.connect(func(): _on_stance_pressed(captured))
+		_tactics_row.add_child(btn)
+		_stance_buttons[sid] = btn
+	var hint := UIStyle.label("적 클릭=집중", 12, UIStyle.TEXT_DIM)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tactics_row.add_child(hint)
+
 	# Bottom log
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -139,7 +199,7 @@ func _build() -> void:
 	bottom.anchor_bottom = 1.0
 	bottom.offset_left = 12
 	bottom.offset_right = -278
-	bottom.offset_top = -110
+	bottom.offset_top = -94
 	bottom.offset_bottom = -10
 	bottom.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	_root.add_child(bottom)
@@ -149,7 +209,7 @@ func _build() -> void:
 	_log.scroll_active = true
 	_log.scroll_following = true
 	_log.bbcode_enabled = false
-	_log.custom_minimum_size = Vector2(0, 70)
+	_log.custom_minimum_size = Vector2(0, 54)
 	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.add_theme_font_size_override("normal_font_size", 13)
@@ -275,6 +335,7 @@ func refresh() -> void:
 	_refresh_result_card()
 	_refresh_dir_pad(pname)
 	_refresh_speed_btn()
+	_refresh_tactics(pname)
 
 
 func _refresh_dir_pad(pname: String) -> void:
@@ -320,24 +381,41 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 		var c := box.get_child(0)
 		box.remove_child(c)
 		c.queue_free()
+	var focus = null
+	if _manager != null and _manager.has_method("get_focus_enemy"):
+		focus = _manager.get_focus_enemy()
+	var can_focus := (
+		not is_ally
+		and _manager != null
+		and str(_manager.get_phase_name()) in ["fighting", "paused"]
+	)
 	for u in units:
 		if u == null or not is_instance_valid(u):
 			continue
 		var dead: bool = bool(u.is_dead)
 		var dname: String = str(u.display_name)
+		var is_focus: bool = (not is_ally and focus != null and u == focus)
 		if not is_ally and dead:
 			dname += " (처치)"
 		elif is_ally and dead:
 			dname += " (불능)"
+		elif is_focus:
+			dname = "▶ " + dname
 
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 1)
-		var name_l := UIStyle.label(dname, 12, UIStyle.TEXT if not dead else UIStyle.TEXT_DIM)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name_color := UIStyle.TEXT_DIM if dead else UIStyle.TEXT
+		if is_focus and not dead:
+			name_color = UIStyle.GOLD_BRIGHT
+		var name_l := UIStyle.label(dname, 12, name_color)
 		name_l.clip_text = true
+		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(name_l)
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var bar := ProgressBar.new()
 		bar.min_value = 0
 		bar.max_value = float(u.hp_max)
@@ -345,12 +423,102 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 		bar.show_percentage = false
 		bar.custom_minimum_size = Vector2(120, 12)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(bar)
 		var hp_l := UIStyle.label("%d/%d" % [int(u.hp), int(u.hp_max)], 11, UIStyle.TEXT_DIM)
 		hp_l.custom_minimum_size.x = 64
+		hp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(hp_l)
 		col.add_child(row)
-		box.add_child(col)
+
+		if can_focus and not dead:
+			var pick := Button.new()
+			pick.flat = true
+			pick.focus_mode = Control.FOCUS_NONE
+			pick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			pick.tooltip_text = "집중 공격 대상으로 지정"
+			pick.custom_minimum_size = Vector2(220, 34)
+			pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pick.pressed.connect(_on_enemy_row_pressed.bind(u))
+			# Transparent hit target; gold edge when focused.
+			var normal := StyleBoxFlat.new()
+			normal.bg_color = Color(0.35, 0.28, 0.1, 0.22) if is_focus else Color(0, 0, 0, 0)
+			normal.border_color = UIStyle.GOLD_BRIGHT if is_focus else Color(0, 0, 0, 0)
+			normal.set_border_width_all(1 if is_focus else 0)
+			normal.set_corner_radius_all(4)
+			normal.content_margin_left = 4
+			normal.content_margin_right = 4
+			normal.content_margin_top = 2
+			normal.content_margin_bottom = 2
+			pick.add_theme_stylebox_override("normal", normal)
+			pick.add_theme_stylebox_override("hover", normal)
+			pick.add_theme_stylebox_override("pressed", normal)
+			pick.add_child(col)
+			box.add_child(pick)
+		else:
+			box.add_child(col)
+
+
+func _stance_tooltip(stance_id: String) -> String:
+	match stance_id:
+		"aggressive":
+			return "공격 태세 — 딜 우선, 힐 임계 완화"
+		"defensive":
+			return "방어 태세 — 탱커 도발·아군 거리 유지"
+		"heal_focus":
+			return "치유 우선 — 힐러 회복 최우선"
+		"retreat":
+			return "후퇴 — 전원 철수 후 패배 판정"
+		_:
+			return ""
+
+
+func _refresh_tactics(pname: String) -> void:
+	var fighting := pname == "fighting" or pname == "paused"
+	var stance := "aggressive"
+	if _manager != null and _manager.has_method("get_party_stance"):
+		stance = str(_manager.get_party_stance())
+	for sid in _stance_buttons.keys():
+		var btn: Button = _stance_buttons[sid]
+		if btn == null or not is_instance_valid(btn):
+			continue
+		btn.disabled = not fighting
+		btn.set_pressed_no_signal(fighting and sid == stance)
+		if sid == stance and fighting:
+			btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		else:
+			btn.add_theme_color_override("font_color", UIStyle.TEXT)
+
+	var focus = null
+	if _manager != null and _manager.has_method("get_focus_enemy"):
+		focus = _manager.get_focus_enemy()
+	if _focus_label:
+		if focus != null and is_instance_valid(focus):
+			_focus_label.text = "집중: %s" % str(focus.display_name)
+			_focus_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		else:
+			_focus_label.text = "집중: —"
+			_focus_label.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
+	if _clear_focus_btn:
+		_clear_focus_btn.visible = fighting and focus != null
+
+
+func _on_stance_pressed(stance_id: String) -> void:
+	if _manager and _manager.has_method("set_party_stance"):
+		_manager.set_party_stance(stance_id)
+	refresh()
+
+
+func _on_enemy_row_pressed(enemy: Node) -> void:
+	if _manager and _manager.has_method("set_focus_enemy"):
+		_manager.set_focus_enemy(enemy)
+	refresh()
+
+
+func _on_clear_focus() -> void:
+	if _manager and _manager.has_method("clear_focus_enemy"):
+		_manager.clear_focus_enemy()
+	refresh()
 
 
 func _refresh_speed_btn() -> void:

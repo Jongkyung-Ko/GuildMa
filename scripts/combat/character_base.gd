@@ -700,6 +700,11 @@ func _physics_process(delta: float) -> void:
 			_finish_attack_cycle()
 		return
 
+	# Party retreat: disengage toward exit flank — no new attacks.
+	if team == Team.ALLY and _party_stance() == "retreat":
+		_tick_retreat_move(delta)
+		return
+
 	# Healer: a ready core skill, then the basic heal.
 	if job == "healer" and team == Team.ALLY and _can_start_attack():
 		if _try_cast_ready_skill(_find_target()):
@@ -726,9 +731,10 @@ func _physics_process(delta: float) -> void:
 	_face_toward(target)
 
 	var in_attack_range := dist_to_target <= attack_range
+	var prefer_r := _effective_preferred_radius()
 	# Backline: keep preferred distance; never rush into melee.
 	if team == Team.ALLY and job in ["mage", "healer"]:
-		if dist_to_target < preferred_radius * 0.72:
+		if dist_to_target < prefer_r * 0.72:
 			var kite := (global_position - target.global_position).normalized()
 			var before := global_position
 			velocity = kite * move_speed
@@ -813,9 +819,68 @@ func _desired_slot_position(target: CombatCharacter) -> Vector2:
 	var ang := preferred_angle
 	if team == Team.ENEMY:
 		ang = preferred_angle + formation_slot * 0.55
-	var pos := target.global_position + Vector2(cos(ang), sin(ang)) * preferred_radius
+	var pos := target.global_position + Vector2(cos(ang), sin(ang)) * _effective_preferred_radius()
 	# Clamp the chase/attack *target* into the dynamic safe rect (not only post-move).
 	return CombatFieldBounds.clamp_point(pos, self)
+
+
+func _party_stance() -> String:
+	if _manager != null and _manager.has_method("get_party_stance"):
+		return str(_manager.get_party_stance())
+	return "aggressive"
+
+
+func _tactics_cfg() -> Dictionary:
+	if _manager != null and _manager.has_method("get_tactics_config"):
+		return _manager.get_tactics_config()
+	return {}
+
+
+func _effective_preferred_radius() -> float:
+	var r := preferred_radius
+	if team != Team.ALLY:
+		return r
+	var cfg := _tactics_cfg()
+	match _party_stance():
+		"aggressive":
+			if job in ["dps", "mage", "lord"]:
+				r *= float(cfg.get("radius_mult_aggressive", 0.90))
+		"defensive":
+			if job in ["dps", "mage"]:
+				r *= float(cfg.get("radius_mult_defensive", 1.28))
+			elif job == "tank":
+				r *= 0.92
+		"heal_focus":
+			if job in ["mage", "healer"]:
+				r *= float(cfg.get("radius_mult_defensive", 1.28))
+		"retreat":
+			r *= 1.4
+	return r
+
+
+func _tick_retreat_move(delta: float) -> void:
+	var dest := global_position
+	if _manager != null and _manager.has_method("get_retreat_point"):
+		dest = _manager.get_retreat_point(self)
+	var to := dest - global_position
+	var dist := to.length()
+	var cfg := _tactics_cfg()
+	var spd := move_speed * float(cfg.get("retreat_move_mult", 1.25))
+	if dist > 6.0:
+		velocity = to.normalized() * spd
+		_set_anim_state(AnimState.WALK)
+		_play_anim("walk")
+		if absf(to.x) > 0.05:
+			_face_right = to.x > 0.0
+			_apply_facing()
+	else:
+		velocity = Vector2.ZERO
+		if _anim_state != AnimState.HIT:
+			_set_anim_state(AnimState.IDLE)
+			_play_anim("idle")
+	_apply_separation(delta)
+	move_and_slide()
+	_clamp_to_field()
 
 
 func _apply_separation(_delta: float) -> void:
@@ -851,6 +916,11 @@ func _clamp_to_field() -> void:
 
 
 func _draw() -> void:
+	## Focus-fire chrome (gold ring under the marked enemy).
+	if _manager != null and _manager.has_method("is_focus_target") and _manager.is_focus_target(self):
+		var rs := CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
+		draw_arc(Vector2(0, 8.0 * rs), 28.0 * rs, 0.0, TAU, 28, Color(1.0, 0.88, 0.45, 0.92), 2.5, true)
+		draw_arc(Vector2(0, 8.0 * rs), 22.0 * rs, 0.0, TAU, 24, Color(1.0, 0.75, 0.25, 0.35), 6.0, true)
 	## Dev-only top safe-zone line (off in shipping unless CombatFieldBounds.debug_draw_enabled).
 	if not CombatFieldBounds.debug_draw_enabled:
 		return
@@ -863,6 +933,12 @@ func _draw() -> void:
 func _find_target() -> CombatCharacter:
 	if _taunt_t > 0.0 and _taunt_target != null and is_instance_valid(_taunt_target) and not _taunt_target.is_dead:
 		return _taunt_target
+	# Focus fire (attack roles). Healers keep default targeting unless aggressive.
+	if team == Team.ALLY and _should_honor_focus() and _manager != null and _manager.has_method("get_focus_enemy"):
+		var focus := _manager.get_focus_enemy() as CombatCharacter
+		if focus != null and is_instance_valid(focus) and not focus.is_dead:
+			if global_position.distance_to(focus.global_position) <= aggro_range:
+				return focus
 	if _manager == null or not _manager.has_method("get_opponents"):
 		return null
 	var foes: Array = _manager.get_opponents(team)
@@ -890,12 +966,19 @@ func _find_target() -> CombatCharacter:
 	return best
 
 
+func _should_honor_focus() -> bool:
+	if _party_stance() == "retreat":
+		return false
+	if job == "healer":
+		return _party_stance() == "aggressive"
+	# lord / tank / dps / mage (and unknown ally jobs) honor focus.
+	return true
+
+
 func _find_heal_target() -> CombatCharacter:
 	if _manager == null or not _manager.has_method("get_allies"):
 		return null
-	var thresh: float = 0.75
-	if not _balance.is_empty():
-		thresh = float(_balance.get("heal_threshold", 0.75))
+	var thresh := _heal_threshold_for_stance()
 	var best: CombatCharacter = null
 	var best_ratio := 2.0
 	for a in _manager.get_allies():
@@ -907,6 +990,24 @@ func _find_heal_target() -> CombatCharacter:
 			best_ratio = r
 			best = c
 	return best
+
+
+func _heal_threshold_for_stance() -> float:
+	var base := 0.75
+	if not _balance.is_empty():
+		base = float(_balance.get("heal_threshold", 0.75))
+	var cfg := _tactics_cfg()
+	match _party_stance():
+		"aggressive":
+			return float(cfg.get("heal_threshold_aggressive", 0.55))
+		"defensive":
+			return float(cfg.get("heal_threshold_defensive", 0.70))
+		"heal_focus":
+			return float(cfg.get("heal_threshold_heal_focus", 0.90))
+		"retreat":
+			return float(cfg.get("heal_threshold_retreat", 0.95))
+		_:
+			return base
 
 
 func _is_hit_locked() -> bool:
@@ -1131,6 +1232,9 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	if is_dead:
 		return
 	amount *= _damage_taken_mult
+	# Tactical withdrawal softens incoming hits so the retreat timer can finish.
+	if team == Team.ALLY and _party_stance() == "retreat":
+		amount *= float(_tactics_cfg().get("retreat_damage_taken_mult", 0.35))
 	if _barrier > 0.0 and amount > 0.0:
 		var absorb := minf(_barrier, amount)
 		_barrier -= absorb
@@ -1413,12 +1517,17 @@ func _try_cast_ready_skill(target: CombatCharacter) -> bool:
 		return false
 	if not _can_start_attack():
 		return false
-	for raw in _skill_ids:
+	if _party_stance() == "retreat":
+		return false
+	var ordered: Array = _skill_ids_for_stance()
+	for raw in ordered:
 		var sid := str(raw)
 		if float(_core_cds.get(sid, 0.0)) > 0.0:
 			continue
 		var skill := SkillCatalog.get_skill(sid)
 		if skill.is_empty():
+			continue
+		if not _skill_allowed_for_stance(skill):
 			continue
 		if mp + 0.001 < float(skill.get("mp", 0.0)):
 			continue
@@ -1426,6 +1535,55 @@ func _try_cast_ready_skill(target: CombatCharacter) -> bool:
 			continue
 		return _resolve_core_skill(sid, skill, target)
 	return false
+
+
+func _skill_ids_for_stance() -> Array:
+	## Reorder kit by stance — defensive tanks lead with taunt/guard; aggressive prefers damage.
+	var out: Array = _skill_ids.duplicate()
+	var stance := _party_stance()
+	out.sort_custom(func(a, b) -> bool:
+		return _skill_stance_score(str(a), stance) > _skill_stance_score(str(b), stance)
+	)
+	return out
+
+
+func _skill_stance_score(skill_id: String, stance: String) -> int:
+	var skill := SkillCatalog.get_skill(skill_id)
+	var kind := str(skill.get("kind", ""))
+	match stance:
+		"defensive":
+			if kind in ["taunt", "guard", "shield", "buff_party"]:
+				return 30
+			if kind == "heal":
+				return 20
+			return 5
+		"heal_focus":
+			if kind in ["heal", "shield"]:
+				return 40
+			if kind in ["buff_party", "guard"]:
+				return 15
+			return 0
+		"aggressive":
+			if kind in ["heal", "shield", "buff_party", "guard", "taunt"]:
+				return 5
+			# Damage / unknown strike kinds prefer to fire first.
+			return 25
+		_:
+			return 10
+
+
+func _skill_allowed_for_stance(skill: Dictionary) -> bool:
+	var kind := str(skill.get("kind", ""))
+	match _party_stance():
+		"heal_focus":
+			# Healers stay on recovery; others may still use utility, not big damage openers.
+			if job == "healer":
+				return kind in ["heal", "shield", "buff_party", "guard"]
+			return true
+		"defensive":
+			return true
+		_:
+			return true
 
 
 func _skill_can_payoff(skill: Dictionary, target: CombatCharacter) -> bool:
