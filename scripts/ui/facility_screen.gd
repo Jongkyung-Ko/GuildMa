@@ -527,7 +527,7 @@ func _build_gate() -> void:
 	var village_name := str(summary.get("village_name_ko", here))
 	_content.add_child(UIStyle.label("%s 성문" % village_name, 20, UIStyle.GOLD_BRIGHT))
 	var hint := UIStyle.label(
-		"이 마을에 연결된 사냥터와 던전만 입장할 수 있습니다. 다른 마을의 사냥터·던전은 세계 지도로 그 마을에 들어간 뒤 성문을 이용하세요.",
+		"이 마을에 연결된 사냥터와 던전만 입장할 수 있습니다. 사냥터는 미로(동서남북), 던전은 위/아래 층으로 더 깊이 들어갑니다. 다른 마을은 세계 지도로 이동 후 성문을 이용하세요.",
 		13, UIStyle.TEXT_DIM
 	)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

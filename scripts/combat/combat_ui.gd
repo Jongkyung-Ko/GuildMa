@@ -1,13 +1,14 @@
 extends CanvasLayer
 
 ## Combat HUD: status, party/enemy HP, log, pause / return.
-## Hunting: small maze minimap (top-left) + expanded modal.
-## Dungeon: compact vertical floor minimap (top-left) — no maze travel.
+## Hunting: small maze minimap (top-left) + expanded modal + N/E/S/W pad.
+## Dungeon: vertical floor minimap + ↑/↓ floor pad after clear (no maze travel).
 
 const HUNT_MINIMAP := preload("res://scripts/exploration/hunt_minimap.gd")
 const HUNT_MODAL := preload("res://scripts/exploration/hunt_map_modal.gd")
 const HUNT_DIR_PAD := preload("res://scripts/exploration/hunt_direction_pad.gd")
 const DUNGEON_MINIMAP := preload("res://scripts/dungeon/dungeon_minimap.gd")
+const DUNGEON_FLOOR_PAD := preload("res://scripts/dungeon/dungeon_floor_pad.gd")
 const HUNT_RESULT := preload("res://scripts/combat/hunt_battle_result.gd")
 const ITEM_SLOTS := preload("res://scripts/combat/combat_item_slots.gd")
 
@@ -25,6 +26,7 @@ var _hunt_mini: Control = null
 var _dungeon_mini: Control = null
 var _modal: CanvasLayer = null
 var _dir_pad: Control = null
+var _floor_pad: Control = null
 var _boss_hud: Control = null
 var _result_card: Control = null
 var _item_slots: Control = null
@@ -90,7 +92,7 @@ func _build() -> void:
 	top_row.add_child(_pause_btn)
 
 	_town_btn = Button.new()
-	_town_btn.text = "던전으로" if (_manager and _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat()) else "마을로"
+	_town_btn.text = "마을로"
 	UIStyle.apply_button(_town_btn)
 	_town_btn.pressed.connect(_on_town)
 	top_row.add_child(_town_btn)
@@ -184,6 +186,12 @@ func _attach_minimap() -> void:
 		_dungeon_mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(_dungeon_mini)
 		_dungeon_mini.setup(str(_manager.dungeon_id))
+		_floor_pad = DUNGEON_FLOOR_PAD.new()
+		_floor_pad.name = "DungeonFloorPad"
+		_root.add_child(_floor_pad)
+		if _floor_pad.has_method("setup"):
+			_floor_pad.setup(str(_manager.dungeon_id))
+		_floor_pad.travel_floor.connect(_on_floor_travel)
 	elif _manager and _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 		_hunt_mini = HUNT_MINIMAP.new()
 		_hunt_mini.position = Vector2(14, 72)
@@ -246,7 +254,7 @@ func refresh() -> void:
 			_pause_btn.text = "재개 (Esc)"
 		"victory":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
-				_status.text = "승리! — 층 클리어"
+				_status.text = "승리! — 층 클리어 (위/아래로 이동)"
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 				_status.text = "승리! — 방 클리어 (화살표로 이동)"
 			elif _manager.has_method("is_special_encounter") and _manager.is_special_encounter():
@@ -274,6 +282,7 @@ func refresh() -> void:
 		_item_slots.refresh_qty()
 	_refresh_result_card()
 	_refresh_dir_pad(pname)
+	_refresh_floor_pad(pname)
 	_refresh_speed_btn()
 
 
@@ -286,6 +295,15 @@ func _refresh_dir_pad(pname: String) -> void:
 	var show: bool = hunt and pname == "victory" and not result_open
 	if _dir_pad.has_method("refresh"):
 		_dir_pad.refresh(show)
+
+
+func _refresh_floor_pad(pname: String) -> void:
+	if _floor_pad == null or not is_instance_valid(_floor_pad):
+		return
+	var dungeon: bool = _manager != null and _manager.has_method("is_dungeon_combat") and bool(_manager.is_dungeon_combat())
+	var show: bool = dungeon and pname == "victory"
+	if _floor_pad.has_method("refresh"):
+		_floor_pad.refresh(show)
 
 
 func _refresh_result_card() -> void:
@@ -312,6 +330,12 @@ func _on_result_continued() -> void:
 func _on_dir_travel(dir: String) -> void:
 	if _manager and _manager.has_method("travel_hunt_direction"):
 		_manager.travel_hunt_direction(dir)
+	refresh()
+
+
+func _on_floor_travel(delta: int) -> void:
+	if _manager and _manager.has_method("travel_dungeon_floor"):
+		_manager.travel_dungeon_floor(delta)
 	refresh()
 
 
