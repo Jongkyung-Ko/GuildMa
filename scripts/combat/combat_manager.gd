@@ -129,9 +129,12 @@ func _ready() -> void:
 			log_combat("이미 클리어한 방 — 지도를 열어 이동하세요")
 	else:
 		log_combat("전투 시작 — 자동전투 (Phase 2-2)")
-	# Map exists now. Router may have started exploration BGM before the room was known.
-	if is_hunt_combat() and AudioManager:
-		AudioManager.on_enter_combat(fresh_hunt_entry)
+	# Map / floor exists now. Start (or confirm) combat BGM after encounter context is ready.
+	if AudioManager:
+		if is_hunt_combat():
+			AudioManager.on_enter_combat(fresh_hunt_entry)
+		elif is_dungeon_combat() or special_encounter_id != "":
+			AudioManager.on_enter_combat(true)
 	set_process(true)
 
 
@@ -634,8 +637,7 @@ func toggle_pause() -> void:
 		phase = Phase.PAUSED
 		Engine.time_scale = 1.0
 		_hit_stop_t = 0.0
-		if AudioManager:
-			AudioManager.pause_bgm()
+		# Keep BGM playing while paused — players open tactics UI during pause.
 		log_combat("일시정지")
 	elif phase == Phase.PAUSED:
 		phase = Phase.FIGHTING
