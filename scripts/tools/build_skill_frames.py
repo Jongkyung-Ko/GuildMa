@@ -88,34 +88,39 @@ def _is_character_ink(rgb: np.ndarray) -> bool:
 
 
 def clean_right_rim_ghost(rgba: np.ndarray) -> np.ndarray:
-	"""Drop thin right-side hat/cloak afterimages separated by a gap.
+	"""Drop thin far-right hat/cloak afterimages separated by a gap.
 
-	ACT stills (and peel leftovers) leave a vertical cape/hat sliver floating
-	to the caster's right — the classic '프레임 밀림' strip over grass.
+	Only clears trailing runs past the bulk of the silhouette. Mid-body cape
+	folds also look like 'thin run after a gap'; clearing those severs the
+	waist and keep_largest then drops the legs (floating hat/cape only).
 	"""
 	out = rgba.copy()
+	op0 = out[:, :, 3] > 40
+	if not op0.any():
+		return out
+	# Far-right only — past the main mass, not through the torso/cloak.
+	far = float(np.percentile(np.nonzero(op0)[1], 92))
 	h, _w = out.shape[:2]
-	for _pass in range(3):
+	for _pass in range(2):
 		a = out[:, :, 3]
 		for y in range(h):
 			xs = np.nonzero(a[y] > 40)[0]
 			runs = _row_runs(xs)
 			if len(runs) < 2:
 				continue
-			# Walk trailing runs: thin character-ink strips after a gap.
 			while len(runs) >= 2:
 				lw = runs[-1][1] - runs[-1][0] + 1
 				gap = runs[-1][0] - runs[-2][1] - 1
-				if not (lw <= 30 and 2 <= gap <= 90):
-					break
 				x0, x1 = runs[-1]
+				if not (lw <= 24 and 3 <= gap <= 70 and x0 >= far):
+					break
 				seg = out[y, x0 : x1 + 1]
 				opaque = seg[:, 3] > 40
 				if not opaque.any():
 					break
 				ink = seg[opaque, :3]
 				charish = sum(1 for px in ink if _is_character_ink(px))
-				if charish < max(1, int(0.45 * len(ink))):
+				if charish < max(1, int(0.55 * len(ink))):
 					break
 				out[y, x0 : x1 + 1, 3] = 0
 				xs = np.nonzero(out[y, :, 3] > 40)[0]
@@ -1262,23 +1267,25 @@ def compose_mage(skill_id: str, src: Path) -> list[Image.Image]:
 	cut = max(body_right + 28, staff_tip + 4)
 	# Strip every painted spell pixel past the staff — body only.
 	body_a[(xx > cut) & (body_a[:, :, 3] > 0), 3] = 0
-	# Also strip bright spell orbs still glued to the staff tip (ice/fire cores).
+	# Bright spell orbs glued to the tip only — never `body_right-10` (eats cloak fire).
 	mx_b = body_a[:, :, :3].max(axis=2).astype(np.int16)
 	mn_b = body_a[:, :, :3].min(axis=2).astype(np.int16)
 	sat_b = (mx_b - mn_b) / np.maximum(mx_b, 1)
 	orb = (
 		(body_a[:, :, 3] > 0)
-		& (xx > body_right - 10)
+		& (xx > staff_tip - 8)
 		& (
-			((mx_b > 200) & (sat_b > 0.15))
-			| ((body_a[:, :, 2] > 160) & (body_a[:, :, 1] > 120) & (mx_b > 170))  # ice
-			| ((body_a[:, :, 0] > 190) & (body_a[:, :, 1] > 100) & (body_a[:, :, 2] < 120))  # fire
+			((mx_b > 210) & (sat_b > 0.22))
+			| ((body_a[:, :, 2] > 170) & (body_a[:, :, 1] > 140) & (mx_b > 190))  # ice
+			| ((body_a[:, :, 0] > 210) & (body_a[:, :, 1] > 130) & (body_a[:, :, 2] < 100))  # fire
 		)
 	)
 	body_a[orb, 3] = 0
-	body_a = keep_largest_opaque(clean_right_rim_ghost(clean_left_rim_ghost(body_a)))
-	body_a = keep_largest_opaque(solid_cast_body(body_a))
-	body_a = keep_largest_opaque(clean_right_rim_ghost(body_a))
+	# Left-rim only here. Right-rim after peel severs waist cape gaps → keep_largest
+	# drops the legs (hat/cape floating over grass). Far-right ghosts already cut above.
+	body_a = keep_largest_opaque(clean_left_rim_ghost(body_a))
+	body_a = solid_cast_body(body_a)
+	body_a = keep_largest_opaque(body_a)
 	# Staff tip on the cleaned body (hand / wand end).
 	bys, bxs = np.nonzero(body_a[:, :, 3] > 16)
 	tip_x = float(bxs.max()) if len(bxs) else float(cut)
