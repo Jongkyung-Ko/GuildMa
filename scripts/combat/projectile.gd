@@ -77,8 +77,8 @@ func _build_arrow_visual() -> void:
 		spr.texture = load("res://assets/sprites/vfx/arrow/frame_00.png") as Texture2D
 	add_child(spr)
 	_sprite = spr
-	# Texture is 112×32; keep combat-readable without overwhelming actors.
-	spr.scale = Vector2(0.95, 0.95)
+	# Texture is 112×32; half the previous combat scale so arrows don't dwarf actors.
+	spr.scale = Vector2(0.475, 0.475)
 
 
 func _process(delta: float) -> void:
