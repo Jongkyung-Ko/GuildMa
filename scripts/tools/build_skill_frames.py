@@ -49,6 +49,80 @@ def load_rgba(path: Path) -> np.ndarray:
 	return np.asarray(Image.open(path).convert("RGBA"))
 
 
+def _row_runs(xs: np.ndarray) -> list[tuple[int, int]]:
+	"""Contiguous opaque runs along one scanline."""
+	if len(xs) == 0:
+		return []
+	runs: list[tuple[int, int]] = []
+	start = int(xs[0])
+	prev = int(xs[0])
+	for x in xs[1:]:
+		x = int(x)
+		if x - prev > 2:
+			runs.append((start, prev))
+			start = x
+		prev = x
+	runs.append((start, prev))
+	return runs
+
+
+def _is_character_ink(rgb: np.ndarray) -> bool:
+	"""Hat / cape / hair ink — not bright spell fire."""
+	r, g, b = int(rgb[0]), int(rgb[1]), int(rgb[2])
+	mx = max(r, g, b)
+	# Bright yellow/orange/white spell cores stay.
+	if r > 170 and g > 90 and r > b + 35 and g > b + 10:
+		return False
+	if mx > 220 and abs(r - g) < 40 and abs(g - b) < 40:
+		return False
+	# Purple hat / dark cloak / red lining / hair.
+	if b > 55 and r < 160 and g < 100 and b + 5 > g:
+		return True
+	if r > 70 and g < 75 and b < 75 and r > g + 25:
+		return True
+	if r > 100 and g > 60 and b < 70 and r > g and mx < 200:
+		return True
+	if mx < 90:
+		return True
+	return False
+
+
+def clean_right_rim_ghost(rgba: np.ndarray) -> np.ndarray:
+	"""Drop thin right-side hat/cloak afterimages separated by a gap.
+
+	ACT stills (and peel leftovers) leave a vertical cape/hat sliver floating
+	to the caster's right — the classic '프레임 밀림' strip over grass.
+	"""
+	out = rgba.copy()
+	h, _w = out.shape[:2]
+	for _pass in range(3):
+		a = out[:, :, 3]
+		for y in range(h):
+			xs = np.nonzero(a[y] > 40)[0]
+			runs = _row_runs(xs)
+			if len(runs) < 2:
+				continue
+			# Walk trailing runs: thin character-ink strips after a gap.
+			while len(runs) >= 2:
+				lw = runs[-1][1] - runs[-1][0] + 1
+				gap = runs[-1][0] - runs[-2][1] - 1
+				if not (lw <= 30 and 2 <= gap <= 90):
+					break
+				x0, x1 = runs[-1]
+				seg = out[y, x0 : x1 + 1]
+				opaque = seg[:, 3] > 40
+				if not opaque.any():
+					break
+				ink = seg[opaque, :3]
+				charish = sum(1 for px in ink if _is_character_ink(px))
+				if charish < max(1, int(0.45 * len(ink))):
+					break
+				out[y, x0 : x1 + 1, 3] = 0
+				xs = np.nonzero(out[y, :, 3] > 40)[0]
+				runs = _row_runs(xs)
+	return out
+
+
 def clean_left_rim_ghost(rgba: np.ndarray) -> np.ndarray:
 	"""Drop the baked-in left afterimage on mage ACT stills.
 
@@ -65,16 +139,7 @@ def clean_left_rim_ghost(rgba: np.ndarray) -> np.ndarray:
 			xs = np.nonzero(a[y] > 40)[0]
 			if len(xs) < 6:
 				continue
-			runs: list[tuple[int, int]] = []
-			start = int(xs[0])
-			prev = int(xs[0])
-			for x in xs[1:]:
-				x = int(x)
-				if x - prev > 2:
-					runs.append((start, prev))
-					start = x
-				prev = x
-			runs.append((start, prev))
+			runs = _row_runs(xs)
 			if len(runs) >= 2:
 				fw = runs[0][1] - runs[0][0] + 1
 				gap = runs[1][0] - runs[0][1] - 1
@@ -1128,82 +1193,119 @@ def compose_motion(skill_id: str, src: Path) -> list[Image.Image]:
 	return _fit(frames)
 
 
+def _disc_rgba(arr: np.ndarray, cx: float, cy: float, rad: float, rgb: tuple[int, int, int], alpha: float) -> None:
+	"""Opaque-friendly disc painter for procedural mage spells."""
+	if rad < 1.0 or alpha <= 0.02:
+		return
+	h, w = arr.shape[:2]
+	r = int(np.ceil(rad))
+	x0, x1 = max(0, int(cx) - r - 1), min(w, int(cx) + r + 2)
+	y0, y1 = max(0, int(cy) - r - 1), min(h, int(cy) + r + 2)
+	if x0 >= x1 or y0 >= y1:
+		return
+	yy, xx = np.mgrid[y0:y1, x0:x1]
+	mask = (xx - cx) ** 2 + (yy - cy) ** 2 <= rad * rad
+	if not mask.any():
+		return
+	src_a = np.clip(alpha, 0.0, 1.0)
+	dst = arr[y0:y1, x0:x1]
+	da = dst[:, :, 3].astype(np.float32) / 255.0
+	out_a = src_a + da * (1.0 - src_a)
+	for c, v in enumerate(rgb):
+		ch = dst[:, :, c].astype(np.float32)
+		blended = (v * src_a + ch * da * (1.0 - src_a)) / np.maximum(out_a, 1e-6)
+		dst[:, :, c] = np.where(mask, blended, ch).astype(np.uint8)
+	dst[:, :, 3] = np.where(mask, np.clip(out_a * 255.0, 0, 255), dst[:, :, 3]).astype(np.uint8)
+
+
+def _draw_mage_bolt(
+	arr: np.ndarray,
+	i: int,
+	ox: float,
+	oy: float,
+	core: tuple[int, int, int],
+	hot: tuple[int, int, int],
+) -> None:
+	"""Traveling bolt/fireball drawn from scratch — never peels cape/hat pixels."""
+	travel = [0.0, 0.05, 0.12, 0.24, 0.40, 0.58, 0.76, 0.9, 1.0, 1.0, 1.0, 1.0][i]
+	alpha = [0.0, 0.55, 0.85, 1.0, 1.0, 1.0, 1.0, 0.85, 0.45, 0.18, 0.0, 0.0][i]
+	radius = [0, 14, 22, 30, 38, 46, 50, 40, 24, 12, 0, 0][i]
+	if alpha <= 0.02 or radius <= 0:
+		return
+	x = ox + 320 * travel
+	y = oy + 6 * travel
+	# Soft trail — pure spell colors only.
+	for k, trail in enumerate((0.35, 0.22, 0.12)):
+		_disc_rgba(arr, x - 34 * (k + 1), y, radius * (0.75 - 0.12 * k), core, alpha * trail)
+	_disc_rgba(arr, x, y, radius + 20, core, alpha * 0.30)
+	_disc_rgba(arr, x, y, radius, hot, alpha)
+	_disc_rgba(arr, x, y, max(4, radius * 0.35), (255, 255, 255), alpha * 0.85)
+
+
 def compose_mage(skill_id: str, src: Path) -> list[Image.Image]:
-	"""Pin the caster's feet and only animate the spell — no sliding ghost body."""
-	rgba = clean_left_rim_ghost(load_keyed_rgb(src))
+	"""Pin the caster body; draw the spell procedurally so no cape/hat can slide."""
+	rgba = clean_right_rim_ghost(clean_left_rim_ghost(load_keyed_rgb(src)))
 	mask = motion_effect_mask(skill_id, rgba[:, :, :3])
-	if int(mask.sum()) < 80:
-		# Last resort: keep the whole still pinned (no grow-on-body).
-		mask = np.zeros(rgba.shape[:2], dtype=bool)
 	body_a = rgba.copy()
-	fx_a = rgba.copy()
-	body_a[mask, 3] = 0
-	fx_a[~mask, 3] = 0
+	if int(mask.sum()) >= 80:
+		body_a[mask, 3] = 0
 	yy, xx = np.mgrid[0:rgba.shape[0], 0:rgba.shape[1]]
-	# Torso right edge from the midtone body (ignore leftover spell mass).
-	mx0 = rgba[:, :, :3].max(axis=2).astype(np.int16)
-	mn0 = rgba[:, :, :3].min(axis=2).astype(np.int16)
+	# Measure the body AFTER peeling spell mass so ice/fire midtones cannot push cut right.
+	mx0 = body_a[:, :, :3].max(axis=2).astype(np.int16)
+	mn0 = body_a[:, :, :3].min(axis=2).astype(np.int16)
 	sat0 = (mx0 - mn0) / np.maximum(mx0, 1)
-	core0 = (rgba[:, :, 3] > 0) & (mx0 > 28) & (mx0 < 190) & (sat0 < 0.55)
+	core0 = (body_a[:, :, 3] > 0) & (mx0 > 28) & (mx0 < 190) & (sat0 < 0.55)
 	cxs0 = np.nonzero(core0)[1]
 	body_right = float(np.percentile(cxs0, 88)) if len(cxs0) else 0.0
 	hand0 = core0 & (xx > float(np.percentile(cxs0, 72))) if len(cxs0) else core0
 	staff_tip = float(np.percentile(np.nonzero(hand0)[1], 96)) if hand0.any() else body_right
-	cut = max(body_right + 36, staff_tip + 6)
-	# Hard cut past the staff: body_keep dilation used to protect dark spell smoke,
-	# which then stayed pinned (or rode the grow) as a cape/hat-shaped ghost.
-	past = (xx > cut) & (rgba[:, :, 3] > 0)
-	body_a[past, 3] = 0
-	fx_a[past] = rgba[past]
-	mask |= past
-	# Drop crumb islands left of the cut (spell blobs still glued near the hand).
-	body_a = keep_largest_opaque(body_a)
-	# Bright spell only — dark red smoke / cloth ink must not grow with the FX.
-	fx_a = mage_spell_pixels(skill_id, fx_a)
-	mask = fx_a[:, :, 3] > 0
-	body_a = solid_cast_body(clean_left_rim_ghost(body_a))
-	pad = 420
-	body = pad_image(Image.fromarray(body_a), pad)
-	fx_im = pad_image(Image.fromarray(fx_a), pad)
-	h, w = rgba.shape[:2]
-	H, W = body.size[1], body.size[0]
-	mask_p = np.zeros((H, W), dtype=bool)
-	mask_p[pad:pad + h, pad:pad + w] = mask
-	canvas = (W, H)
-	# Staff tip ≈ left edge of the spell (or right edge of the body if peel failed).
-	if mask_p.any():
-		ox, oy = _anchor_mask(mask_p, "left")
-	else:
-		bys, bxs = np.nonzero(np.array(body)[:, :, 3] > 16)
-		ox = float(bxs.max()) if len(bxs) else W * 0.55
-		oy = float(bys.mean()) if len(bys) else H * 0.45
-	# Reveal + grow the spell; body never moves.
+	cut = max(body_right + 28, staff_tip + 4)
+	# Strip every painted spell pixel past the staff — body only.
+	body_a[(xx > cut) & (body_a[:, :, 3] > 0), 3] = 0
+	# Also strip bright spell orbs still glued to the staff tip (ice/fire cores).
+	mx_b = body_a[:, :, :3].max(axis=2).astype(np.int16)
+	mn_b = body_a[:, :, :3].min(axis=2).astype(np.int16)
+	sat_b = (mx_b - mn_b) / np.maximum(mx_b, 1)
+	orb = (
+		(body_a[:, :, 3] > 0)
+		& (xx > body_right - 10)
+		& (
+			((mx_b > 200) & (sat_b > 0.15))
+			| ((body_a[:, :, 2] > 160) & (body_a[:, :, 1] > 120) & (mx_b > 170))  # ice
+			| ((body_a[:, :, 0] > 190) & (body_a[:, :, 1] > 100) & (body_a[:, :, 2] < 120))  # fire
+		)
+	)
+	body_a[orb, 3] = 0
+	body_a = keep_largest_opaque(clean_right_rim_ghost(clean_left_rim_ghost(body_a)))
+	body_a = keep_largest_opaque(solid_cast_body(body_a))
+	body_a = keep_largest_opaque(clean_right_rim_ghost(body_a))
+	# Staff tip on the cleaned body (hand / wand end).
+	bys, bxs = np.nonzero(body_a[:, :, 3] > 16)
+	tip_x = float(bxs.max()) if len(bxs) else float(cut)
+	hand_band = body_a[:, :, 3] > 16
+	hand_band[:, : max(0, int(tip_x) - 80)] = False
+	tip_y = float(np.nonzero(hand_band)[0].mean()) if hand_band.any() else float(bys.mean() if len(bys) else 0)
+	pad_x = 80
+	body = pad_image(Image.fromarray(body_a), pad_x)
+	# Widen canvas for bolt travel (≈320px + radius).
+	bw, bh = body.size
+	canvas_w = bw + 400
+	base_body = Image.new("RGBA", (canvas_w, bh), (0, 0, 0, 0))
+	base_body.paste(body, (0, 0), body)
+	ox = tip_x + pad_x
+	oy = tip_y + pad_x  # pad_image pads both axes with pad_x
 	if skill_id == "SK_MAG_002":
-		scales = [0.15, 0.28, 0.42, 0.58, 0.75, 0.92, 1.08, 1.2, 1.05, 0.85, 0.55, 0.25]
-		alphas = [0.0, 0.55, 0.85, 1.0, 1.0, 1.0, 1.0, 0.95, 0.7, 0.4, 0.18, 0.0]
-		reveals = [0.15, 0.35, 0.55, 0.75, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-		mode = "sweep"
+		core, hot = (255, 112, 24), (255, 236, 180)
 	elif skill_id == "SK_MAG_003":
-		scales = [0.2, 0.35, 0.5, 0.7, 0.9, 1.05, 1.18, 1.25, 1.1, 0.85, 0.5, 0.2]
-		alphas = [0.0, 0.5, 0.8, 1.0, 1.0, 1.0, 1.0, 0.9, 0.6, 0.35, 0.15, 0.0]
-		reveals = [0.2, 0.4, 0.6, 0.8, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-		mode = "radial"
+		core, hot = (88, 220, 255), (230, 252, 255)
 	else:
-		scales = [0.2, 0.4, 0.6, 0.85, 1.0, 1.12, 1.2, 1.15, 0.95, 0.65, 0.35, 0.12]
-		alphas = [0.0, 0.6, 0.9, 1.0, 1.0, 1.0, 1.0, 0.85, 0.55, 0.3, 0.12, 0.0]
-		reveals = [0.25, 0.5, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-		mode = "radial"
+		core, hot = (176, 72, 255), (236, 214, 255)
 	frames: list[Image.Image] = []
 	for i in range(FRAME_COUNT):
-		base = blank_like(H, W)
-		paste(base, body, 0, 0)
-		pic = _place_effect(
-			fx_im, mask_p, mode, reveals[i], scales[i], alphas[i],
-			(ox, oy), canvas, 0, 0,
-		)
-		if pic is not None:
-			base.alpha_composite(pic)
-		frames.append(base)
+		frame = base_body.copy()
+		arr = np.array(frame)
+		_draw_mage_bolt(arr, i, ox, oy, core, hot)
+		frames.append(Image.fromarray(arr))
 	return _fit(frames)
 
 
