@@ -52,58 +52,42 @@ def clean_left_rim_ghost(rgba: np.ndarray) -> np.ndarray:
 	out = rgba.copy()
 	h, w = out.shape[:2]
 	a = out[:, :, 3]
-	# Mark candidate left-sliver pixels (thin run, then a real gap, then body).
-	ghost = np.zeros((h, w), dtype=bool)
-	for y in range(h):
-		xs = np.nonzero(a[y] > 40)[0]
-		if len(xs) < 6:
-			continue
-		runs: list[tuple[int, int]] = []
-		start = int(xs[0])
-		prev = int(xs[0])
-		for x in xs[1:]:
-			x = int(x)
-			if x - prev > 2:
-				runs.append((start, prev))
-				start = x
-			prev = x
-		runs.append((start, prev))
-		if len(runs) < 2:
-			continue
-		fw = runs[0][1] - runs[0][0] + 1
-		gap = runs[1][0] - runs[0][1] - 1
-		if fw <= 18 and 3 <= gap <= 36:
-			ghost[y, runs[0][0] : runs[0][1] + 1] = True
-		# Valley pattern inside a continuous left edge.
-		x0 = runs[0][0]
-		if x0 + 36 < w:
-			strip = a[y, x0 : x0 + 36]
-			if int(strip[0]) >= 180:
-				valley = int(strip[4:16].min())
-				rebuild = int(strip[16:32].max())
-				if valley < 90 and rebuild > 180:
-					cut = 4 + int(np.argmin(strip[4:16]))
-					ghost[y, x0 : x0 + cut + 1] = True
-	# Keep only ghost pixels that form a vertical strip (true afterimage),
-	# so jagged hair tips with a one-row gap are not shaved off.
-	keep = np.zeros_like(ghost)
-	for y in range(h):
-		xs = np.nonzero(ghost[y])[0]
-		if len(xs) == 0:
-			continue
-		# Neighbor rows must also carry ghost mass nearby.
-		support = 0
-		for dy in (-2, -1, 1, 2):
-			yy = y + dy
-			if 0 <= yy < h and ghost[yy].any():
-				# Horizontal overlap with this row's ghost band.
-				if np.intersect1d(xs, np.nonzero(ghost[yy])[0], assume_unique=False).size > 0:
-					support += 1
-				elif abs(int(xs.mean()) - int(np.nonzero(ghost[yy])[0].mean())) <= 14:
-					support += 1
-		if support >= 1:
-			keep[y] = ghost[y]
-	out[keep, 3] = 0
+	# Two passes: clearing a sliver can expose another behind it.
+	for _pass in range(2):
+		a = out[:, :, 3]
+		for y in range(h):
+			xs = np.nonzero(a[y] > 40)[0]
+			if len(xs) < 6:
+				continue
+			runs: list[tuple[int, int]] = []
+			start = int(xs[0])
+			prev = int(xs[0])
+			for x in xs[1:]:
+				x = int(x)
+				if x - prev > 2:
+					runs.append((start, prev))
+					start = x
+				prev = x
+			runs.append((start, prev))
+			if len(runs) >= 2:
+				fw = runs[0][1] - runs[0][0] + 1
+				gap = runs[1][0] - runs[0][1] - 1
+				# Thin left afterimage separated from the real silhouette.
+				if fw <= 22 and 3 <= gap <= 40:
+					out[y, runs[0][0] : runs[0][1] + 1, 3] = 0
+					xs = np.nonzero(out[y, :, 3] > 40)[0]
+					if len(xs) < 6:
+						continue
+			x0 = int(xs[0])
+			if x0 + 36 >= w:
+				continue
+			strip = out[y, x0 : x0 + 36, 3]
+			if int(strip[0]) >= 160:
+				valley = int(strip[3:18].min())
+				rebuild = int(strip[14:34].max())
+				if valley < 100 and rebuild > 180:
+					cut = 3 + int(np.argmin(strip[3:18]))
+					out[y, x0 : x0 + cut + 1, 3] = 0
 	# Harden remaining left silhouette (no soft halo over grass).
 	a = out[:, :, 3]
 	for y in range(h):
@@ -234,6 +218,13 @@ def with_alpha(im: Image.Image, alpha_scale: float) -> Image.Image:
 	return Image.fromarray(arr)
 
 
+def harden_opaque(rgba: np.ndarray, keep: int = 40) -> np.ndarray:
+	"""Binary alpha for the caster body — no soft ghost over grass during casts."""
+	out = rgba.copy()
+	out[:, :, 3] = np.where(out[:, :, 3] >= keep, 255, 0).astype(np.uint8)
+	return out
+
+
 def paste(base: Image.Image, over: Image.Image, dx: int, dy: int) -> None:
 	if dx == 0 and dy == 0:
 		base.alpha_composite(over)
@@ -284,6 +275,7 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 		fx_a = rgba.copy()
 		body_a = rgba.copy()
 		body_a[:, :, 3] = 0
+	body_a = harden_opaque(body_a)
 	origin_side = "bottom" if mode == "rise" else "left"
 	ox, oy = _origin(mask, origin_side if mode in ("radial", "rise", "grow") else "center")
 	if mode == "ring":
@@ -342,9 +334,6 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 	for i in range(FRAME_COUNT):
 		base = blank_like(H, W)
 		dx, dy = shifts[i]
-		if mode == "dash" and i >= FRAME_COUNT // 3:
-			for back, fade in ((2, 0.28), (1, 0.45)):
-				paste(base, with_alpha(body, fade), dx - back * 36, dy + back * 4)
 		paste(base, body, dx, dy)
 		shown = reveal(mask_p, reveal_mode, reveal_t[i], (ox, oy))
 		fx_frame = np.array(fx_im)
@@ -710,28 +699,27 @@ def motion_effect_mask(skill_id: str, rgb: np.ndarray) -> np.ndarray:
 		cys, cxs = np.nonzero(core)
 		if len(cxs) < 30:
 			return empty
-		cx = float(cxs.mean())
-		cy = float(cys.mean())
 		body_right = float(np.percentile(cxs, 88))
-		core_rad = float(np.percentile(np.hypot(cxs.astype(float) - cx, cys.astype(float) - cy), 92))
+		# Cape/hat/cloth on the caster — keep even when warm red matches fire.
+		capeish = vis & (xx <= body_right + 28) & (r > 90) & (g < 120) & (b < 130) & (r + 10 > g)
+		body_keep = _dilate(core | capeish, 12) | (xx < body_right + 10)
+		# Past the staff tip: peel the whole painted spell mass by connectivity,
+		# not by hue alone (dark smoke / white cores otherwise stick to the body).
+		hand = core & (xx > float(np.percentile(cxs, 72)))
+		staff_tip = float(np.percentile(np.nonzero(hand)[1], 96)) if hand.any() else body_right
+		cut = max(body_right + 36, staff_tip + 6)
 		if skill_id == "SK_MAG_002":
-			# Hot fire only — red cape fabric must not ride the FX grow.
-			spell = vis & (r > 190) & (g > 70) & (b < 100) & (r > b + 50) & (mx > 200)
-			# Embers / white-hot core of the fireball.
-			spell |= vis & (r > 220) & (g > 160) & (b < 160) & (r + 10 > g) & (mx > 220)
+			spell = vis & ~body_keep & (xx > cut)
 		elif skill_id == "SK_MAG_003":
-			# Ice bolt: saturated blue plus the white-hot core.
-			spell = vis & (
-				((b > 140) & (b > r + 18) & (b + 5 >= g) & (sat > 0.12) & (mx > 130))
-				| ((mx > 210) & (b + 8 >= r) & (b + 8 >= g) & (b > 160))
-			)
+			spell = vis & ~body_keep & (xx > cut)
 		else:
-			spell = vis & (r > 110) & (b > 140) & (g < 100) & (sat > 0.22) & (mx > 150)
-			spell |= vis & (r > 160) & (b > 160) & (g < 140) & (mx > 200)
-		# Spell lives clearly past the torso.
-		spell &= xx > body_right + 4
-		spell &= ~((xx < cx) & (np.hypot(xx - cx, yy - cy) < core_rad))
-		return spell
+			spell = vis & ~body_keep & (xx > cut)
+		comps = _components(spell, 80)
+
+		def keep_spell(ys: np.ndarray, xs: np.ndarray) -> bool:
+			return float(xs.min()) > cut - 4 and len(xs) >= 100
+
+		return _mask_from_components((h, w), comps, keep_spell)
 
 	return empty
 
@@ -919,6 +907,7 @@ def compose_motion(skill_id: str, src: Path) -> list[Image.Image]:
 	fx_a = rgba.copy()
 	body_a[mask, 3] = 0
 	fx_a[~mask, 3] = 0
+	body_a = harden_opaque(body_a)
 	pad = 460 if skill_id == "SK_DPS_002" else 400
 	body = pad_image(Image.fromarray(body_a), pad)
 	fx_im = pad_image(Image.fromarray(fx_a), pad)
@@ -944,8 +933,6 @@ def compose_motion(skill_id: str, src: Path) -> list[Image.Image]:
 			base = blank_like(H, W)
 			dx = -50 + step * 90 + [0, 28, 48, 36][local]
 			dy = [12, -10, 4, 14][local]
-			if local == 0 and step > 0:
-				paste(base, with_alpha(body, 0.3), dx - 80, dy + 10)
 			paste(base, body, dx, dy)
 			yoff = [-130, 0, 110][step]
 			pic = _place_effect(
@@ -997,7 +984,6 @@ def compose_motion(skill_id: str, src: Path) -> list[Image.Image]:
 			al=[0.0, 0.45, 0.75, 1.0, 1.0, 1.0, 1.0, 0.75, 0.45, 0.22, 0.08, 0.0],
 			rv=[0.0, 0.35, 0.6, 0.85, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
 			fx=([0] * 12, [0] * 12),
-			ghosts=True,
 		),
 		"SK_DPS_003": dict(
 			side="bottom", reveal="rise",
@@ -1045,9 +1031,6 @@ def compose_motion(skill_id: str, src: Path) -> list[Image.Image]:
 	for i in range(FRAME_COUNT):
 		base = blank_like(H, W)
 		dx, dy = int(plan["dx"][i]), int(plan["dy"][i])
-		if plan.get("ghosts") and 2 <= i <= 8:
-			for back, fade in ((2, 0.22), (1, 0.4)):
-				paste(base, with_alpha(body, fade), dx - back * 90, dy + back * 6)
 		paste(base, body, dx, dy)
 		fx_dx, fx_dy = int(plan["fx"][0][i]), int(plan["fx"][1][i])
 		pic = _place_effect(
@@ -1091,27 +1074,21 @@ def compose_mage(skill_id: str, src: Path) -> list[Image.Image]:
 	cxs0 = np.nonzero(core0)[1]
 	body_right = float(np.percentile(cxs0, 88)) if len(cxs0) else 0.0
 	mxb = np.maximum(np.maximum(br, bg), bb)
-	if skill_id == "SK_MAG_002":
-		cling = ba & (xx > body_right - 4) & (
-			((br > 190) & (bg > 70) & (bb < 100) & (br > bb + 50))
-			| ((br > 220) & (bg > 160) & (bb < 160) & (mxb > 220))
-		)
-	elif skill_id == "SK_MAG_003":
-		cling = ba & (xx > body_right - 4) & (
-			((bb > 140) & (bb > br + 15))
-			| ((mxb > 210) & (bb + 8 >= br) & (bb + 8 >= bg) & (bb > 160))
-		)
-	else:
-		cling = ba & (xx > body_right - 4) & (
-			((br > 110) & (bb > 140) & (bg < 100))
-			| ((br > 160) & (bb > 160) & (bg < 140) & (mxb > 200))
-		)
+	capeish0 = (rgba[:, :, 3] > 0) & (xx <= body_right + 28) & (rgba[:, :, 0] > 90) & (
+		rgba[:, :, 1] < 120
+	) & (rgba[:, :, 2] < 130)
+	body_keep = _dilate(core0 | capeish0, 12) | (xx < body_right + 10)
+	hand0 = core0 & (xx > float(np.percentile(cxs0, 72))) if len(cxs0) else core0
+	staff_tip = float(np.percentile(np.nonzero(hand0)[1], 96)) if hand0.any() else body_right
+	cut = max(body_right + 36, staff_tip + 6)
+	# Anything past the staff that escaped the mask still belongs to the spell.
+	cling = ba & ~body_keep & (xx > cut)
 	body_a[cling, 3] = 0
 	# Keep cling pixels on the FX layer too.
 	fx_a[cling, :3] = rgba[cling, :3]
 	fx_a[cling, 3] = rgba[cling, 3]
 	mask |= cling
-	body_a = clean_left_rim_ghost(body_a)
+	body_a = harden_opaque(clean_left_rim_ghost(body_a))
 	pad = 420
 	body = pad_image(Image.fromarray(body_a), pad)
 	fx_im = pad_image(Image.fromarray(fx_a), pad)
