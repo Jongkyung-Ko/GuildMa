@@ -241,6 +241,23 @@ func resume_bgm() -> void:
 		_bgm.stream_paused = false
 		if not _bgm.playing:
 			_bgm.play()
+	elif _pending_bgm != "" or _pending_combat_intensity != "":
+		# Gesture may have unlocked after a deferred combat enter — flush pending.
+		if not _unlocked:
+			return
+		if _pending_combat_intensity != "":
+			var intensity := _pending_combat_intensity
+			_pending_combat_intensity = ""
+			_apply_combat_intensity(intensity, true)
+		elif _pending_bgm != "":
+			var pending := _pending_bgm
+			_pending_bgm = ""
+			if pending == "hunt":
+				_play_hunt_bgm(true)
+			elif pending == "combat":
+				_play_battle_bgm(true)
+			else:
+				play_bgm(pending, true)
 
 
 func play_sfx(id: String, volume_scale: float = 1.0) -> void:
@@ -383,6 +400,8 @@ func on_enter_combat(restart_bgm: bool = false) -> void:
 	## Hunt exploration and hunt-goal bosses stay on hunting_ground MP3.
 	## Uncleared non-boss hunt fights use the pre-#76 battle MP3 (Tobitate).
 	## Dungeon floors keep the OGG shuffle / F5 / F10 boss MP3.
+	if _bgm:
+		_bgm.stream_paused = false
 	if _is_hunt_context():
 		if _hunt_nonboss_fight_active():
 			_play_battle_bgm(restart_bgm)

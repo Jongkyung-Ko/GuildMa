@@ -45,6 +45,8 @@ var _ally_close_btn: Button = null
 var _bottom_row: HBoxContainer = null
 var _right_panel: PanelContainer = null
 var _ally_grid: GridContainer = null
+var _party_list_sig: String = ""
+var _enemy_list_sig: String = ""
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 const STANCE_LABELS := {
@@ -344,9 +346,14 @@ func _layout_chrome() -> void:
 	var short := vp_h <= 430.0
 	var mobile := UIStyle != null and UIStyle.is_mobile_like()
 	# Extra pad: web/mobile browser chrome + home-indicator often cover the last ~12–24px.
-	var bottom_pad := 24.0 if (short or mobile) else 20.0
-	# Title + 2 dense rows + panel margins ≈ 110; keep full 2×3 grid inside the strip.
-	var bottom_h := 132.0 if short else 140.0
+	var bottom_pad := 16.0 if (short or mobile) else 14.0
+	# Keep the log short so it does not cover the field; expand only while personal menu is open.
+	var ally_open := _ally_panel != null and _ally_panel.visible
+	var bottom_h := 78.0
+	if ally_open:
+		bottom_h = 112.0 if short else 118.0
+	elif short:
+		bottom_h = 70.0
 	_bottom_row.offset_left = 12
 	_bottom_row.offset_right = -278
 	_bottom_row.offset_bottom = -bottom_pad
@@ -355,7 +362,7 @@ func _layout_chrome() -> void:
 	if _ally_panel:
 		_ally_panel.custom_minimum_size = Vector2(250.0 if short else 268.0, 0)
 	if _log:
-		_log.custom_minimum_size = Vector2(0, 40.0 if short else 56.0)
+		_log.custom_minimum_size = Vector2(0, 36.0 if short else 44.0)
 	if _item_slots != null and is_instance_valid(_item_slots) and _item_slots.has_method("set_bottom_pad"):
 		_item_slots.set_bottom_pad(bottom_pad)
 
@@ -453,8 +460,10 @@ func refresh() -> void:
 			_status.add_theme_color_override("font_color", UIStyle.DANGER)
 			_pause_btn.disabled = true
 
-	_fill_list(_party_box, _manager.get_allies(), true)
-	_fill_list(_enemy_box, _manager.get_enemies(), false)
+	# Rebuild only when membership/selection/stance chrome changes — every-frame
+	# rebuild was destroying row Buttons mid-click so personal stance never opened.
+	_sync_unit_list(_party_box, _manager.get_allies(), true)
+	_sync_unit_list(_enemy_box, _manager.get_enemies(), false)
 	if _log:
 		_log.text = _manager.get_log_text()
 	if _hunt_mini and _hunt_mini.has_method("refresh"):
@@ -530,6 +539,82 @@ func _stance_short_for(unit: Node) -> String:
 		return "공"
 	var sid := str(_manager.get_stance_for(unit))
 	return str(STANCE_SHORT.get(sid, "공"))
+
+
+func _list_structure_sig(units: Array, is_ally: bool) -> String:
+	## Identity + selection/focus/stance/dead — NOT hp/mp (those update in place).
+	var focus = null
+	if _manager != null and _manager.has_method("get_focus_enemy"):
+		focus = _manager.get_focus_enemy()
+	var selected = null
+	if _manager != null and _manager.has_method("get_selected_ally"):
+		selected = _manager.get_selected_ally()
+	var fighting := _manager != null and str(_manager.get_phase_name()) in ["fighting", "paused"]
+	var parts: PackedStringArray = PackedStringArray()
+	parts.append("f%d" % (1 if fighting else 0))
+	for u in units:
+		if u == null or not is_instance_valid(u):
+			continue
+		var dead: bool = bool(u.is_dead)
+		var is_focus: bool = (not is_ally and focus != null and u == focus)
+		var is_selected: bool = (is_ally and selected != null and u == selected)
+		var stance := _stance_short_for(u) if is_ally and not dead else "-"
+		parts.append("%d:%d:%d:%d:%s" % [
+			u.get_instance_id(),
+			1 if dead else 0,
+			1 if is_focus else 0,
+			1 if is_selected else 0,
+			stance,
+		])
+	return "|".join(parts)
+
+
+func _sync_unit_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
+	var sig := _list_structure_sig(units, is_ally)
+	var prev := _party_list_sig if is_ally else _enemy_list_sig
+	if sig != prev:
+		if is_ally:
+			_party_list_sig = sig
+		else:
+			_enemy_list_sig = sig
+		_fill_list(box, units, is_ally)
+		return
+	_update_list_vitals(box, units, is_ally)
+
+
+func _update_list_vitals(box: VBoxContainer, units: Array, is_ally: bool) -> void:
+	var valid: Array = []
+	for u in units:
+		if u != null and is_instance_valid(u):
+			valid.append(u)
+	var idx := 0
+	for child in box.get_children():
+		if idx >= valid.size():
+			break
+		var u: Node = valid[idx]
+		idx += 1
+		var row: Node = child
+		if child is Button and child.get_child_count() > 0:
+			row = child.get_child(0)
+		if row == null or not (row is HBoxContainer):
+			continue
+		var hp_bar := row.get_node_or_null("HpBar") as ProgressBar
+		var hp_l := row.get_node_or_null("HpLabel") as Label
+		if hp_bar:
+			hp_bar.max_value = maxf(1.0, float(u.hp_max))
+			hp_bar.value = float(u.hp)
+		if hp_l:
+			hp_l.text = "%d" % int(u.hp)
+		if is_ally:
+			var mp_bar := row.get_node_or_null("MpBar") as ProgressBar
+			var mp_l := row.get_node_or_null("MpLabel") as Label
+			var mp_max := float(u.get("mp_max"))
+			var mp_cur := float(u.get("mp"))
+			if mp_bar:
+				mp_bar.max_value = maxf(1.0, mp_max)
+				mp_bar.value = mp_cur
+			if mp_l:
+				mp_l.text = "%d" % int(mp_cur)
 
 
 func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
@@ -615,6 +700,7 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 	row.add_child(name_l)
 
 	var hp_bar := ProgressBar.new()
+	hp_bar.name = "HpBar"
 	hp_bar.min_value = 0
 	hp_bar.max_value = maxf(1.0, float(u.hp_max))
 	hp_bar.value = float(u.hp)
@@ -633,6 +719,7 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 	row.add_child(hp_bar)
 
 	var hp_l := UIStyle.label("%d" % int(u.hp), 10, UIStyle.TEXT_DIM)
+	hp_l.name = "HpLabel"
 	hp_l.custom_minimum_size.x = 28
 	hp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(hp_l)
@@ -641,6 +728,7 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 		var mp_max := float(u.get("mp_max"))
 		var mp_cur := float(u.get("mp"))
 		var mp_bar := ProgressBar.new()
+		mp_bar.name = "MpBar"
 		mp_bar.min_value = 0
 		mp_bar.max_value = maxf(1.0, mp_max)
 		mp_bar.value = mp_cur
@@ -657,6 +745,7 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 		mp_bar.add_theme_stylebox_override("fill", mp_fill)
 		row.add_child(mp_bar)
 		var mp_l := UIStyle.label("%d" % int(mp_cur), 10, Color(0.65, 0.78, 0.95))
+		mp_l.name = "MpLabel"
 		mp_l.custom_minimum_size.x = 24
 		mp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(mp_l)
@@ -717,7 +806,10 @@ func _refresh_ally_panel(fighting: bool) -> void:
 	if _manager != null and _manager.has_method("get_selected_ally"):
 		ally = _manager.get_selected_ally()
 	var show := fighting and ally != null and is_instance_valid(ally)
+	var was_visible := _ally_panel.visible
 	_ally_panel.visible = show
+	if was_visible != show:
+		_layout_chrome()
 	if not show:
 		return
 	if _ally_title:
