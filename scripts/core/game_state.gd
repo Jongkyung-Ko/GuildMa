@@ -1454,6 +1454,13 @@ func get_village_boss_link(village_id: String) -> Dictionary:
 	return {}
 
 
+func current_village_town_id() -> String:
+	## Town the player is currently visiting (world-map travel / home default).
+	if get_tree() == null:
+		return "elderwood"
+	return str(get_tree().root.get_meta("village_town_id", "elderwood"))
+
+
 func village_content_summary(village_id: String) -> Dictionary:
 	## Hunt band = design doc §4. Dungeon level = design doc §5.2 boss level.
 	var link := get_village_boss_link(village_id)

@@ -221,6 +221,21 @@ func _check_closed_village_not_fake(gs: Node) -> void:
 			_fail("%s entry plan hunt=%s dungeon=%s" % [vid, str(hunt_plan), str(dun_plan)])
 		else:
 			_pass("%s hunt+dungeon entry planned" % vid)
+	# Local-town gate: frostheim content blocked while visiting elderwood.
+	root.set_meta("village_town_id", "elderwood")
+	if not sr.has_method("_village_local_entry_gate"):
+		_fail("SceneRouter missing _village_local_entry_gate")
+	else:
+		var blocked: Dictionary = sr._village_local_entry_gate("frostheim")
+		var allowed: Dictionary = sr._village_local_entry_gate("elderwood")
+		if bool(blocked.get("ok", false)):
+			_fail("frostheim entry should be blocked from elderwood town")
+		else:
+			_pass("frostheim blocked outside its town")
+		if not bool(allowed.get("ok", false)):
+			_fail("elderwood entry should be allowed in elderwood town")
+		else:
+			_pass("elderwood allowed in its town")
 
 
 func _check_each_village_has_hunt_and_dungeon(gs: Node) -> void:

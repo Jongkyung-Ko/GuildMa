@@ -522,34 +522,25 @@ func _build_quest() -> void:
 
 
 func _build_gate() -> void:
-	_content.add_child(UIStyle.label("마을별 사냥터 · 던전", 20, UIStyle.GOLD_BRIGHT))
+	var here := GameState.current_village_town_id() if GameState else "elderwood"
+	var summary: Dictionary = GameState.village_content_summary(here) if GameState else {}
+	var village_name := str(summary.get("village_name_ko", here))
+	_content.add_child(UIStyle.label("%s 성문" % village_name, 20, UIStyle.GOLD_BRIGHT))
 	var hint := UIStyle.label(
-		"마을마다 사냥터 1곳과 던전 1곳입니다. 사냥터 레벨은 설계 마을 권장 구간, 던전 레벨은 그 마을 보스 레벨입니다.",
+		"이 마을에 연결된 사냥터와 던전만 입장할 수 있습니다. 다른 마을의 사냥터·던전은 세계 지도로 그 마을에 들어간 뒤 성문을 이용하세요.",
 		13, UIStyle.TEXT_DIM
 	)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_child(hint)
 
-	var castle_order := ["icecrown", "eldria", "abysscal"]
-	var grouped := {}
-	for link in GameState.list_village_boss_links():
-		if typeof(link) != TYPE_DICTIONARY:
-			continue
-		var cid := str(link.get("castle_id", ""))
-		if not grouped.has(cid):
-			grouped[cid] = []
-		grouped[cid].append(link)
-	for cid in castle_order:
-		var rows: Array = grouped.get(cid, [])
-		if rows.is_empty():
-			continue
-		var castle_name := str(rows[0].get("castle_name_ko", cid))
-		_content.add_child(UIStyle.label(castle_name, 16, UIStyle.GOLD_BRIGHT))
-		var sorted_rows := rows.duplicate()
-		sorted_rows.sort_custom(func(a, b): return int(a.get("design_village", 0)) < int(b.get("design_village", 0)))
-		for link in sorted_rows:
-			_add_village_gate_row(str(link.get("village_id", "")))
+	if bool(summary.get("ok", false)):
+		var castle_name := str(summary.get("castle_name_ko", ""))
+		if castle_name != "":
+			_content.add_child(UIStyle.label(castle_name, 16, UIStyle.GOLD_BRIGHT))
+		_add_village_gate_row(here)
+	else:
+		_content.add_child(UIStyle.label("이 마을의 사냥터·던전 데이터가 없습니다.", 14, UIStyle.TEXT_DIM))
 
 	_content.add_child(UIStyle.label("특수 보스 조우 (단독)", 15, UIStyle.GOLD_BRIGHT))
 	for enc in [
