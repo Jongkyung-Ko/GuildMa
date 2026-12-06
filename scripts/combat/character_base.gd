@@ -79,6 +79,9 @@ var _sprite_pivot: Vector2 = Vector2(48, 72)
 const BASE_SPRITE_SCALE := 0.95 * CombatFieldBounds.COMBAT_RENDER_SCALE
 ## BASE_SPRITE_SCALE × the bench pack's height correction (1.0 for lead sheets).
 var _sprite_scale: float = BASE_SPRITE_SCALE
+## Polished monsters are 2× the old 84×96 sheets. Keep their on-screen size near the
+## pre-polish footprint so a wolf does not tower over the party.
+const ENEMY_SHEET_SCALE := 0.62
 ## Hunt skill cast overlay (full character + effect). Each manifest row carries the
 ## scale that maps its drawn body onto the combat sheet; bench casts are the sheet ×3.
 const SKILL_CAST_DEFAULT_SCALE := 1.0 / 3.0
@@ -370,14 +373,27 @@ func _refresh_visuals() -> void:
 	else:
 		_sprite.sprite_frames = SpriteFactory.enemy_frames(enemy_kind)
 		_attack_active_idx = SpriteFactory.attack_active_frame_for_enemy(enemy_kind)
-		# Monsters keep centered art; approximate foot under mid-canvas.
-		_sprite_pivot = Vector2(48, 72)
+		# Monsters keep centered art; foot sits near the bottom of the sheet.
+		_sprite_pivot = _enemy_center_pivot()
+		_sprite_scale = BASE_SPRITE_SCALE * ENEMY_SHEET_SCALE
 		_face_right = false
 		_sprite.modulate = _enemy_tint
 	_apply_sprite_pivot()
 	_apply_facing()
 	_set_anim_state(AnimState.IDLE)
 	_play_anim("idle", true)
+
+
+func _enemy_center_pivot() -> Vector2:
+	## Half-width / ~42% height — places the centered sprite's feet on the actor origin.
+	if _sprite == null or _sprite.sprite_frames == null:
+		return Vector2(48, 72)
+	if not _sprite.sprite_frames.has_animation("idle"):
+		return Vector2(48, 72)
+	var tex := _sprite.sprite_frames.get_frame_texture("idle", 0)
+	if tex == null:
+		return Vector2(48, 72)
+	return Vector2(float(tex.get_width()) * 0.5, float(tex.get_height()) * 0.42)
 
 
 func _apply_sprite_pivot() -> void:
@@ -391,7 +407,7 @@ func _apply_sprite_pivot() -> void:
 		_shake_base = _sprite.position
 	else:
 		_sprite.centered = true
-		_sprite.position = Vector2(0, -30)
+		_sprite.position = Vector2(0, -_sprite_pivot.y)
 		_shake_base = _sprite.position
 
 

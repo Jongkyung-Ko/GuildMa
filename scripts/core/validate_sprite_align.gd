@@ -109,12 +109,39 @@ func _run() -> void:
 
 	failed += _check_member_sizes(meta)
 
+	failed += _check_opaque_leads()
+
 	if failed == 0:
 		print("=== SPRITE ALIGN RESULT: PASS ===")
 		quit(0)
 	else:
 		print("=== SPRITE ALIGN RESULT: FAIL (%d) ===" % failed)
 		quit(1)
+
+
+func _check_opaque_leads() -> int:
+	## Lead combat sheets must be solid so the forest does not show through the body.
+	var failed := 0
+	for job in JOBS:
+		for i in range(8):
+			var path := "res://assets/sprites/characters/%s/combat_%02d.png" % [job, i]
+			var img := Image.new()
+			if img.load(ProjectSettings.globalize_path(path)) != OK:
+				print("FAIL: cannot load ", path)
+				failed += 1
+				continue
+			var soft := 0
+			for y in range(img.get_height()):
+				for x in range(img.get_width()):
+					var a := img.get_pixel(x, y).a
+					if a > 0.02 and a < 0.98:
+						soft += 1
+			if soft > 0:
+				print("FAIL: soft alpha on %s frame %d (%d px)" % [job, i, soft])
+				failed += 1
+			elif i == 0:
+				print("  %s combat alpha solid" % job)
+	return failed
 
 
 func _check_member_sizes(meta: Dictionary) -> int:
