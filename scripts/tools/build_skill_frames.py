@@ -20,6 +20,7 @@ ACT_DIR = ROOT / "assets/sprites/skills/actions"
 OUT_DIR = ROOT / "assets/sprites/skills/frames"
 LORD_DIR = ROOT / "assets/sprites/characters/lord"
 MANIFEST = ROOT / "data/skills/skill_frames.json"
+PIVOTS = ROOT / "data/combat/sprite_pivots.json"
 
 FRAME_COUNT = 12
 FPS = 12
@@ -283,13 +284,18 @@ def compose_from_still(src: Path, mode: str) -> list[Image.Image]:
 
 
 def _fit(frames: list[Image.Image]) -> list[Image.Image]:
+	return _fit_with_box(frames)[0]
+
+
+def _fit_with_box(frames: list[Image.Image]) -> tuple[list[Image.Image], tuple[int, int, float]]:
+	"""Fitted frames plus the crop origin and resize factor that produced them."""
 	union = np.zeros(frames[0].size[::-1], dtype=bool)
 	arrays = [np.array(fr) for fr in frames]
 	for arr in arrays:
 		union |= arr[:, :, 3] > 8
 	box = _bbox(np.where(union, 255, 0).astype(np.uint8))
 	if box is None:
-		return frames
+		return frames, (0, 0, 1.0)
 	x0, y0, x1, y1 = box
 	pad = 8
 	x0 = max(0, x0 - pad)
@@ -298,6 +304,7 @@ def _fit(frames: list[Image.Image]) -> list[Image.Image]:
 	y1 = min(frames[0].size[1], y1 + pad)
 	cropped = [Image.fromarray(a[y0:y1, x0:x1]) for a in arrays]
 	h = cropped[0].size[1]
+	scale = 1.0
 	if h > MAX_H:
 		scale = MAX_H / h
 		cropped = [
@@ -315,11 +322,18 @@ def _fit(frames: list[Image.Image]) -> list[Image.Image]:
 		canvas = Image.new("RGBA", (mw, mh), (0, 0, 0, 0))
 		canvas.paste(im, (0, 0), im)
 		fitted.append(canvas)
-	return fitted
+	return fitted, (x0, y0, scale)
 
 
 def _largest_sprite(im: Image.Image) -> Image.Image:
-	"""Drop the stray partial body baked into the right edge of some lord frames."""
+	return _largest_sprite_box(im)[0]
+
+
+def _largest_sprite_box(im: Image.Image) -> tuple[Image.Image, tuple[int, int]]:
+	"""Drop the stray partial body baked into the right edge of some lord frames.
+
+	Also returns where the kept sprite's top-left sat in the source sheet.
+	"""
 	arr = np.array(im)
 	alpha = arr[:, :, 3] > 16
 	seen = np.zeros(alpha.shape, dtype=bool)
@@ -346,21 +360,29 @@ def _largest_sprite(im: Image.Image) -> Image.Image:
 			best_n = len(cells)
 			best = cells
 	if best is None or best_n == int(alpha.sum()):
-		return im
+		return im, (0, 0)
 	keep = np.zeros(alpha.shape, dtype=bool)
 	for y, x in best:
 		keep[y, x] = True
 	arr[:, :, 3] = np.where(keep, arr[:, :, 3], 0)
 	box = _bbox(arr[:, :, 3])
 	if box is None:
-		return im
+		return im, (0, 0)
 	x0, y0, x1, y1 = box
-	return Image.fromarray(arr[y0:y1, x0:x1])
+	return Image.fromarray(arr[y0:y1, x0:x1]), (x0, y0)
 
 
 def _lord_sprite(index: int, scale: int = 3) -> Image.Image:
 	im = _largest_sprite(Image.open(LORD_DIR / f"combat_{index:02d}.png").convert("RGBA"))
 	return im.resize((im.size[0] * scale, im.size[1] * scale), Image.NEAREST)
+
+
+def _lord_foot(index: int, scale: int = 3) -> tuple[int, int]:
+	"""The lord sheet's foot pivot inside the sprite `_lord_sprite` returns."""
+	pivots = json.loads(PIVOTS.read_text(encoding="utf-8"))
+	px, py = pivots["jobs"]["lord"]["pivot"]
+	_im, (x0, y0) = _largest_sprite_box(Image.open(LORD_DIR / f"combat_{index:02d}.png").convert("RGBA"))
+	return (int(px) - x0) * scale, (int(py) - y0) * scale
 
 
 def _draw_ring(base: Image.Image, cx: int, cy: int, radius: float, color: tuple[int, int, int], width: float, alpha: float) -> None:
@@ -397,8 +419,13 @@ def _draw_streaks(base: Image.Image, x: int, y: int, reach: int, alpha: float) -
 	base.paste(Image.fromarray(arr))
 
 
+# Last-frame foot point and fit factor of each lord cast, filled by compose_lord.
+LORD_FOOT: dict[str, tuple[float, float, float]] = {}
+
+
 def compose_lord(kind: str) -> list[Image.Image]:
 	canvas = (760, 460)
+	foot = (0, 0)
 	if kind == "command":
 		pose_keys = [3, 4, 5, 6, 6, 5]
 		shift_keys = [(0, 0), (0, -4), (6, -8), (10, -6), (4, 0), (0, 0)]
@@ -435,7 +462,12 @@ def compose_lord(kind: str) -> list[Image.Image]:
 			flash = max(0.0, 1.0 - abs(i - IMPACT_FRAME) * 0.22)
 			_draw_ring(base, cx + sprite.size[0] // 3, cy + 8, 8 + u * 22, (255, 244, 190), 3, flash)
 		frames.append(base)
-	return _fit(frames)
+		if i == FRAME_COUNT - 1:
+			fx, fy = _lord_foot(poses[i])
+			foot = (sx + fx, sy + fy)
+	fitted, (x0, y0, scale) = _fit_with_box(frames)
+	LORD_FOOT[kind] = ((foot[0] - x0) * scale, (foot[1] - y0) * scale, scale)
+	return fitted
 
 
 def _hsv(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -968,14 +1000,52 @@ NAMES = {
 }
 
 
-def anchor_of(frame: Image.Image) -> list[float]:
-	arr = np.array(frame)
-	ys, xs = np.nonzero(arr[:, :, 3] > 16)
-	w, h = frame.size
-	if len(xs) == 0:
-		return [0.5, 1.0]
-	# Feet: bottom-center of the opaque silhouette.
-	return [round(float(xs.mean()) / w, 4), round(float(ys.max()) / h, 4)]
+# Standing height (hair or hat top to sole) of each lead sheet's idle frame, in sheet px.
+SHEET_BODY = {"TNK": 82, "DPS": 83, "HLR": 83, "MAG": 89}
+
+# Painted casts are fitted to the frame, so each still shows the character at its own
+# size. Measured on the last frame, where the spell has faded:
+# (standing height of the drawn character, pivot x, sole y) in frame px.
+# That point sits on the combat sheet's pivot, so the hunt can draw the cast at the
+# combat sprite's size and hand back to the idle sprite without a jump. Pivot x is
+# where the head lines up with the idle sheet's head, not the midpoint of the feet.
+# SK_TNK_002 is a deep crouch drawn at SK_TNK_001's size, so it reuses that height.
+CAST_BODY = {
+	"SK_TNK_001": (206, 235, 298),
+	"SK_TNK_002": (206, 300, 292),
+	"SK_TNK_003": (208, 227, 305),
+	"SK_DPS_001": (193, 234, 305),
+	"SK_DPS_002": (286, 620, 328),
+	"SK_DPS_003": (245, 200, 348),
+	"SK_HLR_001": (255, 151, 352),
+	"SK_HLR_002": (197, 132, 345),
+	"SK_HLR_003": (265, 157, 323),
+	"SK_MAG_001": (345, 211, 353),
+	"SK_MAG_002": (339, 181, 347),
+	"SK_MAG_003": (344, 254, 352),
+}
+
+# First frame the hunt plays. SK_TNK_003 grows the whole still from 32%; on the field
+# that reads as the tank shrinking, so combat starts once it is full size.
+COMBAT_FROM = {"SK_TNK_003": 5}
+
+
+def cast_fit(skill_id: str, size: tuple[int, int]) -> dict:
+	"""Scale (frame px → combat sheet px) and foot anchor for the hunt overlay."""
+	w, h = size
+	if skill_id in LORD_SKILLS:
+		fx, fy, fit = LORD_FOOT[LORD_SKILLS[skill_id]]
+		scale = 1.0 / (3.0 * fit)
+	else:
+		body, fx, fy = CAST_BODY[skill_id]
+		scale = SHEET_BODY[skill_id[3:6]] / body
+	meta = {
+		"anchor": [round(fx / w, 4), round(fy / h, 4)],
+		"scale": round(scale, 4),
+	}
+	if skill_id in COMBAT_FROM:
+		meta["combat_from"] = COMBAT_FROM[skill_id]
+	return meta
 
 
 def save_skill(skill_id: str, frames: list[Image.Image]) -> dict:
@@ -991,8 +1061,23 @@ def save_skill(skill_id: str, frames: list[Image.Image]) -> dict:
 		"dir": f"res://assets/sprites/skills/frames/{skill_id}",
 		"frames": names,
 		"impact_frame": IMPACT_FRAME,
-		"anchor": anchor_of(frames[IMPACT_FRAME]),
+		**cast_fit(skill_id, frames[0].size),
 	}
+
+
+def refresh_meta() -> None:
+	"""Rewrite anchor / scale in the manifest without touching the frame PNGs."""
+	doc = json.loads(MANIFEST.read_text(encoding="utf-8"))
+	for skill_id, row in doc["skills"].items():
+		if skill_id in LORD_SKILLS:
+			size = compose_lord(LORD_SKILLS[skill_id])[0].size
+		else:
+			size = Image.open(OUT_DIR / skill_id / row["frames"][-1]).size
+		row.pop("combat_from", None)
+		row.update(cast_fit(skill_id, size))
+		print(skill_id, size, row["anchor"], row["scale"])
+	MANIFEST.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+	print("wrote", MANIFEST)
 
 
 MOTION_SKILLS = {
@@ -1005,8 +1090,8 @@ MOTION_SKILLS = {
 def main(only: list[str] | None = None) -> None:
 	OUT_DIR.mkdir(parents=True, exist_ok=True)
 	skills = {}
-	if only and MANIFEST.exists():
-		prior = json.loads(MANIFEST.read_text(encoding="utf-8"))
+	prior = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
+	if only:
 		skills = dict(prior.get("skills", {}))
 	for skill_id, mode in JOB_SKILLS.items():
 		if only and skill_id not in only:
@@ -1031,6 +1116,9 @@ def main(only: list[str] | None = None) -> None:
 		"loop": False,
 		"skills": skills,
 	}
+	# Bench casts are written by build_member_skill_frames.py; keep them.
+	if "members" in prior:
+		manifest["members"] = prior["members"]
 	MANIFEST.parent.mkdir(parents=True, exist_ok=True)
 	MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 	print("wrote", MANIFEST)
@@ -1038,4 +1126,7 @@ def main(only: list[str] | None = None) -> None:
 
 if __name__ == "__main__":
 	import sys
-	main(sys.argv[1:] or None)
+	if sys.argv[1:] == ["--meta"]:
+		refresh_meta()
+	else:
+		main(sys.argv[1:] or None)

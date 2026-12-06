@@ -76,10 +76,12 @@ var _face_right: bool = true
 var _balance: Dictionary = {}
 var _sprite_pivot: Vector2 = Vector2(48, 72)
 ## Base sheet scale × CombatFieldBounds.COMBAT_RENDER_SCALE (80% render — source PNGs untouched).
-var _sprite_scale: float = 0.95 * CombatFieldBounds.COMBAT_RENDER_SCALE
-## Hunt skill cast overlay (full character + effect). Cast PNGs are ~3× combat sheets;
-## 0.42 keeps the body near combat size while leaving room for the drawn effect.
-const SKILL_CAST_LOCAL_SCALE := 0.42
+const BASE_SPRITE_SCALE := 0.95 * CombatFieldBounds.COMBAT_RENDER_SCALE
+## BASE_SPRITE_SCALE × the bench pack's height correction (1.0 for lead sheets).
+var _sprite_scale: float = BASE_SPRITE_SCALE
+## Hunt skill cast overlay (full character + effect). Each manifest row carries the
+## scale that maps its drawn body onto the combat sheet; bench casts are the sheet ×3.
+const SKILL_CAST_DEFAULT_SCALE := 1.0 / 3.0
 var _skill_cast: AnimatedSprite2D = null
 var _skill_cast_active: bool = false
 var _skill_cast_skip_fx: bool = false
@@ -362,7 +364,8 @@ func _refresh_visuals() -> void:
 		var j := job if job != "" else "dps"
 		_sprite.sprite_frames = SpriteFactory.ally_frames(j, sprite_dir)
 		_attack_active_idx = SpriteFactory.attack_active_frame(j)
-		_sprite_pivot = SpriteFactory.job_pivot(j)
+		_sprite_pivot = SpriteFactory.ally_pivot(j, sprite_dir)
+		_sprite_scale = BASE_SPRITE_SCALE * SpriteFactory.ally_scale(sprite_dir)
 		_face_right = true
 	else:
 		_sprite.sprite_frames = SpriteFactory.enemy_frames(enemy_kind)
@@ -423,7 +426,7 @@ func muzzle_global() -> Vector2:
 		# Idle / non-attack: use sheet 0 tip when per-frame data exists (mage).
 		if sheet < 0 and job == "mage":
 			sheet = 0
-		var local := SpriteFactory.muzzle_offset(job, _face_right, sheet) * _sprite_scale
+		var local := SpriteFactory.ally_muzzle_offset(job, sprite_dir, _face_right, sheet) * _sprite_scale
 		return global_position + local
 	return global_position + Vector2(18 if _face_right else -18, -28)
 
@@ -1531,7 +1534,8 @@ func _begin_skill_swing() -> void:
 
 func _begin_skill_cast(skill_id: String) -> bool:
 	## Play the dedicated cast sequence in place of the generic attack anim.
-	var frames := SkillCatalog.cast_frames(skill_id, sprite_dir, false)
+	var meta := SkillCatalog.cast_meta(skill_id, sprite_dir)
+	var frames := SkillCatalog.cast_frames(skill_id, sprite_dir, false, int(meta.get("combat_from", 0)))
 	if frames == null or not frames.has_animation("play"):
 		return false
 	var count := frames.get_frame_count("play")
@@ -1562,14 +1566,15 @@ func _begin_skill_cast(skill_id: String) -> bool:
 	var tex := frames.get_frame_texture("play", 0)
 	var w := float(tex.get_width()) if tex != null else 1.0
 	var h := float(tex.get_height()) if tex != null else 1.0
-	var meta := SkillCatalog.cast_meta(skill_id, sprite_dir)
 	var anchor: Variant = meta.get("anchor", [0.5, 0.95])
 	var ax := 0.5
 	var ay := 0.95
 	if typeof(anchor) == TYPE_ARRAY and (anchor as Array).size() >= 2:
 		ax = float(anchor[0])
 		ay = float(anchor[1])
-	var sc := SKILL_CAST_LOCAL_SCALE
+	var sc := float(meta.get("scale", SKILL_CAST_DEFAULT_SCALE))
+	if sc <= 0.0:
+		sc = SKILL_CAST_DEFAULT_SCALE
 	_skill_cast.scale = Vector2(sc, sc)
 	## Foot pixel lands on VisualPivot origin (same contract as combat sheets).
 	_skill_cast.position = Vector2(-ax * w * sc, -ay * h * sc)

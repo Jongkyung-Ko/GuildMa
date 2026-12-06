@@ -605,6 +605,7 @@ def build(only: set[str] | None = None) -> None:
                 "frames": names,
                 "impact_frame": IMPACT,
                 "anchor": [round(feet_x / width, 4), round((height - 22) / height, 4)],
+                "scale": round(1.0 / SCALE, 4),
             }
             print(f"{key} {skill_id} motion {score:.1f} clean {clean}")
             if score < 4.0:
