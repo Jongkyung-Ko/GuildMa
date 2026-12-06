@@ -15,6 +15,8 @@ var _open_index: int = -1
 var _dim: ColorRect
 var _picker: PanelContainer
 var _picker_box: VBoxContainer
+var _tray: PanelContainer = null
+var _bottom_pad: float = 8.0
 
 
 func setup(manager: Node) -> void:
@@ -89,6 +91,30 @@ func refresh_qty() -> void:
 		qty.text = "x%d" % GameState.inventory_qty(item_id)
 
 
+func set_bottom_pad(pad: float) -> void:
+	_bottom_pad = maxf(8.0, pad)
+	_apply_tray_offsets()
+
+
+func _apply_tray_offsets() -> void:
+	if _tray == null:
+		return
+	var tray_w := SLOT_COUNT * SLOT_PX + (SLOT_COUNT - 1) * 4 + 10
+	var tray_h := SLOT_PX + 10
+	_tray.offset_left = -float(tray_w + 8)
+	_tray.offset_right = -8.0
+	_tray.offset_bottom = -_bottom_pad
+	_tray.offset_top = -(_bottom_pad + float(tray_h))
+	if _picker != null:
+		var picker_h := absf(_picker.offset_bottom - _picker.offset_top)
+		if picker_h < 80.0:
+			picker_h = 168.0
+		_picker.offset_right = -8.0
+		_picker.offset_left = -248.0
+		_picker.offset_bottom = -(_bottom_pad + float(tray_h) + 6.0)
+		_picker.offset_top = _picker.offset_bottom - picker_h
+
+
 func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	offset_left = 0
@@ -110,23 +136,18 @@ func _build() -> void:
 	_dim.gui_input.connect(_on_dim_input)
 	add_child(_dim)
 
-	var tray := PanelContainer.new()
-	tray.name = "ItemTray"
-	tray.mouse_filter = Control.MOUSE_FILTER_STOP
-	tray.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	var tray_w := SLOT_COUNT * SLOT_PX + (SLOT_COUNT - 1) * 4 + 10
-	var tray_h := SLOT_PX + 10
-	tray.offset_left = -float(tray_w + 8)
-	tray.offset_top = -float(tray_h + 8)
-	tray.offset_right = -8
-	tray.offset_bottom = -8
-	tray.add_theme_stylebox_override("panel", _tray_style())
-	add_child(tray)
+	_tray = PanelContainer.new()
+	_tray.name = "ItemTray"
+	_tray.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tray.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_tray.add_theme_stylebox_override("panel", _tray_style())
+	add_child(_tray)
+	_apply_tray_offsets()
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	row.alignment = BoxContainer.ALIGNMENT_END
-	tray.add_child(row)
+	_tray.add_child(row)
 
 	for i in SLOT_COUNT:
 		var btn := _make_slot(i)
@@ -138,12 +159,11 @@ func _build() -> void:
 	_picker.visible = false
 	_picker.mouse_filter = Control.MOUSE_FILTER_STOP
 	_picker.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_picker.offset_right = -8
-	_picker.offset_left = -248
-	_picker.offset_bottom = -float(tray_h + 14)
-	_picker.offset_top = _picker.offset_bottom - 168
 	_picker.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	add_child(_picker)
+	_picker.offset_top = -168.0
+	_picker.offset_bottom = 0.0
+	_apply_tray_offsets()
 
 	_picker_box = VBoxContainer.new()
 	_picker_box.add_theme_constant_override("separation", 3)

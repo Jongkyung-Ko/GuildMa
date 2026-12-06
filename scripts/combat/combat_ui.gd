@@ -41,6 +41,8 @@ var _ally_stance_buttons: Dictionary = {}
 var _ally_follow_btn: Button = null
 var _ally_close_btn: Button = null
 var _bottom_row: HBoxContainer = null
+var _right_panel: PanelContainer = null
+var _ally_grid: GridContainer = null
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 const STANCE_LABELS := {
@@ -63,6 +65,13 @@ func setup(manager: Node) -> void:
 	if _manager and _manager.has_method("get_active_boss"):
 		bind_boss(_manager.get_active_boss())
 	refresh()
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_on_viewport_resized):
+		vp.size_changed.connect(_on_viewport_resized)
+
+
+func _on_viewport_resized() -> void:
+	_layout_chrome()
 
 
 func bind_boss(boss: Node) -> void:
@@ -155,24 +164,23 @@ func _build() -> void:
 	top_row.add_child(_town_btn)
 	_refresh_speed_btn()
 
-	# Right status panel — extend lower; bottom stack removed.
-	var right := PanelContainer.new()
-	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	right.anchor_left = 1.0
-	right.anchor_right = 1.0
-	right.anchor_top = 0.0
-	right.anchor_bottom = 1.0
-	right.offset_left = -268
-	right.offset_right = -10
-	right.offset_top = 72
-	right.offset_bottom = -118
-	right.add_theme_stylebox_override("panel", UIStyle.panel_style())
-	_root.add_child(right)
+	# Right status panel — sits above the bottom log/ally strip.
+	_right_panel = PanelContainer.new()
+	_right_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_right_panel.anchor_left = 1.0
+	_right_panel.anchor_right = 1.0
+	_right_panel.anchor_top = 0.0
+	_right_panel.anchor_bottom = 1.0
+	_right_panel.offset_left = -268
+	_right_panel.offset_right = -10
+	_right_panel.offset_top = 72
+	_right_panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	_root.add_child(_right_panel)
 
 	var right_scroll := ScrollContainer.new()
 	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(right_scroll)
+	_right_panel.add_child(right_scroll)
 
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -198,8 +206,6 @@ func _build() -> void:
 	_bottom_row.anchor_bottom = 1.0
 	_bottom_row.offset_left = 12
 	_bottom_row.offset_right = -278
-	_bottom_row.offset_top = -110
-	_bottom_row.offset_bottom = -10
 	_bottom_row.add_theme_constant_override("separation", 8)
 	_bottom_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_bottom_row)
@@ -215,7 +221,7 @@ func _build() -> void:
 	_log.scroll_active = true
 	_log.scroll_following = true
 	_log.bbcode_enabled = false
-	_log.custom_minimum_size = Vector2(0, 70)
+	_log.custom_minimum_size = Vector2(0, 48)
 	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.add_theme_font_size_override("normal_font_size", 13)
@@ -227,22 +233,28 @@ func _build() -> void:
 	_ally_panel = PanelContainer.new()
 	_ally_panel.custom_minimum_size = Vector2(268, 0)
 	_ally_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_ally_panel.add_theme_stylebox_override("panel", UIStyle.panel_style(true))
+	_ally_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var ally_panel_sb := UIStyle.panel_style(true)
+	ally_panel_sb.content_margin_left = 8
+	ally_panel_sb.content_margin_right = 8
+	ally_panel_sb.content_margin_top = 6
+	ally_panel_sb.content_margin_bottom = 6
+	_ally_panel.add_theme_stylebox_override("panel", ally_panel_sb)
 	_ally_panel.visible = false
 	_bottom_row.add_child(_ally_panel)
 
 	var ally_col := VBoxContainer.new()
-	ally_col.add_theme_constant_override("separation", 6)
+	ally_col.add_theme_constant_override("separation", 4)
 	_ally_panel.add_child(ally_col)
-	_ally_title = UIStyle.label("개인", 14, UIStyle.GOLD_BRIGHT)
+	_ally_title = UIStyle.label("개인", 13, UIStyle.GOLD_BRIGHT)
 	_ally_title.clip_text = true
 	ally_col.add_child(_ally_title)
 
-	var ally_grid := GridContainer.new()
-	ally_grid.columns = 3
-	ally_grid.add_theme_constant_override("h_separation", 6)
-	ally_grid.add_theme_constant_override("v_separation", 6)
-	ally_col.add_child(ally_grid)
+	_ally_grid = GridContainer.new()
+	_ally_grid.columns = 3
+	_ally_grid.add_theme_constant_override("h_separation", 4)
+	_ally_grid.add_theme_constant_override("v_separation", 4)
+	ally_col.add_child(_ally_grid)
 
 	_ally_stance_buttons.clear()
 	var ally_group := ButtonGroup.new()
@@ -254,11 +266,10 @@ func _build() -> void:
 		abtn.focus_mode = Control.FOCUS_NONE
 		abtn.tooltip_text = "이 멤버만 " + _stance_tooltip(sid)
 		abtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		abtn.custom_minimum_size = Vector2(0, 28)
-		UIStyle.apply_button(abtn)
+		_apply_dense_button(abtn)
 		var acid: String = sid
 		abtn.pressed.connect(func(): _on_ally_stance_pressed(acid))
-		ally_grid.add_child(abtn)
+		_ally_grid.add_child(abtn)
 		_ally_stance_buttons[sid] = abtn
 
 	_ally_follow_btn = Button.new()
@@ -266,19 +277,17 @@ func _build() -> void:
 	_ally_follow_btn.tooltip_text = "개인 성향 해제 — 파티 전술을 따름"
 	_ally_follow_btn.focus_mode = Control.FOCUS_NONE
 	_ally_follow_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ally_follow_btn.custom_minimum_size = Vector2(0, 28)
-	UIStyle.apply_button(_ally_follow_btn)
+	_apply_dense_button(_ally_follow_btn)
 	_ally_follow_btn.pressed.connect(_on_ally_follow_party)
-	ally_grid.add_child(_ally_follow_btn)
+	_ally_grid.add_child(_ally_follow_btn)
 
 	_ally_close_btn = Button.new()
 	_ally_close_btn.text = "닫기"
 	_ally_close_btn.focus_mode = Control.FOCUS_NONE
 	_ally_close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ally_close_btn.custom_minimum_size = Vector2(0, 28)
-	UIStyle.apply_button(_ally_close_btn)
+	_apply_dense_button(_ally_close_btn)
 	_ally_close_btn.pressed.connect(_on_ally_close)
-	ally_grid.add_child(_ally_close_btn)
+	_ally_grid.add_child(_ally_close_btn)
 
 	_boss_hud = BOSS_HUD.new()
 	_boss_hud.name = "BossHud"
@@ -293,7 +302,60 @@ func _build() -> void:
 	if _item_slots.has_method("setup"):
 		_item_slots.setup(_manager)
 
+	_layout_chrome()
 	_attach_minimap()
+
+
+func _apply_dense_button(btn: Button) -> void:
+	UIStyle.apply_button(btn)
+	var normal := UIStyle.button_normal()
+	normal.content_margin_left = 8
+	normal.content_margin_right = 8
+	normal.content_margin_top = 3
+	normal.content_margin_bottom = 3
+	var hover := UIStyle.button_hover()
+	hover.content_margin_left = 8
+	hover.content_margin_right = 8
+	hover.content_margin_top = 3
+	hover.content_margin_bottom = 3
+	var pressed := UIStyle.button_pressed()
+	pressed.content_margin_left = 8
+	pressed.content_margin_right = 8
+	pressed.content_margin_top = 3
+	pressed.content_margin_bottom = 3
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.custom_minimum_size = Vector2(0, 26)
+
+
+func _layout_chrome() -> void:
+	## Keep log + personal 2×3 stance grid fully inside the viewport.
+	## Short landscape (844×390) needs a taller bottom strip than the old 100px band.
+	if _bottom_row == null or _right_panel == null:
+		return
+	var vp_h := 720.0
+	var vp := get_viewport()
+	if vp:
+		vp_h = float(vp.get_visible_rect().size.y)
+	var short := vp_h <= 430.0
+	var mobile := UIStyle != null and UIStyle.is_mobile_like()
+	# Extra pad: web/mobile browser chrome + home-indicator often cover the last ~12–24px.
+	var bottom_pad := 24.0 if (short or mobile) else 20.0
+	# Title + 2 dense rows + panel margins ≈ 110; keep full 2×3 grid inside the strip.
+	var bottom_h := 132.0 if short else 140.0
+	_bottom_row.offset_left = 12
+	_bottom_row.offset_right = -278
+	_bottom_row.offset_bottom = -bottom_pad
+	_bottom_row.offset_top = -(bottom_pad + bottom_h)
+	_right_panel.offset_bottom = -(bottom_pad + bottom_h + 8.0)
+	if _ally_panel:
+		_ally_panel.custom_minimum_size = Vector2(250.0 if short else 268.0, 0)
+	if _log:
+		_log.custom_minimum_size = Vector2(0, 40.0 if short else 56.0)
+	if _item_slots != null and is_instance_valid(_item_slots) and _item_slots.has_method("set_bottom_pad"):
+		_item_slots.set_bottom_pad(bottom_pad)
 
 
 func _attach_minimap() -> void:
