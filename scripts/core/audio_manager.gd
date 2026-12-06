@@ -74,6 +74,12 @@ var _enemy_catalog: Array = []
 
 var bgm_linear: float = 0.72
 var sfx_linear: float = 0.85
+## Web: keep listening for gestures until BGM is confirmed audible.
+var _bgm_audible_confirmed: bool = false
+
+
+func _is_web() -> bool:
+	return OS.has_feature("web")
 
 
 func _ready() -> void:
@@ -83,8 +89,11 @@ func _ready() -> void:
 	_bgm = AudioStreamPlayer.new()
 	_bgm.name = "BgmPlayer"
 	_bgm.bus = "BGM"
-	# Stream mode: full Godot audio path (needed for reliable loop on web Sample limits).
-	_bgm.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	# Web browsers often play SAMPLE (SFX) fine while STREAM MP3 BGM is silent
+	# even when playing=true. Use SAMPLE+register for music on web; STREAM elsewhere.
+	_bgm.playback_type = (
+		AudioServer.PLAYBACK_TYPE_SAMPLE if _is_web() else AudioServer.PLAYBACK_TYPE_STREAM
+	)
 	add_child(_bgm)
 	_bgm.finished.connect(_on_bgm_finished)
 	_finished_connected = true
@@ -92,7 +101,9 @@ func _ready() -> void:
 	_ambience = AudioStreamPlayer.new()
 	_ambience.name = "AmbiencePlayer"
 	_ambience.bus = "SFX"
-	_ambience.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	_ambience.playback_type = (
+		AudioServer.PLAYBACK_TYPE_SAMPLE if _is_web() else AudioServer.PLAYBACK_TYPE_STREAM
+	)
 	add_child(_ambience)
 
 	for i in SFX_POOL_SIZE:
@@ -107,6 +118,20 @@ func _ready() -> void:
 	_apply_volumes()
 	# Browser autoplay: wait for first user gesture.
 	set_process_input(true)
+	if _is_web():
+		set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if not _is_web() or not _unlocked:
+		return
+	# Confirm audible BGM; if stalled at near-silence, kick it.
+	if _bgm and _bgm.playing and not _bgm.stream_paused:
+		if _bgm.get_playback_position() > 0.05 and _bgm.volume_db > -12.0:
+			_bgm_audible_confirmed = true
+			set_process(false)
+			return
+	ensure_bgm_audible()
 
 
 func _preload_sfx_cache() -> void:
@@ -132,24 +157,53 @@ func _ensure_buses() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	## Browser autoplay: catch the first gesture early. Do NOT mark the event
-	## handled — Buttons (title menu, etc.) must still receive the same click.
-	if _unlocked:
+	## Browser autoplay: catch gestures. Do NOT mark handled — Buttons still need the click.
+	var pressed: bool = false
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		pressed = true
+	elif event is InputEventKey and (event as InputEventKey).pressed:
+		pressed = true
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		pressed = true
+	if not pressed:
 		return
-	if event is InputEventMouseButton and event.pressed:
+	if not _unlocked:
 		unlock_audio()
-	elif event is InputEventKey and event.pressed:
-		unlock_audio()
-	elif event is InputEventScreenTouch and event.pressed:
-		unlock_audio()
+	else:
+		# Later clicks (including SFX buttons) re-kick silent STREAM/SAMPLE BGM on web.
+		ensure_bgm_audible()
 
+
+func _resume_web_audio_context() -> void:
+	if not _is_web():
+		return
+	if Engine.has_singleton("JavaScriptBridge"):
+		JavaScriptBridge.eval(
+			"""
+			(function(){
+			  try {
+			    if (typeof GodotAudio !== 'undefined' && GodotAudio.ctx && GodotAudio.ctx.resume) {
+			      GodotAudio.ctx.resume();
+			    }
+			    if (typeof window !== 'undefined' && window.GodotAudio && window.GodotAudio.ctx) {
+			      window.GodotAudio.ctx.resume();
+			    }
+			  } catch (e) {}
+			})();
+			""",
+			true
+		)
 
 
 func unlock_audio() -> void:
+	_resume_web_audio_context()
 	if _unlocked:
+		ensure_bgm_audible()
 		return
 	_unlocked = true
-	set_process_input(false)
+	# Web: keep _input so later gestures can revive silent BGM. Desktop: one-shot unlock.
+	if not _is_web():
+		set_process_input(false)
 	if _pending_combat_intensity != "":
 		var intensity := _pending_combat_intensity
 		_pending_combat_intensity = ""
@@ -166,10 +220,49 @@ func unlock_audio() -> void:
 	if _pending_ambience:
 		_pending_ambience = false
 		ensure_combat_ambience()
+	ensure_bgm_audible()
+	if _is_web():
+		set_process(true)
 
 
 func is_unlocked() -> bool:
 	return _unlocked
+
+
+func ensure_bgm_audible() -> void:
+	## Fix "SFX works, BGM silent" on web: resume context, clear pause, unstick fade volume, replay.
+	if not _unlocked or _bgm == null:
+		return
+	_resume_web_audio_context()
+	if _bgm.stream == null:
+		if _pending_combat_intensity != "":
+			var intensity := _pending_combat_intensity
+			_pending_combat_intensity = ""
+			_apply_combat_intensity(intensity, true)
+		elif _pending_bgm != "":
+			var pending := _pending_bgm
+			_pending_bgm = ""
+			if pending == "hunt":
+				_play_hunt_bgm(true)
+			elif pending == "combat":
+				_play_battle_bgm(true)
+			else:
+				play_bgm(pending, true)
+		return
+	_bgm.stream_paused = false
+	# Hit-stop slows Tweens → BGM can sit at -40 dB for a long time. Unstick when not fading out.
+	if not _switching and _bgm.volume_db < -6.0:
+		_kill_fade()
+		_bgm.volume_db = 0.0
+		_switching = false
+	elif _switching and _bgm.volume_db < -35.0:
+		# Fade stuck (time_scale): snap audible.
+		_kill_fade()
+		_bgm.volume_db = 0.0
+		_switching = false
+	if not _bgm.playing:
+		var pos := _bgm.get_playback_position()
+		_bgm.play(pos if pos > 0.05 else 0.0)
 
 
 func set_bgm_volume(linear: float) -> void:
@@ -267,7 +360,10 @@ func play_sfx(id: String, volume_scale: float = 1.0) -> void:
 	# unlock_audio must never stop/seek BGM when already unlocked.
 	if not _unlocked:
 		unlock_audio()
-	# Never touch the BGM player from SFX paths.
+	else:
+		# Same user gesture that triggers SFX — revive silent web BGM here.
+		ensure_bgm_audible()
+	# Never stop/seek BGM from SFX paths beyond ensure_bgm_audible().
 	var stream := _sfx_stream_for(id)
 	if stream == null:
 		return
@@ -342,6 +438,8 @@ func ensure_combat_ambience(force_restart: bool = false) -> void:
 	var stream: AudioStream = base.duplicate()
 	if stream is AudioStreamWAV:
 		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+	if _is_web() and _ambience.playback_type == AudioServer.PLAYBACK_TYPE_SAMPLE:
+		AudioServer.register_stream_as_sample(stream)
 	if _ambience.playing:
 		_ambience.stop()
 	_ambience.stream = stream
@@ -736,7 +834,7 @@ func _switch_to_track(track: String, loop: bool, with_fade: bool, restart: bool 
 
 	var do_fade_out := with_fade and not restart and _bgm.playing and prev != "" and prev != track
 	if do_fade_out:
-		_fade_tween = create_tween()
+		_fade_tween = _make_audio_tween()
 		_fade_tween.tween_property(_bgm, "volume_db", -40.0, FADE_SEC)
 		_fade_tween.tween_callback(func():
 			_apply_stream(track, path, loop, false)
@@ -757,6 +855,16 @@ func _switch_to_track(track: String, loop: bool, with_fade: bool, restart: bool 
 			_switching = false
 
 
+func _make_audio_tween() -> Tween:
+	var tw := create_tween()
+	# Godot 4.3 has no Tween.set_ignore_time_scale. Hit-stop lowers Engine.time_scale;
+	# compensate so fade duration stays near wall-clock. ensure_bgm_audible() also
+	# unsticks volume if a fade is left near -40 dB.
+	var ts := maxf(Engine.time_scale, 0.15)
+	tw.set_speed_scale(1.0 / ts)
+	return tw
+
+
 func _apply_stream(track: String, path: String, loop: bool, keep_position: bool = false) -> void:
 	var pos_keep := 0.0
 	if keep_position and _bgm.stream != null and _bgm.playing:
@@ -774,6 +882,9 @@ func _apply_stream(track: String, path: String, loop: bool, keep_position: bool 
 		(stream as AudioStreamWAV).loop_mode = (
 			AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
 		)
+	# Web SAMPLE playback requires explicit registration (same path SFX already uses).
+	if _is_web() and _bgm.playback_type == AudioServer.PLAYBACK_TYPE_SAMPLE:
+		AudioServer.register_stream_as_sample(stream)
 	_bgm.stream = stream
 	if keep_position and pos_keep > 0.05:
 		_bgm.play(pos_keep)
@@ -781,8 +892,23 @@ func _apply_stream(track: String, path: String, loop: bool, keep_position: bool 
 		_bgm.play(0.0)
 	_current_bgm = track
 	_pending_bgm = ""
+	_bgm_audible_confirmed = false
 	if _combat_mode == "playlist":
 		_last_playlist_track = track
+	if _is_web():
+		set_process(true)
+		# Second play on next frame — first gesture resume sometimes needs a kick.
+		call_deferred("_deferred_bgm_play_kick", keep_position and pos_keep > 0.05, pos_keep)
+
+
+func _deferred_bgm_play_kick(keep_pos: bool, pos_keep: float) -> void:
+	if _bgm == null or _bgm.stream == null:
+		return
+	_bgm.stream_paused = false
+	if not _bgm.playing:
+		_bgm.play(pos_keep if keep_pos else 0.0)
+	if not _switching:
+		_bgm.volume_db = 0.0
 
 
 func is_bgm_switching() -> bool:
@@ -792,7 +918,7 @@ func is_bgm_switching() -> bool:
 func _fade_in() -> void:
 	_kill_fade()
 	_bgm.volume_db = -40.0
-	_fade_tween = create_tween()
+	_fade_tween = _make_audio_tween()
 	_fade_tween.tween_property(_bgm, "volume_db", 0.0, FADE_SEC)
 	_fade_tween.tween_callback(func():
 		_switching = false
