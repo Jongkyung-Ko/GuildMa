@@ -52,6 +52,10 @@ func _check_assets() -> void:
 		"res://assets/sprites/characters/portrait_lord.png",
 		"res://assets/sprites/characters/party_detail/portrait_lord_aren.png",
 		"res://scripts/ui/party_member_info_panel.gd",
+		"res://assets/sprites/skills/frames/members/tank_bram/SK_TNK_001/frame_00.png",
+		"res://assets/sprites/skills/frames/members/dps_nera/SK_DPS_002/frame_06.png",
+		"res://assets/sprites/skills/frames/members/healer_mira/SK_HLR_001/frame_06.png",
+		"res://assets/sprites/skills/frames/members/mage_ysolde/SK_MAG_001/frame_06.png",
 	]
 	var missing: PackedStringArray = PackedStringArray()
 	for path in required:
@@ -128,6 +132,29 @@ func _check_panel() -> void:
 			_fail("skill preview missing")
 		else:
 			_pass("skill preview visible")
+	if cards.has("m_tank") and cards.has("m_bram"):
+		panel.call("_select_member", "m_tank")
+		for _b in 6:
+			await process_frame
+		var lead := panel.get("_demo_sprite") as AnimatedSprite2D
+		var lead_tex: Texture2D = null
+		if lead != null and lead.sprite_frames != null and lead.sprite_frames.get_frame_count(&"play") > 0:
+			lead_tex = lead.sprite_frames.get_frame_texture(&"play", 0)
+		panel.call("_select_member", "m_bram")
+		for _b2 in 6:
+			await process_frame
+		var bench := panel.get("_demo_sprite") as AnimatedSprite2D
+		if bench == null or bench.sprite_frames == null or bench.sprite_frames.get_frame_count(&"play") < 12:
+			_fail("bench member skill cast missing")
+		else:
+			var bench_tex := bench.sprite_frames.get_frame_texture(&"play", 0)
+			var bench_path := bench_tex.resource_path if bench_tex != null else ""
+			if bench_tex != null and bench_tex != lead_tex and bench_path.contains("tank_bram"):
+				_pass("bench cast uses own frames")
+			else:
+				_fail("bench cast still uses the lead frames (%s)" % bench_path)
+	else:
+		_fail("expected m_tank and m_bram cards")
 	# Formation still available and independent.
 	hall.call("_open_formation", "hunt")
 	for _n in 8:
