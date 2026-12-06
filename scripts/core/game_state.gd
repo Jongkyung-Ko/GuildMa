@@ -186,18 +186,18 @@ func _create_starting_party() -> Array:
 		_member("m_healer", "세이라", "healer", 1, {}, ["치유"], false, "C"),
 		_member("m_mage", "카이", "mage", 1, {}, ["마력탄"], false, "C"),
 	]
-	# id, name, job, skill, portrait file, motion folder
+	# id, name, job, skill, portrait file, motion folder, optional sub_job
 	var bench: Array = [
 		["m_bram", "브람", "tank", "방패 막기", "portrait_tank_bram.png", "tank_bram"],
-		["m_nera", "네라", "dps", "연속 베기", "portrait_dps_nera.png", "dps_nera"],
+		["m_nera", "네라", "dps", "연속 베기", "portrait_dps_nera.png", "dps_nera", "rogue"],
 		["m_mira", "미라", "healer", "치유", "portrait_healer_mira.png", "healer_mira"],
 		["m_ysolde", "이솔데", "mage", "마력탄", "portrait_mage_ysolde.png", "mage_ysolde"],
 		["m_hilda", "힐다", "tank", "방패 막기", "portrait_tank_hilda.png", "tank_hilda"],
-		["m_voss", "보스", "dps", "연속 베기", "portrait_dps_voss.png", "dps_voss"],
+		["m_voss", "보스", "dps", "연속 베기", "portrait_dps_voss.png", "dps_voss", "rogue"],
 		["m_lune", "루네", "healer", "치유", "portrait_healer_lune.png", "healer_lune"],
 		["m_quill", "퀼", "mage", "마력탄", "portrait_mage_quill.png", "mage_quill"],
 		["m_orin", "오린", "tank", "방패 막기", "portrait_tank_orin.png", "tank_orin"],
-		["m_soren", "소렌", "dps", "연속 베기", "portrait_dps_soren.png", "dps_soren"],
+		["m_soren", "소렌", "dps", "연속 베기", "portrait_dps_soren.png", "dps_soren", "archer"],
 		["m_theo", "테오", "healer", "치유", "portrait_healer_theo.png", "healer_theo"],
 		["m_nia", "니아", "mage", "마력탄", "portrait_mage_nia.png", "mage_nia"],
 	]
@@ -206,7 +206,11 @@ func _create_starting_party() -> Array:
 		m["in_party"] = false
 		m["portrait"] = "res://assets/sprites/characters/portrait_drafts/%s" % str(row[4])
 		m["sprite_dir"] = "res://assets/sprites/characters/motion_drafts/%s" % str(row[5])
+		if row.size() >= 7 and str(row[6]) != "":
+			m["sub_job"] = str(row[6])
 		party.append(m)
+	# Starter DPS (리사) is dual-dagger rogue; bow users set sub_job=archer.
+	party[2]["sub_job"] = "rogue"
 	for m in party:
 		_apply_job_core_skills(m)
 	return party

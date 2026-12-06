@@ -1,14 +1,15 @@
 class_name CombatProjectile
 extends Node2D
 
-## Homing magic bolt: travels from caster to target, deals damage on arrival.
+## Homing bolt: magic orb or physical arrow. Travels to target, deals damage on arrival.
 
 var target: CombatCharacter = null
 var damage: float = 0.0
 var travel_time: float = 0.35
+var kind: String = "magic"
 var _elapsed: float = 0.0
 var _start: Vector2 = Vector2.ZERO
-var _sprite: AnimatedSprite2D
+var _sprite: Node2D
 var _alive: bool = true
 var _attacker: CombatCharacter = null
 var _manager: Node = null
@@ -20,7 +21,8 @@ func setup(
 	dmg: float,
 	attacker: CombatCharacter,
 	manager: Node,
-	duration: float = 0.35
+	duration: float = 0.35,
+	p_kind: String = "magic"
 ) -> void:
 	_start = from
 	global_position = from
@@ -28,29 +30,55 @@ func setup(
 	damage = dmg
 	_attacker = attacker
 	_manager = manager
-	travel_time = clampf(duration, 0.25, 0.45)
+	kind = p_kind if p_kind != "" else "magic"
+	travel_time = clampf(duration, 0.22, 0.45)
 	_build_visual()
 
 
 func _build_visual() -> void:
-	_sprite = AnimatedSprite2D.new()
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sprite.centered = true
-	_sprite.z_index = 50
-	_sprite.scale = Vector2(1.8, 1.8)
-	_sprite.sprite_frames = SpriteFactory.vfx_frames("magic")
-	add_child(_sprite)
-	if _sprite.sprite_frames and _sprite.sprite_frames.has_animation("play"):
-		_sprite.play("play")
-	# Bright core so flight is obvious even at distance
-	modulate = Color(1.3, 1.15, 1.0, 1.0)
-	# Failsafe lifetime
+	if kind == "arrow":
+		_build_arrow_visual()
+	else:
+		_build_magic_visual()
 	var life := Timer.new()
 	life.wait_time = travel_time + 0.8
 	life.one_shot = true
 	add_child(life)
 	life.timeout.connect(_expire)
 	life.start()
+
+
+func _build_magic_visual() -> void:
+	var anim := AnimatedSprite2D.new()
+	anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	anim.centered = true
+	anim.z_index = 50
+	anim.scale = Vector2(1.8, 1.8)
+	anim.sprite_frames = SpriteFactory.vfx_frames("magic")
+	add_child(anim)
+	_sprite = anim
+	if anim.sprite_frames and anim.sprite_frames.has_animation("play"):
+		anim.play("play")
+	modulate = Color(1.3, 1.15, 1.0, 1.0)
+
+
+func _build_arrow_visual() -> void:
+	## Painted arrow sprites (red / classic / blue-fletch variants).
+	var spr := Sprite2D.new()
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.centered = true
+	spr.z_index = 50
+	var idx := randi() % 3
+	var path := "res://assets/sprites/vfx/arrow/frame_%02d.png" % idx
+	if ResourceLoader.exists(path):
+		spr.texture = load(path) as Texture2D
+	else:
+		# Fallback: first frame only.
+		spr.texture = load("res://assets/sprites/vfx/arrow/frame_00.png") as Texture2D
+	add_child(spr)
+	_sprite = spr
+	# Texture is 112×32; half the previous combat scale so arrows don't dwarf actors.
+	spr.scale = Vector2(0.475, 0.475)
 
 
 func _process(delta: float) -> void:
@@ -65,13 +93,12 @@ func _process(delta: float) -> void:
 	var end := _start + Vector2(80, -20)
 	if target != null and is_instance_valid(target) and not target.is_dead:
 		end = target.global_position + Vector2(0, -18)
-	# Ease-out for readable flight
 	var ease_t := 1.0 - pow(1.0 - t, 2.0)
 	global_position = _start.lerp(end, ease_t)
 	rotation = (_start.direction_to(end).angle()) if end != _start else 0.0
-	# Spin for liveliness
-	if _sprite:
-		_sprite.rotation += delta * 8.0
+	# Magic orb spins; arrows keep a stable tip-forward orientation.
+	if kind != "arrow" and _sprite is AnimatedSprite2D:
+		(_sprite as AnimatedSprite2D).rotation += delta * 8.0
 	if t >= 1.0:
 		_impact()
 
@@ -80,12 +107,11 @@ func _impact() -> void:
 	if not _alive:
 		return
 	_alive = false
-	# Explosion flash
 	var boom := AnimatedSprite2D.new()
 	boom.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	boom.centered = true
 	boom.z_index = 55
-	boom.scale = Vector2(1.6, 1.6)
+	boom.scale = Vector2(1.35, 1.35) if kind == "arrow" else Vector2(1.6, 1.6)
 	boom.sprite_frames = SpriteFactory.vfx_frames("hit")
 	var parent_node := get_parent()
 	if parent_node:
@@ -104,14 +130,15 @@ func _impact() -> void:
 	boom_life.start()
 
 	if target != null and is_instance_valid(target) and not target.is_dead and damage > 0.0:
-		target.take_damage(damage, _attacker, {"heavy": true, "magic": true})
+		var is_magic := kind != "arrow"
+		target.take_damage(damage, _attacker, {"heavy": is_magic, "magic": is_magic})
 		if _attacker != null and is_instance_valid(_attacker):
 			_attacker.damage_hits += 1
 		if _manager != null and _manager.has_method("log_combat") and _attacker != null:
 			_manager.log_combat("%s → %s  %d" % [_attacker.display_name, target.display_name, int(round(damage))])
 		if _manager != null and _manager.has_method("shake_camera"):
-			_manager.shake_camera(3.5, 0.12)
-		CombatFx.hit_stop(_manager, 0.05)
+			_manager.shake_camera(2.4 if kind == "arrow" else 3.5, 0.1)
+		CombatFx.hit_stop(_manager, 0.04 if kind == "arrow" else 0.05)
 	queue_free()
 
 

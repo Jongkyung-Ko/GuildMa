@@ -1,6 +1,10 @@
 extends CanvasLayer
 
-## Combat HUD: status, party/enemy HP, log, pause / return.
+## Combat HUD: status, compact party/enemy list, log, pause / return.
+## Layout (approved mock):
+## - Party tactics in top-left
+## - Personal stance panel to the right of the bottom log
+## - Right list: one-line name[stance] HP MP (allies) / name HP (enemies)
 ## Hunting: small maze minimap (top-left) + expanded modal + N/E/S/W pad.
 ## Dungeon: vertical floor minimap + ↑/↓ floor pad after clear (no maze travel).
 
@@ -30,8 +34,31 @@ var _floor_pad: Control = null
 var _boss_hud: Control = null
 var _result_card: Control = null
 var _item_slots: Control = null
+var _stance_buttons: Dictionary = {}
+var _focus_label: Label = null
+var _clear_focus_btn: Button = null
+var _ally_panel: PanelContainer = null
+var _ally_title: Label = null
+var _ally_stance_buttons: Dictionary = {}
+var _ally_follow_btn: Button = null
+var _ally_close_btn: Button = null
+var _bottom_row: HBoxContainer = null
+var _right_panel: PanelContainer = null
+var _ally_grid: GridContainer = null
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
+const STANCE_LABELS := {
+	"aggressive": "공격",
+	"defensive": "방어",
+	"heal_focus": "치유우선",
+	"retreat": "후퇴",
+}
+const STANCE_SHORT := {
+	"aggressive": "공",
+	"defensive": "방",
+	"heal_focus": "치",
+	"retreat": "후",
+}
 
 
 func setup(manager: Node) -> void:
@@ -40,6 +67,13 @@ func setup(manager: Node) -> void:
 	if _manager and _manager.has_method("get_active_boss"):
 		bind_boss(_manager.get_active_boss())
 	refresh()
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_on_viewport_resized):
+		vp.size_changed.connect(_on_viewport_resized)
+
+
+func _on_viewport_resized() -> void:
+	_layout_chrome()
 
 
 func bind_boss(boss: Node) -> void:
@@ -67,16 +101,50 @@ func _build() -> void:
 	_root.add_child(top)
 
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 12)
+	top_row.add_theme_constant_override("separation", 8)
 	top.add_child(top_row)
 
-	_status = UIStyle.label("전투 중", 18, UIStyle.GOLD_BRIGHT)
+	# 1) Party tactics — top-left empty area.
+	var tactics_wrap := HBoxContainer.new()
+	tactics_wrap.add_theme_constant_override("separation", 6)
+	top_row.add_child(tactics_wrap)
+	tactics_wrap.add_child(UIStyle.label("전원", 14, UIStyle.GOLD_BRIGHT))
+	_stance_buttons.clear()
+	var stance_group := ButtonGroup.new()
+	for sid in ["aggressive", "defensive", "heal_focus", "retreat"]:
+		var btn := Button.new()
+		btn.text = str(STANCE_LABELS.get(sid, sid))
+		btn.toggle_mode = true
+		btn.button_group = stance_group
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.tooltip_text = "전원 적용 — " + _stance_tooltip(sid)
+		btn.custom_minimum_size = Vector2(0, 28)
+		UIStyle.apply_button(btn)
+		var captured: String = sid
+		btn.pressed.connect(func(): _on_stance_pressed(captured))
+		tactics_wrap.add_child(btn)
+		_stance_buttons[sid] = btn
+
+	_status = UIStyle.label("전투 중", 16, UIStyle.GOLD_BRIGHT)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.clip_text = true
 	top_row.add_child(_status)
 
-	_auto_label = UIStyle.label("자동전투", 15, UIStyle.OK)
+	_auto_label = UIStyle.label("자동전투", 14, UIStyle.OK)
 	top_row.add_child(_auto_label)
+
+	_focus_label = UIStyle.label("집중: —", 13, UIStyle.TEXT_DIM)
+	_focus_label.clip_text = true
+	_focus_label.custom_minimum_size.x = 100
+	top_row.add_child(_focus_label)
+
+	_clear_focus_btn = Button.new()
+	_clear_focus_btn.text = "집중해제"
+	_clear_focus_btn.tooltip_text = "집중 공격 대상 해제"
+	_clear_focus_btn.visible = false
+	UIStyle.apply_button(_clear_focus_btn)
+	_clear_focus_btn.pressed.connect(_on_clear_focus)
+	top_row.add_child(_clear_focus_btn)
 
 	_speed_btn = Button.new()
 	_speed_btn.text = "속도 ×1"
@@ -98,66 +166,130 @@ func _build() -> void:
 	top_row.add_child(_town_btn)
 	_refresh_speed_btn()
 
-	# Right status panel
-	var right := PanelContainer.new()
-	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	right.anchor_left = 1.0
-	right.anchor_right = 1.0
-	right.anchor_top = 0.0
-	right.anchor_bottom = 1.0
-	right.offset_left = -268
-	right.offset_right = -10
-	right.offset_top = 72
-	right.offset_bottom = -118
-	right.add_theme_stylebox_override("panel", UIStyle.panel_style())
-	_root.add_child(right)
+	# Right status panel — sits above the bottom log/ally strip.
+	_right_panel = PanelContainer.new()
+	_right_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_right_panel.anchor_left = 1.0
+	_right_panel.anchor_right = 1.0
+	_right_panel.anchor_top = 0.0
+	_right_panel.anchor_bottom = 1.0
+	_right_panel.offset_left = -268
+	_right_panel.offset_right = -10
+	_right_panel.offset_top = 72
+	_right_panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	_root.add_child(_right_panel)
 
 	var right_scroll := ScrollContainer.new()
 	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(right_scroll)
+	_right_panel.add_child(right_scroll)
 
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 6)
+	right_col.add_theme_constant_override("separation", 4)
 	right_scroll.add_child(right_col)
-	right_col.add_child(UIStyle.label("파티", 15, UIStyle.GOLD_BRIGHT))
+	right_col.add_child(UIStyle.label("파티", 14, UIStyle.GOLD_BRIGHT))
 	_party_box = VBoxContainer.new()
-	_party_box.add_theme_constant_override("separation", 4)
+	_party_box.add_theme_constant_override("separation", 2)
 	_party_box.custom_minimum_size.x = 220
 	right_col.add_child(_party_box)
-	right_col.add_child(UIStyle.label("적", 15, UIStyle.DANGER))
+	right_col.add_child(UIStyle.label("적", 14, UIStyle.DANGER))
 	_enemy_box = VBoxContainer.new()
-	_enemy_box.add_theme_constant_override("separation", 4)
+	_enemy_box.add_theme_constant_override("separation", 2)
 	_enemy_box.custom_minimum_size.x = 220
 	right_col.add_child(_enemy_box)
 
-	# Bottom log
+	# Bottom row: log (left) + personal stance (right of log).
+	_bottom_row = HBoxContainer.new()
+	_bottom_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_bottom_row.anchor_left = 0.0
+	_bottom_row.anchor_right = 1.0
+	_bottom_row.anchor_top = 1.0
+	_bottom_row.anchor_bottom = 1.0
+	_bottom_row.offset_left = 12
+	_bottom_row.offset_right = -278
+	_bottom_row.add_theme_constant_override("separation", 8)
+	_bottom_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_bottom_row)
+
 	var bottom := PanelContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.anchor_left = 0.0
-	bottom.anchor_right = 1.0
-	bottom.anchor_top = 1.0
-	bottom.anchor_bottom = 1.0
-	bottom.offset_left = 12
-	bottom.offset_right = -278
-	bottom.offset_top = -110
-	bottom.offset_bottom = -10
+	bottom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bottom.add_theme_stylebox_override("panel", UIStyle.panel_style())
-	_root.add_child(bottom)
+	_bottom_row.add_child(bottom)
 
 	_log = RichTextLabel.new()
 	_log.fit_content = false
 	_log.scroll_active = true
 	_log.scroll_following = true
 	_log.bbcode_enabled = false
-	_log.custom_minimum_size = Vector2(0, 70)
+	_log.custom_minimum_size = Vector2(0, 48)
 	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.add_theme_font_size_override("normal_font_size", 13)
 	_log.add_theme_color_override("default_color", UIStyle.TEXT_DIM)
 	UIStyle.apply_font(_log, 13)
 	bottom.add_child(_log)
+
+	# 3) Personal stance panel — right of log.
+	_ally_panel = PanelContainer.new()
+	_ally_panel.custom_minimum_size = Vector2(268, 0)
+	_ally_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_ally_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var ally_panel_sb := UIStyle.panel_style(true)
+	ally_panel_sb.content_margin_left = 8
+	ally_panel_sb.content_margin_right = 8
+	ally_panel_sb.content_margin_top = 6
+	ally_panel_sb.content_margin_bottom = 6
+	_ally_panel.add_theme_stylebox_override("panel", ally_panel_sb)
+	_ally_panel.visible = false
+	_bottom_row.add_child(_ally_panel)
+
+	var ally_col := VBoxContainer.new()
+	ally_col.add_theme_constant_override("separation", 4)
+	_ally_panel.add_child(ally_col)
+	_ally_title = UIStyle.label("개인", 13, UIStyle.GOLD_BRIGHT)
+	_ally_title.clip_text = true
+	ally_col.add_child(_ally_title)
+
+	_ally_grid = GridContainer.new()
+	_ally_grid.columns = 3
+	_ally_grid.add_theme_constant_override("h_separation", 4)
+	_ally_grid.add_theme_constant_override("v_separation", 4)
+	ally_col.add_child(_ally_grid)
+
+	_ally_stance_buttons.clear()
+	var ally_group := ButtonGroup.new()
+	for sid in ["aggressive", "defensive", "heal_focus", "retreat"]:
+		var abtn := Button.new()
+		abtn.text = str(STANCE_LABELS.get(sid, sid))
+		abtn.toggle_mode = true
+		abtn.button_group = ally_group
+		abtn.focus_mode = Control.FOCUS_NONE
+		abtn.tooltip_text = "이 멤버만 " + _stance_tooltip(sid)
+		abtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_apply_dense_button(abtn)
+		var acid: String = sid
+		abtn.pressed.connect(func(): _on_ally_stance_pressed(acid))
+		_ally_grid.add_child(abtn)
+		_ally_stance_buttons[sid] = abtn
+
+	_ally_follow_btn = Button.new()
+	_ally_follow_btn.text = "파티따름"
+	_ally_follow_btn.tooltip_text = "개인 성향 해제 — 파티 전술을 따름"
+	_ally_follow_btn.focus_mode = Control.FOCUS_NONE
+	_ally_follow_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_apply_dense_button(_ally_follow_btn)
+	_ally_follow_btn.pressed.connect(_on_ally_follow_party)
+	_ally_grid.add_child(_ally_follow_btn)
+
+	_ally_close_btn = Button.new()
+	_ally_close_btn.text = "닫기"
+	_ally_close_btn.focus_mode = Control.FOCUS_NONE
+	_ally_close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_apply_dense_button(_ally_close_btn)
+	_ally_close_btn.pressed.connect(_on_ally_close)
+	_ally_grid.add_child(_ally_close_btn)
 
 	_boss_hud = BOSS_HUD.new()
 	_boss_hud.name = "BossHud"
@@ -172,7 +304,60 @@ func _build() -> void:
 	if _item_slots.has_method("setup"):
 		_item_slots.setup(_manager)
 
+	_layout_chrome()
 	_attach_minimap()
+
+
+func _apply_dense_button(btn: Button) -> void:
+	UIStyle.apply_button(btn)
+	var normal := UIStyle.button_normal()
+	normal.content_margin_left = 8
+	normal.content_margin_right = 8
+	normal.content_margin_top = 3
+	normal.content_margin_bottom = 3
+	var hover := UIStyle.button_hover()
+	hover.content_margin_left = 8
+	hover.content_margin_right = 8
+	hover.content_margin_top = 3
+	hover.content_margin_bottom = 3
+	var pressed := UIStyle.button_pressed()
+	pressed.content_margin_left = 8
+	pressed.content_margin_right = 8
+	pressed.content_margin_top = 3
+	pressed.content_margin_bottom = 3
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.custom_minimum_size = Vector2(0, 26)
+
+
+func _layout_chrome() -> void:
+	## Keep log + personal 2×3 stance grid fully inside the viewport.
+	## Short landscape (844×390) needs a taller bottom strip than the old 100px band.
+	if _bottom_row == null or _right_panel == null:
+		return
+	var vp_h := 720.0
+	var vp := get_viewport()
+	if vp:
+		vp_h = float(vp.get_visible_rect().size.y)
+	var short := vp_h <= 430.0
+	var mobile := UIStyle != null and UIStyle.is_mobile_like()
+	# Extra pad: web/mobile browser chrome + home-indicator often cover the last ~12–24px.
+	var bottom_pad := 24.0 if (short or mobile) else 20.0
+	# Title + 2 dense rows + panel margins ≈ 110; keep full 2×3 grid inside the strip.
+	var bottom_h := 132.0 if short else 140.0
+	_bottom_row.offset_left = 12
+	_bottom_row.offset_right = -278
+	_bottom_row.offset_bottom = -bottom_pad
+	_bottom_row.offset_top = -(bottom_pad + bottom_h)
+	_right_panel.offset_bottom = -(bottom_pad + bottom_h + 8.0)
+	if _ally_panel:
+		_ally_panel.custom_minimum_size = Vector2(250.0 if short else 268.0, 0)
+	if _log:
+		_log.custom_minimum_size = Vector2(0, 40.0 if short else 56.0)
+	if _item_slots != null and is_instance_valid(_item_slots) and _item_slots.has_method("set_bottom_pad"):
+		_item_slots.set_bottom_pad(bottom_pad)
 
 
 func _attach_minimap() -> void:
@@ -284,6 +469,7 @@ func refresh() -> void:
 	_refresh_dir_pad(pname)
 	_refresh_floor_pad(pname)
 	_refresh_speed_btn()
+	_refresh_tactics(pname)
 
 
 func _refresh_dir_pad(pname: String) -> void:
@@ -339,42 +525,275 @@ func _on_floor_travel(delta: int) -> void:
 	refresh()
 
 
+func _stance_short_for(unit: Node) -> String:
+	if _manager == null or not _manager.has_method("get_stance_for"):
+		return "공"
+	var sid := str(_manager.get_stance_for(unit))
+	return str(STANCE_SHORT.get(sid, "공"))
+
+
 func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 	while box.get_child_count() > 0:
 		var c := box.get_child(0)
 		box.remove_child(c)
 		c.queue_free()
+	var focus = null
+	if _manager != null and _manager.has_method("get_focus_enemy"):
+		focus = _manager.get_focus_enemy()
+	var selected = null
+	if _manager != null and _manager.has_method("get_selected_ally"):
+		selected = _manager.get_selected_ally()
+	var fighting := _manager != null and str(_manager.get_phase_name()) in ["fighting", "paused"]
+	var can_focus := (not is_ally and fighting)
+	var can_select_ally := (is_ally and fighting)
 	for u in units:
 		if u == null or not is_instance_valid(u):
 			continue
 		var dead: bool = bool(u.is_dead)
-		var dname: String = str(u.display_name)
-		if not is_ally and dead:
-			dname += " (처치)"
-		elif is_ally and dead:
-			dname += " (불능)"
+		var is_focus: bool = (not is_ally and focus != null and u == focus)
+		var is_selected: bool = (is_ally and selected != null and u == selected)
+		var row := _make_compact_row(u, is_ally, dead, is_focus, is_selected)
+		if (can_focus or can_select_ally) and not dead:
+			var pick := Button.new()
+			pick.flat = true
+			pick.focus_mode = Control.FOCUS_NONE
+			pick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			pick.tooltip_text = "집중 공격 대상으로 지정" if can_focus else "개인 성향 지정"
+			pick.custom_minimum_size = Vector2(220, 22)
+			pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if can_focus:
+				pick.pressed.connect(_on_enemy_row_pressed.bind(u))
+			else:
+				pick.pressed.connect(_on_ally_row_pressed.bind(u))
+			var highlighted := is_focus or is_selected
+			var normal := StyleBoxFlat.new()
+			normal.bg_color = Color(0.2, 0.32, 0.4, 0.28) if is_selected else (Color(0.35, 0.28, 0.1, 0.22) if is_focus else Color(0, 0, 0, 0))
+			normal.border_color = (Color(0.45, 0.85, 1.0) if is_selected else UIStyle.GOLD_BRIGHT) if highlighted else Color(0, 0, 0, 0)
+			normal.set_border_width_all(1 if highlighted else 0)
+			normal.set_corner_radius_all(3)
+			normal.content_margin_left = 2
+			normal.content_margin_right = 2
+			normal.content_margin_top = 1
+			normal.content_margin_bottom = 1
+			pick.add_theme_stylebox_override("normal", normal)
+			pick.add_theme_stylebox_override("hover", normal)
+			pick.add_theme_stylebox_override("pressed", normal)
+			pick.add_child(row)
+			box.add_child(pick)
+		else:
+			box.add_child(row)
 
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 1)
-		var name_l := UIStyle.label(dname, 12, UIStyle.TEXT if not dead else UIStyle.TEXT_DIM)
-		name_l.clip_text = true
-		col.add_child(name_l)
 
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		var bar := ProgressBar.new()
-		bar.min_value = 0
-		bar.max_value = float(u.hp_max)
-		bar.value = float(u.hp)
-		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(120, 12)
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(bar)
-		var hp_l := UIStyle.label("%d/%d" % [int(u.hp), int(u.hp_max)], 11, UIStyle.TEXT_DIM)
-		hp_l.custom_minimum_size.x = 64
-		row.add_child(hp_l)
-		col.add_child(row)
-		box.add_child(col)
+func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_selected: bool) -> HBoxContainer:
+	## One-line: ◇이름[공] HP■■ 220 MP■ 45  (enemies: name HP only)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.custom_minimum_size = Vector2(0, 20)
+
+	var prefix := ""
+	if is_selected:
+		prefix = "◇"
+	elif is_focus:
+		prefix = "▶"
+	var dname := "%s%s" % [prefix, str(u.display_name)]
+	if dead:
+		dname += "(불능)" if is_ally else "(처치)"
+	elif is_ally:
+		dname += "[%s]" % _stance_short_for(u)
+
+	var name_color := UIStyle.TEXT_DIM if dead else UIStyle.TEXT
+	if is_focus and not dead:
+		name_color = UIStyle.GOLD_BRIGHT
+	elif is_selected and not dead:
+		name_color = Color(0.55, 0.88, 1.0)
+	var name_l := UIStyle.label(dname, 11, name_color)
+	name_l.clip_text = true
+	name_l.custom_minimum_size.x = 78 if is_ally else 70
+	name_l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(name_l)
+
+	var hp_bar := ProgressBar.new()
+	hp_bar.min_value = 0
+	hp_bar.max_value = maxf(1.0, float(u.hp_max))
+	hp_bar.value = float(u.hp)
+	hp_bar.show_percentage = false
+	hp_bar.custom_minimum_size = Vector2(44 if is_ally else 70, 8)
+	hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not is_ally else Control.SIZE_SHRINK_BEGIN
+	hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hp_bg := StyleBoxFlat.new()
+	hp_bg.bg_color = Color(0.08, 0.09, 0.12, 0.75)
+	hp_bg.set_corner_radius_all(2)
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = Color(0.42, 0.86, 0.48, 0.95) if is_ally else Color(0.9, 0.4, 0.35, 0.95)
+	hp_fill.set_corner_radius_all(2)
+	hp_bar.add_theme_stylebox_override("background", hp_bg)
+	hp_bar.add_theme_stylebox_override("fill", hp_fill)
+	row.add_child(hp_bar)
+
+	var hp_l := UIStyle.label("%d" % int(u.hp), 10, UIStyle.TEXT_DIM)
+	hp_l.custom_minimum_size.x = 28
+	hp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(hp_l)
+
+	if is_ally:
+		var mp_max := float(u.get("mp_max"))
+		var mp_cur := float(u.get("mp"))
+		var mp_bar := ProgressBar.new()
+		mp_bar.min_value = 0
+		mp_bar.max_value = maxf(1.0, mp_max)
+		mp_bar.value = mp_cur
+		mp_bar.show_percentage = false
+		mp_bar.custom_minimum_size = Vector2(36, 8)
+		mp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mp_bg := StyleBoxFlat.new()
+		mp_bg.bg_color = Color(0.08, 0.09, 0.12, 0.75)
+		mp_bg.set_corner_radius_all(2)
+		var mp_fill := StyleBoxFlat.new()
+		mp_fill.bg_color = Color(0.4, 0.65, 0.95, 0.95)
+		mp_fill.set_corner_radius_all(2)
+		mp_bar.add_theme_stylebox_override("background", mp_bg)
+		mp_bar.add_theme_stylebox_override("fill", mp_fill)
+		row.add_child(mp_bar)
+		var mp_l := UIStyle.label("%d" % int(mp_cur), 10, Color(0.65, 0.78, 0.95))
+		mp_l.custom_minimum_size.x = 24
+		mp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(mp_l)
+
+	return row
+
+
+func _stance_tooltip(stance_id: String) -> String:
+	match stance_id:
+		"aggressive":
+			return "공격 태세 — 딜 우선, 힐 임계 완화"
+		"defensive":
+			return "방어 태세 — 탱커 도발·아군 거리 유지"
+		"heal_focus":
+			return "치유 우선 — 힐러 회복 최우선"
+		"retreat":
+			return "후퇴 — 백업(개인) / 전원 철수(파티)"
+		_:
+			return ""
+
+
+func _refresh_tactics(pname: String) -> void:
+	var fighting := pname == "fighting" or pname == "paused"
+	var stance := "aggressive"
+	if _manager != null and _manager.has_method("get_party_stance"):
+		stance = str(_manager.get_party_stance())
+	for sid in _stance_buttons.keys():
+		var btn: Button = _stance_buttons[sid]
+		if btn == null or not is_instance_valid(btn):
+			continue
+		btn.disabled = not fighting
+		btn.set_pressed_no_signal(fighting and sid == stance)
+		if sid == stance and fighting:
+			btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		else:
+			btn.add_theme_color_override("font_color", UIStyle.TEXT)
+
+	var focus = null
+	if _manager != null and _manager.has_method("get_focus_enemy"):
+		focus = _manager.get_focus_enemy()
+	if _focus_label:
+		if focus != null and is_instance_valid(focus):
+			_focus_label.text = "집중: %s" % str(focus.display_name)
+			_focus_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		else:
+			_focus_label.text = "집중: —"
+			_focus_label.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
+	if _clear_focus_btn:
+		_clear_focus_btn.visible = fighting and focus != null
+
+	_refresh_ally_panel(fighting)
+
+
+func _refresh_ally_panel(fighting: bool) -> void:
+	if _ally_panel == null:
+		return
+	var ally = null
+	if _manager != null and _manager.has_method("get_selected_ally"):
+		ally = _manager.get_selected_ally()
+	var show := fighting and ally != null and is_instance_valid(ally)
+	_ally_panel.visible = show
+	if not show:
+		return
+	if _ally_title:
+		_ally_title.text = "개인 · %s" % str(ally.display_name)
+	var effective := "aggressive"
+	if _manager.has_method("get_stance_for"):
+		effective = str(_manager.get_stance_for(ally))
+	var has_override := false
+	if _manager.has_method("has_ally_stance_override"):
+		has_override = bool(_manager.has_ally_stance_override(ally))
+	for sid in _ally_stance_buttons.keys():
+		var btn: Button = _ally_stance_buttons[sid]
+		if btn == null or not is_instance_valid(btn):
+			continue
+		btn.disabled = not fighting
+		btn.set_pressed_no_signal(sid == effective)
+		if sid == effective:
+			btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		else:
+			btn.add_theme_color_override("font_color", UIStyle.TEXT)
+	if _ally_follow_btn:
+		_ally_follow_btn.disabled = not has_override
+		_ally_follow_btn.add_theme_color_override(
+			"font_color",
+			UIStyle.TEXT_DIM if not has_override else UIStyle.TEXT
+		)
+
+
+func _on_stance_pressed(stance_id: String) -> void:
+	if _manager and _manager.has_method("set_party_stance"):
+		_manager.set_party_stance(stance_id)
+	refresh()
+
+
+func _on_ally_stance_pressed(stance_id: String) -> void:
+	if _manager == null or not _manager.has_method("set_ally_stance"):
+		return
+	var ally = _manager.get_selected_ally() if _manager.has_method("get_selected_ally") else null
+	if ally == null:
+		return
+	_manager.set_ally_stance(ally, stance_id)
+	refresh()
+
+
+func _on_ally_follow_party() -> void:
+	if _manager == null or not _manager.has_method("clear_ally_stance"):
+		return
+	var ally = _manager.get_selected_ally() if _manager.has_method("get_selected_ally") else null
+	if ally == null:
+		return
+	_manager.clear_ally_stance(ally)
+	refresh()
+
+
+func _on_ally_close() -> void:
+	if _manager and _manager.has_method("clear_selected_ally"):
+		_manager.clear_selected_ally()
+	refresh()
+
+
+func _on_ally_row_pressed(ally: Node) -> void:
+	if _manager and _manager.has_method("select_ally"):
+		_manager.select_ally(ally)
+	refresh()
+
+
+func _on_enemy_row_pressed(enemy: Node) -> void:
+	if _manager and _manager.has_method("set_focus_enemy"):
+		_manager.set_focus_enemy(enemy)
+	refresh()
+
+
+func _on_clear_focus() -> void:
+	if _manager and _manager.has_method("clear_focus_enemy"):
+		_manager.clear_focus_enemy()
+	refresh()
 
 
 func _refresh_speed_btn() -> void:
