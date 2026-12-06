@@ -4,6 +4,18 @@ extends Node2D
 
 enum Phase { FIGHTING, PAUSED, VICTORY, DEFEAT }
 
+## Party-wide tactics (D3). Auto-combat stays on; these only remint AI priorities.
+const STANCE_AGGRESSIVE := "aggressive"
+const STANCE_DEFENSIVE := "defensive"
+const STANCE_HEAL_FOCUS := "heal_focus"
+const STANCE_RETREAT := "retreat"
+const STANCE_ORDER := [
+	STANCE_AGGRESSIVE,
+	STANCE_DEFENSIVE,
+	STANCE_HEAL_FOCUS,
+	STANCE_RETREAT,
+]
+
 const BALANCE_PATH := "res://data/combat/balance_combat.json"
 const ENEMIES_PATH := "res://data/combat/enemies.json"
 
@@ -45,6 +57,12 @@ var _battle_result_dismissed: bool = true
 ## Combat playback speed (1 → 2 → 4 → 1). Default 1x. Independent of Engine.time_scale (hit-stop).
 var combat_speed: float = 1.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
+## Active party stance. Default aggressive per combat plan §3-3.
+var party_stance: String = STANCE_AGGRESSIVE
+## Focus-fire target for attack roles. Cleared on death / room travel / clear.
+var focus_enemy: Node = null
+var _retreat_t: float = 0.0
+const FOCUS_PICK_RADIUS := 56.0
 
 @onready var _battlefield: Node2D = $Battlefield
 @onready var _ally_root: Node2D = $Battlefield/Allies
@@ -145,11 +163,27 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("ui_cancel"):
 		toggle_pause()
 	# Wave timers follow combat speed; pause freezes via phase gate.
-	var cd := delta * combat_speed if phase == Phase.FIGHTING else 0.0
+	# Undo hit-stop time_scale so retreat / waves keep wall-clock progress at combat_speed.
+	var real_dt := delta / maxf(Engine.time_scale, 0.01)
+	var cd := real_dt * combat_speed if phase == Phase.FIGHTING else 0.0
 	if phase == Phase.FIGHTING:
 		_tick_wave_spawns(cd)
+		_tick_retreat(cd)
 		_check_end_conditions()
 	_ui.refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if phase != Phase.FIGHTING:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			var world := get_global_mouse_position()
+			var enemy := pick_enemy_at(world, FOCUS_PICK_RADIUS)
+			if enemy != null:
+				set_focus_enemy(enemy)
+				get_viewport().set_input_as_handled()
 
 
 func is_combat_active() -> bool:
@@ -189,6 +223,135 @@ func get_allies() -> Array:
 
 func get_enemies() -> Array:
 	return _enemies
+
+
+func get_party_stance() -> String:
+	return party_stance
+
+
+func get_party_stance_label() -> String:
+	match party_stance:
+		STANCE_DEFENSIVE:
+			return "방어"
+		STANCE_HEAL_FOCUS:
+			return "치유우선"
+		STANCE_RETREAT:
+			return "후퇴"
+		_:
+			return "공격"
+
+
+func set_party_stance(stance: String) -> void:
+	if phase != Phase.FIGHTING and phase != Phase.PAUSED:
+		return
+	var next := stance
+	if not STANCE_ORDER.has(next):
+		next = STANCE_AGGRESSIVE
+	if next == party_stance and next != STANCE_RETREAT:
+		return
+	party_stance = next
+	if party_stance == STANCE_RETREAT:
+		var tactics: Dictionary = balance.get("tactics", {})
+		_retreat_t = float(tactics.get("retreat_duration", 4.0))
+		log_combat("전술 — 후퇴 (철수까지 %.1fs)" % _retreat_t)
+	else:
+		_retreat_t = 0.0
+		log_combat("전술 — %s 태세" % get_party_stance_label())
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+
+
+func get_focus_enemy() -> Node:
+	if focus_enemy != null and is_instance_valid(focus_enemy) and not bool(focus_enemy.get("is_dead")):
+		return focus_enemy
+	return null
+
+
+func set_focus_enemy(enemy: Node) -> void:
+	if enemy == null or not is_instance_valid(enemy):
+		return
+	if bool(enemy.get("is_dead")):
+		return
+	# Allies only focus living enemies.
+	if not _enemies.has(enemy):
+		return
+	var prev := focus_enemy
+	focus_enemy = enemy
+	if prev != null and is_instance_valid(prev) and prev != enemy and prev.has_method("queue_redraw"):
+		prev.queue_redraw()
+	if enemy.has_method("queue_redraw"):
+		enemy.queue_redraw()
+	var ename := str(enemy.get("display_name"))
+	log_combat("집중 공격 — %s" % ename)
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+
+
+func clear_focus_enemy() -> void:
+	if focus_enemy == null:
+		return
+	var prev := focus_enemy
+	focus_enemy = null
+	if prev != null and is_instance_valid(prev) and prev.has_method("queue_redraw"):
+		prev.queue_redraw()
+	log_combat("집중 공격 해제")
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+
+
+func pick_enemy_at(world_pos: Vector2, radius: float = FOCUS_PICK_RADIUS) -> Node:
+	var best: Node = null
+	var best_d := radius
+	for e in _enemies:
+		if e == null or not is_instance_valid(e) or bool(e.get("is_dead")):
+			continue
+		var d: float = world_pos.distance_to(e.global_position)
+		if d <= best_d:
+			best_d = d
+			best = e
+	return best
+
+
+func get_retreat_point(actor: Node2D) -> Vector2:
+	## Pull allies toward the left field edge (party spawn flank / exit).
+	var r := CombatFieldBounds.safe_rect(actor)
+	var y := actor.global_position.y if actor != null else r.get_center().y
+	return Vector2(r.position.x + 28.0, y)
+
+
+func get_tactics_config() -> Dictionary:
+	var raw = balance.get("tactics", {})
+	return raw if typeof(raw) == TYPE_DICTIONARY else {}
+
+
+func is_focus_target(who: Node) -> bool:
+	var cur := get_focus_enemy()
+	return cur != null and who == cur
+
+
+func _tick_retreat(cd: float) -> void:
+	if party_stance != STANCE_RETREAT:
+		return
+	if _retreat_t <= 0.0:
+		return
+	_retreat_t = maxf(0.0, _retreat_t - cd)
+	if _retreat_t > 0.0:
+		return
+	# Retreat completed → defeat / withdrawal payout (plan §7).
+	phase = Phase.DEFEAT
+	Engine.time_scale = 1.0
+	_hit_stop_t = 0.0
+	party_stance = STANCE_AGGRESSIVE
+	focus_enemy = null
+	log_combat("후퇴 완료 — 철수")
+	_grant_defeat_rewards()
+
+
+func _reset_tactics_for_encounter() -> void:
+	focus_enemy = null
+	_retreat_t = 0.0
+	if party_stance == STANCE_RETREAT:
+		party_stance = STANCE_AGGRESSIVE
 
 
 func get_phase() -> Phase:
@@ -399,6 +562,7 @@ func _reload_room_encounter() -> void:
 	_battle_result = {}
 	_battle_result_dismissed = true
 	_active_boss = null
+	_reset_tactics_for_encounter()
 	var room := GameState.get_current_hunt_room()
 	log_combat("이동 — %s" % str(room.get("name", room_id_safe())))
 	if bool(room.get("cleared", false)):
@@ -748,6 +912,11 @@ func _enemy_def_by_id(enemy_id: String) -> Dictionary:
 
 
 func _on_combatant_died(who: Node) -> void:
+	if who != null and who == focus_enemy:
+		focus_enemy = null
+		if who.has_method("queue_redraw"):
+			who.queue_redraw()
+		log_combat("집중 대상 처치")
 	if who != null and who.has_method("setup_from_enemy"):
 		_accumulate_kill_rewards(who)
 	_check_end_conditions()
