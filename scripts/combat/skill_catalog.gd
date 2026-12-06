@@ -176,14 +176,16 @@ static func _cast_row(sid: String, sprite_dir: String) -> Dictionary:
 
 
 static func cast_meta(key: String, sprite_dir: String = "") -> Dictionary:
-	## Manifest row for a cast (dir / frames / impact_frame / anchor). Empty when missing.
+	## Manifest row for a cast. Empty when missing.
+	## anchor: foot point as a fraction of the frame. scale: cast px → combat sheet px.
+	## combat_from: first frame the hunt plays (skips an intro that resizes the body).
 	var sid := resolve_id(key)
 	if sid == "":
 		return {}
 	return _cast_row(sid, sprite_dir)
 
 
-static func cast_frames(key: String, sprite_dir: String = "", loop: bool = true) -> SpriteFrames:
+static func cast_frames(key: String, sprite_dir: String = "", loop: bool = true, from_frame: int = 0) -> SpriteFrames:
 	## Transparent cast sequence for the member-info preview / hunt cast. Empty when missing.
 	var row := cast_meta(key, sprite_dir)
 	if row.is_empty():
@@ -196,8 +198,8 @@ static func cast_frames(key: String, sprite_dir: String = "", loop: bool = true)
 	sf.add_animation("play")
 	sf.set_animation_speed("play", float(_frames().get("fps", 12)))
 	sf.set_animation_loop("play", loop)
-	for raw in names:
-		var path := "%s/%s" % [folder, str(raw)]
+	for i in range(clampi(from_frame, 0, maxi(0, names.size() - 2)), names.size()):
+		var path := "%s/%s" % [folder, str(names[i])]
 		if not ResourceLoader.exists(path):
 			continue
 		var tex := load(path) as Texture2D

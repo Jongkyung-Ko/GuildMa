@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "jobs": {
     "mage": {
       "canvas": [
@@ -583,6 +583,201 @@
           6,
           -1
         ]
+      ]
+    }
+  },
+  "member_target_body": 92.0,
+  "members": {
+    "dps_nera": {
+      "canvas": [
+        198,
+        112
+      ],
+      "pivot": [
+        86,
+        108
+      ],
+      "body_height": 106,
+      "scale": 0.8679,
+      "muzzle": [
+        32,
+        -46
+      ]
+    },
+    "dps_soren": {
+      "canvas": [
+        198,
+        112
+      ],
+      "pivot": [
+        90,
+        108
+      ],
+      "body_height": 103,
+      "scale": 0.8932,
+      "muzzle": [
+        32,
+        -53
+      ]
+    },
+    "dps_voss": {
+      "canvas": [
+        198,
+        112
+      ],
+      "pivot": [
+        92,
+        108
+      ],
+      "body_height": 103,
+      "scale": 0.8932,
+      "muzzle": [
+        20,
+        -79
+      ]
+    },
+    "healer_lune": {
+      "canvas": [
+        214,
+        114
+      ],
+      "pivot": [
+        90,
+        110
+      ],
+      "body_height": 91,
+      "scale": 1.011,
+      "muzzle": [
+        31,
+        -64
+      ]
+    },
+    "healer_mira": {
+      "canvas": [
+        214,
+        114
+      ],
+      "pivot": [
+        96,
+        110
+      ],
+      "body_height": 84,
+      "scale": 1.0952,
+      "muzzle": [
+        25,
+        -43
+      ]
+    },
+    "healer_theo": {
+      "canvas": [
+        214,
+        114
+      ],
+      "pivot": [
+        97,
+        110
+      ],
+      "body_height": 93,
+      "scale": 0.9892,
+      "muzzle": [
+        18,
+        -63
+      ]
+    },
+    "mage_nia": {
+      "canvas": [
+        247,
+        120
+      ],
+      "pivot": [
+        107,
+        116
+      ],
+      "body_height": 98,
+      "scale": 0.9388,
+      "muzzle": [
+        36,
+        -68
+      ]
+    },
+    "mage_quill": {
+      "canvas": [
+        247,
+        120
+      ],
+      "pivot": [
+        111,
+        116
+      ],
+      "body_height": 114,
+      "scale": 0.807,
+      "muzzle": [
+        27,
+        -63
+      ]
+    },
+    "mage_ysolde": {
+      "canvas": [
+        247,
+        120
+      ],
+      "pivot": [
+        115,
+        116
+      ],
+      "body_height": 111,
+      "scale": 0.8288,
+      "muzzle": [
+        25,
+        -58
+      ]
+    },
+    "tank_bram": {
+      "canvas": [
+        192,
+        114
+      ],
+      "pivot": [
+        88,
+        110
+      ],
+      "body_height": 106,
+      "scale": 0.8679,
+      "muzzle": [
+        26,
+        -45
+      ]
+    },
+    "tank_hilda": {
+      "canvas": [
+        192,
+        114
+      ],
+      "pivot": [
+        88,
+        110
+      ],
+      "body_height": 106,
+      "scale": 0.8679,
+      "muzzle": [
+        28,
+        -49
+      ]
+    },
+    "tank_orin": {
+      "canvas": [
+        192,
+        114
+      ],
+      "pivot": [
+        76,
+        110
+      ],
+      "body_height": 95,
+      "scale": 0.8842,
+      "muzzle": [
+        38,
+        -41
       ]
     }
   }

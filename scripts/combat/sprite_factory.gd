@@ -287,6 +287,43 @@ static func job_pivot(job: String) -> Vector2:
 	return Vector2(float(p[0]), float(p[1]))
 
 
+static func member_entry(sprite_dir: String) -> Dictionary:
+	## Bench pack metadata (pivot / scale / muzzle). Empty for the five lead sheets.
+	if sprite_dir == "" or not ResourceLoader.exists(sprite_dir + "/combat_00.png"):
+		return {}
+	var members: Variant = load_pivots().get("members", {})
+	if typeof(members) != TYPE_DICTIONARY:
+		return {}
+	var entry: Variant = (members as Dictionary).get(sprite_dir.trim_suffix("/").get_file(), {})
+	if typeof(entry) != TYPE_DICTIONARY:
+		return {}
+	return entry
+
+
+static func ally_pivot(job: String, sprite_dir: String = "") -> Vector2:
+	## Foot pixel of the sheet actually drawn: the bench pack's own, else the job's.
+	var p: Variant = member_entry(sprite_dir).get("pivot", null)
+	if typeof(p) == TYPE_ARRAY and (p as Array).size() >= 2:
+		return Vector2(float(p[0]), float(p[1]))
+	return job_pivot(job)
+
+
+static func ally_scale(sprite_dir: String = "") -> float:
+	## Extra scale that brings a bench pack to the shared standing height.
+	var s := float(member_entry(sprite_dir).get("scale", 1.0))
+	return s if s > 0.0 else 1.0
+
+
+static func ally_muzzle_offset(job: String, sprite_dir: String, face_right: bool, sheet_frame: int = -1) -> Vector2:
+	var m: Variant = member_entry(sprite_dir).get("muzzle", null)
+	if typeof(m) != TYPE_ARRAY or (m as Array).size() < 2:
+		return muzzle_offset(job, face_right, sheet_frame)
+	var off := Vector2(float(m[0]), float(m[1]))
+	if not face_right:
+		off.x = -off.x
+	return off
+
+
 static func job_canvas(job: String) -> Vector2i:
 	var root := load_pivots()
 	var jobs: Dictionary = root.get("jobs", {})
