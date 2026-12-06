@@ -138,15 +138,15 @@ func _check_runtime() -> void:
 			_fail("VisualPivot missing")
 		else:
 			var sx := absf(vr.scale.x)
-			var expect := 0.95 * CombatFieldBounds.COMBAT_RENDER_SCALE
+			var expect := 0.95 * CombatFieldBounds.COMBAT_RENDER_SCALE * CombatCharacter.HUNT_ACTOR_SCALE
 			if absf(sx - expect) > 0.05 and absf(sx - CombatFieldBounds.COMBAT_RENDER_SCALE) > 0.2:
-				# Boss/ally may vary; must be ~80% of prior 0.95 → ~0.76
+				# Boss/ally may vary; hunt actors are ~0.608 (0.95×0.8×0.8).
 				if sx > 0.95:
 					_fail("render scale not reduced: %s" % sx)
 				else:
 					_pass("render scale reduced sx=%s" % sx)
 			else:
-				_pass("ally visual scale≈80%% (%s)" % sx)
+				_pass("ally visual scale≈hunt 80%% (%s)" % sx)
 
 	# Speed=4 for a few frames: still clamped
 	combat.combat_speed = 4.0

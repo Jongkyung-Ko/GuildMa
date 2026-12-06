@@ -75,8 +75,10 @@ var _flash_t: float = 0.0
 var _face_right: bool = true
 var _balance: Dictionary = {}
 var _sprite_pivot: Vector2 = Vector2(48, 72)
-## Base sheet scale × CombatFieldBounds.COMBAT_RENDER_SCALE (80% render — source PNGs untouched).
-const BASE_SPRITE_SCALE := 0.95 * CombatFieldBounds.COMBAT_RENDER_SCALE
+## Extra shrink for hunt actors so the party and monsters sit smaller on the field.
+const HUNT_ACTOR_SCALE := 0.8
+## Base sheet scale × field render scale × hunt shrink (source PNGs untouched).
+const BASE_SPRITE_SCALE := 0.95 * CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
 ## BASE_SPRITE_SCALE × the bench pack's height correction (1.0 for lead sheets).
 var _sprite_scale: float = BASE_SPRITE_SCALE
 ## Polished monsters are 2× the old 84×96 sheets. Keep their on-screen size near the
@@ -302,9 +304,9 @@ func _build_visuals() -> void:
 	_hp_bar.max_value = 100
 	_hp_bar.value = 100
 	_hp_bar.show_percentage = false
-	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE
+	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
 	_hp_bar.size = Vector2(36.0 * rs, 4.0)
-	# Keep bar above head after 80% render scale (was -58 at 100%).
+	# Keep bar above the smaller hunt sprites.
 	_hp_bar.position = Vector2(-18.0 * rs, -58.0 * rs)
 	_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hp_bar.z_index = 5
@@ -338,7 +340,8 @@ func _build_visuals() -> void:
 
 
 func _layout_overhead_ui() -> void:
-	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE
+	## Track HUNT_ACTOR_SCALE so bars stay just above the smaller heads.
+	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
 	var x_bias := float(formation_slot - 2) * 10.0 * rs
 	var y_bias := (-96.0 - absf(float(formation_slot - 2)) * 6.0) * rs
 	if _name_label:
