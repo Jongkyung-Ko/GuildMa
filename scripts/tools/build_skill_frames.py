@@ -261,6 +261,47 @@ def solid_cast_body(rgba: np.ndarray) -> np.ndarray:
 	return reinforce_cast_outline(harden_opaque(rgba))
 
 
+def keep_largest_opaque(rgba: np.ndarray, min_a: int = 40) -> np.ndarray:
+	"""Drop floating islands — leftover spell crumbs that read as sliding ghosts."""
+	out = rgba.copy()
+	vis = out[:, :, 3] >= min_a
+	if not vis.any():
+		return out
+	comps = _components(vis, 1)
+	if not comps:
+		return out
+	best = max(comps, key=len)
+	keep = np.zeros(vis.shape, dtype=bool)
+	_paint(keep, best)
+	out[~keep, 3] = 0
+	return out
+
+
+def mage_spell_pixels(skill_id: str, fx: np.ndarray) -> np.ndarray:
+	"""Keep only the bright spell mass so dark cape/hat ink cannot ride the FX grow."""
+	out = fx.copy()
+	r = out[:, :, 0].astype(np.int16)
+	g = out[:, :, 1].astype(np.int16)
+	b = out[:, :, 2].astype(np.int16)
+	mx = np.maximum(np.maximum(r, g), b)
+	mn = np.minimum(np.minimum(r, g), b)
+	a = out[:, :, 3] > 0
+	if skill_id == "SK_MAG_002":
+		# Yellow/orange fire + white-hot cores. Dark red smoke matches the cloak.
+		keep = ((r > 170) & (g > 70) & (r > b + 40) & (g > b + 15)) | (
+			(mx > 220) & ((mx - mn) < 100) & (r > 150)
+		)
+	elif skill_id == "SK_MAG_003":
+		keep = ((r > 150) & (g > 60) & (r > b + 30)) | ((mx > 210) & ((mx - mn) < 110))
+	else:
+		# Magenta / violet bolt for 마력탄.
+		keep = ((b > 90) & (r > 60) & (b + 10 > g) & (r + b > g + 40)) | (
+			(mx > 210) & ((mx - mn) < 90)
+		)
+	out[a & ~keep, 3] = 0
+	return keep_largest_opaque(out)
+
+
 def paste(base: Image.Image, over: Image.Image, dx: int, dy: int) -> None:
 	if dx == 0 and dy == 0:
 		base.alpha_composite(over)
@@ -1098,9 +1139,6 @@ def compose_mage(skill_id: str, src: Path) -> list[Image.Image]:
 	fx_a = rgba.copy()
 	body_a[mask, 3] = 0
 	fx_a[~mask, 3] = 0
-	# Strip leftover spell color that clung to the body after the mask peel.
-	br, bg, bb = body_a[:, :, 0], body_a[:, :, 1], body_a[:, :, 2]
-	ba = body_a[:, :, 3] > 0
 	yy, xx = np.mgrid[0:rgba.shape[0], 0:rgba.shape[1]]
 	# Torso right edge from the midtone body (ignore leftover spell mass).
 	mx0 = rgba[:, :, :3].max(axis=2).astype(np.int16)
@@ -1109,21 +1147,20 @@ def compose_mage(skill_id: str, src: Path) -> list[Image.Image]:
 	core0 = (rgba[:, :, 3] > 0) & (mx0 > 28) & (mx0 < 190) & (sat0 < 0.55)
 	cxs0 = np.nonzero(core0)[1]
 	body_right = float(np.percentile(cxs0, 88)) if len(cxs0) else 0.0
-	mxb = np.maximum(np.maximum(br, bg), bb)
-	capeish0 = (rgba[:, :, 3] > 0) & (xx <= body_right + 28) & (rgba[:, :, 0] > 90) & (
-		rgba[:, :, 1] < 120
-	) & (rgba[:, :, 2] < 130)
-	body_keep = _dilate(core0 | capeish0, 12) | (xx < body_right + 10)
 	hand0 = core0 & (xx > float(np.percentile(cxs0, 72))) if len(cxs0) else core0
 	staff_tip = float(np.percentile(np.nonzero(hand0)[1], 96)) if hand0.any() else body_right
 	cut = max(body_right + 36, staff_tip + 6)
-	# Anything past the staff that escaped the mask still belongs to the spell.
-	cling = ba & ~body_keep & (xx > cut)
-	body_a[cling, 3] = 0
-	# Keep cling pixels on the FX layer too.
-	fx_a[cling, :3] = rgba[cling, :3]
-	fx_a[cling, 3] = rgba[cling, 3]
-	mask |= cling
+	# Hard cut past the staff: body_keep dilation used to protect dark spell smoke,
+	# which then stayed pinned (or rode the grow) as a cape/hat-shaped ghost.
+	past = (xx > cut) & (rgba[:, :, 3] > 0)
+	body_a[past, 3] = 0
+	fx_a[past] = rgba[past]
+	mask |= past
+	# Drop crumb islands left of the cut (spell blobs still glued near the hand).
+	body_a = keep_largest_opaque(body_a)
+	# Bright spell only — dark red smoke / cloth ink must not grow with the FX.
+	fx_a = mage_spell_pixels(skill_id, fx_a)
+	mask = fx_a[:, :, 3] > 0
 	body_a = solid_cast_body(clean_left_rim_ghost(body_a))
 	pad = 420
 	body = pad_image(Image.fromarray(body_a), pad)
