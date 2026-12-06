@@ -178,10 +178,14 @@ def _is_character_ink(rgb: np.ndarray) -> bool:
 
 
 def clean_right_rim_ghost(rgba: np.ndarray) -> np.ndarray:
-    """Drop thin right-side hat/cloak afterimages separated by a gap."""
+    """Drop thin far-right afterimages only (past 92nd %ile of opaque X)."""
     out = rgba.copy()
+    op0 = out[:, :, 3] > 40
+    if not op0.any():
+        return out
+    far = float(np.percentile(np.nonzero(op0)[1], 92))
     h, _w = out.shape[:2]
-    for _pass in range(3):
+    for _pass in range(2):
         a = out[:, :, 3]
         for y in range(h):
             xs = np.nonzero(a[y] > 40)[0]
@@ -191,16 +195,16 @@ def clean_right_rim_ghost(rgba: np.ndarray) -> np.ndarray:
             while len(runs) >= 2:
                 lw = runs[-1][1] - runs[-1][0] + 1
                 gap = runs[-1][0] - runs[-2][1] - 1
-                if not (lw <= 30 and 2 <= gap <= 90):
-                    break
                 x0, x1 = runs[-1]
+                if not (lw <= 24 and 3 <= gap <= 70 and x0 >= far):
+                    break
                 seg = out[y, x0 : x1 + 1]
                 opaque = seg[:, 3] > 40
                 if not opaque.any():
                     break
                 ink = seg[opaque, :3]
                 charish = sum(1 for px in ink if _is_character_ink(px))
-                if charish < max(1, int(0.45 * len(ink))):
+                if charish < max(1, int(0.55 * len(ink))):
                     break
                 out[y, x0 : x1 + 1, 3] = 0
                 xs = np.nonzero(out[y, :, 3] > 40)[0]
@@ -208,16 +212,15 @@ def clean_right_rim_ghost(rgba: np.ndarray) -> np.ndarray:
     return out
 
 
-def keep_largest_opaque(rgba: np.ndarray, min_a: int = 40) -> np.ndarray:
-    """Drop floating islands (baked ghost slivers / projectile crumbs)."""
+def drop_small_islands(rgba: np.ndarray, min_a: int = 40, max_drop: int = 400) -> np.ndarray:
+    """Drop tiny floating crumbs only — never discard a large second body piece."""
     out = rgba.copy()
     mask = out[:, :, 3] >= min_a
     if not mask.any():
         return out
     h, w = mask.shape
     seen = np.zeros_like(mask, dtype=bool)
-    best: list[tuple[int, int]] = []
-    best_n = 0
+    comps: list[list[tuple[int, int]]] = []
     ys, xs = np.nonzero(mask)
     for y, x in zip(ys.tolist(), xs.tolist()):
         if seen[y, x]:
@@ -233,12 +236,14 @@ def keep_largest_opaque(rgba: np.ndarray, min_a: int = 40) -> np.ndarray:
                 if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
                     seen[ny, nx] = True
                     q.append((ny, nx))
-        if len(cells) > best_n:
-            best_n = len(cells)
-            best = cells
+        comps.append(cells)
+    comps.sort(key=len, reverse=True)
     keep = np.zeros_like(mask, dtype=bool)
-    for y, x in best:
-        keep[y, x] = True
+    for i, cells in enumerate(comps):
+        # Always keep the largest; keep other pieces unless they are tiny crumbs.
+        if i == 0 or len(cells) > max_drop:
+            for y, x in cells:
+                keep[y, x] = True
     out[~keep, 3] = 0
     return out
 
@@ -248,8 +253,8 @@ def load_sprite(folder: Path, index: int) -> np.ndarray:
     arr = np.array(im)
     # Cast body must be fully opaque — soft draft alpha reads as translucency in hunt.
     arr[:, :, 3] = np.where(arr[:, :, 3] >= 40, 255, 0).astype(np.uint8)
-    # Draft sheets often bake a thin hat/cloak sliver to the right of the silhouette.
-    arr = keep_largest_opaque(clean_right_rim_ghost(arr))
+    # Far-right ghost slivers only; do not keep_largest (can drop legs if rim splits).
+    arr = drop_small_islands(clean_right_rim_ghost(arr))
     ys, xs = np.nonzero(arr[:, :, 3] > 16)
     crop = Image.fromarray(arr).crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
     w, h = crop.size
