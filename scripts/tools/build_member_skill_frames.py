@@ -146,8 +146,10 @@ def clean_indices(folder: Path) -> list[int]:
 def load_sprite(folder: Path, index: int) -> np.ndarray:
     im = Image.open(folder / f"combat_{index:02d}.png").convert("RGBA")
     arr = np.array(im)
+    # Cast body must be fully opaque — soft draft alpha reads as translucency in hunt.
+    arr[:, :, 3] = np.where(arr[:, :, 3] >= 40, 255, 0).astype(np.uint8)
     ys, xs = np.nonzero(arr[:, :, 3] > 16)
-    crop = im.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    crop = Image.fromarray(arr).crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
     w, h = crop.size
     return np.array(crop.resize((w * SCALE, h * SCALE), Image.Resampling.NEAREST))
 
@@ -546,18 +548,9 @@ def render_skill(sprites: dict[int, np.ndarray], clean: list[int], skill_id: str
         top = int(feet_y + dy - sh)
         box = (left, top, left + sw, top + sh)
         if skill_id == "SK_DPS_002":
-            ghosts = []
-            for back, fade in ((4, 0.22), (2, 0.4)):
-                if i - back < 0:
-                    continue
-                gl, gt, gp = placed[i - back]
-                ghosts.append((gl, gt, gp, fade))
-            stop = min((gl for gl, _gt, _gp, _fade in ghosts), default=None)
+            # Dash trail is FX-only — never paste a translucent body afterimage.
+            stop = placed[i - 2][0] if i >= 2 else None
             fx_dash(arr, i, box, stop)
-            for gl, gt, gp, fade in ghosts:
-                ghost = sprites[gp].copy()
-                ghost[:, :, 3] = (ghost[:, :, 3].astype(np.float32) * fade).astype(np.uint8)
-                _blit(arr, ghost, gl, gt)
         _blit(arr, sprite, left, top)
         placed.append((left, top, pose))
         if skill_id != "SK_DPS_002":
