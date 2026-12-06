@@ -149,9 +149,27 @@ func go_village_expedition(village_id: String, force_new: bool = true) -> Dictio
 	return go_village_hunt(village_id, force_new)
 
 
+func _village_local_entry_gate(village_id: String) -> Dictionary:
+	## Hunt/dungeon for a village may only start while visiting that village.
+	if GameState == null:
+		return {"ok": false, "reason": "GameState 없음"}
+	var here := GameState.current_village_town_id()
+	if village_id == here:
+		return {"ok": true}
+	var summary: Dictionary = GameState.village_content_summary(village_id)
+	var name_ko := str(summary.get("village_name_ko", village_id))
+	return {
+		"ok": false,
+		"reason": "%s의 사냥터·던전은 그 마을에 들어간 뒤 성문에서만 입장할 수 있습니다." % name_ko,
+	}
+
+
 func go_village_hunt(village_id: String, force_new: bool = true) -> Dictionary:
 	if GameState == null:
 		return {"ok": false, "reason": "GameState 없음"}
+	var local: Dictionary = _village_local_entry_gate(village_id)
+	if not bool(local.get("ok", false)):
+		return local
 	var plan: Dictionary = GameState.plan_village_entry(village_id, "hunt")
 	if not bool(plan.get("ok", false)):
 		return plan
@@ -165,6 +183,9 @@ func go_village_hunt(village_id: String, force_new: bool = true) -> Dictionary:
 func go_village_dungeon(village_id: String) -> Dictionary:
 	if GameState == null:
 		return {"ok": false, "reason": "GameState 없음"}
+	var local: Dictionary = _village_local_entry_gate(village_id)
+	if not bool(local.get("ok", false)):
+		return local
 	var plan: Dictionary = GameState.plan_village_entry(village_id, "dungeon")
 	if not bool(plan.get("ok", false)):
 		return plan

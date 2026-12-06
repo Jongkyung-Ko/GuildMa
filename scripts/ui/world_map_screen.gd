@@ -85,7 +85,10 @@ func _build_ui() -> void:
 
 	_build_top_bar()
 	_build_select_panel()
-	_select_marker(_home_id)
+	var here := str(get_tree().root.get_meta("village_town_id", _home_id))
+	if _find_marker(here).is_empty():
+		here = _home_id
+	_select_marker(here)
 
 
 func _build_top_bar() -> void:
@@ -161,7 +164,7 @@ func _build_select_panel() -> void:
 	box.add_child(_panel_bosses)
 
 	_status_label = UIStyle.label(
-		"마을 마커를 클릭하면 그 마을로 들어갑니다. 성채는 소속 마을 정보를 보여 줍니다.",
+		"마을 마커를 클릭하면 그 마을로 이동합니다. 사냥터·던전은 현재 머물고 있는 마을의 것만 입장할 수 있습니다.",
 		12,
 		UIStyle.TEXT_DIM
 	)
@@ -373,7 +376,10 @@ func _select_marker(mid: String) -> void:
 	_travel_btn.text = "출발 마을로 돌아가기"
 	_travel_btn.disabled = false
 
-	var can_enter := kind == "village" and bool(summary.get("ok", false)) and bool(summary.get("open", false))
+	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
+	var is_local := mid == current_vid
+	var has_content := kind == "village" and bool(summary.get("ok", false)) and bool(summary.get("open", false))
+	var can_enter := has_content and is_local
 	_expedition_btn.visible = kind == "village"
 	_dungeon_btn.visible = kind == "village"
 	_town_btn.visible = kind == "village"
@@ -386,7 +392,11 @@ func _select_marker(mid: String) -> void:
 			int(summary.get("hunt_level_max", 0)),
 		]
 		_dungeon_btn.text = "던전 입장  보스 Lv.%d" % int(summary.get("dungeon_level", 0))
-		_status_label.text = "이 마을에서 사냥터와 던전을 각각 들어갈 수 있습니다."
+		_status_label.text = "지금 이 마을에 있으므로 사냥터·던전에 입장할 수 있습니다."
+	elif kind == "village" and has_content and not is_local:
+		_expedition_btn.text = "사냥터 (마을 이동 필요)"
+		_dungeon_btn.text = "던전 (마을 이동 필요)"
+		_status_label.text = "이 마을의 사냥터·던전은 마을 마커로 그 마을에 들어간 뒤 성문에서 입장하세요."
 	elif kind == "village":
 		_expedition_btn.text = "사냥터 없음"
 		_dungeon_btn.text = "던전 없음"
