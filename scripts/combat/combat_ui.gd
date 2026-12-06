@@ -32,6 +32,12 @@ var _tactics_row: HBoxContainer = null
 var _stance_buttons: Dictionary = {}
 var _focus_label: Label = null
 var _clear_focus_btn: Button = null
+var _ally_panel: PanelContainer = null
+var _ally_title: Label = null
+var _ally_stance_buttons: Dictionary = {}
+var _ally_follow_btn: Button = null
+var _ally_close_btn: Button = null
+var _tactics_hint: Label = null
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 const STANCE_LABELS := {
@@ -129,7 +135,7 @@ func _build() -> void:
 	right.offset_left = -268
 	right.offset_right = -10
 	right.offset_top = 72
-	right.offset_bottom = -156
+	right.offset_bottom = -204
 	right.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	_root.add_child(right)
 
@@ -153,6 +159,56 @@ func _build() -> void:
 	_enemy_box.custom_minimum_size.x = 220
 	right_col.add_child(_enemy_box)
 
+	# Personal stance chips (shown when an ally is selected).
+	_ally_panel = PanelContainer.new()
+	_ally_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_ally_panel.anchor_left = 0.0
+	_ally_panel.anchor_right = 1.0
+	_ally_panel.anchor_top = 1.0
+	_ally_panel.anchor_bottom = 1.0
+	_ally_panel.offset_left = 12
+	_ally_panel.offset_right = -278
+	_ally_panel.offset_top = -196
+	_ally_panel.offset_bottom = -148
+	_ally_panel.add_theme_stylebox_override("panel", UIStyle.panel_style(true))
+	_ally_panel.visible = false
+	_root.add_child(_ally_panel)
+
+	var ally_row := HBoxContainer.new()
+	ally_row.add_theme_constant_override("separation", 8)
+	_ally_panel.add_child(ally_row)
+	_ally_title = UIStyle.label("개인", 14, UIStyle.GOLD_BRIGHT)
+	_ally_title.custom_minimum_size.x = 90
+	_ally_title.clip_text = true
+	ally_row.add_child(_ally_title)
+	_ally_stance_buttons.clear()
+	var ally_group := ButtonGroup.new()
+	for sid in ["aggressive", "defensive", "heal_focus", "retreat"]:
+		var abtn := Button.new()
+		abtn.text = str(STANCE_LABELS.get(sid, sid))
+		abtn.toggle_mode = true
+		abtn.button_group = ally_group
+		abtn.focus_mode = Control.FOCUS_NONE
+		abtn.tooltip_text = "이 멤버만 " + _stance_tooltip(sid)
+		UIStyle.apply_button(abtn)
+		var acid: String = sid
+		abtn.pressed.connect(func(): _on_ally_stance_pressed(acid))
+		ally_row.add_child(abtn)
+		_ally_stance_buttons[sid] = abtn
+	_ally_follow_btn = Button.new()
+	_ally_follow_btn.text = "파티따름"
+	_ally_follow_btn.tooltip_text = "개인 성향 해제 — 파티 전술을 따름"
+	_ally_follow_btn.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(_ally_follow_btn)
+	_ally_follow_btn.pressed.connect(_on_ally_follow_party)
+	ally_row.add_child(_ally_follow_btn)
+	_ally_close_btn = Button.new()
+	_ally_close_btn.text = "닫기"
+	_ally_close_btn.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(_ally_close_btn)
+	_ally_close_btn.pressed.connect(_on_ally_close)
+	ally_row.add_child(_ally_close_btn)
+
 	# Tactics bar (party-wide stance). Focus is set by clicking enemies.
 	var tactics_panel := PanelContainer.new()
 	tactics_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -170,7 +226,7 @@ func _build() -> void:
 	_tactics_row = HBoxContainer.new()
 	_tactics_row.add_theme_constant_override("separation", 8)
 	tactics_panel.add_child(_tactics_row)
-	_tactics_row.add_child(UIStyle.label("전술", 14, UIStyle.GOLD_BRIGHT))
+	_tactics_row.add_child(UIStyle.label("전원", 14, UIStyle.GOLD_BRIGHT))
 	_stance_buttons.clear()
 	var stance_group := ButtonGroup.new()
 	for sid in ["aggressive", "defensive", "heal_focus", "retreat"]:
@@ -179,16 +235,16 @@ func _build() -> void:
 		btn.toggle_mode = true
 		btn.button_group = stance_group
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.tooltip_text = _stance_tooltip(sid)
+		btn.tooltip_text = "전원 적용 — " + _stance_tooltip(sid)
 		UIStyle.apply_button(btn)
 		var captured: String = sid
 		btn.pressed.connect(func(): _on_stance_pressed(captured))
 		_tactics_row.add_child(btn)
 		_stance_buttons[sid] = btn
-	var hint := UIStyle.label("적 클릭=집중", 12, UIStyle.TEXT_DIM)
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_tactics_row.add_child(hint)
+	_tactics_hint = UIStyle.label("아군=개인 / 적=집중", 12, UIStyle.TEXT_DIM)
+	_tactics_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tactics_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tactics_row.add_child(_tactics_hint)
 
 	# Bottom log
 	var bottom := PanelContainer.new()
@@ -384,23 +440,33 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 	var focus = null
 	if _manager != null and _manager.has_method("get_focus_enemy"):
 		focus = _manager.get_focus_enemy()
-	var can_focus := (
-		not is_ally
-		and _manager != null
-		and str(_manager.get_phase_name()) in ["fighting", "paused"]
-	)
+	var selected = null
+	if _manager != null and _manager.has_method("get_selected_ally"):
+		selected = _manager.get_selected_ally()
+	var fighting := _manager != null and str(_manager.get_phase_name()) in ["fighting", "paused"]
+	var can_focus := (not is_ally and fighting)
+	var can_select_ally := (is_ally and fighting)
 	for u in units:
 		if u == null or not is_instance_valid(u):
 			continue
 		var dead: bool = bool(u.is_dead)
 		var dname: String = str(u.display_name)
 		var is_focus: bool = (not is_ally and focus != null and u == focus)
+		var is_selected: bool = (is_ally and selected != null and u == selected)
+		var override_stance := ""
+		if is_ally and _manager != null and _manager.has_method("has_ally_stance_override") and _manager.has_ally_stance_override(u):
+			if _manager.has_method("get_stance_for"):
+				override_stance = str(_manager.get_stance_for(u))
 		if not is_ally and dead:
 			dname += " (처치)"
 		elif is_ally and dead:
 			dname += " (불능)"
 		elif is_focus:
 			dname = "▶ " + dname
+		elif is_selected:
+			dname = "◇ " + dname
+		if override_stance != "":
+			dname += " [%s]" % str(STANCE_LABELS.get(override_stance, override_stance))
 
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 1)
@@ -408,6 +474,10 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 		var name_color := UIStyle.TEXT_DIM if dead else UIStyle.TEXT
 		if is_focus and not dead:
 			name_color = UIStyle.GOLD_BRIGHT
+		elif is_selected and not dead:
+			name_color = Color(0.55, 0.88, 1.0)
+		elif override_stance != "" and not dead:
+			name_color = Color(0.7, 0.85, 1.0)
 		var name_l := UIStyle.label(dname, 12, name_color)
 		name_l.clip_text = true
 		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -431,20 +501,23 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 		row.add_child(hp_l)
 		col.add_child(row)
 
-		if can_focus and not dead:
+		if (can_focus or can_select_ally) and not dead:
 			var pick := Button.new()
 			pick.flat = true
 			pick.focus_mode = Control.FOCUS_NONE
 			pick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			pick.tooltip_text = "집중 공격 대상으로 지정"
+			pick.tooltip_text = "집중 공격 대상으로 지정" if can_focus else "개인 성향 지정"
 			pick.custom_minimum_size = Vector2(220, 34)
 			pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			pick.pressed.connect(_on_enemy_row_pressed.bind(u))
-			# Transparent hit target; gold edge when focused.
+			if can_focus:
+				pick.pressed.connect(_on_enemy_row_pressed.bind(u))
+			else:
+				pick.pressed.connect(_on_ally_row_pressed.bind(u))
+			var highlighted := is_focus or is_selected
 			var normal := StyleBoxFlat.new()
-			normal.bg_color = Color(0.35, 0.28, 0.1, 0.22) if is_focus else Color(0, 0, 0, 0)
-			normal.border_color = UIStyle.GOLD_BRIGHT if is_focus else Color(0, 0, 0, 0)
-			normal.set_border_width_all(1 if is_focus else 0)
+			normal.bg_color = Color(0.2, 0.32, 0.4, 0.28) if is_selected else (Color(0.35, 0.28, 0.1, 0.22) if is_focus else Color(0, 0, 0, 0))
+			normal.border_color = (Color(0.45, 0.85, 1.0) if is_selected else UIStyle.GOLD_BRIGHT) if highlighted else Color(0, 0, 0, 0)
+			normal.set_border_width_all(1 if highlighted else 0)
 			normal.set_corner_radius_all(4)
 			normal.content_margin_left = 4
 			normal.content_margin_right = 4
@@ -468,7 +541,7 @@ func _stance_tooltip(stance_id: String) -> String:
 		"heal_focus":
 			return "치유 우선 — 힐러 회복 최우선"
 		"retreat":
-			return "후퇴 — 전원 철수 후 패배 판정"
+			return "후퇴 — 백업(개인) / 전원 철수(파티)"
 		_:
 			return ""
 
@@ -502,10 +575,80 @@ func _refresh_tactics(pname: String) -> void:
 	if _clear_focus_btn:
 		_clear_focus_btn.visible = fighting and focus != null
 
+	_refresh_ally_panel(fighting)
+
+
+func _refresh_ally_panel(fighting: bool) -> void:
+	if _ally_panel == null:
+		return
+	var ally = null
+	if _manager != null and _manager.has_method("get_selected_ally"):
+		ally = _manager.get_selected_ally()
+	var show := fighting and ally != null and is_instance_valid(ally)
+	_ally_panel.visible = show
+	if not show:
+		return
+	if _ally_title:
+		_ally_title.text = str(ally.display_name)
+	var effective := "aggressive"
+	if _manager.has_method("get_stance_for"):
+		effective = str(_manager.get_stance_for(ally))
+	var has_override := false
+	if _manager.has_method("has_ally_stance_override"):
+		has_override = bool(_manager.has_ally_stance_override(ally))
+	for sid in _ally_stance_buttons.keys():
+		var btn: Button = _ally_stance_buttons[sid]
+		if btn == null or not is_instance_valid(btn):
+			continue
+		btn.disabled = not fighting
+		btn.set_pressed_no_signal(sid == effective)
+		if sid == effective:
+			btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		else:
+			btn.add_theme_color_override("font_color", UIStyle.TEXT)
+	if _ally_follow_btn:
+		_ally_follow_btn.disabled = not has_override
+		_ally_follow_btn.add_theme_color_override(
+			"font_color",
+			UIStyle.TEXT_DIM if not has_override else UIStyle.TEXT
+		)
+
 
 func _on_stance_pressed(stance_id: String) -> void:
 	if _manager and _manager.has_method("set_party_stance"):
 		_manager.set_party_stance(stance_id)
+	refresh()
+
+
+func _on_ally_stance_pressed(stance_id: String) -> void:
+	if _manager == null or not _manager.has_method("set_ally_stance"):
+		return
+	var ally = _manager.get_selected_ally() if _manager.has_method("get_selected_ally") else null
+	if ally == null:
+		return
+	_manager.set_ally_stance(ally, stance_id)
+	refresh()
+
+
+func _on_ally_follow_party() -> void:
+	if _manager == null or not _manager.has_method("clear_ally_stance"):
+		return
+	var ally = _manager.get_selected_ally() if _manager.has_method("get_selected_ally") else null
+	if ally == null:
+		return
+	_manager.clear_ally_stance(ally)
+	refresh()
+
+
+func _on_ally_close() -> void:
+	if _manager and _manager.has_method("clear_selected_ally"):
+		_manager.clear_selected_ally()
+	refresh()
+
+
+func _on_ally_row_pressed(ally: Node) -> void:
+	if _manager and _manager.has_method("select_ally"):
+		_manager.select_ally(ally)
 	refresh()
 
 

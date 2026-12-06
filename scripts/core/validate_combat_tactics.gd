@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Headless Phase-1 tactics validation: focus fire, stance thresholds, retreat.
+## Headless tactics validation: focus fire, party/personal stance, retreat.
 ## godot4 --headless --path . -s res://scripts/core/validate_combat_tactics.gd
 
 var _failed := 0
@@ -127,6 +127,56 @@ func _run() -> void:
 		_pass("defensive stance applied")
 	else:
 		_fail("defensive stance missing")
+
+	# Phase-2: per-ally stance override.
+	if not combat.has_method("set_ally_stance") or not combat.has_method("get_stance_for"):
+		_fail("missing per-ally stance API")
+	else:
+		combat.set_party_stance("aggressive")
+		await process_frame
+		var dps = null
+		var tank = null
+		for a in combat.get_allies():
+			if a == null or bool(a.is_dead):
+				continue
+			if str(a.job) == "dps" and dps == null:
+				dps = a
+			elif str(a.job) == "tank" and tank == null:
+				tank = a
+		if dps == null or tank == null:
+			_fail("need dps+tank for per-ally stance test")
+		else:
+			combat.set_ally_stance(dps, "defensive")
+			combat.set_ally_stance(tank, "retreat")
+			await process_frame
+			var dps_s := str(combat.get_stance_for(dps))
+			var tank_s := str(combat.get_stance_for(tank))
+			var party_s := str(combat.get_party_stance())
+			if party_s == "aggressive" and dps_s == "defensive" and tank_s == "retreat":
+				_pass("per-ally override dps=%s tank=%s party=%s" % [dps_s, tank_s, party_s])
+			else:
+				_fail("per-ally override mismatch dps=%s tank=%s party=%s" % [dps_s, tank_s, party_s])
+			# Personal retreat must NOT start party withdrawal.
+			if str(combat.get_phase_name()) == "fighting" and float(combat.get("_retreat_t")) <= 0.0:
+				_pass("personal retreat did not arm party withdrawal")
+			else:
+				_fail("personal retreat armed party timer or ended fight")
+			# Party apply clears overrides.
+			combat.set_party_stance("heal_focus")
+			await process_frame
+			if str(combat.get_stance_for(dps)) == "heal_focus" and str(combat.get_stance_for(tank)) == "heal_focus":
+				_pass("party stance clears personal overrides")
+			else:
+				_fail("party stance did not clear overrides (dps=%s tank=%s)" % [
+					str(combat.get_stance_for(dps)), str(combat.get_stance_for(tank))
+				])
+			combat.select_ally(dps)
+			await process_frame
+			if combat.get_selected_ally() == dps:
+				_pass("ally selection works")
+			else:
+				_fail("ally selection failed")
+			combat.clear_selected_ally()
 
 	# Retreat should end the fight as defeat via withdrawal (not a wipe).
 	combat.set_party_stance("retreat")
