@@ -28,6 +28,8 @@ const SLOT_ARRIVE := 22.0
 var team: Team = Team.ALLY
 var display_name: String = ""
 var job: String = ""
+## Lightweight DPS flavor only — "archer" fires arrows; "rogue"/empty stays melee.
+var sub_job: String = ""
 var enemy_kind: String = "wolf"
 var member_id: String = ""
 var sprite_dir: String = ""
@@ -142,7 +144,11 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	member_id = str(member.get("id", ""))
 	display_name = str(member.get("name", "길드원"))
 	job = str(member.get("job", "dps"))
+	sub_job = str(member.get("sub_job", ""))
 	sprite_dir = str(member.get("sprite_dir", ""))
+	# Older saves may lack sub_job — infer bow users from motion folder.
+	if sub_job == "" and job == "dps" and sprite_dir.contains("dps_soren"):
+		sub_job = "archer"
 	## Design v1.2 job/lord tables (+ grade). Equipment applied by combat manager / CP layer.
 	var calc := load("res://scripts/combat/member_stat_calculator.gd")
 	var raw: Dictionary = calc.compute_member(member) if calc else {}
@@ -178,6 +184,9 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	if job == "healer" and not raw.is_empty():
 		heal_power = matk * float(balance.get("heal_atk_mult", 1.35))
 	aggro_range = 2000.0
+	if job == "dps" and sub_job == "archer":
+		# Bow users keep the dps job kit but stand off and shoot.
+		attack_range = maxf(attack_range * 1.85, 110.0)
 	_load_skill_kit(member)
 	commit_base_stats()
 	_apply_role_offsets()
@@ -259,7 +268,10 @@ func _apply_role_offsets() -> void:
 			preferred_radius = maxf(48.0, attack_range * 0.9)
 			preferred_angle = PI - 0.65
 		"dps":
-			preferred_radius = maxf(48.0, attack_range * 0.85)
+			if sub_job == "archer":
+				preferred_radius = maxf(96.0, attack_range * 0.78)
+			else:
+				preferred_radius = maxf(48.0, attack_range * 0.85)
 			preferred_angle = PI + 0.8
 		"healer":
 			preferred_radius = maxf(100.0, attack_range * 0.75)
@@ -543,6 +555,12 @@ func _apply_pending_damage() -> void:
 		projectiles_fired += 1
 		return
 
+	if job == "dps" and sub_job == "archer" and team == Team.ALLY:
+		_launch_arrow(target, _pending_damage)
+		attacks_landed += 1
+		projectiles_fired += 1
+		return
+
 	# Melee / monster hit
 	_spawn_melee_vfx(target)
 	var toward := target.global_position - global_position
@@ -586,7 +604,24 @@ func _launch_fireball(target: CombatCharacter, dmg: float) -> void:
 	var travel: float = 0.35
 	if not _balance.is_empty():
 		travel = float(_balance.get("projectile_travel", 0.35))
-	bolt.setup(origin, target, dmg, self, _manager, travel)
+	bolt.setup(origin, target, dmg, self, _manager, travel, "magic")
+
+
+func _launch_arrow(target: CombatCharacter, dmg: float) -> void:
+	var audio_m := get_node_or_null("/root/AudioManager")
+	if audio_m and audio_m.has_method("play_ui_click"):
+		audio_m.play_ui_click()
+	var bolt := CombatProjectile.new()
+	var parent_node: Node = get_parent()
+	if parent_node:
+		parent_node.add_child(bolt)
+	else:
+		add_child(bolt)
+	var origin := muzzle_global()
+	var travel: float = 0.28
+	if not _balance.is_empty():
+		travel = float(_balance.get("arrow_travel", _balance.get("projectile_travel", 0.28)))
+	bolt.setup(origin, target, dmg, self, _manager, travel, "arrow")
 
 
 func _combat_delta(delta: float) -> float:
