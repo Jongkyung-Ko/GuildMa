@@ -374,6 +374,10 @@ def _largest_sprite_box(im: Image.Image) -> tuple[Image.Image, tuple[int, int]]:
 
 def _lord_sprite(index: int, scale: int = 3) -> Image.Image:
 	im = _largest_sprite(Image.open(LORD_DIR / f"combat_{index:02d}.png").convert("RGBA"))
+	arr = np.array(im)
+	# Lead sheets are hardened to solid alpha; keep the cast body solid too.
+	arr[:, :, 3] = np.where(arr[:, :, 3] >= 64, 255, 0).astype(np.uint8)
+	im = Image.fromarray(arr)
 	return im.resize((im.size[0] * scale, im.size[1] * scale), Image.NEAREST)
 
 
