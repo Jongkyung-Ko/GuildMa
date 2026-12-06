@@ -46,42 +46,74 @@ jobs:
           # Preset: nothreads (no COOP/COEP), GL Compatibility project settings
           godot --headless --path . --export-release "Web" build/web/index.html
 
+      - name: Cache-bust asset filenames (commit SHA)
+        # GitHub Pages caches index.pck/js/wasm by URL (~10m). Same names make browsers
+        # keep a prior build after deploy; rename + rewrite HTML so each push is a new URL.
+        run: |
+          set -euo pipefail
+          ROOT=build/web
+          SHA="${GITHUB_SHA}"
+          SHORT="${SHA:0:7}"
+          test -s "$ROOT/index.html"
+          test -s "$ROOT/index.js"
+          test -s "$ROOT/index.pck"
+          test -s "$ROOT/index.wasm"
+          mv "$ROOT/index.js" "$ROOT/index-${SHORT}.js"
+          mv "$ROOT/index.pck" "$ROOT/index-${SHORT}.pck"
+          mv "$ROOT/index.wasm" "$ROOT/index-${SHORT}.wasm"
+          python3 <<PY
+          from pathlib import Path
+          root = Path("build/web")
+          short = "${SHORT}"
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          # script src + Engine executable + fileSizes keys
+          html = html.replace('src="index.js"', f'src="index-{short}.js"')
+          html = html.replace('"executable":"index"', f'"executable":"index-{short}"')
+          html = html.replace('"index.pck"', f'"index-{short}.pck"')
+          html = html.replace('"index.wasm"', f'"index-{short}.wasm"')
+          # Optional icons stay unversioned (tiny); add deploy marker for support/debug
+          if "<!-- deploy:" not in html:
+              html = html.replace("</head>", f"<!-- deploy:{short} -->\n\t</head>", 1)
+          html_path.write_text(html, encoding="utf-8")
+          print(f"cache-bust ok → index-{short}.{{js,pck,wasm}}")
+          PY
+
       - name: Validate HTML / WASM / PCK / JS
         run: |
           set -euo pipefail
           ROOT=build/web
+          SHORT="${GITHUB_SHA:0:7}"
           echo "=== listing $ROOT ==="
           ls -lah "$ROOT"
 
           test -s "$ROOT/index.html"
-          test -s "$ROOT/index.wasm"
-          test -s "$ROOT/index.pck"
-          test -s "$ROOT/index.js"
+          test -s "$ROOT/index-${SHORT}.wasm"
+          test -s "$ROOT/index-${SHORT}.pck"
+          test -s "$ROOT/index-${SHORT}.js"
 
-          python3 <<'PY'
+          python3 <<PY
           from pathlib import Path
           root = Path("build/web")
-          wasm = (root / "index.wasm").read_bytes()
+          short = "${SHORT}"
+          wasm = (root / f"index-{short}.wasm").read_bytes()
           if wasm[:4] != b"\0asm":
               raise SystemExit(f"FAIL: bad WASM magic {wasm[:4]!r}")
           html = (root / "index.html").read_text(encoding="utf-8", errors="replace")
-          # Relative asset refs work under project Pages subpath (/GuildMa/)
-          needed = ["index.js", "index.wasm", "index.pck"]
+          needed = [f"index-{short}.js", f"index-{short}.wasm", f"index-{short}.pck", f"index-{short}"]
           missing = [n for n in needed if n not in html]
           if missing:
               raise SystemExit(f"FAIL: index.html missing refs {missing}")
-          # Sanity: must look like Godot web shell, not emulator slideshow
           if "GuildMaster Phase 2-1 Emulator" in html:
               raise SystemExit("FAIL: emulator HTML detected — wrong artifact")
-          # Embedded Korean fonts must ship in the PCK (static OTF, no OS / variable font)
-          pck = (root / "index.pck").read_bytes()
+          pck = (root / f"index-{short}.pck").read_bytes()
           required = [b"NotoSansKR-Regular", b"NotoSansKR-Bold"]
           missing = [m.decode() for m in required if m not in pck]
           if missing:
               raise SystemExit(f"FAIL: missing font markers in index.pck: {missing}")
           if b"NotoSansKR-Variable" in pck:
               raise SystemExit("FAIL: variable font still present — use static OTF only")
-          print("OK: wasm magic + html refs + not emulator + static NotoSansKR in pck")
+          print("OK: wasm magic + cache-busted html refs + not emulator + static NotoSansKR in pck")
           PY
 
       - name: Upload GitHub Pages artifact
