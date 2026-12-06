@@ -59,10 +59,15 @@ var combat_speed: float = 1.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
 ## Active party stance. Default aggressive per combat plan §3-3.
 var party_stance: String = STANCE_AGGRESSIVE
+## Per-ally stance overrides (member_id → stance). Cleared when party stance is applied.
+var ally_stances: Dictionary = {}
+## Ally selected for personal stance chips.
+var selected_ally: Node = null
 ## Focus-fire target for attack roles. Cleared on death / room travel / clear.
 var focus_enemy: Node = null
 var _retreat_t: float = 0.0
 const FOCUS_PICK_RADIUS := 56.0
+const ALLY_PICK_RADIUS := 56.0
 
 @onready var _battlefield: Node2D = $Battlefield
 @onready var _ally_root: Node2D = $Battlefield/Allies
@@ -174,15 +179,26 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if phase != Phase.FIGHTING:
+	if phase != Phase.FIGHTING and phase != Phase.PAUSED:
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			var world := get_global_mouse_position()
+			# Enemy focus wins when both are near the click.
 			var enemy := pick_enemy_at(world, FOCUS_PICK_RADIUS)
 			if enemy != null:
 				set_focus_enemy(enemy)
+				get_viewport().set_input_as_handled()
+				return
+			var ally := pick_ally_at(world, ALLY_PICK_RADIUS)
+			if ally != null:
+				select_ally(ally)
+				get_viewport().set_input_as_handled()
+				return
+			# Empty field click clears ally selection.
+			if selected_ally != null:
+				clear_selected_ally()
 				get_viewport().set_input_as_handled()
 
 
@@ -229,8 +245,8 @@ func get_party_stance() -> String:
 	return party_stance
 
 
-func get_party_stance_label() -> String:
-	match party_stance:
+func stance_label(stance: String) -> String:
+	match stance:
 		STANCE_DEFENSIVE:
 			return "방어"
 		STANCE_HEAL_FOCUS:
@@ -241,22 +257,146 @@ func get_party_stance_label() -> String:
 			return "공격"
 
 
+func get_party_stance_label() -> String:
+	return stance_label(party_stance)
+
+
+func _ally_stance_key(ally: Node) -> String:
+	if ally == null or not is_instance_valid(ally):
+		return ""
+	var mid := str(ally.get("member_id"))
+	if mid != "":
+		return mid
+	return "inst_%d" % ally.get_instance_id()
+
+
+func get_stance_for(ally: Node) -> String:
+	## Effective stance for one combatant. Party-wide retreat forces everyone.
+	if party_stance == STANCE_RETREAT:
+		return STANCE_RETREAT
+	var key := _ally_stance_key(ally)
+	if key != "" and ally_stances.has(key):
+		return str(ally_stances[key])
+	return party_stance
+
+
+func has_ally_stance_override(ally: Node) -> bool:
+	if party_stance == STANCE_RETREAT:
+		return false
+	var key := _ally_stance_key(ally)
+	return key != "" and ally_stances.has(key)
+
+
+func set_ally_stance(ally: Node, stance: String) -> void:
+	if phase != Phase.FIGHTING and phase != Phase.PAUSED:
+		return
+	if ally == null or not is_instance_valid(ally) or not _allies.has(ally):
+		return
+	if bool(ally.get("is_dead")):
+		return
+	var next := stance
+	if not STANCE_ORDER.has(next):
+		next = STANCE_AGGRESSIVE
+	# Personal retreat never starts the party withdrawal timer.
+	if party_stance == STANCE_RETREAT:
+		log_combat("전원 후퇴 중 — 개인 성향 변경 불가")
+		return
+	var key := _ally_stance_key(ally)
+	if key == "":
+		return
+	ally_stances[key] = next
+	select_ally(ally)
+	log_combat("개인 전술 — %s: %s" % [str(ally.get("display_name")), stance_label(next)])
+	if ally.has_method("queue_redraw"):
+		ally.queue_redraw()
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+
+
+func clear_ally_stance(ally: Node) -> void:
+	var key := _ally_stance_key(ally)
+	if key == "" or not ally_stances.has(key):
+		return
+	ally_stances.erase(key)
+	log_combat("개인 전술 해제 — %s (파티 따름)" % str(ally.get("display_name")))
+	if ally != null and is_instance_valid(ally) and ally.has_method("queue_redraw"):
+		ally.queue_redraw()
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+
+
+func clear_all_ally_stances() -> void:
+	if ally_stances.is_empty():
+		return
+	var keys: Array = ally_stances.keys()
+	ally_stances.clear()
+	for a in _allies:
+		if a != null and is_instance_valid(a) and a.has_method("queue_redraw"):
+			a.queue_redraw()
+	if keys.size() > 0:
+		log_combat("개인 전술 전체 해제 — 파티 태세 적용")
+
+
+func select_ally(ally: Node) -> void:
+	if ally == null or not is_instance_valid(ally) or not _allies.has(ally):
+		return
+	if bool(ally.get("is_dead")):
+		return
+	var prev := selected_ally
+	selected_ally = ally
+	if prev != null and is_instance_valid(prev) and prev != ally and prev.has_method("queue_redraw"):
+		prev.queue_redraw()
+	if ally.has_method("queue_redraw"):
+		ally.queue_redraw()
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+
+
+func clear_selected_ally() -> void:
+	if selected_ally == null:
+		return
+	var prev := selected_ally
+	selected_ally = null
+	if prev != null and is_instance_valid(prev) and prev.has_method("queue_redraw"):
+		prev.queue_redraw()
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+
+
+func get_selected_ally() -> Node:
+	if selected_ally != null and is_instance_valid(selected_ally) and not bool(selected_ally.get("is_dead")):
+		return selected_ally
+	selected_ally = null
+	return null
+
+
+func is_selected_ally(who: Node) -> bool:
+	return get_selected_ally() != null and who == selected_ally
+
+
 func set_party_stance(stance: String) -> void:
 	if phase != Phase.FIGHTING and phase != Phase.PAUSED:
 		return
 	var next := stance
 	if not STANCE_ORDER.has(next):
 		next = STANCE_AGGRESSIVE
+	# Party bar = apply to everyone: wipe personal overrides.
+	clear_all_ally_stances()
 	if next == party_stance and next != STANCE_RETREAT:
+		if _ui and _ui.has_method("refresh"):
+			_ui.refresh()
 		return
 	party_stance = next
 	if party_stance == STANCE_RETREAT:
 		var tactics: Dictionary = balance.get("tactics", {})
 		_retreat_t = float(tactics.get("retreat_duration", 4.0))
-		log_combat("전술 — 후퇴 (철수까지 %.1fs)" % _retreat_t)
+		log_combat("전술 — 전원 후퇴 (철수까지 %.1fs)" % _retreat_t)
 	else:
 		_retreat_t = 0.0
-		log_combat("전술 — %s 태세" % get_party_stance_label())
+		log_combat("전술 — 전원 %s 태세" % get_party_stance_label())
+	for a in _allies:
+		if a != null and is_instance_valid(a) and a.has_method("queue_redraw"):
+			a.queue_redraw()
 	if _ui and _ui.has_method("refresh"):
 		_ui.refresh()
 
@@ -312,6 +452,19 @@ func pick_enemy_at(world_pos: Vector2, radius: float = FOCUS_PICK_RADIUS) -> Nod
 	return best
 
 
+func pick_ally_at(world_pos: Vector2, radius: float = ALLY_PICK_RADIUS) -> Node:
+	var best: Node = null
+	var best_d := radius
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.get("is_dead")):
+			continue
+		var d: float = world_pos.distance_to(a.global_position)
+		if d <= best_d:
+			best_d = d
+			best = a
+	return best
+
+
 func get_retreat_point(actor: Node2D) -> Vector2:
 	## Pull allies toward the left field edge (party spawn flank / exit).
 	var r := CombatFieldBounds.safe_rect(actor)
@@ -342,6 +495,8 @@ func _tick_retreat(cd: float) -> void:
 	Engine.time_scale = 1.0
 	_hit_stop_t = 0.0
 	party_stance = STANCE_AGGRESSIVE
+	ally_stances.clear()
+	selected_ally = null
 	focus_enemy = null
 	log_combat("후퇴 완료 — 철수")
 	_grant_defeat_rewards()
@@ -349,6 +504,8 @@ func _tick_retreat(cd: float) -> void:
 
 func _reset_tactics_for_encounter() -> void:
 	focus_enemy = null
+	selected_ally = null
+	ally_stances.clear()
 	_retreat_t = 0.0
 	if party_stance == STANCE_RETREAT:
 		party_stance = STANCE_AGGRESSIVE
@@ -917,6 +1074,12 @@ func _on_combatant_died(who: Node) -> void:
 		if who.has_method("queue_redraw"):
 			who.queue_redraw()
 		log_combat("집중 대상 처치")
+	if who != null and who == selected_ally:
+		selected_ally = null
+	if who != null:
+		var key := _ally_stance_key(who)
+		if key != "" and ally_stances.has(key):
+			ally_stances.erase(key)
 	if who != null and who.has_method("setup_from_enemy"):
 		_accumulate_kill_rewards(who)
 	_check_end_conditions()

@@ -825,6 +825,9 @@ func _desired_slot_position(target: CombatCharacter) -> Vector2:
 
 
 func _party_stance() -> String:
+	## Effective stance for this actor (personal override, else party).
+	if _manager != null and _manager.has_method("get_stance_for"):
+		return str(_manager.get_stance_for(self))
 	if _manager != null and _manager.has_method("get_party_stance"):
 		return str(_manager.get_party_stance())
 	return "aggressive"
@@ -916,11 +919,18 @@ func _clamp_to_field() -> void:
 
 
 func _draw() -> void:
+	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
 	## Focus-fire chrome (gold ring under the marked enemy).
 	if _manager != null and _manager.has_method("is_focus_target") and _manager.is_focus_target(self):
-		var rs := CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
 		draw_arc(Vector2(0, 8.0 * rs), 28.0 * rs, 0.0, TAU, 28, Color(1.0, 0.88, 0.45, 0.92), 2.5, true)
 		draw_arc(Vector2(0, 8.0 * rs), 22.0 * rs, 0.0, TAU, 24, Color(1.0, 0.75, 0.25, 0.35), 6.0, true)
+	## Selected ally chrome (cyan/teal ring for personal stance editing).
+	if team == Team.ALLY and _manager != null and _manager.has_method("is_selected_ally") and _manager.is_selected_ally(self):
+		draw_arc(Vector2(0, 8.0 * rs), 30.0 * rs, 0.0, TAU, 28, Color(0.45, 0.85, 1.0, 0.95), 2.4, true)
+		draw_arc(Vector2(0, 8.0 * rs), 24.0 * rs, 0.0, TAU, 24, Color(0.35, 0.7, 0.95, 0.28), 5.0, true)
+	## Soft marker when this ally has a personal stance override.
+	elif team == Team.ALLY and _manager != null and _manager.has_method("has_ally_stance_override") and _manager.has_ally_stance_override(self):
+		draw_arc(Vector2(0, 8.0 * rs), 26.0 * rs, 0.0, TAU, 20, Color(0.55, 0.8, 1.0, 0.45), 1.6, true)
 	## Dev-only top safe-zone line (off in shipping unless CombatFieldBounds.debug_draw_enabled).
 	if not CombatFieldBounds.debug_draw_enabled:
 		return
