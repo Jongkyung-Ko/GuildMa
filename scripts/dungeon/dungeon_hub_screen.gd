@@ -1,7 +1,8 @@
 extends Control
 
-## Dungeon lobby: floor info, vertical minimap, enter / next / prev / town.
-## Hunting-ground N/S/E/W exploration is intentionally separate and untouched.
+## Legacy dungeon lobby (optional). Village entry now goes straight into combat
+## with ↑/↓ floor travel, similar to hunting-ground exploration.
+## Hunting-ground N/S/E/W maze exploration remains intentionally separate.
 
 const MINIMAP_SCRIPT := preload("res://scripts/dungeon/dungeon_minimap.gd")
 

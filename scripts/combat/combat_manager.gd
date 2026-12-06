@@ -108,6 +108,12 @@ func _ready() -> void:
 			dungeon_floor,
 			tag,
 		])
+		if GameState.dungeon_is_floor_cleared(dungeon_id, dungeon_floor):
+			# Revisit cleared floor: no fight, allow ↑/↓ travel like hunt cleared rooms.
+			phase = Phase.VICTORY
+			_clear_living_enemies_quiet()
+			_floor_cleared_reported = true
+			log_combat("이미 클리어한 층 — 위/아래 층으로 이동하세요")
 	elif is_hunt_combat():
 		var room := GameState.get_current_hunt_room()
 		log_combat("사냥 시작 — %s / %s (room=%s type=%s)" % [
@@ -642,13 +648,13 @@ func return_to_town() -> void:
 	Engine.time_scale = 1.0
 	_hit_stop_t = 0.0
 	get_tree().root.set_meta("special_encounter_id", "")
-	if dungeon_id != "":
-		SceneRouter.go_dungeon_hub(dungeon_id)
-	else:
-		# Full leave: always pass local hunt_id so reset works even if active_hunt_id was cleared.
-		if hunt_id != "" and GameState and special_encounter_id == "":
-			GameState.leave_hunt_session(hunt_id)
-		SceneRouter.go_town()
+	get_tree().root.set_meta("dungeon_id", "")
+	get_tree().root.set_meta("dungeon_floor", 0)
+	CombatFieldBounds.use_dungeon_arena = false
+	# Full leave: always pass local hunt_id so reset works even if active_hunt_id was cleared.
+	if hunt_id != "" and GameState and special_encounter_id == "":
+		GameState.leave_hunt_session(hunt_id)
+	SceneRouter.go_town()
 
 
 func is_dungeon_combat() -> bool:
@@ -698,6 +704,27 @@ func travel_hunt_direction(dir: String) -> void:
 	travel_hunt_room(str(o))
 
 
+## Vertical dungeon travel: delta -1 = up (shallower), +1 = down (deeper).
+func travel_dungeon_floor(delta: int) -> void:
+	if not is_dungeon_combat():
+		return
+	if phase == Phase.FIGHTING:
+		log_combat("전투 중에는 층을 이동할 수 없습니다")
+		GameState.emit_message("전투 종료 후 이동 가능합니다.", true)
+		return
+	var target := dungeon_floor + delta
+	if delta > 0 and not GameState.dungeon_can_go_next(dungeon_id):
+		GameState.emit_message("이 층의 적을 모두 처치해야 아래층으로 갈 수 있습니다.", true)
+		return
+	if not GameState.dungeon_set_floor(dungeon_id, target):
+		return
+	dungeon_floor = GameState.dungeon_current_floor(dungeon_id)
+	get_tree().root.set_meta("dungeon_floor", dungeon_floor)
+	get_tree().root.set_meta("combat_hunt_id", "dungeon_%s_f%d" % [dungeon_id, dungeon_floor])
+	_floor_cleared_reported = false
+	_reload_dungeon_floor_encounter()
+
+
 func get_battle_result() -> Dictionary:
 	return _battle_result
 
@@ -727,6 +754,41 @@ func _reload_room_encounter() -> void:
 		log_combat("클리어된 방 — 지도에서 다른 방으로 이동 가능")
 		_ui.refresh()
 		return
+	_prep_allies_for_next_encounter()
+	_spawn_enemies()
+	phase = Phase.FIGHTING
+	# Intensity refresh only — AudioManager keeps playback position when mode/track unchanged.
+	if AudioManager:
+		AudioManager.on_enter_combat()
+	_ui.refresh()
+
+
+func _reload_dungeon_floor_encounter() -> void:
+	_clear_living_enemies_quiet()
+	_rewards_granted = false
+	_kill_gold = 0
+	_kill_exp = 0
+	_kill_items.clear()
+	_battle_result = {}
+	_battle_result_dismissed = true
+	_active_boss = null
+	var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
+	log_combat("층 이동 — %d층 %s" % [dungeon_floor, str(fdef.get("name", ""))])
+	if GameState.dungeon_is_floor_cleared(dungeon_id, dungeon_floor):
+		phase = Phase.VICTORY
+		_floor_cleared_reported = true
+		log_combat("클리어된 층 — 위/아래 층으로 이동 가능")
+		_ui.refresh()
+		return
+	_prep_allies_for_next_encounter()
+	_spawn_enemies()
+	phase = Phase.FIGHTING
+	if AudioManager:
+		AudioManager.on_enter_combat()
+	_ui.refresh()
+
+
+func _prep_allies_for_next_encounter() -> void:
 	# Revive allies lightly for next fight and clear attack soft-locks.
 	# Capture death BEFORE reset_for_next_encounter() clears is_dead.
 	for a in _allies:
@@ -742,12 +804,6 @@ func _reload_room_encounter() -> void:
 			a.hp = minf(float(a.hp_max), hp_before + float(a.hp_max) * 0.15)
 		if a.has_signal("hp_changed"):
 			a.hp_changed.emit(a.hp, a.hp_max)
-	_spawn_enemies()
-	phase = Phase.FIGHTING
-	# Intensity refresh only — AudioManager keeps playback position when mode/track unchanged.
-	if AudioManager:
-		AudioManager.on_enter_combat()
-	_ui.refresh()
 
 
 func room_id_safe() -> String:
@@ -776,8 +832,14 @@ func _build_ground() -> void:
 	ground.centered = false
 	ground.position = Vector2(0, 0)
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if ResourceLoader.exists("res://assets/backgrounds/combat_bg.png"):
-		ground.texture = load("res://assets/backgrounds/combat_bg.png")
+	var dungeon_bg := "res://assets/backgrounds/dungeon_bg.png"
+	var hunt_bg := "res://assets/backgrounds/combat_bg.png"
+	var use_dungeon := dungeon_id != "" and dungeon_floor > 0
+	CombatFieldBounds.use_dungeon_arena = use_dungeon
+	if use_dungeon and ResourceLoader.exists(dungeon_bg):
+		ground.texture = load(dungeon_bg)
+	elif ResourceLoader.exists(hunt_bg):
+		ground.texture = load(hunt_bg)
 	_battlefield.add_child(ground)
 	_battlefield.move_child(ground, 0)
 
@@ -1014,6 +1076,8 @@ func _resolve_enemy_roster() -> Array:
 		return [data]
 	# Dungeon floor encounter from dungeons.json (vertical progression).
 	if dungeon_id != "" and dungeon_floor > 0:
+		if GameState.dungeon_is_floor_cleared(dungeon_id, dungeon_floor):
+			return []
 		var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
 		var ids: Array = fdef.get("enemies", [])
 		var out: Array = []
@@ -1272,10 +1336,12 @@ func _on_dungeon_victory() -> void:
 	_floor_cleared_reported = true
 	var kills := _enemies.size()
 	GameState.mark_dungeon_floor_cleared(dungeon_id, dungeon_floor, kills)
-	log_combat("%s %d층 클리어 기록" % [
+	log_combat("%s %d층 클리어 기록 — 위/아래 층으로 이동하세요" % [
 		str(GameState.get_dungeon_def(dungeon_id).get("name", dungeon_id)),
 		dungeon_floor,
 	])
+	if AudioManager:
+		AudioManager.on_enter_combat(false)
 
 
 func _on_hunt_victory() -> void:

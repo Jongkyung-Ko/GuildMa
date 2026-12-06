@@ -205,8 +205,21 @@ func _run() -> void:
 		_pass("SceneRouter.go_dungeon / go_dungeon_combat present")
 	else:
 		_fail("SceneRouter dungeon methods missing")
+	if sr.has_method("go_dungeon_hub"):
+		_pass("SceneRouter.go_dungeon_hub retained (legacy lobby)")
+	else:
+		_fail("go_dungeon_hub missing")
 
-	# --- Hub scene ---
+	if ResourceLoader.exists("res://assets/backgrounds/dungeon_bg.png"):
+		_pass("dungeon_bg.png present")
+	else:
+		_fail("dungeon_bg.png missing")
+	if ResourceLoader.exists("res://scripts/dungeon/dungeon_floor_pad.gd"):
+		_pass("dungeon_floor_pad.gd present")
+	else:
+		_fail("dungeon_floor_pad.gd missing")
+
+	# --- Hub scene (legacy lobby still loadable) ---
 	_log("--- Hub scene ---")
 	gs.new_game()
 	gs.ensure_dungeon_progress(DID)
@@ -235,6 +248,59 @@ func _run() -> void:
 	await _test_floor_combat(1, false)
 	await _test_floor_combat(5, true)
 	await _test_floor_combat(10, true)
+
+	# --- In-combat vertical travel (hunt-like ↑/↓) ---
+	_log("--- travel_dungeon_floor in combat ---")
+	gs.new_game()
+	gs.ensure_dungeon_progress(DID)
+	gs.mark_dungeon_floor_cleared(DID, 1, 1)
+	gs.dungeon_set_floor(DID, 1)
+	root.set_meta("dungeon_id", DID)
+	root.set_meta("dungeon_floor", 1)
+	root.set_meta("hunt_id", "")
+	root.set_meta("combat_hunt_id", "dungeon_%s_f1" % DID)
+	var travel_ps = load("res://scenes/combat/combat.tscn")
+	var travel_c: Node = travel_ps.instantiate()
+	root.add_child(travel_c)
+	await process_frame
+	await process_frame
+	if not travel_c.has_method("travel_dungeon_floor"):
+		_fail("travel_dungeon_floor missing on combat")
+	else:
+		_pass("travel_dungeon_floor present")
+		# Cleared F1 → should allow down to F2 without fight gate.
+		travel_c.call("travel_dungeon_floor", 1)
+		await process_frame
+		await process_frame
+		if int(travel_c.get("dungeon_floor")) != 2:
+			_fail("travel_dungeon_floor(+1) expected F2 got %s" % str(travel_c.get("dungeon_floor")))
+		else:
+			_pass("travel_dungeon_floor(+1) → F2")
+		# Uncleared F2 must block further down.
+		travel_c.call("travel_dungeon_floor", 1)
+		await process_frame
+		if int(travel_c.get("dungeon_floor")) != 2:
+			_fail("uncleared F2 should block +1 travel")
+		else:
+			_pass("uncleared F2 blocks deeper travel")
+		# Back up to F1.
+		# Force victory/idle so travel is allowed (F2 fight may be active).
+		if str(travel_c.call("get_phase_name")) == "fighting":
+			var ents: Array = travel_c.call("get_enemies")
+			for e in ents:
+				if e and e.has_method("take_damage"):
+					e.take_damage(99999.0, null, {})
+			if travel_c.has_method("_check_end_conditions"):
+				travel_c.call("_check_end_conditions")
+			await process_frame
+		travel_c.call("travel_dungeon_floor", -1)
+		await process_frame
+		if int(travel_c.get("dungeon_floor")) != 1:
+			_fail("travel_dungeon_floor(-1) expected F1 got %s" % str(travel_c.get("dungeon_floor")))
+		else:
+			_pass("travel_dungeon_floor(-1) → F1")
+	travel_c.queue_free()
+	await process_frame
 
 	# Full climb with combat victory wiring (force-kill; no combat speed changes)
 	_log("--- Force-clear climb F1→F11 via combat victory hook ---")

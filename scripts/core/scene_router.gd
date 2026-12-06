@@ -99,7 +99,17 @@ func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> vo
 	get_tree().change_scene_to_file(COMBAT)
 
 
+## Village/gate entry: go straight into combat at the current floor (hunt-like UX).
+## Vertical ↑/↓ travel happens inside combat; hub is optional debug/legacy only.
 func go_dungeon(dungeon_id: String = "shadow_crypt") -> void:
+	current_facility = ""
+	GameState.ensure_dungeon_progress(dungeon_id)
+	var floor := GameState.dungeon_current_floor(dungeon_id)
+	go_dungeon_combat(dungeon_id, floor)
+
+
+## Legacy lobby UI (floor list). Prefer go_dungeon / go_dungeon_combat for play.
+func go_dungeon_hub(dungeon_id: String = "shadow_crypt") -> void:
 	current_facility = ""
 	GameState.ensure_dungeon_progress(dungeon_id)
 	get_tree().root.set_meta("dungeon_id", dungeon_id)
@@ -108,12 +118,11 @@ func go_dungeon(dungeon_id: String = "shadow_crypt") -> void:
 	get_tree().change_scene_to_file(DUNGEON_HUB)
 
 
-func go_dungeon_hub(dungeon_id: String = "shadow_crypt") -> void:
-	go_dungeon(dungeon_id)
-
-
 func go_dungeon_combat(dungeon_id: String, floor: int) -> void:
 	current_facility = ""
+	GameState.ensure_dungeon_progress(dungeon_id)
+	if floor > 0:
+		GameState.dungeon_set_floor(dungeon_id, floor)
 	get_tree().root.set_meta("dungeon_id", dungeon_id)
 	get_tree().root.set_meta("dungeon_floor", floor)
 	get_tree().root.set_meta("hunt_id", "")

@@ -19,9 +19,12 @@ const DEFAULT_HALF_WIDTH_WORLD := 28.0
 ## combat_bg.png is 1280×720, placed at Battlefield (0,0) uncentered.
 ## Dirt clearing measured from art; inset so feet stay on packed earth, clear of rocks/logs/trees.
 const BG_PATH := "res://assets/backgrounds/combat_bg.png"
+const DUNGEON_BG_PATH := "res://assets/backgrounds/dungeon_bg.png"
 const BG_SIZE := Vector2(1280, 720)
 ## Arena in background-local pixels (feet clamp region before per-actor extent inset).
 const BG_ARENA := Rect2(250, 195, 780, 395)  # x 250–1030, y 195–590
+## Crypt chamber open floor (circular stone clearing inside torch-lit walls).
+const DUNGEON_BG_ARENA := Rect2(300, 220, 680, 360)  # x 300–980, y 220–580
 
 ## Global render scale for combatants (visual only; not source PNGs).
 const COMBAT_RENDER_SCALE := 0.8
@@ -29,13 +32,17 @@ const COMBAT_RENDER_SCALE := 0.8
 static var debug_draw_enabled: bool = false
 ## When non-zero, forces viewport size (capture/QA scripts for 844/1366/1280).
 static var debug_force_vp_size: Vector2 = Vector2.ZERO
-## Optional override of background arena (tests). Empty = use BG_ARENA.
+## Optional override of background arena (tests). Empty = use BG_ARENA / dungeon arena.
 static var debug_arena_override: Rect2 = Rect2()
+## Set by CombatManager when dungeon combat uses dungeon_bg.png.
+static var use_dungeon_arena: bool = false
 
 
 static func background_arena_world() -> Rect2:
 	if debug_arena_override.size.x >= 32.0 and debug_arena_override.size.y >= 32.0:
 		return debug_arena_override
+	if use_dungeon_arena:
+		return DUNGEON_BG_ARENA
 	return BG_ARENA
 
 
