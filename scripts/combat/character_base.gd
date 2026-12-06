@@ -1572,9 +1572,14 @@ func _begin_skill_cast(skill_id: String) -> bool:
 	_skill_cast_id = skill_id
 	_skill_cast_active = true
 	_set_anim_state(AnimState.ATTACK_START)
+	## Clear any hit/heal tint so the cast body does not render washed-out.
+	modulate = Color(1, 1, 1, 1)
+	if _visual_root != null:
+		_visual_root.modulate = Color(1, 1, 1, 1)
 	if _sprite != null:
 		_sprite.visible = false
 		_sprite.pause()
+		_sprite.modulate = Color(1, 1, 1, 1)
 	_skill_cast = AnimatedSprite2D.new()
 	_skill_cast.name = "SkillCast"
 	_skill_cast.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1582,6 +1587,9 @@ func _begin_skill_cast(skill_id: String) -> bool:
 	_skill_cast.animation = &"play"
 	_skill_cast.centered = false
 	_skill_cast.z_index = 2
+	## Cast body must stay fully opaque — never inherit a faded modulate.
+	_skill_cast.modulate = Color(1, 1, 1, 1)
+	_skill_cast.self_modulate = Color(1, 1, 1, 1)
 	var tex := frames.get_frame_texture("play", 0)
 	var w := float(tex.get_width()) if tex != null else 1.0
 	var h := float(tex.get_height()) if tex != null else 1.0
