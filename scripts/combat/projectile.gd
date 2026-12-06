@@ -63,30 +63,22 @@ func _build_magic_visual() -> void:
 
 
 func _build_arrow_visual() -> void:
-	## Procedural shaft + tip — no dedicated arrow sheet in the repo yet.
-	var body := Polygon2D.new()
-	body.color = Color(0.72, 0.48, 0.22, 1.0)
-	body.polygon = PackedVector2Array([
-		Vector2(-10, -1.5), Vector2(6, -1.5), Vector2(6, 1.5), Vector2(-10, 1.5),
-	])
-	body.z_index = 50
-	add_child(body)
-	var tip := Polygon2D.new()
-	tip.color = Color(0.85, 0.88, 0.92, 1.0)
-	tip.polygon = PackedVector2Array([
-		Vector2(6, -3.5), Vector2(14, 0), Vector2(6, 3.5),
-	])
-	tip.z_index = 51
-	add_child(tip)
-	var fletch := Polygon2D.new()
-	fletch.color = Color(0.55, 0.22, 0.18, 1.0)
-	fletch.polygon = PackedVector2Array([
-		Vector2(-10, 0), Vector2(-14, -4), Vector2(-12, 0), Vector2(-14, 4),
-	])
-	fletch.z_index = 51
-	add_child(fletch)
-	_sprite = body
-	scale = Vector2(1.35, 1.35)
+	## Painted arrow sprites (red / classic / blue-fletch variants).
+	var spr := Sprite2D.new()
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.centered = true
+	spr.z_index = 50
+	var idx := randi() % 3
+	var path := "res://assets/sprites/vfx/arrow/frame_%02d.png" % idx
+	if ResourceLoader.exists(path):
+		spr.texture = load(path) as Texture2D
+	else:
+		# Fallback: first frame only.
+		spr.texture = load("res://assets/sprites/vfx/arrow/frame_00.png") as Texture2D
+	add_child(spr)
+	_sprite = spr
+	# Texture is 112×32; keep combat-readable without overwhelming actors.
+	spr.scale = Vector2(0.95, 0.95)
 
 
 func _process(delta: float) -> void:
