@@ -143,11 +143,113 @@ def clean_indices(folder: Path) -> list[int]:
     return good
 
 
+def _row_runs(xs: np.ndarray) -> list[tuple[int, int]]:
+    if len(xs) == 0:
+        return []
+    runs: list[tuple[int, int]] = []
+    start = int(xs[0])
+    prev = int(xs[0])
+    for x in xs[1:]:
+        x = int(x)
+        if x - prev > 2:
+            runs.append((start, prev))
+            start = x
+        prev = x
+    runs.append((start, prev))
+    return runs
+
+
+def _is_character_ink(rgb: np.ndarray) -> bool:
+    r, g, b = int(rgb[0]), int(rgb[1]), int(rgb[2])
+    mx = max(r, g, b)
+    if r > 170 and g > 90 and r > b + 35 and g > b + 10:
+        return False
+    if mx > 220 and abs(r - g) < 40 and abs(g - b) < 40:
+        return False
+    if b > 55 and r < 160 and g < 100 and b + 5 > g:
+        return True
+    if r > 70 and g < 75 and b < 75 and r > g + 25:
+        return True
+    if r > 100 and g > 60 and b < 70 and r > g and mx < 200:
+        return True
+    if mx < 90:
+        return True
+    return False
+
+
+def clean_right_rim_ghost(rgba: np.ndarray) -> np.ndarray:
+    """Drop thin right-side hat/cloak afterimages separated by a gap."""
+    out = rgba.copy()
+    h, _w = out.shape[:2]
+    for _pass in range(3):
+        a = out[:, :, 3]
+        for y in range(h):
+            xs = np.nonzero(a[y] > 40)[0]
+            runs = _row_runs(xs)
+            if len(runs) < 2:
+                continue
+            while len(runs) >= 2:
+                lw = runs[-1][1] - runs[-1][0] + 1
+                gap = runs[-1][0] - runs[-2][1] - 1
+                if not (lw <= 30 and 2 <= gap <= 90):
+                    break
+                x0, x1 = runs[-1]
+                seg = out[y, x0 : x1 + 1]
+                opaque = seg[:, 3] > 40
+                if not opaque.any():
+                    break
+                ink = seg[opaque, :3]
+                charish = sum(1 for px in ink if _is_character_ink(px))
+                if charish < max(1, int(0.45 * len(ink))):
+                    break
+                out[y, x0 : x1 + 1, 3] = 0
+                xs = np.nonzero(out[y, :, 3] > 40)[0]
+                runs = _row_runs(xs)
+    return out
+
+
+def keep_largest_opaque(rgba: np.ndarray, min_a: int = 40) -> np.ndarray:
+    """Drop floating islands (baked ghost slivers / projectile crumbs)."""
+    out = rgba.copy()
+    mask = out[:, :, 3] >= min_a
+    if not mask.any():
+        return out
+    h, w = mask.shape
+    seen = np.zeros_like(mask, dtype=bool)
+    best: list[tuple[int, int]] = []
+    best_n = 0
+    ys, xs = np.nonzero(mask)
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        if seen[y, x]:
+            continue
+        q: deque[tuple[int, int]] = deque([(y, x)])
+        seen[y, x] = True
+        cells: list[tuple[int, int]] = []
+        while q:
+            cy, cx = q.pop()
+            cells.append((cy, cx))
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ny, nx = cy + dy, cx + dx
+                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                    seen[ny, nx] = True
+                    q.append((ny, nx))
+        if len(cells) > best_n:
+            best_n = len(cells)
+            best = cells
+    keep = np.zeros_like(mask, dtype=bool)
+    for y, x in best:
+        keep[y, x] = True
+    out[~keep, 3] = 0
+    return out
+
+
 def load_sprite(folder: Path, index: int) -> np.ndarray:
     im = Image.open(folder / f"combat_{index:02d}.png").convert("RGBA")
     arr = np.array(im)
     # Cast body must be fully opaque — soft draft alpha reads as translucency in hunt.
     arr[:, :, 3] = np.where(arr[:, :, 3] >= 40, 255, 0).astype(np.uint8)
+    # Draft sheets often bake a thin hat/cloak sliver to the right of the silhouette.
+    arr = keep_largest_opaque(clean_right_rim_ghost(arr))
     ys, xs = np.nonzero(arr[:, :, 3] > 16)
     crop = Image.fromarray(arr).crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
     w, h = crop.size
