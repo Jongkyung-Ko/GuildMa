@@ -1,28 +1,28 @@
 {
-  "version": 2,
-  "note": "Accepted quests spawn a linear 7-tile mission map. Difficulty scales from the current village design_village band (see docs/reviews/mission-quest-balance.md).",
+  "version": 3,
+  "note": "Per-village linear 7-tile missions. Difficulty uses design_village band + quest rank (1→4). Exterminate (퇴치) monsters differ by village within Central/North/South. See Design_Documents/GuildMaster_Mission_Quest_v1.0.md.",
   "tile_count": 7,
   "village_band_mult": {
     "1": 1.0,
-    "2": 1.2,
-    "3": 1.4,
-    "4": 1.6,
-    "5": 1.8,
-    "6": 2.0,
-    "7": 2.3,
-    "8": 2.6,
-    "9": 3.0
+    "2": 1.25,
+    "3": 1.5,
+    "4": 1.75,
+    "5": 2.0,
+    "6": 2.3,
+    "7": 2.7,
+    "8": 3.1,
+    "9": 3.6
   },
   "score_per_kill_by_band": {
-    "1": 10,
-    "2": 14,
-    "3": 18,
-    "4": 22,
-    "5": 28,
-    "6": 34,
-    "7": 42,
-    "8": 50,
-    "9": 60
+    "1": 12,
+    "2": 16,
+    "3": 22,
+    "4": 28,
+    "5": 36,
+    "6": 44,
+    "7": 54,
+    "8": 66,
+    "9": 80
   },
   "enemies_per_tile_by_band": {
     "1": 2,
@@ -35,50 +35,119 @@
     "8": 4,
     "9": 5
   },
+  "quest_level_t_by_difficulty": {
+    "1": 0.15,
+    "2": 0.4,
+    "3": 0.7,
+    "4": 0.95
+  },
+  "quest_enemy_bonus_by_difficulty": {
+    "1": 0,
+    "2": 0,
+    "3": 1,
+    "4": 1
+  },
+  "village_exterminate": {
+    "elderwood": {
+      "region": "central",
+      "name": "숲 고블린 퇴치",
+      "desc": "엘더우드 숲길을 위협하는 고블린과 들쥐를 물리치시오.",
+      "primary": ["forest_goblin", "field_rat_pack"]
+    },
+    "moonshadow": {
+      "region": "central",
+      "name": "늪늑대 퇴치",
+      "desc": "문섀도우 습지의 늪지 늑대와 갑각 전사를 물리치시오.",
+      "primary": ["swamp_wolf", "shell_warrior"]
+    },
+    "mistfall": {
+      "region": "central",
+      "name": "폐허 망령 퇴치",
+      "desc": "미스트폴 황혼 폐허의 망령과 흑철 오크를 물리치시오.",
+      "primary": ["ruin_wraith", "black_iron_orc"]
+    },
+    "frostheim": {
+      "region": "north",
+      "name": "사막 약탈자 퇴치",
+      "desc": "프로스트하임 인근 약탈자와 모래 추적자를 물리치시오.",
+      "primary": ["desert_raider", "sand_tracker"]
+    },
+    "stoneguard": {
+      "region": "north",
+      "name": "화염 도마뱀 퇴치",
+      "desc": "스톤가드 경계의 화염 도마뱀과 잿불 주술사를 물리치시오.",
+      "primary": ["flame_lizard", "ember_shaman"]
+    },
+    "gravehall": {
+      "region": "north",
+      "name": "심연 잠복자 퇴치",
+      "desc": "그레이브홀 제단 주변의 심연 잠복자와 사제를 물리치시오.",
+      "primary": ["abyss_lurker", "abyss_priest"]
+    },
+    "demonfall": {
+      "region": "south",
+      "name": "전쟁 골렘 퇴치",
+      "desc": "데몬폴 고대 전장의 전쟁 골렘과 저주받은 기사를 물리치시오.",
+      "primary": ["ancient_war_golem", "cursed_knight"]
+    },
+    "deadcrown": {
+      "region": "south",
+      "name": "폭풍 비룡 퇴치",
+      "desc": "데드크라운 능선의 폭풍 비룡과 혼돈 술사를 물리치시오.",
+      "primary": ["storm_wyvern", "chaos_sorcerer"]
+    },
+    "abyssgate": {
+      "region": "south",
+      "name": "공허 파수 퇴치",
+      "desc": "어비스게이트의 종말 파수병과 공허 사냥꾼을 물리치시오.",
+      "primary": ["end_sentinel", "void_hunter"]
+    }
+  },
   "quests": [
     {
-      "id": "q_wolf",
-      "name": "늑대 퇴치",
+      "id": "q_exterminate",
+      "name": "지역 퇴치",
       "difficulty": 1,
-      "gold": 300,
-      "reputation": 5,
-      "desc": "마을 근처 늑대를 물리치시오. 7칸을 전진하며 처치 스코어를 쌓는다.",
+      "gold": 750,
+      "reputation": 12,
+      "desc": "이 마을을 위협하는 주요 몬스터를 7칸 전진하며 처치 스코어를 쌓는다.",
       "mission_type": "combat_score",
       "background": "res://assets/backgrounds/missions/mission_wolf.png",
-      "pool_bias": ["wolf", "field_rat_pack", "forest_goblin"]
+      "uses_village_exterminate": true,
+      "pool_bias": []
     },
     {
       "id": "q_herb",
       "name": "약초 채집",
-      "difficulty": 1,
-      "gold": 180,
-      "reputation": 3,
+      "difficulty": 2,
+      "gold": 520,
+      "reputation": 9,
       "desc": "의무실에 필요한 약초를 모아 오시오. 7칸 약초길을 완주하면 완료.",
       "mission_type": "traverse",
       "background": "res://assets/backgrounds/missions/mission_herb.png",
-      "pool_bias": ["field_rat_pack", "slime"]
+      "pool_bias": ["field_rat_pack", "slime", "swamp_wolf"]
     },
     {
       "id": "q_escort",
       "name": "상단 호위",
-      "difficulty": 2,
-      "gold": 520,
-      "reputation": 8,
+      "difficulty": 3,
+      "gold": 1400,
+      "reputation": 22,
       "desc": "상단을 안전한 길까지 호위하시오. 7칸 대상길을 돌파하면 완료.",
       "mission_type": "escort",
       "background": "res://assets/backgrounds/missions/mission_escort.png",
-      "pool_bias": ["wolf", "goblin", "forest_goblin"]
+      "pool_bias": ["goblin", "forest_goblin", "shell_warrior"]
     },
     {
       "id": "q_ruins",
       "name": "폐허 정찰",
-      "difficulty": 3,
-      "gold": 800,
-      "reputation": 12,
-      "desc": "고대 폐허의 위험을 파악하시오. 7칸 폐허 통로를 정찰하면 완료.",
+      "difficulty": 4,
+      "gold": 2400,
+      "reputation": 36,
+      "desc": "고대 폐허의 위험을 파악하시오. 7칸 폐허 통로를 정찰하면 완료. 네 미션 중 최고 난이도.",
       "mission_type": "scout",
       "background": "res://assets/backgrounds/missions/mission_ruins.png",
-      "pool_bias": ["goblin", "slime", "wolf"]
+      "pool_bias": ["ruin_wraith", "black_iron_orc", "abyss_lurker"]
     }
   ]
 }

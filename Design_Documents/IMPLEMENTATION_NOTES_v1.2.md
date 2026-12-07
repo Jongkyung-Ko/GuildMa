@@ -4,6 +4,7 @@
 
 - `GuildMaster_Member_Monster_Stats_v1.2.md`
 - `GuildMaster_Item_Design_v1.2.md`
+- `GuildMaster_Mission_Quest_v1.0.md`
 
 ## 반영한 내용
 
@@ -14,6 +15,7 @@
 - 공식 아이템 16종 레지스트리(`ITM_*`), `stat_modifiers`, 아이콘 경로, 등급 코드 N/U/R/E/L/M
 - 기존 상점/대장간 UI·레거시 유료 아이템·강화 재료는 유지
 - 세계 지도 마을↔사냥터/던전 연결은 **중부 → 북부 → 남부** 난이도 순 (`data/world/village_boss_links.json`). 설계 마을 1~9 능력치 표는 유지하고, 지리 배선만 재연결한다.
+- 미션 의뢰(7칸 일직선): 마을 독립 밸런스, 퀘스트 1→4 레벨 상승, 지역 내 마을별 퇴치 몬스터 분리 (`data/quests.json` v3, `GuildMaster_Mission_Quest_v1.0.md`)
 
 ## 설계서상 미확정이라 임의 추가하지 않은 항목
 
