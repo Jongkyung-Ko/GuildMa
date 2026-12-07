@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Evidence: world map Elderwood expedition + Gorgon boss fight.
+## Evidence: world map Elderwood expedition + Fenrir boss fight (starter band).
 ## DISPLAY=:1 godot4 --path . --display-driver x11 -s res://scripts/core/capture_village_boss_spawn.gd
 
 const OUT_RES := "docs/reviews/village-boss-spawn/captures"
@@ -73,10 +73,10 @@ func _capture_size(gs: Node, sr: Node, tag: String, out_abs: String, store: Stri
 	await process_frame
 	await _shot("world_map_elderwood_%s.png" % tag, out_abs, store)
 
-	# Jump to Gorgon boss room combat (same path as expedition hunt)
-	var hunt_id := "cursed_marsh"
+	# Jump to Fenrir boss room combat (same path as expedition hunt)
+	var hunt_id := "beginner_forest"
 	root.set_meta("village_id", "elderwood")
-	root.set_meta("village_boss_id", "gorgon")
+	root.set_meta("village_boss_id", "fenrir")
 	root.set_meta("hunt_id", hunt_id)
 	root.set_meta("combat_hunt_id", hunt_id)
 	root.set_meta("hunt_force_new", true)
@@ -114,9 +114,9 @@ func _capture_size(gs: Node, sr: Node, tag: String, out_abs: String, store: Stri
 	while t < 1.0:
 		await process_frame
 		t += 1.0 / 60.0
-	await _shot("gorgon_boss_%s.png" % tag, out_abs, store)
+	await _shot("fenrir_boss_%s.png" % tag, out_abs, store)
 	var boss = combat.get_active_boss() if combat.has_method("get_active_boss") else null
-	print("SHOT gorgon_", tag, " boss=", boss.display_name if boss else "null")
+	print("SHOT fenrir_", tag, " boss=", boss.display_name if boss else "null")
 	combat.queue_free()
 	await process_frame
 	gs.leave_hunt_session()

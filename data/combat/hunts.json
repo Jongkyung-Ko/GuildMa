@@ -76,7 +76,7 @@
         ],
         "boss": "펜리르의 둥지"
       },
-      "village_id": "frostheim",
+      "village_id": "elderwood",
       "design_village": 1
     },
     {
@@ -154,7 +154,7 @@
         ],
         "boss": "말카브의 야영지"
       },
-      "village_id": "demonfall",
+      "village_id": "moonshadow",
       "design_village": 2
     },
     {
@@ -232,7 +232,7 @@
         ],
         "boss": "말라키의 제단"
       },
-      "village_id": "deadcrown",
+      "village_id": "mistfall",
       "design_village": 3
     },
     {
@@ -311,7 +311,7 @@
         ],
         "boss": "고르곤의 눈"
       },
-      "village_id": "elderwood",
+      "village_id": "frostheim",
       "design_village": 4
     },
     {
@@ -391,7 +391,7 @@
         ],
         "boss": "릴리스의 옥좌"
       },
-      "village_id": "moonshadow",
+      "village_id": "stoneguard",
       "design_village": 5
     },
     {
@@ -477,7 +477,7 @@
       "name": "고대 전장",
       "region": "고대 전장",
       "blurb": "골렘과 저주받은 기사가 지키는 옛 전쟁터. 마을 7 사냥터.",
-      "village_id": "stoneguard",
+      "village_id": "demonfall",
       "design_village": 7,
       "tier": 7,
       "rec_level": 73,
@@ -555,7 +555,7 @@
       "name": "폭풍 능선",
       "region": "폭풍 능선",
       "blurb": "비룡과 혼돈 술사가 몰아치는 능선. 마을 8 사냥터.",
-      "village_id": "abyssgate",
+      "village_id": "deadcrown",
       "design_village": 8,
       "tier": 8,
       "rec_level": 85,
@@ -633,7 +633,7 @@
       "name": "종말의 공허",
       "region": "종말의 공허",
       "blurb": "파수병과 공허 사냥꾼이 지키는 끝자락. 마을 9 사냥터.",
-      "village_id": "mistfall",
+      "village_id": "abyssgate",
       "design_village": 9,
       "tier": 9,
       "rec_level": 97,

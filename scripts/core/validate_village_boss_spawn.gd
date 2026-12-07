@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Village ↔ boss wiring + Elderwood→Gorgon playable spawn path.
+## Village ↔ boss wiring + Elderwood→Fenrir playable spawn path.
 ## godot4 --headless --path . -s res://scripts/core/validate_village_boss_spawn.gd
 
 var _failed := 0
@@ -40,7 +40,8 @@ func _run() -> void:
 	_check_links_table(gs)
 	_check_nine_bosses(gs)
 	_check_markers_boss_ids()
-	await _check_elderwood_gorgon_path(gs)
+	_check_region_difficulty_order(gs)
+	await _check_elderwood_fenrir_path(gs)
 	_check_closed_village_not_fake(gs)
 	_finish()
 
@@ -51,20 +52,24 @@ func _check_links_table(gs: Node) -> void:
 		_fail("expected 9 village links, got %d" % links.size())
 	else:
 		_pass("village_boss_links count=9")
-	var need_v := [
-		"frostheim", "stoneguard", "gravehall", "elderwood", "moonshadow",
-		"mistfall", "demonfall", "deadcrown", "abyssgate",
-	]
-	var need_b := [
-		"fenrir", "behemoth", "bone_golem", "gorgon", "lilith",
-		"morgana", "malkav", "malachi", "vorak",
+	## Geographic order: Central 1–3 → North 4–6 → South 7–9
+	var need := [
+		{"v": "elderwood", "b": "fenrir"},
+		{"v": "moonshadow", "b": "malkav"},
+		{"v": "mistfall", "b": "malachi"},
+		{"v": "frostheim", "b": "gorgon"},
+		{"v": "stoneguard", "b": "lilith"},
+		{"v": "gravehall", "b": "bone_golem"},
+		{"v": "demonfall", "b": "behemoth"},
+		{"v": "deadcrown", "b": "vorak"},
+		{"v": "abyssgate", "b": "morgana"},
 	]
 	var by_v := {}
 	for link in links:
 		by_v[str(link.get("village_id"))] = link
-	for i in range(need_v.size()):
-		var vid: String = need_v[i]
-		var bid: String = need_b[i]
+	for row in need:
+		var vid: String = str(row["v"])
+		var bid: String = str(row["b"])
 		if not by_v.has(vid):
 			_fail("missing village link %s" % vid)
 			continue
@@ -74,14 +79,14 @@ func _check_links_table(gs: Node) -> void:
 		else:
 			_pass("%s → %s (%s)" % [vid, bid, str(link.get("spawn"))])
 	var ew: Dictionary = gs.get_village_boss_link("elderwood")
-	if not bool(ew.get("open", false)) or str(ew.get("hunt_id")) != "cursed_marsh":
-		_fail("Elderwood must be open hunt cursed_marsh → gorgon")
+	if not bool(ew.get("open", false)) or str(ew.get("hunt_id")) != "beginner_forest":
+		_fail("Elderwood must be open hunt beginner_forest → fenrir")
 	else:
-		_pass("Elderwood open hunt=cursed_marsh")
-	if str(ew.get("dungeon_id")) != "den_worldroot":
-		_fail("Elderwood dungeon_id %s != den_worldroot" % str(ew.get("dungeon_id")))
+		_pass("Elderwood open hunt=beginner_forest")
+	if str(ew.get("dungeon_id")) != "den_frost_fang":
+		_fail("Elderwood dungeon_id %s != den_frost_fang" % str(ew.get("dungeon_id")))
 	else:
-		_pass("Elderwood dungeon=den_worldroot")
+		_pass("Elderwood dungeon=den_frost_fang")
 	_check_each_village_has_hunt_and_dungeon(gs)
 
 
@@ -107,19 +112,54 @@ func _check_markers_boss_ids() -> void:
 	var data = JSON.parse_string(f.get_as_text())
 	var markers: Array = data.get("markers", [])
 	var villages := 0
+	var by_marker := {}
 	for m in markers:
 		if str(m.get("kind")) != "village":
 			continue
 		villages += 1
-		if str(m.get("boss_id", "")) == "":
-			_fail("village %s missing boss_id" % str(m.get("id")))
+		var vid := str(m.get("id"))
+		var bid := str(m.get("boss_id", ""))
+		by_marker[vid] = bid
+		if bid == "":
+			_fail("village %s missing boss_id" % vid)
 		else:
-			_pass("marker %s boss_id=%s" % [str(m.get("id")), str(m.get("boss_id"))])
+			_pass("marker %s boss_id=%s" % [vid, bid])
 	if villages != 9:
 		_fail("marker villages %d != 9" % villages)
+	# Marker boss must match village_boss_links.
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null:
+		return
+	for vid in by_marker.keys():
+		var link: Dictionary = gs.get_village_boss_link(vid)
+		if str(link.get("boss_id")) != str(by_marker[vid]):
+			_fail("marker/link boss mismatch %s marker=%s link=%s" % [
+				vid, by_marker[vid], link.get("boss_id")
+			])
+		else:
+			_pass("marker/link boss synced %s" % vid)
 
 
-func _check_elderwood_gorgon_path(gs: Node) -> void:
+func _check_region_difficulty_order(gs: Node) -> void:
+	## Central (1–3) < North (4–6) < South (7–9)
+	var bands := {
+		"central": {"ids": ["elderwood", "moonshadow", "mistfall"], "min": 1, "max": 3},
+		"north": {"ids": ["frostheim", "stoneguard", "gravehall"], "min": 4, "max": 6},
+		"south": {"ids": ["demonfall", "deadcrown", "abyssgate"], "min": 7, "max": 9},
+	}
+	for region in bands.keys():
+		var band: Dictionary = bands[region]
+		for vid in band["ids"]:
+			var dv := int(gs.get_village_boss_link(vid).get("design_village", 0))
+			if dv < int(band["min"]) or dv > int(band["max"]):
+				_fail("%s (%s) design_village %d outside %d–%d" % [
+					vid, region, dv, int(band["min"]), int(band["max"])
+				])
+			else:
+				_pass("%s region=%s design_village=%d" % [vid, region, dv])
+
+
+func _check_elderwood_fenrir_path(gs: Node) -> void:
 	var sr: Node = root.get_node_or_null("/root/SceneRouter")
 	if sr == null or not sr.has_method("go_village_expedition"):
 		_fail("SceneRouter.go_village_expedition missing")
@@ -128,9 +168,10 @@ func _check_elderwood_gorgon_path(gs: Node) -> void:
 
 	# Simulate expedition without full scene change: resolve link + spawn boss room combat.
 	var link: Dictionary = gs.get_village_boss_link("elderwood")
-	var hunt_id := str(link.get("hunt_id", "cursed_marsh"))
+	var hunt_id := str(link.get("hunt_id", "beginner_forest"))
+	var boss_id := str(link.get("boss_id", "fenrir"))
 	root.set_meta("village_id", "elderwood")
-	root.set_meta("village_boss_id", "gorgon")
+	root.set_meta("village_boss_id", boss_id)
 	root.set_meta("hunt_id", hunt_id)
 	root.set_meta("combat_hunt_id", hunt_id)
 	root.set_meta("hunt_force_new", true)
@@ -143,9 +184,9 @@ func _check_elderwood_gorgon_path(gs: Node) -> void:
 			boss_rid = str(rid)
 			break
 	if boss_rid == "":
-		_fail("cursed_marsh maze has no boss room")
+		_fail("%s maze has no boss room" % hunt_id)
 		return
-	_pass("cursed_marsh boss room=%s" % boss_rid)
+	_pass("%s boss room=%s" % [hunt_id, boss_rid])
 	map["current_room_id"] = boss_rid
 	map["rooms"][boss_rid]["discovered"] = true
 	map["rooms"][boss_rid]["cleared"] = false
@@ -165,13 +206,13 @@ func _check_elderwood_gorgon_path(gs: Node) -> void:
 
 	var boss = combat.get_active_boss() if combat.has_method("get_active_boss") else null
 	if boss == null:
-		_fail("no boss spawned in Elderwood→Gorgon path")
-	elif str(boss.boss_id) != "gorgon" and str(boss.enemy_kind).find("gorgon") < 0:
-		_fail("expected Gorgon, got boss_id=%s kind=%s" % [boss.boss_id, boss.enemy_kind])
+		_fail("no boss spawned in Elderwood→Fenrir path")
+	elif str(boss.boss_id) != "fenrir" and str(boss.enemy_kind).find("fenrir") < 0:
+		_fail("expected Fenrir, got boss_id=%s kind=%s" % [boss.boss_id, boss.enemy_kind])
 	else:
-		_pass("spawned Gorgon kind=%s painted=%s" % [
+		_pass("spawned Fenrir kind=%s painted=%s" % [
 			boss.enemy_kind,
-			str(SpriteFactory.has_boss_idle("gorgon")),
+			str(SpriteFactory.has_boss_idle("fenrir")),
 		])
 		# HUD path: boss should hide overhead bar (BossHud owns main)
 		if boss._hp_bar and boss._hp_bar.visible:
@@ -196,14 +237,13 @@ func _check_elderwood_gorgon_path(gs: Node) -> void:
 		if died_n[0] != 1:
 			_fail("died count=%d" % died_n[0])
 		else:
-			_pass("Gorgon died emit once")
-		# Victory path may grant rewards — ensure cleared flag set at most once path exists
+			_pass("Fenrir died emit once")
 		await process_frame
 		await process_frame
 
 	combat.queue_free()
 	await process_frame
-	gs.bosses_cleared["gorgon"] = false
+	gs.bosses_cleared["fenrir"] = false
 	gs.leave_hunt_session()
 
 
@@ -240,15 +280,15 @@ func _check_closed_village_not_fake(gs: Node) -> void:
 
 func _check_each_village_has_hunt_and_dungeon(gs: Node) -> void:
 	var expect := {
-		"frostheim": {"v": 1, "min": 1, "max": 12, "boss_lv": 12, "hunt": "beginner_forest", "dungeon": "den_frost_fang", "boss": "fenrir"},
-		"demonfall": {"v": 2, "min": 13, "max": 24, "boss_lv": 24, "hunt": "blue_meadow", "dungeon": "den_crimson_altar", "boss": "malkav"},
-		"deadcrown": {"v": 3, "min": 25, "max": 36, "boss_lv": 36, "hunt": "twilight_ruins", "dungeon": "den_lich_archive", "boss": "malachi"},
-		"elderwood": {"v": 4, "min": 37, "max": 48, "boss_lv": 48, "hunt": "cursed_marsh", "dungeon": "den_worldroot", "boss": "gorgon"},
-		"moonshadow": {"v": 5, "min": 49, "max": 60, "boss_lv": 60, "hunt": "abyss_border", "dungeon": "den_bloodmoon", "boss": "lilith"},
+		"elderwood": {"v": 1, "min": 1, "max": 12, "boss_lv": 12, "hunt": "beginner_forest", "dungeon": "den_frost_fang", "boss": "fenrir"},
+		"moonshadow": {"v": 2, "min": 13, "max": 24, "boss_lv": 24, "hunt": "blue_meadow", "dungeon": "den_crimson_altar", "boss": "malkav"},
+		"mistfall": {"v": 3, "min": 25, "max": 36, "boss_lv": 36, "hunt": "twilight_ruins", "dungeon": "den_lich_archive", "boss": "malachi"},
+		"frostheim": {"v": 4, "min": 37, "max": 48, "boss_lv": 48, "hunt": "cursed_marsh", "dungeon": "den_worldroot", "boss": "gorgon"},
+		"stoneguard": {"v": 5, "min": 49, "max": 60, "boss_lv": 60, "hunt": "abyss_border", "dungeon": "den_bloodmoon", "boss": "lilith"},
 		"gravehall": {"v": 6, "min": 61, "max": 72, "boss_lv": 72, "hunt": "abyss_shrine", "dungeon": "den_ossuary", "boss": "bone_golem"},
-		"stoneguard": {"v": 7, "min": 73, "max": 84, "boss_lv": 84, "hunt": "ancient_battlefield", "dungeon": "den_iron_tusk", "boss": "behemoth"},
-		"abyssgate": {"v": 8, "min": 85, "max": 96, "boss_lv": 96, "hunt": "storm_ridge", "dungeon": "den_black_keep", "boss": "vorak"},
-		"mistfall": {"v": 9, "min": 97, "max": 100, "boss_lv": 100, "hunt": "doom_void", "dungeon": "den_eternal_ice", "boss": "morgana"},
+		"demonfall": {"v": 7, "min": 73, "max": 84, "boss_lv": 84, "hunt": "ancient_battlefield", "dungeon": "den_iron_tusk", "boss": "behemoth"},
+		"deadcrown": {"v": 8, "min": 85, "max": 96, "boss_lv": 96, "hunt": "storm_ridge", "dungeon": "den_black_keep", "boss": "vorak"},
+		"abyssgate": {"v": 9, "min": 97, "max": 100, "boss_lv": 100, "hunt": "doom_void", "dungeon": "den_eternal_ice", "boss": "morgana"},
 	}
 	var enemy_ids := {}
 	var ef := FileAccess.open("res://data/combat/enemies.json", FileAccess.READ)

@@ -2,6 +2,7 @@ extends Control
 
 ## World map: painted continent + data-driven village/castle markers.
 ## Each village enters one hunt and one dungeon (data/world/village_boss_links.json).
+## Geographic difficulty: Central → North → South (design villages 1–3 / 4–6 / 7–9).
 ## Levels follow GuildMaster_Member_Monster_Stats_v1.2.md §4 (hunt) and §5.2 (dungeon boss).
 
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
