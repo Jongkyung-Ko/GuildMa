@@ -1,32 +1,32 @@
 {
-  "version": 2,
-  "note": "Each of the 9 villages enters exactly one hunt and one dungeon. Hunt recommended levels are GuildMaster_Member_Monster_Stats_v1.2.md §4. Dungeon boss levels are §5.2 (the top of that village band). Levels follow the design village of the boss already placed on the world-map village, not north-to-south castle order.",
+  "version": 3,
+  "note": "Each of the 9 villages enters exactly one hunt and one dungeon. Hunt recommended levels are GuildMaster_Member_Monster_Stats_v1.2.md §4. Dungeon boss levels are §5.2. Geographic progression (easier→harder): Central (eldria) → North (icecrown) → South (abysscal). Content packs (hunt_id/dungeon_id/boss triplets) are unchanged; only village wiring moves.",
   "links": [
     {
       "village_id": "frostheim",
       "village_name_ko": "프로스트하임",
       "castle_id": "icecrown",
       "castle_name_ko": "아이스크라운",
-      "boss_id": "fenrir",
-      "design_village": 1,
+      "boss_id": "gorgon",
+      "design_village": 4,
       "spawn": "hunt",
-      "hunt_id": "beginner_forest",
-      "dungeon_id": "den_frost_fang",
+      "hunt_id": "cursed_marsh",
+      "dungeon_id": "den_worldroot",
       "open": true,
-      "label_ko": "초보자의 숲 · 서리 송곳니 굴"
+      "label_ko": "저주받은 습지 · 고대수 뿌리굴"
     },
     {
       "village_id": "stoneguard",
       "village_name_ko": "스톤가드",
       "castle_id": "icecrown",
       "castle_name_ko": "아이스크라운",
-      "boss_id": "behemoth",
-      "design_village": 7,
+      "boss_id": "lilith",
+      "design_village": 5,
       "spawn": "hunt",
-      "hunt_id": "ancient_battlefield",
-      "dungeon_id": "den_iron_tusk",
+      "hunt_id": "abyss_border",
+      "dungeon_id": "den_bloodmoon",
       "open": true,
-      "label_ko": "고대 전장 · 강철엄니 갱도"
+      "label_ko": "심연의 경계 · 혈월 성소"
     },
     {
       "village_id": "gravehall",
@@ -46,45 +46,19 @@
       "village_name_ko": "엘더우드",
       "castle_id": "eldria",
       "castle_name_ko": "엘드리아",
-      "boss_id": "gorgon",
-      "design_village": 4,
+      "boss_id": "fenrir",
+      "design_village": 1,
       "spawn": "hunt",
-      "hunt_id": "cursed_marsh",
-      "dungeon_id": "den_worldroot",
+      "hunt_id": "beginner_forest",
+      "dungeon_id": "den_frost_fang",
       "open": true,
-      "label_ko": "저주받은 습지 · 고대수 뿌리굴"
+      "label_ko": "초보자의 숲 · 서리 송곳니 굴"
     },
     {
       "village_id": "moonshadow",
       "village_name_ko": "문섀도우",
       "castle_id": "eldria",
       "castle_name_ko": "엘드리아",
-      "boss_id": "lilith",
-      "design_village": 5,
-      "spawn": "hunt",
-      "hunt_id": "abyss_border",
-      "dungeon_id": "den_bloodmoon",
-      "open": true,
-      "label_ko": "심연의 경계 · 혈월 성소"
-    },
-    {
-      "village_id": "mistfall",
-      "village_name_ko": "미스트폴",
-      "castle_id": "eldria",
-      "castle_name_ko": "엘드리아",
-      "boss_id": "morgana",
-      "design_village": 9,
-      "spawn": "hunt",
-      "hunt_id": "doom_void",
-      "dungeon_id": "den_eternal_ice",
-      "open": true,
-      "label_ko": "종말의 공허 · 영겁의 빙실"
-    },
-    {
-      "village_id": "demonfall",
-      "village_name_ko": "데몬폴",
-      "castle_id": "abysscal",
-      "castle_name_ko": "어비스칼",
       "boss_id": "malkav",
       "design_village": 2,
       "spawn": "hunt",
@@ -94,10 +68,10 @@
       "label_ko": "푸른 초원 · 홍염 제단"
     },
     {
-      "village_id": "deadcrown",
-      "village_name_ko": "데드크라운",
-      "castle_id": "abysscal",
-      "castle_name_ko": "어비스칼",
+      "village_id": "mistfall",
+      "village_name_ko": "미스트폴",
+      "castle_id": "eldria",
+      "castle_name_ko": "엘드리아",
       "boss_id": "malachi",
       "design_village": 3,
       "spawn": "hunt",
@@ -107,8 +81,21 @@
       "label_ko": "황혼의 폐허 · 망자의 서고"
     },
     {
-      "village_id": "abyssgate",
-      "village_name_ko": "어비스게이트",
+      "village_id": "demonfall",
+      "village_name_ko": "데몬폴",
+      "castle_id": "abysscal",
+      "castle_name_ko": "어비스칼",
+      "boss_id": "behemoth",
+      "design_village": 7,
+      "spawn": "hunt",
+      "hunt_id": "ancient_battlefield",
+      "dungeon_id": "den_iron_tusk",
+      "open": true,
+      "label_ko": "고대 전장 · 강철엄니 갱도"
+    },
+    {
+      "village_id": "deadcrown",
+      "village_name_ko": "데드크라운",
       "castle_id": "abysscal",
       "castle_name_ko": "어비스칼",
       "boss_id": "vorak",
@@ -118,6 +105,19 @@
       "dungeon_id": "den_black_keep",
       "open": true,
       "label_ko": "폭풍 능선 · 칠흑 성채"
+    },
+    {
+      "village_id": "abyssgate",
+      "village_name_ko": "어비스게이트",
+      "castle_id": "abysscal",
+      "castle_name_ko": "어비스칼",
+      "boss_id": "morgana",
+      "design_village": 9,
+      "spawn": "hunt",
+      "hunt_id": "doom_void",
+      "dungeon_id": "den_eternal_ice",
+      "open": true,
+      "label_ko": "종말의 공허 · 영겁의 빙실"
     }
   ]
 }

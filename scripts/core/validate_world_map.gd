@@ -110,11 +110,11 @@ func _run() -> void:
 		else:
 			passed += 1
 
-	# Region → castle boss sets
+	# Region → castle boss sets (Central 1–3 / North 4–6 / South 7–9)
 	var expect_boss := {
-		"icecrown": ["fenrir", "behemoth", "bone_golem"],
-		"eldria": ["gorgon", "lilith", "morgana"],
-		"abysscal": ["malkav", "malachi", "vorak"],
+		"eldria": ["fenrir", "malkav", "malachi"],
+		"icecrown": ["gorgon", "lilith", "bone_golem"],
+		"abysscal": ["behemoth", "vorak", "morgana"],
 	}
 	for cid in expect_boss.keys():
 		var m: Dictionary = by_id.get(cid, {})

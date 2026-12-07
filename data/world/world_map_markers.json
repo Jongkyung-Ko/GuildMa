@@ -1,7 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "background": "res://assets/backgrounds/world_map_background.jpg",
   "home_marker_id": "elderwood",
+  "note": "Village boss_id must match data/world/village_boss_links.json. Difficulty order by region: Central → North → South.",
   "markers": [
     {
       "id": "frostheim",
@@ -15,8 +16,8 @@
         0.3,
         0.16
       ],
-      "boss_id": "fenrir",
-      "blurb": "눈덮인 산기슭의 촌락. 빙하 사냥터로 이어진다.",
+      "boss_id": "gorgon",
+      "blurb": "눈덮인 산기슭의 촌락. 습지 사냥터에서 고르곤과 맞선다.",
       "town_bg": "res://assets/backgrounds/villages/frostheim.png"
     },
     {
@@ -31,8 +32,8 @@
         0.42,
         0.22
       ],
-      "boss_id": "behemoth",
-      "blurb": "절벽 요새 마을. 북부 관문을 지킨다.",
+      "boss_id": "lilith",
+      "blurb": "절벽 요새 마을. 심연의 경계로 이어진다.",
       "town_bg": "res://assets/backgrounds/villages/stoneguard.png"
     },
     {
@@ -63,17 +64,17 @@
         0.5,
         0.1
       ],
-      "blurb": "북부 지배성. 세 거대 보스가 성을 지킨다.",
+      "blurb": "북부 지배성. 중위 난이도 세 보스가 성을 지킨다.",
       "bosses": [
         {
-          "id": "fenrir",
-          "name": "Fenrir",
-          "name_ko": "펜리르"
+          "id": "gorgon",
+          "name": "Gorgon",
+          "name_ko": "고르곤"
         },
         {
-          "id": "behemoth",
-          "name": "Behemoth",
-          "name_ko": "베히모스"
+          "id": "lilith",
+          "name": "Lilith",
+          "name_ko": "릴리스"
         },
         {
           "id": "bone_golem",
@@ -94,8 +95,8 @@
         0.22,
         0.46
       ],
-      "boss_id": "gorgon",
-      "blurb": "길드의 출발 마을. 세계수 인근의 숲 촌락. 습지 사냥터에서 고르곤과 맞선다.",
+      "boss_id": "fenrir",
+      "blurb": "길드의 출발 마을. 초보자의 숲 사냥터에서 펜리르와 맞선다.",
       "is_home": true,
       "town_bg": "res://assets/backgrounds/villages/elderwood.png"
     },
@@ -111,8 +112,8 @@
         0.36,
         0.56
       ],
-      "boss_id": "lilith",
-      "blurb": "달빛 호수 기슭의 마을. 안개 숲으로 이어진다.",
+      "boss_id": "malkav",
+      "blurb": "달빛 호수 기슭의 마을. 푸른 초원으로 이어진다.",
       "town_bg": "res://assets/backgrounds/villages/moonshadow.png"
     },
     {
@@ -127,8 +128,8 @@
         0.66,
         0.5
       ],
-      "boss_id": "morgana",
-      "blurb": "안개 계곡의 교역 거점.",
+      "boss_id": "malachi",
+      "blurb": "안개 계곡의 교역 거점. 황혼의 폐허로 이어진다.",
       "town_bg": "res://assets/backgrounds/villages/mistfall.png"
     },
     {
@@ -143,22 +144,22 @@
         0.48,
         0.46
       ],
-      "blurb": "중부 왕성. 마녀와 고르곤이 암약한다.",
+      "blurb": "중부 왕성. 초반 세 보스가 길드의 첫 시련을 지킨다.",
       "bosses": [
         {
-          "id": "gorgon",
-          "name": "Gorgon",
-          "name_ko": "고르곤"
+          "id": "fenrir",
+          "name": "Fenrir",
+          "name_ko": "펜리르"
         },
         {
-          "id": "lilith",
-          "name": "Lilith",
-          "name_ko": "릴리스"
+          "id": "malkav",
+          "name": "Malkav",
+          "name_ko": "말카브"
         },
         {
-          "id": "morgana",
-          "name": "Morgana",
-          "name_ko": "모르가나"
+          "id": "malachi",
+          "name": "Malachi",
+          "name_ko": "말라키"
         }
       ]
     },
@@ -174,8 +175,8 @@
         0.38,
         0.76
       ],
-      "boss_id": "malkav",
-      "blurb": "용암 계곡의 전초기지.",
+      "boss_id": "behemoth",
+      "blurb": "용암 계곡의 전초기지. 고대 전장으로 이어진다.",
       "town_bg": "res://assets/backgrounds/villages/demonfall.png"
     },
     {
@@ -190,8 +191,8 @@
         0.7,
         0.68
       ],
-      "boss_id": "malachi",
-      "blurb": "화산 기슭의 잿빛 마을.",
+      "boss_id": "vorak",
+      "blurb": "화산 기슭의 잿빛 마을. 폭풍 능선으로 이어진다.",
       "town_bg": "res://assets/backgrounds/villages/deadcrown.png"
     },
     {
@@ -206,8 +207,8 @@
         0.2,
         0.78
       ],
-      "boss_id": "vorak",
-      "blurb": "수정 동굴과 심연 입구를 잇는 관문 촌락.",
+      "boss_id": "morgana",
+      "blurb": "심연 입구를 잇는 관문 촌락. 종말의 공허로 이어진다.",
       "town_bg": "res://assets/backgrounds/villages/abyssgate.png"
     },
     {
@@ -222,22 +223,22 @@
         0.54,
         0.7
       ],
-      "blurb": "남부 흑성. 심연의 군주들이 군림한다.",
+      "blurb": "남부 흑성. 최고 난이도 세 보스가 군림한다.",
       "bosses": [
         {
-          "id": "malkav",
-          "name": "Malkav",
-          "name_ko": "말카브"
-        },
-        {
-          "id": "malachi",
-          "name": "Malachi",
-          "name_ko": "말라키"
+          "id": "behemoth",
+          "name": "Behemoth",
+          "name_ko": "베히모스"
         },
         {
           "id": "vorak",
           "name": "Vorak",
           "name_ko": "보락"
+        },
+        {
+          "id": "morgana",
+          "name": "Morgana",
+          "name_ko": "모르가나"
         }
       ]
     }
