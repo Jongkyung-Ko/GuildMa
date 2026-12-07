@@ -1,8 +1,84 @@
 {
+  "version": 2,
+  "note": "Accepted quests spawn a linear 7-tile mission map. Difficulty scales from the current village design_village band (see docs/reviews/mission-quest-balance.md).",
+  "tile_count": 7,
+  "village_band_mult": {
+    "1": 1.0,
+    "2": 1.2,
+    "3": 1.4,
+    "4": 1.6,
+    "5": 1.8,
+    "6": 2.0,
+    "7": 2.3,
+    "8": 2.6,
+    "9": 3.0
+  },
+  "score_per_kill_by_band": {
+    "1": 10,
+    "2": 14,
+    "3": 18,
+    "4": 22,
+    "5": 28,
+    "6": 34,
+    "7": 42,
+    "8": 50,
+    "9": 60
+  },
+  "enemies_per_tile_by_band": {
+    "1": 2,
+    "2": 2,
+    "3": 3,
+    "4": 3,
+    "5": 3,
+    "6": 4,
+    "7": 4,
+    "8": 4,
+    "9": 5
+  },
   "quests": [
-    {"id": "q_wolf", "name": "늑대 퇴치", "difficulty": 1, "gold": 300, "reputation": 5, "desc": "마을 근처 늑대를 물리치시오."},
-    {"id": "q_herb", "name": "약초 채집", "difficulty": 1, "gold": 180, "reputation": 3, "desc": "의무실에 필요한 약초를 모아 오시오."},
-    {"id": "q_escort", "name": "상단 호위", "difficulty": 2, "gold": 520, "reputation": 8, "desc": "상단을 안전한 길까지 호위하시오."},
-    {"id": "q_ruins", "name": "폐허 정찰", "difficulty": 3, "gold": 800, "reputation": 12, "desc": "고대 폐허의 위험을 파악하시오."}
+    {
+      "id": "q_wolf",
+      "name": "늑대 퇴치",
+      "difficulty": 1,
+      "gold": 300,
+      "reputation": 5,
+      "desc": "마을 근처 늑대를 물리치시오. 7칸을 전진하며 처치 스코어를 쌓는다.",
+      "mission_type": "combat_score",
+      "background": "res://assets/backgrounds/missions/mission_wolf.png",
+      "pool_bias": ["wolf", "field_rat_pack", "forest_goblin"]
+    },
+    {
+      "id": "q_herb",
+      "name": "약초 채집",
+      "difficulty": 1,
+      "gold": 180,
+      "reputation": 3,
+      "desc": "의무실에 필요한 약초를 모아 오시오. 7칸 약초길을 완주하면 완료.",
+      "mission_type": "traverse",
+      "background": "res://assets/backgrounds/missions/mission_herb.png",
+      "pool_bias": ["field_rat_pack", "slime"]
+    },
+    {
+      "id": "q_escort",
+      "name": "상단 호위",
+      "difficulty": 2,
+      "gold": 520,
+      "reputation": 8,
+      "desc": "상단을 안전한 길까지 호위하시오. 7칸 대상길을 돌파하면 완료.",
+      "mission_type": "escort",
+      "background": "res://assets/backgrounds/missions/mission_escort.png",
+      "pool_bias": ["wolf", "goblin", "forest_goblin"]
+    },
+    {
+      "id": "q_ruins",
+      "name": "폐허 정찰",
+      "difficulty": 3,
+      "gold": 800,
+      "reputation": 12,
+      "desc": "고대 폐허의 위험을 파악하시오. 7칸 폐허 통로를 정찰하면 완료.",
+      "mission_type": "scout",
+      "background": "res://assets/backgrounds/missions/mission_ruins.png",
+      "pool_bias": ["goblin", "slime", "wolf"]
+    }
   ]
 }

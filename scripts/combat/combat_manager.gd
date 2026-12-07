@@ -44,6 +44,9 @@ var hunt_id: String = ""
 var _hunt_clear_reported: bool = false
 ## Special named encounter (vorak_rift / morgana_sanctum) — not maze/dungeon floor.
 var special_encounter_id: String = ""
+## Linear quest mission (7-tile). Separate from hunt maze / dungeon floors.
+var mission_quest_id: String = ""
+var _mission_tile_reported: bool = false
 var _spawn_queue: Array = []
 var _respawn_timer: float = 0.0
 var _active_boss: Node = null
@@ -82,9 +85,13 @@ func _ready() -> void:
 	dungeon_floor = int(get_tree().root.get_meta("dungeon_floor", 0))
 	hunt_id = str(get_tree().root.get_meta("hunt_id", ""))
 	special_encounter_id = str(get_tree().root.get_meta("special_encounter_id", ""))
+	mission_quest_id = str(get_tree().root.get_meta("mission_quest_id", ""))
 	_ensure_game_state()
 	var fresh_hunt_entry := false
-	if hunt_id != "" and dungeon_id == "" and special_encounter_id == "":
+	if mission_quest_id != "":
+		GameState.active_mission_quest_id = mission_quest_id
+		GameState.ensure_mission_run(mission_quest_id)
+	elif hunt_id != "" and dungeon_id == "" and special_encounter_id == "":
 		var force_new := bool(get_tree().root.get_meta("hunt_force_new", false))
 		# Town→hunt / re-entry always requests entrance spawn (not mid-maze resume).
 		var spawn_at_start := bool(get_tree().root.get_meta("hunt_spawn_at_start", true))
@@ -99,6 +106,19 @@ func _ready() -> void:
 	_ui.setup(self)
 	if special_encounter_id != "":
 		log_combat("특수 조우 — %s" % special_encounter_id)
+	elif is_mission_combat():
+		var run := GameState.get_mission_run(mission_quest_id)
+		var tile := GameState.mission_current_tile_def(mission_quest_id)
+		log_combat("미션 시작 — %s (%d/%d칸)" % [
+			str(run.get("quest_id", mission_quest_id)),
+			int(run.get("current_tile", 1)),
+			int(run.get("tile_count", 7)),
+		])
+		if bool(tile.get("cleared", false)):
+			phase = Phase.VICTORY
+			_clear_living_enemies_quiet()
+			_mission_tile_reported = true
+			log_combat("이미 클리어한 구간 — 전진하세요")
 	elif dungeon_id != "" and dungeon_floor > 0:
 		var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
 		var boss := str(fdef.get("boss", ""))
@@ -133,7 +153,7 @@ func _ready() -> void:
 	if AudioManager:
 		if is_hunt_combat():
 			AudioManager.on_enter_combat(fresh_hunt_entry)
-		elif is_dungeon_combat() or special_encounter_id != "":
+		elif is_dungeon_combat() or special_encounter_id != "" or is_mission_combat():
 			AudioManager.on_enter_combat(true)
 	set_process(true)
 
@@ -699,10 +719,13 @@ func return_to_town() -> void:
 	get_tree().root.set_meta("special_encounter_id", "")
 	get_tree().root.set_meta("dungeon_id", "")
 	get_tree().root.set_meta("dungeon_floor", 0)
+	get_tree().root.set_meta("mission_quest_id", "")
 	CombatFieldBounds.use_dungeon_arena = false
 	# Full leave: always pass local hunt_id so reset works even if active_hunt_id was cleared.
-	if hunt_id != "" and GameState and special_encounter_id == "":
+	if hunt_id != "" and GameState and special_encounter_id == "" and mission_quest_id == "":
 		GameState.leave_hunt_session(hunt_id)
+	if GameState and mission_quest_id != "":
+		GameState.leave_mission_session()
 	SceneRouter.go_town()
 
 
@@ -715,8 +738,13 @@ func is_hunt_combat() -> bool:
 		hunt_id != ""
 		and dungeon_id == ""
 		and special_encounter_id == ""
+		and mission_quest_id == ""
 		and not GameState.get_active_hunt_map().is_empty()
 	)
+
+
+func is_mission_combat() -> bool:
+	return mission_quest_id != "" and GameState != null and not GameState.get_mission_run(mission_quest_id).is_empty()
 
 
 func is_special_encounter() -> bool:
@@ -753,7 +781,60 @@ func travel_hunt_direction(dir: String) -> void:
 	travel_hunt_room(str(o))
 
 
-## Vertical dungeon travel: delta -1 = up (shallower), +1 = down (deeper).
+## Linear mission: one-way forward after a tile clear. Final tile returns to town.
+func travel_mission_forward() -> void:
+	if not is_mission_combat():
+		return
+	if phase == Phase.FIGHTING:
+		log_combat("전투 중에는 전진할 수 없습니다")
+		GameState.emit_message("전투 종료 후 전진 가능합니다.", true)
+		return
+	var run := GameState.get_mission_run(mission_quest_id)
+	var cur := int(run.get("current_tile", 1))
+	var max_t := int(run.get("tile_count", 7))
+	if cur >= max_t and GameState.mission_is_tile_cleared(mission_quest_id):
+		if not bool(run.get("completed", false)):
+			GameState.active_mission_quest_id = mission_quest_id
+			GameState.complete_mission_if_ready()
+		log_combat("미션 완료 — 마을로 돌아갑니다")
+		return_to_town()
+		return
+	GameState.active_mission_quest_id = mission_quest_id
+	if not GameState.advance_mission_tile():
+		return
+	_mission_tile_reported = false
+	_reload_mission_tile_encounter()
+
+
+func _reload_mission_tile_encounter() -> void:
+	_clear_living_enemies_quiet()
+	_rewards_granted = false
+	_kill_gold = 0
+	_kill_exp = 0
+	_kill_items.clear()
+	_battle_result = {}
+	_battle_result_dismissed = true
+	_active_boss = null
+	var run := GameState.get_mission_run(mission_quest_id)
+	var tile := GameState.mission_current_tile_def(mission_quest_id)
+	log_combat("미션 전진 — %d/%d칸 %s" % [
+		int(run.get("current_tile", 1)),
+		int(run.get("tile_count", 7)),
+		str(tile.get("name", "")),
+	])
+	if bool(tile.get("cleared", false)):
+		phase = Phase.VICTORY
+		_mission_tile_reported = true
+		_ui.refresh()
+		return
+	_prep_allies_for_next_encounter()
+	_spawn_enemies()
+	phase = Phase.FIGHTING
+	if AudioManager:
+		AudioManager.on_enter_combat()
+	_ui.refresh()
+
+
 func travel_dungeon_floor(delta: int) -> void:
 	if not is_dungeon_combat():
 		return
@@ -885,7 +966,12 @@ func _build_ground() -> void:
 	var hunt_bg := "res://assets/backgrounds/combat_bg.png"
 	var use_dungeon := dungeon_id != "" and dungeon_floor > 0
 	CombatFieldBounds.use_dungeon_arena = use_dungeon
-	if use_dungeon and ResourceLoader.exists(dungeon_bg):
+	var mission_bg := ""
+	if is_mission_combat():
+		mission_bg = str(GameState.get_mission_run(mission_quest_id).get("background", ""))
+	if mission_bg != "" and ResourceLoader.exists(mission_bg):
+		ground.texture = load(mission_bg)
+	elif use_dungeon and ResourceLoader.exists(dungeon_bg):
 		ground.texture = load(dungeon_bg)
 	elif ResourceLoader.exists(hunt_bg):
 		ground.texture = load(hunt_bg)
@@ -1123,6 +1209,23 @@ func _resolve_enemy_roster() -> Array:
 		else:
 			data["boss_id"] = str(bdef.get("id"))
 		return [data]
+	# Linear quest mission tile encounter.
+	if is_mission_combat():
+		if GameState.mission_is_tile_cleared(mission_quest_id):
+			return []
+		var tile := GameState.mission_current_tile_def(mission_quest_id)
+		var ids: Array = tile.get("enemies", [])
+		var mout: Array = []
+		for eid in ids:
+			var data := _enemy_def_by_id(str(eid))
+			if data.is_empty():
+				# Bias ids may be generic; try common aliases.
+				data = _enemy_def_by_id("slime") if str(eid) == "slime" else {}
+			if not data.is_empty():
+				mout.append(data)
+		if mout.is_empty() and not list.is_empty():
+			mout.append(list[0])
+		return mout
 	# Dungeon floor encounter from dungeons.json (vertical progression).
 	if dungeon_id != "" and dungeon_floor > 0:
 		if GameState.dungeon_is_floor_cleared(dungeon_id, dungeon_floor):
@@ -1244,6 +1347,7 @@ func _check_end_conditions() -> void:
 		_grant_victory_rewards()
 		_on_dungeon_victory()
 		_on_hunt_victory()
+		_on_mission_victory()
 		_on_special_victory()
 		return
 	var allies_alive := false
@@ -1404,6 +1508,28 @@ func _on_hunt_victory() -> void:
 	if AudioManager:
 		AudioManager.on_enter_combat(false)
 	log_combat("방 클리어 — 미니맵에서 연결된 방으로 이동하세요")
+
+
+func _on_mission_victory() -> void:
+	if _mission_tile_reported:
+		return
+	if not is_mission_combat():
+		return
+	_mission_tile_reported = true
+	var kills := _enemies.size()
+	var info: Dictionary = GameState.mark_mission_tile_cleared(kills)
+	var run := GameState.get_mission_run(mission_quest_id)
+	var cur := int(run.get("current_tile", 1))
+	var max_t := int(run.get("tile_count", 7))
+	if cur >= max_t:
+		log_combat("미션 최종 구간 클리어 — 완료 처리 가능")
+		GameState.complete_mission_if_ready()
+	else:
+		log_combat("미션 %d/%d칸 클리어 — 전진하세요 (스코어 %d)" % [
+			cur, max_t, int(info.get("score", run.get("score", 0))),
+		])
+	if AudioManager:
+		AudioManager.on_enter_combat(false)
 
 
 func _on_special_victory() -> void:

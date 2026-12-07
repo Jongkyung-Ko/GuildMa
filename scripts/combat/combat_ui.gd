@@ -13,6 +13,7 @@ const HUNT_MODAL := preload("res://scripts/exploration/hunt_map_modal.gd")
 const HUNT_DIR_PAD := preload("res://scripts/exploration/hunt_direction_pad.gd")
 const DUNGEON_MINIMAP := preload("res://scripts/dungeon/dungeon_minimap.gd")
 const DUNGEON_FLOOR_PAD := preload("res://scripts/dungeon/dungeon_floor_pad.gd")
+const MISSION_ADVANCE_PAD := preload("res://scripts/mission/mission_advance_pad.gd")
 const HUNT_RESULT := preload("res://scripts/combat/hunt_battle_result.gd")
 const ITEM_SLOTS := preload("res://scripts/combat/combat_item_slots.gd")
 
@@ -31,6 +32,7 @@ var _dungeon_mini: Control = null
 var _modal: CanvasLayer = null
 var _dir_pad: Control = null
 var _floor_pad: Control = null
+var _mission_pad: Control = null
 var _boss_hud: Control = null
 var _result_card: Control = null
 var _item_slots: Control = null
@@ -384,6 +386,11 @@ func _attach_minimap() -> void:
 		if _floor_pad.has_method("setup"):
 			_floor_pad.setup(str(_manager.dungeon_id))
 		_floor_pad.travel_floor.connect(_on_floor_travel)
+	elif _manager and _manager.has_method("is_mission_combat") and _manager.is_mission_combat():
+		_mission_pad = MISSION_ADVANCE_PAD.new()
+		_mission_pad.name = "MissionAdvancePad"
+		_root.add_child(_mission_pad)
+		_mission_pad.advance_requested.connect(_on_mission_advance)
 	elif _manager and _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 		_hunt_mini = HUNT_MINIMAP.new()
 		_hunt_mini.position = Vector2(14, 72)
@@ -431,6 +438,8 @@ func refresh() -> void:
 		"fighting":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
 				_status.text = "던전 전투 — %d층" % int(_manager.dungeon_floor)
+			elif _manager.has_method("is_mission_combat") and _manager.is_mission_combat():
+				_status.text = _mission_status_text(false)
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 				var room: Dictionary = GameState.get_current_hunt_room()
 				_status.text = "사냥 — %s" % str(room.get("name", "탐험"))
@@ -447,6 +456,8 @@ func refresh() -> void:
 		"victory":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
 				_status.text = "승리! — 층 클리어 (위/아래로 이동)"
+			elif _manager.has_method("is_mission_combat") and _manager.is_mission_combat():
+				_status.text = _mission_status_text(true)
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 				_status.text = "승리! — 방 클리어 (화살표로 이동)"
 			elif _manager.has_method("is_special_encounter") and _manager.is_special_encounter():
@@ -477,8 +488,26 @@ func refresh() -> void:
 	_refresh_result_card()
 	_refresh_dir_pad(pname)
 	_refresh_floor_pad(pname)
+	_refresh_mission_pad(pname)
 	_refresh_speed_btn()
 	_refresh_tactics(pname)
+
+
+func _mission_status_text(victory: bool) -> String:
+	var qid := str(_manager.mission_quest_id) if _manager else ""
+	var run: Dictionary = GameState.get_mission_run(qid) if GameState else {}
+	var cur := int(run.get("current_tile", 1))
+	var max_t := int(run.get("tile_count", 7))
+	var score := int(run.get("score", 0))
+	var mtype := str(run.get("mission_type", ""))
+	var base := "미션 %d/%d칸" % [cur, max_t]
+	if mtype == "combat_score":
+		base += " · 스코어 %d" % score
+	if victory:
+		if bool(run.get("completed", false)) or cur >= max_t:
+			return "승리! — %s 완료 (마을로)" % base
+		return "승리! — %s 클리어 (전진)" % base
+	return base
 
 
 func _refresh_dir_pad(pname: String) -> void:
@@ -499,6 +528,22 @@ func _refresh_floor_pad(pname: String) -> void:
 	var show: bool = dungeon and pname == "victory"
 	if _floor_pad.has_method("refresh"):
 		_floor_pad.refresh(show)
+
+
+func _refresh_mission_pad(pname: String) -> void:
+	if _mission_pad == null or not is_instance_valid(_mission_pad):
+		return
+	var mission: bool = _manager != null and _manager.has_method("is_mission_combat") and bool(_manager.is_mission_combat())
+	var show: bool = mission and pname == "victory"
+	var label := "↓\n전진"
+	if show and GameState != null:
+		var run: Dictionary = GameState.get_mission_run(str(_manager.mission_quest_id))
+		var cur := int(run.get("current_tile", 1))
+		var max_t := int(run.get("tile_count", 7))
+		if bool(run.get("completed", false)) or cur >= max_t:
+			label = "마을로"
+	if _mission_pad.has_method("refresh"):
+		_mission_pad.refresh(show, label)
 
 
 func _refresh_result_card() -> void:
@@ -531,6 +576,12 @@ func _on_dir_travel(dir: String) -> void:
 func _on_floor_travel(delta: int) -> void:
 	if _manager and _manager.has_method("travel_dungeon_floor"):
 		_manager.travel_dungeon_floor(delta)
+	refresh()
+
+
+func _on_mission_advance() -> void:
+	if _manager and _manager.has_method("travel_mission_forward"):
+		_manager.travel_mission_forward()
 	refresh()
 
 
