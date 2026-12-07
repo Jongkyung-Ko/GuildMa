@@ -14,6 +14,8 @@ func _run() -> void:
 	gs.new_game()
 	gs.add_item("potion_hp_s", 4)
 	gs.add_item("potion_mp_s", 2)
+	gs.add_item("potion_hp_party", 2)
+	gs.add_item("potion_mp_party", 2)
 	gs.add_item("ore_iron", 3)
 	sr.go_combat()
 	var combat: Node = null
@@ -92,7 +94,53 @@ func _run() -> void:
 		push_error("FAIL mp qty %s" % str(gs.inventory_qty("potion_mp_s")))
 		quit(1)
 		return
-	print("PASS combat item slots size=32 picker=%s" % str(ids))
+	# Party HP potion heals every living ally below max HP.
+	for a in allies:
+		if a != null and is_instance_valid(a) and not bool(a.is_dead):
+			a.hp = maxf(1.0, float(a.hp_max) * 0.5)
+	var hp_before_party: Array = []
+	for a in allies:
+		hp_before_party.append(float(a.hp))
+	bar.assign_slot(2, "potion_hp_party")
+	var party_hp: Dictionary = bar.use_assigned(2)
+	if not bool(party_hp.get("ok", false)):
+		push_error("FAIL party hp potion %s" % str(party_hp))
+		quit(1)
+		return
+	for i in allies.size():
+		var a2: Node = allies[i]
+		if a2 == null or not is_instance_valid(a2) or bool(a2.is_dead):
+			continue
+		if float(a2.hp) <= float(hp_before_party[i]):
+			push_error("FAIL party hp did not heal %s" % str(a2.display_name))
+			quit(1)
+			return
+	if int(gs.inventory_qty("potion_hp_party")) != 1:
+		push_error("FAIL party hp qty %s" % str(gs.inventory_qty("potion_hp_party")))
+		quit(1)
+		return
+	# Party MP potion heals every living ally below max MP.
+	for a3 in allies:
+		if a3 != null and is_instance_valid(a3) and not bool(a3.is_dead) and float(a3.mp_max) > 0.0:
+			a3.mp = 0.0
+	bar.assign_slot(3, "potion_mp_party")
+	var party_mp: Dictionary = bar.use_assigned(3)
+	if not bool(party_mp.get("ok", false)):
+		push_error("FAIL party mp potion %s" % str(party_mp))
+		quit(1)
+		return
+	for a4 in allies:
+		if a4 == null or not is_instance_valid(a4) or bool(a4.is_dead) or float(a4.mp_max) <= 0.0:
+			continue
+		if float(a4.mp) <= 0.0:
+			push_error("FAIL party mp did not heal %s" % str(a4.display_name))
+			quit(1)
+			return
+	if int(gs.inventory_qty("potion_mp_party")) != 1:
+		push_error("FAIL party mp qty %s" % str(gs.inventory_qty("potion_mp_party")))
+		quit(1)
+		return
+	print("PASS combat item slots size=32 picker=%s party potions ok" % str(ids))
 	quit(0)
 
 

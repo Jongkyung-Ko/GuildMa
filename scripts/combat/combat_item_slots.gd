@@ -6,7 +6,11 @@ extends Control
 
 const SLOT_COUNT := 4
 const SLOT_PX := 32
-const POTION_ORDER := ["potion_hp_s", "potion_hp_m", "potion_mp_s", "potion_mp_m"]
+const POTION_ORDER := [
+	"potion_hp_s", "potion_hp_m", "potion_hp_party",
+	"potion_mp_s", "potion_mp_m", "potion_mp_party",
+	"elixir_str",
+]
 
 var _manager: Node = null
 var _slots: Array = []
