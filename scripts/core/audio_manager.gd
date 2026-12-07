@@ -76,6 +76,7 @@ var bgm_linear: float = 0.72
 var sfx_linear: float = 0.85
 ## Web: keep listening for gestures until BGM is confirmed audible.
 var _bgm_audible_confirmed: bool = false
+var _last_bgm_kick_msec: int = 0
 
 
 func _is_web() -> bool:
@@ -89,11 +90,9 @@ func _ready() -> void:
 	_bgm = AudioStreamPlayer.new()
 	_bgm.name = "BgmPlayer"
 	_bgm.bus = "BGM"
-	# Web browsers often play SAMPLE (SFX) fine while STREAM MP3 BGM is silent
-	# even when playing=true. Use SAMPLE+register for music on web; STREAM elsewhere.
-	_bgm.playback_type = (
-		AudioServer.PLAYBACK_TYPE_SAMPLE if _is_web() else AudioServer.PLAYBACK_TYPE_STREAM
-	)
+	# Always STREAM for long music. Never register ~4MB MP3s as SAMPLE on web —
+	# that decompresses whole tracks into PCM and OOMs (startup hitch → tab crash).
+	_bgm.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_bgm)
 	_bgm.finished.connect(_on_bgm_finished)
 	_finished_connected = true
@@ -101,9 +100,7 @@ func _ready() -> void:
 	_ambience = AudioStreamPlayer.new()
 	_ambience.name = "AmbiencePlayer"
 	_ambience.bus = "SFX"
-	_ambience.playback_type = (
-		AudioServer.PLAYBACK_TYPE_SAMPLE if _is_web() else AudioServer.PLAYBACK_TYPE_STREAM
-	)
+	_ambience.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_ambience)
 
 	for i in SFX_POOL_SIZE:
@@ -118,20 +115,6 @@ func _ready() -> void:
 	_apply_volumes()
 	# Browser autoplay: wait for first user gesture.
 	set_process_input(true)
-	if _is_web():
-		set_process(true)
-
-
-func _process(_delta: float) -> void:
-	if not _is_web() or not _unlocked:
-		return
-	# Confirm audible BGM; if stalled at near-silence, kick it.
-	if _bgm and _bgm.playing and not _bgm.stream_paused:
-		if _bgm.get_playback_position() > 0.05 and _bgm.volume_db > -12.0:
-			_bgm_audible_confirmed = true
-			set_process(false)
-			return
-	ensure_bgm_audible()
 
 
 func _preload_sfx_cache() -> void:
@@ -221,8 +204,6 @@ func unlock_audio() -> void:
 		_pending_ambience = false
 		ensure_combat_ambience()
 	ensure_bgm_audible()
-	if _is_web():
-		set_process(true)
 
 
 func is_unlocked() -> bool:
@@ -230,9 +211,15 @@ func is_unlocked() -> bool:
 
 
 func ensure_bgm_audible() -> void:
-	## Fix "SFX works, BGM silent" on web: resume context, clear pause, unstick fade volume, replay.
+	## Fix "SFX works, BGM silent" on web without SAMPLE-decoding whole MP3s.
+	## Resume AudioContext, clear pause, unstick fade volume, replay if needed.
 	if not _unlocked or _bgm == null:
 		return
+	var now := Time.get_ticks_msec()
+	# Debounce: SFX spam must not restart BGM every frame.
+	if now - _last_bgm_kick_msec < 400:
+		return
+	_last_bgm_kick_msec = now
 	_resume_web_audio_context()
 	if _bgm.stream == null:
 		if _pending_combat_intensity != "":
@@ -263,6 +250,8 @@ func ensure_bgm_audible() -> void:
 	if not _bgm.playing:
 		var pos := _bgm.get_playback_position()
 		_bgm.play(pos if pos > 0.05 else 0.0)
+	elif _bgm.get_playback_position() > 0.05 and _bgm.volume_db > -12.0:
+		_bgm_audible_confirmed = true
 
 
 func set_bgm_volume(linear: float) -> void:
@@ -438,8 +427,6 @@ func ensure_combat_ambience(force_restart: bool = false) -> void:
 	var stream: AudioStream = base.duplicate()
 	if stream is AudioStreamWAV:
 		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
-	if _is_web() and _ambience.playback_type == AudioServer.PLAYBACK_TYPE_SAMPLE:
-		AudioServer.register_stream_as_sample(stream)
 	if _ambience.playing:
 		_ambience.stop()
 	_ambience.stream = stream
@@ -882,9 +869,6 @@ func _apply_stream(track: String, path: String, loop: bool, keep_position: bool 
 		(stream as AudioStreamWAV).loop_mode = (
 			AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
 		)
-	# Web SAMPLE playback requires explicit registration (same path SFX already uses).
-	if _is_web() and _bgm.playback_type == AudioServer.PLAYBACK_TYPE_SAMPLE:
-		AudioServer.register_stream_as_sample(stream)
 	_bgm.stream = stream
 	if keep_position and pos_keep > 0.05:
 		_bgm.play(pos_keep)
@@ -896,7 +880,6 @@ func _apply_stream(track: String, path: String, loop: bool, keep_position: bool 
 	if _combat_mode == "playlist":
 		_last_playlist_track = track
 	if _is_web():
-		set_process(true)
 		# Second play on next frame — first gesture resume sometimes needs a kick.
 		call_deferred("_deferred_bgm_play_kick", keep_position and pos_keep > 0.05, pos_keep)
 
