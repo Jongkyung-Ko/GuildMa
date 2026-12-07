@@ -7,7 +7,8 @@ This review file mirrors the live tables in `data/quests.json` (v3).
 ## Rules
 
 - Accepting a quest builds a **linear 7-tile** mission for the **current village**.
-- Quest board shows **미션 수행** after accept.
+- Progress is **per village** (`quest_id` + `village_id`); other towns stay independent.
+- Quest board shows **미션 수행** after accept (this village only).
 - Difficulty = village `design_village` band + quest `difficulty` (1→4 level ramp inside hunt rec range).
 - **퇴치 (`q_exterminate`)** monsters are **per-village** (different inside Central / North / South).
 - Other missions use village hunt `monster_pool` + `pool_bias`.

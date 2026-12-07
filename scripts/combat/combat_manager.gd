@@ -90,8 +90,12 @@ func _ready() -> void:
 	_ensure_game_state()
 	var fresh_hunt_entry := false
 	if mission_quest_id != "":
+		var mvid := str(get_tree().root.get_meta("mission_village_id", ""))
+		if mvid == "":
+			mvid = GameState.current_village_town_id()
 		GameState.active_mission_quest_id = mission_quest_id
-		GameState.ensure_mission_run(mission_quest_id)
+		GameState.active_mission_village_id = mvid
+		GameState.ensure_mission_run(mission_quest_id, mvid)
 	elif hunt_id != "" and dungeon_id == "" and special_encounter_id == "":
 		var force_new := bool(get_tree().root.get_meta("hunt_force_new", false))
 		# Town→hunt / re-entry always requests entrance spawn (not mid-maze resume).
@@ -721,6 +725,7 @@ func return_to_town() -> void:
 	get_tree().root.set_meta("dungeon_id", "")
 	get_tree().root.set_meta("dungeon_floor", 0)
 	get_tree().root.set_meta("mission_quest_id", "")
+	get_tree().root.set_meta("mission_village_id", "")
 	CombatFieldBounds.use_dungeon_arena = false
 	# Full leave: always pass local hunt_id so reset works even if active_hunt_id was cleared.
 	if hunt_id != "" and GameState and special_encounter_id == "" and mission_quest_id == "":
@@ -796,11 +801,13 @@ func travel_mission_forward() -> void:
 	if cur >= max_t and GameState.mission_is_tile_cleared(mission_quest_id):
 		if not bool(run.get("completed", false)):
 			GameState.active_mission_quest_id = mission_quest_id
+			GameState.active_mission_village_id = str(run.get("village_id", GameState.active_mission_village_id))
 			GameState.complete_mission_if_ready()
 		log_combat("미션 완료 — 마을로 돌아갑니다")
 		return_to_town()
 		return
 	GameState.active_mission_quest_id = mission_quest_id
+	GameState.active_mission_village_id = str(run.get("village_id", GameState.active_mission_village_id))
 	if not GameState.advance_mission_tile():
 		return
 	_mission_tile_reported = false
