@@ -23,6 +23,7 @@ const LORD_SCRIPT := preload("res://scripts/combat/player_lord_actor.gd")
 const ALLY_SCRIPT := preload("res://scripts/combat/party_member_actor.gd")
 const ENEMY_SCRIPT := preload("res://scripts/combat/enemy_base.gd")
 const BOSS_SCRIPT := preload("res://scripts/combat/boss_actor.gd")
+const MonsterStatCalculatorScript = preload("res://scripts/combat/monster_stat_calculator.gd")
 
 var balance: Dictionary = {}
 var enemy_catalog: Dictionary = {}
@@ -1209,22 +1210,23 @@ func _resolve_enemy_roster() -> Array:
 		else:
 			data["boss_id"] = str(bdef.get("id"))
 		return [data]
-	# Linear quest mission tile encounter.
+	# Linear quest mission tile encounter (village-scaled level).
 	if is_mission_combat():
 		if GameState.mission_is_tile_cleared(mission_quest_id):
 			return []
 		var tile := GameState.mission_current_tile_def(mission_quest_id)
+		var run := GameState.get_mission_run(mission_quest_id)
+		var mlevel := int(tile.get("enemy_level", run.get("enemy_level", 1)))
 		var ids: Array = tile.get("enemies", [])
 		var mout: Array = []
 		for eid in ids:
-			var data := _enemy_def_by_id(str(eid))
+			var data := _mission_enemy_def(str(eid), mlevel)
 			if data.is_empty():
-				# Bias ids may be generic; try common aliases.
-				data = _enemy_def_by_id("slime") if str(eid) == "slime" else {}
+				data = _mission_enemy_def("slime", mlevel)
 			if not data.is_empty():
 				mout.append(data)
 		if mout.is_empty() and not list.is_empty():
-			mout.append(list[0])
+			mout.append(_mission_enemy_def(str(list[0].get("id", "slime")), mlevel))
 		return mout
 	# Dungeon floor encounter from dungeons.json (vertical progression).
 	if dungeon_id != "" and dungeon_floor > 0:
@@ -1282,6 +1284,35 @@ func _enemy_def_by_id(enemy_id: String) -> Dictionary:
 		if str(e.get("id", "")) == enemy_id:
 			return (e as Dictionary).duplicate(true)
 	return {}
+
+
+func _mission_enemy_def(enemy_id: String, level: int) -> Dictionary:
+	## Rebuild mission mobs at the village/quest enemy_level (design v1.2 formulas).
+	var base := _enemy_def_by_id(enemy_id)
+	if base.is_empty():
+		return {}
+	var lvl := maxi(1, level)
+	var type_id := str(base.get("design_type", "melee"))
+	if type_id == "":
+		type_id = "melee"
+	var row := {
+		"id": str(base.get("id", enemy_id)),
+		"name": str(base.get("name", enemy_id)),
+		"type": type_id,
+		"sprite": str(base.get("sprite", "wolf")),
+	}
+	var scaled: Dictionary = MonsterStatCalculatorScript.build_enemy_def(row, lvl, "normal")
+	if scaled.is_empty():
+		var fallback := base.duplicate(true)
+		fallback["design_level"] = lvl
+		return fallback
+	scaled["exp"] = int(base.get("exp", maxi(5, lvl)))
+	scaled["gold_min"] = int(base.get("gold_min", maxi(1, lvl / 4)))
+	scaled["gold_max"] = int(base.get("gold_max", maxi(2, lvl / 2)))
+	scaled["behavior"] = str(base.get("behavior", scaled.get("behavior", "chase_melee")))
+	if base.has("color"):
+		scaled["color"] = base.get("color")
+	return scaled
 
 
 func _on_combatant_died(who: Node) -> void:

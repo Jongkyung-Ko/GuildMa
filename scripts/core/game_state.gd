@@ -667,11 +667,14 @@ func accept_quest(quest_id: String) -> bool:
 			return false
 	for q in quest_catalog:
 		if q.get("id") == quest_id:
-			var aq: Dictionary = q.duplicate(true)
+			var aq: Dictionary = localize_quest_for_village(q, current_village_town_id())
 			aq["status"] = "active"
 			aq["mission_run"] = _build_mission_run(aq)
 			active_quests.append(aq)
-			emit_message("의뢰 수락: %s — 미션 맵 생성 (7칸)" % q.get("name"))
+			emit_message("의뢰 수락: %s — 미션 맵 생성 (7칸 · Lv.%d)" % [
+				aq.get("name"),
+				int(aq.get("mission_run", {}).get("enemy_level", 1)),
+			])
 			state_changed.emit()
 			save_game()
 			return true
@@ -684,6 +687,32 @@ func get_quest_def(quest_id: String) -> Dictionary:
 		if str(q.get("id", "")) == quest_id:
 			return q
 	return {}
+
+
+## Catalog row localized for the current (or given) village — especially 퇴치 names/pools.
+func localize_quest_for_village(quest_def: Dictionary, village_id: String = "") -> Dictionary:
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var out: Dictionary = quest_def.duplicate(true)
+	out["village_id"] = vid
+	if not bool(out.get("uses_village_exterminate", false)):
+		return out
+	var row: Dictionary = get_village_exterminate(vid)
+	if row.is_empty():
+		return out
+	out["name"] = str(row.get("name", out.get("name", "지역 퇴치")))
+	out["desc"] = str(row.get("desc", out.get("desc", "")))
+	out["pool_bias"] = row.get("primary", []).duplicate()
+	out["exterminate_region"] = str(row.get("region", ""))
+	return out
+
+
+func get_village_exterminate(village_id: String = "") -> Dictionary:
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var table = quest_file.get("village_exterminate", {})
+	if typeof(table) != TYPE_DICTIONARY:
+		return {}
+	var row = table.get(vid, {})
+	return row if typeof(row) == TYPE_DICTIONARY else {}
 
 
 func get_active_quest(quest_id: String) -> Dictionary:
@@ -718,14 +747,35 @@ func _band_table_value(table_key: String, band: int, fallback: float) -> float:
 	return fallback
 
 
+func mission_enemy_level_for(quest_def: Dictionary, village_id: String = "") -> int:
+	## Quest rank (difficulty 1→4) ramps level inside the village hunt rec range.
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var link := get_village_boss_link(vid)
+	var hunt := get_hunt_def(str(link.get("hunt_id", "")))
+	var lo := int(hunt.get("rec_level", 1))
+	var hi := int(hunt.get("rec_level_max", lo))
+	if hi < lo:
+		hi = lo
+	var diff := clampi(int(quest_def.get("difficulty", 1)), 1, 4)
+	var t := _band_table_value("quest_level_t_by_difficulty", diff, float(diff - 1) / 3.0)
+	t = clampf(t, 0.0, 1.0)
+	return clampi(int(round(float(lo) + float(hi - lo) * t)), 1, 100)
+
+
 func _build_mission_run(quest_def: Dictionary) -> Dictionary:
 	var band := _village_design_band()
-	var vid := current_village_town_id()
+	var vid := str(quest_def.get("village_id", current_village_town_id()))
+	if vid == "":
+		vid = current_village_town_id()
 	var tiles := mission_tile_count()
 	var pool: Array = _mission_enemy_pool(quest_def, vid)
+	var diff := clampi(int(quest_def.get("difficulty", 1)), 1, 4)
 	var enemies_per := int(_band_table_value("enemies_per_tile_by_band", band, 2.0))
+	enemies_per += int(_band_table_value("quest_enemy_bonus_by_difficulty", diff, 0.0))
+	enemies_per = clampi(enemies_per, 1, 8)
 	var score_kill := int(_band_table_value("score_per_kill_by_band", band, 10.0))
 	var mult := _band_table_value("village_band_mult", band, 1.0)
+	var enemy_level := mission_enemy_level_for(quest_def, vid)
 	var tile_rows: Array = []
 	for i in range(1, tiles + 1):
 		var enemies: Array = []
@@ -738,14 +788,18 @@ func _build_mission_run(quest_def: Dictionary) -> Dictionary:
 			"tile": i,
 			"cleared": false,
 			"enemies": enemies,
+			"enemy_level": enemy_level,
 			"name": "%d번째 구간" % i,
 		})
 	return {
 		"quest_id": str(quest_def.get("id", "")),
+		"quest_name": str(quest_def.get("name", "")),
 		"village_id": vid,
 		"design_village": band,
 		"mission_type": str(quest_def.get("mission_type", "traverse")),
 		"background": str(quest_def.get("background", "")),
+		"difficulty": diff,
+		"enemy_level": enemy_level,
 		"current_tile": 1,
 		"tile_count": tiles,
 		"score": 0,
@@ -760,14 +814,26 @@ func _build_mission_run(quest_def: Dictionary) -> Dictionary:
 
 func _mission_enemy_pool(quest_def: Dictionary, village_id: String) -> Array:
 	var out: Array = []
+	## 퇴치: village-specific primary monsters only (independent per village).
+	if bool(quest_def.get("uses_village_exterminate", false)):
+		var ex: Dictionary = get_village_exterminate(village_id)
+		for mid in ex.get("primary", []):
+			out.append(str(mid))
+		for mid in quest_def.get("pool_bias", []):
+			var s := str(mid)
+			if s != "" and not out.has(s):
+				out.append(s)
+		if out.is_empty():
+			out = ["slime", "wolf"]
+		return out
 	var link := get_village_boss_link(village_id)
 	var hunt := get_hunt_def(str(link.get("hunt_id", "")))
 	for mid in hunt.get("monster_pool", []):
 		out.append(str(mid))
 	for mid in quest_def.get("pool_bias", []):
-		var s := str(mid)
-		if not out.has(s):
-			out.append(s)
+		var s2 := str(mid)
+		if not out.has(s2):
+			out.append(s2)
 	if out.is_empty():
 		out = ["slime", "wolf", "goblin"]
 	return out

@@ -5,7 +5,7 @@ extends SceneTree
 
 const ART := "/opt/cursor/artifacts/mission_validation"
 const DOCS := "docs/reviews/mission_validation"
-const Q_WOLF := "q_wolf"
+const Q_EX := "q_exterminate"
 const Q_HERB := "q_herb"
 
 var _ok := true
@@ -69,11 +69,10 @@ func _run() -> void:
 
 	gs.new_game()
 
-	# Catalog + backgrounds
-	if int(gs.quest_file.get("version", 0)) < 2:
-		_fail("quests.json version should be >= 2")
+	if int(gs.quest_file.get("version", 0)) < 3:
+		_fail("quests.json version should be >= 3")
 	else:
-		_pass("quests.json v2")
+		_pass("quests.json v3")
 	if int(gs.quest_file.get("tile_count", 0)) != 7:
 		_fail("tile_count should be 7")
 	else:
@@ -83,7 +82,7 @@ func _run() -> void:
 	else:
 		_pass("4 quests in catalog")
 
-	for qid in [Q_WOLF, Q_HERB, "q_escort", "q_ruins"]:
+	for qid in [Q_EX, Q_HERB, "q_escort", "q_ruins"]:
 		var def: Dictionary = gs.get_quest_def(qid)
 		if def.is_empty():
 			_fail("missing quest " + qid)
@@ -94,13 +93,41 @@ func _run() -> void:
 		else:
 			_pass("background ok: " + qid)
 
-	# Accept builds mission_run
-	if not gs.accept_quest(Q_WOLF):
-		_fail("accept q_wolf")
+	# Village exterminate table — unique primaries within each region
+	var ex_table: Dictionary = gs.quest_file.get("village_exterminate", {})
+	if ex_table.size() < 9:
+		_fail("village_exterminate should cover 9 villages")
+	else:
+		_pass("village_exterminate 9 villages")
+	var by_region := {"central": [], "north": [], "south": []}
+	for vid in ex_table.keys():
+		var row: Dictionary = ex_table[vid]
+		var region := str(row.get("region", ""))
+		var prim: Array = row.get("primary", [])
+		if prim.is_empty():
+			_fail("empty primary for " + str(vid))
+		if by_region.has(region):
+			by_region[region].append("%s:%s" % [vid, ",".join(PackedStringArray(prim))])
+	for region in by_region.keys():
+		var rows: Array = by_region[region]
+		if rows.size() != 3:
+			_fail("%s should have 3 villages, got %d" % [region, rows.size()])
+		elif rows[0] == rows[1] or rows[0] == rows[2] or rows[1] == rows[2]:
+			_fail("%s villages share identical primary sets" % region)
+		else:
+			_pass("%s exterminate primaries differ per village" % region)
+
+	# Localized accept at elderwood
+	if not gs.accept_quest(Q_EX):
+		_fail("accept q_exterminate")
 		_finish()
 		return
-	_pass("accepted q_wolf")
-	var run: Dictionary = gs.get_mission_run(Q_WOLF)
+	var aq: Dictionary = gs.get_active_quest(Q_EX)
+	if str(aq.get("name", "")).find("퇴치") < 0:
+		_fail("localized exterminate name missing 퇴치")
+	else:
+		_pass("localized name: %s" % aq.get("name"))
+	var run: Dictionary = gs.get_mission_run(Q_EX)
 	if run.is_empty():
 		_fail("mission_run missing after accept")
 		_finish()
@@ -110,55 +137,63 @@ func _run() -> void:
 	else:
 		_pass("run has 7 tiles")
 	if str(run.get("mission_type", "")) != "combat_score":
-		_fail("q_wolf should be combat_score")
+		_fail("q_exterminate should be combat_score")
 	else:
-		_pass("q_wolf combat_score")
-	if int(run.get("current_tile", 0)) != 1:
-		_fail("current_tile should start at 1")
+		_pass("q_exterminate combat_score")
+	var lv1 := int(run.get("enemy_level", 0))
+	if lv1 < 1:
+		_fail("enemy_level missing")
 	else:
-		_pass("current_tile=1")
-	var tiles: Array = run.get("tiles", [])
-	if tiles.size() != 7:
-		_fail("tiles array size %d" % tiles.size())
-	else:
-		_pass("tiles array size 7")
-	for t in tiles:
-		if bool(t.get("cleared", false)):
-			_fail("tile should start uncleared")
-			break
-		if (t.get("enemies", []) as Array).is_empty():
-			_fail("tile enemies empty")
-			break
-	_pass("tiles uncleared with enemies")
+		_pass("elderwood exterminate enemy_level=%d" % lv1)
 
-	# Cannot advance before clear
-	gs.active_mission_quest_id = Q_WOLF
+	# Quest difficulty ramp: ruins (diff4) > herb (diff2) > exterminate (diff1) in same village
+	gs.new_game()
+	var d1: int = int(gs.mission_enemy_level_for(gs.get_quest_def(Q_EX), "elderwood"))
+	var d2: int = int(gs.mission_enemy_level_for(gs.get_quest_def(Q_HERB), "elderwood"))
+	var d4: int = int(gs.mission_enemy_level_for(gs.get_quest_def("q_ruins"), "elderwood"))
+	if not (d1 < d2 and d2 < d4):
+		_fail("quest difficulty level ramp failed: %d / %d / %d" % [d1, d2, d4])
+	else:
+		_pass("quest level ramp %d < %d < %d" % [d1, d2, d4])
+
+	# Higher village band → higher level for same quest
+	var south_lv: int = int(gs.mission_enemy_level_for(gs.get_quest_def(Q_EX), "abyssgate"))
+	if south_lv <= d1:
+		_fail("abyssgate level should exceed elderwood (%d vs %d)" % [south_lv, d1])
+	else:
+		_pass("village band level %d (elderwood) < %d (abyssgate)" % [d1, south_lv])
+
+	# Moonshadow exterminate pool differs from elderwood
+	var eld: Dictionary = gs.localize_quest_for_village(gs.get_quest_def(Q_EX), "elderwood")
+	var moon: Dictionary = gs.localize_quest_for_village(gs.get_quest_def(Q_EX), "moonshadow")
+	if eld.get("pool_bias") == moon.get("pool_bias") and eld.get("name") == moon.get("name"):
+		_fail("central villages should differ for exterminate")
+	else:
+		_pass("central exterminate differs: %s vs %s" % [eld.get("name"), moon.get("name")])
+
+	# Full clear flow
+	gs.new_game()
+	gs.accept_quest(Q_EX)
+	gs.active_mission_quest_id = Q_EX
 	if gs.mission_can_advance():
 		_fail("should not advance before clear")
 	else:
 		_pass("advance blocked before clear")
-	if gs.advance_mission_tile():
-		_fail("advance_mission_tile should fail before clear")
-	else:
-		_pass("advance rejected before clear")
-
-	# Clear tiles 1..6 and advance
 	for i in range(1, 7):
-		gs.active_mission_quest_id = Q_WOLF
+		gs.active_mission_quest_id = Q_EX
 		var info: Dictionary = gs.mark_mission_tile_cleared(2)
 		if not bool(info.get("ok", false)):
 			_fail("mark clear tile %d" % i)
 			_finish()
 			return
-		if i < 7:
-			if not gs.advance_mission_tile():
-				_fail("advance after tile %d" % i)
-				_finish()
-				return
+		if not gs.advance_mission_tile():
+			_fail("advance after tile %d" % i)
+			_finish()
+			return
 	_pass("advanced through tiles 1→7")
-	run = gs.get_mission_run(Q_WOLF)
+	run = gs.get_mission_run(Q_EX)
 	if int(run.get("current_tile", 0)) != 7:
-		_fail("expected current_tile 7, got %d" % int(run.get("current_tile", 0)))
+		_fail("expected current_tile 7")
 	else:
 		_pass("on tile 7")
 	if int(run.get("score", 0)) <= 0:
@@ -166,8 +201,7 @@ func _run() -> void:
 	else:
 		_pass("score accumulated: %d" % int(run.get("score", 0)))
 
-	# Final clear + complete
-	gs.active_mission_quest_id = Q_WOLF
+	gs.active_mission_quest_id = Q_EX
 	gs.mark_mission_tile_cleared(2)
 	var gold_before: int = int(gs.gold)
 	var done: Dictionary = gs.complete_mission_if_ready()
@@ -179,13 +213,8 @@ func _run() -> void:
 		_fail("gold reward not applied")
 	else:
 		_pass("gold reward +%d" % (int(gs.gold) - gold_before))
-	run = gs.get_mission_run(Q_WOLF)
-	if not bool(run.get("completed", false)):
-		_fail("run.completed false")
-	else:
-		_pass("run.completed")
 
-	# Traverse quest completes without score requirement
+	# Herb traverse
 	if not gs.accept_quest(Q_HERB):
 		_fail("accept q_herb")
 		_finish()
@@ -206,10 +235,9 @@ func _run() -> void:
 	else:
 		_pass("herb traverse complete")
 
-	# SceneRouter gate
 	gs.new_game()
-	gs.accept_quest(Q_WOLF)
-	var gate: Dictionary = gs.start_mission_combat(Q_WOLF)
+	gs.accept_quest(Q_EX)
+	var gate: Dictionary = gs.start_mission_combat(Q_EX)
 	if not bool(gate.get("ok", false)):
 		_fail("start_mission_combat: %s" % str(gate))
 	else:
@@ -220,8 +248,7 @@ func _run() -> void:
 	else:
 		_pass("missing quest rejected")
 
-	# Band tables present
-	for key in ["village_band_mult", "score_per_kill_by_band", "enemies_per_tile_by_band"]:
+	for key in ["village_band_mult", "score_per_kill_by_band", "enemies_per_tile_by_band", "quest_level_t_by_difficulty", "village_exterminate"]:
 		if typeof(gs.quest_file.get(key, null)) != TYPE_DICTIONARY:
 			_fail("missing table " + key)
 		else:

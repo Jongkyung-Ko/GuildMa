@@ -503,7 +503,9 @@ func _build_quest() -> void:
 		13, UIStyle.TEXT_DIM
 	))
 	_content.add_child(UIStyle.label("진행 중 의뢰: %d" % GameState.active_quests.size(), 14, UIStyle.TEXT_DIM))
+	var here := GameState.current_village_town_id()
 	for q in GameState.quest_catalog:
+		var shown: Dictionary = GameState.localize_quest_for_village(q, here)
 		var active_q: Dictionary = {}
 		for aq in GameState.active_quests:
 			if str(aq.get("id")) == str(q.get("id")):
@@ -514,9 +516,23 @@ func _build_quest() -> void:
 		var card := UIStyle.make_panel(active and not completed)
 		var vb := VBoxContainer.new()
 		card.add_child(vb)
-		vb.add_child(UIStyle.label("%s  (난이도 %d)" % [q.get("name"), q.get("difficulty")], 16, UIStyle.GOLD_BRIGHT))
-		vb.add_child(UIStyle.label(str(q.get("desc")), 13, UIStyle.TEXT_DIM))
-		vb.add_child(UIStyle.label("보상: %d G / 명성 %d" % [q.get("gold"), q.get("reputation")], 13))
+		var title_src: Dictionary = active_q if active else shown
+		var enemy_lv := GameState.mission_enemy_level_for(shown, here)
+		if active and typeof(active_q.get("mission_run", {})) == TYPE_DICTIONARY:
+			enemy_lv = int(active_q.get("mission_run", {}).get("enemy_level", enemy_lv))
+		vb.add_child(UIStyle.label(
+			"%s  (난이도 %d · 적 Lv.%d)" % [title_src.get("name"), title_src.get("difficulty"), enemy_lv],
+			16, UIStyle.GOLD_BRIGHT
+		))
+		vb.add_child(UIStyle.label(str(title_src.get("desc")), 13, UIStyle.TEXT_DIM))
+		var band := int(GameState.get_village_boss_link(here).get("design_village", 1))
+		var mult := 1.0
+		var table = GameState.quest_file.get("village_band_mult", {})
+		if typeof(table) == TYPE_DICTIONARY and table.has(str(band)):
+			mult = float(table[str(band)])
+		var payout_g := int(round(float(shown.get("gold", 0)) * mult))
+		var payout_r := int(round(float(shown.get("reputation", 0)) * mult))
+		vb.add_child(UIStyle.label("보상: %d G / 명성 %d (×%.2f)" % [payout_g, payout_r, mult], 13))
 		var qid := str(q.get("id"))
 		if completed:
 			vb.add_child(UIStyle.label("완료", 14, UIStyle.OK))
@@ -526,7 +542,7 @@ func _build_quest() -> void:
 				var cur := int(run.get("current_tile", 1))
 				var max_t := int(run.get("tile_count", 7))
 				var score := int(run.get("score", 0))
-				var progress := "진행 %d/%d칸" % [cur, max_t]
+				var progress := "진행 %d/%d칸 · 적 Lv.%d" % [cur, max_t, int(run.get("enemy_level", enemy_lv))]
 				if str(run.get("mission_type", "")) == "combat_score":
 					progress += " · 스코어 %d" % score
 				vb.add_child(UIStyle.label(progress, 13, UIStyle.TEXT_DIM))
