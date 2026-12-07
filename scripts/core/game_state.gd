@@ -16,9 +16,13 @@ var balance: Dictionary = {}
 var catalog_items: Array = []
 var adventurer_pool: Array = []
 var quest_catalog: Array = []
+## Full quests.json root (bands, tile_count, score tables).
+var quest_file: Dictionary = {}
 var dungeon_catalog: Dictionary = {}
 var hunt_catalog: Dictionary = {}
 var boss_catalog: Dictionary = {}
+## Active mission combat quest id (linear 7-tile run). Empty outside mission combat.
+var active_mission_quest_id: String = ""
 ## Cleared boss ids (fenrir, malkav, …) for spawn gates / Morgana unlock.
 var bosses_cleared: Dictionary = {}
 ## Special encounter clears keyed by encounter_id.
@@ -87,7 +91,8 @@ func _load_static_data() -> void:
 	_merge_official_items()
 	adventurer_pool = _read_json("res://data/adventurers.json").get("pool", [])
 	_normalize_adventurer_grades()
-	quest_catalog = _read_json("res://data/quests.json").get("quests", [])
+	quest_file = _read_json("res://data/quests.json")
+	quest_catalog = quest_file.get("quests", [])
 	dungeon_catalog = _read_json("res://data/combat/dungeons.json")
 	hunt_catalog = _read_json("res://data/combat/hunts.json")
 	boss_catalog = _read_json("res://data/combat/bosses.json")
@@ -157,6 +162,7 @@ func new_game() -> void:
 	bosses_cleared = {}
 	special_encounters_cleared = {}
 	active_hunt_id = ""
+	active_mission_quest_id = ""
 	message_log = []
 	members = _create_starting_party()
 	guild_parties = {"hunt": [], "train": [], "defend": []}
@@ -663,14 +669,258 @@ func accept_quest(quest_id: String) -> bool:
 		if q.get("id") == quest_id:
 			var aq: Dictionary = q.duplicate(true)
 			aq["status"] = "active"
+			aq["mission_run"] = _build_mission_run(aq)
 			active_quests.append(aq)
-			emit_message("의뢰 수락: %s" % q.get("name"))
-			# Phase1: no combat — mark ready for later completion pipeline
+			emit_message("의뢰 수락: %s — 미션 맵 생성 (7칸)" % q.get("name"))
 			state_changed.emit()
 			save_game()
 			return true
 	emit_message("의뢰를 찾을 수 없습니다.", true)
 	return false
+
+
+func get_quest_def(quest_id: String) -> Dictionary:
+	for q in quest_catalog:
+		if str(q.get("id", "")) == quest_id:
+			return q
+	return {}
+
+
+func get_active_quest(quest_id: String) -> Dictionary:
+	for q in active_quests:
+		if str(q.get("id", "")) == quest_id:
+			return q
+	return {}
+
+
+func get_mission_run(quest_id: String) -> Dictionary:
+	var aq := get_active_quest(quest_id)
+	var run = aq.get("mission_run", {})
+	return run if typeof(run) == TYPE_DICTIONARY else {}
+
+
+func mission_tile_count() -> int:
+	return int(quest_file.get("tile_count", 7))
+
+
+func _village_design_band() -> int:
+	var vid := current_village_town_id()
+	var link := get_village_boss_link(vid)
+	return clampi(int(link.get("design_village", 1)), 1, 9)
+
+
+func _band_table_value(table_key: String, band: int, fallback: float) -> float:
+	var table = quest_file.get(table_key, {})
+	if typeof(table) != TYPE_DICTIONARY:
+		return fallback
+	if table.has(str(band)):
+		return float(table[str(band)])
+	return fallback
+
+
+func _build_mission_run(quest_def: Dictionary) -> Dictionary:
+	var band := _village_design_band()
+	var vid := current_village_town_id()
+	var tiles := mission_tile_count()
+	var pool: Array = _mission_enemy_pool(quest_def, vid)
+	var enemies_per := int(_band_table_value("enemies_per_tile_by_band", band, 2.0))
+	var score_kill := int(_band_table_value("score_per_kill_by_band", band, 10.0))
+	var mult := _band_table_value("village_band_mult", band, 1.0)
+	var tile_rows: Array = []
+	for i in range(1, tiles + 1):
+		var enemies: Array = []
+		for _k in range(enemies_per):
+			if pool.is_empty():
+				enemies.append("slime")
+			else:
+				enemies.append(str(pool[randi() % pool.size()]))
+		tile_rows.append({
+			"tile": i,
+			"cleared": false,
+			"enemies": enemies,
+			"name": "%d번째 구간" % i,
+		})
+	return {
+		"quest_id": str(quest_def.get("id", "")),
+		"village_id": vid,
+		"design_village": band,
+		"mission_type": str(quest_def.get("mission_type", "traverse")),
+		"background": str(quest_def.get("background", "")),
+		"current_tile": 1,
+		"tile_count": tiles,
+		"score": 0,
+		"score_per_kill": score_kill,
+		"reward_mult": mult,
+		"base_gold": int(quest_def.get("gold", 0)),
+		"base_reputation": int(quest_def.get("reputation", 0)),
+		"tiles": tile_rows,
+		"completed": false,
+	}
+
+
+func _mission_enemy_pool(quest_def: Dictionary, village_id: String) -> Array:
+	var out: Array = []
+	var link := get_village_boss_link(village_id)
+	var hunt := get_hunt_def(str(link.get("hunt_id", "")))
+	for mid in hunt.get("monster_pool", []):
+		out.append(str(mid))
+	for mid in quest_def.get("pool_bias", []):
+		var s := str(mid)
+		if not out.has(s):
+			out.append(s)
+	if out.is_empty():
+		out = ["slime", "wolf", "goblin"]
+	return out
+
+
+func ensure_mission_run(quest_id: String) -> Dictionary:
+	var aq := get_active_quest(quest_id)
+	if aq.is_empty():
+		return {}
+	var run = aq.get("mission_run", {})
+	if typeof(run) != TYPE_DICTIONARY or run.is_empty():
+		run = _build_mission_run(aq)
+		aq["mission_run"] = run
+		_write_active_quest(aq)
+	return run
+
+
+func _write_active_quest(updated: Dictionary) -> void:
+	var qid := str(updated.get("id", ""))
+	for i in range(active_quests.size()):
+		if str(active_quests[i].get("id", "")) == qid:
+			active_quests[i] = updated
+			return
+
+
+func start_mission_combat(quest_id: String) -> Dictionary:
+	var aq := get_active_quest(quest_id)
+	if aq.is_empty():
+		return {"ok": false, "reason": "수락한 의뢰가 없습니다."}
+	if str(aq.get("status", "")) == "completed":
+		return {"ok": false, "reason": "이미 완료한 의뢰입니다."}
+	var run := ensure_mission_run(quest_id)
+	if run.is_empty():
+		return {"ok": false, "reason": "미션 맵이 없습니다."}
+	if bool(run.get("completed", false)):
+		return {"ok": false, "reason": "이미 완료한 미션입니다."}
+	active_mission_quest_id = quest_id
+	save_game()
+	return {"ok": true, "quest_id": quest_id, "run": run}
+
+
+func mission_current_tile_def(quest_id: String = "") -> Dictionary:
+	var qid := quest_id if quest_id != "" else active_mission_quest_id
+	var run := get_mission_run(qid)
+	if run.is_empty():
+		return {}
+	var cur := int(run.get("current_tile", 1))
+	for t in run.get("tiles", []):
+		if int(t.get("tile", 0)) == cur:
+			return t
+	return {}
+
+
+func mission_is_tile_cleared(quest_id: String = "") -> bool:
+	var tile := mission_current_tile_def(quest_id)
+	return bool(tile.get("cleared", false))
+
+
+func mark_mission_tile_cleared(kills: int = 0) -> Dictionary:
+	## Called on mission tile victory. Updates score + tile clear; may complete quest.
+	if active_mission_quest_id == "":
+		return {"ok": false}
+	var aq := get_active_quest(active_mission_quest_id)
+	if aq.is_empty():
+		return {"ok": false}
+	var run: Dictionary = aq.get("mission_run", {})
+	if typeof(run) != TYPE_DICTIONARY:
+		return {"ok": false}
+	var cur := int(run.get("current_tile", 1))
+	var tiles: Array = run.get("tiles", [])
+	for i in range(tiles.size()):
+		if int(tiles[i].get("tile", 0)) != cur:
+			continue
+		if bool(tiles[i].get("cleared", false)):
+			break
+		tiles[i]["cleared"] = true
+		if str(run.get("mission_type", "")) == "combat_score":
+			var add := kills * int(run.get("score_per_kill", 10))
+			run["score"] = int(run.get("score", 0)) + add
+			emit_message("미션 스코어 +%d (누적 %d)" % [add, int(run["score"])])
+		break
+	run["tiles"] = tiles
+	aq["mission_run"] = run
+	_write_active_quest(aq)
+	save_game()
+	state_changed.emit()
+	return {"ok": true, "tile": cur, "score": int(run.get("score", 0)), "can_advance": cur < int(run.get("tile_count", 7))}
+
+
+func mission_can_advance() -> bool:
+	if active_mission_quest_id == "":
+		return false
+	var run := get_mission_run(active_mission_quest_id)
+	if run.is_empty() or bool(run.get("completed", false)):
+		return false
+	var cur := int(run.get("current_tile", 1))
+	var max_t := int(run.get("tile_count", 7))
+	if cur >= max_t:
+		return false
+	return mission_is_tile_cleared(active_mission_quest_id)
+
+
+func advance_mission_tile() -> bool:
+	if not mission_can_advance():
+		emit_message("아직 다음 칸으로 갈 수 없습니다.", true)
+		return false
+	var aq := get_active_quest(active_mission_quest_id)
+	var run: Dictionary = aq.get("mission_run", {})
+	run["current_tile"] = int(run.get("current_tile", 1)) + 1
+	aq["mission_run"] = run
+	_write_active_quest(aq)
+	save_game()
+	state_changed.emit()
+	emit_message("미션 전진 — %d/%d칸" % [int(run["current_tile"]), int(run.get("tile_count", 7))])
+	return true
+
+
+func complete_mission_if_ready() -> Dictionary:
+	## Call after clearing the final tile.
+	if active_mission_quest_id == "":
+		return {"ok": false}
+	var aq := get_active_quest(active_mission_quest_id)
+	var run: Dictionary = aq.get("mission_run", {})
+	if bool(run.get("completed", false)):
+		return {"ok": true, "already": true}
+	var cur := int(run.get("current_tile", 1))
+	var max_t := int(run.get("tile_count", 7))
+	if cur < max_t or not mission_is_tile_cleared(active_mission_quest_id):
+		return {"ok": false, "reason": "아직 최종 칸을 클리어하지 않았습니다."}
+	var mult := float(run.get("reward_mult", 1.0))
+	var gold_gain := int(round(float(run.get("base_gold", aq.get("gold", 0))) * mult))
+	var rep_gain := int(round(float(run.get("base_reputation", aq.get("reputation", 0))) * mult))
+	add_gold(gold_gain)
+	reputation += rep_gain
+	run["completed"] = true
+	aq["mission_run"] = run
+	aq["status"] = "completed"
+	_write_active_quest(aq)
+	var qname := str(aq.get("name", active_mission_quest_id))
+	var score := int(run.get("score", 0))
+	if str(run.get("mission_type", "")) == "combat_score":
+		emit_message("의뢰 완료: %s — +%dG / 명성 %d / 스코어 %d" % [qname, gold_gain, rep_gain, score])
+	else:
+		emit_message("의뢰 완료: %s — +%dG / 명성 %d" % [qname, gold_gain, rep_gain])
+	active_mission_quest_id = ""
+	save_game()
+	state_changed.emit()
+	return {"ok": true, "gold": gold_gain, "reputation": rep_gain, "score": score}
+
+
+func leave_mission_session() -> void:
+	active_mission_quest_id = ""
+	save_game()
 
 
 func set_injured_for_test(member_id: String, value: bool = true) -> void:
@@ -707,6 +957,7 @@ func save_game() -> void:
 		"bosses_cleared": bosses_cleared,
 		"special_encounters_cleared": special_encounters_cleared,
 		"active_hunt_id": active_hunt_id,
+		"active_mission_quest_id": active_mission_quest_id,
 		"guild_parties": guild_parties,
 		"selected_guild_member_id": selected_guild_member_id,
 		"message_log": message_log,
@@ -757,6 +1008,7 @@ func load_game() -> bool:
 	if typeof(special_encounters_cleared) != TYPE_DICTIONARY:
 		special_encounters_cleared = {}
 	active_hunt_id = str(data.get("active_hunt_id", ""))
+	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
 	message_log = data.get("message_log", [])
 	selected_guild_member_id = str(data.get("selected_guild_member_id", ""))
 	_load_guild_parties(data.get("guild_parties", null))

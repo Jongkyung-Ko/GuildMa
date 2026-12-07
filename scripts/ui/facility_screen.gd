@@ -498,26 +498,61 @@ func _build_infirmary() -> void:
 
 func _build_quest() -> void:
 	_content.add_child(UIStyle.label("의뢰 게시판", 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(
+		"수락 시 7칸 미션 맵이 생성됩니다. 진행 중 의뢰는 「미션 수행」으로 입장합니다.",
+		13, UIStyle.TEXT_DIM
+	))
 	_content.add_child(UIStyle.label("진행 중 의뢰: %d" % GameState.active_quests.size(), 14, UIStyle.TEXT_DIM))
 	for q in GameState.quest_catalog:
-		var active := false
+		var active_q: Dictionary = {}
 		for aq in GameState.active_quests:
-			if aq.get("id") == q.get("id"):
-				active = true
+			if str(aq.get("id")) == str(q.get("id")):
+				active_q = aq
 				break
-		var card := UIStyle.make_panel(active)
+		var active := not active_q.is_empty()
+		var completed := active and str(active_q.get("status", "")) == "completed"
+		var card := UIStyle.make_panel(active and not completed)
 		var vb := VBoxContainer.new()
 		card.add_child(vb)
 		vb.add_child(UIStyle.label("%s  (난이도 %d)" % [q.get("name"), q.get("difficulty")], 16, UIStyle.GOLD_BRIGHT))
 		vb.add_child(UIStyle.label(str(q.get("desc")), 13, UIStyle.TEXT_DIM))
 		vb.add_child(UIStyle.label("보상: %d G / 명성 %d" % [q.get("gold"), q.get("reputation")], 13))
-		var btn := Button.new()
-		btn.text = "진행 중" if active else "수락"
-		btn.disabled = active
-		UIStyle.apply_button(btn)
 		var qid := str(q.get("id"))
-		btn.pressed.connect(func(): GameState.accept_quest(qid))
-		vb.add_child(btn)
+		if completed:
+			vb.add_child(UIStyle.label("완료", 14, UIStyle.OK))
+		elif active:
+			var run: Dictionary = active_q.get("mission_run", {})
+			if typeof(run) == TYPE_DICTIONARY and not run.is_empty():
+				var cur := int(run.get("current_tile", 1))
+				var max_t := int(run.get("tile_count", 7))
+				var score := int(run.get("score", 0))
+				var progress := "진행 %d/%d칸" % [cur, max_t]
+				if str(run.get("mission_type", "")) == "combat_score":
+					progress += " · 스코어 %d" % score
+				vb.add_child(UIStyle.label(progress, 13, UIStyle.TEXT_DIM))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			var stuck := Button.new()
+			stuck.text = "진행 중"
+			stuck.disabled = true
+			UIStyle.apply_button(stuck)
+			row.add_child(stuck)
+			var go := Button.new()
+			go.text = "미션 수행"
+			UIStyle.apply_button(go)
+			go.pressed.connect(func():
+				var gate: Dictionary = SceneRouter.go_mission(qid)
+				if not bool(gate.get("ok", false)):
+					GameState.emit_message(str(gate.get("reason", "미션에 입장할 수 없습니다.")), true)
+			)
+			row.add_child(go)
+			vb.add_child(row)
+		else:
+			var btn := Button.new()
+			btn.text = "수락"
+			UIStyle.apply_button(btn)
+			btn.pressed.connect(func(): GameState.accept_quest(qid))
+			vb.add_child(btn)
 		_content.add_child(card)
 
 
