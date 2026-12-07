@@ -46,39 +46,30 @@ jobs:
           # Preset: nothreads (no COOP/COEP), GL Compatibility project settings
           godot --headless --path . --export-release "Web" build/web/index.html
 
-      - name: Cache-bust asset filenames (commit SHA)
-        # GitHub Pages caches index.pck/js/wasm by URL (~10m). Same names make browsers
-        # keep a prior build after deploy; rename + rewrite HTML so each push is a new URL.
+      - name: Cache-bust via ?v=SHA (keep stable filenames)
+        # Hash-renaming broke users with cached index.html: old SHA assets are deleted on
+        # each Pages deploy → forever stuck on Godot splash with 404s.
+        # Keep index.js/pck/wasm/worklet stable; bust browser cache with ?v=SHORT instead.
         run: |
           set -euo pipefail
           ROOT=build/web
-          SHA="${GITHUB_SHA}"
-          SHORT="${SHA:0:7}"
+          SHORT="${GITHUB_SHA:0:7}"
           test -s "$ROOT/index.html"
           test -s "$ROOT/index.js"
           test -s "$ROOT/index.pck"
           test -s "$ROOT/index.wasm"
-          mv "$ROOT/index.js" "$ROOT/index-${SHORT}.js"
-          mv "$ROOT/index.pck" "$ROOT/index-${SHORT}.pck"
-          mv "$ROOT/index.wasm" "$ROOT/index-${SHORT}.wasm"
-          # Godot locateFile maps godot.audio.worklet.js → ${executable}.audio.worklet.js
-          # Missing hashed worklets 404 and can stall/break audio init on some browsers.
-          for side in audio.worklet.js audio.position.worklet.js worker.js; do
-            if [ -f "$ROOT/index.${side}" ]; then
-              mv "$ROOT/index.${side}" "$ROOT/index-${SHORT}.${side}"
-            fi
-          done
+          test -s "$ROOT/index.audio.worklet.js"
           python3 <<PY
           from pathlib import Path
+          import re
           root = Path("build/web")
           short = "${SHORT}"
           html_path = root / "index.html"
           html = html_path.read_text(encoding="utf-8")
-          # script src + Engine executable + fileSizes keys
-          html = html.replace('src="index.js"', f'src="index-{short}.js"')
-          html = html.replace('"executable":"index"', f'"executable":"index-{short}"')
-          html = html.replace('"index.pck"', f'"index-{short}.pck"')
-          html = html.replace('"index.wasm"', f'"index-{short}.wasm"')
+
+          # Stable names + query bust on the engine script.
+          html = html.replace('src="index.js"', f'src="index.js?v={short}"')
+
           # Mobile browser chrome: use dynamic viewport height + safe-area insets
           html = html.replace(
               'content="width=device-width, user-scalable=no, initial-scale=1.0"',
@@ -90,17 +81,90 @@ jobs:
                   "html, body, #canvas {\n\tmargin: 0;\n\tpadding: 0;\n\tborder: 0;\n"
                   "\twidth: 100%;\n\theight: 100%;\n\theight: 100dvh;\n}",
               )
-              # Avoid body padding that shrinks the canvas; keep full-bleed game view.
-              # (safe-area handled by Godot / OS chrome; padding here caused odd mobile layouts.)
-          # Optional icons stay unversioned (tiny); add deploy marker for support/debug
+
+          # Discourage HTML caching so deploys are picked up without a long wait.
+          if 'http-equiv="Cache-Control"' not in html:
+              html = html.replace(
+                  "<head>",
+                  "<head>\n\t<meta http-equiv=\"Cache-Control\" content=\"no-cache, no-store, must-revalidate\" />\n"
+                  "\t<meta http-equiv=\"Pragma\" content=\"no-cache\" />",
+                  1,
+              )
+
           if "<!-- deploy:" not in html:
-              html = html.replace("</head>", f"<!-- deploy:{short} -->\n\t</head>", 1)
+              html = html.replace("</head>", f"\t<!-- deploy:{short} -->\n\t</head>", 1)
+          else:
+              html = re.sub(r"<!-- deploy:[a-f0-9]+ -->", f"<!-- deploy:{short} -->", html)
+
+          # Fetch wrapper: append ?v= to wasm/pck/worklet so browsers refetch after deploy,
+          # while Godot FS paths stay clean (index.pck / index.wasm).
+          bust_boot = f"""
+\t\t<script>
+(function () {{
+\tconst GM_V = {short!r};
+\tfunction gmBust(url) {{
+\t\ttry {{
+\t\t\tconst abs = new URL(url, window.location.href);
+\t\t\tif (!/\\/index\\.(wasm|pck|audio\\.worklet\\.js)$/.test(abs.pathname)) {{
+\t\t\t\treturn url;
+\t\t\t}}
+\t\t\tif (abs.searchParams.get('v') === GM_V) {{
+\t\t\t\treturn url;
+\t\t\t}}
+\t\t\tabs.searchParams.set('v', GM_V);
+\t\t\treturn abs.pathname + abs.search + abs.hash;
+\t\t}} catch (err) {{
+\t\t\treturn url;
+\t\t}}
+\t}}
+\tconst _fetch = window.fetch.bind(window);
+\twindow.fetch = function (input, init) {{
+\t\tif (typeof input === 'string') {{
+\t\t\tinput = gmBust(input);
+\t\t}} else if (typeof Request !== 'undefined' && input instanceof Request) {{
+\t\t\tconst next = gmBust(input.url);
+\t\t\tif (next !== input.url) {{
+\t\t\t\tinput = new Request(next, input);
+\t\t\t}}
+\t\t}}
+\t\treturn _fetch(input, init);
+\t}};
+}})();
+\t\t</script>
+"""
+          if "GM_V" not in html:
+              html = html.replace('<script src="index.js?v=', bust_boot + '<script src="index.js?v=', 1)
+
+          # Progress UX: PCK is ~140MB; bar sits near ~20% (wasm share) for a long time.
+          old_progress = """\t\t\t'onProgress': function (current, total) {
+\t\t\t\tif (current > 0 && total > 0) {
+\t\t\t\t\tstatusProgress.value = current;
+\t\t\t\t\tstatusProgress.max = total;
+\t\t\t\t} else {
+\t\t\t\t\tstatusProgress.removeAttribute('value');
+\t\t\t\t\tstatusProgress.removeAttribute('max');
+\t\t\t\t}
+\t\t\t},"""
+          new_progress = """\t\t\t'onProgress': function (current, total) {
+\t\t\t\tif (current > 0 && total > 0) {
+\t\t\t\t\tstatusProgress.value = current;
+\t\t\t\t\tstatusProgress.max = total;
+\t\t\t\t\tconst mb = (n) => (n / 1048576).toFixed(1);
+\t\t\t\t\tsetStatusNotice('게임 데이터 다운로드 중… ' + mb(current) + ' / ' + mb(total) + ' MB\\n처음 로딩은 네트워크에 따라 수 분이 걸릴 수 있습니다.');
+\t\t\t\t\tstatusNotice.style.display = 'block';
+\t\t\t\t} else {
+\t\t\t\t\tstatusProgress.removeAttribute('value');
+\t\t\t\t\tstatusProgress.removeAttribute('max');
+\t\t\t\t}
+\t\t\t},"""
+          if old_progress in html:
+              html = html.replace(old_progress, new_progress)
+
           html_path.write_text(html, encoding="utf-8")
-          # Require the audio worklet that Godot always requests for STREAM audio.
-          worklet = root / f"index-{short}.audio.worklet.js"
+          worklet = root / "index.audio.worklet.js"
           if not worklet.is_file() or worklet.stat().st_size <= 0:
-              raise SystemExit(f"FAIL: missing {worklet.name} after cache-bust rename")
-          print(f"cache-bust ok → index-{short}.{{js,pck,wasm,audio.worklet.js}}")
+              raise SystemExit("FAIL: missing index.audio.worklet.js")
+          print(f"cache-bust ok → stable index.{{js,pck,wasm,audio.worklet.js}} ?v={short}")
           PY
 
       - name: Validate HTML / WASM / PCK / JS
@@ -112,36 +176,38 @@ jobs:
           ls -lah "$ROOT"
 
           test -s "$ROOT/index.html"
-          test -s "$ROOT/index-${SHORT}.wasm"
-          test -s "$ROOT/index-${SHORT}.pck"
-          test -s "$ROOT/index-${SHORT}.js"
-          test -s "$ROOT/index-${SHORT}.audio.worklet.js"
+          test -s "$ROOT/index.wasm"
+          test -s "$ROOT/index.pck"
+          test -s "$ROOT/index.js"
+          test -s "$ROOT/index.audio.worklet.js"
 
           python3 <<PY
           from pathlib import Path
           root = Path("build/web")
           short = "${SHORT}"
-          wasm = (root / f"index-{short}.wasm").read_bytes()
+          wasm = (root / "index.wasm").read_bytes()
           if wasm[:4] != b"\0asm":
               raise SystemExit(f"FAIL: bad WASM magic {wasm[:4]!r}")
           html = (root / "index.html").read_text(encoding="utf-8", errors="replace")
-          needed = [f"index-{short}.js", f"index-{short}.wasm", f"index-{short}.pck", f"index-{short}"]
+          needed = [f"index.js?v={short}", '"executable":"index"', "index.pck", "index.wasm", "GM_V"]
           missing = [n for n in needed if n not in html]
           if missing:
               raise SystemExit(f"FAIL: index.html missing refs {missing}")
+          if f"index-{short}." in html:
+              raise SystemExit("FAIL: hashed asset filenames still referenced in HTML")
           if "GuildMaster Phase 2-1 Emulator" in html:
               raise SystemExit("FAIL: emulator HTML detected — wrong artifact")
-          worklet = root / f"index-{short}.audio.worklet.js"
+          worklet = root / "index.audio.worklet.js"
           if not worklet.is_file() or worklet.stat().st_size <= 0:
-              raise SystemExit(f"FAIL: missing hashed audio worklet {worklet.name}")
-          pck = (root / f"index-{short}.pck").read_bytes()
+              raise SystemExit("FAIL: missing index.audio.worklet.js")
+          pck = (root / "index.pck").read_bytes()
           required = [b"NotoSansKR-Regular", b"NotoSansKR-Bold"]
           missing = [m.decode() for m in required if m not in pck]
           if missing:
               raise SystemExit(f"FAIL: missing font markers in index.pck: {missing}")
           if b"NotoSansKR-Variable" in pck:
               raise SystemExit("FAIL: variable font still present — use static OTF only")
-          print("OK: wasm magic + cache-busted html/worklet refs + not emulator + static NotoSansKR in pck")
+          print("OK: stable names + ?v= cache-bust + worklet + static NotoSansKR in pck")
           PY
 
       - name: Upload GitHub Pages artifact
