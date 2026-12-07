@@ -109,7 +109,7 @@
       "rewards": {
         "gold_min": 80,
         "gold_max": 120,
-        "exp": 120,
+        "exp": 50,
         "materials": [
           {
             "id": "hide_wolf",

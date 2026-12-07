@@ -58,7 +58,7 @@ func _run() -> void:
 
 	var concurrent_ok := true
 	var ranges := {
-		"beginner_forest": [8, 12],
+		"beginner_forest": [4, 6],
 		"blue_meadow": [12, 16],
 		"twilight_ruins": [14, 20],
 		"cursed_marsh": [18, 24],

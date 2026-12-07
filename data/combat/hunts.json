@@ -16,8 +16,8 @@
       "room_count": 14,
       "loop_edges": 3,
       "example_seed": 42,
-      "concurrent_min": 8,
-      "concurrent_max": 12,
+      "concurrent_min": 4,
+      "concurrent_max": 6,
       "difficulty": {
         "hp_mult": 1.0,
         "atk_mult": 1.0,
@@ -46,7 +46,7 @@
       "reward_table": {
         "gold_per_kill_min": 3,
         "gold_per_kill_max": 8,
-        "exp_per_kill": 10,
+        "exp_per_kill": 9,
         "material_chance": 0.18,
         "materials": [
           "leather_scrap",
