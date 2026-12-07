@@ -326,7 +326,7 @@
       "aggro_range": 1300,
       "attack_range": 56,
       "behavior": "boss",
-      "exp": 120,
+      "exp": 50,
       "gold_min": 80,
       "gold_max": 120,
       "color": [
@@ -618,7 +618,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 19,
+      "exp": 9,
       "gold_min": 3,
       "gold_max": 6
     },
@@ -639,7 +639,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 19,
+      "exp": 12,
       "gold_min": 3,
       "gold_max": 6
     },
@@ -660,7 +660,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 19,
+      "exp": 9,
       "gold_min": 3,
       "gold_max": 6
     },
@@ -681,7 +681,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 19,
+      "exp": 12,
       "gold_min": 3,
       "gold_max": 6
     },
