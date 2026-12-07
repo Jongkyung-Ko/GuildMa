@@ -16,9 +16,12 @@
 - 중부 / 북부 / 남부 지역 내에서도 **마을마다 퇴치 몬스터가 다르다**.
 - **진행 상태도 마을별로 독립**이다. 같은 카탈로그 id(`q_exterminate` 등)라도
   `(quest_id, village_id)` 쌍으로 수락·진행·완료가 갈린다.
+  - 저장 구조: `village_quests[village_id] = [instances…]` (flat `active_quests`는 동기화 뷰).
+  - 인스턴스 키: `instance_key = "{village_id}::{quest_id}"`.
   - A마을에서 수락해도 B마을 게시판에는 미수락으로 보인다.
   - B마을에서 동일 타입을 따로 수락·진행할 수 있다.
   - 세션 키: `active_mission_quest_id` + `active_mission_village_id`.
+  - 게시판 헤더에 「이 마을 진행 / 다른 마을 진행」을 구분해 표시한다.
 
 ### 2.1 지역 ↔ 마을 ↔ design_village
 

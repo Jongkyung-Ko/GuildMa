@@ -40,7 +40,10 @@ var hour: int = 8
 var minute: int = 0
 var members: Array = []
 var inventory: Array = [] # {id, qty}
+## Flat list rebuilt from village_quests (save compat). Prefer village_quests for logic.
 var active_quests: Array = []
+## Per-village quest instances: { village_id: [ quest_dict, ... ] }.
+var village_quests: Dictionary = {}
 var recruited_ids: Array = []
 ## Separate from hunting-ground exploration. Keyed by dungeon id.
 var dungeon_progress: Dictionary = {}
@@ -158,6 +161,7 @@ func new_game() -> void:
 	minute = int(balance.get("starting_minute", 0))
 	inventory = []
 	active_quests = []
+	village_quests = {}
 	recruited_ids = []
 	dungeon_progress = {}
 	hunt_progress = {}
@@ -665,16 +669,21 @@ func heal_member(member_id: String) -> bool:
 
 func accept_quest(quest_id: String) -> bool:
 	var vid := current_village_town_id()
+	if vid == "":
+		vid = "elderwood"
 	if not get_active_quest(quest_id, vid).is_empty():
-		emit_message("이 마을에서 이미 수락한 의뢰입니다.", true)
+		emit_message("이 마을(%s)에서 이미 수락한 의뢰입니다." % vid, true)
 		return false
 	for q in quest_catalog:
 		if q.get("id") == quest_id:
 			var aq: Dictionary = localize_quest_for_village(q, vid)
 			aq["status"] = "active"
+			aq["village_id"] = vid
+			aq["instance_key"] = "%s::%s" % [vid, quest_id]
 			aq["mission_run"] = _build_mission_run(aq)
-			active_quests.append(aq)
-			emit_message("의뢰 수락: %s (%s) — 미션 맵 생성 (7칸 · Lv.%d)" % [
+			_village_quest_list(vid).append(aq)
+			_sync_active_quests_flat()
+			emit_message("의뢰 수락: %s [%s] — 미션 맵 생성 (7칸 · Lv.%d)" % [
 				aq.get("name"),
 				vid,
 				int(aq.get("mission_run", {}).get("enemy_level", 1)),
@@ -698,6 +707,7 @@ func localize_quest_for_village(quest_def: Dictionary, village_id: String = "") 
 	var vid := village_id if village_id != "" else current_village_town_id()
 	var out: Dictionary = quest_def.duplicate(true)
 	out["village_id"] = vid
+	out["instance_key"] = "%s::%s" % [vid, str(out.get("id", ""))]
 	if not bool(out.get("uses_village_exterminate", false)):
 		return out
 	var row: Dictionary = get_village_exterminate(vid)
@@ -723,10 +733,54 @@ func _quest_village_id(aq: Dictionary) -> String:
 	var v := str(aq.get("village_id", ""))
 	if v != "":
 		return v
+	var key := str(aq.get("instance_key", ""))
+	if key.find("::") >= 0:
+		return key.get_slice("::", 0)
 	var run = aq.get("mission_run", {})
 	if typeof(run) == TYPE_DICTIONARY:
-		return str(run.get("village_id", ""))
+		v = str(run.get("village_id", ""))
+		if v != "":
+			return v
 	return ""
+
+
+func _village_quest_list(village_id: String) -> Array:
+	var vid := village_id if village_id != "" else "elderwood"
+	if not village_quests.has(vid) or typeof(village_quests[vid]) != TYPE_ARRAY:
+		village_quests[vid] = []
+	return village_quests[vid]
+
+
+func _sync_active_quests_flat() -> void:
+	## Rebuild flat active_quests from village_quests (save / legacy readers).
+	var flat: Array = []
+	for vid in village_quests.keys():
+		var rows = village_quests[vid]
+		if typeof(rows) != TYPE_ARRAY:
+			continue
+		for q in rows:
+			if typeof(q) == TYPE_DICTIONARY:
+				flat.append(q)
+	active_quests = flat
+
+
+func _migrate_quests_into_village_map(raw: Array) -> void:
+	village_quests = {}
+	for q in raw:
+		if typeof(q) != TYPE_DICTIONARY:
+			continue
+		var aq: Dictionary = (q as Dictionary).duplicate(true)
+		var vid := _quest_village_id(aq)
+		if vid == "":
+			vid = "elderwood"
+		aq["village_id"] = vid
+		aq["instance_key"] = "%s::%s" % [vid, str(aq.get("id", ""))]
+		var run = aq.get("mission_run", {})
+		if typeof(run) == TYPE_DICTIONARY:
+			run["village_id"] = vid
+			aq["mission_run"] = run
+		_village_quest_list(vid).append(aq)
+	_sync_active_quests_flat()
 
 
 ## Active/completed quest instance for a catalog id in one village (independent progress).
@@ -737,10 +791,12 @@ func get_active_quest(quest_id: String, village_id: String = "") -> Dictionary:
 			vid = active_mission_village_id
 		else:
 			vid = current_village_town_id()
-	for q in active_quests:
-		if str(q.get("id", "")) != quest_id:
+	if vid == "":
+		vid = "elderwood"
+	for q in _village_quest_list(vid):
+		if typeof(q) != TYPE_DICTIONARY:
 			continue
-		if _quest_village_id(q) == vid:
+		if str(q.get("id", "")) == quest_id:
 			return q
 	return {}
 
@@ -748,12 +804,22 @@ func get_active_quest(quest_id: String, village_id: String = "") -> Dictionary:
 func count_village_quests(village_id: String = "", only_active: bool = true) -> int:
 	var vid := village_id if village_id != "" else current_village_town_id()
 	var n := 0
-	for q in active_quests:
-		if _quest_village_id(q) != vid:
+	for q in _village_quest_list(vid):
+		if typeof(q) != TYPE_DICTIONARY:
 			continue
 		if only_active and str(q.get("status", "")) == "completed":
 			continue
 		n += 1
+	return n
+
+
+func count_other_village_quests(village_id: String = "") -> int:
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var n := 0
+	for other in village_quests.keys():
+		if str(other) == vid:
+			continue
+		n += count_village_quests(str(other), true)
 	return n
 
 
@@ -892,13 +958,22 @@ func ensure_mission_run(quest_id: String, village_id: String = "") -> Dictionary
 func _write_active_quest(updated: Dictionary) -> void:
 	var qid := str(updated.get("id", ""))
 	var vid := _quest_village_id(updated)
-	for i in range(active_quests.size()):
-		if str(active_quests[i].get("id", "")) != qid:
+	if vid == "":
+		vid = current_village_town_id()
+	updated["village_id"] = vid
+	updated["instance_key"] = "%s::%s" % [vid, qid]
+	var rows: Array = _village_quest_list(vid)
+	for i in range(rows.size()):
+		if typeof(rows[i]) != TYPE_DICTIONARY:
 			continue
-		if _quest_village_id(active_quests[i]) != vid:
-			continue
-		active_quests[i] = updated
-		return
+		if str(rows[i].get("id", "")) == qid:
+			rows[i] = updated
+			village_quests[vid] = rows
+			_sync_active_quests_flat()
+			return
+	rows.append(updated)
+	village_quests[vid] = rows
+	_sync_active_quests_flat()
 
 
 func start_mission_combat(quest_id: String, village_id: String = "") -> Dictionary:
@@ -1074,6 +1149,7 @@ func save_game() -> void:
 		"members": members,
 		"inventory": inventory,
 		"active_quests": active_quests,
+		"village_quests": village_quests,
 		"recruited_ids": recruited_ids,
 		"dungeon_progress": dungeon_progress,
 		"hunt_progress": hunt_progress,
@@ -1117,7 +1193,6 @@ func load_game() -> bool:
 			_apply_job_core_skills(m)
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
-	active_quests = data.get("active_quests", [])
 	recruited_ids = data.get("recruited_ids", [])
 	dungeon_progress = data.get("dungeon_progress", {})
 	if typeof(dungeon_progress) != TYPE_DICTIONARY:
@@ -1134,12 +1209,35 @@ func load_game() -> bool:
 	active_hunt_id = str(data.get("active_hunt_id", ""))
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
 	active_mission_village_id = str(data.get("active_mission_village_id", ""))
-	# Legacy saves: infer village from the matching mission_run when missing.
+	# Prefer village_quests map; migrate flat active_quests from older saves.
+	var raw_map = data.get("village_quests", null)
+	if typeof(raw_map) == TYPE_DICTIONARY and not raw_map.is_empty():
+		village_quests = {}
+		for vid in raw_map.keys():
+			var rows = raw_map[vid]
+			if typeof(rows) != TYPE_ARRAY:
+				continue
+			for q in rows:
+				if typeof(q) != TYPE_DICTIONARY:
+					continue
+				var aq: Dictionary = (q as Dictionary).duplicate(true)
+				aq["village_id"] = str(vid)
+				aq["instance_key"] = "%s::%s" % [vid, str(aq.get("id", ""))]
+				_village_quest_list(str(vid)).append(aq)
+		_sync_active_quests_flat()
+	else:
+		var flat = data.get("active_quests", [])
+		_migrate_quests_into_village_map(flat if typeof(flat) == TYPE_ARRAY else [])
 	if active_mission_quest_id != "" and active_mission_village_id == "":
-		for q in active_quests:
-			if str(q.get("id", "")) == active_mission_quest_id:
-				active_mission_village_id = _quest_village_id(q)
-				break
+		var found: Dictionary = get_active_quest(active_mission_quest_id, current_village_town_id())
+		if found.is_empty():
+			for vid2 in village_quests.keys():
+				found = get_active_quest(active_mission_quest_id, str(vid2))
+				if not found.is_empty():
+					active_mission_village_id = str(vid2)
+					break
+		else:
+			active_mission_village_id = _quest_village_id(found)
 	message_log = data.get("message_log", [])
 	selected_guild_member_id = str(data.get("selected_guild_member_id", ""))
 	_load_guild_parties(data.get("guild_parties", null))
