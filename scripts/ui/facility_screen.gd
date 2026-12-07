@@ -502,15 +502,14 @@ func _build_quest() -> void:
 		"수락 시 7칸 미션 맵이 생성됩니다. 진행 중 의뢰는 「미션 수행」으로 입장합니다.",
 		13, UIStyle.TEXT_DIM
 	))
-	_content.add_child(UIStyle.label("진행 중 의뢰: %d" % GameState.active_quests.size(), 14, UIStyle.TEXT_DIM))
 	var here := GameState.current_village_town_id()
+	_content.add_child(UIStyle.label(
+		"이 마을 진행 중 의뢰: %d" % GameState.count_village_quests(here, true),
+		14, UIStyle.TEXT_DIM
+	))
 	for q in GameState.quest_catalog:
 		var shown: Dictionary = GameState.localize_quest_for_village(q, here)
-		var active_q: Dictionary = {}
-		for aq in GameState.active_quests:
-			if str(aq.get("id")) == str(q.get("id")):
-				active_q = aq
-				break
+		var active_q: Dictionary = GameState.get_active_quest(str(q.get("id")), here)
 		var active := not active_q.is_empty()
 		var completed := active and str(active_q.get("status", "")) == "completed"
 		var card := UIStyle.make_panel(active and not completed)

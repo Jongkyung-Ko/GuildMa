@@ -122,12 +122,12 @@ func _run() -> void:
 		_fail("accept q_exterminate")
 		_finish()
 		return
-	var aq: Dictionary = gs.get_active_quest(Q_EX)
+	var aq: Dictionary = gs.get_active_quest(Q_EX, "elderwood")
 	if str(aq.get("name", "")).find("퇴치") < 0:
 		_fail("localized exterminate name missing 퇴치")
 	else:
 		_pass("localized name: %s" % aq.get("name"))
-	var run: Dictionary = gs.get_mission_run(Q_EX)
+	var run: Dictionary = gs.get_mission_run(Q_EX, "elderwood")
 	if run.is_empty():
 		_fail("mission_run missing after accept")
 		_finish()
@@ -171,16 +171,55 @@ func _run() -> void:
 	else:
 		_pass("central exterminate differs: %s vs %s" % [eld.get("name"), moon.get("name")])
 
-	# Full clear flow
+	# Per-village independence: accept same catalog id in two villages
 	gs.new_game()
+	gs.get_tree().root.set_meta("village_town_id", "elderwood")
+	if not gs.accept_quest(Q_EX):
+		_fail("accept elderwood exterminate")
+		_finish()
+		return
+	gs.active_mission_quest_id = Q_EX
+	gs.active_mission_village_id = "elderwood"
+	gs.mark_mission_tile_cleared(2)
+	var eld_run: Dictionary = gs.get_mission_run(Q_EX, "elderwood")
+	if not bool((eld_run.get("tiles", [])[0] as Dictionary).get("cleared", false)):
+		_fail("elderwood tile1 should be cleared")
+	else:
+		_pass("elderwood progress recorded")
+
+	gs.get_tree().root.set_meta("village_town_id", "moonshadow")
+	if not gs.accept_quest(Q_EX):
+		_fail("moonshadow should accept same catalog id independently")
+		_finish()
+		return
+	_pass("moonshadow accepted independent exterminate")
+	var moon_run: Dictionary = gs.get_mission_run(Q_EX, "moonshadow")
+	if bool((moon_run.get("tiles", [])[0] as Dictionary).get("cleared", false)):
+		_fail("moonshadow should start uncleared")
+	else:
+		_pass("moonshadow progress independent of elderwood")
+	if str(gs.get_active_quest(Q_EX, "moonshadow").get("name", "")) == str(gs.get_active_quest(Q_EX, "elderwood").get("name", "")):
+		_fail("exterminate display names should differ by village")
+	else:
+		_pass("independent localized names")
+	if gs.count_village_quests("elderwood", true) < 1 or gs.count_village_quests("moonshadow", true) < 1:
+		_fail("each village should count its own active quests")
+	else:
+		_pass("village quest counts independent")
+
+	# Full clear flow (elderwood)
+	gs.new_game()
+	gs.get_tree().root.set_meta("village_town_id", "elderwood")
 	gs.accept_quest(Q_EX)
 	gs.active_mission_quest_id = Q_EX
+	gs.active_mission_village_id = "elderwood"
 	if gs.mission_can_advance():
 		_fail("should not advance before clear")
 	else:
 		_pass("advance blocked before clear")
 	for i in range(1, 7):
 		gs.active_mission_quest_id = Q_EX
+		gs.active_mission_village_id = "elderwood"
 		var info: Dictionary = gs.mark_mission_tile_cleared(2)
 		if not bool(info.get("ok", false)):
 			_fail("mark clear tile %d" % i)
@@ -191,7 +230,7 @@ func _run() -> void:
 			_finish()
 			return
 	_pass("advanced through tiles 1→7")
-	run = gs.get_mission_run(Q_EX)
+	run = gs.get_mission_run(Q_EX, "elderwood")
 	if int(run.get("current_tile", 0)) != 7:
 		_fail("expected current_tile 7")
 	else:
@@ -202,6 +241,7 @@ func _run() -> void:
 		_pass("score accumulated: %d" % int(run.get("score", 0)))
 
 	gs.active_mission_quest_id = Q_EX
+	gs.active_mission_village_id = "elderwood"
 	gs.mark_mission_tile_cleared(2)
 	var gold_before: int = int(gs.gold)
 	var done: Dictionary = gs.complete_mission_if_ready()
@@ -222,6 +262,7 @@ func _run() -> void:
 	_pass("accepted q_herb")
 	for i in range(1, 8):
 		gs.active_mission_quest_id = Q_HERB
+		gs.active_mission_village_id = "elderwood"
 		gs.mark_mission_tile_cleared(1)
 		if i < 7:
 			if not gs.advance_mission_tile():
@@ -229,6 +270,7 @@ func _run() -> void:
 				_finish()
 				return
 	gs.active_mission_quest_id = Q_HERB
+	gs.active_mission_village_id = "elderwood"
 	done = gs.complete_mission_if_ready()
 	if not bool(done.get("ok", false)):
 		_fail("herb complete failed")
@@ -236,8 +278,9 @@ func _run() -> void:
 		_pass("herb traverse complete")
 
 	gs.new_game()
+	gs.get_tree().root.set_meta("village_town_id", "elderwood")
 	gs.accept_quest(Q_EX)
-	var gate: Dictionary = gs.start_mission_combat(Q_EX)
+	var gate: Dictionary = gs.start_mission_combat(Q_EX, "elderwood")
 	if not bool(gate.get("ok", false)):
 		_fail("start_mission_combat: %s" % str(gate))
 	else:

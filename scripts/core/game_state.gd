@@ -23,6 +23,8 @@ var hunt_catalog: Dictionary = {}
 var boss_catalog: Dictionary = {}
 ## Active mission combat quest id (linear 7-tile run). Empty outside mission combat.
 var active_mission_quest_id: String = ""
+## Village that owns the active mission session (quests are independent per village).
+var active_mission_village_id: String = ""
 ## Cleared boss ids (fenrir, malkav, …) for spawn gates / Morgana unlock.
 var bosses_cleared: Dictionary = {}
 ## Special encounter clears keyed by encounter_id.
@@ -163,6 +165,7 @@ func new_game() -> void:
 	special_encounters_cleared = {}
 	active_hunt_id = ""
 	active_mission_quest_id = ""
+	active_mission_village_id = ""
 	message_log = []
 	members = _create_starting_party()
 	guild_parties = {"hunt": [], "train": [], "defend": []}
@@ -661,18 +664,19 @@ func heal_member(member_id: String) -> bool:
 
 
 func accept_quest(quest_id: String) -> bool:
-	for q in active_quests:
-		if q.get("id") == quest_id:
-			emit_message("이미 수락한 의뢰입니다.", true)
-			return false
+	var vid := current_village_town_id()
+	if not get_active_quest(quest_id, vid).is_empty():
+		emit_message("이 마을에서 이미 수락한 의뢰입니다.", true)
+		return false
 	for q in quest_catalog:
 		if q.get("id") == quest_id:
-			var aq: Dictionary = localize_quest_for_village(q, current_village_town_id())
+			var aq: Dictionary = localize_quest_for_village(q, vid)
 			aq["status"] = "active"
 			aq["mission_run"] = _build_mission_run(aq)
 			active_quests.append(aq)
-			emit_message("의뢰 수락: %s — 미션 맵 생성 (7칸 · Lv.%d)" % [
+			emit_message("의뢰 수락: %s (%s) — 미션 맵 생성 (7칸 · Lv.%d)" % [
 				aq.get("name"),
+				vid,
 				int(aq.get("mission_run", {}).get("enemy_level", 1)),
 			])
 			state_changed.emit()
@@ -715,15 +719,46 @@ func get_village_exterminate(village_id: String = "") -> Dictionary:
 	return row if typeof(row) == TYPE_DICTIONARY else {}
 
 
-func get_active_quest(quest_id: String) -> Dictionary:
+func _quest_village_id(aq: Dictionary) -> String:
+	var v := str(aq.get("village_id", ""))
+	if v != "":
+		return v
+	var run = aq.get("mission_run", {})
+	if typeof(run) == TYPE_DICTIONARY:
+		return str(run.get("village_id", ""))
+	return ""
+
+
+## Active/completed quest instance for a catalog id in one village (independent progress).
+func get_active_quest(quest_id: String, village_id: String = "") -> Dictionary:
+	var vid := village_id
+	if vid == "":
+		if quest_id != "" and quest_id == active_mission_quest_id and active_mission_village_id != "":
+			vid = active_mission_village_id
+		else:
+			vid = current_village_town_id()
 	for q in active_quests:
-		if str(q.get("id", "")) == quest_id:
+		if str(q.get("id", "")) != quest_id:
+			continue
+		if _quest_village_id(q) == vid:
 			return q
 	return {}
 
 
-func get_mission_run(quest_id: String) -> Dictionary:
-	var aq := get_active_quest(quest_id)
+func count_village_quests(village_id: String = "", only_active: bool = true) -> int:
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var n := 0
+	for q in active_quests:
+		if _quest_village_id(q) != vid:
+			continue
+		if only_active and str(q.get("status", "")) == "completed":
+			continue
+		n += 1
+	return n
+
+
+func get_mission_run(quest_id: String, village_id: String = "") -> Dictionary:
+	var aq := get_active_quest(quest_id, village_id)
 	var run = aq.get("mission_run", {})
 	return run if typeof(run) == TYPE_DICTIONARY else {}
 
@@ -732,8 +767,8 @@ func mission_tile_count() -> int:
 	return int(quest_file.get("tile_count", 7))
 
 
-func _village_design_band() -> int:
-	var vid := current_village_town_id()
+func _village_design_band(village_id: String = "") -> int:
+	var vid := village_id if village_id != "" else current_village_town_id()
 	var link := get_village_boss_link(vid)
 	return clampi(int(link.get("design_village", 1)), 1, 9)
 
@@ -763,10 +798,10 @@ func mission_enemy_level_for(quest_def: Dictionary, village_id: String = "") -> 
 
 
 func _build_mission_run(quest_def: Dictionary) -> Dictionary:
-	var band := _village_design_band()
 	var vid := str(quest_def.get("village_id", current_village_town_id()))
 	if vid == "":
 		vid = current_village_town_id()
+	var band := _village_design_band(vid)
 	var tiles := mission_tile_count()
 	var pool: Array = _mission_enemy_pool(quest_def, vid)
 	var diff := clampi(int(quest_def.get("difficulty", 1)), 1, 4)
@@ -839,8 +874,11 @@ func _mission_enemy_pool(quest_def: Dictionary, village_id: String) -> Array:
 	return out
 
 
-func ensure_mission_run(quest_id: String) -> Dictionary:
-	var aq := get_active_quest(quest_id)
+func ensure_mission_run(quest_id: String, village_id: String = "") -> Dictionary:
+	var vid := village_id if village_id != "" else (
+		active_mission_village_id if active_mission_village_id != "" else current_village_town_id()
+	)
+	var aq := get_active_quest(quest_id, vid)
 	if aq.is_empty():
 		return {}
 	var run = aq.get("mission_run", {})
@@ -853,31 +891,44 @@ func ensure_mission_run(quest_id: String) -> Dictionary:
 
 func _write_active_quest(updated: Dictionary) -> void:
 	var qid := str(updated.get("id", ""))
+	var vid := _quest_village_id(updated)
 	for i in range(active_quests.size()):
-		if str(active_quests[i].get("id", "")) == qid:
-			active_quests[i] = updated
-			return
+		if str(active_quests[i].get("id", "")) != qid:
+			continue
+		if _quest_village_id(active_quests[i]) != vid:
+			continue
+		active_quests[i] = updated
+		return
 
 
-func start_mission_combat(quest_id: String) -> Dictionary:
-	var aq := get_active_quest(quest_id)
+func start_mission_combat(quest_id: String, village_id: String = "") -> Dictionary:
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var aq := get_active_quest(quest_id, vid)
 	if aq.is_empty():
-		return {"ok": false, "reason": "수락한 의뢰가 없습니다."}
+		return {"ok": false, "reason": "이 마을에서 수락한 의뢰가 없습니다."}
 	if str(aq.get("status", "")) == "completed":
 		return {"ok": false, "reason": "이미 완료한 의뢰입니다."}
-	var run := ensure_mission_run(quest_id)
+	var run := ensure_mission_run(quest_id, vid)
 	if run.is_empty():
 		return {"ok": false, "reason": "미션 맵이 없습니다."}
 	if bool(run.get("completed", false)):
 		return {"ok": false, "reason": "이미 완료한 미션입니다."}
 	active_mission_quest_id = quest_id
+	active_mission_village_id = vid
 	save_game()
-	return {"ok": true, "quest_id": quest_id, "run": run}
+	return {"ok": true, "quest_id": quest_id, "village_id": vid, "run": run}
 
 
-func mission_current_tile_def(quest_id: String = "") -> Dictionary:
+func _mission_session_village() -> String:
+	if active_mission_village_id != "":
+		return active_mission_village_id
+	return current_village_town_id()
+
+
+func mission_current_tile_def(quest_id: String = "", village_id: String = "") -> Dictionary:
 	var qid := quest_id if quest_id != "" else active_mission_quest_id
-	var run := get_mission_run(qid)
+	var vid := village_id if village_id != "" else _mission_session_village()
+	var run := get_mission_run(qid, vid)
 	if run.is_empty():
 		return {}
 	var cur := int(run.get("current_tile", 1))
@@ -887,8 +938,8 @@ func mission_current_tile_def(quest_id: String = "") -> Dictionary:
 	return {}
 
 
-func mission_is_tile_cleared(quest_id: String = "") -> bool:
-	var tile := mission_current_tile_def(quest_id)
+func mission_is_tile_cleared(quest_id: String = "", village_id: String = "") -> bool:
+	var tile := mission_current_tile_def(quest_id, village_id)
 	return bool(tile.get("cleared", false))
 
 
@@ -896,7 +947,8 @@ func mark_mission_tile_cleared(kills: int = 0) -> Dictionary:
 	## Called on mission tile victory. Updates score + tile clear; may complete quest.
 	if active_mission_quest_id == "":
 		return {"ok": false}
-	var aq := get_active_quest(active_mission_quest_id)
+	var vid := _mission_session_village()
+	var aq := get_active_quest(active_mission_quest_id, vid)
 	if aq.is_empty():
 		return {"ok": false}
 	var run: Dictionary = aq.get("mission_run", {})
@@ -926,21 +978,23 @@ func mark_mission_tile_cleared(kills: int = 0) -> Dictionary:
 func mission_can_advance() -> bool:
 	if active_mission_quest_id == "":
 		return false
-	var run := get_mission_run(active_mission_quest_id)
+	var vid := _mission_session_village()
+	var run := get_mission_run(active_mission_quest_id, vid)
 	if run.is_empty() or bool(run.get("completed", false)):
 		return false
 	var cur := int(run.get("current_tile", 1))
 	var max_t := int(run.get("tile_count", 7))
 	if cur >= max_t:
 		return false
-	return mission_is_tile_cleared(active_mission_quest_id)
+	return mission_is_tile_cleared(active_mission_quest_id, vid)
 
 
 func advance_mission_tile() -> bool:
 	if not mission_can_advance():
 		emit_message("아직 다음 칸으로 갈 수 없습니다.", true)
 		return false
-	var aq := get_active_quest(active_mission_quest_id)
+	var vid := _mission_session_village()
+	var aq := get_active_quest(active_mission_quest_id, vid)
 	var run: Dictionary = aq.get("mission_run", {})
 	run["current_tile"] = int(run.get("current_tile", 1)) + 1
 	aq["mission_run"] = run
@@ -955,13 +1009,14 @@ func complete_mission_if_ready() -> Dictionary:
 	## Call after clearing the final tile.
 	if active_mission_quest_id == "":
 		return {"ok": false}
-	var aq := get_active_quest(active_mission_quest_id)
+	var vid := _mission_session_village()
+	var aq := get_active_quest(active_mission_quest_id, vid)
 	var run: Dictionary = aq.get("mission_run", {})
 	if bool(run.get("completed", false)):
 		return {"ok": true, "already": true}
 	var cur := int(run.get("current_tile", 1))
 	var max_t := int(run.get("tile_count", 7))
-	if cur < max_t or not mission_is_tile_cleared(active_mission_quest_id):
+	if cur < max_t or not mission_is_tile_cleared(active_mission_quest_id, vid):
 		return {"ok": false, "reason": "아직 최종 칸을 클리어하지 않았습니다."}
 	var mult := float(run.get("reward_mult", 1.0))
 	var gold_gain := int(round(float(run.get("base_gold", aq.get("gold", 0))) * mult))
@@ -979,6 +1034,7 @@ func complete_mission_if_ready() -> Dictionary:
 	else:
 		emit_message("의뢰 완료: %s — +%dG / 명성 %d" % [qname, gold_gain, rep_gain])
 	active_mission_quest_id = ""
+	active_mission_village_id = ""
 	save_game()
 	state_changed.emit()
 	return {"ok": true, "gold": gold_gain, "reputation": rep_gain, "score": score}
@@ -986,6 +1042,7 @@ func complete_mission_if_ready() -> Dictionary:
 
 func leave_mission_session() -> void:
 	active_mission_quest_id = ""
+	active_mission_village_id = ""
 	save_game()
 
 
@@ -1024,6 +1081,7 @@ func save_game() -> void:
 		"special_encounters_cleared": special_encounters_cleared,
 		"active_hunt_id": active_hunt_id,
 		"active_mission_quest_id": active_mission_quest_id,
+		"active_mission_village_id": active_mission_village_id,
 		"guild_parties": guild_parties,
 		"selected_guild_member_id": selected_guild_member_id,
 		"message_log": message_log,
@@ -1075,6 +1133,13 @@ func load_game() -> bool:
 		special_encounters_cleared = {}
 	active_hunt_id = str(data.get("active_hunt_id", ""))
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
+	active_mission_village_id = str(data.get("active_mission_village_id", ""))
+	# Legacy saves: infer village from the matching mission_run when missing.
+	if active_mission_quest_id != "" and active_mission_village_id == "":
+		for q in active_quests:
+			if str(q.get("id", "")) == active_mission_quest_id:
+				active_mission_village_id = _quest_village_id(q)
+				break
 	message_log = data.get("message_log", [])
 	selected_guild_member_id = str(data.get("selected_guild_member_id", ""))
 	_load_guild_parties(data.get("guild_parties", null))
