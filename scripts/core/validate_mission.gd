@@ -206,6 +206,22 @@ func _run() -> void:
 		_fail("each village should count its own active quests")
 	else:
 		_pass("village quest counts independent")
+	if int(gs.count_other_village_quests("moonshadow")) < 1:
+		_fail("other-village count should see elderwood progress")
+	else:
+		_pass("other-village count works")
+	# Board isolation: moonshadow must not see elderwood instance as local
+	var leak: Dictionary = gs.get_active_quest(Q_EX, "moonshadow")
+	if str(leak.get("village_id", "")) == "elderwood":
+		_fail("moonshadow get_active_quest leaked elderwood instance")
+	elif str(leak.get("village_id", "")) != "moonshadow":
+		_fail("moonshadow active quest missing")
+	else:
+		_pass("get_active_quest isolated by village map")
+	if typeof(gs.village_quests) != TYPE_DICTIONARY or not gs.village_quests.has("elderwood") or not gs.village_quests.has("moonshadow"):
+		_fail("village_quests map missing keys")
+	else:
+		_pass("village_quests map has both towns")
 
 	# Full clear flow (elderwood)
 	gs.new_game()

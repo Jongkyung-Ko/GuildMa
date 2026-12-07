@@ -497,19 +497,26 @@ func _build_infirmary() -> void:
 
 
 func _build_quest() -> void:
-	_content.add_child(UIStyle.label("의뢰 게시판", 20, UIStyle.GOLD_BRIGHT))
+	var here := GameState.current_village_town_id()
+	var vname := str(GameState.get_village_boss_link(here).get("village_name_ko", here))
+	_content.add_child(UIStyle.label("%s 의뢰 게시판" % vname, 20, UIStyle.GOLD_BRIGHT))
 	_content.add_child(UIStyle.label(
-		"수락 시 7칸 미션 맵이 생성됩니다. 진행 중 의뢰는 「미션 수행」으로 입장합니다.",
+		"미션은 마을마다 독립입니다. 수락 시 이 마을 전용 7칸 맵이 생성됩니다.",
 		13, UIStyle.TEXT_DIM
 	))
-	var here := GameState.current_village_town_id()
 	_content.add_child(UIStyle.label(
-		"이 마을 진행 중 의뢰: %d" % GameState.count_village_quests(here, true),
+		"이 마을 진행 중: %d  ·  다른 마을 진행 중: %d (영향 없음)" % [
+			GameState.count_village_quests(here, true),
+			GameState.count_other_village_quests(here),
+		],
 		14, UIStyle.TEXT_DIM
 	))
 	for q in GameState.quest_catalog:
 		var shown: Dictionary = GameState.localize_quest_for_village(q, here)
+		# Strict: only this village's instance — never another town's progress.
 		var active_q: Dictionary = GameState.get_active_quest(str(q.get("id")), here)
+		if not active_q.is_empty() and str(active_q.get("village_id", "")) != here:
+			active_q = {}
 		var active := not active_q.is_empty()
 		var completed := active and str(active_q.get("status", "")) == "completed"
 		var card := UIStyle.make_panel(active and not completed)
@@ -523,6 +530,7 @@ func _build_quest() -> void:
 			"%s  (난이도 %d · 적 Lv.%d)" % [title_src.get("name"), title_src.get("difficulty"), enemy_lv],
 			16, UIStyle.GOLD_BRIGHT
 		))
+		vb.add_child(UIStyle.label("[%s 전용]" % vname, 12, UIStyle.TEXT_DIM))
 		vb.add_child(UIStyle.label(str(title_src.get("desc")), 13, UIStyle.TEXT_DIM))
 		var band := int(GameState.get_village_boss_link(here).get("design_village", 1))
 		var mult := 1.0
@@ -534,14 +542,14 @@ func _build_quest() -> void:
 		vb.add_child(UIStyle.label("보상: %d G / 명성 %d (×%.2f)" % [payout_g, payout_r, mult], 13))
 		var qid := str(q.get("id"))
 		if completed:
-			vb.add_child(UIStyle.label("완료", 14, UIStyle.OK))
+			vb.add_child(UIStyle.label("이 마을에서 완료", 14, UIStyle.OK))
 		elif active:
 			var run: Dictionary = active_q.get("mission_run", {})
 			if typeof(run) == TYPE_DICTIONARY and not run.is_empty():
 				var cur := int(run.get("current_tile", 1))
 				var max_t := int(run.get("tile_count", 7))
 				var score := int(run.get("score", 0))
-				var progress := "진행 %d/%d칸 · 적 Lv.%d" % [cur, max_t, int(run.get("enemy_level", enemy_lv))]
+				var progress := "이 마을 진행 %d/%d칸 · 적 Lv.%d" % [cur, max_t, int(run.get("enemy_level", enemy_lv))]
 				if str(run.get("mission_type", "")) == "combat_score":
 					progress += " · 스코어 %d" % score
 				vb.add_child(UIStyle.label(progress, 13, UIStyle.TEXT_DIM))
