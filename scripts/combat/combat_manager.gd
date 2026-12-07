@@ -556,6 +556,10 @@ func log_combat(line: String) -> void:
 ## Drink one owned consumable. HP goes to the most wounded living ally,
 ## MP to the ally with the most missing MP, attack buffs to every living ally.
 ## Does not spend the item when nobody can receive the effect.
+## Drink one owned consumable.
+## Single-target HP/MP pick the neediest living ally; `heal_party` applies to every
+## living ally who can receive that resource. Attack buffs always hit living allies.
+## Does not spend the item when nobody can receive the effect.
 func use_combat_item(item_id: String) -> Dictionary:
 	if GameState == null:
 		return {"ok": false, "reason": "없는 아이템"}
@@ -567,27 +571,46 @@ func use_combat_item(item_id: String) -> Dictionary:
 	var heal_amt := float(item.get("heal", 0))
 	var mp_amt := float(item.get("heal_mp", 0))
 	var buff := float(item.get("buff_atk", 0))
+	var party := bool(item.get("heal_party", false))
 	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0:
 		return {"ok": false, "reason": "전투에서 쓸 수 없는 아이템"}
-	var heal_target: Node = null
-	var mp_target: Node = null
+	var heal_targets: Array = []
+	var mp_targets: Array = []
 	if heal_amt > 0.0:
-		heal_target = _most_wounded_ally()
-		if heal_target == null:
+		heal_targets = _party_heal_targets() if party else []
+		if not party:
+			var one := _most_wounded_ally()
+			if one != null:
+				heal_targets = [one]
+		if heal_targets.is_empty():
 			return {"ok": false, "reason": "회복할 아군이 없습니다"}
 	if mp_amt > 0.0:
-		mp_target = _lowest_mp_ally()
-		if mp_target == null:
+		mp_targets = _party_mp_targets() if party else []
+		if not party:
+			var one_mp := _lowest_mp_ally()
+			if one_mp != null:
+				mp_targets = [one_mp]
+		if mp_targets.is_empty():
 			return {"ok": false, "reason": "마나를 회복할 아군이 없습니다"}
 	if not GameState.remove_item(item_id, 1):
 		return {"ok": false, "reason": "아이템이 없습니다"}
 	var name := str(item.get("name", item_id))
-	if heal_target != null and heal_target.has_method("receive_heal"):
-		heal_target.receive_heal(heal_amt)
-		log_combat("%s 사용 — %s HP +%d" % [name, str(heal_target.display_name), int(heal_amt)])
-	if mp_target != null and mp_target.has_method("receive_mp"):
-		mp_target.receive_mp(mp_amt)
-		log_combat("%s 사용 — %s MP +%d" % [name, str(mp_target.display_name), int(mp_amt)])
+	if not heal_targets.is_empty():
+		for tgt in heal_targets:
+			if tgt != null and is_instance_valid(tgt) and tgt.has_method("receive_heal"):
+				tgt.receive_heal(heal_amt)
+		if party:
+			log_combat("%s 사용 — 아군 전원 HP +%d" % [name, int(heal_amt)])
+		else:
+			log_combat("%s 사용 — %s HP +%d" % [name, str(heal_targets[0].display_name), int(heal_amt)])
+	if not mp_targets.is_empty():
+		for tgt in mp_targets:
+			if tgt != null and is_instance_valid(tgt) and tgt.has_method("receive_mp"):
+				tgt.receive_mp(mp_amt)
+		if party:
+			log_combat("%s 사용 — 아군 전원 MP +%d" % [name, int(mp_amt)])
+		else:
+			log_combat("%s 사용 — %s MP +%d" % [name, str(mp_targets[0].display_name), int(mp_amt)])
 	if buff > 0.0:
 		for a in _allies:
 			if a != null and is_instance_valid(a) and not bool(a.is_dead):
@@ -628,6 +651,30 @@ func _lowest_mp_ally() -> Node:
 			best = a
 			best_missing = missing
 	return best
+
+
+func _party_heal_targets() -> Array:
+	var out: Array = []
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		var mx := float(a.hp_max)
+		if mx <= 0.0 or float(a.hp) >= mx:
+			continue
+		out.append(a)
+	return out
+
+
+func _party_mp_targets() -> Array:
+	var out: Array = []
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		var mx := float(a.mp_max)
+		if mx <= 0.0 or float(a.mp) >= mx:
+			continue
+		out.append(a)
+	return out
 
 
 func toggle_pause() -> void:

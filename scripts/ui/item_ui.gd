@@ -197,6 +197,7 @@ static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 		["heal_mp", "MP 회복"], ["buff_atk", "일시 공격"],
 		["str", "STR"], ["vit", "VIT"], ["agi", "AGI"],
 	]
+	var party_heal := bool(item.get("heal_party", false))
 	for pair in keys:
 		var k: String = str(pair[0])
 		var label: String = str(pair[1])
@@ -209,6 +210,8 @@ static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 		var delta: String = ""
 		if enhance > 0 and shown != base:
 			delta = " (+%d)" % (shown - base)
+		if party_heal and (k == "heal" or k == "heal_mp"):
+			label = "전원 %s" % label
 		lines.append("%s +%d%s" % [label, shown, delta])
 	var req := int(item.get("req_level", 0))
 	if req > 0:

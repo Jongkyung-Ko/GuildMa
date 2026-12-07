@@ -250,6 +250,30 @@
       "icon": "res://assets/items/mana_potion_mid.png"
     },
     {
+      "id": "potion_hp_party",
+      "name": "단체 체력 물약",
+      "category": "consumable",
+      "rarity": "rare",
+      "price": 980,
+      "desc": "살아 있는 아군 전원의 HP를 회복한다.",
+      "heal": 40,
+      "heal_party": true,
+      "slot": "",
+      "icon": "res://assets/items/party_health_potion.png"
+    },
+    {
+      "id": "potion_mp_party",
+      "name": "단체 마나 물약",
+      "category": "consumable",
+      "rarity": "rare",
+      "price": 980,
+      "desc": "살아 있는 아군 전원의 MP를 회복한다.",
+      "heal_mp": 25,
+      "heal_party": true,
+      "slot": "",
+      "icon": "res://assets/items/party_mana_potion.png"
+    },
+    {
       "id": "elixir_str",
       "name": "힘의 영약",
       "category": "consumable",
