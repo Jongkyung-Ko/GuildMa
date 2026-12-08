@@ -4,7 +4,9 @@ name: web-preview
 
 on:
   push:
-    branches: [main]
+    # Temporary: also deploy siege GUI PR branch so players can try it on Pages.
+    # Remove the feature-branch entry after merge.
+    branches: [main, cursor/siege-gui-layout-0508]
   workflow_dispatch:
 
 permissions:
