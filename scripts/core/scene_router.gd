@@ -8,8 +8,20 @@ const FACILITY := "res://scenes/facilities/facility.tscn"
 const GUILD_HALL := "res://scenes/facilities/guild_hall.tscn"
 const COMBAT := "res://scenes/combat/combat.tscn"
 const DUNGEON_HUB := "res://scenes/dungeon/dungeon_hub.tscn"
+const CASTLE_SIEGE := "res://scenes/world_map/castle_siege.tscn"
 
 var current_facility: String = ""
+
+
+func _clear_combat_metas() -> void:
+	get_tree().root.set_meta("hunt_id", "")
+	get_tree().root.set_meta("dungeon_id", "")
+	get_tree().root.set_meta("dungeon_floor", 0)
+	get_tree().root.set_meta("special_encounter_id", "")
+	get_tree().root.set_meta("mission_quest_id", "")
+	get_tree().root.set_meta("mission_village_id", "")
+	get_tree().root.set_meta("siege_castle_id", "")
+	get_tree().root.set_meta("siege_boss_id", "")
 
 
 func go_title() -> void:
@@ -73,13 +85,8 @@ func go_facility(facility_id: String) -> void:
 ## Legacy / test combat (no maze). Hunting maze uses go_hunt().
 func go_combat(_hunt_id: String = "phase_2_1_test") -> void:
 	current_facility = ""
+	_clear_combat_metas()
 	get_tree().root.set_meta("combat_hunt_id", _hunt_id)
-	get_tree().root.set_meta("hunt_id", "")
-	get_tree().root.set_meta("dungeon_id", "")
-	get_tree().root.set_meta("dungeon_floor", 0)
-	get_tree().root.set_meta("special_encounter_id", "")
-	get_tree().root.set_meta("mission_quest_id", "")
-	get_tree().root.set_meta("mission_village_id", "")
 	if AudioManager:
 		AudioManager.on_enter_combat(true)
 	get_tree().change_scene_to_file(COMBAT)
@@ -94,12 +101,9 @@ func go_mission(quest_id: String) -> Dictionary:
 		return gate
 	current_facility = ""
 	var vid := GameState.current_village_town_id()
+	_clear_combat_metas()
 	get_tree().root.set_meta("mission_quest_id", quest_id)
 	get_tree().root.set_meta("mission_village_id", vid)
-	get_tree().root.set_meta("hunt_id", "")
-	get_tree().root.set_meta("dungeon_id", "")
-	get_tree().root.set_meta("dungeon_floor", 0)
-	get_tree().root.set_meta("special_encounter_id", "")
 	get_tree().root.set_meta("combat_hunt_id", "mission_%s_%s" % [vid, quest_id])
 	if AudioManager:
 		AudioManager.on_enter_combat(true)
@@ -110,16 +114,12 @@ func go_mission(quest_id: String) -> Dictionary:
 ## Hunting-ground maze expedition (node graph). Separate from dungeon floors.
 func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> void:
 	current_facility = ""
+	_clear_combat_metas()
 	get_tree().root.set_meta("hunt_id", hunt_id)
 	get_tree().root.set_meta("hunt_force_new", force_new)
 	# Town→hunt / re-entry: always spawn at entrance (internal travel never uses go_hunt).
 	get_tree().root.set_meta("hunt_spawn_at_start", true)
 	get_tree().root.set_meta("combat_hunt_id", hunt_id)
-	get_tree().root.set_meta("dungeon_id", "")
-	get_tree().root.set_meta("dungeon_floor", 0)
-	get_tree().root.set_meta("special_encounter_id", "")
-	get_tree().root.set_meta("mission_quest_id", "")
-	get_tree().root.set_meta("mission_village_id", "")
 	# BGM starts in combat _ready, after the entrance room exists, so a fight
 	# does not briefly play the exploration track.
 	get_tree().change_scene_to_file(COMBAT)
@@ -149,12 +149,9 @@ func go_dungeon_combat(dungeon_id: String, floor: int) -> void:
 	GameState.ensure_dungeon_progress(dungeon_id)
 	if floor > 0:
 		GameState.dungeon_set_floor(dungeon_id, floor)
+	_clear_combat_metas()
 	get_tree().root.set_meta("dungeon_id", dungeon_id)
 	get_tree().root.set_meta("dungeon_floor", floor)
-	get_tree().root.set_meta("hunt_id", "")
-	get_tree().root.set_meta("special_encounter_id", "")
-	get_tree().root.set_meta("mission_quest_id", "")
-	get_tree().root.set_meta("mission_village_id", "")
 	get_tree().root.set_meta("combat_hunt_id", "dungeon_%s_f%d" % [dungeon_id, floor])
 	if AudioManager:
 		AudioManager.on_enter_combat(true)
@@ -164,16 +161,46 @@ func go_dungeon_combat(dungeon_id: String, floor: int) -> void:
 ## Named special boss encounter (Vorak / Morgana). Not a hunt maze room and not a dungeon floor.
 func go_special_encounter(encounter_id: String) -> void:
 	current_facility = ""
+	_clear_combat_metas()
 	get_tree().root.set_meta("special_encounter_id", encounter_id)
-	get_tree().root.set_meta("hunt_id", "")
-	get_tree().root.set_meta("dungeon_id", "")
-	get_tree().root.set_meta("dungeon_floor", 0)
-	get_tree().root.set_meta("mission_quest_id", "")
-	get_tree().root.set_meta("mission_village_id", "")
 	get_tree().root.set_meta("combat_hunt_id", "special_%s" % encounter_id)
 	if AudioManager:
 		AudioManager.on_enter_combat(true)
 	get_tree().change_scene_to_file(COMBAT)
+
+
+## World-map castle hub (siege overview + sequential boss challenges).
+func go_castle(castle_id: String = "eldria") -> void:
+	current_facility = ""
+	if GameState and GameState.active_hunt_id != "":
+		GameState.leave_hunt_session()
+	if castle_id == "":
+		castle_id = "eldria"
+	get_tree().root.set_meta("castle_id", castle_id)
+	_clear_combat_metas()
+	if AudioManager:
+		AudioManager.on_enter_facility()
+	get_tree().change_scene_to_file(CASTLE_SIEGE)
+
+
+## Siege boss fight for a castle's next (or specified) defender.
+func go_siege_combat(castle_id: String, boss_id: String = "") -> Dictionary:
+	if GameState == null:
+		return {"ok": false, "reason": "GameState 없음"}
+	var gate: Dictionary = GameState.can_start_siege_combat(castle_id, boss_id)
+	if not bool(gate.get("ok", false)):
+		return gate
+	current_facility = ""
+	var bid := str(gate.get("boss_id", boss_id))
+	_clear_combat_metas()
+	get_tree().root.set_meta("siege_castle_id", castle_id)
+	get_tree().root.set_meta("siege_boss_id", bid)
+	get_tree().root.set_meta("castle_id", castle_id)
+	get_tree().root.set_meta("combat_hunt_id", "siege_%s_%s" % [castle_id, bid])
+	if AudioManager:
+		AudioManager.on_enter_combat(true)
+	get_tree().change_scene_to_file(COMBAT)
+	return gate
 
 
 ## World-map village → that village's hunt (default expedition).

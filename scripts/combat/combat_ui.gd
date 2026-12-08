@@ -165,6 +165,8 @@ func _build() -> void:
 
 	_town_btn = Button.new()
 	_town_btn.text = "마을로"
+	if _manager != null and _manager.has_method("is_siege_combat") and _manager.is_siege_combat():
+		_town_btn.text = "성으로"
 	UIStyle.apply_button(_town_btn)
 	_town_btn.pressed.connect(_on_town)
 	top_row.add_child(_town_btn)
@@ -462,6 +464,8 @@ func refresh() -> void:
 				_status.text = "승리! — 방 클리어 (화살표로 이동)"
 			elif _manager.has_method("is_special_encounter") and _manager.is_special_encounter():
 				_status.text = "승리! — 특수 조우 클리어"
+			elif _manager.has_method("is_siege_combat") and _manager.is_siege_combat():
+				_status.text = "승리! — 공성전 수비 보스 격파 (성으로)"
 			else:
 				_status.text = "승리!"
 			_status.add_theme_color_override("font_color", UIStyle.OK)

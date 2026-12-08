@@ -29,6 +29,10 @@ var active_mission_village_id: String = ""
 var bosses_cleared: Dictionary = {}
 ## Special encounter clears keyed by encounter_id.
 var special_encounters_cleared: Dictionary = {}
+## Castle ownership: castle_id → "ai" | "player". Missing key means AI-held.
+var castle_owners: Dictionary = {}
+## Cached world_map_markers.json root (castles + villages).
+var world_map_data: Dictionary = {}
 
 var gold: int = 0
 var reputation: int = 0
@@ -103,6 +107,7 @@ func _load_static_data() -> void:
 	boss_catalog = _read_json("res://data/combat/bosses.json")
 	_apply_boss_design_overlay()
 	_combat_balance = _read_json("res://data/combat/balance_combat.json")
+	world_map_data = _read_json("res://data/world/world_map_markers.json")
 
 
 func _merge_official_items() -> void:
@@ -167,6 +172,7 @@ func new_game() -> void:
 	hunt_progress = {}
 	bosses_cleared = {}
 	special_encounters_cleared = {}
+	castle_owners = {}
 	active_hunt_id = ""
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
@@ -1155,6 +1161,7 @@ func save_game() -> void:
 		"hunt_progress": hunt_progress,
 		"bosses_cleared": bosses_cleared,
 		"special_encounters_cleared": special_encounters_cleared,
+		"castle_owners": castle_owners,
 		"active_hunt_id": active_hunt_id,
 		"active_mission_quest_id": active_mission_quest_id,
 		"active_mission_village_id": active_mission_village_id,
@@ -1206,6 +1213,9 @@ func load_game() -> bool:
 	special_encounters_cleared = data.get("special_encounters_cleared", {})
 	if typeof(special_encounters_cleared) != TYPE_DICTIONARY:
 		special_encounters_cleared = {}
+	castle_owners = data.get("castle_owners", {})
+	if typeof(castle_owners) != TYPE_DICTIONARY:
+		castle_owners = {}
 	active_hunt_id = str(data.get("active_hunt_id", ""))
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
 	active_mission_village_id = str(data.get("active_mission_village_id", ""))
@@ -2030,6 +2040,85 @@ func get_boss_for_special_encounter(encounter_id: String) -> Dictionary:
 
 func is_boss_cleared(boss_id: String) -> bool:
 	return bool(bosses_cleared.get(boss_id, false))
+
+
+func get_castle_marker(castle_id: String) -> Dictionary:
+	if world_map_data.is_empty():
+		world_map_data = _read_json("res://data/world/world_map_markers.json")
+	for m in world_map_data.get("markers", []):
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if str(m.get("kind", "")) != "castle":
+			continue
+		if str(m.get("id", "")) == castle_id:
+			return m
+	return {}
+
+
+func list_castle_siege_bosses(castle_id: String) -> Array:
+	var marker := get_castle_marker(castle_id)
+	var bosses = marker.get("bosses", [])
+	if typeof(bosses) != TYPE_ARRAY:
+		return []
+	return bosses
+
+
+func next_siege_boss_id(castle_id: String) -> String:
+	for b in list_castle_siege_bosses(castle_id):
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		var bid := str(b.get("id", ""))
+		if bid == "":
+			continue
+		if not is_boss_cleared(bid):
+			return bid
+	return ""
+
+
+func get_castle_owner(castle_id: String) -> String:
+	var owner_id := str(castle_owners.get(castle_id, "ai"))
+	if owner_id == "":
+		return "ai"
+	return owner_id
+
+
+func set_castle_owner(castle_id: String, owner_id: String) -> void:
+	if castle_id == "":
+		return
+	castle_owners[castle_id] = owner_id if owner_id != "" else "ai"
+	save_game()
+	state_changed.emit()
+
+
+func sync_castle_ownership_from_bosses(castle_id: String) -> bool:
+	## If every siege boss is cleared, grant the castle to the player. Returns true when owned.
+	if castle_id == "" or list_castle_siege_bosses(castle_id).is_empty():
+		return get_castle_owner(castle_id) == "player"
+	if next_siege_boss_id(castle_id) != "":
+		return get_castle_owner(castle_id) == "player"
+	if get_castle_owner(castle_id) != "player":
+		set_castle_owner(castle_id, "player")
+		emit_message("%s 점령!" % str(get_castle_marker(castle_id).get("name_ko", castle_id)))
+	return true
+
+
+func can_start_siege_combat(castle_id: String, boss_id: String = "") -> Dictionary:
+	var marker := get_castle_marker(castle_id)
+	if marker.is_empty():
+		return {"ok": false, "reason": "성 데이터 없음", "boss_id": ""}
+	var next_id := boss_id if boss_id != "" else next_siege_boss_id(castle_id)
+	if next_id == "":
+		return {"ok": false, "reason": "격파할 수비 보스가 없습니다.", "boss_id": ""}
+	var allowed := false
+	for b in list_castle_siege_bosses(castle_id):
+		if typeof(b) == TYPE_DICTIONARY and str(b.get("id", "")) == next_id:
+			allowed = true
+			break
+	if not allowed:
+		return {"ok": false, "reason": "이 성의 수비 보스가 아닙니다.", "boss_id": next_id}
+	if get_boss_def(next_id).is_empty():
+		return {"ok": false, "reason": "보스 데이터 없음", "boss_id": next_id}
+	return {"ok": true, "reason": "", "boss_id": next_id, "castle_id": castle_id}
 
 
 func can_start_special_encounter(encounter_id: String) -> Dictionary:

@@ -403,7 +403,7 @@ func _select_marker(mid: String) -> void:
 		_dungeon_btn.text = "던전 없음"
 		_status_label.text = "이 마을의 사냥터·던전 데이터가 없습니다."
 	elif kind == "castle":
-		_status_label.text = "성채는 소속 마을의 사냥터·던전 레벨만 보여 줍니다."
+		_status_label.text = "성채를 누르면 공성전 화면으로 이동합니다."
 	else:
 		_status_label.text = "마을을 선택하세요."
 
@@ -424,6 +424,9 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 		AudioManager.play_ui_click()
 	if kind == "village":
 		SceneRouter.go_village_town(mid)
+		return
+	if kind == "castle":
+		SceneRouter.go_castle(mid)
 		return
 	_select_marker(mid)
 
