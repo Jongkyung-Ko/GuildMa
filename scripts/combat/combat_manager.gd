@@ -48,6 +48,10 @@ var special_encounter_id: String = ""
 ## Linear quest mission (7-tile). Separate from hunt maze / dungeon floors.
 var mission_quest_id: String = ""
 var _mission_tile_reported: bool = false
+## Castle siege boss fight (sequential defenders from world-map castles).
+var siege_castle_id: String = ""
+var siege_boss_id: String = ""
+var _siege_victory_reported: bool = false
 var _spawn_queue: Array = []
 var _respawn_timer: float = 0.0
 var _active_boss: Node = null
@@ -87,6 +91,8 @@ func _ready() -> void:
 	hunt_id = str(get_tree().root.get_meta("hunt_id", ""))
 	special_encounter_id = str(get_tree().root.get_meta("special_encounter_id", ""))
 	mission_quest_id = str(get_tree().root.get_meta("mission_quest_id", ""))
+	siege_castle_id = str(get_tree().root.get_meta("siege_castle_id", ""))
+	siege_boss_id = str(get_tree().root.get_meta("siege_boss_id", ""))
 	_ensure_game_state()
 	var fresh_hunt_entry := false
 	if mission_quest_id != "":
@@ -96,7 +102,7 @@ func _ready() -> void:
 		GameState.active_mission_quest_id = mission_quest_id
 		GameState.active_mission_village_id = mvid
 		GameState.ensure_mission_run(mission_quest_id, mvid)
-	elif hunt_id != "" and dungeon_id == "" and special_encounter_id == "":
+	elif hunt_id != "" and dungeon_id == "" and special_encounter_id == "" and siege_boss_id == "":
 		var force_new := bool(get_tree().root.get_meta("hunt_force_new", false))
 		# Town→hunt / re-entry always requests entrance spawn (not mid-maze resume).
 		var spawn_at_start := bool(get_tree().root.get_meta("hunt_spawn_at_start", true))
@@ -109,7 +115,11 @@ func _ready() -> void:
 	_spawn_party()
 	_spawn_enemies()
 	_ui.setup(self)
-	if special_encounter_id != "":
+	if is_siege_combat():
+		var cname := str(GameState.get_castle_marker(siege_castle_id).get("name_ko", siege_castle_id))
+		var bname := str(GameState.get_boss_def(siege_boss_id).get("name", siege_boss_id))
+		log_combat("공성전 — %s / 수비 보스 %s" % [cname, bname])
+	elif special_encounter_id != "":
 		log_combat("특수 조우 — %s" % special_encounter_id)
 	elif is_mission_combat():
 		var run := GameState.get_mission_run(mission_quest_id)
@@ -158,7 +168,7 @@ func _ready() -> void:
 	if AudioManager:
 		if is_hunt_combat():
 			AudioManager.on_enter_combat(fresh_hunt_entry)
-		elif is_dungeon_combat() or special_encounter_id != "" or is_mission_combat():
+		elif is_dungeon_combat() or special_encounter_id != "" or is_mission_combat() or is_siege_combat():
 			AudioManager.on_enter_combat(true)
 	set_process(true)
 
@@ -721,18 +731,24 @@ func toggle_pause() -> void:
 func return_to_town() -> void:
 	Engine.time_scale = 1.0
 	_hit_stop_t = 0.0
+	var return_castle := siege_castle_id
 	get_tree().root.set_meta("special_encounter_id", "")
 	get_tree().root.set_meta("dungeon_id", "")
 	get_tree().root.set_meta("dungeon_floor", 0)
 	get_tree().root.set_meta("mission_quest_id", "")
 	get_tree().root.set_meta("mission_village_id", "")
+	get_tree().root.set_meta("siege_castle_id", "")
+	get_tree().root.set_meta("siege_boss_id", "")
 	CombatFieldBounds.use_dungeon_arena = false
 	# Full leave: always pass local hunt_id so reset works even if active_hunt_id was cleared.
-	if hunt_id != "" and GameState and special_encounter_id == "" and mission_quest_id == "":
+	if hunt_id != "" and GameState and special_encounter_id == "" and mission_quest_id == "" and siege_boss_id == "":
 		GameState.leave_hunt_session(hunt_id)
 	if GameState and mission_quest_id != "":
 		GameState.leave_mission_session()
-	SceneRouter.go_town()
+	if return_castle != "":
+		SceneRouter.go_castle(return_castle)
+	else:
+		SceneRouter.go_town()
 
 
 func is_dungeon_combat() -> bool:
@@ -745,6 +761,7 @@ func is_hunt_combat() -> bool:
 		and dungeon_id == ""
 		and special_encounter_id == ""
 		and mission_quest_id == ""
+		and siege_boss_id == ""
 		and not GameState.get_active_hunt_map().is_empty()
 	)
 
@@ -755,6 +772,10 @@ func is_mission_combat() -> bool:
 
 func is_special_encounter() -> bool:
 	return special_encounter_id != ""
+
+
+func is_siege_combat() -> bool:
+	return siege_castle_id != "" and siege_boss_id != ""
 
 
 func get_active_boss() -> Node:
@@ -1180,6 +1201,8 @@ func _is_boss_only_encounter() -> bool:
 		return true
 	if special_encounter_id != "":
 		return true
+	if is_siege_combat():
+		return true
 	if is_hunt_combat():
 		var room := GameState.get_current_hunt_room()
 		return str(room.get("room_type", "")) == "boss"
@@ -1189,34 +1212,44 @@ func _is_boss_only_encounter() -> bool:
 	return false
 
 
+func _boss_enemy_from_def(bdef: Dictionary, tier_tag: String = "boss_special") -> Dictionary:
+	if bdef.is_empty():
+		return {}
+	var data := _enemy_def_by_id(str(bdef.get("enemy_id", "")))
+	if data.is_empty():
+		data = {
+			"id": str(bdef.get("enemy_id", bdef.get("id"))),
+			"boss_id": str(bdef.get("id")),
+			"name": str(bdef.get("name")),
+			"tier": tier_tag,
+			"behavior": "boss",
+			"hp": bdef.get("hp", 1000),
+			"atk": bdef.get("atk", 20),
+			"def": bdef.get("def", 8),
+			"move": bdef.get("move", 100),
+			"aspd": bdef.get("aspd", 1.0),
+			"sprite": bdef.get("sprite", "wolf"),
+			"color": bdef.get("color", [1, 1, 1, 1]),
+		}
+	else:
+		data["boss_id"] = str(bdef.get("id"))
+	return data
+
+
 func _resolve_enemy_roster() -> Array:
 	var list: Array = enemy_catalog.get("enemies", [])
 	if list.is_empty():
 		return []
+	# Castle siege — one regional defender boss.
+	if is_siege_combat():
+		var sdef := GameState.get_boss_def(siege_boss_id)
+		var sdata := _boss_enemy_from_def(sdef, "boss_siege")
+		return [sdata] if not sdata.is_empty() else []
 	# Special named boss encounter (Vorak / Morgana) — one boss, never a hunt pack.
 	if special_encounter_id != "":
 		var bdef := GameState.get_boss_for_special_encounter(special_encounter_id)
-		if bdef.is_empty():
-			return []
-		var data := _enemy_def_by_id(str(bdef.get("enemy_id", "")))
-		if data.is_empty():
-			data = {
-				"id": str(bdef.get("enemy_id", bdef.get("id"))),
-				"boss_id": str(bdef.get("id")),
-				"name": str(bdef.get("name")),
-				"tier": "boss_special",
-				"behavior": "boss",
-				"hp": bdef.get("hp", 1000),
-				"atk": bdef.get("atk", 20),
-				"def": bdef.get("def", 8),
-				"move": bdef.get("move", 100),
-				"aspd": bdef.get("aspd", 1.0),
-				"sprite": bdef.get("sprite", "wolf"),
-				"color": bdef.get("color", [1, 1, 1, 1]),
-			}
-		else:
-			data["boss_id"] = str(bdef.get("id"))
-		return [data]
+		var data := _boss_enemy_from_def(bdef, "boss_special")
+		return [data] if not data.is_empty() else []
 	# Linear quest mission tile encounter (village-scaled level).
 	if is_mission_combat():
 		if GameState.mission_is_tile_cleared(mission_quest_id):
@@ -1387,6 +1420,7 @@ func _check_end_conditions() -> void:
 		_on_hunt_victory()
 		_on_mission_victory()
 		_on_special_victory()
+		_on_siege_victory()
 		return
 	var allies_alive := false
 	for a in _allies:
@@ -1575,6 +1609,21 @@ func _on_special_victory() -> void:
 		return
 	GameState.mark_special_encounter_cleared(special_encounter_id)
 	log_combat("특수 조우 클리어 — %s" % special_encounter_id)
+
+
+func _on_siege_victory() -> void:
+	if _siege_victory_reported:
+		return
+	if not is_siege_combat():
+		return
+	_siege_victory_reported = true
+	# grant_boss_rewards already marks bosses_cleared; sync castle ownership if complete.
+	var claimed := GameState.sync_castle_ownership_from_bosses(siege_castle_id)
+	var bname := str(GameState.get_boss_def(siege_boss_id).get("name", siege_boss_id))
+	log_combat("공성전 수비 보스 격파 — %s" % bname)
+	if claimed and GameState.get_castle_owner(siege_castle_id) == "player":
+		var cname := str(GameState.get_castle_marker(siege_castle_id).get("name_ko", siege_castle_id))
+		log_combat("성 점령 — %s" % cname)
 
 
 func _read_json(path: String) -> Dictionary:

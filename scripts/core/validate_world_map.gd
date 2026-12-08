@@ -192,12 +192,24 @@ func _run() -> void:
 	else:
 		print("PASS: SceneRouter.go_world_map present")
 		passed += 1
+	if sr == null or not sr.has_method("go_castle"):
+		print("FAIL: SceneRouter.go_castle missing")
+		failed += 1
+	else:
+		print("PASS: SceneRouter.go_castle present")
+		passed += 1
 
 	if not ResourceLoader.exists("res://scenes/world_map/world_map.tscn"):
 		print("FAIL: world_map.tscn missing")
 		failed += 1
 	else:
 		print("PASS: world_map.tscn present")
+		passed += 1
+	if not ResourceLoader.exists("res://scenes/world_map/castle_siege.tscn"):
+		print("FAIL: castle_siege.tscn missing")
+		failed += 1
+	else:
+		print("PASS: castle_siege.tscn present")
 		passed += 1
 
 	print("=== validate_world_map: %d pass / %d fail ===" % [passed, failed])
