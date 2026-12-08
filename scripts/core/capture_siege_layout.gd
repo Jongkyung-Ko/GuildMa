@@ -47,4 +47,18 @@ func _run() -> void:
 		img2.save_png(path2)
 		print("WROTE ", path2)
 
+	# Side-panel interaction state (buff on + member detail).
+	var side = scene.get("_side_panels")
+	if side != null:
+		side.call("_on_buff_clicked", "atk")
+		side.call("_on_buff_clicked", "rally")
+		side.call("_on_member_clicked", 0)
+		side.call("_on_gate_clicked", "서문")
+		await process_frame
+		await create_timer(0.25).timeout
+		var img3: Image = root.get_texture().get_image()
+		var path3 := "%s/siege_panels_interact_1648x928.png" % OUT_DIR
+		img3.save_png(path3)
+		print("WROTE ", path3)
+
 	quit(0)

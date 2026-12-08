@@ -3,7 +3,7 @@ extends Control
 ## Siege GUI from GuildMaster_메뉴배치_이미지_패키지.
 ## 01_전체지도_참고.png = single full castle world map (camera pans/zooms).
 ## 02_공성전_UI_배치참고.png = UI chrome crops (top/left/right/bottom).
-## Scope: map render, camera, minimap sync, menu placement. No combat AI.
+## Scope: map + camera + interactive L/R panels (info/clicks). No combat AI.
 
 const DESIGN := Vector2(1648, 928)
 const MAP_FULL := Vector2(2144, 1552)
@@ -18,7 +18,6 @@ const LEFT_W := 274.0
 const CENTER_W := 1072.0
 const RIGHT_W := 302.0
 const MAIN_H := 776.0
-const MINIMAP_SIZE := Vector2(270, 190)
 
 ## zoom 1.0 → viewport shows ~25% of plate (1072×776 of 2144×1552).
 ## zoom 0.5 → entire plate fits the center view; higher = closer.
@@ -35,10 +34,8 @@ var _map_host: Control
 var _map_clip: Control
 var _map_root: Control ## scaled for zoom; child map texture positioned for pan
 var _map_tex: TextureRect
-var _minimap: Control
-var _minimap_tex: TextureRect
-var _minimap_view: ColorRect
 var _status_toast: Label
+var _side_panels: RefCounted = null
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(200, 420)
@@ -46,6 +43,8 @@ var _zoom := 1.0
 var _dragging := false
 var _drag_last := Vector2.ZERO
 var _map_plate_tex: Texture2D = null
+
+const SidePanelsScript := preload("res://scripts/ui/siege_side_panels.gd")
 
 
 func _ready() -> void:
@@ -178,6 +177,8 @@ func _build_ui() -> void:
 	_map_plate_tex = _build_world_map_plate()
 	_build_center_viewport()
 
+	# Keep top/bottom chrome from attached UI ref (design locked).
+	# Left/right are interactive panels at the same package rects.
 	var ui_img := _load_image_file(UI_REF_PATH)
 	if ui_img != null:
 		if ui_img.get_width() != int(DESIGN.x) or ui_img.get_height() != int(DESIGN.y):
@@ -185,16 +186,21 @@ func _build_ui() -> void:
 		if ui_img.get_format() != Image.FORMAT_RGBA8:
 			ui_img.convert(Image.FORMAT_RGBA8)
 		_place_crop(ui_img, "TopInfoBar", Rect2i(0, 0, int(DESIGN.x), int(TOP_H)), Vector2(0, 0))
-		_place_crop(ui_img, "LeftSituation", Rect2i(0, int(TOP_H), int(LEFT_W), int(MAIN_H)), Vector2(0, TOP_H))
-		_place_crop(ui_img, "RightCommand", Rect2i(int(LEFT_W + CENTER_W), int(TOP_H), int(RIGHT_W), int(MAIN_H)), Vector2(LEFT_W + CENTER_W, TOP_H))
 		_place_crop(ui_img, "BottomReserveBar", Rect2i(0, int(TOP_H + MAIN_H), int(DESIGN.x), int(BOTTOM_H)), Vector2(0, TOP_H + MAIN_H))
 	else:
 		_add_marker("TopInfoBar", Vector2(0, 0), Vector2(DESIGN.x, TOP_H))
-		_add_marker("LeftSituation", Vector2(0, TOP_H), Vector2(LEFT_W, MAIN_H))
-		_add_marker("RightCommand", Vector2(LEFT_W + CENTER_W, TOP_H), Vector2(RIGHT_W, MAIN_H))
 		_add_marker("BottomReserveBar", Vector2(0, TOP_H + MAIN_H), Vector2(DESIGN.x, BOTTOM_H))
 
-	_build_minimap()
+	_side_panels = SidePanelsScript.new()
+	_side_panels.setup(
+		_design,
+		_map_plate_tex,
+		Callable(self, "_camera_center_on"),
+		Callable(self, "_toast"),
+		Callable(self, "_get_cam"),
+		Callable(self, "_get_zoom"),
+	)
+
 	_build_hotspots()
 
 
@@ -282,50 +288,8 @@ func _build_center_viewport() -> void:
 	_map_host.add_child(hint)
 
 
-func _build_minimap() -> void:
-	## Fixed slot on right panel. Shows full map 01 + live viewport rect.
-	_minimap = Control.new()
-	_minimap.name = "MinimapSlot"
-	_minimap.position = Vector2(LEFT_W + CENTER_W + 16, TOP_H + 42)
-	_minimap.size = MINIMAP_SIZE
-	_minimap.custom_minimum_size = MINIMAP_SIZE
-	_minimap.clip_contents = true
-	_minimap.mouse_filter = Control.MOUSE_FILTER_STOP
-	_design.add_child(_minimap)
-
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.12, 0.1, 1)
-	bg.set_anchors_preset(PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_minimap.add_child(bg)
-
-	_minimap_tex = TextureRect.new()
-	_minimap_tex.set_anchors_preset(PRESET_FULL_RECT)
-	_minimap_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_minimap_tex.stretch_mode = TextureRect.STRETCH_SCALE
-	_minimap_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if _map_plate_tex != null:
-		_minimap_tex.texture = _map_plate_tex
-	_minimap.add_child(_minimap_tex)
-
-	_minimap_view = ColorRect.new()
-	_minimap_view.color = Color(1.0, 0.88, 0.2, 0.28)
-	_minimap_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_minimap.add_child(_minimap_view)
-
-	var border := ColorRect.new()
-	border.color = Color(1.0, 0.85, 0.2, 0.9)
-	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# thin border drawn as 4 edges via modulate child outline — use StyleBox on Panel instead
-	_minimap.add_child(border)
-	border.set_anchors_preset(PRESET_FULL_RECT)
-	border.color = Color(0, 0, 0, 0) # placeholder; view rect is enough
-
-	_minimap.gui_input.connect(_on_minimap_gui_input)
-
-
 func _build_hotspots() -> void:
-	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 지도 드래그 / 휠 줌 / 미니맵 클릭"))
+	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵"))
 	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", func(): SceneRouter.go_settings(false))
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", func(): _toast("배치용: 병력 투입 (전투 로직 없음)"))
@@ -374,17 +338,22 @@ func _apply_camera() -> void:
 	_map_root.scale = Vector2(_zoom, _zoom)
 	_map_tex.position = Vector2.ZERO
 	_map_root.position = -_cam * _zoom
-	_update_minimap_rect()
+	if _side_panels != null and _side_panels.has_method("sync_minimap_view"):
+		_side_panels.sync_minimap_view()
 
 
-func _update_minimap_rect() -> void:
-	if _minimap_view == null:
-		return
-	var sx := MINIMAP_SIZE.x / MAP_FULL.x
-	var sy := MINIMAP_SIZE.y / MAP_FULL.y
+func _get_cam() -> Vector2:
+	return _cam
+
+
+func _get_zoom() -> float:
+	return _zoom
+
+
+func _camera_center_on(plate_pos: Vector2) -> void:
 	var vis := _visible_map_size()
-	_minimap_view.position = Vector2(_cam.x * sx, _cam.y * sy)
-	_minimap_view.size = Vector2(vis.x * sx, vis.y * sy)
+	_cam = plate_pos - vis * 0.5
+	_apply_camera()
 
 
 func _on_map_gui_input(event: InputEvent) -> void:
@@ -418,27 +387,6 @@ func _zoom_at(local_pos: Vector2, new_zoom: float) -> void:
 	var before: Vector2 = _cam + local_pos / _zoom
 	_zoom = new_zoom
 	_cam = before - local_pos / _zoom
-	_apply_camera()
-
-
-func _on_minimap_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			_center_camera_from_minimap(mb.position)
-			_minimap.accept_event()
-	elif event is InputEventMouseMotion:
-		var mm := event as InputEventMouseMotion
-		if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			_center_camera_from_minimap(mm.position)
-			_minimap.accept_event()
-
-
-func _center_camera_from_minimap(local_pos: Vector2) -> void:
-	var mx := clampf(local_pos.x, 0.0, MINIMAP_SIZE.x) / MINIMAP_SIZE.x * MAP_FULL.x
-	var my := clampf(local_pos.y, 0.0, MINIMAP_SIZE.y) / MINIMAP_SIZE.y * MAP_FULL.y
-	var vis := _visible_map_size()
-	_cam = Vector2(mx - vis.x * 0.5, my - vis.y * 0.5)
 	_apply_camera()
 
 

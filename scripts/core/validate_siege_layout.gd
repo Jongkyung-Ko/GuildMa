@@ -74,6 +74,88 @@ func _run() -> void:
 	_expect_rect(design, "RightCommand", Vector2(1346, 64), Vector2(302, 776))
 	_expect_rect(design, "BottomReserveBar", Vector2(0, 840), Vector2(1648, 88))
 
+	# Interactive side panels (info + clicks; no combat AI).
+	if not FileAccess.file_exists("res://scripts/ui/siege_side_panels.gd"):
+		_fail("siege_side_panels.gd missing")
+	else:
+		_pass("siege_side_panels.gd present")
+
+	var minimap: Control = design.find_child("MinimapSlot", true, false) as Control
+	if minimap == null:
+		_fail("MinimapSlot missing")
+	else:
+		_pass("MinimapSlot present")
+		if absf(minimap.custom_minimum_size.x - 270.0) > 1.0 or absf(minimap.custom_minimum_size.y - 190.0) > 1.0:
+			_fail("MinimapSlot size %s expected 270x190" % str(minimap.custom_minimum_size))
+		else:
+			_pass("MinimapSlot size 270x190")
+
+	var side = scene.get("_side_panels")
+	if side == null:
+		_fail("_side_panels not wired")
+	else:
+		_pass("_side_panels wired")
+		if typeof(side.get("gates")) != TYPE_DICTIONARY or side.gates.size() < 3:
+			_fail("gates test data missing")
+		else:
+			_pass("gates test data present")
+		if typeof(side.get("buffs")) != TYPE_DICTIONARY or side.buffs.size() < 3:
+			_fail("buffs test data missing")
+		else:
+			_pass("buffs test data present")
+		if typeof(side.get("items")) != TYPE_ARRAY or side.items.size() < 1:
+			_fail("items test data missing")
+		else:
+			_pass("items test data present")
+		if typeof(side.get("commands")) != TYPE_DICTIONARY or side.commands.size() < 3:
+			_fail("commands test data missing")
+		else:
+			_pass("commands test data present")
+		if typeof(side.get("members")) != TYPE_ARRAY or side.members.size() < 1:
+			_fail("members test data missing")
+		else:
+			_pass("members test data present")
+
+		# Exercise clicks without combat AI.
+		var before_cam: Vector2 = scene.get("_cam")
+		side.call("_on_gate_clicked", "동문")
+		await process_frame
+		var after_cam: Vector2 = scene.get("_cam")
+		if after_cam.distance_to(before_cam) < 1.0:
+			_fail("gate click did not move camera")
+		else:
+			_pass("gate click moves camera")
+
+		var buffs: Dictionary = side.buffs
+		var was_on: bool = bool(buffs["atk"].get("active", false))
+		side.call("_on_buff_clicked", "atk")
+		if bool(side.buffs["atk"].get("active", false)) == was_on:
+			_fail("buff toggle failed")
+		else:
+			_pass("buff toggle works")
+
+		var items: Array = side.items
+		var c0: int = int(items[0].get("count", 0))
+		side.call("_on_item_clicked", 0)
+		if int(side.items[0].get("count", -1)) != c0 - 1:
+			_fail("item use did not decrease count")
+		else:
+			_pass("item use decreases count")
+
+		side.call("_on_command_selected", "중문", "공격")
+		if str(side.commands.get("중문", "")) != "공격":
+			_fail("command store failed")
+		else:
+			_pass("command store works")
+
+		side.call("_on_member_clicked", 0)
+		await process_frame
+		var detail: Control = side.get("_detail_panel") as Control
+		if detail == null or not detail.visible:
+			_fail("member detail not shown")
+		else:
+			_pass("member detail shown")
+
 	_finish()
 
 
