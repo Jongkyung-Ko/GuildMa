@@ -1,0 +1,101 @@
+extends SceneTree
+
+## Functional layout checks for siege GUI (not visual PASS).
+## godot4 --headless --path . -s res://scripts/core/validate_siege_layout.gd
+
+var passed := 0
+var failed := 0
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _pass(msg: String) -> void:
+	passed += 1
+	print("PASS: ", msg)
+
+
+func _fail(msg: String) -> void:
+	failed += 1
+	print("FAIL: ", msg)
+
+
+func _run() -> void:
+	print("=== validate_siege_layout ===")
+	if not ResourceLoader.exists("res://scenes/siege/siege.tscn"):
+		_fail("siege.tscn missing")
+	else:
+		_pass("siege.tscn present")
+
+	if not FileAccess.file_exists("res://assets/backgrounds/siege/siege_battlefield_map.png"):
+		_fail("siege_battlefield_map.png missing")
+	else:
+		_pass("siege map asset present")
+
+	var sr: Node = root.get_node_or_null("/root/SceneRouter")
+	if sr == null or not sr.has_method("go_siege"):
+		_fail("SceneRouter.go_siege missing")
+	else:
+		_pass("SceneRouter.go_siege present")
+		var castle_id: String = sr.call("_castle_id_for_village", "elderwood")
+		if castle_id != "eldria":
+			_fail("elderwood castle expected eldria got %s" % castle_id)
+		else:
+			_pass("elderwood → eldria castle")
+
+	root.set_meta("siege_castle_id", "eldria")
+	root.set_meta("siege_village_id", "elderwood")
+	root.set_meta("village_town_id", "elderwood")
+
+	var packed := load("res://scenes/siege/siege.tscn") as PackedScene
+	if packed == null:
+		_fail("cannot load siege.tscn")
+		_finish()
+		return
+	var scene: Control = packed.instantiate()
+	root.add_child(scene)
+	await process_frame
+	await process_frame
+
+	var design: Control = scene.get_node_or_null("Design1648x928")
+	if design == null:
+		_fail("Design1648x928 missing")
+	else:
+		_pass("Design1648x928 present")
+		if absf(design.size.x - 1648.0) > 0.5 or absf(design.size.y - 928.0) > 0.5:
+			_fail("design size %s expected 1648x928" % str(design.size))
+		else:
+			_pass("design size 1648x928")
+
+	_expect_rect(design, "TopInfoBar", Vector2(0, 0), Vector2(1648, 64))
+	_expect_rect(design, "LeftSituation", Vector2(0, 64), Vector2(274, 776))
+	_expect_rect(design, "CenterBattlefield", Vector2(274, 64), Vector2(1072, 776))
+	_expect_rect(design, "RightCommand", Vector2(1346, 64), Vector2(302, 776))
+	_expect_rect(design, "BottomReserveBar", Vector2(0, 840), Vector2(1648, 88))
+
+	_finish()
+
+
+func _expect_rect(design: Control, name: String, pos: Vector2, size: Vector2) -> void:
+	var node: Control = design.get_node_or_null(name) as Control
+	if node == null:
+		node = design.find_child(name, true, false) as Control
+	if node == null:
+		_fail("%s missing" % name)
+		return
+	var actual_pos := node.position
+	var actual_size := node.size
+	if actual_pos.distance_to(pos) > 1.0:
+		_fail("%s pos %s expected %s" % [name, actual_pos, pos])
+	else:
+		_pass("%s pos ok" % name)
+	if absf(actual_size.x - size.x) > 1.0 or absf(actual_size.y - size.y) > 1.0:
+		_fail("%s size %s expected %s" % [name, actual_size, size])
+	else:
+		_pass("%s size ok" % name)
+
+
+func _finish() -> void:
+	print("=== validate_siege_layout: %d pass / %d fail ===" % [passed, failed])
+	quit(0 if failed == 0 else 1)

@@ -3,6 +3,7 @@ extends Node
 const TITLE := "res://scenes/title/title.tscn"
 const TOWN := "res://scenes/town/town.tscn"
 const WORLD_MAP := "res://scenes/world_map/world_map.tscn"
+const SIEGE := "res://scenes/siege/siege.tscn"
 const SETTINGS := "res://scenes/title/settings.tscn"
 const FACILITY := "res://scenes/facilities/facility.tscn"
 const GUILD_HALL := "res://scenes/facilities/guild_hall.tscn"
@@ -50,6 +51,48 @@ func go_world_map() -> void:
 	if AudioManager:
 		AudioManager.on_enter_world_map()
 	get_tree().change_scene_to_file(WORLD_MAP)
+
+
+## Siege GUI layout screen (no combat logic yet).
+## Opens the castle belonging to the player's current village region.
+func go_siege(castle_id: String = "", village_id: String = "") -> void:
+	current_facility = ""
+	if village_id == "":
+		village_id = str(get_tree().root.get_meta("village_town_id", "elderwood"))
+	if castle_id == "":
+		castle_id = _castle_id_for_village(village_id)
+	get_tree().root.set_meta("siege_castle_id", castle_id)
+	get_tree().root.set_meta("siege_village_id", village_id)
+	if AudioManager:
+		AudioManager.on_enter_facility()
+	get_tree().change_scene_to_file(SIEGE)
+
+
+func _castle_id_for_village(village_id: String) -> String:
+	var path := "res://data/world/world_map_markers.json"
+	if not FileAccess.file_exists(path):
+		return ""
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return ""
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return ""
+	var region := ""
+	for m in data.get("markers", []):
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if str(m.get("id", "")) == village_id:
+			region = str(m.get("region", ""))
+			break
+	if region == "":
+		return ""
+	for m in data.get("markers", []):
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if str(m.get("kind", "")) == "castle" and str(m.get("region", "")) == region:
+			return str(m.get("id", ""))
+	return ""
 
 
 func go_settings(from_title: bool = true) -> void:
