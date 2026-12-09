@@ -259,6 +259,7 @@ func _run() -> void:
 					_pass("attackers lose hp in the lane")
 				_check_half_exchange(field)
 				_check_lord_snap(field)
+				await _check_death_vanish(field)
 				_check_hp_totals(scene, field)
 				_check_closed_gate_and_assist(field)
 
@@ -449,6 +450,55 @@ func _check_lord_snap(field) -> void:
 		_fail("lord did not appear at 중문 (%s vs %s)" % [lord.position, spot])
 	else:
 		_pass("lord appears at the center gate")
+
+
+func _check_death_vanish(field) -> void:
+	var fighter = null
+	var uid := ""
+	for k in field.fighters.keys():
+		var f = field.fighters[k]
+		if str(k) == "lord":
+			continue
+		if f != null and is_instance_valid(f) and not f.is_dead:
+			fighter = f
+			uid = str(k)
+			break
+	if fighter == null:
+		_fail("no fighter for death vanish check")
+		return
+	if not fighter.has_method("_play_siege_death_fx"):
+		_fail("siege death FX missing")
+		return
+	_pass("siege death FX present")
+	fighter.hp = 0.0
+	fighter._die()
+	if not fighter.is_dead or not bool(fighter._death_fx_playing):
+		_fail("death FX did not start")
+		return
+	_pass("death FX starts on fatal hit")
+	# Bleach → flash → vanish takes ~0.8s.
+	await create_timer(1.2).timeout
+	if is_instance_valid(fighter):
+		_fail("dead fighter node still present after vanish")
+		return
+	_pass("dead fighter node freed after vanish")
+	if field.fighters.has(uid):
+		_fail("dead fighter still in field.fighters")
+		return
+	_pass("dead fighter removed from field roster")
+	var still := false
+	if field.battle != null:
+		for gate in field.battle.GATES:
+			for u in field.battle.attackers[gate]:
+				if str(u.get("uid", "")) == uid:
+					still = true
+			for u in field.battle.defenders[gate]:
+				if str(u.get("uid", "")) == uid:
+					still = true
+	if still:
+		_fail("dead unit still in battle arrays")
+	else:
+		_pass("dead unit dropped from battle arrays")
 
 
 func _lane_sample(field, gate: String) -> Dictionary:

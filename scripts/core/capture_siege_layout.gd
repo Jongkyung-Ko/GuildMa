@@ -112,4 +112,44 @@ func _run() -> void:
 		img5.save_png(path5)
 		print("WROTE ", path5)
 
+	# Death FX: bleach → white flash → vanish (mid-bleach + after gone).
+	var field = scene.get("_field")
+	if field != null and battle != null:
+		var deploy_overlay = scene.get("_deploy")
+		if deploy_overlay != null:
+			deploy_overlay.visible = false
+		scene.call("_camera_center_on", battle.ANCHOR["중문"])
+		scene.set("_zoom", 1.35)
+		scene.call("_apply_camera")
+		var victim = null
+		for f in field.fighters.values():
+			if f != null and is_instance_valid(f) and str(f.siege_side) == "def" and not f.is_dead and str(f.gate_id) == "중문":
+				victim = f
+				break
+		if victim == null:
+			for f in field.fighters.values():
+				if f != null and is_instance_valid(f) and str(f.siege_side) == "def" and not f.is_dead:
+					victim = f
+					break
+		if victim != null:
+			scene.call("_camera_center_on", victim.position)
+			scene.set("_zoom", 1.8)
+			scene.call("_apply_camera")
+			await process_frame
+			await create_timer(0.2).timeout
+			victim.hp = 0.0
+			victim._die()
+			# Mid-bleach (still visible, washing white).
+			await create_timer(0.4).timeout
+			var img_d1: Image = root.get_texture().get_image()
+			var path_d1 := "%s/siege_death_bleach_1648x928.png" % OUT_DIR
+			img_d1.save_png(path_d1)
+			print("WROTE ", path_d1)
+			# After flash + fade completes.
+			await create_timer(0.7).timeout
+			var img_d2: Image = root.get_texture().get_image()
+			var path_d2 := "%s/siege_death_gone_1648x928.png" % OUT_DIR
+			img_d2.save_png(path_d2)
+			print("WROTE ", path_d2)
+
 	quit(0)

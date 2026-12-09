@@ -314,6 +314,44 @@ func lord_position() -> Vector2:
 	return Vector2.ZERO
 
 
+func retire_fighter(fighter) -> void:
+	## Called after siege death FX finishes — drop battle data and free the node.
+	if fighter == null or not is_instance_valid(fighter):
+		return
+	var uid := ""
+	for k in fighters.keys():
+		if fighters[k] == fighter:
+			uid = str(k)
+			break
+	if uid != "":
+		fighters.erase(uid)
+	if battle != null and uid != "" and uid != "lord":
+		_drop_unit_by_uid(uid)
+	elif battle != null and uid == "lord":
+		# Keep lord data but mark defeated so counts stay honest.
+		if typeof(battle.lord) == TYPE_DICTIONARY:
+			battle.lord["hp"] = 0.0
+	if is_instance_valid(fighter):
+		fighter.queue_free()
+
+
+func _drop_unit_by_uid(uid: String) -> void:
+	if battle == null:
+		return
+	for gate in battle.GATES:
+		battle.attackers[gate] = _without_uid(battle.attackers[gate], uid)
+		battle.defenders[gate] = _without_uid(battle.defenders[gate], uid)
+
+
+func _without_uid(units: Array, uid: String) -> Array:
+	var kept: Array = []
+	for u in units:
+		if str(u.get("uid", "")) == uid:
+			continue
+		kept.append(u)
+	return kept
+
+
 func _spawn(uid: String, spec: Dictionary):
 	var unit: Dictionary = spec.unit
 	var src: Dictionary = unit.get("source", unit)

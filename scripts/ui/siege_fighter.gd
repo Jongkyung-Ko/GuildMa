@@ -14,6 +14,7 @@ var _hitting_gate: bool = false
 var _last_attacker = null
 var _assist_focus = null
 var _assist_t: float = 0.0
+var _death_fx_playing: bool = false
 
 
 func _ready() -> void:
@@ -408,6 +409,79 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		return
 	if not _attack_blocks_hit_reaction():
 		_begin_hit_reaction()
+
+
+func _die() -> void:
+	## Siege death: bleach → white flash → vanish (no lingering corpse).
+	if is_dead:
+		return
+	is_dead = true
+	_death_fx_playing = true
+	velocity = Vector2.ZERO
+	_pending_target = null
+	_pending_damage = 0.0
+	_pending_heal = false
+	_damage_applied = true
+	_hitting_gate = false
+	_assist_focus = null
+	_assist_t = 0.0
+	_flash_t = 0.0
+	_end_skill_cast()
+	_set_anim_state(AnimState.DEATH)
+	if _sprite:
+		if _sprite.sprite_frames and _sprite.sprite_frames.has_animation("death"):
+			_play_anim("death", true)
+		_sprite.pause()
+	if _hp_bar:
+		_hp_bar.visible = false
+	var cs := _collision_shape()
+	if cs:
+		cs.disabled = true
+	set_physics_process(false)
+	_play_siege_death_fx()
+
+
+func _play_siege_death_fx() -> void:
+	## Gradual bleach (overbright white) → one hard flash → fade out and free.
+	if _sprite:
+		_sprite.modulate = _tint
+	if _visual_root:
+		_visual_root.modulate = Color(1, 1, 1, 1)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	if _sprite:
+		tw.tween_property(_sprite, "modulate", Color(2.35, 2.35, 2.35, 1.0), 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	if _name_label:
+		tw.tween_property(_name_label, "modulate", Color(2.0, 2.0, 2.0, 1.0), 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.set_parallel(false)
+	tw.tween_callback(_siege_death_flash)
+	tw.tween_interval(0.1)
+	tw.set_parallel(true)
+	if _sprite:
+		tw.tween_property(_sprite, "modulate", Color(2.0, 2.0, 2.0, 0.0), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if _name_label:
+		tw.tween_property(_name_label, "modulate", Color(1.5, 1.5, 1.5, 0.0), 0.3)
+	tw.set_parallel(false)
+	tw.tween_callback(_finish_siege_death)
+
+
+func _siege_death_flash() -> void:
+	if _sprite:
+		_sprite.modulate = Color(4.0, 4.0, 4.0, 1.0)
+	if _name_label:
+		_name_label.modulate = Color(3.5, 3.5, 3.5, 1.0)
+
+
+func _finish_siege_death() -> void:
+	_death_fx_playing = false
+	if not _died_emitted:
+		_died_emitted = true
+		died.emit(self)
+	if field != null and field.has_method("retire_fighter"):
+		field.retire_fighter(self)
+		return
+	if is_instance_valid(self):
+		queue_free()
 
 
 func _blocked_by_closed_gate(attacker: CombatCharacter, opts: Dictionary) -> bool:
