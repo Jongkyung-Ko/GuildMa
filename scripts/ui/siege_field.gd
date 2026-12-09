@@ -371,11 +371,11 @@ func _ensure_doors() -> void:
 		plank.name = "Plank"
 		plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if Zones.horizontal(gate):
-			plank.size = Vector2(48, 120)
-			plank.position = Vector2(-24, -60)
+			plank.size = Vector2(48, 180)
+			plank.position = Vector2(-24, -90)
 		else:
-			plank.size = Vector2(120, 48)
-			plank.position = Vector2(-60, -24)
+			plank.size = Vector2(180, 48)
+			plank.position = Vector2(-90, -24)
 		plank.color = Color(0.45, 0.28, 0.12, 0.95)
 		door.add_child(plank)
 		var bar_bg := ColorRect.new()

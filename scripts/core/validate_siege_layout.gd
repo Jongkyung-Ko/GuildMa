@@ -357,10 +357,15 @@ func _check_lane_area() -> void:
 		var z: Dictionary = zones.of(gate)
 		var mouth: Rect2 = z.mouth
 		var depth := mouth.size.x if zones.horizontal(gate) else mouth.size.y
+		var span := mouth.size.y if zones.horizontal(gate) else mouth.size.x
 		if absf(depth - 400.0) > 0.5:
 			_fail("%s mouth depth %.0f expected 400" % [gate, depth])
 		else:
-			_pass("%s mouth depth 400 (2.5x prior)" % gate)
+			_pass("%s mouth depth 400" % gate)
+		if absf(span - 192.0) > 0.5:
+			_fail("%s mouth span %.0f expected 192 (walk width 2x)" % [gate, span])
+		else:
+			_pass("%s mouth span 192 (walk width 2x)" % gate)
 		var gap: float = float(zones.staging_gap(gate))
 		if absf(gap - 120.0) > 0.5:
 			_fail("%s staging gap %.0f expected 120" % [gate, gap])
