@@ -232,7 +232,9 @@ func _run() -> void:
 				_fail("battle did not start")
 			else:
 				_pass("battle start flag")
+				_check_bottom_live(scene)
 				var sample := _lane_sample(field, "서문")
+				var gate_hp0 := float(field.battle.gate_hp.get("서문", 0.0))
 				for _i in 90:
 					for f in field.fighters.values():
 						if is_instance_valid(f):
@@ -243,16 +245,18 @@ func _run() -> void:
 						if is_instance_valid(f):
 							f._physics_process(0.05)
 				var late := _lane_sample(field, "서문")
+				var gate_hp1 := float(field.battle.gate_hp.get("서문", 0.0))
 				if int(mid.swings) <= int(sample.swings):
 					_fail("deployed squad did not start swinging")
 				elif int(late.swings) <= int(mid.swings):
 					_fail("combat stalled after the first exchange (%d -> %d swings)" % [int(mid.swings), int(late.swings)])
 				else:
 					_pass("deployed squad keeps attacking (%d -> %d -> %d swings)" % [int(sample.swings), int(mid.swings), int(late.swings)])
-				if float(late.def_hp) >= float(sample.def_hp) - 1.0:
-					_fail("defenders took no damage")
+				# Closed gate: attackers chip the door; defender ranged chips attackers.
+				if gate_hp1 >= gate_hp0 - 0.5 and float(late.def_hp) >= float(sample.def_hp) - 1.0:
+					_fail("no siege pressure on gate or defenders")
 				else:
-					_pass("defenders lose hp in the lane")
+					_pass("siege pressure on gate/defenders (door %.0f→%.0f)" % [gate_hp0, gate_hp1])
 				if float(late.atk_hp) >= float(sample.atk_hp) - 1.0:
 					_fail("attackers took no damage")
 				else:
@@ -262,6 +266,7 @@ func _run() -> void:
 				await _check_death_vanish(field)
 				_check_hp_totals(scene, field)
 				_check_closed_gate_and_assist(field)
+				_check_bottom_live(scene)
 
 	_finish()
 
@@ -270,6 +275,8 @@ func _check_closed_gate_and_assist(field) -> void:
 	var zones = load("res://scripts/ui/siege_zones.gd")
 	var atk = null
 	var defs: Array = []
+	var def_ranged = null
+	var def_melee = null
 	for f in field.fighters.values():
 		if not is_instance_valid(f) or str(f.gate_id) != "서문" or f.is_dead:
 			continue
@@ -277,19 +284,30 @@ func _check_closed_gate_and_assist(field) -> void:
 			atk = f
 		elif str(f.siege_side) == "def":
 			defs.append(f)
+			if bool(f._is_ranged_unit()) and def_ranged == null:
+				def_ranged = f
+			elif not bool(f._is_ranged_unit()) and def_melee == null:
+				def_melee = f
 	if atk == null or defs.size() < 2:
 		_fail("need atk+def fighters for closed-gate check")
 		return
 	# Restore the door so closed-gate rules can be checked after the combat sample.
 	field.battle.gate_hp["서문"] = float(field.battle.GATE_HP_MAX)
-	# Attackers stay outside the keep while the door holds.
-	var allowed: Array = zones.allowed("서문", "atk", true, false)
+	# Neither side may pass the mouth while the door holds.
+	var atk_allowed: Array = zones.allowed("서문", "atk", true, false)
+	var def_allowed: Array = zones.allowed("서문", "def", true, false)
 	var inside: Rect2 = zones.of("서문").inside
-	if zones.contains(allowed, inside.get_center()):
-		_fail("closed gate still allows attackers into the keep")
+	var outside: Rect2 = zones.of("서문").outside
+	var mouth: Rect2 = zones.of("서문").mouth
+	if zones.contains(atk_allowed, inside.get_center()) or zones.contains(atk_allowed, mouth.get_center()):
+		_fail("closed gate still lets attackers into mouth/keep")
 	else:
 		_pass("closed gate keeps attackers outside")
-	# Attacker hits on defenders are blocked until the door falls.
+	if zones.contains(def_allowed, outside.get_center()) or zones.contains(def_allowed, mouth.get_center()):
+		_fail("closed gate still lets defenders into mouth/outside")
+	else:
+		_pass("closed gate keeps defenders inside")
+	# Attackers cannot damage defenders at all while the door holds.
 	var victim = defs[0]
 	var before: float = float(victim.hp)
 	victim.take_damage(40.0, atk, {"ranged": true, "magic": true})
@@ -297,14 +315,32 @@ func _check_closed_gate_and_assist(field) -> void:
 		_fail("closed gate let attacker ranged damage land")
 	else:
 		_pass("closed gate blocks attacker ranged/magic")
-	# Melee can still connect in the mouth while the door holds.
 	before = float(victim.hp)
 	victim.take_damage(30.0, atk, {})
-	if float(victim.hp) >= before - 0.1:
-		_fail("closed gate blocked attacker melee")
+	if absf(float(victim.hp) - before) > 0.1:
+		_fail("closed gate let attacker melee damage land")
 	else:
-		_pass("closed gate still allows attacker melee")
-	# Assist call: allies peel onto whoever just hit a friend.
+		_pass("closed gate blocks all attacker damage")
+	# Defenders: ranged/magic still lands; melee across the wall does not.
+	if def_ranged != null:
+		before = float(atk.hp)
+		atk.take_damage(24.0, def_ranged, {"ranged": true})
+		if float(atk.hp) >= before - 0.1:
+			_fail("closed gate blocked defender ranged")
+		else:
+			_pass("closed gate allows defender ranged/magic")
+	else:
+		_fail("no defender ranged unit for closed-gate check")
+	if def_melee != null:
+		before = float(atk.hp)
+		atk.take_damage(24.0, def_melee, {})
+		if absf(float(atk.hp) - before) > 0.1:
+			_fail("closed gate let defender melee land across wall")
+		else:
+			_pass("closed gate blocks defender melee across wall")
+	# Assist call still wires when an ally is hit (manual trigger — attackers can't hit yet).
+	victim.call_assist(atk)
+	field.report_hit(victim, atk)
 	var assisted := 0
 	for d in defs:
 		if d == victim:
@@ -499,6 +535,33 @@ func _check_death_vanish(field) -> void:
 		_fail("dead unit still in battle arrays")
 	else:
 		_pass("dead unit dropped from battle arrays")
+
+
+func _check_bottom_live(scene) -> void:
+	var reserve: Label = scene.get("_bottom_reserve") as Label
+	var gate_opt: OptionButton = scene.get("_bottom_gate") as OptionButton
+	var jobs: Dictionary = scene.get("_bottom_jobs")
+	if reserve == null or gate_opt == null or jobs.is_empty():
+		_fail("bottom live overlays missing")
+		return
+	_pass("bottom live overlays present")
+	scene.call("_refresh_bottom_live")
+	var battle = scene.get("_battle")
+	if battle == null:
+		_fail("battle missing for bottom live check")
+		return
+	var expect_reserve := "%d / %d" % [battle.reserve_count(), battle.force_cap()]
+	if str(reserve.text) != expect_reserve:
+		_fail("bottom reserve text '%s' expected '%s'" % [reserve.text, expect_reserve])
+	else:
+		_pass("bottom reserve matches undeployed count")
+	var gate := str(scene.get("_deploy_gate"))
+	var counts: Dictionary = battle.job_deployed_counts(gate)
+	var tank_txt := "탱커 %d" % int(counts.get("tank", 0))
+	if str(jobs["tank"].text) != tank_txt:
+		_fail("bottom tank count '%s' expected '%s'" % [jobs["tank"].text, tank_txt])
+	else:
+		_pass("bottom job counts match selected gate")
 
 
 func _lane_sample(field, gate: String) -> Dictionary:

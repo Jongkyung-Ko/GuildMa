@@ -45,6 +45,10 @@ var _start_btn: Button = null
 var _press_origin := Vector2.ZERO
 var _drag_moved := false
 var _member_sig := ""
+var _deploy_gate: String = "서문"
+var _bottom_reserve: Label = null
+var _bottom_gate: OptionButton = null
+var _bottom_jobs: Dictionary = {}
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(400, 840)
@@ -235,6 +239,7 @@ func _build_ui() -> void:
 	_design.add_child(_deploy)
 
 	_build_hotspots()
+	_build_bottom_live()
 	_toast(_battle.log_line)
 
 
@@ -416,6 +421,7 @@ func _process(_delta: float) -> void:
 		_field.sync()
 	_push_gate_status()
 	_push_members_if_needed()
+	_refresh_bottom_live()
 	if _side_panels.has_method("move_faction_dots") and _field:
 		_side_panels.move_faction_dots(_field.average("atk"), _field.average("def"), _field.lord_position())
 	_side_panels.set_lord_gate(_battle.lord_gate)
@@ -426,6 +432,8 @@ func _begin_combat() -> void:
 		return
 	if _side_panels and _side_panels.has_method("engage_all_gates"):
 		_side_panels.engage_all_gates()
+		_field.commands = _side_panels.commands
+		_field.buffs = _side_panels.buffs
 	_field.fighting = true
 	if _deploy:
 		_deploy.visible = false
@@ -438,8 +446,109 @@ func _begin_combat() -> void:
 func _open_deploy() -> void:
 	if _deploy and _battle:
 		_design.move_child(_deploy, -1)
+		if _deploy.has_method("set_gate"):
+			_deploy.call("set_gate", _deploy_gate)
+		elif "_gate" in _deploy:
+			_deploy.set("_gate", _deploy_gate)
 		_deploy.open(_battle)
 		_toast("성문을 고르고 길드원을 최대 10명까지 배치하세요.")
+
+
+func _build_bottom_live() -> void:
+	## Overlay live values on the locked bottom chrome without moving icons.
+	_bottom_reserve = _make_bottom_label(Rect2(198, 854, 96, 36), "0 / 50", Color(1.0, 0.86, 0.35))
+	_bottom_gate = OptionButton.new()
+	_bottom_gate.name = "BottomGateSelect"
+	_bottom_gate.position = Vector2(448, 854)
+	_bottom_gate.size = Vector2(128, 40)
+	_bottom_gate.focus_mode = Control.FOCUS_NONE
+	_bottom_gate.z_index = 28
+	for g in ["서문", "중문", "동문"]:
+		_bottom_gate.add_item(g)
+	_bottom_gate.selected = 0
+	_style_bottom_option(_bottom_gate)
+	_bottom_gate.item_selected.connect(_on_bottom_gate_selected)
+	_design.add_child(_bottom_gate)
+	# Keep role icons; only replace the baked "탱커 N" text blocks.
+	_bottom_jobs = {
+		"tank": _make_bottom_label(Rect2(668, 856, 88, 36), "탱커 0", Color(0.92, 0.94, 0.98)),
+		"dps": _make_bottom_label(Rect2(798, 856, 80, 36), "DPS 0", Color(0.92, 0.94, 0.98)),
+		"healer": _make_bottom_label(Rect2(928, 856, 88, 36), "힐러 0", Color(0.92, 0.94, 0.98)),
+		"mage": _make_bottom_label(Rect2(1058, 856, 100, 36), "마법사 0", Color(0.92, 0.94, 0.98)),
+	}
+	_refresh_bottom_live()
+
+
+func _make_bottom_label(rect: Rect2, text: String, color: Color) -> Label:
+	var cover := ColorRect.new()
+	cover.position = rect.position
+	cover.size = rect.size
+	cover.color = Color(0.07, 0.09, 0.12, 0.96)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.z_index = 27
+	_design.add_child(cover)
+	var lab := Label.new()
+	lab.text = text
+	lab.position = rect.position
+	lab.size = rect.size
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.add_theme_color_override("font_color", color)
+	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	lab.add_theme_constant_override("outline_size", 3)
+	UIStyle.apply_font(lab, 16)
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.z_index = 28
+	_design.add_child(lab)
+	return lab
+
+
+func _style_bottom_option(opt: OptionButton) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.1, 0.14, 0.96)
+	sb.border_color = Color(0.55, 0.6, 0.7, 0.7)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	opt.add_theme_stylebox_override("normal", sb)
+	opt.add_theme_stylebox_override("hover", sb)
+	opt.add_theme_stylebox_override("pressed", sb)
+	opt.add_theme_color_override("font_color", Color(0.7, 0.88, 1.0))
+	opt.add_theme_color_override("font_hover_color", Color(0.85, 0.94, 1.0))
+	UIStyle.apply_font(opt, 15)
+
+
+func _on_bottom_gate_selected(idx: int) -> void:
+	if idx < 0 or idx >= _bottom_gate.item_count:
+		return
+	_deploy_gate = _bottom_gate.get_item_text(idx)
+	_refresh_bottom_live()
+	if _battle != null and _battle.ANCHOR.has(_deploy_gate):
+		_camera_center_on(_battle.ANCHOR[_deploy_gate])
+		_toast("투입 지역: %s" % _deploy_gate)
+
+
+func _refresh_bottom_live() -> void:
+	if _battle == null:
+		return
+	if _bottom_reserve != null:
+		_bottom_reserve.text = "%d / %d" % [_battle.reserve_count(), _battle.force_cap()]
+	if _bottom_gate != null:
+		var want := _deploy_gate
+		for i in range(_bottom_gate.item_count):
+			if _bottom_gate.get_item_text(i) == want and _bottom_gate.selected != i:
+				_bottom_gate.select(i)
+				break
+	var counts: Dictionary = _battle.job_deployed_counts(_deploy_gate)
+	if _bottom_jobs.has("tank"):
+		_bottom_jobs["tank"].text = "탱커 %d" % int(counts.get("tank", 0))
+	if _bottom_jobs.has("dps"):
+		_bottom_jobs["dps"].text = "DPS %d" % int(counts.get("dps", 0))
+	if _bottom_jobs.has("healer"):
+		_bottom_jobs["healer"].text = "힐러 %d" % int(counts.get("healer", 0))
+	if _bottom_jobs.has("mage"):
+		_bottom_jobs["mage"].text = "마법사 %d" % int(counts.get("mage", 0))
 
 
 func _move_lord(gate: String) -> void:

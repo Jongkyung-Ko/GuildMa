@@ -226,22 +226,18 @@ func _can_target_foe(other) -> bool:
 	if other == null or not is_instance_valid(other):
 		return false
 	if siege_side != "def":
-		# Attackers may only fight defenders who have come into reach while the gate is closed.
+		# Closed gate: attackers cannot fight defenders — only the door.
 		if not _breached():
-			var ch := Zones.chamber(gate_id, other.position)
-			if ch == "in":
-				return false
+			return false
 		return true
-	# Defenders: always contest anyone in mouth/inside. When the gate is under
-	# attack (or already breached), chase/shoot attackers outside as well.
+	# Defenders: hold the keep. Closed gate → only ranged/magic may fire outside.
 	var chamber := Zones.chamber(gate_id, other.position)
 	if chamber == "in" or chamber == "mouth":
 		return true
 	if chamber == "out":
-		if _breached() or _is_ranged_unit():
+		if _breached():
 			return true
-		if field != null and field.is_gate_under_attack(gate_id):
-			return true
+		return _is_ranged_unit()
 	return false
 
 
@@ -502,15 +498,14 @@ func _finish_siege_death() -> void:
 
 
 func _blocked_by_closed_gate(attacker: CombatCharacter, opts: Dictionary) -> bool:
-	## Closed gate: only defending ranged/magic may strike across the wall.
-	## Attacker melee can still fight in the mouth; their arrows/spells cannot.
+	## Closed gate:
+	## - Attackers cannot damage defenders at all (door swings use damage_gate).
+	## - Defenders may only land magic / ranged hits across the wall.
 	if _breached() or attacker == null or not is_instance_valid(attacker):
 		return false
 	if not ("siege_side" in attacker):
 		return false
 	var from_side := str(attacker.siege_side)
-	if siege_side != "def" or (from_side != "atk" and from_side != "lord"):
-		return false
 	var ranged := bool(opts.get("magic", false)) or bool(opts.get("ranged", false))
 	if attacker.has_method("_is_ranged_unit") and bool(attacker._is_ranged_unit()):
 		ranged = true
@@ -518,7 +513,11 @@ func _blocked_by_closed_gate(attacker: CombatCharacter, opts: Dictionary) -> boo
 		ranged = true
 	elif str(attacker.job) == "dps" and str(attacker.sub_job) == "archer":
 		ranged = true
-	return ranged
+	if from_side == "atk" or from_side == "lord":
+		return siege_side == "def"
+	if from_side == "def" and (siege_side == "atk" or siege_side == "lord"):
+		return not ranged
+	return false
 
 
 func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:

@@ -26,6 +26,13 @@ func open(p_battle) -> void:
 	_rebuild()
 
 
+func set_gate(gate: String) -> void:
+	if gate in GATES:
+		_select_gate(gate)
+		if visible:
+			_rebuild()
+
+
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	_dim = ColorRect.new()

@@ -226,6 +226,43 @@ func living_count(units: Array) -> int:
 	return n
 
 
+func deployed_source_ids() -> Dictionary:
+	var used: Dictionary = {}
+	for gate in GATES:
+		for u in attackers[gate]:
+			var sid := str(u.get("source_id", ""))
+			if sid != "":
+				used[sid] = gate
+	return used
+
+
+func reserve_count() -> int:
+	var used := deployed_source_ids()
+	var n := 0
+	for m in roster:
+		if not used.has(str(m.get("id", ""))):
+			n += 1
+	return n
+
+
+func force_cap() -> int:
+	return 50
+
+
+func job_deployed_counts(gate: String) -> Dictionary:
+	## Living attackers at a gate, grouped by job.
+	var counts := {"tank": 0, "dps": 0, "healer": 0, "mage": 0}
+	if not attackers.has(gate):
+		return counts
+	for u in attackers[gate]:
+		if float(u.get("hp", 0)) <= 0.0:
+			continue
+		var job := str(u.get("job", ""))
+		if counts.has(job):
+			counts[job] = int(counts[job]) + 1
+	return counts
+
+
 func gate_state(gate: String, command: String) -> String:
 	if float(gate_hp.get(gate, 0)) <= 0.0:
 		return "돌파"

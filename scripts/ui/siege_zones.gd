@@ -77,13 +77,17 @@ static func allowed(gate: String, side: String, engaged: bool, breached: bool = 
 		if side == "def":
 			return [z.inside]
 		if side == "lord":
-			return [z.mouth, z.outside]
+			return [z.outside]
+		return [z.outside]
+	# Closed door: neither side may pass through the mouth.
+	# Attackers stay outside (can still reach the outer door edge).
+	# Defenders stay inside (ranged/magic fire over the wall).
+	if not breached:
+		if side == "def":
+			return [z.inside]
 		return [z.outside]
 	if side == "def":
 		return [z.inside, z.mouth]
-	# Attackers (and the lord) cannot cross a closed gate into the keep.
-	if not breached:
-		return [z.outside, z.mouth]
 	return [z.outside, z.mouth, z.inside]
 
 
