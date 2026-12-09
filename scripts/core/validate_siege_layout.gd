@@ -336,11 +336,12 @@ func _check_hp_totals(scene, field) -> void:
 	if hp_row == null:
 		_fail("right-panel HP row missing")
 		return
-	var ours: Label = hp_row.find_child("OursHp", true, false) as Label
-	if ours == null or not str(ours.text).begins_with("우리 HP"):
-		_fail("right-panel HP label missing")
+	var ours: Control = hp_row.find_child("OursHp", true, false) as Control
+	var bar: ProgressBar = ours.find_child("Bar", true, false) as ProgressBar if ours else null
+	if ours == null or bar == null:
+		_fail("right-panel HP gauge missing")
 	else:
-		_pass("right-panel HP total label present")
+		_pass("right-panel HP gauge present")
 	var sample: Dictionary = field.hp_totals("서문")
 	if absf(float(sample.get("atk_hp", 0)) - float(g.get("atk_hp", 0))) > 1.0:
 		_fail("panel HP does not match field totals")
@@ -356,10 +357,10 @@ func _check_lane_area() -> void:
 		var z: Dictionary = zones.of(gate)
 		var mouth: Rect2 = z.mouth
 		var depth := mouth.size.x if zones.horizontal(gate) else mouth.size.y
-		if absf(depth - 160.0) > 0.5:
-			_fail("%s mouth depth %.0f expected 160" % [gate, depth])
+		if absf(depth - 400.0) > 0.5:
+			_fail("%s mouth depth %.0f expected 400" % [gate, depth])
 		else:
-			_pass("%s mouth depth 160 (2x)" % gate)
+			_pass("%s mouth depth 400 (2.5x prior)" % gate)
 		var gap: float = float(zones.staging_gap(gate))
 		if absf(gap - 120.0) > 0.5:
 			_fail("%s staging gap %.0f expected 120" % [gate, gap])

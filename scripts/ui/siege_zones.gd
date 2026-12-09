@@ -9,8 +9,8 @@ extends RefCounted
 
 ## Previous exclusive edge gap was ~40px; chambers are kept ~3× farther apart.
 const STAGE_GAP := 120.0
-## Mouth depth across the wall was 80px; corridor is twice as deep.
-const MOUTH_DEPTH := 160.0
+## Corridor through the wall. Was 160; now 2.5× that (400).
+const MOUTH_DEPTH := 400.0
 const MOUTH_SPAN := 96.0
 
 
@@ -31,22 +31,21 @@ static func outside_is_low(gate: String) -> bool:
 static func of(gate: String) -> Dictionary:
 	match gate:
 		"서문":
-			# Mouth around west anchor x≈560. Outside west, inside east.
-			# Chambers keep STAGE_GAP clear between them; mouth bridges both.
-			var mouth := Rect2(480, 1192, MOUTH_DEPTH, MOUTH_SPAN)
-			var outside := Rect2(16, 820, 500.0 - 16.0, 840) # ends at 500, into mouth
-			var inside := Rect2(500.0 + STAGE_GAP, 929, 707, 622) # starts at 620
+			# Mouth centered on west anchor x≈560. Outside west, inside east.
+			var mouth := Rect2(360, 1192, MOUTH_DEPTH, MOUTH_SPAN) # 360–760
+			var outside := Rect2(16, 820, 480.0 - 16.0, 840) # ends at 480, into mouth
+			var inside := Rect2(480.0 + STAGE_GAP, 929, 707, 622) # starts at 600
 			return {"outside": outside, "mouth": mouth, "inside": inside}
 		"동문":
-			# Mouth around east anchor x≈3360. Outside east, inside west (castle).
-			var mouth := Rect2(3280, 1192, MOUTH_DEPTH, MOUTH_SPAN)
-			var inside := Rect2(3300.0 - 707.0, 929, 707, 622) # ends at 3300, into mouth
-			var outside := Rect2(3300.0 + STAGE_GAP, 929, 735, 622) # starts at 3420
+			# Mouth centered on east anchor x≈3360. Outside east, inside west.
+			var mouth := Rect2(3160, 1192, MOUTH_DEPTH, MOUTH_SPAN) # 3160–3560
+			var inside := Rect2(3280.0 - 707.0, 929, 707, 622) # ends at 3280
+			var outside := Rect2(3280.0 + STAGE_GAP, 929, 735, 622) # starts at 3400
 			return {"outside": outside, "mouth": mouth, "inside": inside}
 		_:
 			# Center gate: defenders north, attackers south.
-			var mouth := Rect2(1912, 2060, MOUTH_SPAN, MOUTH_DEPTH)
-			var inside := Rect2(1621, 2080.0 - 650.0, 679, 650) # ends at 2080, into mouth
+			var mouth := Rect2(1912, 1960, MOUTH_SPAN, MOUTH_DEPTH) # 1960–2360
+			var inside := Rect2(1621, 2080.0 - 650.0, 679, 650) # ends at 2080
 			var outside := Rect2(1621, 2080.0 + STAGE_GAP, 679, 650) # starts at 2200
 			return {"inside": inside, "mouth": mouth, "outside": outside}
 

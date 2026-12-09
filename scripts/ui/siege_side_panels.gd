@@ -228,7 +228,7 @@ func _make_gate_row(gate_name: String) -> Control:
 
 func _make_hp_row(gate_name: String) -> Control:
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 70)
+	host_row.custom_minimum_size = Vector2(0, 86)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -245,7 +245,7 @@ func _make_hp_row(gate_name: String) -> Control:
 	host_row.add_child(panel)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+	col.add_theme_constant_override("separation", 4)
 	panel.add_child(col)
 
 	var head := HBoxContainer.new()
@@ -258,15 +258,65 @@ func _make_hp_row(gate_name: String) -> Control:
 	state_lbl.name = "State"
 	head.add_child(state_lbl)
 
-	var ours := UIStyle.label("", 11, COL_ATK)
-	ours.name = "OursHp"
-	col.add_child(ours)
-	var theirs := UIStyle.label("", 11, COL_DEF)
-	theirs.name = "TheirsHp"
-	col.add_child(theirs)
+	col.add_child(_make_hp_gauge("OursHp", "우리", COL_ATK))
+	col.add_child(_make_hp_gauge("TheirsHp", "상대", COL_DEF))
 
 	_hp_rows[gate_name] = host_row
 	return host_row
+
+
+func _make_hp_gauge(node_name: String, caption: String, fill_color: Color) -> Control:
+	var wrap := VBoxContainer.new()
+	wrap.name = node_name
+	wrap.add_theme_constant_override("separation", 1)
+	var top := HBoxContainer.new()
+	wrap.add_child(top)
+	var cap := UIStyle.label(caption, 10, fill_color)
+	cap.name = "Cap"
+	top.add_child(cap)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(sp)
+	var val := UIStyle.label("0%", 10, COL_DIM)
+	val.name = "Pct"
+	top.add_child(val)
+	var bar := ProgressBar.new()
+	bar.name = "Bar"
+	bar.min_value = 0
+	bar.max_value = 100
+	bar.value = 0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 12)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.09, 0.12, 0.95)
+	bg.set_corner_radius_all(3)
+	bg.content_margin_left = 1
+	bg.content_margin_right = 1
+	bg.content_margin_top = 1
+	bg.content_margin_bottom = 1
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	fill.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	wrap.add_child(bar)
+	return wrap
+
+
+func _set_hp_gauge(row: Control, node_name: String, cur: float, mx: float) -> void:
+	var wrap: Control = row.find_child(node_name, true, false) as Control
+	if wrap == null:
+		return
+	var bar: ProgressBar = wrap.find_child("Bar", true, false) as ProgressBar
+	var pct_lbl: Label = wrap.find_child("Pct", true, false) as Label
+	var ceiling := maxf(mx, cur)
+	var ratio := 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0)
+	if bar:
+		bar.max_value = 100.0
+		bar.value = ratio * 100.0
+	if pct_lbl:
+		pct_lbl.text = "%d%%" % int(round(ratio * 100.0))
 
 
 func _make_buff_btn(buff_id: String) -> Button:
@@ -597,8 +647,6 @@ func _refresh_gate_row(gate_name: String) -> void:
 	var hp_row: Control = _hp_rows.get(gate_name)
 	if hp_row != null:
 		var hp_state: Label = hp_row.find_child("State", true, false) as Label
-		var ours: Label = hp_row.find_child("OursHp", true, false) as Label
-		var theirs: Label = hp_row.find_child("TheirsHp", true, false) as Label
 		if hp_state:
 			hp_state.text = state
 			if state == "정상":
@@ -607,10 +655,8 @@ func _refresh_gate_row(gate_name: String) -> void:
 				hp_state.add_theme_color_override("font_color", COL_WARN)
 			else:
 				hp_state.add_theme_color_override("font_color", COL_BAD)
-		if ours:
-			ours.text = "우리 HP %d / %d" % [atk_hp, maxi(atk_max, atk_hp)]
-		if theirs:
-			theirs.text = "상대 HP %d / %d" % [def_hp, maxi(def_max, def_hp)]
+		_set_hp_gauge(hp_row, "OursHp", float(atk_hp), float(maxi(atk_max, atk_hp)))
+		_set_hp_gauge(hp_row, "TheirsHp", float(def_hp), float(maxi(def_max, def_hp)))
 
 
 func _refresh_buff_btn(buff_id: String) -> void:
