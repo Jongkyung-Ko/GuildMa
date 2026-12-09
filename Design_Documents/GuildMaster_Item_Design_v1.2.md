@@ -1,7 +1,7 @@
 # GuildMaster — 아이템 기술서 및 에셋 관리 규격
 
-**Version 1.2 | 2026-11-30**  
-**문서 목적:** 무기·방어구·장신구·소모품·재료의 데이터 규격과 고유 ID, 이미지 저장소 구조를 정의한다.
+**Version 1.2.1 | 2026-12-09**  
+**문서 목적:** 무기·방어구·장신구·소모품·재료·공성 병기의 데이터 규격과 고유 ID, 이미지 저장소 구조를 정의한다.
 
 > 본 문서는 GuildMaster의 아이템 데이터 및 시각 에셋을 연결하기 위한 별도 기술서다. 실제 이미지 파일은 Markdown에 내장하지 않고 `Assets/Items/`에 저장한다. 본문에 기재된 아이템 분류와 코드 체계는 프로젝트 데이터의 기준으로 사용한다. 개별 아이템의 능력치에는 초기 밸런스 제안값을 포함한다. 이 값은 구현 및 전투 테스트를 위한 시작값이며, 최종 확정값이 아니다. 가격·드롭률은 별도 확정 전까지 미정으로 취급한다.
 
@@ -131,8 +131,16 @@ ID는 영구 고유값이다. 아이템 이름·설명·능력치가 바뀌어�
 | 퀘스트 | 증표 | `TOK` |
 | 퀘스트 | 열쇠 | `KEY` |
 | 퀘스트 | 보스 전리품 | `TRP` |
+| 공성 | 투석·발석 | `CAT` |
+| 공성 | 화포·완구 | `CAN` |
+| 공성 | 폭발물·뇌 | `BOM` |
+| 공성 | 충차·파성 | `RAM` |
+| 공성 | 운제·목갑 | `TOW` |
+| 공성 | 화차·신기전 | `ARK` |
+| 공성 | 노포·대형 쇠뇌 | `CRS` |
 
 > 코드 표기 주의: 유형 코드는 영문 대문자 3자리로 통일한다. 유형 코드는 모두 영문 대문자 3자리로 통일한다.
+> 공성 아이템 ID 형식: `ITM_SG_{TYPE}_{NNN}` (대분류 코드 `SG`).
 
 ### 3.3 ID 예시
 
@@ -168,7 +176,7 @@ ID는 영구 고유값이다. 아이템 이름·설명·능력치가 바뀌어�
 |---|---|---|---|
 | `item_id` | string | 필수 | 고유 아이템 ID |
 | `name` | string | 필수 | 표시 이름 |
-| `category` | enum | 필수 | `WPN/ARM/ACC/CON/MAT/ENH/QST/ETC` |
+| `category` | enum | 필수 | `WPN/ARM/ACC/CON/MAT/ENH/QST/SG/ETC` |
 | `type` | string | 필수 | 세부 유형 코드 |
 | `rarity` | enum | 필수 | 아이템 등급 |
 | `description` | string | 필수 | 아이템 설명 |
@@ -323,6 +331,41 @@ GuildMaster/
 | `elixir_str` | 힘의 영약 | 전원 공격 +10 | `assets/items/strength_elixir.png` |
 
 위 수치는 길드원·몬스터 능력치 설계서의 레벨 1 기준값과 비교해 잡은 **초기 밸런스 제안값**이다. 확정 밸런스가 아니며, 장착 슬롯 중복·직업별 제한·가격·드롭률은 후속 밸런스 작업에서 검증한다. 기존 v1.0의 28개 예시 목록은 실제 기준 이미지에 없는 아이템을 포함하므로 공식 레지스트리에서 제외했다. 이후 새 아이템 아트가 승인되면 별도 항목으로 추가하고 ID를 부여한다.
+
+### 7.2 공성 병장기 레지스트리 (10종, DRAFT→ART_CREATED)
+
+조선시대 병장기 모티프의 **배치형 소모 병기**. 일반 사냥·미션에서는 사용할 수 없다.
+
+#### 사용 규칙
+
+| 규칙 | 내용 |
+|---|---|
+| 사용 장소 | `siege_gate`(공성 성문) 및/또는 `boss_zone`(보스·골렘·공성 구조물) |
+| 역할 | `GATE` 성문만 · `ASSAULT` 보스존 우선 · `DUAL` 둘 다 |
+| **성문용(`GATE`) 소멸** | **가동 시간이 끝나면 반드시 사라진다** (체력만으로 유지하지 않음) |
+| 배치 | 사용 시 인벤 1개 소모. 동시 배치 상한 2기(제안) |
+| 상점 | 카테고리 `siege`(공성). 구매 상세에 **설명·용도·사용 장소·가동 시간**을 표시 |
+
+#### 목록
+
+| Design ID | 런타임 ID | 이름 | 역할 | ATK | 가동(초) | 구조 HP | 가격 | 아이콘 | 상태 |
+|---|---|---|---|---:|---:|---:|---:|---|---|
+| `ITM_SG_CAT_001` | `siege_trebuchet` | 발석기 | GATE | 85 | **15** | 180 | 2800 | `assets/items/siege/trebuchet.png` | ART_CREATED |
+| `ITM_SG_RAM_001` | `siege_battering_ram` | 충차 | GATE | 55 | **20** | 420 | 1900 | `assets/items/siege/battering_ram.png` | ART_CREATED |
+| `ITM_SG_RAM_002` | `siege_gate_hammer` | 파성추 | GATE | 140 | **18** | 260 | 3400 | `assets/items/siege/gate_hammer.png` | ART_CREATED |
+| `ITM_SG_CAN_001` | `siege_mortar` | 중완구 | DUAL | 70 | 20* | 220 | 3200 | `assets/items/siege/mortar.png` | ART_CREATED |
+| `ITM_SG_CAN_002` | `siege_general_arrow` | 대장군전 | ASSAULT | 160 | 8† | 120 | 4500 | `assets/items/siege/general_arrow.png` | ART_CREATED |
+| `ITM_SG_BOM_001` | `siege_thunder_bomb` | 비격진천뢰 | ASSAULT | 95 | 3‡ | 80 | 2200 | `assets/items/siege/thunder_bomb.png` | ART_CREATED |
+| `ITM_SG_BOM_002` | `siege_scatter_gun` | 질려포 | DUAL | 35×5 | 18 | 150 | 2600 | `assets/items/siege/scatter_gun.png` | ART_CREATED |
+| `ITM_SG_ARK_001` | `siege_hwacha` | 화차 | ASSAULT | 28×12 | 24 | 200 | 3800 | `assets/items/siege/hwacha.png` | ART_CREATED |
+| `ITM_SG_TOW_001` | `siege_tower` | 운제 | GATE | 15 | **30** | 500 | 2400 | `assets/items/siege/siege_tower.png` | ART_CREATED |
+| `ITM_SG_CRS_001` | `siege_ballista` | 노포 | DUAL | 110 | 16 | 160 | 3000 | `assets/items/siege/ballista.png` | ART_CREATED |
+
+\*중완구: 시간 또는 구조물 HP 소진 중 먼저. †대장군전: 1발 후 포가 잔존 8초(성문 위력 40%). ‡비격진천뢰: 지연 후 폭발 1회.
+
+아이콘 경로 예약(설계): `Assets/Items/Icons/Siege/{TYPE}/ITM_SG_{TYPE}_{NNN}_ICON.png`. 런타임은 `res://assets/items/siege/*.png`.
+
+전투 배치·성문 HP 연동 로직은 후속 구현. 본 절은 데이터·아트·상점 표시 기준이다.
 
 ---
 

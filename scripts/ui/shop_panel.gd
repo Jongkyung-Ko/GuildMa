@@ -339,11 +339,15 @@ class ShopPanelRoot extends Control:
 		if slot != "":
 			meta.add_child(UIStyle.label("장착 부위: %s" % slot, 12, UIStyle.TEXT_DIM))
 
-		var desc := UIStyle.label(str(item.get("desc", "")), 13, UIStyle.TEXT_DIM)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail.add_child(desc)
+		var desc_text := str(item.get("desc", "")).strip_edges()
+		if desc_text != "":
+			_detail.add_child(UIStyle.label("설명", 14, UIStyle.GOLD))
+			var desc := UIStyle.label(desc_text, 13, UIStyle.TEXT)
+			desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_detail.add_child(desc)
 		for line in ItemUI.stats_lines(item, selected_enhance):
-			_detail.add_child(UIStyle.label(line, 13, UIStyle.OK))
+			var col := UIStyle.GOLD_BRIGHT if str(item.get("category", "")) == "siege" and str(line).begins_with("용도") else UIStyle.OK
+			_detail.add_child(UIStyle.label(line, 13, col))
 
 		if mode == "buy":
 			var qty_row := HBoxContainer.new()
