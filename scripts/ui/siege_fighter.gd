@@ -59,6 +59,12 @@ func _physics_process(delta: float) -> void:
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
 	_tick_skill_state(delta)
+	_atk_timer = maxf(0.0, _atk_timer - delta)
+	if _hit_lock_t > 0.0:
+		_hit_lock_t -= delta
+	if _hit_lock_t <= 0.0 and _anim_state == AnimState.HIT and not is_dead:
+		_set_anim_state(AnimState.IDLE)
+		_play_anim("idle")
 	_apply_lane_buffs()
 	if is_dead:
 		return

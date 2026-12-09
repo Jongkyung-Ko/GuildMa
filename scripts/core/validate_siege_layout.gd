@@ -212,7 +212,55 @@ func _run() -> void:
 			else:
 				_pass("defender nameplates differ")
 
+			scene.call("_begin_combat")
+			await process_frame
+			var field = scene.get("_field")
+			if field == null or not field.fighting:
+				_fail("battle did not start")
+			else:
+				_pass("battle start flag")
+				var sample := _lane_sample(field, "서문")
+				for _i in 90:
+					for f in field.fighters.values():
+						if is_instance_valid(f):
+							f._physics_process(0.05)
+				var mid := _lane_sample(field, "서문")
+				for _j in 90:
+					for f in field.fighters.values():
+						if is_instance_valid(f):
+							f._physics_process(0.05)
+				var late := _lane_sample(field, "서문")
+				if int(mid.swings) <= int(sample.swings):
+					_fail("deployed squad did not start swinging")
+				elif int(late.swings) <= int(mid.swings):
+					_fail("combat stalled after the first exchange (%d -> %d swings)" % [int(mid.swings), int(late.swings)])
+				else:
+					_pass("deployed squad keeps attacking (%d -> %d -> %d swings)" % [int(sample.swings), int(mid.swings), int(late.swings)])
+				if float(late.def_hp) >= float(sample.def_hp) - 1.0:
+					_fail("defenders took no damage")
+				else:
+					_pass("defenders lose hp in the lane")
+				if float(late.atk_hp) >= float(sample.atk_hp) - 1.0:
+					_fail("attackers took no damage")
+				else:
+					_pass("attackers lose hp in the lane")
+
 	_finish()
+
+
+func _lane_sample(field, gate: String) -> Dictionary:
+	var atk_hp := 0.0
+	var def_hp := 0.0
+	var swings := 0
+	for f in field.fighters.values():
+		if not is_instance_valid(f) or str(f.gate_id) != gate:
+			continue
+		if str(f.siege_side) == "atk":
+			atk_hp += float(f.hp)
+		elif str(f.siege_side) == "def":
+			def_hp += float(f.hp)
+		swings += int(f.attacks_started)
+	return {"atk_hp": atk_hp, "def_hp": def_hp, "swings": swings}
 
 
 func _expect_rect(design: Control, name: String, pos: Vector2, size: Vector2) -> void:
