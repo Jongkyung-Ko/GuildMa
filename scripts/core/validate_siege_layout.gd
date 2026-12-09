@@ -162,10 +162,22 @@ func _run() -> void:
 			_fail("siege battle missing")
 		else:
 			_pass("siege battle present")
-			if battle.defenders["서문"].size() != 10 or battle.defenders["동문"].size() != 10:
-				_fail("defender squads should be 10 per gate")
+			if battle.defenders["서문"].size() != 13 or battle.defenders["동문"].size() != 13:
+				_fail("defender squads should be 13 per gate (10 + 3 archers)")
 			else:
-				_pass("AI defenders 10 per gate")
+				_pass("AI defenders 13 per gate")
+			var archers := 0
+			for u in battle.defenders["중문"]:
+				if str(u.get("name", "")) == "무명 궁수" or str(u.get("source", {}).get("sub_job", "")) == "archer":
+					archers += 1
+			if archers < 3:
+				_fail("중문 missing unnamed archers (%d)" % archers)
+			else:
+				_pass("중문 has unnamed archers")
+			if absf(float(battle.GATE_HP_MAX) - 200.0) > 0.5 or absf(float(battle.gate_hp["서문"]) - 200.0) > 0.5:
+				_fail("gate HP should start near 200")
+			else:
+				_pass("gate HP max 200")
 			var sid := str(battle.roster[0].get("id", ""))
 			var err := str(battle.deploy("서문", sid))
 			if err != "":
@@ -248,8 +260,65 @@ func _run() -> void:
 				_check_half_exchange(field)
 				_check_lord_snap(field)
 				_check_hp_totals(scene, field)
+				_check_closed_gate_and_assist(field)
 
 	_finish()
+
+
+func _check_closed_gate_and_assist(field) -> void:
+	var zones = load("res://scripts/ui/siege_zones.gd")
+	var atk = null
+	var defs: Array = []
+	for f in field.fighters.values():
+		if not is_instance_valid(f) or str(f.gate_id) != "서문" or f.is_dead:
+			continue
+		if str(f.siege_side) == "atk" and atk == null:
+			atk = f
+		elif str(f.siege_side) == "def":
+			defs.append(f)
+	if atk == null or defs.size() < 2:
+		_fail("need atk+def fighters for closed-gate check")
+		return
+	# Restore the door so closed-gate rules can be checked after the combat sample.
+	field.battle.gate_hp["서문"] = float(field.battle.GATE_HP_MAX)
+	# Attackers stay outside the keep while the door holds.
+	var allowed: Array = zones.allowed("서문", "atk", true, false)
+	var inside: Rect2 = zones.of("서문").inside
+	if zones.contains(allowed, inside.get_center()):
+		_fail("closed gate still allows attackers into the keep")
+	else:
+		_pass("closed gate keeps attackers outside")
+	# Attacker hits on defenders are blocked until the door falls.
+	var victim = defs[0]
+	var before: float = float(victim.hp)
+	victim.take_damage(40.0, atk, {"ranged": true, "magic": true})
+	if absf(float(victim.hp) - before) > 0.1:
+		_fail("closed gate let attacker ranged damage land")
+	else:
+		_pass("closed gate blocks attacker ranged/magic")
+	# Melee can still connect in the mouth while the door holds.
+	before = float(victim.hp)
+	victim.take_damage(30.0, atk, {})
+	if float(victim.hp) >= before - 0.1:
+		_fail("closed gate blocked attacker melee")
+	else:
+		_pass("closed gate still allows attacker melee")
+	# Assist call: allies peel onto whoever just hit a friend.
+	var assisted := 0
+	for d in defs:
+		if d == victim:
+			continue
+		if d._assist_focus == atk or d._last_attacker == atk:
+			assisted += 1
+	if assisted < 1:
+		_fail("allies did not assist the attacked defender")
+	else:
+		_pass("allies assist the attacked defender (%d)" % assisted)
+	var door = field._doors.get("서문")
+	if door == null or not is_instance_valid(door):
+		_fail("gate door visual missing")
+	else:
+		_pass("gate door visual present")
 
 
 func _check_hp_totals(scene, field) -> void:

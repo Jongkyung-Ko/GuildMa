@@ -14,12 +14,16 @@ var buffs: Dictionary = {}
 var fighting: bool = false
 var _balance: Dictionary = {}
 var _ctx = null
+## gate -> {attacker, victim, until_msec}
+var _threats: Dictionary = {}
+var _doors: Dictionary = {}
 
 
 func setup(p_battle, p_actors: Node) -> void:
 	battle = p_battle
 	actors = p_actors
 	_balance = _read_balance()
+	_ensure_doors()
 
 
 func set_context(fighter) -> void:
@@ -104,6 +108,65 @@ func damage_gate(gate: String, raw: float) -> void:
 	if bool(buffs.get("rally", {}).get("active", false)):
 		mul *= 1.08
 	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - raw * mul)
+	_refresh_door(gate)
+
+
+func report_hit(victim, attacker) -> void:
+	if victim == null or attacker == null:
+		return
+	if not is_instance_valid(victim) or not is_instance_valid(attacker):
+		return
+	var gate := str(victim.gate_id)
+	_threats[gate] = {
+		"attacker": attacker,
+		"victim": victim,
+		"until": Time.get_ticks_msec() + 4000,
+	}
+	# Same-gate allies peel onto the unit that just swung.
+	for ally in fighters_on(gate):
+		if ally == null or not is_instance_valid(ally) or ally.is_dead:
+			continue
+		if str(ally.siege_side) != str(victim.siege_side):
+			continue
+		if ally == victim:
+			continue
+		if ally.has_method("call_assist"):
+			ally.call_assist(attacker)
+
+
+func threat_for(gate: String, asker):
+	var info: Dictionary = _threats.get(gate, {})
+	if info.is_empty():
+		return null
+	if int(info.get("until", 0)) < Time.get_ticks_msec():
+		_threats.erase(gate)
+		return null
+	var attacker = info.get("attacker")
+	var victim = info.get("victim")
+	if attacker == null or not is_instance_valid(attacker) or attacker.is_dead:
+		return null
+	# Prefer threats against the asker's own side.
+	if asker != null and is_instance_valid(asker) and victim != null and is_instance_valid(victim):
+		if str(victim.siege_side) != str(asker.siege_side):
+			return null
+	return attacker
+
+
+func is_gate_under_attack(gate: String) -> bool:
+	if not fighting:
+		return false
+	if is_breached(gate):
+		return true
+	for f in fighters_on(gate):
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "atk" or str(f.siege_side) == "lord":
+			if bool(f._hitting_gate):
+				return true
+			var ch := Zones.chamber(gate, f.position)
+			if ch == "mouth" or ch == "out":
+				return true
+	return false
 
 
 func hp_totals(gate: String) -> Dictionary:
@@ -163,6 +226,7 @@ func fighters_on(gate: String) -> Array:
 func sync() -> void:
 	if battle == null or actors == null:
 		return
+	_ensure_doors()
 	var want: Dictionary = {}
 	for gate in battle.GATES:
 		var di := 0
@@ -173,6 +237,7 @@ func sync() -> void:
 		for u in battle.attackers[gate]:
 			want[str(u.get("uid", ""))] = {"unit": u, "gate": gate, "side": "atk", "index": ai}
 			ai += 1
+		_refresh_door(gate)
 	want["lord"] = {"unit": battle.lord, "gate": str(battle.lord_gate), "side": "lord", "index": 0}
 	var stale: Array = []
 	for uid in fighters.keys():
@@ -254,6 +319,15 @@ func _spawn(uid: String, spec: Dictionary):
 	var src: Dictionary = unit.get("source", unit)
 	if typeof(src) != TYPE_DICTIONARY or src.is_empty():
 		src = unit
+	# Merge unit fields (sub_job / sprite) so unnamed archers keep bow kit.
+	if typeof(src) == TYPE_DICTIONARY:
+		var merged: Dictionary = src.duplicate(true)
+		for k in unit.keys():
+			if k == "source":
+				continue
+			if not merged.has(k) or merged[k] == null or str(merged[k]) == "":
+				merged[k] = unit[k]
+		src = merged
 	var fighter = FighterScript.new()
 	fighter.name = "Fighter_%s" % uid
 	fighter.gate_id = str(spec.gate)
@@ -265,7 +339,12 @@ func _spawn(uid: String, spec: Dictionary):
 	fighter.commit_base_stats()
 	if fighter.move_speed < 90.0:
 		fighter.move_speed = 140.0
-	fighter.attack_range = maxf(fighter.attack_range * 1.6, 78.0)
+	if str(fighter.job) == "dps" and str(fighter.sub_job) == "archer":
+		fighter.attack_range = maxf(fighter.attack_range * 2.2, 220.0)
+	elif str(fighter.job) == "mage":
+		fighter.attack_range = maxf(fighter.attack_range * 1.9, 180.0)
+	else:
+		fighter.attack_range = maxf(fighter.attack_range * 1.6, 78.0)
 	fighter.home = _home(spec)
 	fighter.position = fighter.home
 	var guild := "아이언월"
@@ -273,6 +352,79 @@ func _spawn(uid: String, spec: Dictionary):
 		guild = str(battle.ENEMY_GUILD)
 	fighter.mark_identity(guild)
 	return fighter
+
+
+func _ensure_doors() -> void:
+	if battle == null or actors == null:
+		return
+	for gate in battle.GATES:
+		if _doors.has(gate) and is_instance_valid(_doors[gate]):
+			continue
+		var door := Control.new()
+		door.name = "GateDoor_%s" % gate
+		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		door.z_index = 6
+		actors.add_child(door)
+		var center: Vector2 = Zones.mouth_center(gate)
+		door.position = center
+		var plank := ColorRect.new()
+		plank.name = "Plank"
+		plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if Zones.horizontal(gate):
+			plank.size = Vector2(28, 110)
+			plank.position = Vector2(-14, -55)
+		else:
+			plank.size = Vector2(110, 28)
+			plank.position = Vector2(-55, -14)
+		plank.color = Color(0.45, 0.28, 0.12, 0.95)
+		door.add_child(plank)
+		var bar_bg := ColorRect.new()
+		bar_bg.name = "HpBg"
+		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar_bg.size = Vector2(72, 8)
+		bar_bg.position = Vector2(-36, -72)
+		bar_bg.color = Color(0.08, 0.08, 0.1, 0.85)
+		door.add_child(bar_bg)
+		var bar := ColorRect.new()
+		bar.name = "HpFill"
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.size = Vector2(72, 8)
+		bar.position = Vector2(-36, -72)
+		bar.color = Color(0.92, 0.72, 0.25, 0.95)
+		door.add_child(bar)
+		var lbl := Label.new()
+		lbl.name = "HpLabel"
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.position = Vector2(-40, -92)
+		lbl.size = Vector2(80, 18)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
+		lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		lbl.add_theme_constant_override("outline_size", 4)
+		door.add_child(lbl)
+		_doors[gate] = door
+		_refresh_door(gate)
+
+
+func _refresh_door(gate: String) -> void:
+	var door = _doors.get(gate)
+	if door == null or not is_instance_valid(door) or battle == null:
+		return
+	var hp := float(battle.gate_hp.get(gate, 0.0))
+	var mx := float(battle.GATE_HP_MAX)
+	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
+	door.visible = hp > 0.0
+	var fill: ColorRect = door.get_node_or_null("HpFill") as ColorRect
+	if fill:
+		fill.size.x = 72.0 * ratio
+		fill.color = Color(0.92, 0.72, 0.25, 0.95) if ratio > 0.35 else Color(0.9, 0.35, 0.3, 0.95)
+	var lbl: Label = door.get_node_or_null("HpLabel") as Label
+	if lbl:
+		lbl.text = "성문 %d" % int(round(hp))
+	var plank: ColorRect = door.get_node_or_null("Plank") as ColorRect
+	if plank:
+		plank.modulate = Color(1, 1, 1, 0.35 + 0.65 * ratio)
 
 
 func _home(spec: Dictionary) -> Vector2:

@@ -11,6 +11,9 @@ var field = null
 var home: Vector2 = Vector2.ZERO
 var _tint: Color = Color.WHITE
 var _hitting_gate: bool = false
+var _last_attacker = null
+var _assist_focus = null
+var _assist_t: float = 0.0
 
 
 func _ready() -> void:
@@ -66,6 +69,10 @@ func _physics_process(delta: float) -> void:
 		_set_anim_state(AnimState.IDLE)
 		_play_anim("idle")
 	_apply_lane_buffs()
+	if _assist_t > 0.0:
+		_assist_t = maxf(0.0, _assist_t - delta)
+		if _assist_t <= 0.0:
+			_assist_focus = null
 	if is_dead:
 		return
 	if _sprite and _flash_t <= 0.0:
@@ -144,9 +151,10 @@ func _should_break_gate() -> bool:
 
 func _allowed() -> Array:
 	var engaged := _combat_on()
+	var breached := _breached()
 	if siege_side == "lord":
-		return Zones.allowed(gate_id, "lord", engaged)
-	return Zones.allowed(gate_id, siege_side, engaged)
+		return Zones.allowed(gate_id, "lord", engaged, breached)
+	return Zones.allowed(gate_id, siege_side, engaged, breached)
 
 
 func _apply_lane_buffs() -> void:
@@ -159,32 +167,93 @@ func _apply_lane_buffs() -> void:
 	_damage_taken_mult = taken
 
 
+func _is_ranged_unit() -> bool:
+	if job == "mage":
+		return true
+	return job == "dps" and sub_job == "archer"
+
+
 func _pick_foe():
 	if field == null or not _combat_on():
 		return null
+	var assist = _resolve_assist_target()
+	if assist != null:
+		return assist
 	var best = null
-	var best_d := INF
+	var best_score := -INF
+	var gate_under_attack: bool = field != null and bool(field.is_gate_under_attack(gate_id))
 	for other in field.fighters_on(gate_id):
 		if other == self or other.is_dead:
 			continue
 		if not _is_foe(other):
 			continue
-		if siege_side == "def":
-			var inside: Rect2 = Zones.of(gate_id).inside
-			var mouth: Rect2 = Zones.of(gate_id).mouth
-			if not inside.has_point(other.position) and not mouth.has_point(other.position):
-				continue
+		if not _can_target_foe(other):
+			continue
 		var d: float = position.distance_to(other.position)
-		if d < best_d:
-			best_d = d
+		var score := 1000.0 - d
+		# Defenders focus the guild that is hitting their gate / allies.
+		if siege_side == "def":
+			if gate_under_attack and (other.siege_side == "atk" or other.siege_side == "lord"):
+				score += 400.0
+			if other._hitting_gate:
+				score += 600.0
+			if _is_ranged_unit() and Zones.chamber(gate_id, other.position) == "out":
+				score += 250.0
+		if score > best_score:
+			best_score = score
 			best = other
 	return best
+
+
+func _resolve_assist_target():
+	if _assist_focus != null and is_instance_valid(_assist_focus) and not _assist_focus.is_dead:
+		if _is_foe(_assist_focus) and _can_target_foe(_assist_focus):
+			return _assist_focus
+	if _last_attacker != null and is_instance_valid(_last_attacker) and not _last_attacker.is_dead:
+		if _is_foe(_last_attacker) and _can_target_foe(_last_attacker):
+			return _last_attacker
+	if field != null:
+		var threat = field.threat_for(gate_id, self)
+		if threat != null and is_instance_valid(threat) and not threat.is_dead:
+			if _is_foe(threat) and _can_target_foe(threat):
+				return threat
+	return null
+
+
+func _can_target_foe(other) -> bool:
+	if other == null or not is_instance_valid(other):
+		return false
+	if siege_side != "def":
+		# Attackers may only fight defenders who have come into reach while the gate is closed.
+		if not _breached():
+			var ch := Zones.chamber(gate_id, other.position)
+			if ch == "in":
+				return false
+		return true
+	# Defenders: always contest anyone in mouth/inside. When the gate is under
+	# attack (or already breached), chase/shoot attackers outside as well.
+	var chamber := Zones.chamber(gate_id, other.position)
+	if chamber == "in" or chamber == "mouth":
+		return true
+	if chamber == "out":
+		if _breached() or _is_ranged_unit():
+			return true
+		if field != null and field.is_gate_under_attack(gate_id):
+			return true
+	return false
 
 
 func _is_foe(other) -> bool:
 	if siege_side == "def":
 		return other.siege_side == "atk" or other.siege_side == "lord"
 	return other.siege_side == "def"
+
+
+func call_assist(attacker) -> void:
+	if attacker == null or not is_instance_valid(attacker) or attacker.is_dead:
+		return
+	_assist_focus = attacker
+	_assist_t = 4.0
 
 
 func _hurt_friend():
@@ -296,6 +365,8 @@ func appear_at(spot: Vector2) -> void:
 func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictionary = {}) -> void:
 	if is_dead:
 		return
+	if _blocked_by_closed_gate(attacker, opts):
+		return
 	# Siege exchanges run long: every incoming hit is halved.
 	amount *= 0.5
 	amount *= _damage_taken_mult
@@ -323,6 +394,11 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	if _sprite:
 		_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)
 	if attacker != null and is_instance_valid(attacker):
+		_last_attacker = attacker
+		_assist_focus = attacker
+		_assist_t = 4.0
+		if field != null:
+			field.report_hit(self, attacker)
 		var away := position - attacker.position
 		if away.length() > 0.1:
 			var kb := 14.0 if heavy else 8.0
@@ -332,6 +408,26 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		return
 	if not _attack_blocks_hit_reaction():
 		_begin_hit_reaction()
+
+
+func _blocked_by_closed_gate(attacker: CombatCharacter, opts: Dictionary) -> bool:
+	## Closed gate: only defending ranged/magic may strike across the wall.
+	## Attacker melee can still fight in the mouth; their arrows/spells cannot.
+	if _breached() or attacker == null or not is_instance_valid(attacker):
+		return false
+	if not ("siege_side" in attacker):
+		return false
+	var from_side := str(attacker.siege_side)
+	if siege_side != "def" or (from_side != "atk" and from_side != "lord"):
+		return false
+	var ranged := bool(opts.get("magic", false)) or bool(opts.get("ranged", false))
+	if attacker.has_method("_is_ranged_unit") and bool(attacker._is_ranged_unit()):
+		ranged = true
+	elif str(attacker.job) == "mage":
+		ranged = true
+	elif str(attacker.job) == "dps" and str(attacker.sub_job) == "archer":
+		ranged = true
+	return ranged
 
 
 func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:

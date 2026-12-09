@@ -69,7 +69,7 @@ static func inner_mouth(gate: String) -> Rect2:
 	return Rect2(mouth.position, Vector2(mouth.size.x, mouth.size.y * 0.55))
 
 
-static func allowed(gate: String, side: String, engaged: bool) -> Array:
+static func allowed(gate: String, side: String, engaged: bool, breached: bool = false) -> Array:
 	var z := of(gate)
 	if not engaged:
 		if side == "def":
@@ -79,6 +79,9 @@ static func allowed(gate: String, side: String, engaged: bool) -> Array:
 		return [z.outside]
 	if side == "def":
 		return [z.inside, z.mouth]
+	# Attackers (and the lord) cannot cross a closed gate into the keep.
+	if not breached:
+		return [z.outside, z.mouth]
 	return [z.outside, z.mouth, z.inside]
 
 

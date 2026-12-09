@@ -7,7 +7,8 @@ class_name SiegeBattle
 const GATES := ["서문", "중문", "동문"]
 const MAX_PER_GATE := 10
 const ENEMY_GUILD := "아이언월"
-const GATE_HP_MAX := 120.0
+const GATE_HP_MAX := 200.0
+const DEF_ARCHERS_PER_GATE := 3
 
 const ANCHOR := {
 	"서문": Vector2(560, 1240),
@@ -30,7 +31,7 @@ func setup() -> void:
 	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
 	_load_roster()
 	_spawn_defenders()
-	log_line = "수성 길드 %s — 각 성문 안쪽 10명 (AI 방어)" % ENEMY_GUILD
+	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명" % [ENEMY_GUILD, DEF_ARCHERS_PER_GATE]
 
 
 func _game_state() -> Node:
@@ -102,6 +103,21 @@ func _spawn_defenders() -> void:
 			n += 1
 			var unit := _make_unit(src, "def_%s_%d" % [gate, i], "def")
 			defenders[gate].append(unit)
+		for a in range(DEF_ARCHERS_PER_GATE):
+			var archer := _make_unit(_unnamed_archer(a), "def_%s_archer_%d" % [gate, a], "def")
+			defenders[gate].append(archer)
+
+
+func _unnamed_archer(index: int) -> Dictionary:
+	return {
+		"id": "def_archer_%d" % index,
+		"name": "무명 궁수",
+		"job": "dps",
+		"sub_job": "archer",
+		"level": 3,
+		"sprite_dir": "res://assets/sprites/characters/motion_drafts/dps_soren",
+		"portrait": "res://assets/sprites/characters/portrait_drafts/portrait_dps_soren.png",
+	}
 
 
 func _make_unit(src: Dictionary, uid: String, faction: String) -> Dictionary:
