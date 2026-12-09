@@ -443,6 +443,9 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 	if kind == "village":
 		SceneRouter.go_village_town(mid)
 		return
+	if kind == "castle":
+		SceneRouter.go_castle(mid)
+		return
 	_select_marker(mid)
 	# Selecting the affiliated castle opens the siege GUI layout screen.
 	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
