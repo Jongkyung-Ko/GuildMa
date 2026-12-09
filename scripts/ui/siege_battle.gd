@@ -118,6 +118,7 @@ func _make_unit(src: Dictionary, uid: String, faction: String) -> Dictionary:
 		"max_hp": float(hp),
 		"faction": faction,
 		"portrait": _portrait_of(src),
+		"source": src,
 	}
 
 
@@ -217,37 +218,9 @@ func gate_state(gate: String, command: String) -> String:
 	return "정상"
 
 
-func tick(dt: float, commands: Dictionary, buffs: Dictionary) -> void:
-	var atk_mul := 1.15 if bool(buffs.get("atk", {}).get("active", false)) else 1.0
-	var def_mul := 0.9 if bool(buffs.get("def", {}).get("active", false)) else 1.0
-	var rally := 1.08 if bool(buffs.get("rally", {}).get("active", false)) else 1.0
-	for gate in GATES:
-		var cmd := str(commands.get(gate, "방어"))
-		if float(gate_hp[gate]) > 0.0:
-			if attackers[gate].size() > 0 and (cmd == "공격" or cmd == "성문 돌파"):
-				var breach := 1.35 if cmd == "성문 돌파" else 1.0
-				var lord_bonus := 1.2 if lord_gate == gate else 1.0
-				gate_hp[gate] = maxf(0.0, float(gate_hp[gate]) - dt * 6.0 * breach * lord_bonus * rally * attackers[gate].size() / 4.0)
-			continue
-		_melee(gate, dt, atk_mul, def_mul, lord_gate == gate)
-
-
-func _melee(gate: String, dt: float, atk_mul: float, def_mul: float, lord_here: bool) -> void:
-	var atk_live := _living(attackers[gate])
-	var def_live := _living(defenders[gate])
-	if atk_live.is_empty() or def_live.is_empty():
-		return
-	var lord_mul := 1.25 if lord_here else 1.0
-	var atk_dps := 0.0
-	for u in atk_live:
-		atk_dps += maxf(4.0, float(u.get("cp", 80)) / 40.0)
-	atk_dps *= atk_mul * lord_mul
-	var def_dps := 0.0
-	for u in def_live:
-		def_dps += maxf(4.0, float(u.get("cp", 80)) / 40.0)
-	def_dps *= def_mul
-	_hurt_lowest(def_live, atk_dps * dt)
-	_hurt_lowest(atk_live, def_dps * dt * (0.85 if lord_here else 1.0))
+func tick(_dt: float, _commands: Dictionary, _buffs: Dictionary) -> void:
+	## Damage is dealt by siege fighters (hunt actors). No second DPS pass.
+	pass
 
 
 func _living(units: Array) -> Array:
@@ -256,16 +229,6 @@ func _living(units: Array) -> Array:
 		if float(u.get("hp", 0)) > 0.0:
 			out.append(u)
 	return out
-
-
-func _hurt_lowest(units: Array, amount: float) -> void:
-	if units.is_empty() or amount <= 0.0:
-		return
-	var target: Dictionary = units[0]
-	for u in units:
-		if float(u.get("hp", 0)) < float(target.get("hp", 0)):
-			target = u
-	target["hp"] = maxf(0.0, float(target.get("hp", 0)) - amount)
 
 
 func slot_pos(gate: String, faction: String, index: int) -> Vector2:

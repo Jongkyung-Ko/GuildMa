@@ -3,7 +3,7 @@ extends Control
 ## Siege GUI from GuildMaster_메뉴배치_이미지_패키지.
 ## 01_전체지도_참고.png = single full castle world map (camera pans/zooms).
 ## 02_공성전_UI_배치참고.png = UI chrome crops (top/left/right/bottom).
-## Scope: map + camera + interactive L/R panels (info/clicks). No combat AI.
+## Scope: map + camera + interactive L/R panels. Gate fights use hunt actors.
 
 const DESIGN := Vector2(1648, 928)
 ## Battlefield plate is 2× the original package plate (2144×1552 → 4288×3104).
@@ -40,7 +40,7 @@ var _side_panels: RefCounted = null
 var _battle = null
 var _deploy: Control = null
 var _actors: Control = null
-var _tokens: Dictionary = {}
+var _field = null
 var _press_origin := Vector2.ZERO
 var _drag_moved := false
 var _member_sig := ""
@@ -55,6 +55,8 @@ var _map_plate_tex: Texture2D = null
 const SidePanelsScript := preload("res://scripts/ui/siege_side_panels.gd")
 const BattleScript := preload("res://scripts/ui/siege_battle.gd")
 const DeployScript := preload("res://scripts/ui/siege_deploy_panel.gd")
+const FieldScript := preload("res://scripts/ui/siege_field.gd")
+const ZoneOverlayScript := preload("res://scripts/ui/siege_zone_overlay.gd")
 
 
 func _ready() -> void:
@@ -215,6 +217,14 @@ func _build_ui() -> void:
 	_battle = BattleScript.new()
 	_battle.setup()
 	_side_panels.set_lord_gate(_battle.lord_gate)
+
+	var lines := ZoneOverlayScript.new()
+	_map_root.add_child(lines)
+	_map_root.move_child(lines, _actors.get_index())
+	_field = FieldScript.new()
+	_field.name = "SiegeField"
+	add_child(_field)
+	_field.setup(_battle, _actors)
 
 	_deploy = DeployScript.new()
 	_deploy.name = "DeployOverlay"
@@ -383,15 +393,17 @@ func _camera_center_on(plate_pos: Vector2) -> void:
 	_apply_camera()
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if _battle == null or _side_panels == null:
 		return
-	_battle.tick(delta, _side_panels.commands, _side_panels.buffs)
+	if _field:
+		_field.commands = _side_panels.commands
+		_field.buffs = _side_panels.buffs
+		_field.sync()
 	_push_gate_status()
 	_push_members_if_needed()
-	_sync_tokens()
-	if _side_panels.has_method("move_faction_dots"):
-		_side_panels.move_faction_dots(_avg_plate("atk"), _avg_plate("def"), _battle.lord_pos())
+	if _side_panels.has_method("move_faction_dots") and _field:
+		_side_panels.move_faction_dots(_field.average("atk"), _field.average("def"), _field.lord_position())
 	_side_panels.set_lord_gate(_battle.lord_gate)
 
 
@@ -464,101 +476,8 @@ func _push_members_if_needed() -> void:
 
 
 func _sync_tokens() -> void:
-	if _actors == null:
-		return
-	var seen := {}
-	for gate in _battle.GATES:
-		var di := 0
-		for u in _battle.defenders[gate]:
-			_place_token(u, _battle.slot_pos(gate, "def", di))
-			seen[str(u.get("uid", ""))] = true
-			di += 1
-		var ai := 0
-		for u in _battle.attackers[gate]:
-			_place_token(u, _battle.slot_pos(gate, "atk", ai))
-			seen[str(u.get("uid", ""))] = true
-			ai += 1
-	_place_lord()
-	seen["lord"] = true
-	for id in _tokens.keys():
-		if not seen.has(id):
-			(_tokens[id] as Node).queue_free()
-			_tokens.erase(id)
-
-
-func _place_lord() -> void:
-	var dummy := {
-		"uid": "lord",
-		"name": str(_battle.lord.get("name", "군주")),
-		"faction": "lord",
-		"hp": 1,
-		"max_hp": 1,
-		"portrait": _battle._portrait_of(_battle.lord),
-	}
-	_place_token(dummy, _battle.lord_pos())
-
-
-func _place_token(unit: Dictionary, plate_pos: Vector2) -> void:
-	var uid := str(unit.get("uid", ""))
-	var node: Control = _tokens.get(uid) as Control
-	if node == null:
-		node = _make_token(unit)
-		_actors.add_child(node)
-		_tokens[uid] = node
-	var name_lbl: Label = node.get_node("Name") as Label
-	var faction := str(unit.get("faction", ""))
-	if faction == "def":
-		name_lbl.text = "%s · %s" % [BattleScript.ENEMY_GUILD, str(unit.get("name", ""))]
-		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.35, 0.38))
-	elif faction == "lord":
-		name_lbl.text = "군주 %s" % str(unit.get("name", ""))
-		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
-	else:
-		name_lbl.text = str(unit.get("name", ""))
-		name_lbl.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
-	var dead := float(unit.get("hp", 1)) <= 0.0 and faction != "lord"
-	node.modulate = Color(1, 1, 1, 0.35) if dead else Color.WHITE
-	node.position = plate_pos - Vector2(22, 52)
-
-
-func _make_token(unit: Dictionary) -> Control:
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.custom_minimum_size = Vector2(44, 62)
-	box.add_theme_constant_override("separation", 1)
-	var faction := str(unit.get("faction", ""))
-	var frame := ColorRect.new()
-	frame.custom_minimum_size = Vector2(40, 40)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if faction == "def":
-		frame.color = Color(0.55, 0.12, 0.14)
-	elif faction == "lord":
-		frame.color = Color(0.75, 0.58, 0.12)
-	else:
-		frame.color = Color(0.15, 0.28, 0.55)
-	var portrait := TextureRect.new()
-	portrait.custom_minimum_size = Vector2(36, 36)
-	portrait.size = Vector2(36, 36)
-	portrait.position = Vector2(2, 2)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var path := str(unit.get("portrait", ""))
-	if path != "" and ResourceLoader.exists(path):
-		portrait.texture = load(path)
-	if faction == "def":
-		portrait.modulate = Color(1.0, 0.72, 0.72)
-	frame.add_child(portrait)
-	box.add_child(frame)
-	var name_lbl := Label.new()
-	name_lbl.name = "Name"
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIStyle.apply_font(name_lbl, 11)
-	name_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	name_lbl.add_theme_constant_override("outline_size", 4)
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(name_lbl)
-	return box
+	if _field:
+		_field.sync()
 
 
 func _avg_plate(faction: String) -> Vector2:
