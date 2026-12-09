@@ -42,6 +42,8 @@ var _gate_rows: Dictionary = {}
 var _buff_btns: Dictionary = {}
 var _item_btns: Array = []
 var _cmd_opts: Dictionary = {}
+var _lord_btns: Dictionary = {}
+var lord_goto: Callable
 var _member_list: VBoxContainer
 var _detail_panel: PanelContainer
 var _detail_body: Label
@@ -393,7 +395,7 @@ func _make_command_row(gate_name: String) -> Control:
 	opt.add_item("공격")
 	opt.add_item("방어")
 	opt.add_item("성문 돌파")
-	opt.custom_minimum_size = Vector2(110, 28)
+	opt.custom_minimum_size = Vector2(88, 28)
 	UIStyle.apply_font(opt, 12)
 	var cur := str(commands.get(gate_name, "공격"))
 	for i in range(opt.item_count):
@@ -402,7 +404,19 @@ func _make_command_row(gate_name: String) -> Control:
 			break
 	opt.item_selected.connect(func(idx: int): _on_command_selected(gate_name, opt.get_item_text(idx)))
 	row.add_child(opt)
+	var lord_btn := Button.new()
+	lord_btn.text = "군주"
+	lord_btn.custom_minimum_size = Vector2(44, 28)
+	lord_btn.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(lord_btn)
+	UIStyle.apply_font(lord_btn, 11)
+	lord_btn.pressed.connect(func():
+		if lord_goto.is_valid():
+			lord_goto.call(gate_name)
+	)
+	row.add_child(lord_btn)
 	_cmd_opts[gate_name] = opt
+	_lord_btns[gate_name] = lord_btn
 	return row
 
 
@@ -462,6 +476,26 @@ func _make_member_row(idx: int) -> Control:
 	hit.pressed.connect(func(): _on_member_clicked(idx))
 	host_row.add_child(hit)
 	return host_row
+
+
+func apply_live_gates(live: Dictionary) -> void:
+	for gate_name in live.keys():
+		gates[gate_name] = live[gate_name]
+		_refresh_gate_row(gate_name)
+
+
+func set_lord_gate(gate: String) -> void:
+	for g in _lord_btns.keys():
+		var b: Button = _lord_btns[g]
+		if b == null:
+			continue
+		b.text = "군주●" if str(g) == gate else "군주"
+
+
+func move_faction_dots(atk_plate: Vector2, def_plate: Vector2, lord_plate: Vector2) -> void:
+	_place_dot(_atk_dot, atk_plate)
+	_place_dot(_def_dot, def_plate)
+	_place_dot(_lord_dot, lord_plate)
 
 
 func refresh_all() -> void:

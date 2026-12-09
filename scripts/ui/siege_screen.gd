@@ -37,6 +37,13 @@ var _map_root: Control ## scaled for zoom; child map texture positioned for pan
 var _map_tex: TextureRect
 var _status_toast: Label
 var _side_panels: RefCounted = null
+var _battle = null
+var _deploy: Control = null
+var _actors: Control = null
+var _tokens: Dictionary = {}
+var _press_origin := Vector2.ZERO
+var _drag_moved := false
+var _member_sig := ""
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(400, 840)
@@ -46,6 +53,8 @@ var _drag_last := Vector2.ZERO
 var _map_plate_tex: Texture2D = null
 
 const SidePanelsScript := preload("res://scripts/ui/siege_side_panels.gd")
+const BattleScript := preload("res://scripts/ui/siege_battle.gd")
+const DeployScript := preload("res://scripts/ui/siege_deploy_panel.gd")
 
 
 func _ready() -> void:
@@ -201,8 +210,19 @@ func _build_ui() -> void:
 		Callable(self, "_get_cam"),
 		Callable(self, "_get_zoom"),
 	)
+	_side_panels.lord_goto = Callable(self, "_move_lord")
+
+	_battle = BattleScript.new()
+	_battle.setup()
+	_side_panels.set_lord_gate(_battle.lord_gate)
+
+	_deploy = DeployScript.new()
+	_deploy.name = "DeployOverlay"
+	_deploy.visible = false
+	_design.add_child(_deploy)
 
 	_build_hotspots()
+	_toast(_battle.log_line)
 
 
 func _place_crop(src: Image, node_name: String, src_rect: Rect2i, pos: Vector2) -> void:
@@ -268,6 +288,12 @@ func _build_center_viewport() -> void:
 		_map_tex.texture = _map_plate_tex
 	_map_root.add_child(_map_tex)
 
+	_actors = Control.new()
+	_actors.name = "BattleActors"
+	_actors.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_actors.size = MAP_FULL
+	_map_root.add_child(_actors)
+
 	_map_clip.gui_input.connect(_on_map_gui_input)
 
 	var hint := Label.new()
@@ -293,7 +319,7 @@ func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵"))
 	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", func(): SceneRouter.go_settings(false))
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
-	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", func(): _toast("배치용: 병력 투입 (전투 로직 없음)"))
+	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
 
 	_status_toast = Label.new()
 	_status_toast.position = Vector2(LEFT_W + 16, TOP_H + MAIN_H - 34)
@@ -357,12 +383,204 @@ func _camera_center_on(plate_pos: Vector2) -> void:
 	_apply_camera()
 
 
+func _process(delta: float) -> void:
+	if _battle == null or _side_panels == null:
+		return
+	_battle.tick(delta, _side_panels.commands, _side_panels.buffs)
+	_push_gate_status()
+	_push_members_if_needed()
+	_sync_tokens()
+	if _side_panels.has_method("move_faction_dots"):
+		_side_panels.move_faction_dots(_avg_plate("atk"), _avg_plate("def"), _battle.lord_pos())
+	_side_panels.set_lord_gate(_battle.lord_gate)
+
+
+func _open_deploy() -> void:
+	if _deploy and _battle:
+		_design.move_child(_deploy, -1)
+		_deploy.open(_battle)
+		_toast("성문을 고르고 길드원을 최대 10명까지 배치하세요.")
+
+
+func _move_lord(gate: String) -> void:
+	if _battle == null or not _battle.ANCHOR.has(gate):
+		return
+	_battle.lord_gate = gate
+	_side_panels.set_lord_gate(gate)
+	_camera_center_on(_battle.ANCHOR[gate])
+	_toast("군주 %s → %s 지원" % [str(_battle.lord.get("name", "군주")), gate])
+
+
+func _push_gate_status() -> void:
+	var live := {}
+	for gate in _battle.GATES:
+		var cmd := str(_side_panels.commands.get(gate, "방어"))
+		live[gate] = {
+			"atk": _battle.attackers[gate].size(),
+			"def": _battle.living_count(_battle.defenders[gate]),
+			"state": _battle.gate_state(gate, cmd),
+		}
+	_side_panels.apply_live_gates(live)
+
+
+func _push_members_if_needed() -> void:
+	var parts: PackedStringArray = []
+	for gate in _battle.GATES:
+		for u in _battle.attackers[gate]:
+			parts.append("%s:%s:%d" % [str(u.get("uid", "")), gate, 1 if float(u.get("hp", 0)) > 0.0 else 0])
+	var sig := "|".join(parts)
+	if sig == _member_sig:
+		return
+	_member_sig = sig
+	var rows: Array = []
+	for gate in _battle.GATES:
+		for u in _battle.attackers[gate]:
+			var alive := float(u.get("hp", 0)) > 0.0
+			var st := "대기"
+			if not alive:
+				st = "부상"
+			elif _battle.gate_state(gate, str(_side_panels.commands.get(gate, ""))) != "정상":
+				st = "전투 중"
+			rows.append({
+				"name": str(u.get("name", "")),
+				"job": UIStyle.job_name(str(u.get("job", ""))),
+				"hp": int(u.get("hp", 0)),
+				"max_hp": int(u.get("max_hp", 1)),
+				"state": st,
+				"color": Color(0.35, 0.55, 0.9),
+			})
+	if rows.is_empty():
+		for m in _battle.roster:
+			rows.append({
+				"name": str(m.get("name", "")),
+				"job": UIStyle.job_name(str(m.get("job", ""))),
+				"hp": 100,
+				"max_hp": 100,
+				"state": "대기",
+				"color": Color(0.45, 0.5, 0.62),
+			})
+	_side_panels.members = rows
+	_side_panels._rebuild_members()
+
+
+func _sync_tokens() -> void:
+	if _actors == null:
+		return
+	var seen := {}
+	for gate in _battle.GATES:
+		var di := 0
+		for u in _battle.defenders[gate]:
+			_place_token(u, _battle.slot_pos(gate, "def", di))
+			seen[str(u.get("uid", ""))] = true
+			di += 1
+		var ai := 0
+		for u in _battle.attackers[gate]:
+			_place_token(u, _battle.slot_pos(gate, "atk", ai))
+			seen[str(u.get("uid", ""))] = true
+			ai += 1
+	_place_lord()
+	seen["lord"] = true
+	for id in _tokens.keys():
+		if not seen.has(id):
+			(_tokens[id] as Node).queue_free()
+			_tokens.erase(id)
+
+
+func _place_lord() -> void:
+	var dummy := {
+		"uid": "lord",
+		"name": str(_battle.lord.get("name", "군주")),
+		"faction": "lord",
+		"hp": 1,
+		"max_hp": 1,
+	}
+	_place_token(dummy, _battle.lord_pos())
+
+
+func _place_token(unit: Dictionary, plate_pos: Vector2) -> void:
+	var uid := str(unit.get("uid", ""))
+	var node: Control = _tokens.get(uid) as Control
+	if node == null:
+		node = _make_token(unit)
+		_actors.add_child(node)
+		_tokens[uid] = node
+	var name_lbl: Label = node.get_node("Name") as Label
+	var faction := str(unit.get("faction", ""))
+	if faction == "def":
+		name_lbl.text = "%s · %s" % [BattleScript.ENEMY_GUILD, str(unit.get("name", ""))]
+		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.35, 0.38))
+	elif faction == "lord":
+		name_lbl.text = "군주 %s" % str(unit.get("name", ""))
+		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+	else:
+		name_lbl.text = str(unit.get("name", ""))
+		name_lbl.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
+	var dead := float(unit.get("hp", 1)) <= 0.0 and faction != "lord"
+	node.modulate = Color(1, 1, 1, 0.35) if dead else Color.WHITE
+	node.position = plate_pos - Vector2(28, 36)
+
+
+func _make_token(unit: Dictionary) -> Control:
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = Vector2(56, 40)
+	var body := ColorRect.new()
+	body.custom_minimum_size = Vector2(14, 18)
+	body.size = Vector2(14, 18)
+	var faction := str(unit.get("faction", ""))
+	if faction == "def":
+		body.color = Color(0.75, 0.2, 0.22)
+	elif faction == "lord":
+		body.color = Color(0.95, 0.8, 0.25)
+	else:
+		body.color = Color(0.25, 0.45, 0.9)
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wrap := CenterContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(body)
+	box.add_child(wrap)
+	var name_lbl := Label.new()
+	name_lbl.name = "Name"
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIStyle.apply_font(name_lbl, 11)
+	name_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	name_lbl.add_theme_constant_override("outline_size", 4)
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(name_lbl)
+	return box
+
+
+func _avg_plate(faction: String) -> Vector2:
+	var sum := Vector2.ZERO
+	var n := 0
+	for gate in _battle.GATES:
+		var units: Array = _battle.defenders[gate] if faction == "def" else _battle.attackers[gate]
+		var i := 0
+		for u in units:
+			if float(u.get("hp", 0)) <= 0.0:
+				i += 1
+				continue
+			sum += _battle.slot_pos(gate, faction, i)
+			n += 1
+			i += 1
+	if n == 0:
+		return _battle.ANCHOR["중문"]
+	return sum / float(n)
+
+
 func _on_map_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
-			_dragging = mb.pressed
-			_drag_last = mb.position
+			if mb.pressed:
+				_dragging = true
+				_drag_moved = false
+				_press_origin = mb.position
+				_drag_last = mb.position
+			else:
+				_dragging = false
+				if not _drag_moved:
+					_try_lord_at(mb.position)
 			_map_clip.accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom_at(mb.position, _zoom + ZOOM_STEP)
@@ -372,12 +590,24 @@ func _on_map_gui_input(event: InputEvent) -> void:
 			_map_clip.accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		var mm := event as InputEventMouseMotion
+		if mm.position.distance_to(_press_origin) > 6.0:
+			_drag_moved = true
 		var delta: Vector2 = mm.position - _drag_last
 		_drag_last = mm.position
 		# Drag right → map moves right (camera left in plate space).
 		_cam -= delta / _zoom
 		_apply_camera()
 		_map_clip.accept_event()
+
+
+func _try_lord_at(local_pos: Vector2) -> void:
+	if _battle == null:
+		return
+	var plate := _cam + local_pos / _zoom
+	var gate := str(_battle.nearest_gate(plate))
+	if gate == "":
+		return
+	_move_lord(gate)
 
 
 func _zoom_at(local_pos: Vector2, new_zoom: float) -> void:

@@ -156,6 +156,62 @@ func _run() -> void:
 		else:
 			_pass("member detail shown")
 
+		var battle = scene.get("_battle")
+		if battle == null:
+			_fail("siege battle missing")
+		else:
+			_pass("siege battle present")
+			if battle.defenders["서문"].size() != 10 or battle.defenders["동문"].size() != 10:
+				_fail("defender squads should be 10 per gate")
+			else:
+				_pass("AI defenders 10 per gate")
+			var sid := str(battle.roster[0].get("id", ""))
+			var err := str(battle.deploy("서문", sid))
+			if err != "":
+				_fail("deploy failed: %s" % err)
+			elif str(battle.gate_of(sid)) != "서문":
+				_fail("deploy did not stick")
+			else:
+				_pass("ally deploy stores gate")
+			var guard := 1
+			while battle.attackers["서문"].size() < 10 and guard < battle.roster.size():
+				battle.deploy("서문", str(battle.roster[guard].get("id", "")))
+				guard += 1
+			var overflow_id := ""
+			while guard < battle.roster.size():
+				var mid := str(battle.roster[guard].get("id", ""))
+				if str(battle.gate_of(mid)) == "":
+					overflow_id = mid
+					break
+				guard += 1
+			var overflow := "no-extra"
+			if overflow_id != "":
+				overflow = str(battle.deploy("서문", overflow_id))
+			if battle.attackers["서문"].size() > 10:
+				_fail("gate exceeded 10")
+			elif overflow == "":
+				_fail("11th deploy should be rejected")
+			else:
+				_pass("max 10 deploy enforced")
+			scene.call("_move_lord", "동문")
+			if str(battle.lord_gate) != "동문":
+				_fail("lord did not move")
+			else:
+				_pass("lord support move")
+			await process_frame
+			var actors: Node = design.find_child("BattleActors", true, false)
+			var enemy_name := false
+			if actors:
+				for c in actors.get_children():
+					var lab := c.get_node_or_null("Name") as Label
+					if lab and str(lab.text).begins_with("아이언월"):
+						enemy_name = true
+						break
+			if not enemy_name:
+				_fail("defender nameplate prefix missing")
+			else:
+				_pass("defender nameplates differ")
+
 	_finish()
 
 
