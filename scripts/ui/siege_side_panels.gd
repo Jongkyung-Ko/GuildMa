@@ -32,13 +32,14 @@ var host: Control ## Design1648x928
 var camera_goto: Callable ## func(center_on_plate: Vector2)
 var toast: Callable ## func(msg: String)
 
-var gates: Dictionary = {} ## name -> {atk, def, state}
+var gates: Dictionary = {} ## name -> {atk, def, state, atk_hp, atk_max, def_hp, def_max}
 var buffs: Dictionary = {} ## id -> {name, active, desc}
 var items: Array = [] ## {id, name, count, color}
 var commands: Dictionary = {} ## gate -> command string
 var members: Array = [] ## {name, job, hp, max_hp, state, color}
 
 var _gate_rows: Dictionary = {}
+var _hp_rows: Dictionary = {}
 var _buff_btns: Dictionary = {}
 var _item_btns: Array = []
 var _cmd_opts: Dictionary = {}
@@ -73,9 +74,9 @@ func setup(p_host: Control, map_tex: Texture2D, p_camera_goto: Callable, p_toast
 
 func _init_test_data() -> void:
 	gates = {
-		"서문": {"atk": 12, "def": 15, "state": "공격 중"},
-		"중문": {"atk": 8, "def": 18, "state": "정상"},
-		"동문": {"atk": 14, "def": 11, "state": "돌파"},
+		"서문": {"atk": 12, "def": 15, "state": "공격 중", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
+		"중문": {"atk": 8, "def": 18, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
+		"동문": {"atk": 14, "def": 11, "state": "돌파", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
 	}
 	buffs = {
 		"atk": {"name": "공격력 증가", "active": false, "desc": "아군 공격 +15%"},
@@ -170,7 +171,7 @@ func _build_left() -> void:
 
 func _make_gate_row(gate_name: String) -> Control:
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 74)
+	host_row.custom_minimum_size = Vector2(0, 92)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -187,7 +188,7 @@ func _make_gate_row(gate_name: String) -> Control:
 	host_row.add_child(panel)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 2)
 	panel.add_child(col)
 
 	var head := HBoxContainer.new()
@@ -206,6 +207,12 @@ func _make_gate_row(gate_name: String) -> Control:
 	var def_lbl := UIStyle.label("", 11, COL_DEF)
 	def_lbl.name = "Def"
 	col.add_child(def_lbl)
+	var atk_hp_lbl := UIStyle.label("", 10, COL_ATK)
+	atk_hp_lbl.name = "AtkHp"
+	col.add_child(atk_hp_lbl)
+	var def_hp_lbl := UIStyle.label("", 10, COL_DEF)
+	def_hp_lbl.name = "DefHp"
+	col.add_child(def_hp_lbl)
 
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -216,6 +223,49 @@ func _make_gate_row(gate_name: String) -> Control:
 	host_row.add_child(hit)
 
 	_gate_rows[gate_name] = host_row
+	return host_row
+
+
+func _make_hp_row(gate_name: String) -> Control:
+	var host_row := Control.new()
+	host_row.custom_minimum_size = Vector2(0, 70)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.1, 0.12, 0.18, 0.95)
+	psb.border_color = PANEL_EDGE
+	psb.set_border_width_all(1)
+	psb.set_corner_radius_all(4)
+	psb.content_margin_left = 8
+	psb.content_margin_right = 8
+	psb.content_margin_top = 5
+	psb.content_margin_bottom = 5
+	panel.add_theme_stylebox_override("panel", psb)
+	host_row.add_child(panel)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	panel.add_child(col)
+
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	head.add_child(UIStyle.label(gate_name, 12, COL_TEXT))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	var state_lbl := UIStyle.label("", 10, COL_WARN)
+	state_lbl.name = "State"
+	head.add_child(state_lbl)
+
+	var ours := UIStyle.label("", 11, COL_ATK)
+	ours.name = "OursHp"
+	col.add_child(ours)
+	var theirs := UIStyle.label("", 11, COL_DEF)
+	theirs.name = "TheirsHp"
+	col.add_child(theirs)
+
+	_hp_rows[gate_name] = host_row
 	return host_row
 
 
@@ -327,6 +377,10 @@ func _build_right() -> void:
 
 	_minimap.gui_input.connect(_on_minimap_gui_input)
 
+	var hp_sec := _section(vb, "성문 HP 총합")
+	for gate_name in ["서문", "중문", "동문"]:
+		hp_sec.add_child(_make_hp_row(gate_name))
+
 	var cmd_sec := _section(vb, "지역별 지휘")
 	for gate_name in ["서문", "중문", "동문"]:
 		cmd_sec.add_child(_make_command_row(gate_name))
@@ -334,7 +388,7 @@ func _build_right() -> void:
 	var mem_sec := _section(vb, "길드 멤버")
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 220)
+	scroll.custom_minimum_size = Vector2(0, 140)
 	mem_sec.add_child(scroll)
 	_member_list = VBoxContainer.new()
 	_member_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -509,26 +563,54 @@ func refresh_all() -> void:
 
 
 func _refresh_gate_row(gate_name: String) -> void:
-	var row: Control = _gate_rows.get(gate_name)
-	if row == null:
-		return
-	var g: Dictionary = gates[gate_name]
+	var g: Dictionary = gates.get(gate_name, {})
 	var state := str(g.get("state", "정상"))
-	var state_lbl: Label = row.find_child("State", true, false) as Label
-	var atk_lbl: Label = row.find_child("Atk", true, false) as Label
-	var def_lbl: Label = row.find_child("Def", true, false) as Label
-	if state_lbl:
-		state_lbl.text = state
-		if state == "정상":
-			state_lbl.add_theme_color_override("font_color", COL_OK)
-		elif state == "공격 중":
-			state_lbl.add_theme_color_override("font_color", COL_WARN)
-		else:
-			state_lbl.add_theme_color_override("font_color", COL_BAD)
-	if atk_lbl:
-		atk_lbl.text = "공격군 %d" % int(g.get("atk", 0))
-	if def_lbl:
-		def_lbl.text = "수비군 %d" % int(g.get("def", 0))
+	var atk_hp := int(round(float(g.get("atk_hp", 0))))
+	var atk_max := int(round(float(g.get("atk_max", 0))))
+	var def_hp := int(round(float(g.get("def_hp", 0))))
+	var def_max := int(round(float(g.get("def_max", 0))))
+
+	var row: Control = _gate_rows.get(gate_name)
+	if row != null:
+		var state_lbl: Label = row.find_child("State", true, false) as Label
+		var atk_lbl: Label = row.find_child("Atk", true, false) as Label
+		var def_lbl: Label = row.find_child("Def", true, false) as Label
+		var atk_hp_lbl: Label = row.find_child("AtkHp", true, false) as Label
+		var def_hp_lbl: Label = row.find_child("DefHp", true, false) as Label
+		if state_lbl:
+			state_lbl.text = state
+			if state == "정상":
+				state_lbl.add_theme_color_override("font_color", COL_OK)
+			elif state == "공격 중":
+				state_lbl.add_theme_color_override("font_color", COL_WARN)
+			else:
+				state_lbl.add_theme_color_override("font_color", COL_BAD)
+		if atk_lbl:
+			atk_lbl.text = "우리 %d명" % int(g.get("atk", 0))
+		if def_lbl:
+			def_lbl.text = "상대 %d명" % int(g.get("def", 0))
+		if atk_hp_lbl:
+			atk_hp_lbl.text = "우리 HP %d / %d" % [atk_hp, maxi(atk_max, atk_hp)]
+		if def_hp_lbl:
+			def_hp_lbl.text = "상대 HP %d / %d" % [def_hp, maxi(def_max, def_hp)]
+
+	var hp_row: Control = _hp_rows.get(gate_name)
+	if hp_row != null:
+		var hp_state: Label = hp_row.find_child("State", true, false) as Label
+		var ours: Label = hp_row.find_child("OursHp", true, false) as Label
+		var theirs: Label = hp_row.find_child("TheirsHp", true, false) as Label
+		if hp_state:
+			hp_state.text = state
+			if state == "정상":
+				hp_state.add_theme_color_override("font_color", COL_OK)
+			elif state == "공격 중":
+				hp_state.add_theme_color_override("font_color", COL_WARN)
+			else:
+				hp_state.add_theme_color_override("font_color", COL_BAD)
+		if ours:
+			ours.text = "우리 HP %d / %d" % [atk_hp, maxi(atk_max, atk_hp)]
+		if theirs:
+			theirs.text = "상대 HP %d / %d" % [def_hp, maxi(def_max, def_hp)]
 
 
 func _refresh_buff_btn(buff_id: String) -> void:

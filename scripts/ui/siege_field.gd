@@ -106,6 +106,50 @@ func damage_gate(gate: String, raw: float) -> void:
 	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - raw * mul)
 
 
+func hp_totals(gate: String) -> Dictionary:
+	## Live HP sum for our guild (atk+lord) and the enemy guild (def) on one gate.
+	var atk_hp := 0.0
+	var atk_max := 0.0
+	var def_hp := 0.0
+	var def_max := 0.0
+	var atk_n := 0
+	var def_n := 0
+	for f in fighters_on(gate):
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "def":
+			def_hp += float(f.hp)
+			def_max += float(f.hp_max)
+			def_n += 1
+		else:
+			atk_hp += float(f.hp)
+			atk_max += float(f.hp_max)
+			atk_n += 1
+	if battle != null and (atk_n == 0 or def_n == 0):
+		# Before fighters spawn, fall back to unit dictionaries.
+		if atk_n == 0:
+			for u in battle.attackers.get(gate, []):
+				atk_hp += float(u.get("hp", 0))
+				atk_max += float(u.get("max_hp", u.get("hp", 0)))
+				atk_n += 1
+			var lord = fighters.get("lord")
+			if str(battle.lord_gate) == gate and (lord == null or not is_instance_valid(lord)):
+				pass
+		if def_n == 0:
+			for u in battle.defenders.get(gate, []):
+				def_hp += float(u.get("hp", 0))
+				def_max += float(u.get("max_hp", u.get("hp", 0)))
+				def_n += 1
+	return {
+		"atk_hp": atk_hp,
+		"atk_max": atk_max,
+		"def_hp": def_hp,
+		"def_max": def_max,
+		"atk_n": atk_n,
+		"def_n": def_n,
+	}
+
+
 func fighters_on(gate: String) -> Array:
 	var out: Array = []
 	for f in fighters.values():

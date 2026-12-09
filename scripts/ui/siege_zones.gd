@@ -2,9 +2,17 @@ class_name SiegeZones
 extends RefCounted
 
 ## Per-gate lanes on the 4288×3104 plate.
-## 서문/동문: attackers on the left (outside), defenders on the right (inside).
+## 서문: attackers left (outside), defenders right (inside).
+## 동문: attackers right (outside), defenders left (inside) — castle is west of the gate.
 ## 중문: attackers below (outside), defenders above (inside).
-## The two lanes meet only through a narrow gate mouth.
+## Staging chambers sit farther apart; a wider mouth is the only crossing.
+
+## Previous exclusive edge gap was ~40px; chambers are kept ~3× farther apart.
+const STAGE_GAP := 120.0
+## Mouth depth across the wall was 80px; corridor is twice as deep.
+const MOUTH_DEPTH := 160.0
+const MOUTH_SPAN := 96.0
+
 
 static func gates() -> PackedStringArray:
 	return PackedStringArray(["서문", "중문", "동문"])
@@ -14,41 +22,50 @@ static func horizontal(gate: String) -> bool:
 	return gate != "중문"
 
 
+static func outside_is_low(gate: String) -> bool:
+	## True when the attacker staging zone sits on the smaller-axis side of the mouth.
+	## 서문: outside left (low x). 동문: outside right (high x). 중문: outside below (high y).
+	return gate == "서문"
+
+
 static func of(gate: String) -> Dictionary:
-	# Chambers are about twice the previous area. The mouth stays narrow and
-	# still overlaps both lanes so a step cannot fall into the wall.
 	match gate:
 		"서문":
-			return {
-				"outside": Rect2(16, 820, 524, 840),
-				"mouth": Rect2(520, 1192, 80, 96),
-				"inside": Rect2(580, 929, 707, 622),
-			}
+			# Mouth around west anchor x≈560. Outside west, inside east.
+			# Chambers keep STAGE_GAP clear between them; mouth bridges both.
+			var mouth := Rect2(480, 1192, MOUTH_DEPTH, MOUTH_SPAN)
+			var outside := Rect2(16, 820, 500.0 - 16.0, 840) # ends at 500, into mouth
+			var inside := Rect2(500.0 + STAGE_GAP, 929, 707, 622) # starts at 620
+			return {"outside": outside, "mouth": mouth, "inside": inside}
 		"동문":
-			return {
-				"outside": Rect2(2605, 929, 735, 622),
-				"mouth": Rect2(3320, 1192, 80, 96),
-				"inside": Rect2(3380, 929, 707, 622),
-			}
+			# Mouth around east anchor x≈3360. Outside east, inside west (castle).
+			var mouth := Rect2(3280, 1192, MOUTH_DEPTH, MOUTH_SPAN)
+			var inside := Rect2(3300.0 - 707.0, 929, 707, 622) # ends at 3300, into mouth
+			var outside := Rect2(3300.0 + STAGE_GAP, 929, 735, 622) # starts at 3420
+			return {"outside": outside, "mouth": mouth, "inside": inside}
 		_:
-			return {
-				"inside": Rect2(1621, 1490, 679, 650),
-				"mouth": Rect2(1912, 2120, 96, 80),
-				"outside": Rect2(1621, 2180, 679, 650),
-			}
+			# Center gate: defenders north, attackers south.
+			var mouth := Rect2(1912, 2060, MOUTH_SPAN, MOUTH_DEPTH)
+			var inside := Rect2(1621, 2080.0 - 650.0, 679, 650) # ends at 2080, into mouth
+			var outside := Rect2(1621, 2080.0 + STAGE_GAP, 679, 650) # starts at 2200
+			return {"inside": inside, "mouth": mouth, "outside": outside}
 
 
 static func outer_mouth(gate: String) -> Rect2:
 	var mouth: Rect2 = of(gate).mouth
 	if horizontal(gate):
-		return Rect2(mouth.position, Vector2(mouth.size.x * 0.55, mouth.size.y))
+		if outside_is_low(gate):
+			return Rect2(mouth.position, Vector2(mouth.size.x * 0.55, mouth.size.y))
+		return Rect2(mouth.position + Vector2(mouth.size.x * 0.45, 0), Vector2(mouth.size.x * 0.55, mouth.size.y))
 	return Rect2(mouth.position + Vector2(0, mouth.size.y * 0.45), Vector2(mouth.size.x, mouth.size.y * 0.55))
 
 
 static func inner_mouth(gate: String) -> Rect2:
 	var mouth: Rect2 = of(gate).mouth
 	if horizontal(gate):
-		return Rect2(mouth.position + Vector2(mouth.size.x * 0.45, 0), Vector2(mouth.size.x * 0.55, mouth.size.y))
+		if outside_is_low(gate):
+			return Rect2(mouth.position + Vector2(mouth.size.x * 0.45, 0), Vector2(mouth.size.x * 0.55, mouth.size.y))
+		return Rect2(mouth.position, Vector2(mouth.size.x * 0.55, mouth.size.y))
 	return Rect2(mouth.position, Vector2(mouth.size.x, mouth.size.y * 0.55))
 
 
@@ -122,14 +139,18 @@ static func lord_appear(gate: String) -> Vector2:
 	## Attacker side of the mouth, so the lord pops in beside that gate.
 	var mouth: Rect2 = of(gate).mouth
 	if horizontal(gate):
-		return Vector2(mouth.position.x - 36.0, mouth.get_center().y)
+		if outside_is_low(gate):
+			return Vector2(mouth.position.x - 36.0, mouth.get_center().y)
+		return Vector2(mouth.end.x + 36.0, mouth.get_center().y)
 	return Vector2(mouth.get_center().x, mouth.end.y + 36.0)
 
 
 static func door_point(gate: String) -> Vector2:
 	var mouth: Rect2 = of(gate).mouth
 	if horizontal(gate):
-		return Vector2(mouth.position.x + 16.0, mouth.get_center().y)
+		if outside_is_low(gate):
+			return Vector2(mouth.position.x + 16.0, mouth.get_center().y)
+		return Vector2(mouth.end.x - 16.0, mouth.get_center().y)
 	return Vector2(mouth.get_center().x, mouth.end.y - 16.0)
 
 
@@ -141,3 +162,15 @@ static func slot(rect: Rect2, index: int) -> Vector2:
 	var x := origin.x + span.x * (float(row) + 0.5) / 2.0
 	var y := origin.y + span.y * (float(col) + 0.5) / 5.0
 	return Vector2(x, y)
+
+
+static func staging_gap(gate: String) -> float:
+	## Clear distance between exclusive outside and exclusive inside edges.
+	var z := of(gate)
+	var outside: Rect2 = z.outside
+	var inside: Rect2 = z.inside
+	if horizontal(gate):
+		if outside_is_low(gate):
+			return maxf(0.0, inside.position.x - outside.end.x)
+		return maxf(0.0, outside.position.x - inside.end.x)
+	return maxf(0.0, outside.position.y - inside.end.y)

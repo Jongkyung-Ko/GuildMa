@@ -458,10 +458,17 @@ func _push_gate_status() -> void:
 	var live := {}
 	for gate in _battle.GATES:
 		var cmd := str(_side_panels.commands.get(gate, "방어"))
+		var totals := {"atk_hp": 0.0, "atk_max": 0.0, "def_hp": 0.0, "def_max": 0.0, "atk_n": 0, "def_n": 0}
+		if _field and _field.has_method("hp_totals"):
+			totals = _field.hp_totals(gate)
 		live[gate] = {
-			"atk": _battle.attackers[gate].size(),
-			"def": _battle.living_count(_battle.defenders[gate]),
+			"atk": int(totals.get("atk_n", _battle.attackers[gate].size())),
+			"def": int(totals.get("def_n", _battle.living_count(_battle.defenders[gate]))),
 			"state": _battle.gate_state(gate, cmd),
+			"atk_hp": float(totals.get("atk_hp", 0.0)),
+			"atk_max": float(totals.get("atk_max", 0.0)),
+			"def_hp": float(totals.get("def_hp", 0.0)),
+			"def_max": float(totals.get("def_max", 0.0)),
 		}
 	_side_panels.apply_live_gates(live)
 

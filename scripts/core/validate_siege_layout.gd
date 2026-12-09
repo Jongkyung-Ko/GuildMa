@@ -247,40 +247,77 @@ func _run() -> void:
 					_pass("attackers lose hp in the lane")
 				_check_half_exchange(field)
 				_check_lord_snap(field)
+				_check_hp_totals(scene, field)
 
 	_finish()
 
 
+func _check_hp_totals(scene, field) -> void:
+	scene.call("_push_gate_status")
+	var side = scene.get("_side_panels")
+	if side == null:
+		_fail("side panels missing for HP totals")
+		return
+	var g: Dictionary = side.gates.get("서문", {})
+	if float(g.get("atk_hp", 0)) <= 0.0 or float(g.get("def_hp", 0)) <= 0.0:
+		_fail("서문 HP totals missing (atk=%.0f def=%.0f)" % [float(g.get("atk_hp", 0)), float(g.get("def_hp", 0))])
+	else:
+		_pass("서문 HP totals live (우리 %.0f / 상대 %.0f)" % [float(g.get("atk_hp", 0)), float(g.get("def_hp", 0))])
+	var hp_row: Control = side.get("_hp_rows").get("서문") if side.get("_hp_rows") != null else null
+	if hp_row == null:
+		_fail("right-panel HP row missing")
+		return
+	var ours: Label = hp_row.find_child("OursHp", true, false) as Label
+	if ours == null or not str(ours.text).begins_with("우리 HP"):
+		_fail("right-panel HP label missing")
+	else:
+		_pass("right-panel HP total label present")
+	var sample: Dictionary = field.hp_totals("서문")
+	if absf(float(sample.get("atk_hp", 0)) - float(g.get("atk_hp", 0))) > 1.0:
+		_fail("panel HP does not match field totals")
+	else:
+		_pass("panel HP matches field totals")
+
+
 func _check_lane_area() -> void:
 	var zones = load("res://scripts/ui/siege_zones.gd")
-	var prev := {
-		"서문": {"outside": 500.0 * 440.0, "inside": 500.0 * 440.0},
-		"동문": {"outside": 520.0 * 440.0, "inside": 500.0 * 440.0},
-		"중문": {"outside": 480.0 * 460.0, "inside": 480.0 * 460.0},
-	}
 	var plate := Rect2(0, 0, 4288, 3104)
 	var chambers: Array = []
 	for gate in ["서문", "중문", "동문"]:
 		var z: Dictionary = zones.of(gate)
+		var mouth: Rect2 = z.mouth
+		var depth := mouth.size.x if zones.horizontal(gate) else mouth.size.y
+		if absf(depth - 160.0) > 0.5:
+			_fail("%s mouth depth %.0f expected 160" % [gate, depth])
+		else:
+			_pass("%s mouth depth 160 (2x)" % gate)
+		var gap: float = float(zones.staging_gap(gate))
+		if absf(gap - 120.0) > 0.5:
+			_fail("%s staging gap %.0f expected 120" % [gate, gap])
+		else:
+			_pass("%s staging gap 120 (3x)" % gate)
 		for key in ["outside", "inside"]:
 			var rect: Rect2 = z[key]
-			var ratio: float = rect.get_area() / float(prev[gate][key])
-			if ratio < 1.9 or ratio > 2.15:
-				_fail("%s %s area ratio %.2f expected ~2" % [gate, key, ratio])
-			else:
-				_pass("%s %s area ~2x (%.2f)" % [gate, key, ratio])
 			if not plate.encloses(rect):
 				_fail("%s %s leaves the plate %s" % [gate, key, rect])
 			else:
 				_pass("%s %s stays on the plate" % [gate, key])
+			if not (mouth as Rect2).intersects(rect, true):
+				_fail("%s %s does not meet the mouth" % [gate, key])
+			else:
+				_pass("%s %s meets the mouth" % [gate, key])
 			chambers.append(rect)
-		var mouth: Rect2 = z.mouth
-		var mouth_area := mouth.get_area()
-		var narrow := is_equal_approx(mouth_area, 80.0 * 96.0)
-		if not narrow:
-			_fail("%s mouth grew (%s)" % [gate, mouth.size])
-		else:
-			_pass("%s mouth stays narrow" % gate)
+	# 동문: attackers (outside) must sit east of defenders (inside).
+	var east: Dictionary = zones.of("동문")
+	if float((east.outside as Rect2).position.x) <= float((east.inside as Rect2).end.x):
+		_fail("동문 outside should be east of inside")
+	else:
+		_pass("동문 outside is east of inside")
+	var west: Dictionary = zones.of("서문")
+	if float((west.outside as Rect2).end.x) >= float((west.inside as Rect2).position.x):
+		_fail("서문 outside should be west of inside")
+	else:
+		_pass("서문 outside is west of inside")
 	for i in chambers.size():
 		for j in range(i + 1, chambers.size()):
 			var a: Rect2 = chambers[i]
