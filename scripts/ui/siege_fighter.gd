@@ -15,6 +15,7 @@ var _last_attacker = null
 var _assist_focus = null
 var _assist_t: float = 0.0
 var _death_fx_playing: bool = false
+var _death_mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -442,34 +443,50 @@ func _die() -> void:
 
 
 func _play_siege_death_fx() -> void:
-	## Gradual bleach (overbright white) → one hard flash → fade out and free.
+	## Gradual bleach → one hard white flash → fade out and free.
 	if _sprite:
-		_sprite.modulate = _tint
-	if _visual_root:
-		_visual_root.modulate = Color(1, 1, 1, 1)
+		_sprite.modulate = Color(1, 1, 1, 1)
+		var sh: Shader = load("res://shaders/siege_death_bleach.gdshader") as Shader
+		if sh != null:
+			_death_mat = ShaderMaterial.new()
+			_death_mat.shader = sh
+			_death_mat.set_shader_parameter("bleach", 0.0)
+			_death_mat.set_shader_parameter("flash", 0.0)
+			_sprite.material = _death_mat
+	if _name_label:
+		_name_label.modulate = Color(1, 1, 1, 1)
+	modulate = Color(1, 1, 1, 1)
 	var tw := create_tween()
 	tw.set_parallel(true)
-	if _sprite:
-		tw.tween_property(_sprite, "modulate", Color(2.35, 2.35, 2.35, 1.0), 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	if _death_mat != null:
+		tw.tween_method(_set_death_bleach, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	else:
+		tw.tween_property(self, "modulate", Color(2.6, 2.6, 2.6, 1.0), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	if _name_label:
-		tw.tween_property(_name_label, "modulate", Color(2.0, 2.0, 2.0, 1.0), 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_property(_name_label, "modulate", Color(2.2, 2.2, 2.2, 1.0), 0.5)
 	tw.set_parallel(false)
 	tw.tween_callback(_siege_death_flash)
 	tw.tween_interval(0.1)
 	tw.set_parallel(true)
-	if _sprite:
-		tw.tween_property(_sprite, "modulate", Color(2.0, 2.0, 2.0, 0.0), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "modulate", Color(1, 1, 1, 0.0), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if _name_label:
-		tw.tween_property(_name_label, "modulate", Color(1.5, 1.5, 1.5, 0.0), 0.3)
+		tw.tween_property(_name_label, "modulate", Color(1, 1, 1, 0.0), 0.32)
 	tw.set_parallel(false)
 	tw.tween_callback(_finish_siege_death)
 
 
+func _set_death_bleach(amount: float) -> void:
+	if _death_mat != null:
+		_death_mat.set_shader_parameter("bleach", amount)
+
+
 func _siege_death_flash() -> void:
-	if _sprite:
-		_sprite.modulate = Color(4.0, 4.0, 4.0, 1.0)
+	if _death_mat != null:
+		_death_mat.set_shader_parameter("bleach", 1.0)
+		_death_mat.set_shader_parameter("flash", 1.0)
+	modulate = Color(1.8, 1.8, 1.8, 1.0)
 	if _name_label:
-		_name_label.modulate = Color(3.5, 3.5, 3.5, 1.0)
+		_name_label.modulate = Color(3.0, 3.0, 3.0, 1.0)
 
 
 func _finish_siege_death() -> void:

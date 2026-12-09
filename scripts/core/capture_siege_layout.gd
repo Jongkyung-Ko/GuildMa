@@ -122,8 +122,23 @@ func _run() -> void:
 		scene.set("_zoom", 1.35)
 		scene.call("_apply_camera")
 		var victim = null
+		# Prefer a colorful named 중문 defender (mage) so bleach reads clearly.
 		for f in field.fighters.values():
-			if f != null and is_instance_valid(f) and str(f.siege_side) == "def" and not f.is_dead and str(f.gate_id) == "중문":
+			if f == null or not is_instance_valid(f) or f.is_dead:
+				continue
+			if str(f.siege_side) != "def" or str(f.gate_id) != "중문":
+				continue
+			if str(f.job) == "mage":
+				victim = f
+				break
+		if victim == null:
+			for f in field.fighters.values():
+				if f == null or not is_instance_valid(f) or f.is_dead:
+					continue
+				if str(f.siege_side) != "def" or str(f.gate_id) != "중문":
+					continue
+				if str(f.job) == "dps" and str(f.sub_job) == "archer":
+					continue
 				victim = f
 				break
 		if victim == null:
@@ -132,19 +147,20 @@ func _run() -> void:
 					victim = f
 					break
 		if victim != null:
+			print("DEATH_VICTIM ", victim.display_name, " at ", victim.position)
 			scene.call("_camera_center_on", victim.position)
-			scene.set("_zoom", 1.8)
+			scene.set("_zoom", 2.0)
 			scene.call("_apply_camera")
 			await process_frame
 			await create_timer(0.2).timeout
 			victim.hp = 0.0
 			victim._die()
-			# Mid-bleach (still visible, washing white).
-			await create_timer(0.4).timeout
+			# Near end of bleach, just before the hard flash.
+			await create_timer(0.48).timeout
 			var img_d1: Image = root.get_texture().get_image()
 			var path_d1 := "%s/siege_death_bleach_1648x928.png" % OUT_DIR
 			img_d1.save_png(path_d1)
-			print("WROTE ", path_d1)
+			print("WROTE ", path_d1, " modulate=", victim.modulate if is_instance_valid(victim) else "gone")
 			# After flash + fade completes.
 			await create_timer(0.7).timeout
 			var img_d2: Image = root.get_texture().get_image()
