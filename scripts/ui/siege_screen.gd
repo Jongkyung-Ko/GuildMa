@@ -469,12 +469,13 @@ func _build_bottom_live() -> void:
 	_style_bottom_option(_bottom_gate)
 	_bottom_gate.item_selected.connect(_on_bottom_gate_selected)
 	_design.add_child(_bottom_gate)
-	# Keep role icons; only replace the baked "탱커 N" text blocks.
+	# Keep baked icon + job name art; only patch the trailing digit inside each badge.
+	# Inset from the right border so counts stay inside the chrome frame.
 	_bottom_jobs = {
-		"tank": _make_bottom_label(Rect2(668, 856, 88, 36), "탱커 0", Color(0.92, 0.94, 0.98)),
-		"dps": _make_bottom_label(Rect2(798, 856, 80, 36), "DPS 0", Color(0.92, 0.94, 0.98)),
-		"healer": _make_bottom_label(Rect2(928, 856, 88, 36), "힐러 0", Color(0.92, 0.94, 0.98)),
-		"mage": _make_bottom_label(Rect2(1058, 856, 100, 36), "마법사 0", Color(0.92, 0.94, 0.98)),
+		"tank": _make_bottom_digit(Rect2(700, 866, 26, 30), "0"),
+		"dps": _make_bottom_digit(Rect2(842, 866, 26, 30), "0"),
+		"healer": _make_bottom_digit(Rect2(988, 866, 26, 30), "0"),
+		"mage": _make_bottom_digit(Rect2(1132, 866, 26, 30), "0"),
 	}
 	_refresh_bottom_live()
 
@@ -500,6 +501,40 @@ func _make_bottom_label(rect: Rect2, text: String, color: Color) -> Label:
 	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lab.z_index = 28
 	_design.add_child(lab)
+	return lab
+
+
+func _make_bottom_digit(rect: Rect2, text: String) -> Label:
+	## Tiny cover over the baked count only — job name/icon stay from the chrome image.
+	var holder := Control.new()
+	holder.position = rect.position
+	holder.size = rect.size
+	holder.custom_minimum_size = rect.size
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.z_index = 27
+	_design.add_child(holder)
+	var cover := ColorRect.new()
+	cover.position = Vector2.ZERO
+	cover.size = rect.size
+	cover.color = Color(0.07, 0.10, 0.12, 1.0)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(cover)
+	var lab := Label.new()
+	lab.text = text
+	lab.position = Vector2.ZERO
+	lab.size = rect.size
+	lab.custom_minimum_size = rect.size
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1.0))
+	lab.add_theme_constant_override("outline_size", 2)
+	lab.add_theme_font_size_override("font_size", 14)
+	UIStyle.apply_font(lab, 14)
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.z_index = 1
+	holder.add_child(lab)
+	lab.set_meta("digit_holder", holder)
 	return lab
 
 
@@ -542,13 +577,13 @@ func _refresh_bottom_live() -> void:
 				break
 	var counts: Dictionary = _battle.job_deployed_counts(_deploy_gate)
 	if _bottom_jobs.has("tank"):
-		_bottom_jobs["tank"].text = "탱커 %d" % int(counts.get("tank", 0))
+		_bottom_jobs["tank"].text = str(int(counts.get("tank", 0)))
 	if _bottom_jobs.has("dps"):
-		_bottom_jobs["dps"].text = "DPS %d" % int(counts.get("dps", 0))
+		_bottom_jobs["dps"].text = str(int(counts.get("dps", 0)))
 	if _bottom_jobs.has("healer"):
-		_bottom_jobs["healer"].text = "힐러 %d" % int(counts.get("healer", 0))
+		_bottom_jobs["healer"].text = str(int(counts.get("healer", 0)))
 	if _bottom_jobs.has("mage"):
-		_bottom_jobs["mage"].text = "마법사 %d" % int(counts.get("mage", 0))
+		_bottom_jobs["mage"].text = str(int(counts.get("mage", 0)))
 
 
 func _move_lord(gate: String) -> void:

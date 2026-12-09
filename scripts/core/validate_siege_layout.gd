@@ -557,11 +557,37 @@ func _check_bottom_live(scene) -> void:
 		_pass("bottom reserve matches undeployed count")
 	var gate := str(scene.get("_deploy_gate"))
 	var counts: Dictionary = battle.job_deployed_counts(gate)
-	var tank_txt := "탱커 %d" % int(counts.get("tank", 0))
-	if str(jobs["tank"].text) != tank_txt:
-		_fail("bottom tank count '%s' expected '%s'" % [jobs["tank"].text, tank_txt])
-	else:
-		_pass("bottom job counts match selected gate")
+	var ok_digits := true
+	for key in ["tank", "dps", "healer", "mage"]:
+		var want := str(int(counts.get(key, 0)))
+		var lab: Label = jobs[key] as Label
+		if lab == null:
+			_fail("bottom digit label missing for %s" % key)
+			ok_digits = false
+			continue
+		if str(lab.text) != want:
+			_fail("bottom %s digit '%s' expected '%s'" % [key, lab.text, want])
+			ok_digits = false
+		var holder: Control = null
+		if lab.has_meta("digit_holder"):
+			holder = lab.get_meta("digit_holder") as Control
+		if holder == null:
+			_fail("bottom %s digit holder missing" % key)
+			ok_digits = false
+			continue
+		if holder.size.x > 30.0 or holder.size.y > 30.0:
+			_fail("bottom %s digit overlay too large %s" % [key, holder.size])
+			ok_digits = false
+		elif holder.position.y < 840.0 or holder.position.y + holder.size.y > 928.0:
+			_fail("bottom %s digit outside bottom bar" % key)
+			ok_digits = false
+		elif holder.position.x + holder.size.x > 1180.0:
+			_fail("bottom %s digit past badge row" % key)
+			ok_digits = false
+		else:
+			_pass("bottom %s digit inside badge" % key)
+	if ok_digits:
+		_pass("bottom job digits match selected gate")
 
 
 func _lane_sample(field, gate: String) -> Dictionary:
