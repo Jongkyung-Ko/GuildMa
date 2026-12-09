@@ -61,4 +61,39 @@ func _run() -> void:
 		img3.save_png(path3)
 		print("WROTE ", path3)
 
+	# Zoom onto the west gate so portraits and nameplates are readable.
+	var battle = scene.get("_battle")
+	if battle != null:
+		var roster: Array = battle.roster
+		var placed := 0
+		for src in roster:
+			if placed >= 4:
+				break
+			var err := str(battle.deploy("서문", str(src.get("id", ""))))
+			if err == "":
+				placed += 1
+		scene.call("_sync_tokens")
+		scene.call("_camera_center_on", battle.ANCHOR["서문"])
+		scene.set("_zoom", 1.2)
+		scene.call("_apply_camera")
+		await process_frame
+		await create_timer(0.35).timeout
+		var img4: Image = root.get_texture().get_image()
+		var path4 := "%s/siege_gate_portraits_1648x928.png" % OUT_DIR
+		img4.save_png(path4)
+		print("WROTE ", path4)
+
+	if scene.has_method("_open_deploy"):
+		scene.call("_open_deploy")
+		await process_frame
+		await create_timer(0.35).timeout
+		var deploy = scene.get("_deploy")
+		if deploy != null:
+			var panel = deploy.get("_panel")
+			print("DEPLOY_PANEL_POS ", panel.position if panel else "missing", " SIZE ", panel.size if panel else "")
+		var img5: Image = root.get_texture().get_image()
+		var path5 := "%s/siege_deploy_dialog_1648x928.png" % OUT_DIR
+		img5.save_png(path5)
+		print("WROTE ", path5)
+
 	quit(0)
