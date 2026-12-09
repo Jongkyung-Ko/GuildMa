@@ -576,12 +576,15 @@ func sync_minimap_view() -> void:
 func _on_gate_clicked(gate_name: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	var focus: Vector2 = GATE_CAM.get(gate_name, Vector2(2144, 1552))
-	if camera_goto.is_valid():
-		camera_goto.call(focus)
+	if lord_goto.is_valid():
+		lord_goto.call(gate_name)
+	else:
+		var focus: Vector2 = GATE_CAM.get(gate_name, Vector2(2144, 1552))
+		if camera_goto.is_valid():
+			camera_goto.call(focus)
 	var g: Dictionary = gates.get(gate_name, {})
-	toast.call("%s로 이동 — 공격 %d / 수비 %d (%s)" % [
-		gate_name, int(g.get("atk", 0)), int(g.get("def", 0)), str(g.get("state", "")),
+	toast.call("군주가 %s에 나타났습니다 — 공격 %d / 수비 %d" % [
+		gate_name, int(g.get("atk", 0)), int(g.get("def", 0)),
 	])
 
 

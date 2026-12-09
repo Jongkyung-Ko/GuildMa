@@ -446,9 +446,12 @@ func _move_lord(gate: String) -> void:
 	if _battle == null or not _battle.ANCHOR.has(gate):
 		return
 	_battle.lord_gate = gate
-	_side_panels.set_lord_gate(gate)
+	if _side_panels:
+		_side_panels.set_lord_gate(gate)
+	if _field:
+		_field.teleport_lord(gate)
 	_camera_center_on(_battle.ANCHOR[gate])
-	_toast("군주 %s → %s 지원" % [str(_battle.lord.get("name", "군주")), gate])
+	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), gate])
 
 
 func _push_gate_status() -> void:

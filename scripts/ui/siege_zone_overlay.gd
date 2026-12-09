@@ -11,9 +11,6 @@ func _ready() -> void:
 	position = Vector2.ZERO
 	size = Vector2(4288, 3104)
 	custom_minimum_size = size
-
-
-func _process(_delta: float) -> void:
 	queue_redraw()
 
 

@@ -64,7 +64,7 @@ func go_siege(castle_id: String = "", village_id: String = "") -> void:
 	get_tree().root.set_meta("siege_castle_id", castle_id)
 	get_tree().root.set_meta("siege_village_id", village_id)
 	if AudioManager:
-		AudioManager.on_enter_facility()
+		AudioManager.on_enter_siege()
 	get_tree().change_scene_to_file(SIEGE)
 
 

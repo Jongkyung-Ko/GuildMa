@@ -273,9 +273,31 @@ func _clamp_to_field() -> void:
 	position = Zones.clamp_point(position, _allowed())
 
 
+func appear_at(spot: Vector2) -> void:
+	home = spot
+	position = spot
+	velocity = Vector2.ZERO
+	_pending_target = null
+	_pending_damage = 0.0
+	_pending_heal = false
+	_damage_applied = false
+	_attack_elapsed = 0.0
+	_atk_timer = 0.15
+	_hit_lock_t = 0.0
+	_hitting_gate = false
+	_end_skill_cast()
+	_set_anim_state(AnimState.IDLE)
+	_play_anim("idle")
+	_flash_t = 0.2
+	if _sprite:
+		_sprite.modulate = Color(1.6, 1.45, 0.7, 1.0)
+
+
 func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictionary = {}) -> void:
 	if is_dead:
 		return
+	# Siege exchanges run long: every incoming hit is halved.
+	amount *= 0.5
 	amount *= _damage_taken_mult
 	if _barrier > 0.0 and amount > 0.0:
 		var absorb := minf(_barrier, amount)
@@ -310,6 +332,11 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		return
 	if not _attack_blocks_hit_reaction():
 		_begin_hit_reaction()
+
+
+func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:
+	# Same siege rule as damage: heals land at half strength.
+	super.receive_heal(amount * 0.5, _healer)
 
 
 func friends() -> Array:

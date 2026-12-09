@@ -175,6 +175,27 @@ func average(faction: String) -> Vector2:
 	return sum / float(n)
 
 
+func teleport_lord(gate: String) -> void:
+	if battle == null:
+		return
+	battle.lord_gate = gate
+	var spec := {"gate": gate, "side": "lord", "index": 0}
+	var spot: Vector2 = _home(spec)
+	var lord = fighters.get("lord")
+	if lord == null or not is_instance_valid(lord):
+		sync()
+		lord = fighters.get("lord")
+	if lord == null or not is_instance_valid(lord):
+		return
+	lord.gate_id = gate
+	lord.siege_side = "lord"
+	if lord.has_method("appear_at"):
+		lord.appear_at(spot)
+	else:
+		lord.home = spot
+		lord.position = spot
+
+
 func lord_position() -> Vector2:
 	var lord = fighters.get("lord")
 	if lord != null and is_instance_valid(lord):
@@ -218,7 +239,7 @@ func _home(spec: Dictionary) -> Vector2:
 	if side == "def":
 		return Zones.slot(z.inside, index)
 	if side == "lord":
-		return Zones.mouth_center(gate) + Vector2(0, -36)
+		return Zones.lord_appear(gate)
 	return Zones.slot(z.outside, index)
 
 

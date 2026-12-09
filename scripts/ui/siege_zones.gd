@@ -15,25 +15,26 @@ static func horizontal(gate: String) -> bool:
 
 
 static func of(gate: String) -> Dictionary:
-	# Mouth overlaps both lanes so a step cannot fall into the wall.
+	# Chambers are about twice the previous area. The mouth stays narrow and
+	# still overlaps both lanes so a step cannot fall into the wall.
 	match gate:
 		"서문":
 			return {
-				"outside": Rect2(40, 1020, 500, 440),
+				"outside": Rect2(16, 820, 524, 840),
 				"mouth": Rect2(520, 1192, 80, 96),
-				"inside": Rect2(580, 1020, 500, 440),
+				"inside": Rect2(580, 929, 707, 622),
 			}
 		"동문":
 			return {
-				"outside": Rect2(2820, 1020, 520, 440),
+				"outside": Rect2(2605, 929, 735, 622),
 				"mouth": Rect2(3320, 1192, 80, 96),
-				"inside": Rect2(3380, 1020, 500, 440),
+				"inside": Rect2(3380, 929, 707, 622),
 			}
 		_:
 			return {
-				"inside": Rect2(1720, 1680, 480, 460),
+				"inside": Rect2(1621, 1490, 679, 650),
 				"mouth": Rect2(1912, 2120, 96, 80),
-				"outside": Rect2(1720, 2180, 480, 460),
+				"outside": Rect2(1621, 2180, 679, 650),
 			}
 
 
@@ -115,6 +116,14 @@ static func needs_mouth(gate: String, a: Vector2, b: Vector2) -> bool:
 
 static func mouth_center(gate: String) -> Vector2:
 	return (of(gate).mouth as Rect2).get_center()
+
+
+static func lord_appear(gate: String) -> Vector2:
+	## Attacker side of the mouth, so the lord pops in beside that gate.
+	var mouth: Rect2 = of(gate).mouth
+	if horizontal(gate):
+		return Vector2(mouth.position.x - 36.0, mouth.get_center().y)
+	return Vector2(mouth.get_center().x, mouth.end.y + 36.0)
 
 
 static func door_point(gate: String) -> Vector2:

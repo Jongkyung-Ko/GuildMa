@@ -23,6 +23,7 @@ func _fail(msg: String) -> void:
 
 func _run() -> void:
 	print("=== validate_siege_layout ===")
+	_check_lane_area()
 	if not ResourceLoader.exists("res://scenes/siege/siege.tscn"):
 		_fail("siege.tscn missing")
 	else:
@@ -244,8 +245,98 @@ func _run() -> void:
 					_fail("attackers took no damage")
 				else:
 					_pass("attackers lose hp in the lane")
+				_check_half_exchange(field)
+				_check_lord_snap(field)
 
 	_finish()
+
+
+func _check_lane_area() -> void:
+	var zones = load("res://scripts/ui/siege_zones.gd")
+	var prev := {
+		"서문": {"outside": 500.0 * 440.0, "inside": 500.0 * 440.0},
+		"동문": {"outside": 520.0 * 440.0, "inside": 500.0 * 440.0},
+		"중문": {"outside": 480.0 * 460.0, "inside": 480.0 * 460.0},
+	}
+	var plate := Rect2(0, 0, 4288, 3104)
+	var chambers: Array = []
+	for gate in ["서문", "중문", "동문"]:
+		var z: Dictionary = zones.of(gate)
+		for key in ["outside", "inside"]:
+			var rect: Rect2 = z[key]
+			var ratio: float = rect.get_area() / float(prev[gate][key])
+			if ratio < 1.9 or ratio > 2.15:
+				_fail("%s %s area ratio %.2f expected ~2" % [gate, key, ratio])
+			else:
+				_pass("%s %s area ~2x (%.2f)" % [gate, key, ratio])
+			if not plate.encloses(rect):
+				_fail("%s %s leaves the plate %s" % [gate, key, rect])
+			else:
+				_pass("%s %s stays on the plate" % [gate, key])
+			chambers.append(rect)
+		var mouth: Rect2 = z.mouth
+		var mouth_area := mouth.get_area()
+		var narrow := is_equal_approx(mouth_area, 80.0 * 96.0)
+		if not narrow:
+			_fail("%s mouth grew (%s)" % [gate, mouth.size])
+		else:
+			_pass("%s mouth stays narrow" % gate)
+	for i in chambers.size():
+		for j in range(i + 1, chambers.size()):
+			var a: Rect2 = chambers[i]
+			var b: Rect2 = chambers[j]
+			if a.intersects(b, true):
+				_fail("lanes overlap %s and %s" % [a, b])
+				return
+	_pass("gate lanes do not overlap")
+
+
+func _check_half_exchange(field) -> void:
+	var fighter = null
+	for f in field.fighters.values():
+		if is_instance_valid(f) and not f.is_dead and float(f.hp_max) > 200.0:
+			fighter = f
+			break
+	if fighter == null:
+		_fail("no living fighter for half-damage check")
+		return
+	fighter._damage_taken_mult = 1.0
+	fighter._barrier = 0.0
+	fighter.hp = fighter.hp_max * 0.5
+	var before: float = float(fighter.hp)
+	fighter.take_damage(100.0, null, {})
+	var lost: float = before - float(fighter.hp)
+	if absf(lost - 50.0) > 1.0:
+		_fail("siege damage not halved (lost %.1f of 100)" % lost)
+	else:
+		_pass("siege damage halved")
+	before = float(fighter.hp)
+	fighter.receive_heal(80.0, null)
+	var gained: float = float(fighter.hp) - before
+	if absf(gained - 40.0) > 1.0:
+		_fail("siege heal not halved (gained %.1f of 80)" % gained)
+	else:
+		_pass("siege heal halved")
+
+
+func _check_lord_snap(field) -> void:
+	var zones = load("res://scripts/ui/siege_zones.gd")
+	field.teleport_lord("서문")
+	var lord = field.fighters.get("lord")
+	if lord == null or not is_instance_valid(lord):
+		_fail("lord fighter missing")
+		return
+	var spot: Vector2 = zones.lord_appear("서문")
+	if str(lord.gate_id) != "서문" or lord.position.distance_to(spot) > 8.0:
+		_fail("lord did not appear at 서문 (%s vs %s)" % [lord.position, spot])
+	else:
+		_pass("lord appears at the selected gate")
+	field.teleport_lord("중문")
+	spot = zones.lord_appear("중문")
+	if str(lord.gate_id) != "중문" or lord.position.distance_to(spot) > 8.0:
+		_fail("lord did not appear at 중문 (%s vs %s)" % [lord.position, spot])
+	else:
+		_pass("lord appears at the center gate")
 
 
 func _lane_sample(field, gate: String) -> Dictionary:
