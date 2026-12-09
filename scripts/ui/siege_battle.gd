@@ -117,7 +117,35 @@ func _make_unit(src: Dictionary, uid: String, faction: String) -> Dictionary:
 		"hp": float(hp),
 		"max_hp": float(hp),
 		"faction": faction,
+		"portrait": _portrait_of(src),
 	}
+
+
+func _portrait_of(src: Dictionary) -> String:
+	var given := str(src.get("portrait", ""))
+	if given != "" and (ResourceLoader.exists(given) or FileAccess.file_exists(given)):
+		return given
+	var by_id := {
+		"m_lord": "res://assets/sprites/characters/party_detail/portrait_lord_aren.png",
+		"m_tank": "res://assets/sprites/characters/party_detail/portrait_tank_garen.png",
+		"m_dps": "res://assets/sprites/characters/party_detail/portrait_dps_risa.png",
+		"m_healer": "res://assets/sprites/characters/party_detail/portrait_healer_seira.png",
+		"m_mage": "res://assets/sprites/characters/party_detail/portrait_mage_kai.png",
+	}
+	var id := str(src.get("id", ""))
+	if by_id.has(id):
+		return str(by_id[id])
+	match str(src.get("job", "")):
+		"lord":
+			return "res://assets/sprites/characters/portrait_lord.png"
+		"tank":
+			return "res://assets/sprites/characters/portrait_tank.png"
+		"healer":
+			return "res://assets/sprites/characters/portrait_healer.png"
+		"mage":
+			return "res://assets/sprites/characters/portrait_mage.png"
+		_:
+			return "res://assets/sprites/characters/portrait_dps.png"
 
 
 func _cp_of(src: Dictionary) -> int:

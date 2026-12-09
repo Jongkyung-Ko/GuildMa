@@ -493,6 +493,7 @@ func _place_lord() -> void:
 		"faction": "lord",
 		"hp": 1,
 		"max_hp": 1,
+		"portrait": _battle._portrait_of(_battle.lord),
 	}
 	_place_token(dummy, _battle.lord_pos())
 
@@ -517,28 +518,38 @@ func _place_token(unit: Dictionary, plate_pos: Vector2) -> void:
 		name_lbl.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
 	var dead := float(unit.get("hp", 1)) <= 0.0 and faction != "lord"
 	node.modulate = Color(1, 1, 1, 0.35) if dead else Color.WHITE
-	node.position = plate_pos - Vector2(28, 36)
+	node.position = plate_pos - Vector2(22, 52)
 
 
 func _make_token(unit: Dictionary) -> Control:
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.custom_minimum_size = Vector2(56, 40)
-	var body := ColorRect.new()
-	body.custom_minimum_size = Vector2(14, 18)
-	body.size = Vector2(14, 18)
+	box.custom_minimum_size = Vector2(44, 62)
+	box.add_theme_constant_override("separation", 1)
 	var faction := str(unit.get("faction", ""))
+	var frame := ColorRect.new()
+	frame.custom_minimum_size = Vector2(40, 40)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if faction == "def":
-		body.color = Color(0.75, 0.2, 0.22)
+		frame.color = Color(0.55, 0.12, 0.14)
 	elif faction == "lord":
-		body.color = Color(0.95, 0.8, 0.25)
+		frame.color = Color(0.75, 0.58, 0.12)
 	else:
-		body.color = Color(0.25, 0.45, 0.9)
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var wrap := CenterContainer.new()
-	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_child(body)
-	box.add_child(wrap)
+		frame.color = Color(0.15, 0.28, 0.55)
+	var portrait := TextureRect.new()
+	portrait.custom_minimum_size = Vector2(36, 36)
+	portrait.size = Vector2(36, 36)
+	portrait.position = Vector2(2, 2)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var path := str(unit.get("portrait", ""))
+	if path != "" and ResourceLoader.exists(path):
+		portrait.texture = load(path)
+	if faction == "def":
+		portrait.modulate = Color(1.0, 0.72, 0.72)
+	frame.add_child(portrait)
+	box.add_child(frame)
 	var name_lbl := Label.new()
 	name_lbl.name = "Name"
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

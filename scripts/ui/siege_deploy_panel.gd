@@ -3,6 +3,8 @@ extends Control
 ## Full-screen deploy picker. Does not change the siege chrome layout underneath.
 
 const GATES := ["서문", "중문", "동문"]
+const DESIGN := Vector2(1648, 928)
+const PANEL_SIZE := Vector2(1040, 700)
 
 var battle = null
 var _gate := "서문"
@@ -11,29 +13,26 @@ var _sort := "cp"
 var _list: VBoxContainer
 var _gate_btns: Dictionary = {}
 var _status: Label
+var _dim: ColorRect
+var _panel: PanelContainer
 
 
 func open(p_battle) -> void:
 	battle = p_battle
 	visible = true
+	_layout()
 	_rebuild()
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.06, 0.82)
-	dim.set_anchors_preset(PRESET_FULL_RECT)
-	dim.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(dim)
+	_dim = ColorRect.new()
+	_dim.color = Color(0.02, 0.03, 0.06, 0.82)
+	_dim.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_dim)
 
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(PRESET_CENTER)
-	panel.offset_left = -520
-	panel.offset_top = -340
-	panel.offset_right = 520
-	panel.offset_bottom = 340
+	_panel = PanelContainer.new()
+	var panel := _panel
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.1, 0.16, 0.98)
 	sb.border_color = Color(0.82, 0.68, 0.32)
@@ -101,14 +100,30 @@ func _ready() -> void:
 	root.add_child(_status)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(960, 460)
+	scroll.custom_minimum_size = Vector2(980, 430)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_list)
+	_layout()
 	_select_gate("서문")
+
+
+func _layout() -> void:
+	## Design plate is 1648×928. Center the dialog with explicit pixels
+	## so a zero-size parent cannot shove it into the top-left corner.
+	position = Vector2.ZERO
+	size = DESIGN
+	custom_minimum_size = DESIGN
+	if _dim:
+		_dim.position = Vector2.ZERO
+		_dim.size = DESIGN
+	if _panel:
+		_panel.position = (DESIGN - PANEL_SIZE) * 0.5
+		_panel.size = PANEL_SIZE
+		_panel.custom_minimum_size = PANEL_SIZE
 
 
 func _on_gate_pressed(gate: String) -> void:
