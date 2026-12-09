@@ -444,13 +444,15 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 		SceneRouter.go_village_town(mid)
 		return
 	if kind == "castle":
-		SceneRouter.go_castle(mid)
+		# Affiliated castle → new siege battlefield GUI.
+		# Other castles keep the older castle-hub overview.
+		var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
+		if mid == _affiliated_castle_id(current_vid):
+			_enter_siege()
+		else:
+			SceneRouter.go_castle(mid)
 		return
 	_select_marker(mid)
-	# Selecting the affiliated castle opens the siege GUI layout screen.
-	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
-	if kind == "castle" and mid == _affiliated_castle_id(current_vid):
-		_enter_siege()
 
 
 func _affiliated_castle_id(village_id: String) -> String:

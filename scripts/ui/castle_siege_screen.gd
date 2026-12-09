@@ -79,6 +79,12 @@ func _build() -> void:
 	_siege_btn.pressed.connect(_on_siege)
 	row.add_child(_siege_btn)
 
+	var field_btn := Button.new()
+	field_btn.text = "공성 전장"
+	UIStyle.apply_button(field_btn)
+	field_btn.pressed.connect(_open_siege_field)
+	row.add_child(field_btn)
+
 	var map_btn := Button.new()
 	map_btn.text = "세계 지도"
 	UIStyle.apply_button(map_btn)
@@ -163,3 +169,9 @@ func _on_siege() -> void:
 	if not bool(gate.get("ok", false)):
 		GameState.emit_message(str(gate.get("reason", "공성전에 입장할 수 없습니다.")), true)
 		_status.text = str(gate.get("reason", "입장 실패"))
+
+
+func _open_siege_field() -> void:
+	## Opens the full siege battlefield GUI (lanes / gates / deploy).
+	var village_id := str(get_tree().root.get_meta("village_town_id", "elderwood"))
+	SceneRouter.go_siege(castle_id, village_id)
