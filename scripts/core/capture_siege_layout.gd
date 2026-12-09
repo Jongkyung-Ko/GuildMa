@@ -37,7 +37,7 @@ func _run() -> void:
 
 	# Pan camera to another region and capture again.
 	if scene.has_method("_apply_camera"):
-		scene.set("_cam", Vector2(900, 200))
+		scene.set("_cam", Vector2(1800, 400))
 		scene.set("_zoom", 1.0)
 		scene.call("_apply_camera")
 		await process_frame

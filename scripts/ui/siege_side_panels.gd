@@ -9,7 +9,7 @@ const MAIN_H := 776.0
 const TOP_H := 64.0
 const CENTER_W := 1072.0
 const MINIMAP_SIZE := Vector2(270, 190)
-const MAP_FULL := Vector2(2144, 1552)
+const MAP_FULL := Vector2(4288, 3104)
 
 const COL_ATK := Color(0.35, 0.62, 0.95)
 const COL_DEF := Color(0.9, 0.35, 0.38)
@@ -21,11 +21,11 @@ const COL_WARN := Color(0.95, 0.75, 0.25)
 const COL_BAD := Color(0.9, 0.35, 0.35)
 const PANEL_EDGE := Color(0.82, 0.68, 0.32, 0.55)
 
-## Camera focus points on the 2144×1552 plate (approx gates / plaza).
+## Camera focus points on the 4288×3104 plate (approx gates / plaza).
 const GATE_CAM := {
-	"서문": Vector2(280, 620),
-	"중문": Vector2(980, 1080),
-	"동문": Vector2(1680, 620),
+	"서문": Vector2(560, 1240),
+	"중문": Vector2(1960, 2160),
+	"동문": Vector2(3360, 1240),
 }
 
 var host: Control ## Design1648x928
@@ -319,9 +319,9 @@ func _build_right() -> void:
 	_minimap.add_child(_def_dot)
 	_minimap.add_child(_lord_dot)
 	# Default marker positions (plate → minimap).
-	_place_dot(_atk_dot, Vector2(400, 700))
-	_place_dot(_def_dot, Vector2(1200, 780))
-	_place_dot(_lord_dot, Vector2(1072, 776))
+	_place_dot(_atk_dot, Vector2(800, 1400))
+	_place_dot(_def_dot, Vector2(2400, 1560))
+	_place_dot(_lord_dot, Vector2(2144, 1552))
 
 	_minimap.gui_input.connect(_on_minimap_gui_input)
 
@@ -542,7 +542,7 @@ func sync_minimap_view() -> void:
 func _on_gate_clicked(gate_name: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	var focus: Vector2 = GATE_CAM.get(gate_name, Vector2(1072, 776))
+	var focus: Vector2 = GATE_CAM.get(gate_name, Vector2(2144, 1552))
 	if camera_goto.is_valid():
 		camera_goto.call(focus)
 	var g: Dictionary = gates.get(gate_name, {})

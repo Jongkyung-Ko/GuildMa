@@ -6,7 +6,8 @@ extends Control
 ## Scope: map + camera + interactive L/R panels (info/clicks). No combat AI.
 
 const DESIGN := Vector2(1648, 928)
-const MAP_FULL := Vector2(2144, 1552)
+## Battlefield plate is 2× the original package plate (2144×1552 → 4288×3104).
+const MAP_FULL := Vector2(4288, 3104)
 const MAP_VIEW := Vector2(1072, 776)
 const UI_REF_PATH := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
 const MAP_TEX_PATH := "res://assets/backgrounds/siege/siege_battlefield_map.png"
@@ -19,9 +20,9 @@ const CENTER_W := 1072.0
 const RIGHT_W := 302.0
 const MAIN_H := 776.0
 
-## zoom 1.0 → viewport shows ~25% of plate (1072×776 of 2144×1552).
-## zoom 0.5 → entire plate fits the center view; higher = closer.
-const ZOOM_MIN := 0.5
+## zoom 1.0 → viewport shows ~1/16 of plate (1072×776 of 4288×3104).
+## zoom 0.25 → entire plate fits the center view; higher = closer.
+const ZOOM_MIN := 0.25
 const ZOOM_MAX := 2.5
 const ZOOM_STEP := 0.12
 
@@ -38,7 +39,7 @@ var _status_toast: Label
 var _side_panels: RefCounted = null
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
-var _cam := Vector2(200, 420)
+var _cam := Vector2(400, 840)
 var _zoom := 1.0
 var _dragging := false
 var _drag_last := Vector2.ZERO
@@ -135,7 +136,7 @@ func _load_image_file(path: String) -> Image:
 
 
 func _build_world_map_plate() -> Texture2D:
-	## Build one 2144×1552 plate from 01. Preserve source aspect (letterbox).
+	## Build one 4288×3104 plate from 01. Preserve source aspect (letterbox).
 	## Never slice into separate region images.
 	var src := _load_image_file(MAP_TEX_PATH)
 	if src == null:
