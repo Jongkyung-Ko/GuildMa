@@ -77,6 +77,10 @@ var sfx_linear: float = 0.85
 ## Web: keep listening for gestures until BGM is confirmed audible.
 var _bgm_audible_confirmed: bool = false
 var _last_bgm_kick_msec: int = 0
+## Last healthy playback position, so a web dropout resumes instead of restarting.
+var _bgm_hold_pos: float = 0.0
+var _last_bgm_resume_msec: int = 0
+var _last_combat_sfx_msec: int = 0
 
 
 func _is_web() -> bool:
@@ -208,6 +212,24 @@ func unlock_audio() -> void:
 
 func is_unlocked() -> bool:
 	return _unlocked
+
+
+func _process(_delta: float) -> void:
+	if _bgm == null or _switching:
+		return
+	if _bgm.playing and not _bgm.stream_paused:
+		var pos := _bgm.get_playback_position()
+		if pos > 0.05:
+			_bgm_hold_pos = pos
+		return
+	# A stalled stream (web buffer underrun) should continue, not restart from 0.
+	if _bgm.stream_paused or _bgm.stream == null or _current_bgm == "":
+		return
+	var now := Time.get_ticks_msec()
+	if now - _last_bgm_resume_msec < 1200:
+		return
+	_last_bgm_resume_msec = now
+	_bgm.play(_bgm_hold_pos if _bgm_hold_pos > 0.05 else 0.0)
 
 
 func ensure_bgm_audible() -> void:
@@ -343,24 +365,40 @@ func resume_bgm() -> void:
 
 
 func play_sfx(id: String, volume_scale: float = 1.0) -> void:
+	_play_sfx_voice(id, volume_scale, true)
+
+
+func _play_sfx_voice(id: String, volume_scale: float, kick_bgm: bool) -> void:
 	if not SFX_PATHS.has(id):
 		return
 	# Soft unlock on first SFX from a button (user already interacted).
 	# unlock_audio must never stop/seek BGM when already unlocked.
 	if not _unlocked:
 		unlock_audio()
-	else:
-		# Same user gesture that triggers SFX — revive silent web BGM here.
+	elif kick_bgm:
+		# UI gestures may revive silent web BGM. Combat hits must not.
 		ensure_bgm_audible()
-	# Never stop/seek BGM from SFX paths beyond ensure_bgm_audible().
-	var stream := _sfx_stream_for(id)
+	var p := _acquire_sfx_player()
+	var stream := _stream_for_player(p, id)
 	if stream == null:
 		return
-	var p := _acquire_sfx_player()
-	# Assign a unique duplicate so simultaneous plays do not share playback state.
-	p.stream = stream.duplicate()
+	p.stream = stream
 	p.volume_db = _linear_to_db(clampf(volume_scale, 0.0, 1.2))
 	p.play()
+
+
+func _stream_for_player(p: AudioStreamPlayer, id: String) -> AudioStream:
+	## One duplicate per voice. Reusing it avoids allocating a WAV on every hit,
+	## which stalls the web audio thread and chops the music.
+	var key := "sfx_%s" % id
+	if p.has_meta(key):
+		return p.get_meta(key) as AudioStream
+	var base := _sfx_stream_for(id)
+	if base == null:
+		return null
+	var copy := base.duplicate()
+	p.set_meta(key, copy)
+	return copy
 
 
 func _sfx_stream_for(id: String) -> AudioStream:
@@ -396,11 +434,21 @@ func play_ui_click() -> void:
 
 
 func play_hit() -> void:
-	play_sfx("hit", 0.75)
+	_play_combat_sfx("hit", 0.6)
 
 
 func play_magic() -> void:
-	play_sfx("magic", 0.85)
+	_play_combat_sfx("magic", 0.7)
+
+
+func _play_combat_sfx(id: String, volume_scale: float) -> void:
+	## Siege fields dozens of swings a second. One combat voice at a time keeps
+	## the BGM stream from underrunning on the web export.
+	var now := Time.get_ticks_msec()
+	if now - _last_combat_sfx_msec < 90:
+		return
+	_last_combat_sfx_msec = now
+	_play_sfx_voice(id, volume_scale, false)
 
 
 func play_equip() -> void:
@@ -470,6 +518,21 @@ func on_enter_facility() -> void:
 	stop_combat_ambience()
 	_leave_combat_music_mode()
 	play_bgm("town", false)
+
+
+func on_enter_siege() -> void:
+	## One looping battle bed. No playlist handoff, so the track does not cut
+	## every time a song ends, and facility/town music is not reused here.
+	stop_combat_ambience()
+	_leave_combat_music_mode()
+	_combat_mode = "siege"
+	if not _unlocked:
+		_pending_combat_intensity = ""
+		_pending_bgm = "combat"
+		return
+	if _current_bgm == "combat" and _bgm and (_bgm.playing or _switching):
+		return
+	_switch_to_track("combat", true, true, false)
 
 
 ## Credits / ending — public hook only. No credits scene exists yet (NOT wired).

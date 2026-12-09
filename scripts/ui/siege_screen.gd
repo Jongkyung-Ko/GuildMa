@@ -1,0 +1,752 @@
+extends Control
+
+## Siege GUI from GuildMaster_메뉴배치_이미지_패키지.
+## 01_전체지도_참고.png = single full castle world map (camera pans/zooms).
+## 02_공성전_UI_배치참고.png = UI chrome crops (top/left/right/bottom).
+## Scope: map + camera + interactive L/R panels. Gate fights use hunt actors.
+
+const DESIGN := Vector2(1648, 928)
+## Battlefield plate is 2× the original package plate (2144×1552 → 4288×3104).
+const MAP_FULL := Vector2(4288, 3104)
+const MAP_VIEW := Vector2(1072, 776)
+const UI_REF_PATH := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
+const MAP_TEX_PATH := "res://assets/backgrounds/siege/siege_battlefield_map.png"
+const MARKERS_PATH := "res://data/world/world_map_markers.json"
+
+const TOP_H := 64.0
+const BOTTOM_H := 88.0
+const LEFT_W := 274.0
+const CENTER_W := 1072.0
+const RIGHT_W := 302.0
+const MAIN_H := 776.0
+
+## zoom 1.0 → viewport shows ~1/16 of plate (1072×776 of 4288×3104).
+## zoom 0.25 → entire plate fits the center view; higher = closer.
+const ZOOM_MIN := 0.25
+const ZOOM_MAX := 2.5
+const ZOOM_STEP := 0.12
+
+var _castle_id: String = ""
+var _castle_name: String = "공성전"
+var _village_id: String = "elderwood"
+
+var _design: Control
+var _map_host: Control
+var _map_clip: Control
+var _map_root: Control ## scaled for zoom; child map texture positioned for pan
+var _map_tex: TextureRect
+var _status_toast: Label
+var _side_panels: RefCounted = null
+var _battle = null
+var _deploy: Control = null
+var _actors: Control = null
+var _field = null
+var _start_btn: Button = null
+var _press_origin := Vector2.ZERO
+var _drag_moved := false
+var _member_sig := ""
+var _deploy_gate: String = "서문"
+var _bottom_reserve: Label = null
+var _bottom_gate: OptionButton = null
+var _bottom_jobs: Dictionary = {}
+
+## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
+var _cam := Vector2(400, 840)
+var _zoom := 1.0
+var _dragging := false
+var _drag_last := Vector2.ZERO
+var _map_plate_tex: Texture2D = null
+
+const SidePanelsScript := preload("res://scripts/ui/siege_side_panels.gd")
+const BattleScript := preload("res://scripts/ui/siege_battle.gd")
+const DeployScript := preload("res://scripts/ui/siege_deploy_panel.gd")
+const FieldScript := preload("res://scripts/ui/siege_field.gd")
+const ZoneOverlayScript := preload("res://scripts/ui/siege_zone_overlay.gd")
+
+
+func _ready() -> void:
+	_read_context()
+	_build_ui()
+	resized.connect(_fit_design)
+	call_deferred("_fit_design")
+	call_deferred("_apply_camera")
+
+
+func _read_context() -> void:
+	_castle_id = str(get_tree().root.get_meta("siege_castle_id", ""))
+	_village_id = str(get_tree().root.get_meta("siege_village_id", ""))
+	if _village_id == "":
+		_village_id = str(get_tree().root.get_meta("village_town_id", "elderwood"))
+	var marker := _load_marker(_castle_id)
+	if marker.is_empty() and _village_id != "":
+		marker = _castle_for_village(_village_id)
+		_castle_id = str(marker.get("id", _castle_id))
+	_castle_name = str(marker.get("name_ko", marker.get("name", "공성전")))
+
+
+func _load_marker(mid: String) -> Dictionary:
+	if mid == "" or not FileAccess.file_exists(MARKERS_PATH):
+		return {}
+	var f := FileAccess.open(MARKERS_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return {}
+	for m in data.get("markers", []):
+		if typeof(m) == TYPE_DICTIONARY and str(m.get("id", "")) == mid:
+			return m
+	return {}
+
+
+func _castle_for_village(village_id: String) -> Dictionary:
+	if not FileAccess.file_exists(MARKERS_PATH):
+		return {}
+	var f := FileAccess.open(MARKERS_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return {}
+	var region := ""
+	for m in data.get("markers", []):
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if str(m.get("id", "")) == village_id:
+			region = str(m.get("region", ""))
+			break
+	if region == "":
+		return {}
+	for m in data.get("markers", []):
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if str(m.get("kind", "")) == "castle" and str(m.get("region", "")) == region:
+			return m
+	return {}
+
+
+func _fit_design() -> void:
+	if _design == null:
+		return
+	var vp := get_viewport_rect().size
+	if vp.x <= 1.0 or vp.y <= 1.0:
+		return
+	var s := minf(vp.x / DESIGN.x, vp.y / DESIGN.y)
+	_design.scale = Vector2(s, s)
+	_design.position = Vector2((vp.x - DESIGN.x * s) * 0.5, (vp.y - DESIGN.y * s) * 0.5)
+	_design.size = DESIGN
+
+
+func _load_image_file(path: String) -> Image:
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		if tex != null:
+			var src := tex.get_image()
+			if src != null:
+				return src.duplicate()
+	if FileAccess.file_exists(path):
+		var img := Image.new()
+		if img.load(path) == OK:
+			return img
+	return null
+
+
+func _build_world_map_plate() -> Texture2D:
+	## Build one 4288×3104 plate from 01. Preserve source aspect (letterbox).
+	## Never slice into separate region images.
+	var src := _load_image_file(MAP_TEX_PATH)
+	if src == null:
+		push_error("SiegeScreen: missing full map %s" % MAP_TEX_PATH)
+		return null
+	if src.get_format() != Image.FORMAT_RGBA8:
+		src.convert(Image.FORMAT_RGBA8)
+
+	var plate := Image.create(int(MAP_FULL.x), int(MAP_FULL.y), false, Image.FORMAT_RGBA8)
+	plate.fill(Color(0.12, 0.22, 0.14, 1))
+
+	var sx := MAP_FULL.x / float(src.get_width())
+	var sy := MAP_FULL.y / float(src.get_height())
+	var uni := minf(sx, sy) ## fit inside plate, keep aspect
+	var dw := int(round(src.get_width() * uni))
+	var dh := int(round(src.get_height() * uni))
+	var scaled := src.duplicate()
+	scaled.resize(dw, dh, Image.INTERPOLATE_LANCZOS)
+	var ox := int((MAP_FULL.x - dw) * 0.5)
+	var oy := int((MAP_FULL.y - dh) * 0.5)
+	plate.blit_rect(scaled, Rect2i(0, 0, dw, dh), Vector2i(ox, oy))
+	return ImageTexture.create_from_image(plate)
+
+
+func _build_ui() -> void:
+	var under := ColorRect.new()
+	under.color = Color(0.03, 0.04, 0.07)
+	under.set_anchors_preset(PRESET_FULL_RECT)
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(under)
+
+	_design = Control.new()
+	_design.name = "Design1648x928"
+	_design.custom_minimum_size = DESIGN
+	_design.size = DESIGN
+	_design.clip_contents = true
+	add_child(_design)
+
+	_map_plate_tex = _build_world_map_plate()
+	_build_center_viewport()
+
+	# Keep top/bottom chrome from attached UI ref (design locked).
+	# Left/right are interactive panels at the same package rects.
+	var ui_img := _load_image_file(UI_REF_PATH)
+	if ui_img != null:
+		if ui_img.get_width() != int(DESIGN.x) or ui_img.get_height() != int(DESIGN.y):
+			ui_img.resize(int(DESIGN.x), int(DESIGN.y), Image.INTERPOLATE_LANCZOS)
+		if ui_img.get_format() != Image.FORMAT_RGBA8:
+			ui_img.convert(Image.FORMAT_RGBA8)
+		_place_crop(ui_img, "TopInfoBar", Rect2i(0, 0, int(DESIGN.x), int(TOP_H)), Vector2(0, 0))
+		_place_crop(ui_img, "BottomReserveBar", Rect2i(0, int(TOP_H + MAIN_H), int(DESIGN.x), int(BOTTOM_H)), Vector2(0, TOP_H + MAIN_H))
+	else:
+		_add_marker("TopInfoBar", Vector2(0, 0), Vector2(DESIGN.x, TOP_H))
+		_add_marker("BottomReserveBar", Vector2(0, TOP_H + MAIN_H), Vector2(DESIGN.x, BOTTOM_H))
+
+	_side_panels = SidePanelsScript.new()
+	_side_panels.setup(
+		_design,
+		_map_plate_tex,
+		Callable(self, "_camera_center_on"),
+		Callable(self, "_toast"),
+		Callable(self, "_get_cam"),
+		Callable(self, "_get_zoom"),
+	)
+	_side_panels.lord_goto = Callable(self, "_move_lord")
+
+	_battle = BattleScript.new()
+	_battle.setup()
+	_side_panels.set_lord_gate(_battle.lord_gate)
+
+	var lines := ZoneOverlayScript.new()
+	_map_root.add_child(lines)
+	_map_root.move_child(lines, _actors.get_index())
+	_field = FieldScript.new()
+	_field.name = "SiegeField"
+	add_child(_field)
+	_field.setup(_battle, _actors)
+
+	_deploy = DeployScript.new()
+	_deploy.name = "DeployOverlay"
+	_deploy.visible = false
+	_deploy.start_battle.connect(_begin_combat)
+	_deploy.z_index = 40
+	_design.add_child(_deploy)
+
+	_build_hotspots()
+	_build_bottom_live()
+	_toast(_battle.log_line)
+
+
+func _place_crop(src: Image, node_name: String, src_rect: Rect2i, pos: Vector2) -> void:
+	var crop := Image.create(src_rect.size.x, src_rect.size.y, false, Image.FORMAT_RGBA8)
+	crop.blit_rect(src, Rect2(src_rect), Vector2i.ZERO)
+	var tr := TextureRect.new()
+	tr.name = node_name
+	tr.position = pos
+	tr.size = Vector2(src_rect.size)
+	tr.custom_minimum_size = Vector2(src_rect.size)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.texture = ImageTexture.create_from_image(crop)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_design.add_child(tr)
+
+
+func _add_marker(node_name: String, pos: Vector2, size: Vector2) -> void:
+	var m := Control.new()
+	m.name = node_name
+	m.position = pos
+	m.size = size
+	m.custom_minimum_size = size
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_design.add_child(m)
+
+
+func _build_center_viewport() -> void:
+	_map_host = Control.new()
+	_map_host.name = "CenterBattlefield"
+	_map_host.position = Vector2(LEFT_W, TOP_H)
+	_map_host.size = MAP_VIEW
+	_map_host.custom_minimum_size = MAP_VIEW
+	_map_host.clip_contents = true
+	_design.add_child(_map_host)
+
+	var frame := ColorRect.new()
+	frame.color = Color(0.05, 0.08, 0.1)
+	frame.set_anchors_preset(PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_host.add_child(frame)
+
+	_map_clip = Control.new()
+	_map_clip.name = "MapClip"
+	_map_clip.set_anchors_preset(PRESET_FULL_RECT)
+	_map_clip.clip_contents = true
+	_map_clip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_map_host.add_child(_map_clip)
+
+	_map_root = Control.new()
+	_map_root.name = "MapRoot"
+	_map_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_clip.add_child(_map_root)
+
+	_map_tex = TextureRect.new()
+	_map_tex.name = "WorldMap01"
+	_map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_map_tex.stretch_mode = TextureRect.STRETCH_SCALE
+	_map_tex.custom_minimum_size = MAP_FULL
+	_map_tex.size = MAP_FULL
+	_map_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _map_plate_tex != null:
+		_map_tex.texture = _map_plate_tex
+	_map_root.add_child(_map_tex)
+
+	_actors = Control.new()
+	_actors.name = "BattleActors"
+	_actors.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_actors.size = MAP_FULL
+	_map_root.add_child(_actors)
+
+	_map_clip.gui_input.connect(_on_map_gui_input)
+
+	var hint := Label.new()
+	hint.text = "마우스 드래그로 전장 이동 / 휠로 확대·축소"
+	hint.anchor_left = 0.5
+	hint.anchor_right = 0.5
+	hint.anchor_top = 1.0
+	hint.anchor_bottom = 1.0
+	hint.offset_left = -220
+	hint.offset_right = 220
+	hint.offset_top = -30
+	hint.offset_bottom = -6
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_color", Color(0.95, 0.95, 0.9))
+	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	hint.add_theme_constant_override("outline_size", 4)
+	UIStyle.apply_font(hint, 12)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_host.add_child(hint)
+
+
+func _build_hotspots() -> void:
+	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵"))
+	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", func(): SceneRouter.go_settings(false))
+	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
+	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
+	_start_btn = Button.new()
+	_start_btn.name = "StartBattleButton"
+	_start_btn.text = "전투 시작"
+	_start_btn.position = Vector2(1188, 852)
+	_start_btn.size = Vector2(210, 52)
+	_start_btn.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(_start_btn)
+	UIStyle.apply_font(_start_btn, 16)
+	_start_btn.pressed.connect(_begin_combat)
+	_start_btn.z_index = 30
+	_design.add_child(_start_btn)
+
+	_status_toast = Label.new()
+	_status_toast.position = Vector2(LEFT_W + 16, TOP_H + MAIN_H - 34)
+	_status_toast.size = Vector2(720, 24)
+	_status_toast.add_theme_color_override("font_color", Color(1, 0.92, 0.45))
+	_status_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_status_toast.add_theme_constant_override("outline_size", 3)
+	UIStyle.apply_font(_status_toast, 13)
+	_status_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_design.add_child(_status_toast)
+
+
+func _add_hotspot(rect: Rect2, node_name: String, cb: Callable) -> void:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.position = rect.position
+	btn.size = rect.size
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.modulate = Color(1, 1, 1, 0.02)
+	btn.pressed.connect(cb)
+	_design.add_child(btn)
+
+
+func _visible_map_size() -> Vector2:
+	## How much of the map plate is visible in the center viewport at current zoom.
+	return MAP_VIEW / _zoom
+
+
+func _clamp_camera() -> void:
+	var vis := _visible_map_size()
+	var max_x := maxf(0.0, MAP_FULL.x - vis.x)
+	var max_y := maxf(0.0, MAP_FULL.y - vis.y)
+	_cam.x = clampf(_cam.x, 0.0, max_x)
+	_cam.y = clampf(_cam.y, 0.0, max_y)
+
+
+func _apply_camera() -> void:
+	_clamp_camera()
+	if _map_root == null or _map_tex == null:
+		return
+	# Zoom around top-left of viewport in plate space: scale map root, then offset.
+	_map_root.scale = Vector2(_zoom, _zoom)
+	_map_tex.position = Vector2.ZERO
+	_map_root.position = -_cam * _zoom
+	if _side_panels != null and _side_panels.has_method("sync_minimap_view"):
+		_side_panels.sync_minimap_view()
+
+
+func _get_cam() -> Vector2:
+	return _cam
+
+
+func _get_zoom() -> float:
+	return _zoom
+
+
+func _camera_center_on(plate_pos: Vector2) -> void:
+	var vis := _visible_map_size()
+	_cam = plate_pos - vis * 0.5
+	_apply_camera()
+
+
+func _process(_delta: float) -> void:
+	if _battle == null or _side_panels == null:
+		return
+	if _field:
+		_field.commands = _side_panels.commands
+		_field.buffs = _side_panels.buffs
+		_field.sync()
+	_push_gate_status()
+	_push_members_if_needed()
+	_refresh_bottom_live()
+	if _side_panels.has_method("move_faction_dots") and _field:
+		_side_panels.move_faction_dots(_field.average("atk"), _field.average("def"), _field.lord_position())
+	_side_panels.set_lord_gate(_battle.lord_gate)
+
+
+func _begin_combat() -> void:
+	if _field == null or _field.fighting:
+		return
+	if _side_panels and _side_panels.has_method("engage_all_gates"):
+		_side_panels.engage_all_gates()
+		_field.commands = _side_panels.commands
+		_field.buffs = _side_panels.buffs
+	_field.fighting = true
+	if _deploy:
+		_deploy.visible = false
+	if _start_btn:
+		_start_btn.text = "전투 중"
+		_start_btn.disabled = true
+	_toast("세 성문에서 동시에 전투를 시작합니다.")
+
+
+func _open_deploy() -> void:
+	if _deploy and _battle:
+		_design.move_child(_deploy, -1)
+		if _deploy.has_method("set_gate"):
+			_deploy.call("set_gate", _deploy_gate)
+		elif "_gate" in _deploy:
+			_deploy.set("_gate", _deploy_gate)
+		_deploy.open(_battle)
+		_toast("성문을 고르고 길드원을 최대 10명까지 배치하세요.")
+
+
+func _build_bottom_live() -> void:
+	## Overlay live values on the locked bottom chrome without moving icons.
+	_bottom_reserve = _make_bottom_label(Rect2(198, 854, 96, 36), "0 / 50", Color(1.0, 0.86, 0.35))
+	_bottom_gate = OptionButton.new()
+	_bottom_gate.name = "BottomGateSelect"
+	_bottom_gate.position = Vector2(448, 854)
+	_bottom_gate.size = Vector2(128, 40)
+	_bottom_gate.focus_mode = Control.FOCUS_NONE
+	_bottom_gate.z_index = 28
+	for g in ["서문", "중문", "동문"]:
+		_bottom_gate.add_item(g)
+	_bottom_gate.selected = 0
+	_style_bottom_option(_bottom_gate)
+	_bottom_gate.item_selected.connect(_on_bottom_gate_selected)
+	_design.add_child(_bottom_gate)
+	# Keep baked icon + job name art; only patch the trailing digit inside each badge.
+	# Inset from the right border so counts stay inside the chrome frame.
+	_bottom_jobs = {
+		"tank": _make_bottom_digit(Rect2(700, 866, 26, 30), "0"),
+		"dps": _make_bottom_digit(Rect2(842, 866, 26, 30), "0"),
+		"healer": _make_bottom_digit(Rect2(988, 866, 26, 30), "0"),
+		"mage": _make_bottom_digit(Rect2(1132, 866, 26, 30), "0"),
+	}
+	_refresh_bottom_live()
+
+
+func _make_bottom_label(rect: Rect2, text: String, color: Color) -> Label:
+	var cover := ColorRect.new()
+	cover.position = rect.position
+	cover.size = rect.size
+	cover.color = Color(0.07, 0.09, 0.12, 0.96)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.z_index = 27
+	_design.add_child(cover)
+	var lab := Label.new()
+	lab.text = text
+	lab.position = rect.position
+	lab.size = rect.size
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.add_theme_color_override("font_color", color)
+	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	lab.add_theme_constant_override("outline_size", 3)
+	UIStyle.apply_font(lab, 16)
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.z_index = 28
+	_design.add_child(lab)
+	return lab
+
+
+func _make_bottom_digit(rect: Rect2, text: String) -> Label:
+	## Tiny cover over the baked count only — job name/icon stay from the chrome image.
+	var holder := Control.new()
+	holder.position = rect.position
+	holder.size = rect.size
+	holder.custom_minimum_size = rect.size
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.z_index = 27
+	_design.add_child(holder)
+	var cover := ColorRect.new()
+	cover.position = Vector2.ZERO
+	cover.size = rect.size
+	cover.color = Color(0.07, 0.10, 0.12, 1.0)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(cover)
+	var lab := Label.new()
+	lab.text = text
+	lab.position = Vector2.ZERO
+	lab.size = rect.size
+	lab.custom_minimum_size = rect.size
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1.0))
+	lab.add_theme_constant_override("outline_size", 2)
+	lab.add_theme_font_size_override("font_size", 14)
+	UIStyle.apply_font(lab, 14)
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.z_index = 1
+	holder.add_child(lab)
+	lab.set_meta("digit_holder", holder)
+	return lab
+
+
+func _style_bottom_option(opt: OptionButton) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.1, 0.14, 0.96)
+	sb.border_color = Color(0.55, 0.6, 0.7, 0.7)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	opt.add_theme_stylebox_override("normal", sb)
+	opt.add_theme_stylebox_override("hover", sb)
+	opt.add_theme_stylebox_override("pressed", sb)
+	opt.add_theme_color_override("font_color", Color(0.7, 0.88, 1.0))
+	opt.add_theme_color_override("font_hover_color", Color(0.85, 0.94, 1.0))
+	UIStyle.apply_font(opt, 15)
+
+
+func _on_bottom_gate_selected(idx: int) -> void:
+	if idx < 0 or idx >= _bottom_gate.item_count:
+		return
+	_deploy_gate = _bottom_gate.get_item_text(idx)
+	_refresh_bottom_live()
+	if _battle != null and _battle.ANCHOR.has(_deploy_gate):
+		_camera_center_on(_battle.ANCHOR[_deploy_gate])
+		_toast("투입 지역: %s" % _deploy_gate)
+
+
+func _refresh_bottom_live() -> void:
+	if _battle == null:
+		return
+	if _bottom_reserve != null:
+		_bottom_reserve.text = "%d / %d" % [_battle.reserve_count(), _battle.force_cap()]
+	if _bottom_gate != null:
+		var want := _deploy_gate
+		for i in range(_bottom_gate.item_count):
+			if _bottom_gate.get_item_text(i) == want and _bottom_gate.selected != i:
+				_bottom_gate.select(i)
+				break
+	var counts: Dictionary = _battle.job_deployed_counts(_deploy_gate)
+	if _bottom_jobs.has("tank"):
+		_bottom_jobs["tank"].text = str(int(counts.get("tank", 0)))
+	if _bottom_jobs.has("dps"):
+		_bottom_jobs["dps"].text = str(int(counts.get("dps", 0)))
+	if _bottom_jobs.has("healer"):
+		_bottom_jobs["healer"].text = str(int(counts.get("healer", 0)))
+	if _bottom_jobs.has("mage"):
+		_bottom_jobs["mage"].text = str(int(counts.get("mage", 0)))
+
+
+func _move_lord(gate: String) -> void:
+	if _battle == null or not _battle.ANCHOR.has(gate):
+		return
+	_battle.lord_gate = gate
+	if _side_panels:
+		_side_panels.set_lord_gate(gate)
+	if _field:
+		_field.teleport_lord(gate)
+	_camera_center_on(_battle.ANCHOR[gate])
+	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), gate])
+
+
+func _push_gate_status() -> void:
+	var live := {}
+	for gate in _battle.GATES:
+		var cmd := str(_side_panels.commands.get(gate, "방어"))
+		var totals := {"atk_hp": 0.0, "atk_max": 0.0, "def_hp": 0.0, "def_max": 0.0, "atk_n": 0, "def_n": 0}
+		if _field and _field.has_method("hp_totals"):
+			totals = _field.hp_totals(gate)
+		live[gate] = {
+			"atk": int(totals.get("atk_n", _battle.attackers[gate].size())),
+			"def": int(totals.get("def_n", _battle.living_count(_battle.defenders[gate]))),
+			"state": _battle.gate_state(gate, cmd),
+			"atk_hp": float(totals.get("atk_hp", 0.0)),
+			"atk_max": float(totals.get("atk_max", 0.0)),
+			"def_hp": float(totals.get("def_hp", 0.0)),
+			"def_max": float(totals.get("def_max", 0.0)),
+		}
+	_side_panels.apply_live_gates(live)
+
+
+func _push_members_if_needed() -> void:
+	var parts: PackedStringArray = []
+	for gate in _battle.GATES:
+		for u in _battle.attackers[gate]:
+			parts.append("%s:%s:%d" % [str(u.get("uid", "")), gate, 1 if float(u.get("hp", 0)) > 0.0 else 0])
+	var sig := "|".join(parts)
+	if sig == _member_sig:
+		return
+	_member_sig = sig
+	var rows: Array = []
+	for gate in _battle.GATES:
+		for u in _battle.attackers[gate]:
+			var alive := float(u.get("hp", 0)) > 0.0
+			var st := "대기"
+			if not alive:
+				st = "부상"
+			elif _battle.gate_state(gate, str(_side_panels.commands.get(gate, ""))) != "정상":
+				st = "전투 중"
+			rows.append({
+				"name": str(u.get("name", "")),
+				"job": UIStyle.job_name(str(u.get("job", ""))),
+				"hp": int(u.get("hp", 0)),
+				"max_hp": int(u.get("max_hp", 1)),
+				"state": st,
+				"color": Color(0.35, 0.55, 0.9),
+			})
+	if rows.is_empty():
+		for m in _battle.roster:
+			rows.append({
+				"name": str(m.get("name", "")),
+				"job": UIStyle.job_name(str(m.get("job", ""))),
+				"hp": 100,
+				"max_hp": 100,
+				"state": "대기",
+				"color": Color(0.45, 0.5, 0.62),
+			})
+	_side_panels.members = rows
+	_side_panels._rebuild_members()
+
+
+func _sync_tokens() -> void:
+	if _field:
+		_field.sync()
+
+
+func _avg_plate(faction: String) -> Vector2:
+	var sum := Vector2.ZERO
+	var n := 0
+	for gate in _battle.GATES:
+		var units: Array = _battle.defenders[gate] if faction == "def" else _battle.attackers[gate]
+		var i := 0
+		for u in units:
+			if float(u.get("hp", 0)) <= 0.0:
+				i += 1
+				continue
+			sum += _battle.slot_pos(gate, faction, i)
+			n += 1
+			i += 1
+	if n == 0:
+		return _battle.ANCHOR["중문"]
+	return sum / float(n)
+
+
+func _on_map_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_dragging = true
+				_drag_moved = false
+				_press_origin = mb.position
+				_drag_last = mb.position
+			else:
+				_dragging = false
+				if not _drag_moved:
+					_try_lord_at(mb.position)
+			_map_clip.accept_event()
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoom_at(mb.position, _zoom + ZOOM_STEP)
+			_map_clip.accept_event()
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom_at(mb.position, _zoom - ZOOM_STEP)
+			_map_clip.accept_event()
+	elif event is InputEventMouseMotion and _dragging:
+		var mm := event as InputEventMouseMotion
+		if mm.position.distance_to(_press_origin) > 6.0:
+			_drag_moved = true
+		var delta: Vector2 = mm.position - _drag_last
+		_drag_last = mm.position
+		# Drag right → map moves right (camera left in plate space).
+		_cam -= delta / _zoom
+		_apply_camera()
+		_map_clip.accept_event()
+
+
+func _try_lord_at(local_pos: Vector2) -> void:
+	if _battle == null:
+		return
+	var plate := _cam + local_pos / _zoom
+	var gate := str(_battle.nearest_gate(plate))
+	if gate == "":
+		return
+	_move_lord(gate)
+
+
+func _zoom_at(local_pos: Vector2, new_zoom: float) -> void:
+	new_zoom = clampf(new_zoom, ZOOM_MIN, ZOOM_MAX)
+	if is_equal_approx(new_zoom, _zoom):
+		return
+	# Keep the map point under the cursor stable.
+	var before: Vector2 = _cam + local_pos / _zoom
+	_zoom = new_zoom
+	_cam = before - local_pos / _zoom
+	_apply_camera()
+
+
+func _toast(msg: String) -> void:
+	if _status_toast:
+		_status_toast.text = msg
+	if GameState:
+		GameState.emit_message(msg)
+
+
+func _leave_to_map() -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	SceneRouter.go_world_map()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_leave_to_map()
+		get_viewport().set_input_as_handled()

@@ -25,6 +25,7 @@ var _travel_btn: Button
 var _expedition_btn: Button
 var _dungeon_btn: Button
 var _town_btn: Button
+var _siege_btn: Button
 var _status_label: Label
 var _marker_buttons: Dictionary = {}
 
@@ -192,6 +193,13 @@ func _build_select_panel() -> void:
 	UIStyle.apply_button(_town_btn)
 	_town_btn.pressed.connect(_open_village_town)
 	box.add_child(_town_btn)
+
+	_siege_btn = Button.new()
+	_siege_btn.text = "공성전 입장"
+	_siege_btn.custom_minimum_size = Vector2(0, 42)
+	UIStyle.apply_button(_siege_btn)
+	_siege_btn.pressed.connect(_enter_siege)
+	box.add_child(_siege_btn)
 
 	_travel_btn = Button.new()
 	_travel_btn.text = "출발 마을로 돌아가기"
@@ -387,6 +395,14 @@ func _select_marker(mid: String) -> void:
 	_town_btn.disabled = kind != "village"
 	_expedition_btn.disabled = not can_enter
 	_dungeon_btn.disabled = not can_enter
+	var home_castle_id := _affiliated_castle_id(current_vid)
+	var can_siege := kind == "castle" and mid == home_castle_id
+	_siege_btn.visible = kind == "castle"
+	_siege_btn.disabled = not can_siege
+	if can_siege:
+		_siege_btn.text = "공성전 입장"
+	elif kind == "castle":
+		_siege_btn.text = "공성전 (소속 성만)"
 	if can_enter:
 		_expedition_btn.text = "사냥터 입장  Lv.%d–%d" % [
 			int(summary.get("hunt_level_min", 0)),
@@ -402,8 +418,10 @@ func _select_marker(mid: String) -> void:
 		_expedition_btn.text = "사냥터 없음"
 		_dungeon_btn.text = "던전 없음"
 		_status_label.text = "이 마을의 사냥터·던전 데이터가 없습니다."
+	elif kind == "castle" and can_siege:
+		_status_label.text = "소속 마을의 성입니다. 공성전 화면에 입장할 수 있습니다."
 	elif kind == "castle":
-		_status_label.text = "성채를 누르면 공성전 화면으로 이동합니다."
+		_status_label.text = "공성전은 현재 소속 마을(%s)의 성에서만 진행합니다." % _find_marker(current_vid).get("name_ko", current_vid)
 	else:
 		_status_label.text = "마을을 선택하세요."
 
@@ -429,6 +447,38 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 		SceneRouter.go_castle(mid)
 		return
 	_select_marker(mid)
+	# Selecting the affiliated castle opens the siege GUI layout screen.
+	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
+	if kind == "castle" and mid == _affiliated_castle_id(current_vid):
+		_enter_siege()
+
+
+func _affiliated_castle_id(village_id: String) -> String:
+	var village := _find_marker(village_id)
+	var region := str(village.get("region", ""))
+	if region == "":
+		return ""
+	for marker in _markers:
+		if typeof(marker) != TYPE_DICTIONARY:
+			continue
+		if str(marker.get("kind", "")) != "castle":
+			continue
+		if str(marker.get("region", "")) == region:
+			return str(marker.get("id", ""))
+	return ""
+
+
+func _enter_siege() -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
+	var castle_id := _affiliated_castle_id(current_vid)
+	if castle_id == "":
+		_status_label.text = "소속 마을의 성을 찾을 수 없습니다."
+		if GameState:
+			GameState.emit_message("소속 마을의 성을 찾을 수 없습니다.", true)
+		return
+	SceneRouter.go_siege(castle_id, current_vid)
 
 
 func _return_home() -> void:
