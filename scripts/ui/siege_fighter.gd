@@ -53,7 +53,7 @@ func mark_identity(enemy_guild: String) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	z_index = int(position.y)
+	z_index = clampi(int((position.y - 900.0) / 80.0), 0, 12)
 	if field != null:
 		field.set_context(self)
 	delta = _combat_delta(delta)
@@ -130,19 +130,17 @@ func _command() -> String:
 
 
 func _should_break_gate() -> bool:
-	if _breached():
-		return false
-	if siege_side == "def":
+	if not _combat_on() or _breached() or siege_side == "def":
 		return false
 	var cmd := _command()
 	return cmd == "공격" or cmd == "성문 돌파"
 
 
 func _allowed() -> Array:
-	var breach := _breached()
+	var engaged := _combat_on()
 	if siege_side == "lord":
-		return Zones.allowed(gate_id, "lord", true)
-	return Zones.allowed(gate_id, siege_side, breach)
+		return Zones.allowed(gate_id, "lord", engaged)
+	return Zones.allowed(gate_id, siege_side, engaged)
 
 
 func _apply_lane_buffs() -> void:
@@ -156,9 +154,7 @@ func _apply_lane_buffs() -> void:
 
 
 func _pick_foe():
-	if field == null:
-		return null
-	if siege_side != "def" and not _breached():
+	if field == null or not _combat_on():
 		return null
 	var best = null
 	var best_d := INF

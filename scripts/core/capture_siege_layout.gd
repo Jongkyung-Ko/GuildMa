@@ -83,6 +83,22 @@ func _run() -> void:
 		img4.save_png(path4)
 		print("WROTE ", path4)
 
+		scene.call("_camera_center_on", battle.ANCHOR["동문"])
+		await process_frame
+		await create_timer(0.2).timeout
+		var img_e: Image = root.get_texture().get_image()
+		var path_e := "%s/siege_gate_east_1648x928.png" % OUT_DIR
+		img_e.save_png(path_e)
+		print("WROTE ", path_e)
+
+		scene.call("_camera_center_on", battle.ANCHOR["중문"])
+		await process_frame
+		await create_timer(0.2).timeout
+		var img_c: Image = root.get_texture().get_image()
+		var path_c := "%s/siege_gate_center_1648x928.png" % OUT_DIR
+		img_c.save_png(path_c)
+		print("WROTE ", path_c)
+
 	if scene.has_method("_open_deploy"):
 		scene.call("_open_deploy")
 		await process_frame

@@ -613,6 +613,22 @@ func _on_item_clicked(idx: int) -> void:
 	toast.call("%s 사용 (−1, 남은 수량 %d)" % [str(it.get("name", "")), int(it.get("count", 0))])
 
 
+func engage_all_gates() -> void:
+	for gate_name in ["서문", "중문", "동문"]:
+		if str(commands.get(gate_name, "")) == "성문 돌파":
+			continue
+		commands[gate_name] = "공격"
+		var opt: OptionButton = _cmd_opts.get(gate_name) as OptionButton
+		if opt == null:
+			continue
+		opt.set_block_signals(true)
+		for i in range(opt.item_count):
+			if opt.get_item_text(i) == "공격":
+				opt.select(i)
+				break
+		opt.set_block_signals(false)
+
+
 func _on_command_selected(gate_name: String, cmd: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()

@@ -11,6 +11,7 @@ var actors: Node = null
 var fighters: Dictionary = {}
 var commands: Dictionary = {}
 var buffs: Dictionary = {}
+var fighting: bool = false
 var _balance: Dictionary = {}
 var _ctx = null
 
@@ -26,7 +27,7 @@ func set_context(fighter) -> void:
 
 
 func is_combat_active() -> bool:
-	return true
+	return fighting
 
 
 func get_combat_speed() -> float:

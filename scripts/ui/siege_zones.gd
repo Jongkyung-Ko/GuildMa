@@ -1,63 +1,67 @@
 class_name SiegeZones
 extends RefCounted
 
-## Per-gate movement lanes on the 4288×3104 plate.
-## Outside and inside meet only through the gate mouth. Lanes do not connect to each other.
+## Per-gate lanes on the 4288×3104 plate.
+## 서문/동문: attackers on the left (outside), defenders on the right (inside).
+## 중문: attackers below (outside), defenders above (inside).
+## The two lanes meet only through a narrow gate mouth.
 
 static func gates() -> PackedStringArray:
 	return PackedStringArray(["서문", "중문", "동문"])
 
 
+static func horizontal(gate: String) -> bool:
+	return gate != "중문"
+
+
 static func of(gate: String) -> Dictionary:
-	# Mouth is centered on the gate anchor and overlaps both lanes so a step
-	# cannot fall into the wall gap.
+	# Mouth overlaps both lanes so a step cannot fall into the wall.
 	match gate:
 		"서문":
 			return {
-				"outside": Rect2(80, 1000, 480, 480),
-				"mouth": Rect2(480, 1170, 180, 140),
-				"inside": Rect2(620, 1000, 460, 480),
+				"outside": Rect2(40, 1020, 500, 440),
+				"mouth": Rect2(520, 1192, 80, 96),
+				"inside": Rect2(580, 1020, 500, 440),
 			}
 		"동문":
 			return {
-				"inside": Rect2(2860, 1000, 460, 480),
-				"mouth": Rect2(3280, 1170, 180, 140),
-				"outside": Rect2(3400, 1000, 480, 480),
+				"outside": Rect2(2820, 1020, 520, 440),
+				"mouth": Rect2(3320, 1192, 80, 96),
+				"inside": Rect2(3380, 1020, 500, 440),
 			}
 		_:
-			# 중문 sits on the south wall: outside is below, inside is above.
 			return {
-				"inside": Rect2(1720, 1640, 480, 460),
-				"mouth": Rect2(1880, 2060, 160, 180),
-				"outside": Rect2(1720, 2180, 480, 480),
+				"inside": Rect2(1720, 1680, 480, 460),
+				"mouth": Rect2(1912, 2120, 96, 80),
+				"outside": Rect2(1720, 2180, 480, 460),
 			}
 
 
 static func outer_mouth(gate: String) -> Rect2:
 	var mouth: Rect2 = of(gate).mouth
-	if gate == "동문":
-		return Rect2(mouth.position + Vector2(mouth.size.x * 0.5, 0), Vector2(mouth.size.x * 0.5, mouth.size.y))
-	if gate == "중문":
-		return Rect2(mouth.position + Vector2(0, mouth.size.y * 0.5), Vector2(mouth.size.x, mouth.size.y * 0.5))
-	return Rect2(mouth.position, Vector2(mouth.size.x * 0.5, mouth.size.y))
+	if horizontal(gate):
+		return Rect2(mouth.position, Vector2(mouth.size.x * 0.55, mouth.size.y))
+	return Rect2(mouth.position + Vector2(0, mouth.size.y * 0.45), Vector2(mouth.size.x, mouth.size.y * 0.55))
 
 
 static func inner_mouth(gate: String) -> Rect2:
 	var mouth: Rect2 = of(gate).mouth
-	if gate == "동문":
-		return Rect2(mouth.position, Vector2(mouth.size.x * 0.5, mouth.size.y))
-	if gate == "중문":
-		return Rect2(mouth.position, Vector2(mouth.size.x, mouth.size.y * 0.5))
-	return Rect2(mouth.position + Vector2(mouth.size.x * 0.5, 0), Vector2(mouth.size.x * 0.5, mouth.size.y))
+	if horizontal(gate):
+		return Rect2(mouth.position + Vector2(mouth.size.x * 0.45, 0), Vector2(mouth.size.x * 0.55, mouth.size.y))
+	return Rect2(mouth.position, Vector2(mouth.size.x, mouth.size.y * 0.55))
 
 
-static func allowed(gate: String, side: String, breached: bool) -> Array:
+static func allowed(gate: String, side: String, engaged: bool) -> Array:
 	var z := of(gate)
+	if not engaged:
+		if side == "def":
+			return [z.inside]
+		if side == "lord":
+			return [z.mouth, z.outside]
+		return [z.outside]
 	if side == "def":
-		return [z.inside, inner_mouth(gate)]
-	if side == "lord" or breached:
-		return [z.outside, z.mouth, z.inside]
-	return [z.outside, outer_mouth(gate)]
+		return [z.inside, z.mouth]
+	return [z.outside, z.mouth, z.inside]
 
 
 static func contains(rects: Array, point: Vector2) -> bool:
@@ -115,18 +119,16 @@ static func mouth_center(gate: String) -> Vector2:
 
 static func door_point(gate: String) -> Vector2:
 	var mouth: Rect2 = of(gate).mouth
-	if gate == "동문":
-		return Vector2(mouth.end.x - 28.0, mouth.get_center().y)
-	if gate == "중문":
-		return Vector2(mouth.get_center().x, mouth.end.y - 28.0)
-	return Vector2(mouth.position.x + 28.0, mouth.get_center().y)
+	if horizontal(gate):
+		return Vector2(mouth.position.x + 16.0, mouth.get_center().y)
+	return Vector2(mouth.get_center().x, mouth.end.y - 16.0)
 
 
 static func slot(rect: Rect2, index: int) -> Vector2:
 	var col := index % 5
 	var row := int(index / 5.0)
-	var origin := rect.position + Vector2(56, 48)
-	var span := rect.size - Vector2(96, 80)
+	var origin := rect.position + Vector2(48, 40)
+	var span := rect.size - Vector2(80, 64)
 	var x := origin.x + span.x * (float(row) + 0.5) / 2.0
 	var y := origin.y + span.y * (float(col) + 0.5) / 5.0
 	return Vector2(x, y)

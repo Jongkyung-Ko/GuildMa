@@ -41,6 +41,7 @@ var _battle = null
 var _deploy: Control = null
 var _actors: Control = null
 var _field = null
+var _start_btn: Button = null
 var _press_origin := Vector2.ZERO
 var _drag_moved := false
 var _member_sig := ""
@@ -229,6 +230,8 @@ func _build_ui() -> void:
 	_deploy = DeployScript.new()
 	_deploy.name = "DeployOverlay"
 	_deploy.visible = false
+	_deploy.start_battle.connect(_begin_combat)
+	_deploy.z_index = 40
 	_design.add_child(_deploy)
 
 	_build_hotspots()
@@ -330,6 +333,17 @@ func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", func(): SceneRouter.go_settings(false))
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
+	_start_btn = Button.new()
+	_start_btn.name = "StartBattleButton"
+	_start_btn.text = "전투 시작"
+	_start_btn.position = Vector2(1188, 852)
+	_start_btn.size = Vector2(210, 52)
+	_start_btn.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(_start_btn)
+	UIStyle.apply_font(_start_btn, 16)
+	_start_btn.pressed.connect(_begin_combat)
+	_start_btn.z_index = 30
+	_design.add_child(_start_btn)
 
 	_status_toast = Label.new()
 	_status_toast.position = Vector2(LEFT_W + 16, TOP_H + MAIN_H - 34)
@@ -405,6 +419,20 @@ func _process(_delta: float) -> void:
 	if _side_panels.has_method("move_faction_dots") and _field:
 		_side_panels.move_faction_dots(_field.average("atk"), _field.average("def"), _field.lord_position())
 	_side_panels.set_lord_gate(_battle.lord_gate)
+
+
+func _begin_combat() -> void:
+	if _field == null or _field.fighting:
+		return
+	if _side_panels and _side_panels.has_method("engage_all_gates"):
+		_side_panels.engage_all_gates()
+	_field.fighting = true
+	if _deploy:
+		_deploy.visible = false
+	if _start_btn:
+		_start_btn.text = "전투 중"
+		_start_btn.disabled = true
+	_toast("세 성문에서 동시에 전투를 시작합니다.")
 
 
 func _open_deploy() -> void:

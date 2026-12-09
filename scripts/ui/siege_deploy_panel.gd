@@ -2,6 +2,8 @@ extends Control
 
 ## Full-screen deploy picker. Does not change the siege chrome layout underneath.
 
+signal start_battle
+
 const GATES := ["서문", "중문", "동문"]
 const DESIGN := Vector2(1648, 928)
 const PANEL_SIZE := Vector2(1040, 700)
@@ -100,13 +102,22 @@ func _ready() -> void:
 	root.add_child(_status)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(980, 430)
+	scroll.custom_minimum_size = Vector2(980, 390)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_list)
+	var start_b := Button.new()
+	start_b.text = "전투 시작"
+	start_b.custom_minimum_size = Vector2(180, 40)
+	UIStyle.apply_button(start_b)
+	start_b.pressed.connect(func():
+		visible = false
+		start_battle.emit()
+	)
+	root.add_child(start_b)
 	_layout()
 	_select_gate("서문")
 
