@@ -447,21 +447,35 @@ class BlacksmithPanelRoot extends Control:
 			)
 			slot_row.add_child(sb)
 
+		var equip_slot := str(item.get("slot", "weapon"))
+		## Compact: keep preview/CTA above the gem grid so they stay on-screen at 844×390.
+		if selected_gem_id != "" and _compact:
+			var preview_c := GameState.gem_effect_summary(selected_gem_id, equip_slot)
+			_detail.add_child(UIStyle.label("미리보기: %s" % preview_c, 12, UIStyle.OK))
+			_detail.add_child(UIStyle.label("함입 비용 %d G · 기존 석은 파괴됩니다." % GameState.socket_gold_cost, 11, UIStyle.TEXT_DIM))
+			var btn_c := Button.new()
+			btn_c.text = "특수석 함입"
+			btn_c.custom_minimum_size = Vector2(0, 44)
+			btn_c.disabled = _busy
+			UIStyle.apply_button(btn_c)
+			btn_c.pressed.connect(_on_socket_pressed)
+			_detail.add_child(btn_c)
+
 		_detail.add_child(UIStyle.label("보유 특수석", 14, UIStyle.TEXT_DIM))
 		var gem_scroll := ScrollContainer.new()
 		gem_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		gem_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		gem_scroll.custom_minimum_size = Vector2(0, 280 if _compact else 360)
+		gem_scroll.custom_minimum_size = Vector2(0, 150 if _compact else 320)
 		gem_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_detail.add_child(gem_scroll)
 		var gem_list := VBoxContainer.new()
-		gem_list.add_theme_constant_override("separation", 24)
+		gem_list.add_theme_constant_override("separation", 16 if _compact else 20)
 		gem_scroll.add_child(gem_list)
 		var any_gem := false
-		## Large gem, compact caption; fixed spacers between tiles so borders cannot touch.
-		var gem_px := 128.0 if _compact else 144.0
-		var tile_w := gem_px + 4.0
-		var gap_px := 24.0
+		## Mockup sizing: mid gem + in-card effect; compact stays shorter so footer fits.
+		var gem_px := 56.0 if _compact else 80.0
+		var tile_w := 140.0 if _compact else 168.0
+		var gap_px := 16.0 if _compact else 20.0
 		var row: HBoxContainer = null
 		var col := 0
 		for gem in GameState.list_socket_gems():
@@ -482,11 +496,11 @@ class BlacksmithPanelRoot extends Control:
 				row.add_child(gap)
 			var gitem := GameState.get_item(gid2)
 			var selected := selected_gem_id == gid2
-			## Effect text lives in the preview line below — keep tiles equal-height and non-overlapping.
+			var summary := GameState.gem_effect_summary(gid2, equip_slot)
 			var card := ItemUI.make_gem_tile(gitem if not gitem.is_empty() else gem, {
 				"selected": selected,
 				"qty_text": "x%d" % have,
-				"effect_text": "",
+				"effect_text": summary,
 				"gem_size": gem_px,
 				"min_w": tile_w,
 			})
@@ -502,8 +516,8 @@ class BlacksmithPanelRoot extends Control:
 		if not any_gem:
 			gem_list.add_child(UIStyle.label("보유한 특수석이 없습니다. 사냥·보스 보상으로 획득하세요.", 12, UIStyle.TEXT_DIM))
 
-		if selected_gem_id != "":
-			var preview := GameState.gem_effect_summary(selected_gem_id, str(item.get("slot", "weapon")))
+		if selected_gem_id != "" and not _compact:
+			var preview := GameState.gem_effect_summary(selected_gem_id, equip_slot)
 			_detail.add_child(UIStyle.label("미리보기: %s" % preview, 13, UIStyle.OK))
 			_detail.add_child(UIStyle.label("함입 비용 %d G · 기존 석은 파괴됩니다." % GameState.socket_gold_cost, 12, UIStyle.TEXT_DIM))
 			var btn := Button.new()
