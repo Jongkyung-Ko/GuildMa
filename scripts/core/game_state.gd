@@ -293,11 +293,51 @@ func items_by_category(category: String) -> Array:
 	return out
 
 
+func shop_region_for_village(village_id: String = "") -> String:
+	## Map castle → shop region key used by item.shop_regions.
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var castle := str(get_village_boss_link(vid).get("castle_id", "eldria"))
+	match castle:
+		"icecrown":
+			return "north"
+		"abysscal":
+			return "south"
+		_:
+			return "central"
+
+
+func item_available_in_shop(item: Dictionary, village_id: String = "") -> bool:
+	## Region-exclusive gear (shop_regions) + optional min_design_village gate.
+	if item.get("price", null) == null:
+		return false
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var region := shop_region_for_village(vid)
+	var band := _village_design_band(vid)
+	var regions = item.get("shop_regions", null)
+	if typeof(regions) == TYPE_ARRAY and regions.size() > 0:
+		var ok_region := false
+		for r in regions:
+			if str(r) == region:
+				ok_region = true
+				break
+		if not ok_region:
+			return false
+	var min_v := int(item.get("min_design_village", 0))
+	if min_v > 0 and band < min_v:
+		return false
+	var max_v := int(item.get("max_design_village", 0))
+	if max_v > 0 and band > max_v:
+		return false
+	return true
+
+
 func shop_items_by_category(category: String) -> Array:
-	## Shop lists only priced catalog rows. Design DRAFT items keep price=null until economy is set.
+	## Shop lists priced catalog rows filtered by current village region / design band.
+	## Design DRAFT items keep price=null until economy is set.
 	var out: Array = []
+	var vid := current_village_town_id()
 	for it in items_by_category(category):
-		if it.get("price", null) == null:
+		if not item_available_in_shop(it, vid):
 			continue
 		out.append(it)
 	return out
@@ -597,6 +637,9 @@ func buy_item(item_id: String, qty: int = 1) -> bool:
 	## Design v1.2: prices undecided → do not invent; refuse buy when price is null/missing.
 	if item.get("price", null) == null:
 		emit_message("가격이 미정인 아이템입니다. (설계서 기준)", true)
+		return false
+	if not item_available_in_shop(item):
+		emit_message("이 마을 상점에서는 취급하지 않는 물건입니다.", true)
 		return false
 	var price: int = int(item.get("price", 0)) * qty
 	if not spend_gold(price):

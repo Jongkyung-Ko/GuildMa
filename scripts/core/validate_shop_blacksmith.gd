@@ -55,10 +55,71 @@ func _run() -> void:
 		_fail("buy sword_basic")
 	elif gs.inventory_qty("sword_basic") < 1:
 		_fail("inventory missing purchased sword")
-	elif gs.gold != gold0 - 2400:
+	elif gs.gold != gold0 - 800:
 		_fail("gold not deducted correctly (%d)" % gs.gold)
 	else:
 		_pass("buy sword + gold deduct")
+
+	# Regional shop filter: north/south exclusives hidden in central elderwood
+	var central_weapons: Array = gs.shop_items_by_category("weapon")
+	var central_ids := {}
+	for w in central_weapons:
+		central_ids[str(w.get("id", ""))] = true
+	if central_ids.has("sword_frost") or central_ids.has("blade_abyss"):
+		_fail("central shop should hide north/south exclusive weapons")
+	else:
+		_pass("central shop hides regional exclusives")
+	if not central_ids.has("sword_basic"):
+		_fail("central shop missing baseline sword_basic")
+	else:
+		_pass("central shop keeps baseline weapons")
+
+	# North frostheim should list north gear, not south
+	root.set_meta("village_town_id", "frostheim")
+	var north_ids := {}
+	for w2 in gs.shop_items_by_category("weapon"):
+		north_ids[str(w2.get("id", ""))] = true
+	if not north_ids.has("sword_frost") or not north_ids.has("bow_northwind"):
+		_fail("frostheim missing north weapons")
+	elif north_ids.has("blade_abyss") or north_ids.has("staff_nether"):
+		_fail("frostheim should not sell south weapons")
+	elif north_ids.has("axe_glacier"):
+		_fail("frostheim should not yet sell stoneguard+ axe_glacier")
+	else:
+		_pass("frostheim north shop filter")
+
+	root.set_meta("village_town_id", "stoneguard")
+	var sg_ids := {}
+	for w3 in gs.shop_items_by_category("weapon"):
+		sg_ids[str(w3.get("id", ""))] = true
+	if not sg_ids.has("axe_glacier"):
+		_fail("stoneguard missing axe_glacier")
+	else:
+		_pass("stoneguard unlocks axe_glacier")
+
+	root.set_meta("village_town_id", "demonfall")
+	var south_ids := {}
+	for w4 in gs.shop_items_by_category("weapon"):
+		south_ids[str(w4.get("id", ""))] = true
+	if not south_ids.has("blade_abyss") or not south_ids.has("bow_doomstring"):
+		_fail("demonfall missing south weapons")
+	elif south_ids.has("sword_frost"):
+		_fail("demonfall should not sell north weapons")
+	elif south_ids.has("staff_nether"):
+		_fail("demonfall should not yet sell abyssgate staff_nether")
+	else:
+		_pass("demonfall south shop filter")
+
+	# Buy + equip a regional weapon
+	root.set_meta("village_town_id", "frostheim")
+	gs.gold = maxi(int(gs.gold), 10000)
+	if not gs.buy_item("sword_frost", 1):
+		_fail("buy sword_frost in frostheim")
+	elif not gs.equip_item("m_lord", "sword_frost", 0):
+		_fail("equip sword_frost on lord")
+	else:
+		_pass("buy+equip regional weapon")
+	root.set_meta("village_town_id", "elderwood")
 
 	# Insufficient gold block
 	gs.gold = 10
