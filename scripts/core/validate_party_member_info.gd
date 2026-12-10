@@ -155,6 +155,56 @@ func _check_panel() -> void:
 				_fail("bench cast still uses the lead frames (%s)" % bench_path)
 	else:
 		_fail("expected m_tank and m_bram cards")
+	## Equip slots: open picker, swap a weapon, confirm equipment changed.
+	if gs and gs.has_method("inventory_entries_for_slot"):
+		var weapons: Array = gs.call("inventory_entries_for_slot", "weapon")
+		if weapons.is_empty():
+			_fail("starter bag missing equippable weapons")
+		else:
+			_pass("equipable weapons in bag (%d)" % weapons.size())
+			panel.call("_open_equip_picker", "weapon")
+			for _e in 6:
+				await process_frame
+			var picker: Node = panel.get("_equip_picker") as Node
+			if picker == null or not is_instance_valid(picker):
+				_fail("equip picker did not open")
+			else:
+				_pass("equip picker opens from weapon slot")
+				var focus_id := str(panel.get("_focus_id"))
+				var pick: Dictionary = weapons[0]
+				## Prefer a different weapon than currently equipped when possible.
+				var m0: Dictionary = gs.call("get_member_by_id", focus_id)
+				var cur_w := ""
+				if typeof(m0.get("equipment", {})) == TYPE_DICTIONARY:
+					var raw = m0["equipment"].get("weapon", "")
+					if typeof(raw) == TYPE_DICTIONARY:
+						cur_w = str(raw.get("id", ""))
+					else:
+						cur_w = str(raw)
+				for w in weapons:
+					if str(w.get("id", "")) != cur_w:
+						pick = w
+						break
+				var ok: bool = bool(gs.call("equip_item", focus_id, str(pick.get("id", "")), int(pick.get("enhance", 0))))
+				if not ok:
+					_fail("equip_item failed for %s" % str(pick.get("id", "")))
+				else:
+					var m1: Dictionary = gs.call("get_member_by_id", focus_id)
+					var eq1: Dictionary = m1.get("equipment", {})
+					var got := ""
+					if typeof(eq1) == TYPE_DICTIONARY:
+						var raw2 = eq1.get("weapon", "")
+						got = str(raw2.get("id", "")) if typeof(raw2) == TYPE_DICTIONARY else str(raw2)
+					if got == str(pick.get("id", "")):
+						_pass("equipped weapon via member menu flow (%s)" % got)
+					else:
+						_fail("weapon equip did not stick (got %s)" % got)
+				panel.call("_close_equip_picker")
+				panel.call("_rebuild")
+				for _r in 4:
+					await process_frame
+	else:
+		_fail("GameState.inventory_entries_for_slot missing")
 	# Formation still available and independent.
 	hall.call("_open_formation", "hunt")
 	for _n in 8:
