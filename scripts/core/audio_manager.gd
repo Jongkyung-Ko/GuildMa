@@ -96,6 +96,7 @@ func _ready() -> void:
 	_bgm.bus = "BGM"
 	# Always STREAM for long music. Never register ~4MB MP3s as SAMPLE on web —
 	# that decompresses whole tracks into PCM and OOMs (startup hitch → tab crash).
+	# Threaded web export keeps STREAM mixing off the game frame (see export_presets).
 	_bgm.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_bgm)
 	_bgm.finished.connect(_on_bgm_finished)
@@ -104,7 +105,8 @@ func _ready() -> void:
 	_ambience = AudioStreamPlayer.new()
 	_ambience.name = "AmbiencePlayer"
 	_ambience.bus = "SFX"
-	_ambience.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	# Looping bed as SAMPLE so it does not share the STREAM mixer with BGM.
+	_ambience.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 	add_child(_ambience)
 
 	for i in SFX_POOL_SIZE:
@@ -117,6 +119,8 @@ func _ready() -> void:
 		_sfx_players.append(p)
 
 	_apply_volumes()
+	# Hold-position resume if a STREAM underrun still stalls playback.
+	set_process(true)
 	# Browser autoplay: wait for first user gesture.
 	set_process_input(true)
 
@@ -130,6 +134,16 @@ func _preload_sfx_cache() -> void:
 		var s: AudioStream = load(path)
 		if s:
 			_sfx_stream_cache[id] = s
+			_register_sample(s)
+
+
+func _register_sample(stream: AudioStream) -> void:
+	## Web SAMPLE voices hitch if registration happens on first play (main thread).
+	## Pre-register at boot / voice warm-up so clicks and hits stay off the BGM mixer.
+	if stream == null:
+		return
+	if AudioServer.has_method("register_stream_as_sample"):
+		AudioServer.call("register_stream_as_sample", stream)
 
 
 func _ensure_buses() -> void:
@@ -156,9 +170,24 @@ func _input(event: InputEvent) -> void:
 		return
 	if not _unlocked:
 		unlock_audio()
-	else:
-		# Later clicks (including SFX buttons) re-kick silent STREAM/SAMPLE BGM on web.
+		return
+	# Only revive when BGM is actually silent. Never re-kick on every UI click/SFX.
+	if _is_web() and _bgm_needs_revive():
 		ensure_bgm_audible()
+
+
+func _bgm_needs_revive() -> bool:
+	if _bgm == null or _current_bgm == "":
+		return _pending_bgm != "" or _pending_combat_intensity != ""
+	if _bgm.stream == null:
+		return true
+	if _bgm.stream_paused:
+		return true
+	if not _bgm.playing:
+		return true
+	if not _switching and _bgm.volume_db < -20.0:
+		return true
+	return false
 
 
 func _resume_web_audio_context() -> void:
@@ -185,10 +214,11 @@ func _resume_web_audio_context() -> void:
 func unlock_audio() -> void:
 	_resume_web_audio_context()
 	if _unlocked:
-		ensure_bgm_audible()
+		if _bgm_needs_revive():
+			ensure_bgm_audible()
 		return
 	_unlocked = true
-	# Web: keep _input so later gestures can revive silent BGM. Desktop: one-shot unlock.
+	# Web: keep _input so a later gesture can revive a truly silent BGM. Desktop: one-shot.
 	if not _is_web():
 		set_process_input(false)
 	if _pending_combat_intensity != "":
@@ -221,6 +251,8 @@ func _process(_delta: float) -> void:
 		var pos := _bgm.get_playback_position()
 		if pos > 0.05:
 			_bgm_hold_pos = pos
+			if _bgm.volume_db > -12.0:
+				_bgm_audible_confirmed = true
 		return
 	# A stalled stream (web buffer underrun) should continue, not restart from 0.
 	if _bgm.stream_paused or _bgm.stream == null or _current_bgm == "":
@@ -235,7 +267,10 @@ func _process(_delta: float) -> void:
 func ensure_bgm_audible() -> void:
 	## Fix "SFX works, BGM silent" on web without SAMPLE-decoding whole MP3s.
 	## Resume AudioContext, clear pause, unstick fade volume, replay if needed.
+	## Must NOT run on every SFX — that restarts STREAM playback and sounds like a cut.
 	if not _unlocked or _bgm == null:
+		return
+	if not _bgm_needs_revive() and _bgm_audible_confirmed:
 		return
 	var now := Time.get_ticks_msec()
 	# Debounce: SFX spam must not restart BGM every frame.
@@ -270,7 +305,9 @@ func ensure_bgm_audible() -> void:
 		_bgm.volume_db = 0.0
 		_switching = false
 	if not _bgm.playing:
-		var pos := _bgm.get_playback_position()
+		var pos := _bgm_hold_pos
+		if pos <= 0.05:
+			pos = _bgm.get_playback_position()
 		_bgm.play(pos if pos > 0.05 else 0.0)
 	elif _bgm.get_playback_position() > 0.05 and _bgm.volume_db > -12.0:
 		_bgm_audible_confirmed = true
@@ -365,19 +402,17 @@ func resume_bgm() -> void:
 
 
 func play_sfx(id: String, volume_scale: float = 1.0) -> void:
-	_play_sfx_voice(id, volume_scale, true)
+	## SFX must never seek/stop/kick BGM. UI unlock is enough on first gesture.
+	_play_sfx_voice(id, volume_scale)
 
 
-func _play_sfx_voice(id: String, volume_scale: float, kick_bgm: bool) -> void:
+func _play_sfx_voice(id: String, volume_scale: float) -> void:
 	if not SFX_PATHS.has(id):
 		return
 	# Soft unlock on first SFX from a button (user already interacted).
 	# unlock_audio must never stop/seek BGM when already unlocked.
 	if not _unlocked:
 		unlock_audio()
-	elif kick_bgm:
-		# UI gestures may revive silent web BGM. Combat hits must not.
-		ensure_bgm_audible()
 	var p := _acquire_sfx_player()
 	var stream := _stream_for_player(p, id)
 	if stream == null:
@@ -397,6 +432,7 @@ func _stream_for_player(p: AudioStreamPlayer, id: String) -> AudioStream:
 	if base == null:
 		return null
 	var copy := base.duplicate()
+	_register_sample(copy)
 	p.set_meta(key, copy)
 	return copy
 
@@ -411,6 +447,7 @@ func _sfx_stream_for(id: String) -> AudioStream:
 	var s: AudioStream = load(path)
 	if s:
 		_sfx_stream_cache[id] = s
+		_register_sample(s)
 	return s
 
 
@@ -448,7 +485,7 @@ func _play_combat_sfx(id: String, volume_scale: float) -> void:
 	if now - _last_combat_sfx_msec < 90:
 		return
 	_last_combat_sfx_msec = now
-	_play_sfx_voice(id, volume_scale, false)
+	_play_sfx_voice(id, volume_scale)
 
 
 func play_equip() -> void:
@@ -470,11 +507,14 @@ func ensure_combat_ambience(force_restart: bool = false) -> void:
 	var base: AudioStream = _sfx_stream_for("ambience")
 	if base == null:
 		base = load(path) as AudioStream
+		if base:
+			_register_sample(base)
 	if base == null:
 		return
 	var stream: AudioStream = base.duplicate()
 	if stream is AudioStreamWAV:
 		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+	_register_sample(stream)
 	if _ambience.playing:
 		_ambience.stop()
 	_ambience.stream = stream
