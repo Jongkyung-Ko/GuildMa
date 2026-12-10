@@ -34,8 +34,15 @@ const STAT_ICON_DEF := "res://assets/icons/stat/stat_def.png"
 const EQUIP_ICON := {
 	"weapon": "res://assets/icons/equipment/equipment_weapon.png",
 	"armor": "res://assets/icons/equipment/equipment_armor.png",
+	"accessory": "res://assets/items/copper_ring.png",
 	"helmet": "res://assets/icons/equipment/equipment_helmet.png",
 	"boots": "res://assets/icons/equipment/equipment_boots.png",
+}
+
+const EQUIP_SLOT_LABEL := {
+	"weapon": "무기",
+	"armor": "갑옷",
+	"accessory": "장신구",
 }
 
 const SKILL_META := {
@@ -89,6 +96,7 @@ var _demo_fx: AnimatedSprite2D
 var _demo_timer: Timer
 var _card_buttons: Dictionary = {}
 var _detail_panel: PanelContainer
+var _equip_picker: Control = null
 
 
 func setup(member_id: String = "") -> void:
@@ -121,6 +129,7 @@ func _fs(pc: float, mobile: float) -> int:
 
 
 func _rebuild() -> void:
+	_equip_picker = null
 	for c in get_children():
 		c.queue_free()
 	_card_buttons.clear()
@@ -625,41 +634,222 @@ func _stat_row(icon_path: String, label: String, value: String, compact: bool = 
 
 
 func _equip_grid(m: Dictionary, compact: bool = false) -> Control:
+	var wrap := VBoxContainer.new()
+	wrap.add_theme_constant_override("separation", 6)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3 if not compact else 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	var eq: Dictionary = m.get("equipment", {}) if typeof(m.get("equipment", {})) == TYPE_DICTIONARY else {}
-	## 시안 shows two primary slots prominently.
-	var slots := [
-		{"ui": "weapon", "data": "weapon"},
-		{"ui": "armor", "data": "armor"},
-	]
+	var slots := ["weapon", "armor", "accessory"]
 	for slot in slots:
-		grid.add_child(_equip_cell(str(slot["ui"]), eq, str(slot["data"]), compact))
-	return grid
+		grid.add_child(_equip_cell(slot, eq, compact))
+	wrap.add_child(grid)
+	wrap.add_child(_lbl("슬롯을 눌러 장착 가능한 장비를 고르세요.", 10 if compact else 11, INK_DIM))
+	return wrap
 
 
-func _equip_cell(ui_slot: String, eq: Dictionary, data_slot: String, compact: bool = false) -> Control:
-	var cell := PanelContainer.new()
-	var side := 48.0 if compact else 56.0
-	cell.custom_minimum_size = Vector2(side, side)
-	cell.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	cell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+func _equip_entry(eq: Dictionary, slot: String) -> Dictionary:
+	var raw = eq.get(slot, "")
+	if typeof(raw) == TYPE_DICTIONARY:
+		return {"id": str(raw.get("id", "")), "enhance": int(raw.get("enhance", 0))}
+	return {"id": str(raw) if raw != null else "", "enhance": 0}
+
+
+func _equip_cell(slot: String, eq: Dictionary, compact: bool = false) -> Control:
+	var entry := _equip_entry(eq, slot)
+	var item_id := str(entry.get("id", ""))
+	var item: Dictionary = GameState.get_item(item_id) if item_id != "" else {}
+	var cell := Button.new()
+	var side := 52.0 if compact else 64.0
+	cell.custom_minimum_size = Vector2(side, side + (14.0 if compact else 18.0))
+	cell.focus_mode = Control.FOCUS_NONE
+	cell.tooltip_text = "%s 장착 변경" % str(EQUIP_SLOT_LABEL.get(slot, slot))
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.20, 0.12, 0.30, 0.92)
 	sb.border_color = Color(0.72, 0.42, 0.85)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 4
-	sb.content_margin_right = 4
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	cell.add_theme_stylebox_override("panel", sb)
-	var center := CenterContainer.new()
-	cell.add_child(center)
-	center.add_child(_tex(str(EQUIP_ICON.get(ui_slot, "")), Vector2(28 if compact else 32, 28 if compact else 32)))
+	sb.content_margin_left = 3
+	sb.content_margin_right = 3
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	cell.add_theme_stylebox_override("normal", sb)
+	cell.add_theme_stylebox_override("hover", sb)
+	cell.add_theme_stylebox_override("pressed", sb)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_theme_constant_override("separation", 2)
+	cell.add_child(vb)
+	var icon_path := str(item.get("icon", "")) if not item.is_empty() else str(EQUIP_ICON.get(slot, ""))
+	if icon_path == "" or not ResourceLoader.exists(icon_path):
+		icon_path = str(EQUIP_ICON.get(slot, ""))
+	vb.add_child(_tex(icon_path, Vector2(26 if compact else 30, 26 if compact else 30)))
+	var caption := str(EQUIP_SLOT_LABEL.get(slot, slot))
+	if not item.is_empty():
+		var enh := int(entry.get("enhance", 0))
+		caption = str(item.get("name", caption))
+		if enh > 0:
+			caption = "%s +%d" % [caption, enh]
+	var lab := _lbl(caption, 8 if compact else 9, INK if item_id != "" else INK_DIM)
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lab.custom_minimum_size = Vector2(side - 6.0, 0)
+	vb.add_child(lab)
+	var slot_copy := slot
+	cell.pressed.connect(func(): _open_equip_picker(slot_copy))
 	return cell
+
+
+func _open_equip_picker(slot: String) -> void:
+	_close_equip_picker()
+	if _focus_id == "":
+		return
+	var member: Dictionary = GameState.get_member_by_id(_focus_id)
+	if member.is_empty():
+		return
+	var overlay := Control.new()
+	overlay.name = "EquipPickerOverlay"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.z_index = 80
+	add_child(overlay)
+	_equip_picker = overlay
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.02, 0.05, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed:
+			_close_equip_picker()
+	)
+	overlay.add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(minf(size.x * 0.72, 520.0), minf(size.y * 0.78, 460.0))
+	panel.position = (size - panel.custom_minimum_size) * 0.5
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.08, 0.09, 0.14, 0.98)
+	psb.border_color = GOLD
+	psb.set_border_width_all(2)
+	psb.set_corner_radius_all(8)
+	psb.content_margin_left = 14
+	psb.content_margin_right = 14
+	psb.content_margin_top = 12
+	psb.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", psb)
+	overlay.add_child(panel)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 8)
+	panel.add_child(root)
+
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 8)
+	root.add_child(title_row)
+	var slot_name := str(EQUIP_SLOT_LABEL.get(slot, slot))
+	title_row.add_child(_lbl("%s 장착 — %s" % [slot_name, str(member.get("name", ""))], 16 if not _dense else 14, GOLD_BRIGHT))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(spacer)
+	var close_x := Button.new()
+	close_x.text = "닫기"
+	UIStyle.apply_button(close_x)
+	close_x.pressed.connect(_close_equip_picker)
+	title_row.add_child(close_x)
+
+	var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
+	var cur := _equip_entry(eq, slot)
+	var cur_item: Dictionary = GameState.get_item(str(cur.get("id", ""))) if str(cur.get("id", "")) != "" else {}
+	var cur_txt := "현재: 비어 있음"
+	if not cur_item.is_empty():
+		var enh := int(cur.get("enhance", 0))
+		cur_txt = "현재: %s%s" % [str(cur_item.get("name", "")), (" +%d" % enh) if enh > 0 else ""]
+	root.add_child(_lbl(cur_txt, 12, INK))
+
+	if str(cur.get("id", "")) != "":
+		var unequip := Button.new()
+		unequip.text = "장착 해제"
+		UIStyle.apply_button(unequip)
+		unequip.pressed.connect(func():
+			GameState.unequip_item(_focus_id, slot)
+			_close_equip_picker()
+			_rebuild()
+		)
+		root.add_child(unequip)
+
+	root.add_child(_lbl("보유 장비 (같은 슬롯)", 13, GOLD))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+
+	var entries: Array = GameState.inventory_entries_for_slot(slot) if GameState.has_method("inventory_entries_for_slot") else []
+	if entries.is_empty():
+		list.add_child(_lbl("장착 가능한 %s가 가방에 없습니다. 상점에서 구매하세요." % slot_name, 12, INK_DIM))
+	else:
+		for row_data in entries:
+			list.add_child(_equip_picker_row(slot, row_data, cur))
+
+
+func _equip_picker_row(slot: String, row_data: Dictionary, current: Dictionary) -> Control:
+	var item: Dictionary = row_data.get("item", {})
+	var iid := str(row_data.get("id", ""))
+	var enh := int(row_data.get("enhance", 0))
+	var qty := int(row_data.get("qty", 0))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var icon_path := str(item.get("icon", ""))
+	if icon_path == "" or not ResourceLoader.exists(icon_path):
+		icon_path = str(EQUIP_ICON.get(slot, ""))
+	row.add_child(_tex(icon_path, Vector2(36, 36)))
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 2)
+	row.add_child(vb)
+	var name := str(item.get("name", iid))
+	if enh > 0:
+		name = "%s +%d" % [name, enh]
+	vb.add_child(_lbl("%s  ×%d" % [name, qty], 13, INK))
+	var bits: Array = []
+	for key in ["atk", "matk", "def", "mdef", "acc", "crit"]:
+		if item.has(key) and int(item.get(key, 0)) != 0:
+			bits.append("%s %+d" % [key.to_upper(), int(item.get(key, 0))])
+	var prev: Dictionary = GameState.preview_equip_combat_power(_focus_id, iid, enh)
+	var delta := int(prev.get("delta", 0))
+	var delta_txt := ("CP %+d" % delta) if delta != 0 else "CP 0"
+	var delta_col := Color(0.45, 0.9, 0.55) if delta > 0 else (Color(0.95, 0.45, 0.45) if delta < 0 else INK_DIM)
+	var sub := "%s · %s" % [" · ".join(bits) if not bits.is_empty() else str(item.get("desc", "")), delta_txt]
+	vb.add_child(_lbl(sub, 11, delta_col))
+	var already := str(current.get("id", "")) == iid and int(current.get("enhance", 0)) == enh
+	var btn := Button.new()
+	btn.text = "장착 중" if already else "장착"
+	btn.disabled = already
+	btn.custom_minimum_size = Vector2(72, 34)
+	UIStyle.apply_button(btn)
+	var slot_copy := slot
+	var iid_copy := iid
+	var enh_copy := enh
+	btn.pressed.connect(func():
+		if GameState.equip_item(_focus_id, iid_copy, enh_copy):
+			_close_equip_picker()
+			_rebuild()
+	)
+	row.add_child(btn)
+	return row
+
+
+func _close_equip_picker() -> void:
+	if _equip_picker != null and is_instance_valid(_equip_picker):
+		_equip_picker.queue_free()
+	_equip_picker = null
 
 
 func _skill_label(key: String) -> String:

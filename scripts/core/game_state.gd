@@ -187,6 +187,8 @@ func new_game() -> void:
 	add_item("enhance_stone", 8)
 	add_item("ore_iron", 4)
 	add_item("crystal_fire", 2)
+	# Basic gear so guild-member equip slots are usable from the start.
+	grant_starter_equipment()
 	# Starter siege weapons + basic potions for the gate battle item tray.
 	grant_starter_siege_weapons(3)
 	grant_starter_basic_potions(3)
@@ -348,6 +350,51 @@ func grant_starter_basic_potions(qty: int = 3) -> void:
 		return
 	add_item("potion_hp_s", qty)
 	add_item("potion_mp_s", qty)
+
+
+func grant_starter_equipment() -> void:
+	## One common piece per equip slot so the guild-member menu can equip immediately.
+	## Skips when the bag already holds any equippable gear.
+	for e in inventory:
+		var it := get_item(str(e.get("id", "")))
+		if str(it.get("slot", "")) != "":
+			return
+	add_item("sword_basic", 3)
+	add_item("staff_oak", 2)
+	add_item("armor_leather", 3)
+	add_item("ring_copper", 2)
+	## Equip the starting party with matching basics when slots are empty.
+	for m in members:
+		var eq: Dictionary = m.get("equipment", {})
+		if typeof(eq) != TYPE_DICTIONARY:
+			eq = {"weapon": "", "armor": "", "accessory": ""}
+		var job := str(m.get("job", "dps"))
+		if str(_normalize_equip_entry(eq.get("weapon", "")).get("id", "")) == "":
+			eq["weapon"] = {"id": ("staff_oak" if job in ["mage", "healer"] else "sword_basic"), "enhance": 0}
+		if str(_normalize_equip_entry(eq.get("armor", "")).get("id", "")) == "":
+			eq["armor"] = {"id": "armor_leather", "enhance": 0}
+		if str(_normalize_equip_entry(eq.get("accessory", "")).get("id", "")) == "":
+			eq["accessory"] = {"id": "ring_copper", "enhance": 0}
+		m["equipment"] = eq
+
+
+func inventory_entries_for_slot(slot: String) -> Array:
+	## Bag rows whose catalog slot matches weapon/armor/accessory.
+	var out: Array = []
+	if slot == "":
+		return out
+	for e in inventory:
+		var iid := str(e.get("id", ""))
+		var item := get_item(iid)
+		if str(item.get("slot", "")) != slot:
+			continue
+		out.append({
+			"id": iid,
+			"enhance": int(e.get("enhance", 0)),
+			"qty": int(e.get("qty", 0)),
+			"item": item,
+		})
+	return out
 
 
 func add_item(item_id: String, qty: int = 1, enhance: int = 0) -> void:
