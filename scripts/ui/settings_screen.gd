@@ -146,8 +146,22 @@ func _on_sfx_volume(v: float) -> void:
 
 
 func _on_back() -> void:
+	## Overlay opened on top of an active screen (e.g. mid-siege) — just close it.
+	if bool(get_meta("settings_as_overlay", false)):
+		var host := get_parent()
+		if host != null and host.has_method("close_settings_overlay"):
+			host.close_settings_overlay()
+		else:
+			queue_free()
+		return
+	var ret := str(get_tree().root.get_meta("settings_return", ""))
+	get_tree().root.set_meta("settings_return", "")
 	if _from_title:
 		SceneRouter.go_title()
+	elif ret == "siege":
+		var castle := str(get_tree().root.get_meta("siege_castle_id", ""))
+		var village := str(get_tree().root.get_meta("siege_village_id", ""))
+		SceneRouter.go_siege(castle, village)
 	else:
 		SceneRouter.go_town()
 

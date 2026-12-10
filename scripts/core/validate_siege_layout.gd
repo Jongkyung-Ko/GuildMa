@@ -330,8 +330,62 @@ func _run() -> void:
 				_check_siege_engine_use(scene, field)
 				_check_closed_gate_and_assist(field)
 				_check_bottom_live(scene)
+				_check_settings_overlay_returns(scene, field)
 
 	_finish()
+
+
+func _check_settings_overlay_returns(scene, field) -> void:
+	## Mid-siege settings must overlay (not leave to town) and Back resumes the same battle.
+	if scene == null or field == null or not scene.has_method("_open_settings"):
+		_fail("settings overlay helpers missing")
+		return
+	var battle = scene.get("_battle")
+	if battle == null or not bool(battle.started):
+		_fail("settings overlay needs an active battle")
+		return
+	var elapsed0 := float(battle.elapsed_sec)
+	var same_battle = battle
+	field.fighting = true
+	scene.call("_open_settings")
+	var overlay: Control = scene.get("_settings_overlay") as Control
+	if overlay == null or not is_instance_valid(overlay):
+		_fail("settings overlay did not open")
+		return
+	_pass("settings opens as overlay on siege")
+	if bool(field.fighting):
+		_fail("combat kept fighting under settings")
+	else:
+		_pass("combat pauses under settings")
+	if not bool(battle.clock_paused):
+		_fail("siege clock did not pause under settings")
+	else:
+		_pass("siege clock pauses under settings")
+	battle.tick(1.0)
+	if absf(float(battle.elapsed_sec) - elapsed0) > 0.001:
+		_fail("paused clock still advanced")
+	else:
+		_pass("paused clock holds elapsed time")
+	if not scene.has_method("close_settings_overlay"):
+		_fail("close_settings_overlay missing")
+		return
+	scene.call("close_settings_overlay")
+	if scene.get("_settings_overlay") != null and is_instance_valid(scene.get("_settings_overlay")):
+		_fail("settings overlay still present after back")
+		return
+	_pass("settings back closes overlay")
+	if scene.get("_battle") != same_battle:
+		_fail("settings back replaced the siege battle instance")
+		return
+	_pass("settings back keeps the in-progress siege")
+	if bool(battle.clock_paused):
+		_fail("siege clock stayed paused after settings back")
+	else:
+		_pass("siege clock resumes after settings back")
+	if not bool(field.fighting):
+		_fail("combat did not resume after settings back")
+	else:
+		_pass("combat resumes after settings back")
 
 
 func _check_closed_gate_and_assist(field) -> void:

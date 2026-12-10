@@ -53,6 +53,8 @@ var _timer_label: Label = null
 var _timer_icon: TextureRect = null
 var _outcome_shown: bool = false
 var _end_dialog: AcceptDialog = null
+var _settings_overlay: Control = null
+var _settings_saved_fighting: bool = false
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(400, 840)
@@ -346,7 +348,7 @@ func _build_center_viewport() -> void:
 
 func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵"))
-	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", func(): SceneRouter.go_settings(false))
+	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_settings)
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
 	_start_btn = Button.new()
@@ -622,6 +624,45 @@ func _check_battle_outcome() -> void:
 	if _end_dialog:
 		_end_dialog.dialog_text = str(_battle.outcome_reason)
 		_end_dialog.popup_centered()
+
+
+func _open_settings() -> void:
+	## Overlay settings on the live siege so Back restores the in-progress battle.
+	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+		return
+	_settings_saved_fighting = _field != null and bool(_field.fighting)
+	if _field:
+		_field.fighting = false
+	if _battle:
+		_battle.clock_paused = true
+	get_tree().root.set_meta("settings_from_title", false)
+	get_tree().root.set_meta("settings_return", "siege")
+	var packed := load("res://scenes/title/settings.tscn") as PackedScene
+	if packed == null:
+		_toast("설정을 열 수 없습니다.")
+		_resume_after_settings()
+		return
+	_settings_overlay = packed.instantiate() as Control
+	_settings_overlay.set_meta("settings_as_overlay", true)
+	_settings_overlay.z_index = 120
+	_settings_overlay.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_settings_overlay)
+
+
+func close_settings_overlay() -> void:
+	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+		_settings_overlay.queue_free()
+	_settings_overlay = null
+	get_tree().root.set_meta("settings_return", "")
+	_resume_after_settings()
+
+
+func _resume_after_settings() -> void:
+	if _battle != null and str(_battle.outcome) == "" and bool(_battle.started):
+		_battle.clock_paused = false
+	if _field != null and _settings_saved_fighting and _battle != null and str(_battle.outcome) == "":
+		_field.fighting = true
+	_settings_saved_fighting = false
 
 
 func _open_deploy() -> void:

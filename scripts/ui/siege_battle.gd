@@ -31,6 +31,8 @@ var incapacitated: Dictionary = {}
 var log_line: String = ""
 var elapsed_sec: float = 0.0
 var started: bool = false
+## True while settings (or similar) overlays the live siege.
+var clock_paused: bool = false
 ## "" | "win" | "lose"
 var outcome: String = ""
 var outcome_reason: String = ""
@@ -43,6 +45,7 @@ func setup() -> void:
 	incapacitated = {}
 	elapsed_sec = 0.0
 	started = false
+	clock_paused = false
 	outcome = ""
 	outcome_reason = ""
 	_load_roster()
@@ -422,7 +425,7 @@ func _set_outcome(kind: String, reason: String) -> void:
 
 func tick(dt: float, _commands: Dictionary = {}, _buffs: Dictionary = {}) -> void:
 	## Damage is dealt by siege fighters (hunt actors). Clock + win/lose rules live here.
-	if outcome != "" or not started:
+	if outcome != "" or not started or clock_paused:
 		return
 	elapsed_sec += maxf(0.0, dt)
 	if is_lord_dead():
