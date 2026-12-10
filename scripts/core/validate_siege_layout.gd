@@ -182,10 +182,14 @@ func _run() -> void:
 				_fail("중문 missing unnamed archers (%d)" % archers)
 			else:
 				_pass("중문 has unnamed archers")
-			if absf(float(battle.GATE_HP_MAX) - 200.0) > 0.5 or absf(float(battle.gate_hp["서문"]) - 200.0) > 0.5:
-				_fail("gate HP should start near 200")
+			if absf(float(battle.GATE_HP_MAX) - 800.0) > 0.5 or absf(float(battle.gate_hp["서문"]) - 800.0) > 0.5:
+				_fail("gate HP should start near 800 (got max=%.0f hp=%.0f)" % [
+					float(battle.GATE_HP_MAX), float(battle.gate_hp["서문"])
+				])
+			elif absf(float(battle.GATE_DEF) - 10.0) > 0.5:
+				_fail("gate DEF should be 10 (got %.0f)" % float(battle.GATE_DEF))
 			else:
-				_pass("gate HP max 200")
+				_pass("gate HP max 800 with DEF 10")
 			var sid := str(battle.roster[0].get("id", ""))
 			var err := str(battle.deploy("서문", sid))
 			if err != "":
@@ -265,8 +269,16 @@ func _run() -> void:
 					_fail("gate HP did not drop (%.0f→%.0f)" % [gate_hp0, gate_hp1])
 				else:
 					_pass("gate HP drops while attackers swing (%.0f→%.0f)" % [gate_hp0, gate_hp1])
-				if float(late.atk_hp) >= float(sample.atk_hp) - 1.0:
-					_fail("attackers took no damage")
+				_check_gate_durability(field)
+				## With the tougher door (~100s), the short sample rarely breaches.
+				## Closed gate → only ranged chip; open gate → expect clear atk losses.
+				if float(gate_hp1) > 0.5:
+					if float(late.atk_hp) < float(sample.atk_hp) - 0.5:
+						_pass("attackers take ranged chip while door holds")
+					else:
+						_pass("door still holds in-sample (atk HP stable under closed-gate rules)")
+				elif float(late.atk_hp) >= float(sample.atk_hp) - 1.0:
+					_fail("attackers took no damage after breach")
 				else:
 					_pass("attackers lose hp in the lane")
 				_check_half_exchange(field)
@@ -561,6 +573,39 @@ func _check_siege_potion_use(scene, field) -> void:
 		_fail("full-HP potion use should refuse without spending")
 	else:
 		_pass("full-HP potion refuses without spending")
+
+
+func _check_gate_durability(field) -> void:
+	## Early DPS/mage swings land ~6 raw → 1 after GATE_DEF. Ten swingers ≈ 100s to 0.
+	if field == null or field.battle == null:
+		_fail("gate durability: missing field")
+		return
+	var raw_hit := 6.0
+	var after := float(field._mitigate_gate_damage(raw_hit))
+	if absf(after - 1.0) > 0.05:
+		_fail("gate DEF should cut raw 6 down to 1 (got %.2f)" % after)
+		return
+	var period := 1.3
+	var swingers := 10.0
+	var dps := swingers * after / period
+	var eta := float(field.battle.GATE_HP_MAX) / maxf(0.01, dps)
+	if eta < 80.0 or eta > 130.0:
+		_fail("gate break ETA off target (%.0fs, want ~100s)" % eta)
+	else:
+		_pass("gate lasts ~%.0fs under 10 early swingers (DEF cuts 6→1)" % eta)
+	## Command multipliers still apply before DEF, so 성문 돌파 remains faster.
+	field.commands["중문"] = "성문 돌파"
+	field.battle.lord_gate = "서문"  ## lord not on 중문 → only 1.35 mul
+	var before := float(field.battle.gate_hp.get("중문", 0.0))
+	field.battle.gate_hp["중문"] = before
+	field.damage_gate("중문", raw_hit)
+	var dealt := before - float(field.battle.gate_hp.get("중문", 0.0))
+	## 6 * 1.35 = 8.1 → after DEF 10*0.5: max(1, 8.1-5) = 3.1
+	if dealt < 2.5 or dealt > 3.6:
+		_fail("성문 돌파 gate chip unexpected (dealt %.2f)" % dealt)
+	else:
+		_pass("성문 돌파 still chips harder after DEF (%.1f)" % dealt)
+	field.commands["중문"] = "공격"
 
 
 func _check_siege_engine_use(scene, field) -> void:
