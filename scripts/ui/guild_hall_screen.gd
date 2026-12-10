@@ -1547,6 +1547,32 @@ func _refresh_detail() -> void:
 	detail_btn.pressed.connect(_open_detail_stats)
 	_detail_box.add_child(detail_btn)
 
+	_detail_box.add_child(HSeparator.new())
+	_detail_box.add_child(UIStyle.label("장착 장비", 14, UIStyle.GOLD))
+	_detail_box.add_child(UIStyle.label("슬롯을 누르면 길드원 정보에서 장착을 바꿀 수 있습니다.", 11, UIStyle.TEXT_DIM))
+	var eq: Dictionary = m.get("equipment", {}) if typeof(m.get("equipment", {})) == TYPE_DICTIONARY else {}
+	for slot in ["weapon", "armor", "accessory"]:
+		var slot_btn := Button.new()
+		var entry: Dictionary = {"id": "", "enhance": 0}
+		var raw: Variant = eq.get(slot, "")
+		if typeof(raw) == TYPE_DICTIONARY:
+			var raw_d: Dictionary = raw
+			entry = {"id": str(raw_d.get("id", "")), "enhance": int(raw_d.get("enhance", 0))}
+		else:
+			entry = {"id": str(raw), "enhance": 0}
+		var item: Dictionary = GameState.get_item(str(entry.get("id", ""))) if str(entry.get("id", "")) != "" else {}
+		var slot_ko: String = str({"weapon": "무기", "armor": "갑옷", "accessory": "장신구"}.get(slot, slot))
+		var label: String = "%s · 비어 있음" % slot_ko
+		if not item.is_empty():
+			var enh: int = int(entry.get("enhance", 0))
+			label = "%s · %s%s" % [slot_ko, str(item.get("name", "")), (" +%d" % enh) if enh > 0 else ""]
+		slot_btn.text = label
+		slot_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		slot_btn.custom_minimum_size = Vector2(0, 36)
+		UIStyle.apply_button(slot_btn)
+		slot_btn.pressed.connect(_open_member_info)
+		_detail_box.add_child(slot_btn)
+
 	if _mode == MENU_MEMBERS:
 		_detail_box.add_child(HSeparator.new())
 		var list_head := HBoxContainer.new()

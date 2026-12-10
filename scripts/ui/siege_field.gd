@@ -1,0 +1,884 @@
+extends Node
+
+## Spawns hunt actors for the siege and keeps them on one gate each.
+
+const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
+const EngineScript := preload("res://scripts/ui/siege_engine.gd")
+const Zones := preload("res://scripts/ui/siege_zones.gd")
+const BALANCE_PATH := "res://data/combat/balance_combat.json"
+
+var battle = null
+var actors: Node = null
+var fighters: Dictionary = {}
+var commands: Dictionary = {}
+var buffs: Dictionary = {}
+var fighting: bool = false
+var _balance: Dictionary = {}
+var _ctx = null
+## gate -> {attacker, victim, until_msec}
+var _threats: Dictionary = {}
+var _doors: Dictionary = {}
+var _engines: Array = []
+var _def_lord_retarget_t: float = 0.0
+
+
+func setup(p_battle, p_actors: Node) -> void:
+	battle = p_battle
+	actors = p_actors
+	_balance = _read_balance()
+	_ensure_doors()
+
+
+func set_context(fighter) -> void:
+	_ctx = fighter
+
+
+func is_combat_active() -> bool:
+	return fighting
+
+
+func get_combat_speed() -> float:
+	return 1.0
+
+
+func get_def_mitigation() -> float:
+	return float(_balance.get("def_mitigation", 0.5))
+
+
+func get_party_stance() -> String:
+	return "aggressive"
+
+
+func get_allies() -> Array:
+	if _ctx != null and _ctx.has_method("friends"):
+		return _ctx.friends()
+	return []
+
+
+func get_enemies() -> Array:
+	if _ctx != null and _ctx.has_method("foes"):
+		return _ctx.foes()
+	return []
+
+
+func get_opponents(_team) -> Array:
+	return get_enemies()
+
+
+func is_breached(gate: String) -> bool:
+	if battle == null:
+		return false
+	return float(battle.gate_hp.get(gate, 1.0)) <= 0.0
+
+
+func command_of(gate: String) -> String:
+	return str(commands.get(gate, "방어"))
+
+
+func attack_mul_for(fighter) -> float:
+	var mul := 1.0
+	if str(fighter.siege_side) == "def":
+		## Defending lord aura: reinforce the gate they stand on.
+		if battle != null and battle.is_def_lord_alive() and str(battle.def_lord_gate) == str(fighter.gate_id):
+			mul *= 1.2
+		return mul
+	if bool(buffs.get("atk", {}).get("active", false)):
+		mul *= 1.15
+	if battle != null and str(battle.lord_gate) == str(fighter.gate_id):
+		mul *= 1.25
+	return mul
+
+
+func taken_mul_for(fighter) -> float:
+	var taken := 1.0
+	if str(fighter.siege_side) == "def":
+		if battle != null and battle.is_def_lord_alive() and str(battle.def_lord_gate) == str(fighter.gate_id):
+			taken *= 0.88
+		return taken
+	if bool(buffs.get("def", {}).get("active", false)):
+		taken *= 0.9
+	if battle != null and str(battle.lord_gate) == str(fighter.gate_id):
+		taken *= 0.85
+	## Siege tower (and similar) engines lower ally damage taken on that gate.
+	for eng in _engines:
+		if eng == null or not is_instance_valid(eng):
+			continue
+		if str(eng.gate_id) != str(fighter.gate_id):
+			continue
+		if float(eng.ally_mit) < 0.999:
+			taken *= float(eng.ally_mit)
+	return taken
+
+
+func damage_gate(gate: String, raw: float) -> void:
+	if battle == null or raw <= 0.0:
+		return
+	if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
+		return
+	var cmd := command_of(gate)
+	if cmd != "공격" and cmd != "성문 돌파":
+		return
+	var mul := 1.35 if cmd == "성문 돌파" else 1.0
+	if str(battle.lord_gate) == gate:
+		mul *= 1.2
+	if bool(buffs.get("rally", {}).get("active", false)):
+		mul *= 1.08
+	var mitigated := _mitigate_gate_damage(raw * mul)
+	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - mitigated)
+	_refresh_door(gate)
+
+
+func _mitigate_gate_damage(raw: float) -> float:
+	## Same shape as SkillCatalog.mitigate: max(1, raw - def * mit).
+	var gate_def := 10.0
+	if battle != null:
+		gate_def = float(battle.GATE_DEF)
+	var mit := get_def_mitigation()
+	return maxf(1.0, raw - gate_def * mit)
+
+
+func report_hit(victim, attacker) -> void:
+	if victim == null or attacker == null:
+		return
+	if not is_instance_valid(victim) or not is_instance_valid(attacker):
+		return
+	var gate := str(victim.gate_id)
+	_threats[gate] = {
+		"attacker": attacker,
+		"victim": victim,
+		"until": Time.get_ticks_msec() + 4000,
+	}
+	# Same-gate allies peel onto the unit that just swung.
+	for ally in fighters_on(gate):
+		if ally == null or not is_instance_valid(ally) or ally.is_dead:
+			continue
+		if str(ally.siege_side) != str(victim.siege_side):
+			continue
+		if ally == victim:
+			continue
+		if ally.has_method("call_assist"):
+			ally.call_assist(attacker)
+
+
+func threat_for(gate: String, asker):
+	var info: Dictionary = _threats.get(gate, {})
+	if info.is_empty():
+		return null
+	if int(info.get("until", 0)) < Time.get_ticks_msec():
+		_threats.erase(gate)
+		return null
+	var attacker = info.get("attacker")
+	var victim = info.get("victim")
+	if attacker == null or not is_instance_valid(attacker) or attacker.is_dead:
+		return null
+	# Prefer threats against the asker's own side.
+	if asker != null and is_instance_valid(asker) and victim != null and is_instance_valid(victim):
+		if str(victim.siege_side) != str(asker.siege_side):
+			return null
+	return attacker
+
+
+func is_gate_under_attack(gate: String) -> bool:
+	if not fighting:
+		return false
+	if is_breached(gate):
+		return true
+	for f in fighters_on(gate):
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "atk" or str(f.siege_side) == "lord":
+			if bool(f._hitting_gate):
+				return true
+			var ch := Zones.chamber(gate, f.position)
+			if ch == "mouth" or ch == "out":
+				return true
+	return false
+
+
+func hp_totals(gate: String) -> Dictionary:
+	## Live HP sum for our guild (atk+lord) and the enemy guild (def) on one gate.
+	var atk_hp := 0.0
+	var atk_max := 0.0
+	var def_hp := 0.0
+	var def_max := 0.0
+	var atk_n := 0
+	var def_n := 0
+	for f in fighters_on(gate):
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "def":
+			def_hp += float(f.hp)
+			def_max += float(f.hp_max)
+			def_n += 1
+		else:
+			atk_hp += float(f.hp)
+			atk_max += float(f.hp_max)
+			atk_n += 1
+	if battle != null and (atk_n == 0 or def_n == 0):
+		# Before fighters spawn, fall back to unit dictionaries.
+		if atk_n == 0:
+			for u in battle.attackers.get(gate, []):
+				atk_hp += float(u.get("hp", 0))
+				atk_max += float(u.get("max_hp", u.get("hp", 0)))
+				atk_n += 1
+			var lord = fighters.get("lord")
+			if str(battle.lord_gate) == gate and (lord == null or not is_instance_valid(lord)):
+				pass
+		if def_n == 0:
+			for u in battle.defenders.get(gate, []):
+				def_hp += float(u.get("hp", 0))
+				def_max += float(u.get("max_hp", u.get("hp", 0)))
+				def_n += 1
+	return {
+		"atk_hp": atk_hp,
+		"atk_max": atk_max,
+		"def_hp": def_hp,
+		"def_max": def_max,
+		"atk_n": atk_n,
+		"def_n": def_n,
+	}
+
+
+func fighters_on(gate: String) -> Array:
+	var out: Array = []
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f):
+			continue
+		if str(f.gate_id) == gate:
+			out.append(f)
+	return out
+
+
+func living_allies() -> Array:
+	var out: Array = []
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "def":
+			continue
+		out.append(f)
+	return out
+
+
+func use_bag_item(item_id: String) -> Dictionary:
+	## Siege tray: potions restore allies; siege engines deploy and tick damage;
+	## attack elixirs buff living allies.
+	if GameState == null:
+		return {"ok": false, "reason": "없는 아이템"}
+	var item: Dictionary = GameState.get_item(item_id)
+	if item.is_empty():
+		return {"ok": false, "reason": "없는 아이템"}
+	if GameState.inventory_qty(item_id) <= 0:
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var name := str(item.get("name", item_id))
+	var cat := str(item.get("category", ""))
+	var heal_amt := float(item.get("heal", 0))
+	var mp_amt := float(item.get("heal_mp", 0))
+	var buff_atk := float(item.get("buff_atk", 0))
+	var party := bool(item.get("heal_party", false))
+	if cat == "siege":
+		return _deploy_siege_engine(item)
+	if buff_atk > 0.0 and heal_amt <= 0.0 and mp_amt <= 0.0:
+		var allies := living_allies()
+		if allies.is_empty():
+			return {"ok": false, "reason": "버프할 아군이 없습니다"}
+		if not GameState.remove_item(item_id, 1):
+			return {"ok": false, "reason": "아이템이 없습니다"}
+		for a0 in allies:
+			a0.atk = float(a0.atk) + buff_atk
+			a0._base_atk = float(a0.get("_base_atk", a0.atk - buff_atk)) + buff_atk
+		return {
+			"ok": true,
+			"message": "%s 사용 — 아군 공격 +%d (남은 %d)" % [
+				name, int(buff_atk), int(GameState.inventory_qty(item_id))
+			],
+		}
+	if heal_amt <= 0.0 and mp_amt <= 0.0:
+		return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+	var heal_targets: Array = []
+	var mp_targets: Array = []
+	if heal_amt > 0.0:
+		if party:
+			for a in living_allies():
+				if float(a.hp) < float(a.hp_max):
+					heal_targets.append(a)
+		else:
+			var one = _most_wounded_ally()
+			if one != null:
+				heal_targets = [one]
+		if heal_targets.is_empty():
+			return {"ok": false, "reason": "회복할 아군이 없습니다"}
+	if mp_amt > 0.0:
+		if party:
+			for a2 in living_allies():
+				if float(a2.mp_max) > 0.0 and float(a2.mp) < float(a2.mp_max):
+					mp_targets.append(a2)
+		else:
+			var one_mp = _lowest_mp_ally()
+			if one_mp != null:
+				mp_targets = [one_mp]
+		if mp_targets.is_empty():
+			return {"ok": false, "reason": "마나를 회복할 아군이 없습니다"}
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var bits: Array = []
+	if not heal_targets.is_empty():
+		for tgt in heal_targets:
+			_apply_full_heal(tgt, heal_amt)
+		if party:
+			bits.append("아군 전원 HP +%d" % int(heal_amt))
+		else:
+			bits.append("%s HP +%d" % [str(heal_targets[0].display_name), int(heal_amt)])
+	if not mp_targets.is_empty():
+		for tgt2 in mp_targets:
+			if tgt2.has_method("receive_mp"):
+				tgt2.receive_mp(mp_amt)
+		if party:
+			bits.append("아군 전원 MP +%d" % int(mp_amt))
+		else:
+			bits.append("%s MP +%d" % [str(mp_targets[0].display_name), int(mp_amt)])
+	return {
+		"ok": true,
+		"message": "%s 사용 — %s (남은 %d)" % [
+			name, " / ".join(bits), int(GameState.inventory_qty(item_id))
+		],
+	}
+
+
+func _deploy_siege_engine(item: Dictionary) -> Dictionary:
+	if battle == null or actors == null:
+		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
+	var item_id := str(item.get("id", ""))
+	var name := str(item.get("name", item_id))
+	if float(item.get("atk", 0)) <= 0.0 and float(item.get("ally_damage_taken_mult", 1.0)) >= 0.999:
+		return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+	var gate := str(battle.lord_gate)
+	if gate == "":
+		gate = "중문"
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var eng = EngineScript.new()
+	eng.name = "SiegeEngine_%s_%d" % [item_id, Time.get_ticks_msec() % 100000]
+	actors.add_child(eng)
+	eng.position = _engine_spawn_point(gate)
+	eng.setup(self, gate, item)
+	eng.finished.connect(_on_engine_finished)
+	_engines.append(eng)
+	## Immediate first pulse so use feedback is visible right away.
+	eng._fire()
+	if eng.shots_left > 0:
+		eng.shots_left -= 1
+	var bits: Array = []
+	if eng.hit_gate:
+		bits.append("%s 성문 공격" % gate)
+	if eng.hit_foes:
+		bits.append("적 병력 공격")
+	if eng.ally_mit < 0.999:
+		bits.append("아군 피해 감소")
+	return {
+		"ok": true,
+		"message": "%s 배치 — %s (%.0f초, 남은 %d)" % [
+			name, " · ".join(bits), eng.ttl, int(GameState.inventory_qty(item_id))
+		],
+	}
+
+
+func _engine_spawn_point(gate: String) -> Vector2:
+	var door: Vector2 = Zones.door_point(gate)
+	var lord = Zones.lord_appear(gate)
+	## Sit between the lord appear point and the door on the attacker side.
+	return door.lerp(lord, 0.45) + Vector2(0, 18)
+
+
+func apply_engine_gate_damage(gate: String, raw: float) -> void:
+	if battle == null or raw <= 0.0:
+		return
+	if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
+		return
+	var mitigated := _mitigate_gate_damage(raw)
+	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - mitigated)
+	_refresh_door(gate)
+	var door = _doors.get(gate)
+	if door != null and is_instance_valid(door):
+		CombatFx.spawn_number(door, door.global_position + Vector2(0, -40), int(round(mitigated)), "damage")
+
+
+func apply_engine_foe_damage(gate: String, raw: float, aoe: bool, pellets: int) -> void:
+	if raw <= 0.0:
+		return
+	var foes: Array = []
+	for f in fighters_on(gate):
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) != "def":
+			continue
+		foes.append(f)
+	if foes.is_empty():
+		return
+	if aoe:
+		for f2 in foes:
+			_hit_foe_with_engine(f2, raw)
+		return
+	## Focus fire: hit up to pellet_count nearest / first defenders.
+	var n := mini(maxi(pellets, 1), foes.size())
+	for i in range(n):
+		_hit_foe_with_engine(foes[i], raw)
+
+
+func _hit_foe_with_engine(foe, raw: float) -> void:
+	if foe == null or not is_instance_valid(foe) or foe.is_dead:
+		return
+	if foe.has_method("take_damage"):
+		foe.take_damage(raw, null, {"ranged": true, "siege_engine": true})
+	else:
+		foe.hp = maxf(0.0, float(foe.hp) - raw)
+
+
+func _on_engine_finished(eng) -> void:
+	_engines.erase(eng)
+
+
+func active_engines() -> Array:
+	var out: Array = []
+	for eng in _engines:
+		if eng != null and is_instance_valid(eng):
+			out.append(eng)
+	return out
+
+
+func _most_wounded_ally():
+	var best = null
+	var best_ratio := 1.0
+	for a in living_allies():
+		var mx := float(a.hp_max)
+		if mx <= 0.0 or float(a.hp) >= mx:
+			continue
+		var ratio := float(a.hp) / mx
+		if best == null or ratio < best_ratio:
+			best = a
+			best_ratio = ratio
+	return best
+
+
+func _lowest_mp_ally():
+	var best = null
+	var best_missing := 0.0
+	for a in living_allies():
+		var mx := float(a.mp_max)
+		if mx <= 0.0:
+			continue
+		var missing := mx - float(a.mp)
+		if missing <= 0.0:
+			continue
+		if best == null or missing > best_missing:
+			best = a
+			best_missing = missing
+	return best
+
+
+func _apply_full_heal(fighter, amount: float) -> void:
+	## Bag potions restore the listed amount (not the half-heal combat rule).
+	if fighter == null or not is_instance_valid(fighter) or fighter.is_dead:
+		return
+	var before := float(fighter.hp)
+	fighter.hp = minf(float(fighter.hp_max), before + amount)
+	var gained := float(fighter.hp) - before
+	if fighter.get("_hp_bar") != null:
+		fighter._hp_bar.value = fighter.hp
+	if fighter.has_signal("hp_changed"):
+		fighter.hp_changed.emit(fighter.hp, fighter.hp_max)
+	if gained > 0.0:
+		var parent_node: Node = fighter.get_parent()
+		CombatFx.spawn_number(
+			parent_node if parent_node else fighter,
+			fighter.global_position,
+			int(round(gained)),
+			"heal"
+		)
+
+
+func sync() -> void:
+	if battle == null or actors == null:
+		return
+	_ensure_doors()
+	var want: Dictionary = {}
+	for gate in battle.GATES:
+		var di := 0
+		for u in battle.defenders[gate]:
+			want[str(u.get("uid", ""))] = {"unit": u, "gate": gate, "side": "def", "index": di}
+			di += 1
+		var ai := 0
+		for u in battle.attackers[gate]:
+			want[str(u.get("uid", ""))] = {"unit": u, "gate": gate, "side": "atk", "index": ai}
+			ai += 1
+		_refresh_door(gate)
+	want["lord"] = {"unit": battle.lord, "gate": str(battle.lord_gate), "side": "lord", "index": 0}
+	if battle.has_method("is_def_lord_alive") and bool(battle.is_def_lord_alive()):
+		want["def_lord"] = {
+			"unit": battle.def_lord,
+			"gate": str(battle.def_lord_gate),
+			"side": "def",
+			"index": 0,
+		}
+	var stale: Array = []
+	for uid in fighters.keys():
+		if not want.has(uid) or fighters[uid] == null or not is_instance_valid(fighters[uid]):
+			stale.append(uid)
+	for uid in stale:
+		var gone = fighters[uid]
+		if gone != null and is_instance_valid(gone):
+			gone.queue_free()
+		fighters.erase(uid)
+	for uid in want.keys():
+		var spec: Dictionary = want[uid]
+		var fighter = fighters.get(uid)
+		if fighter == null or not is_instance_valid(fighter):
+			fighter = _spawn(str(uid), spec)
+			fighters[uid] = fighter
+		elif str(fighter.gate_id) != str(spec.gate):
+			fighter.gate_id = str(spec.gate)
+			fighter.home = _home(spec)
+			fighter.position = fighter.home
+		var unit: Dictionary = spec.unit
+		if not unit.is_empty() and str(spec.side) != "lord":
+			unit["hp"] = float(fighter.hp)
+			unit["max_hp"] = float(fighter.hp_max)
+			unit["pos"] = fighter.position
+			if str(uid) == "def_lord" and typeof(battle.def_lord) == TYPE_DICTIONARY:
+				battle.def_lord["hp"] = float(fighter.hp)
+				battle.def_lord["max_hp"] = float(fighter.hp_max)
+			## Lock guild attackers as 빈사 as soon as HP hits 0 (before vanish FX ends).
+			if bool(fighter.is_dead) and str(spec.side) == "atk":
+				var sid := str(unit.get("source_id", ""))
+				if sid != "" and battle.has_method("mark_incapacitated"):
+					battle.mark_incapacitated(sid, unit)
+
+
+func average(faction: String) -> Vector2:
+	var sum := Vector2.ZERO
+	var n := 0
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if faction == "def" and str(f.siege_side) != "def":
+			continue
+		if faction == "atk" and str(f.siege_side) == "def":
+			continue
+		if faction == "atk" and str(f.siege_side) == "lord":
+			continue
+		sum += f.position
+		n += 1
+	if n == 0 and battle != null:
+		return battle.ANCHOR["중문"]
+	return sum / float(n)
+
+
+func teleport_lord(gate: String) -> void:
+	if battle == null:
+		return
+	battle.lord_gate = gate
+	var spec := {"gate": gate, "side": "lord", "index": 0}
+	var spot: Vector2 = _home(spec)
+	var lord = fighters.get("lord")
+	if lord == null or not is_instance_valid(lord):
+		sync()
+		lord = fighters.get("lord")
+	if lord == null or not is_instance_valid(lord):
+		return
+	lord.gate_id = gate
+	lord.siege_side = "lord"
+	if lord.has_method("appear_at"):
+		lord.appear_at(spot)
+	else:
+		lord.home = spot
+		lord.position = spot
+
+
+func teleport_def_lord(gate: String) -> void:
+	if battle == null or not battle.is_def_lord_alive():
+		return
+	var ok := false
+	for g in battle.GATES:
+		if str(g) == gate:
+			ok = true
+			break
+	if not ok:
+		return
+	battle.def_lord_gate = gate
+	var spec := {
+		"gate": gate,
+		"side": "def",
+		"index": 0,
+		"uid": "def_lord",
+		"unit": battle.def_lord,
+	}
+	var spot: Vector2 = _home(spec)
+	var lord = fighters.get("def_lord")
+	if lord == null or not is_instance_valid(lord):
+		sync()
+		lord = fighters.get("def_lord")
+	if lord == null or not is_instance_valid(lord):
+		return
+	lord.gate_id = gate
+	lord.siege_side = "def"
+	if lord.has_method("appear_at"):
+		lord.appear_at(spot)
+	else:
+		lord.home = spot
+		lord.position = spot
+
+
+func lord_position() -> Vector2:
+	var lord = fighters.get("lord")
+	if lord != null and is_instance_valid(lord):
+		return lord.position
+	if battle != null:
+		return battle.lord_pos()
+	return Vector2.ZERO
+
+
+func def_lord_position() -> Vector2:
+	var lord = fighters.get("def_lord")
+	if lord != null and is_instance_valid(lord):
+		return lord.position
+	if battle != null and battle.has_method("def_lord_pos"):
+		return battle.def_lord_pos()
+	return Vector2.ZERO
+
+
+func tick_def_lord(delta: float) -> void:
+	## Auto-reinforce the gate under the heaviest pressure.
+	if not fighting or battle == null or not battle.is_def_lord_alive():
+		return
+	_def_lord_retarget_t = maxf(0.0, _def_lord_retarget_t - delta)
+	if _def_lord_retarget_t > 0.0:
+		return
+	_def_lord_retarget_t = 2.4
+	var best := str(battle.def_lord_gate)
+	var best_score := -999.0
+	for gate in battle.GATES:
+		var score := 0.0
+		if is_gate_under_attack(gate):
+			score += 6.0
+		var totals: Dictionary = hp_totals(gate)
+		score += float(totals.get("atk_n", 0)) * 1.8
+		score += (1.0 - clampf(float(battle.gate_hp.get(gate, 1.0)) / float(battle.GATE_HP_MAX), 0.0, 1.0)) * 4.0
+		if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
+			score -= 3.0
+		if str(gate) == str(battle.def_lord_gate):
+			score += 0.5
+		if score > best_score:
+			best_score = score
+			best = str(gate)
+	if best != "" and best != str(battle.def_lord_gate):
+		teleport_def_lord(best)
+
+
+func retire_fighter(fighter) -> void:
+	## Called after siege death FX finishes — drop battle data and free the node.
+	if fighter == null or not is_instance_valid(fighter):
+		return
+	var uid := ""
+	for k in fighters.keys():
+		if fighters[k] == fighter:
+			uid = str(k)
+			break
+	if uid != "":
+		fighters.erase(uid)
+	if battle != null and uid == "lord":
+		# Keep lord data but mark defeated so counts stay honest.
+		if battle.has_method("mark_lord_defeated"):
+			battle.mark_lord_defeated()
+		elif typeof(battle.lord) == TYPE_DICTIONARY:
+			battle.lord["hp"] = 0.0
+	elif battle != null and uid == "def_lord":
+		if battle.has_method("mark_def_lord_defeated"):
+			battle.mark_def_lord_defeated()
+		elif typeof(battle.def_lord) == TYPE_DICTIONARY:
+			battle.def_lord["hp"] = 0.0
+	elif battle != null and uid != "":
+		_drop_unit_by_uid(uid)
+	if is_instance_valid(fighter):
+		fighter.queue_free()
+
+
+func _drop_unit_by_uid(uid: String) -> void:
+	if battle == null:
+		return
+	## Guild attackers who hit 0 HP stay 빈사 for the rest of this siege.
+	var fallen: Dictionary = {}
+	for gate in battle.GATES:
+		for u in battle.attackers[gate]:
+			if str(u.get("uid", "")) == uid:
+				fallen = u
+				break
+		if not fallen.is_empty():
+			break
+	if not fallen.is_empty():
+		var sid := str(fallen.get("source_id", ""))
+		if sid != "" and battle.has_method("mark_incapacitated"):
+			battle.mark_incapacitated(sid, fallen)
+	for gate in battle.GATES:
+		battle.attackers[gate] = _without_uid(battle.attackers[gate], uid)
+		battle.defenders[gate] = _without_uid(battle.defenders[gate], uid)
+
+
+func _without_uid(units: Array, uid: String) -> Array:
+	var kept: Array = []
+	for u in units:
+		if str(u.get("uid", "")) == uid:
+			continue
+		kept.append(u)
+	return kept
+
+
+func _spawn(uid: String, spec: Dictionary):
+	var unit: Dictionary = spec.unit
+	var src: Dictionary = unit.get("source", unit)
+	if typeof(src) != TYPE_DICTIONARY or src.is_empty():
+		src = unit
+	# Merge unit fields (sub_job / sprite) so unnamed archers keep bow kit.
+	if typeof(src) == TYPE_DICTIONARY:
+		var merged: Dictionary = src.duplicate(true)
+		for k in unit.keys():
+			if k == "source":
+				continue
+			if not merged.has(k) or merged[k] == null or str(merged[k]) == "":
+				merged[k] = unit[k]
+		src = merged
+	var fighter = FighterScript.new()
+	fighter.name = "Fighter_%s" % uid
+	fighter.gate_id = str(spec.gate)
+	fighter.siege_side = str(spec.side)
+	fighter.field = self
+	actors.add_child(fighter)
+	fighter.bind_manager(self)
+	fighter.setup_from_member(src, _balance)
+	fighter.commit_base_stats()
+	if fighter.move_speed < 90.0:
+		fighter.move_speed = 140.0
+	if str(fighter.job) == "dps" and str(fighter.sub_job) == "archer":
+		fighter.attack_range = maxf(fighter.attack_range * 2.2, 220.0)
+	elif str(fighter.job) == "mage":
+		fighter.attack_range = maxf(fighter.attack_range * 1.9, 180.0)
+	else:
+		fighter.attack_range = maxf(fighter.attack_range * 1.6, 78.0)
+	fighter.home = _home(spec)
+	fighter.position = fighter.home
+	var guild := "아이언월"
+	if battle != null:
+		guild = str(battle.ENEMY_GUILD)
+	fighter.mark_identity(guild)
+	return fighter
+
+
+func _ensure_doors() -> void:
+	if battle == null or actors == null:
+		return
+	for gate in battle.GATES:
+		if _doors.has(gate) and is_instance_valid(_doors[gate]):
+			continue
+		var door := Control.new()
+		door.name = "GateDoor_%s" % gate
+		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		door.z_index = 6
+		actors.add_child(door)
+		var center: Vector2 = Zones.mouth_center(gate)
+		door.position = center
+		var plank := ColorRect.new()
+		plank.name = "Plank"
+		plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if Zones.horizontal(gate):
+			plank.size = Vector2(48, 180)
+			plank.position = Vector2(-24, -90)
+		else:
+			plank.size = Vector2(180, 48)
+			plank.position = Vector2(-90, -24)
+		plank.color = Color(0.45, 0.28, 0.12, 0.95)
+		door.add_child(plank)
+		## HP chrome sits in plate/world space; size for readability at zoom≈1.
+		var chip := ColorRect.new()
+		chip.name = "HpChip"
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.size = Vector2(260, 78)
+		chip.position = Vector2(-130, -150)
+		chip.color = Color(0.04, 0.05, 0.08, 0.72)
+		door.add_child(chip)
+		var bar_bg := ColorRect.new()
+		bar_bg.name = "HpBg"
+		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar_bg.size = Vector2(220, 22)
+		bar_bg.position = Vector2(-110, -100)
+		bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
+		door.add_child(bar_bg)
+		var bar := ColorRect.new()
+		bar.name = "HpFill"
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.size = Vector2(220, 22)
+		bar.position = Vector2(-110, -100)
+		bar.color = Color(0.95, 0.78, 0.28, 0.98)
+		door.add_child(bar)
+		var lbl := Label.new()
+		lbl.name = "HpLabel"
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.position = Vector2(-120, -148)
+		lbl.size = Vector2(240, 44)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 36)
+		lbl.add_theme_color_override("font_color", Color(1, 0.96, 0.78))
+		lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.98))
+		lbl.add_theme_constant_override("outline_size", 8)
+		door.add_child(lbl)
+		_doors[gate] = door
+		_refresh_door(gate)
+
+
+func _refresh_door(gate: String) -> void:
+	var door = _doors.get(gate)
+	if door == null or not is_instance_valid(door) or battle == null:
+		return
+	var hp := float(battle.gate_hp.get(gate, 0.0))
+	var mx := float(battle.GATE_HP_MAX)
+	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
+	door.visible = hp > 0.0
+	var fill: ColorRect = door.get_node_or_null("HpFill") as ColorRect
+	if fill:
+		fill.size.x = 220.0 * ratio
+		fill.color = Color(0.95, 0.78, 0.28, 0.98) if ratio > 0.35 else Color(0.92, 0.32, 0.28, 0.98)
+	var lbl: Label = door.get_node_or_null("HpLabel") as Label
+	if lbl:
+		lbl.text = "%d / %d" % [int(round(hp)), int(round(mx))]
+	var plank: ColorRect = door.get_node_or_null("Plank") as ColorRect
+	if plank:
+		plank.modulate = Color(1, 1, 1, 0.35 + 0.65 * ratio)
+
+
+func _home(spec: Dictionary) -> Vector2:
+	var gate := str(spec.gate)
+	var side := str(spec.side)
+	var index := int(spec.index)
+	var z: Dictionary = Zones.of(gate)
+	var unit = spec.get("unit", {})
+	var is_def_lord := str(spec.get("uid", "")) == "def_lord"
+	if typeof(unit) == TYPE_DICTIONARY and str(unit.get("uid", "")) == "def_lord":
+		is_def_lord = true
+	if is_def_lord:
+		return Zones.def_lord_appear(gate)
+	if side == "def":
+		return Zones.slot(z.inside, index)
+	if side == "lord":
+		return Zones.lord_appear(gate)
+	return Zones.slot(z.outside, index)
+
+
+func _read_balance() -> Dictionary:
+	if not FileAccess.file_exists(BALANCE_PATH):
+		return {}
+	var f := FileAccess.open(BALANCE_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return {}
+	return data

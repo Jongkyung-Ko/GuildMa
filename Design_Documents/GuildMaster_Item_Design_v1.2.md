@@ -398,7 +398,7 @@ GuildMaster/
 
 전투 배치·성문 HP 연동 로직은 후속 구현. 본 절은 데이터·아이콘·**모션/탄환 아트**·상점 표시 기준이다.
 
-### 7.3 지역 전용 무기 (북부·남부, ART_CREATED / 런타임 미구현)
+### 7.3 지역 전용 무기 (북부·남부, ACTIVE)
 
 중부(엘드리아, 마을 1–3, Lv 1–36)에는 **신규 무기를 추가하지 않는다**. 아래 10종은 북부·남부 성 지역 상점에서만 판매·출현한다. 런타임: `data/items.json` + `GameState.shop_items_by_category` / `item_available_in_shop`.
 

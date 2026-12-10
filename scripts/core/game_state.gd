@@ -187,6 +187,11 @@ func new_game() -> void:
 	add_item("enhance_stone", 8)
 	add_item("ore_iron", 4)
 	add_item("crystal_fire", 2)
+	# Basic gear so guild-member equip slots are usable from the start.
+	grant_starter_equipment()
+	# Starter siege weapons + basic potions for the gate battle item tray.
+	grant_starter_siege_weapons(3)
+	grant_starter_basic_potions(3)
 	is_playing = true
 	if is_inside_tree():
 		get_tree().root.set_meta("village_town_id", "elderwood")
@@ -352,6 +357,84 @@ func inventory_qty(item_id: String, enhance: int = -1) -> int:
 			continue
 		total += int(e.get("qty", 0))
 	return total
+
+
+func siege_catalog_ids() -> Array:
+	var out: Array = []
+	for it in catalog_items:
+		if str(it.get("category", "")) == "siege":
+			var iid := str(it.get("id", ""))
+			if iid != "":
+				out.append(iid)
+	return out
+
+
+func grant_starter_siege_weapons(qty: int = 3) -> void:
+	## Give `qty` of each catalog siege weapon when the bag has none yet.
+	## Skips if the player already owns any siege item (bought or leftover).
+	if qty <= 0:
+		return
+	for iid in siege_catalog_ids():
+		if inventory_qty(str(iid)) > 0:
+			return
+	for iid in siege_catalog_ids():
+		add_item(str(iid), qty)
+
+
+func grant_starter_basic_potions(qty: int = 3) -> void:
+	## Basic healing / magic potions for siege and combat trays.
+	## Skips when the bag already has either potion (shop buy or leftover).
+	if qty <= 0:
+		return
+	if inventory_qty("potion_hp_s") > 0 or inventory_qty("potion_mp_s") > 0:
+		return
+	add_item("potion_hp_s", qty)
+	add_item("potion_mp_s", qty)
+
+
+func grant_starter_equipment() -> void:
+	## One common piece per equip slot so the guild-member menu can equip immediately.
+	## Skips when the bag already holds any equippable gear.
+	for e in inventory:
+		var it := get_item(str(e.get("id", "")))
+		if str(it.get("slot", "")) != "":
+			return
+	add_item("sword_basic", 3)
+	add_item("staff_oak", 2)
+	add_item("armor_leather", 3)
+	add_item("ring_copper", 2)
+	## Equip the starting party with matching basics when slots are empty.
+	for m in members:
+		var eq: Dictionary = m.get("equipment", {})
+		if typeof(eq) != TYPE_DICTIONARY:
+			eq = {"weapon": "", "armor": "", "accessory": ""}
+		var job := str(m.get("job", "dps"))
+		if str(_normalize_equip_entry(eq.get("weapon", "")).get("id", "")) == "":
+			eq["weapon"] = {"id": ("staff_oak" if job in ["mage", "healer"] else "sword_basic"), "enhance": 0}
+		if str(_normalize_equip_entry(eq.get("armor", "")).get("id", "")) == "":
+			eq["armor"] = {"id": "armor_leather", "enhance": 0}
+		if str(_normalize_equip_entry(eq.get("accessory", "")).get("id", "")) == "":
+			eq["accessory"] = {"id": "ring_copper", "enhance": 0}
+		m["equipment"] = eq
+
+
+func inventory_entries_for_slot(slot: String) -> Array:
+	## Bag rows whose catalog slot matches weapon/armor/accessory.
+	var out: Array = []
+	if slot == "":
+		return out
+	for e in inventory:
+		var iid := str(e.get("id", ""))
+		var item := get_item(iid)
+		if str(item.get("slot", "")) != slot:
+			continue
+		out.append({
+			"id": iid,
+			"enhance": int(e.get("enhance", 0)),
+			"qty": int(e.get("qty", 0)),
+			"item": item,
+		})
+	return out
 
 
 func add_item(item_id: String, qty: int = 1, enhance: int = 0) -> void:
@@ -1243,6 +1326,9 @@ func load_game() -> bool:
 			_apply_job_core_skills(m)
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
+	## Older saves had no siege gear / basic potions; grant starter packs once if empty.
+	grant_starter_siege_weapons(3)
+	grant_starter_basic_potions(3)
 	recruited_ids = data.get("recruited_ids", [])
 	dungeon_progress = data.get("dungeon_progress", {})
 	if typeof(dungeon_progress) != TYPE_DICTIONARY:

@@ -131,7 +131,7 @@ func _impact() -> void:
 
 	if target != null and is_instance_valid(target) and not target.is_dead and damage > 0.0:
 		var is_magic := kind != "arrow"
-		target.take_damage(damage, _attacker, {"heavy": is_magic, "magic": is_magic})
+		target.take_damage(damage, _attacker, {"heavy": is_magic, "magic": is_magic, "ranged": true})
 		if _attacker != null and is_instance_valid(_attacker):
 			_attacker.damage_hits += 1
 		if _manager != null and _manager.has_method("log_combat") and _attacker != null:

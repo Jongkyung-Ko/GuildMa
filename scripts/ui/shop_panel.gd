@@ -22,7 +22,7 @@ static func mount(parent: Control, host: Node) -> void:
 class ShopPanelRoot extends Control:
 	var host: Node
 	var mode: String = "buy" # buy | sell
-	var category: String = "weapon"
+	var category: String = "siege"
 	var selected_id: String = ""
 	var selected_enhance: int = 0
 	var buy_qty: int = 1
@@ -83,68 +83,104 @@ class ShopPanelRoot extends Control:
 	func _build_left_npc() -> Control:
 		var panel := PanelContainer.new()
 		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(false))
-		panel.custom_minimum_size = Vector2(230 if not _compact else 0, 0)
+		panel.custom_minimum_size = Vector2(210 if not _compact else 0, 0)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _compact else Control.SIZE_FILL
-		panel.size_flags_stretch_ratio = 0.95
+		panel.size_flags_stretch_ratio = 0.82
 		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 8)
+		vb.add_theme_constant_override("separation", 6)
 		panel.add_child(vb)
 
-		vb.add_child(UIStyle.label("상점", 18, UIStyle.GOLD_BRIGHT))
+		vb.add_child(UIStyle.label("상점 주인", 16, UIStyle.GOLD_BRIGHT))
 		var portrait := TextureRect.new()
 		portrait.texture = load("res://assets/backgrounds/shop_interior.png")
-		portrait.custom_minimum_size = Vector2(0, 130 if _compact else 230)
+		portrait.custom_minimum_size = Vector2(0, 120 if _compact else 168)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		vb.add_child(portrait)
 
-		_dialogue = UIStyle.label(NPC_LINES[0], 13, UIStyle.TEXT)
+		_dialogue = UIStyle.label(NPC_LINES[0], 12, UIStyle.TEXT)
 		_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(_dialogue)
 
-		vb.add_child(UIStyle.label("카테고리", 13, UIStyle.TEXT_DIM))
+		var cat_grid := GridContainer.new()
+		cat_grid.columns = 2
+		cat_grid.add_theme_constant_override("h_separation", 6)
+		cat_grid.add_theme_constant_override("v_separation", 6)
+		vb.add_child(cat_grid)
+		var cat_icons := {
+			"weapon": "res://assets/icons/equipment/equipment_weapon.png",
+			"armor": "res://assets/icons/equipment/equipment_armor.png",
+			"accessory": "res://assets/items/silver_ring.png",
+			"consumable": "res://assets/items/health_potion.png",
+			"material": "res://assets/items/iron_ore.png",
+			"siege": "res://assets/items/siege/trebuchet.png",
+		}
+		var cat_labels := {
+			"weapon": "무기",
+			"armor": "방어구",
+			"accessory": "장신구",
+			"consumable": "소모품",
+			"material": "재료",
+			"siege": "공성기",
+		}
 		for cat in ItemUI.CATEGORY_ORDER:
 			var cat_str: String = str(cat)
-			var b := Button.new()
-			b.text = ItemUI.category_label(cat_str)
-			b.custom_minimum_size = Vector2(0, 34 if _compact else 40)
-			UIStyle.apply_button(b)
+			var b := _icon_menu_button(str(cat_labels.get(cat_str, cat_str)), str(cat_icons.get(cat_str, "")))
 			var cat_id: String = cat_str
 			b.pressed.connect(func():
 				category = cat_id
 				selected_id = ""
+				buy_qty = 1
 				_refresh()
 			)
 			_cat_buttons[cat_str] = b
-			vb.add_child(b)
+			cat_grid.add_child(b)
 
-		var mode_row := HBoxContainer.new()
-		mode_row.add_theme_constant_override("separation", 6)
-		vb.add_child(mode_row)
-		_mode_buy = Button.new()
-		_mode_buy.text = "구매"
-		_mode_buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIStyle.apply_button(_mode_buy)
+		_mode_buy = _icon_menu_button("구매", "")
 		_mode_buy.pressed.connect(func():
 			mode = "buy"
 			selected_id = ""
 			_dialogue.text = NPC_LINES[0]
 			_refresh()
 		)
-		mode_row.add_child(_mode_buy)
-		_mode_sell = Button.new()
-		_mode_sell.text = "판매"
-		_mode_sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIStyle.apply_button(_mode_sell)
+		cat_grid.add_child(_mode_buy)
+		_mode_sell = _icon_menu_button("판매", "")
 		_mode_sell.pressed.connect(func():
 			mode = "sell"
 			selected_id = ""
 			_dialogue.text = NPC_LINES[2]
 			_refresh()
 		)
-		mode_row.add_child(_mode_sell)
+		cat_grid.add_child(_mode_sell)
 		return panel
+
+	func _icon_menu_button(label: String, icon_path: String) -> Button:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 68)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIStyle.apply_button(b)
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 2)
+		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		b.add_child(vb)
+		if icon_path != "" and ResourceLoader.exists(icon_path):
+			var ic := TextureRect.new()
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ic.custom_minimum_size = Vector2(36, 36)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.texture = load(icon_path)
+			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			vb.add_child(ic)
+		var lab := UIStyle.label(label, 12, UIStyle.TEXT)
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(lab)
+		b.set_meta("caption", lab)
+		return b
 
 	func _build_center_grid() -> Control:
 		var panel := PanelContainer.new()
@@ -159,7 +195,7 @@ class ShopPanelRoot extends Control:
 		var top := HBoxContainer.new()
 		top.add_theme_constant_override("separation", 12)
 		vb.add_child(top)
-		top.add_child(UIStyle.label("상품 목록", 18, UIStyle.GOLD_BRIGHT))
+		top.add_child(UIStyle.label("상점", 18, UIStyle.GOLD_BRIGHT))
 		var spacer := Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(spacer)
@@ -174,7 +210,7 @@ class ShopPanelRoot extends Control:
 		scroll.custom_minimum_size = Vector2(0, 240)
 		vb.add_child(scroll)
 		_grid = GridContainer.new()
-		_grid.columns = 3 if _compact else 4
+		_grid.columns = 2 if _compact else 4
 		_grid.add_theme_constant_override("h_separation", 10)
 		_grid.add_theme_constant_override("v_separation", 10)
 		_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -198,21 +234,22 @@ class ShopPanelRoot extends Control:
 
 	func _style_active_buttons() -> void:
 		for cat in _cat_buttons.keys():
-			var b: Button = _cat_buttons[cat]
-			if str(cat) == category:
-				b.add_theme_stylebox_override("normal", UIStyle.button_pressed())
-			else:
-				UIStyle.apply_button(b)
+			_paint_menu_button(_cat_buttons[cat], str(cat) == category)
 		if _mode_buy:
-			if mode == "buy":
-				_mode_buy.add_theme_stylebox_override("normal", UIStyle.button_pressed())
-			else:
-				UIStyle.apply_button(_mode_buy)
+			_paint_menu_button(_mode_buy, mode == "buy")
 		if _mode_sell:
-			if mode == "sell":
-				_mode_sell.add_theme_stylebox_override("normal", UIStyle.button_pressed())
-			else:
-				UIStyle.apply_button(_mode_sell)
+			_paint_menu_button(_mode_sell, mode == "sell")
+
+	func _paint_menu_button(b: Button, active: bool) -> void:
+		if b == null:
+			return
+		if active:
+			b.add_theme_stylebox_override("normal", UIStyle.button_pressed())
+		else:
+			UIStyle.apply_button(b)
+		var lab: Label = b.get_meta("caption", null)
+		if lab:
+			lab.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT if active else UIStyle.TEXT)
 
 	func _refresh() -> void:
 		if _gold_chip == null:
@@ -272,16 +309,16 @@ class ShopPanelRoot extends Control:
 	func _make_buy_card(item: Dictionary) -> Control:
 		var id := str(item.get("id", ""))
 		var selected := selected_id == id and selected_enhance == 0
-		var slot := str(item.get("slot", ""))
-		var sub := "장착 가능" if slot != "" else ItemUI.category_label(str(item.get("category")))
 		var cell := ItemUI.make_item_card(item, {
 			"selected": selected,
 			"price_text": "%d G" % int(item.get("price", 0)),
-			"sub_text": sub,
-			"icon_size": 64 if _compact else 76,
-			"min_w": 108 if _compact else 124,
-			"min_h": 138 if _compact else 156,
+			"show_rarity": false,
+			"gold_border": true,
+			"icon_size": 64 if _compact else 96,
+			"min_w": 0,
+			"min_h": 148 if _compact else 176,
 		})
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.pressed.connect(func():
 			selected_id = id
 			selected_enhance = 0
@@ -301,10 +338,13 @@ class ShopPanelRoot extends Control:
 			"selected": selected,
 			"price_text": "%d G" % unit,
 			"sub_text": "보유 x%d" % qty,
-			"icon_size": 64 if _compact else 76,
-			"min_w": 108 if _compact else 124,
-			"min_h": 138 if _compact else 156,
+			"icon_size": 64 if _compact else 96,
+			"min_w": 0,
+			"min_h": 148 if _compact else 176,
+			"gold_border": true,
+			"show_rarity": false,
 		})
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.pressed.connect(func():
 			selected_id = id
 			selected_enhance = enhance
@@ -315,35 +355,40 @@ class ShopPanelRoot extends Control:
 	func _populate_detail() -> void:
 		for c in _detail.get_children():
 			c.free()
-		_detail.add_child(UIStyle.label("상세 정보", 17, UIStyle.GOLD_BRIGHT))
+		_detail.add_child(UIStyle.label("상세 정보", 16, UIStyle.GOLD_BRIGHT))
 		if selected_id == "":
 			_detail.add_child(UIStyle.label("아이템을 선택하세요.", 13, UIStyle.TEXT_DIM))
 			return
 		var item := GameState.get_item(selected_id)
 		if item.is_empty():
 			return
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		_detail.add_child(row)
-		row.add_child(ItemUI.make_icon_frame(item, 96 if not _compact else 80, selected_enhance, true))
-		var meta := VBoxContainer.new()
-		row.add_child(meta)
-		meta.add_child(UIStyle.label(str(item.get("name")), 18, UIStyle.GOLD_BRIGHT))
-		meta.add_child(UIStyle.label("%s · %s" % [
-			ItemUI.rarity_label(str(item.get("rarity", "common"))),
-			ItemUI.category_label(str(item.get("category"))),
-		], 13, ItemUI.rarity_color(str(item.get("rarity", "common")))))
+		var hero := TextureRect.new()
+		hero.custom_minimum_size = Vector2(0, 168 if _compact else 210)
+		hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hero.texture = ItemUI.load_icon(item)
+		_detail.add_child(hero)
+		_detail.add_child(UIStyle.label(str(item.get("name")), 18, UIStyle.GOLD_BRIGHT))
 		if selected_enhance > 0:
-			meta.add_child(UIStyle.label("강화 +%d" % selected_enhance, 13, UIStyle.GOLD_BRIGHT))
-		var slot := str(item.get("slot", ""))
-		if slot != "":
-			meta.add_child(UIStyle.label("장착 부위: %s" % slot, 12, UIStyle.TEXT_DIM))
-
-		var desc := UIStyle.label(str(item.get("desc", "")), 13, UIStyle.TEXT_DIM)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail.add_child(desc)
-		for line in ItemUI.stats_lines(item, selected_enhance):
-			_detail.add_child(UIStyle.label(line, 13, UIStyle.OK))
+			_detail.add_child(UIStyle.label("강화 +%d" % selected_enhance, 13, UIStyle.GOLD_BRIGHT))
+		var badge_row := HBoxContainer.new()
+		badge_row.add_theme_constant_override("separation", 6)
+		_detail.add_child(badge_row)
+		if str(item.get("category", "")) == "siege":
+			badge_row.add_child(_badge(str(item.get("siege_role", "GATE"))))
+			var atk_tag := "AT" if float(item.get("atk", 0)) > 0.0 else ""
+			if atk_tag != "":
+				badge_row.add_child(_badge(atk_tag))
+		var desc_text := str(item.get("desc", "")).strip_edges()
+		if desc_text != "":
+			var desc := UIStyle.label(desc_text, 12, UIStyle.TEXT)
+			desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_detail.add_child(desc)
+		if item.has("atk"):
+			_detail.add_child(_stat_row("res://assets/icons/stat/stat_atk.png", "ATK  %d" % int(item.get("atk", 0))))
+		var dur := int(item.get("duration_sec", 0))
+		if dur > 0:
+			_detail.add_child(_stat_row("res://assets/sprites/icons/time.png", "지속시간 %ds" % dur))
 
 		if mode == "buy":
 			var qty_row := HBoxContainer.new()
@@ -358,7 +403,19 @@ class ShopPanelRoot extends Control:
 				_refresh()
 			)
 			qty_row.add_child(minus)
-			qty_row.add_child(UIStyle.label("수량 %d" % buy_qty, 15))
+			var qty_box := PanelContainer.new()
+			var qty_style := StyleBoxFlat.new()
+			qty_style.bg_color = Color(0.08, 0.08, 0.1, 1)
+			qty_style.border_color = UIStyle.GOLD
+			qty_style.set_border_width_all(1)
+			qty_style.set_corner_radius_all(4)
+			qty_style.content_margin_left = 14
+			qty_style.content_margin_right = 14
+			qty_style.content_margin_top = 6
+			qty_style.content_margin_bottom = 6
+			qty_box.add_theme_stylebox_override("panel", qty_style)
+			qty_box.add_child(UIStyle.label(str(buy_qty), 15, UIStyle.TEXT))
+			qty_row.add_child(qty_box)
 			var plus := Button.new()
 			plus.text = "+"
 			plus.custom_minimum_size = Vector2(44, 44)
@@ -395,6 +452,34 @@ class ShopPanelRoot extends Control:
 			UIStyle.apply_button(sell)
 			sell.pressed.connect(_on_sell_pressed)
 			_detail.add_child(sell)
+
+	func _badge(text: String) -> PanelContainer:
+		var p := PanelContainer.new()
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.16, 0.13, 0.08, 1)
+		s.border_color = UIStyle.GOLD
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(4)
+		s.content_margin_left = 8
+		s.content_margin_right = 8
+		s.content_margin_top = 2
+		s.content_margin_bottom = 2
+		p.add_theme_stylebox_override("panel", s)
+		p.add_child(UIStyle.label(text, 12, UIStyle.GOLD_BRIGHT))
+		return p
+
+	func _stat_row(icon_path: String, text: String) -> HBoxContainer:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		if icon_path != "" and ResourceLoader.exists(icon_path):
+			var icon := TextureRect.new()
+			icon.custom_minimum_size = Vector2(18, 18)
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.texture = load(icon_path)
+			row.add_child(icon)
+		row.add_child(UIStyle.label(text, 13, UIStyle.OK))
+		return row
 
 	func _on_buy_pressed() -> void:
 		var item := GameState.get_item(selected_id)

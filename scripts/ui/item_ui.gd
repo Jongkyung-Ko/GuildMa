@@ -26,9 +26,10 @@ const CATEGORY_LABELS := {
 	"accessory": "장신구",
 	"consumable": "소모품",
 	"material": "재료",
+	"siege": "공성",
 }
 
-const CATEGORY_ORDER := ["weapon", "armor", "accessory", "consumable", "material"]
+const CATEGORY_ORDER := ["weapon", "armor", "accessory", "consumable", "material", "siege"]
 
 const CARD_BG := Color(0.09, 0.08, 0.1, 0.96)
 const CARD_BG_DEEP := Color(0.07, 0.06, 0.08, 0.98)
@@ -158,7 +159,8 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 	UIStyle.apply_button(cell)
 	var wrap := PanelContainer.new()
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_theme_stylebox_override("panel", deep_panel_style(selected, rarity_color(str(item.get("rarity", "common")))))
+	var border := UIStyle.GOLD if bool(opts.get("gold_border", false)) else rarity_color(str(item.get("rarity", "common")))
+	wrap.add_theme_stylebox_override("panel", deep_panel_style(selected, border))
 	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cell.add_child(wrap)
 	var vb := VBoxContainer.new()
@@ -172,11 +174,12 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 	var name_l := UIStyle.label(str(item.get("name")), 12, UIStyle.TEXT)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
-	name_l.custom_minimum_size = Vector2(min_w - 16, 0)
+	name_l.custom_minimum_size = Vector2(maxf(0.0, min_w - 16.0), 0)
 	vb.add_child(name_l)
-	var rar := UIStyle.label(rarity_label(str(item.get("rarity", "common"))), 11, rarity_color(str(item.get("rarity", "common"))))
-	rar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(rar)
+	if bool(opts.get("show_rarity", true)):
+		var rar := UIStyle.label(rarity_label(str(item.get("rarity", "common"))), 11, rarity_color(str(item.get("rarity", "common"))))
+		rar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(rar)
 	if price_text != "":
 		var pl := UIStyle.label(price_text, 12, UIStyle.GOLD_BRIGHT)
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -212,10 +215,60 @@ static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 			delta = " (+%d)" % (shown - base)
 		if party_heal and (k == "heal" or k == "heal_mp"):
 			label = "전원 %s" % label
+		if str(item.get("category", "")) == "siege" and k == "atk":
+			label = "공성 공격"
 		lines.append("%s +%d%s" % [label, shown, delta])
+	lines.append_array(siege_usage_lines(item))
 	var req := int(item.get("req_level", 0))
 	if req > 0:
 		lines.append("요구 레벨 Lv.%d" % req)
+	return lines
+
+
+static func siege_role_label(role: String) -> String:
+	match role:
+		"GATE":
+			return "성문 파괴"
+		"ASSAULT":
+			return "보스·구조물 공격"
+		"DUAL":
+			return "성문·보스 공용"
+		_:
+			return role
+
+
+static func siege_usage_lines(item: Dictionary) -> Array:
+	## Shop/detail copy for siege deployables (time-limited gate gear, boss-zone tools).
+	if str(item.get("category", "")) != "siege":
+		return []
+	var lines: Array = []
+	var role := str(item.get("siege_role", ""))
+	if role != "":
+		lines.append("용도: %s" % siege_role_label(role))
+	var contexts: Array = item.get("siege_contexts", [])
+	if typeof(contexts) == TYPE_ARRAY and not contexts.is_empty():
+		var bits: PackedStringArray = PackedStringArray()
+		for c in contexts:
+			match str(c):
+				"siege_gate":
+					bits.append("공성 성문")
+				"boss_zone":
+					bits.append("보스존")
+				_:
+					bits.append(str(c))
+		lines.append("사용 장소: %s" % " · ".join(bits))
+	var dur := int(item.get("duration_sec", 0))
+	var despawn := str(item.get("despawn", ""))
+	if role == "GATE" or despawn == "timer":
+		if dur > 0:
+			lines.append("가동 %d초 후 소멸" % dur)
+	elif despawn == "timer_or_hp" and dur > 0:
+		lines.append("가동 %d초 또는 구조물 HP 소진 시 소멸" % dur)
+	elif despawn == "explode" and dur > 0:
+		lines.append("%d초 후 폭발·소멸" % dur)
+	var shp := int(item.get("structure_hp", 0))
+	if shp > 0:
+		lines.append("배치물 체력 %d" % shp)
 	return lines
 
 
