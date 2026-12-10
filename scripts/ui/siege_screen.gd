@@ -469,17 +469,27 @@ func _begin_combat() -> void:
 
 
 func _build_timer_hud() -> void:
+	## Cover the baked top-bar digits (18:42) so the live 10:00 clock is what players read.
+	var cover := ColorRect.new()
+	cover.name = "SiegeTimerCover"
+	cover.position = Vector2(768, 10)
+	cover.size = Vector2(128, 44)
+	cover.color = Color(0.05, 0.07, 0.09, 1.0)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.z_index = 29
+	_design.add_child(cover)
 	_timer_label = Label.new()
 	_timer_label.name = "SiegeTimerHud"
-	_timer_label.position = Vector2(620, 14)
-	_timer_label.size = Vector2(220, 36)
+	_timer_label.position = Vector2(768, 10)
+	_timer_label.size = Vector2(128, 44)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_timer_label.z_index = 30
 	_timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	_timer_label.add_theme_constant_override("outline_size", 4)
-	UIStyle.apply_font(_timer_label, 18)
+	_timer_label.add_theme_constant_override("outline_size", 3)
+	UIStyle.apply_font(_timer_label, 22)
 	_design.add_child(_timer_label)
 	_refresh_timer_hud()
 
@@ -487,16 +497,17 @@ func _build_timer_hud() -> void:
 func _refresh_timer_hud() -> void:
 	if _timer_label == null or _battle == null:
 		return
-	if not bool(_battle.started) and str(_battle.outcome) == "":
-		_timer_label.text = "제한 10:00"
-		return
-	_timer_label.text = "남은 시간 %s" % _battle.time_text()
-	if _battle.remaining_sec() <= 60.0 and str(_battle.outcome) == "":
-		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
-	elif str(_battle.outcome) == "lose":
+	## Always show MM:SS on the chrome timer slot. Before start it stays at 10:00.
+	var text := "10:00"
+	if str(_battle.outcome) != "" or bool(_battle.started):
+		text = _battle.time_text()
+	_timer_label.text = text
+	if str(_battle.outcome) == "lose":
 		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
 	elif str(_battle.outcome) == "win":
 		_timer_label.add_theme_color_override("font_color", UIStyle.OK)
+	elif bool(_battle.started) and _battle.remaining_sec() <= 60.0:
+		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
 	else:
 		_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 
