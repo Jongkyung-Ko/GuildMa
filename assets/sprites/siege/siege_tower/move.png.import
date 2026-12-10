@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://siege_siege_tower_move_png"
-path="res://.godot/imported/move.png-siege_tower.ctex"
+uid="uid://cfoa4mb7hl6e0"
+path="res://.godot/imported/move.png-a1bde4bb647844747ff62661056e1b93.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/siege/siege_tower/move.png"
-dest_files=["res://.godot/imported/move.png-siege_tower.ctex"]
+dest_files=["res://.godot/imported/move.png-a1bde4bb647844747ff62661056e1b93.ctex"]
 
 [params]
 
@@ -25,7 +25,9 @@ mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
-process/fix=true
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0

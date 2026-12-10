@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://siege_thunder_bomb_projectile_png"
-path="res://.godot/imported/projectile.png-thunder_bomb.ctex"
+uid="uid://c481t7qe6nelx"
+path="res://.godot/imported/projectile.png-0e5ed95aefe40ca9a0d29de84f79961c.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/siege/thunder_bomb/projectile.png"
-dest_files=["res://.godot/imported/projectile.png-thunder_bomb.ctex"]
+dest_files=["res://.godot/imported/projectile.png-0e5ed95aefe40ca9a0d29de84f79961c.ctex"]
 
 [params]
 
@@ -25,7 +25,9 @@ mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
-process/fix=true
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0

@@ -3,6 +3,7 @@ extends Node
 ## Spawns hunt actors for the siege and keeps them on one gate each.
 
 const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
+const EngineScript := preload("res://scripts/ui/siege_engine.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BALANCE_PATH := "res://data/combat/balance_combat.json"
 
@@ -17,6 +18,7 @@ var _ctx = null
 ## gate -> {attacker, victim, until_msec}
 var _threats: Dictionary = {}
 var _doors: Dictionary = {}
+var _engines: Array = []
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -91,6 +93,14 @@ func taken_mul_for(fighter) -> float:
 		taken *= 0.9
 	if battle != null and str(battle.lord_gate) == str(fighter.gate_id):
 		taken *= 0.85
+	## Siege tower (and similar) engines lower ally damage taken on that gate.
+	for eng in _engines:
+		if eng == null or not is_instance_valid(eng):
+			continue
+		if str(eng.gate_id) != str(fighter.gate_id):
+			continue
+		if float(eng.ally_mit) < 0.999:
+			taken *= float(eng.ally_mit)
 	return taken
 
 
@@ -221,6 +231,253 @@ func fighters_on(gate: String) -> Array:
 		if str(f.gate_id) == gate:
 			out.append(f)
 	return out
+
+
+func living_allies() -> Array:
+	var out: Array = []
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "def":
+			continue
+		out.append(f)
+	return out
+
+
+func use_bag_item(item_id: String) -> Dictionary:
+	## Siege tray: potions restore allies; siege engines deploy and tick damage;
+	## attack elixirs buff living allies.
+	if GameState == null:
+		return {"ok": false, "reason": "없는 아이템"}
+	var item: Dictionary = GameState.get_item(item_id)
+	if item.is_empty():
+		return {"ok": false, "reason": "없는 아이템"}
+	if GameState.inventory_qty(item_id) <= 0:
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var name := str(item.get("name", item_id))
+	var cat := str(item.get("category", ""))
+	var heal_amt := float(item.get("heal", 0))
+	var mp_amt := float(item.get("heal_mp", 0))
+	var buff_atk := float(item.get("buff_atk", 0))
+	var party := bool(item.get("heal_party", false))
+	if cat == "siege":
+		return _deploy_siege_engine(item)
+	if buff_atk > 0.0 and heal_amt <= 0.0 and mp_amt <= 0.0:
+		var allies := living_allies()
+		if allies.is_empty():
+			return {"ok": false, "reason": "버프할 아군이 없습니다"}
+		if not GameState.remove_item(item_id, 1):
+			return {"ok": false, "reason": "아이템이 없습니다"}
+		for a0 in allies:
+			a0.atk = float(a0.atk) + buff_atk
+			a0._base_atk = float(a0.get("_base_atk", a0.atk - buff_atk)) + buff_atk
+		return {
+			"ok": true,
+			"message": "%s 사용 — 아군 공격 +%d (남은 %d)" % [
+				name, int(buff_atk), int(GameState.inventory_qty(item_id))
+			],
+		}
+	if heal_amt <= 0.0 and mp_amt <= 0.0:
+		return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+	var heal_targets: Array = []
+	var mp_targets: Array = []
+	if heal_amt > 0.0:
+		if party:
+			for a in living_allies():
+				if float(a.hp) < float(a.hp_max):
+					heal_targets.append(a)
+		else:
+			var one = _most_wounded_ally()
+			if one != null:
+				heal_targets = [one]
+		if heal_targets.is_empty():
+			return {"ok": false, "reason": "회복할 아군이 없습니다"}
+	if mp_amt > 0.0:
+		if party:
+			for a2 in living_allies():
+				if float(a2.mp_max) > 0.0 and float(a2.mp) < float(a2.mp_max):
+					mp_targets.append(a2)
+		else:
+			var one_mp = _lowest_mp_ally()
+			if one_mp != null:
+				mp_targets = [one_mp]
+		if mp_targets.is_empty():
+			return {"ok": false, "reason": "마나를 회복할 아군이 없습니다"}
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var bits: Array = []
+	if not heal_targets.is_empty():
+		for tgt in heal_targets:
+			_apply_full_heal(tgt, heal_amt)
+		if party:
+			bits.append("아군 전원 HP +%d" % int(heal_amt))
+		else:
+			bits.append("%s HP +%d" % [str(heal_targets[0].display_name), int(heal_amt)])
+	if not mp_targets.is_empty():
+		for tgt2 in mp_targets:
+			if tgt2.has_method("receive_mp"):
+				tgt2.receive_mp(mp_amt)
+		if party:
+			bits.append("아군 전원 MP +%d" % int(mp_amt))
+		else:
+			bits.append("%s MP +%d" % [str(mp_targets[0].display_name), int(mp_amt)])
+	return {
+		"ok": true,
+		"message": "%s 사용 — %s (남은 %d)" % [
+			name, " / ".join(bits), int(GameState.inventory_qty(item_id))
+		],
+	}
+
+
+func _deploy_siege_engine(item: Dictionary) -> Dictionary:
+	if battle == null or actors == null:
+		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
+	var item_id := str(item.get("id", ""))
+	var name := str(item.get("name", item_id))
+	if float(item.get("atk", 0)) <= 0.0 and float(item.get("ally_damage_taken_mult", 1.0)) >= 0.999:
+		return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+	var gate := str(battle.lord_gate)
+	if gate == "":
+		gate = "중문"
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var eng = EngineScript.new()
+	eng.name = "SiegeEngine_%s_%d" % [item_id, Time.get_ticks_msec() % 100000]
+	actors.add_child(eng)
+	eng.position = _engine_spawn_point(gate)
+	eng.setup(self, gate, item)
+	eng.finished.connect(_on_engine_finished)
+	_engines.append(eng)
+	## Immediate first pulse so use feedback is visible right away.
+	eng._fire()
+	if eng.shots_left > 0:
+		eng.shots_left -= 1
+	var bits: Array = []
+	if eng.hit_gate:
+		bits.append("%s 성문 공격" % gate)
+	if eng.hit_foes:
+		bits.append("적 병력 공격")
+	if eng.ally_mit < 0.999:
+		bits.append("아군 피해 감소")
+	return {
+		"ok": true,
+		"message": "%s 배치 — %s (%.0f초, 남은 %d)" % [
+			name, " · ".join(bits), eng.ttl, int(GameState.inventory_qty(item_id))
+		],
+	}
+
+
+func _engine_spawn_point(gate: String) -> Vector2:
+	var door: Vector2 = Zones.door_point(gate)
+	var lord = Zones.lord_appear(gate)
+	## Sit between the lord appear point and the door on the attacker side.
+	return door.lerp(lord, 0.45) + Vector2(0, 18)
+
+
+func apply_engine_gate_damage(gate: String, raw: float) -> void:
+	if battle == null or raw <= 0.0:
+		return
+	if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
+		return
+	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - raw)
+	_refresh_door(gate)
+	var door = _doors.get(gate)
+	if door != null and is_instance_valid(door):
+		CombatFx.spawn_number(door, door.global_position + Vector2(0, -40), int(round(raw)), "damage")
+
+
+func apply_engine_foe_damage(gate: String, raw: float, aoe: bool, pellets: int) -> void:
+	if raw <= 0.0:
+		return
+	var foes: Array = []
+	for f in fighters_on(gate):
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) != "def":
+			continue
+		foes.append(f)
+	if foes.is_empty():
+		return
+	if aoe:
+		for f2 in foes:
+			_hit_foe_with_engine(f2, raw)
+		return
+	## Focus fire: hit up to pellet_count nearest / first defenders.
+	var n := mini(maxi(pellets, 1), foes.size())
+	for i in range(n):
+		_hit_foe_with_engine(foes[i], raw)
+
+
+func _hit_foe_with_engine(foe, raw: float) -> void:
+	if foe == null or not is_instance_valid(foe) or foe.is_dead:
+		return
+	if foe.has_method("take_damage"):
+		foe.take_damage(raw, null, {"ranged": true, "siege_engine": true})
+	else:
+		foe.hp = maxf(0.0, float(foe.hp) - raw)
+
+
+func _on_engine_finished(eng) -> void:
+	_engines.erase(eng)
+
+
+func active_engines() -> Array:
+	var out: Array = []
+	for eng in _engines:
+		if eng != null and is_instance_valid(eng):
+			out.append(eng)
+	return out
+
+
+func _most_wounded_ally():
+	var best = null
+	var best_ratio := 1.0
+	for a in living_allies():
+		var mx := float(a.hp_max)
+		if mx <= 0.0 or float(a.hp) >= mx:
+			continue
+		var ratio := float(a.hp) / mx
+		if best == null or ratio < best_ratio:
+			best = a
+			best_ratio = ratio
+	return best
+
+
+func _lowest_mp_ally():
+	var best = null
+	var best_missing := 0.0
+	for a in living_allies():
+		var mx := float(a.mp_max)
+		if mx <= 0.0:
+			continue
+		var missing := mx - float(a.mp)
+		if missing <= 0.0:
+			continue
+		if best == null or missing > best_missing:
+			best = a
+			best_missing = missing
+	return best
+
+
+func _apply_full_heal(fighter, amount: float) -> void:
+	## Bag potions restore the listed amount (not the half-heal combat rule).
+	if fighter == null or not is_instance_valid(fighter) or fighter.is_dead:
+		return
+	var before := float(fighter.hp)
+	fighter.hp = minf(float(fighter.hp_max), before + amount)
+	var gained := float(fighter.hp) - before
+	if fighter.get("_hp_bar") != null:
+		fighter._hp_bar.value = fighter.hp
+	if fighter.has_signal("hp_changed"):
+		fighter.hp_changed.emit(fighter.hp, fighter.hp_max)
+	if gained > 0.0:
+		var parent_node: Node = fighter.get_parent()
+		CombatFx.spawn_number(
+			parent_node if parent_node else fighter,
+			fighter.global_position,
+			int(round(gained)),
+			"heal"
+		)
 
 
 func sync() -> void:

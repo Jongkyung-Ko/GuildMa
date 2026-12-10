@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://r1oqwyddrcgg"
-path="res://.godot/imported/siege/hwacha.png-82814cc402f46b20464ac57caed95c69.ctex"
+uid="uid://b64ueakpaqtqf"
+path="res://.godot/imported/hwacha.png-4ae3dbad2bd77a329d1832807081df42.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/items/siege/hwacha.png"
-dest_files=["res://.godot/imported/siege/hwacha.png-82814cc402f46b20464ac57caed95c69.ctex"]
+dest_files=["res://.godot/imported/hwacha.png-4ae3dbad2bd77a329d1832807081df42.ctex"]
 
 [params]
 

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://r1oqwyddrcgg"
-path="res://.godot/imported/siege/siege_tower.png-82814cc402f46b20464ac57caed95c69.ctex"
+uid="uid://ke5fmte7ij43"
+path="res://.godot/imported/siege_tower.png-1139851e800b2368dde4cba7454aa675.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/items/siege/siege_tower.png"
-dest_files=["res://.godot/imported/siege/siege_tower.png-82814cc402f46b20464ac57caed95c69.ctex"]
+dest_files=["res://.godot/imported/siege_tower.png-1139851e800b2368dde4cba7454aa675.ctex"]
 
 [params]
 
