@@ -117,8 +117,18 @@ func damage_gate(gate: String, raw: float) -> void:
 		mul *= 1.2
 	if bool(buffs.get("rally", {}).get("active", false)):
 		mul *= 1.08
-	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - raw * mul)
+	var mitigated := _mitigate_gate_damage(raw * mul)
+	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - mitigated)
 	_refresh_door(gate)
+
+
+func _mitigate_gate_damage(raw: float) -> float:
+	## Same shape as SkillCatalog.mitigate: max(1, raw - def * mit).
+	var gate_def := 10.0
+	if battle != null:
+		gate_def = float(battle.GATE_DEF)
+	var mit := get_def_mitigation()
+	return maxf(1.0, raw - gate_def * mit)
 
 
 func report_hit(victim, attacker) -> void:
@@ -379,11 +389,12 @@ func apply_engine_gate_damage(gate: String, raw: float) -> void:
 		return
 	if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
 		return
-	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - raw)
+	var mitigated := _mitigate_gate_damage(raw)
+	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - mitigated)
 	_refresh_door(gate)
 	var door = _doors.get(gate)
 	if door != null and is_instance_valid(door):
-		CombatFx.spawn_number(door, door.global_position + Vector2(0, -40), int(round(raw)), "damage")
+		CombatFx.spawn_number(door, door.global_position + Vector2(0, -40), int(round(mitigated)), "damage")
 
 
 func apply_engine_foe_damage(gate: String, raw: float, aoe: bool, pellets: int) -> void:

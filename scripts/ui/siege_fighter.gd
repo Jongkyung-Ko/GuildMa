@@ -338,7 +338,8 @@ func _swing_at_gate() -> void:
 	_hitting_gate = true
 	_arm_attack_cooldown()
 	_pending_target = null
-	_pending_damage = maxf(6.0, atk * 0.1)
+	## Physical chip only; gate DEF is applied in field.damage_gate.
+	_pending_damage = maxf(1.0, atk * 0.1)
 	_pending_heal = false
 	_damage_applied = false
 	_attack_elapsed = 0.0

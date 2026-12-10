@@ -7,7 +7,9 @@ class_name SiegeBattle
 const GATES := ["서문", "중문", "동문"]
 const MAX_PER_GATE := 10
 const ENEMY_GUILD := "아이언월"
-const GATE_HP_MAX := 200.0
+## ~100s under ~10 early DPS/mage swingers (atk floor after GATE_DEF).
+const GATE_HP_MAX := 800.0
+const GATE_DEF := 10.0
 const DEF_ARCHERS_PER_GATE := 3
 
 const ANCHOR := {
