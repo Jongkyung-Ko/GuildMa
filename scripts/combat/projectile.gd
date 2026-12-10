@@ -134,6 +134,8 @@ func _impact() -> void:
 		target.take_damage(damage, _attacker, {"heavy": is_magic, "magic": is_magic, "ranged": true})
 		if _attacker != null and is_instance_valid(_attacker):
 			_attacker.damage_hits += 1
+			if not target.is_dead:
+				SocketEffects.apply_on_hit(_attacker, target, damage)
 		if _manager != null and _manager.has_method("log_combat") and _attacker != null:
 			_manager.log_combat("%s → %s  %d" % [_attacker.display_name, target.display_name, int(round(damage))])
 		if _manager != null and _manager.has_method("shake_camera"):

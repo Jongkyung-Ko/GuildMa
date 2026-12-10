@@ -121,6 +121,18 @@ var _death_timeout_armed: bool = false
 var _move_slow_t: float = 0.0
 var _move_slow_mult: float = 1.0
 var _base_move_speed: float = 100.0
+var _base_attack_interval: float = 1.0
+var _aspd_slow_t: float = 0.0
+var _aspd_slow_mult: float = 1.0
+var _atk_debuff_t: float = 0.0
+var _atk_debuff_frac: float = 0.0
+var _socket_dot_t: float = 0.0
+var _socket_dot_dps: float = 0.0
+var _socket_dot_acc: float = 0.0
+var _socket_regen_t: float = 0.0
+var _socket_regen_rate: float = 0.0
+var _socket_regen_acc: float = 0.0
+var _socket_cds: Dictionary = {}
 var enemy_tier: String = "normal"
 
 
@@ -237,6 +249,44 @@ func apply_move_slow(mult: float, duration: float) -> void:
 	_move_slow_mult = clampf(mult, 0.2, 1.0)
 	_move_slow_t = maxf(_move_slow_t, duration)
 	move_speed = maxf(40.0, _base_move_speed * _move_slow_mult)
+
+
+func apply_aspd_slow(mult: float, duration: float) -> void:
+	## mult < 1 slows attacks by raising attack_interval.
+	_aspd_slow_mult = clampf(mult, 0.4, 1.0)
+	_aspd_slow_t = maxf(_aspd_slow_t, duration)
+	_refresh_aspd_from_slow()
+
+
+func apply_atk_debuff(frac: float, duration: float) -> void:
+	_atk_debuff_frac = clampf(frac, 0.0, 0.5)
+	_atk_debuff_t = maxf(_atk_debuff_t, duration)
+	atk = maxf(1.0, _base_atk * (1.0 - _atk_debuff_frac))
+
+
+func apply_socket_dot(tick_damage: float, duration: float, _kind: String = "") -> void:
+	## tick_damage is damage per second contribution from one application.
+	_socket_dot_dps = maxf(_socket_dot_dps, tick_damage)
+	_socket_dot_t = maxf(_socket_dot_t, duration)
+
+
+func apply_socket_regen(rate: float, duration: float) -> void:
+	_socket_regen_rate = maxf(_socket_regen_rate, rate)
+	_socket_regen_t = maxf(_socket_regen_t, duration)
+
+
+func socket_cooldown_ready(key: String, cd: float) -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	var until := float(_socket_cds.get(key, 0.0))
+	if now < until:
+		return false
+	_socket_cds[key] = now + maxf(0.05, cd)
+	return true
+
+
+func _refresh_aspd_from_slow() -> void:
+	var base_iv := _base_attack_interval if _base_attack_interval > 0.05 else attack_interval
+	attack_interval = base_iv / maxf(0.4, _aspd_slow_mult)
 
 
 func _job_interval(j: String, balance: Dictionary) -> float:
@@ -570,6 +620,8 @@ func _apply_pending_damage() -> void:
 	target.take_damage(_pending_damage, self, {"heavy": heavy})
 	attacks_landed += 1
 	damage_hits += 1
+	if team == Team.ALLY and not target.is_dead:
+		SocketEffects.apply_on_hit(self, target, _pending_damage)
 	if heavy and _manager != null and _manager.has_method("shake_camera"):
 		_manager.shake_camera(2.8 if job == "tank" else 1.8, 0.1)
 		CombatFx.hit_stop(_manager, 0.045 if job == "tank" else 0.03)
@@ -661,6 +713,36 @@ func _physics_process(delta: float) -> void:
 		if _move_slow_t <= 0.0:
 			_move_slow_mult = 1.0
 			move_speed = _base_move_speed
+	if _aspd_slow_t > 0.0:
+		_aspd_slow_t -= delta
+		if _aspd_slow_t <= 0.0:
+			_aspd_slow_mult = 1.0
+			_refresh_aspd_from_slow()
+	if _atk_debuff_t > 0.0:
+		_atk_debuff_t -= delta
+		if _atk_debuff_t <= 0.0:
+			_atk_debuff_frac = 0.0
+			atk = _base_atk
+	if _socket_dot_t > 0.0:
+		_socket_dot_t -= delta
+		_socket_dot_acc += _socket_dot_dps * delta
+		if _socket_dot_acc >= 1.0:
+			var chunk := floorf(_socket_dot_acc)
+			_socket_dot_acc -= chunk
+			take_damage(chunk, null, {"socket_dot": true, "heavy": false})
+		if _socket_dot_t <= 0.0:
+			_socket_dot_dps = 0.0
+			_socket_dot_acc = 0.0
+	if _socket_regen_t > 0.0:
+		_socket_regen_t -= delta
+		_socket_regen_acc += hp_max * _socket_regen_rate * delta
+		if _socket_regen_acc >= 1.0:
+			var heal_chunk := floorf(_socket_regen_acc)
+			_socket_regen_acc -= heal_chunk
+			receive_heal(heal_chunk, self)
+		if _socket_regen_t <= 0.0:
+			_socket_regen_rate = 0.0
+			_socket_regen_acc = 0.0
 	if _hit_lock_t > 0.0:
 		_hit_lock_t -= delta
 
@@ -1245,6 +1327,11 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	# Tactical withdrawal softens incoming hits so the retreat timer can finish.
 	if team == Team.ALLY and _party_stance() == "retreat":
 		amount *= float(_tactics_cfg().get("retreat_damage_taken_mult", 0.35))
+	var skip_socket := bool(opts.get("socket_reflect", false)) or bool(opts.get("socket_echo", false)) \
+		or bool(opts.get("socket_bonus", false)) or bool(opts.get("socket_dot", false))
+	if not skip_socket and team == Team.ALLY and attacker != null and is_instance_valid(attacker):
+		var sock: Dictionary = SocketEffects.apply_on_struck(self, attacker, amount)
+		amount *= float(sock.get("damage_mult", 1.0))
 	if _barrier > 0.0 and amount > 0.0:
 		var absorb := minf(_barrier, amount)
 		_barrier -= absorb
@@ -1392,6 +1479,7 @@ func commit_base_stats() -> void:
 	_base_matk = matk
 	_base_def = defense
 	_base_mdef = mdef
+	_base_attack_interval = attack_interval
 	_buffs.clear()
 	_recompute_buffs()
 
