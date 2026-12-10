@@ -50,6 +50,7 @@ var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
 var _timer_label: Label = null
+var _timer_icon: TextureRect = null
 var _outcome_shown: bool = false
 var _end_dialog: AcceptDialog = null
 
@@ -469,16 +470,29 @@ func _begin_combat() -> void:
 
 
 func _build_timer_hud() -> void:
-	## Patch only the baked "18:42" digit pixels inside TopInfoBar. Leave the stopwatch
-	## art in the bar texture untouched so the icon cannot be covered by an overlay.
+	## Clear the baked (left-clipped) clock + digits, then draw a full stopwatch Control
+	## above the bar so chrome / troop plate cannot cover it.
 	_patch_top_bar_timer_digits()
+	_timer_icon = TextureRect.new()
+	_timer_icon.name = "SiegeTimerIcon"
+	## Inset from the timer-well left/top chrome so the full rim + crown stay visible.
+	_timer_icon.position = Vector2(770, 16)
+	_timer_icon.size = Vector2(42, 40)
+	_timer_icon.custom_minimum_size = Vector2(42, 40)
+	_timer_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_timer_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_timer_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_timer_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_icon.z_index = 31
+	_timer_icon.texture = ImageTexture.create_from_image(_make_stopwatch_image(42, 40))
+	_design.add_child(_timer_icon)
 	_timer_label = Label.new()
 	_timer_label.name = "SiegeTimerHud"
-	_timer_label.position = Vector2(818, 12)
-	_timer_label.size = Vector2(80, 40)
+	_timer_label.position = Vector2(814, 16)
+	_timer_label.size = Vector2(86, 32)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_timer_label.z_index = 30
+	_timer_label.z_index = 31
 	_timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -501,37 +515,76 @@ func _patch_top_bar_timer_digits() -> void:
 	if full.get_format() != Image.FORMAT_RGBA8:
 		full.convert(Image.FORMAT_RGBA8)
 	var img := full.get_region(Rect2i(0, 0, int(DESIGN.x), int(TOP_H)))
-	var fill := Color(0.05, 0.07, 0.09, 1.0)
-	## Shift the stopwatch right so the red troop plate no longer eats its left rim,
-	## then clear the old "18:42" digits for the live MM:SS label.
-	var icon := img.get_region(Rect2i(734, 8, 52, 44))
-	for y in range(8, 56):
-		for x in range(734, 900):
+	var fill := Color(0.055, 0.07, 0.09, 1.0)
+	## Wipe the timer well interior (keep the metal frame at ~744 / ~910).
+	for y in range(6, 58):
+		for x in range(748, 908):
 			if x < img.get_width() and y < img.get_height():
 				img.set_pixel(x, y, fill)
-	## Nudge right+down so the red troop plate and top chrome don't clip the rim.
-	var dest := Vector2i(762, 11)
-	img.blit_rect(icon, Rect2i(0, 0, 52, 44), dest)
-	## The baked stopwatch is already flat on the left; rebuild that rim as a gold arc.
-	var cx := float(dest.x + 34)
-	var cy := float(dest.y + 27)
-	var rad := 14.5
-	var gold := Color(0.98, 0.86, 0.31, 1.0)
-	for y in range(dest.y, dest.y + 44):
-		for x in range(dest.x - 6, dest.x + 28):
-			if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height():
-				continue
-			var dx := float(x) - cx
-			var dy := float(y) - cy
-			var d2 := dx * dx + dy * dy
-			if d2 > rad * rad or d2 < (rad - 3.2) * (rad - 3.2):
-				continue
-			if dx > -1.0:
-				continue
-			var cur := img.get_pixel(x, y)
-			if cur.r + cur.g + cur.b < 0.35:
-				img.set_pixel(x, y, gold)
 	bar.texture = ImageTexture.create_from_image(img)
+
+
+func _make_stopwatch_image(w: int, h: int) -> Image:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	## Leave a transparent margin so the full rim + short crown survive UI scale.
+	_stamp_stopwatch_icon(img, Vector2(float(w) * 0.5, float(h) * 0.58), 13.0)
+	return img
+
+
+func _stamp_stopwatch_icon(img: Image, center: Vector2, radius: float) -> void:
+	var gold := Color(0.98, 0.86, 0.28, 1.0)
+	var gold_hi := Color(1.0, 0.95, 0.55, 1.0)
+	var gold_lo := Color(0.72, 0.55, 0.12, 1.0)
+	var face := Color(0.08, 0.07, 0.05, 1.0)
+	var cx := center.x
+	var cy := center.y
+	var r_out := radius
+	var r_in := radius - 4.0
+	var r_face := radius - 5.2
+	var x0 := int(floor(cx - r_out - 4.0))
+	var x1 := int(ceil(cx + r_out + 4.0))
+	var y0 := int(floor(cy - r_out - 6.0))
+	var y1 := int(ceil(cy + r_out + 3.0))
+	for y in range(maxi(0, y0), mini(img.get_height(), y1 + 1)):
+		for x in range(maxi(0, x0), mini(img.get_width(), x1 + 1)):
+			var dx := float(x) + 0.5 - cx
+			var dy := float(y) + 0.5 - cy
+			var d := sqrt(dx * dx + dy * dy)
+			## Short crown — fully inside the icon rect with margin above.
+			if absf(dx) <= 2.6 and dy >= -r_out - 4.5 and dy <= -r_out + 1.0:
+				img.set_pixel(x, y, gold_hi if absf(dx) < 1.5 else gold)
+				continue
+			if absf(dx) <= 4.0 and dy >= -r_out - 5.8 and dy <= -r_out - 4.0:
+				img.set_pixel(x, y, gold)
+				continue
+			## Side nub.
+			if dx >= r_out - 1.0 and dx <= r_out + 3.2 and absf(dy + 2.8) <= 2.4:
+				img.set_pixel(x, y, gold_lo)
+				continue
+			if d > r_out + 0.35:
+				continue
+			## Thick gold rim so the left arc stays visible when the HUD scales.
+			if d >= r_in:
+				img.set_pixel(x, y, gold_hi if dx + dy < 0.0 else gold)
+				continue
+			if d >= r_face:
+				img.set_pixel(x, y, gold_lo)
+				continue
+			## Face: yellow wedge on the left half, dark on the right.
+			var ang := atan2(dy, dx)
+			var wedge := ang > -2.5 and ang < 1.2 and dx < 2.5
+			var col := Color(0.95, 0.82, 0.2, 1.0) if wedge else face
+			## Hand toward 1 o'clock.
+			var hx := 0.55
+			var hy := -0.75
+			var proj := dx * hx + dy * hy
+			var perp := absf(dx * hy - dy * hx)
+			if proj > 0.0 and proj < r_face - 1.0 and perp < 1.15:
+				col = gold_hi
+			if d < 2.0:
+				col = gold_hi
+			img.set_pixel(x, y, col)
 
 
 func _refresh_timer_hud() -> void:
