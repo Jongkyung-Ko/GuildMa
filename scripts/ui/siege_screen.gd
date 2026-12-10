@@ -8,7 +8,7 @@ extends Control
 const DESIGN := Vector2(1648, 928)
 ## Battlefield plate is 2× the original package plate (2144×1552 → 4288×3104).
 const MAP_FULL := Vector2(4288, 3104)
-const MAP_VIEW := Vector2(764, 776)
+const MAP_VIEW := Vector2(710, 776)
 const UI_REF_PATH := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
 const MAP_TEX_PATH := "res://assets/backgrounds/siege/siege_battlefield_map.png"
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
@@ -16,8 +16,8 @@ const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const TOP_H := 64.0
 const BOTTOM_H := 88.0
 const LEFT_W := 582.0
-const CENTER_W := 764.0
-const RIGHT_W := 302.0
+const CENTER_W := 710.0
+const RIGHT_W := 356.0
 const MAIN_H := 776.0
 
 ## zoom 1.0 → viewport shows ~1/16 of plate (1072×776 of 4288×3104).
@@ -680,7 +680,7 @@ func _push_members_if_needed() -> void:
 			})
 	## Fill remaining slots from roster so the 3×5 grid can show up to 15.
 	for m in _battle.roster:
-		if rows.size() >= 15:
+		if rows.size() >= 18:
 			break
 		var mid := str(m.get("id", ""))
 		if seen.has(mid):

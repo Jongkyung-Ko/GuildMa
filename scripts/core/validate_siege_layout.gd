@@ -71,8 +71,8 @@ func _run() -> void:
 
 	_expect_rect(design, "TopInfoBar", Vector2(0, 0), Vector2(1648, 64))
 	_expect_rect(design, "LeftSituation", Vector2(0, 64), Vector2(582, 776))
-	_expect_rect(design, "CenterBattlefield", Vector2(582, 64), Vector2(764, 776))
-	_expect_rect(design, "RightCommand", Vector2(1346, 64), Vector2(302, 776))
+	_expect_rect(design, "CenterBattlefield", Vector2(582, 64), Vector2(710, 776))
+	_expect_rect(design, "RightCommand", Vector2(1292, 64), Vector2(356, 776))
 	_expect_rect(design, "BottomReserveBar", Vector2(0, 840), Vector2(1648, 88))
 
 	# Interactive side panels (info + clicks; no combat AI).

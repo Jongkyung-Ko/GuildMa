@@ -5,16 +5,18 @@ class_name SiegeSidePanels
 
 ## Left plate matches the supplied 864×1152 reference (3:4) inside the 776px column.
 const LEFT_W := 582.0
-const RIGHT_W := 302.0
+const RIGHT_W := 356.0
 const MAIN_H := 776.0
 const TOP_H := 64.0
-const CENTER_W := 764.0
+const CENTER_W := 710.0
+const RIGHT_REF := "res://assets/ui/siege/right_battle_ref.png"
+const RIGHT_PLATE := Vector2(528, 1152)
 const LEFT_REF := "res://assets/ui/siege/left_battle_live.png"
 const REF_PLATE := Vector2(864, 1152)
 const MINIMAP_SIZE := Vector2(200, 112)
 const MAP_FULL := Vector2(4288, 3104)
 const MEMBER_COLS := 3
-const MEMBER_VISIBLE_MAX := 15
+const MEMBER_VISIBLE_MAX := 18
 
 const COL_ATK := Color(0.35, 0.62, 0.95)
 const COL_DEF := Color(0.9, 0.35, 0.38)
@@ -96,6 +98,7 @@ var _live_cp: Dictionary = {}
 var _live_hp: Dictionary = {}
 var _live_fill: Dictionary = {}
 var _live_track: Dictionary = {} ## "atk"|"def" -> card root
+var _member_cell_size := Vector2(110, 70)
 
 
 func setup(p_host: Control, map_tex: Texture2D, p_camera_goto: Callable, p_toast: Callable, p_get_cam: Callable, p_get_zoom: Callable) -> void:
@@ -662,17 +665,61 @@ func _make_item_btn(idx: int) -> Control:
 	return host_row
 
 
-func _build_right() -> void:
-	var vb := _panel_shell(Vector2(RIGHT_W, MAIN_H), Vector2(LEFT_W + CENTER_W, TOP_H), "RightCommand")
+func _right_local(r: Rect2) -> Rect2:
+	var sx := RIGHT_W / RIGHT_PLATE.x
+	var sy := MAIN_H / RIGHT_PLATE.y
+	return Rect2(r.position.x * sx, r.position.y * sy, r.size.x * sx, r.size.y * sy)
 
-	var mini_sec := _section(vb, "전체 미니맵")
+
+func _place_on_right(shell: Control, node: Control, ref_rect: Rect2) -> void:
+	var local := _right_local(ref_rect)
+	node.position = local.position
+	node.size = local.size
+	shell.add_child(node)
+
+
+func _build_right() -> void:
+	## Same 528×1152 plate ratio as the presented right UI.
+	var shell := Control.new()
+	shell.name = "RightCommand"
+	shell.position = Vector2(LEFT_W + CENTER_W, TOP_H)
+	shell.size = Vector2(RIGHT_W, MAIN_H)
+	shell.custom_minimum_size = shell.size
+	shell.clip_contents = true
+	host.add_child(shell)
+
+	var plate := TextureRect.new()
+	plate.name = "RightRefPlate"
+	plate.set_anchors_preset(Control.PRESET_FULL_RECT)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plate.stretch_mode = TextureRect.STRETCH_SCALE
+	plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	plate.texture = _load_tex(RIGHT_REF)
+	shell.add_child(plate)
+
+	_build_right_minimap(shell)
+	_cover_right_lower(shell)
+	_build_right_gates(shell)
+	_build_right_stances(shell)
+	_build_right_members(shell)
+
+	for gate_name in ["서문", "중문", "동문"]:
+		var hidden := _make_command_row(gate_name)
+		hidden.visible = false
+		shell.add_child(hidden)
+
+
+func _build_right_minimap(shell: Control) -> void:
+	var local := _right_local(Rect2(22, 14, 484, 228))
 	_minimap = Control.new()
 	_minimap.name = "MinimapSlot"
 	_minimap.custom_minimum_size = MINIMAP_SIZE
-	_minimap.size = MINIMAP_SIZE
+	_minimap.position = local.position
+	_minimap.size = local.size
 	_minimap.clip_contents = true
 	_minimap.mouse_filter = Control.MOUSE_FILTER_STOP
-	mini_sec.add_child(_minimap)
+	shell.add_child(_minimap)
 
 	var mbg := ColorRect.new()
 	mbg.color = Color(0.08, 0.12, 0.1, 1)
@@ -705,34 +752,84 @@ func _build_right() -> void:
 	_place_dot(_lord_dot, Vector2(2144, 1552))
 	_minimap.gui_input.connect(_on_minimap_gui_input)
 
-	var hp_sec := _section(vb, "성문 HP")
-	for gate_name in ["서문", "중문", "동문"]:
-		hp_sec.add_child(_make_hp_row(gate_name))
 
-	var cmd_sec := _section(vb, "지역별 지휘")
-	for gate_name in ["서문", "중문", "동문"]:
-		cmd_sec.add_child(_make_command_row(gate_name))
+func _cover_right_lower(shell: Control) -> void:
+	var cover := Panel.new()
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.09, 0.055, 0.03, 1.0)
+	bg.set_corner_radius_all(4)
+	cover.add_theme_stylebox_override("panel", bg)
+	_place_on_right(shell, cover, Rect2(10, 248, 508, 892))
 
-	var mem_sec := _section(vb, "길드원 상태")
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	## Tall enough for 5 compact rows (3×5 = 15) without scrolling.
-	scroll.custom_minimum_size = Vector2(0, 390)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	mem_sec.add_child(scroll)
+
+func _build_right_gates(shell: Control) -> void:
+	var title := UIStyle.label("성문 HP", 15, COL_GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place_on_right(shell, title, Rect2(20, 256, 488, 28))
+	var ys := [292.0, 340.0, 388.0]
+	var i := 0
+	for gate_name in ["서문", "중문", "동문"]:
+		var row := _make_hp_row(gate_name)
+		_place_on_right(shell, row, Rect2(18, ys[i], 492, 44))
+		i += 1
+
+
+func _build_right_stances(shell: Control) -> void:
+	var labels := ["공격", "방어", "지원"]
+	var cmds := ["공격", "방어", "지원"]
+	for i in range(3):
+		var b := Button.new()
+		b.text = labels[i]
+		b.focus_mode = Control.FOCUS_NONE
+		UIStyle.apply_button(b)
+		UIStyle.apply_font(b, 13)
+		var cmd: String = cmds[i]
+		b.pressed.connect(func(): _set_all_commands(cmd))
+		_place_on_right(shell, b, Rect2(22 + i * 168, 448, 156, 52))
+
+
+func _set_all_commands(cmd: String) -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	for gate_name in ["서문", "중문", "동문"]:
+		commands[gate_name] = cmd
+		var opt: OptionButton = _cmd_opts.get(gate_name) as OptionButton
+		if opt == null:
+			continue
+		opt.set_block_signals(true)
+		for i in range(opt.item_count):
+			if opt.get_item_text(i) == cmd:
+				opt.select(i)
+				break
+		opt.set_block_signals(false)
+	toast.call("전 성문 지휘 → %s" % cmd)
+
+
+func _build_right_members(shell: Control) -> void:
+	var title := UIStyle.label("길드원 상태", 13, COL_GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.clip_text = true
+	_place_on_right(shell, title, Rect2(20, 500, 488, 22))
+
+	var grid_rect := _right_local(Rect2(12, 548, 504, 580))
+	_member_cell_size = Vector2((grid_rect.size.x - 8.0) / 3.0, (grid_rect.size.y - 20.0) / 6.0)
 	_member_grid = GridContainer.new()
 	_member_grid.columns = MEMBER_COLS
-	_member_grid.add_theme_constant_override("h_separation", 3)
-	_member_grid.add_theme_constant_override("v_separation", 2)
-	_member_grid.custom_minimum_size = Vector2(270, 0)
-	_member_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_member_grid)
+	_member_grid.add_theme_constant_override("h_separation", 4)
+	_member_grid.add_theme_constant_override("v_separation", 4)
+	_member_grid.position = grid_rect.position
+	_member_grid.size = grid_rect.size
+	shell.add_child(_member_grid)
 	_rebuild_members()
 
 	_detail_panel = PanelContainer.new()
 	_detail_panel.visible = false
+	_detail_panel.position = _right_local(Rect2(16, 900, 496, 220)).position
+	_detail_panel.size = _right_local(Rect2(16, 900, 496, 220)).size
 	var dsb := StyleBoxFlat.new()
-	dsb.bg_color = Color(0.08, 0.1, 0.16, 0.98)
+	dsb.bg_color = Color(0.08, 0.06, 0.04, 0.98)
 	dsb.border_color = COL_GOLD
 	dsb.set_border_width_all(2)
 	dsb.set_corner_radius_all(4)
@@ -741,7 +838,7 @@ func _build_right() -> void:
 	dsb.content_margin_top = 6
 	dsb.content_margin_bottom = 6
 	_detail_panel.add_theme_stylebox_override("panel", dsb)
-	mem_sec.add_child(_detail_panel)
+	shell.add_child(_detail_panel)
 	var dvb := VBoxContainer.new()
 	_detail_panel.add_child(dvb)
 	dvb.add_child(UIStyle.label("캐릭터 상세", 12, COL_GOLD))
@@ -756,6 +853,7 @@ func _build_right() -> void:
 	dvb.add_child(close_b)
 
 
+
 func _dot(col: Color) -> ColorRect:
 	var d := ColorRect.new()
 	d.custom_minimum_size = Vector2(8, 8)
@@ -766,52 +864,32 @@ func _dot(col: Color) -> ColorRect:
 
 
 func _place_dot(dot: ColorRect, plate_pos: Vector2) -> void:
-	var sx := MINIMAP_SIZE.x / MAP_FULL.x
-	var sy := MINIMAP_SIZE.y / MAP_FULL.y
+	var sz := _minimap.size if _minimap != null else MINIMAP_SIZE
+	var sx := sz.x / MAP_FULL.x
+	var sy := sz.y / MAP_FULL.y
 	dot.position = Vector2(plate_pos.x * sx - 4.0, plate_pos.y * sy - 4.0)
 
 
 func _make_hp_row(gate_name: String) -> Control:
-	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 44)
-
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.1, 0.12, 0.18, 0.95)
-	psb.border_color = PANEL_EDGE
-	psb.set_border_width_all(1)
-	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 6
-	psb.content_margin_right = 6
-	psb.content_margin_top = 4
-	psb.content_margin_bottom = 4
-	panel.add_theme_stylebox_override("panel", psb)
-	host_row.add_child(panel)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	panel.add_child(col)
-
-	var head := HBoxContainer.new()
-	col.add_child(head)
-	var gate_icon := TextureRect.new()
-	gate_icon.custom_minimum_size = Vector2(16, 16)
-	gate_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	gate_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	gate_icon.texture = _load_tex(ICON_GATE)
-	head.add_child(gate_icon)
-	head.add_child(UIStyle.label(gate_name, 11, COL_TEXT))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
+	var host_row := HBoxContainer.new()
+	host_row.add_theme_constant_override("separation", 6)
+	var name_lbl := UIStyle.label(gate_name, 13, COL_TEXT)
+	name_lbl.custom_minimum_size = Vector2(40, 0)
+	host_row.add_child(name_lbl)
+	var count_lbl := UIStyle.label("0/0", 12, COL_DIM)
+	count_lbl.name = "Count"
+	count_lbl.custom_minimum_size = Vector2(46, 0)
+	host_row.add_child(count_lbl)
+	var ours := _make_hp_gauge("OursHp", "", Color(0.35, 0.82, 0.38))
+	ours.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host_row.add_child(ours)
+	var theirs := _make_hp_gauge("TheirsHp", "", COL_DEF)
+	theirs.visible = false
+	host_row.add_child(theirs)
 	var state_lbl := UIStyle.label("", 10, COL_WARN)
 	state_lbl.name = "State"
-	head.add_child(state_lbl)
-
-	col.add_child(_make_hp_gauge("OursHp", "우리", COL_ATK))
-	col.add_child(_make_hp_gauge("TheirsHp", "상대", COL_DEF))
-
+	state_lbl.visible = false
+	host_row.add_child(state_lbl)
 	_hp_rows[gate_name] = host_row
 	return host_row
 
@@ -820,10 +898,11 @@ func _make_hp_gauge(node_name: String, caption: String, fill_color: Color) -> Co
 	var wrap := HBoxContainer.new()
 	wrap.name = node_name
 	wrap.add_theme_constant_override("separation", 4)
-	var cap := UIStyle.label(caption, 9, fill_color)
-	cap.name = "Cap"
-	cap.custom_minimum_size = Vector2(28, 0)
-	wrap.add_child(cap)
+	if caption != "":
+		var cap := UIStyle.label(caption, 9, fill_color)
+		cap.name = "Cap"
+		cap.custom_minimum_size = Vector2(28, 0)
+		wrap.add_child(cap)
 	var bar := ProgressBar.new()
 	bar.name = "Bar"
 	bar.min_value = 0
@@ -845,6 +924,7 @@ func _make_hp_gauge(node_name: String, caption: String, fill_color: Color) -> Co
 	val.name = "Pct"
 	val.custom_minimum_size = Vector2(30, 0)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val.visible = caption != ""
 	wrap.add_child(val)
 	return wrap
 
@@ -911,66 +991,52 @@ func _rebuild_members() -> void:
 
 
 func _make_member_cell(idx: int) -> Control:
+	## Card matches the presented UI: portrait on the left, name, MP, short HP bar.
 	var m: Dictionary = members[idx]
-	var cell_w := 86.0
+	var cell := _member_cell_size
 	var host_cell := PanelContainer.new()
-	host_cell.custom_minimum_size = Vector2(cell_w, 74)
-	host_cell.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	host_cell.custom_minimum_size = cell
+	host_cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.1, 0.12, 0.18, 0.92)
-	psb.border_color = Color(0.82, 0.68, 0.32, 0.4)
+	psb.bg_color = Color(0.11, 0.07, 0.04, 0.96)
+	psb.border_color = Color(0.72, 0.56, 0.28, 0.7)
 	psb.set_border_width_all(1)
 	psb.set_corner_radius_all(4)
 	psb.content_margin_left = 3
-	psb.content_margin_right = 3
+	psb.content_margin_right = 4
 	psb.content_margin_top = 3
 	psb.content_margin_bottom = 3
 	host_cell.add_theme_stylebox_override("panel", psb)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
-	host_cell.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	host_cell.add_child(row)
 
-	var face_host := Control.new()
-	face_host.custom_minimum_size = Vector2(0, 32)
-	col.add_child(face_host)
-
+	var face_px := maxf(26.0, cell.y - 12.0)
 	var face := TextureRect.new()
 	face.name = "Face"
-	face.position = Vector2((cell_w - 6 - 32) * 0.5, 0)
-	face.size = Vector2(32, 32)
+	face.custom_minimum_size = Vector2(face_px, face_px)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	face.texture = _load_tex(str(m.get("portrait", "")))
 	if face.texture == null:
 		face.texture = _load_tex("res://assets/sprites/characters/portrait_dps.png")
-	face_host.add_child(face)
+	row.add_child(face)
 
-	var job_icon := TextureRect.new()
-	job_icon.name = "JobIcon"
-	job_icon.position = Vector2(cell_w - 6 - 16, 18)
-	job_icon.size = Vector2(14, 14)
-	job_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	job_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	job_icon.texture = _load_tex(str(JOB_ICON.get(str(m.get("job", "dps")), JOB_ICON["dps"])))
-	face_host.add_child(job_icon)
-	var meta := HBoxContainer.new()
-	meta.add_theme_constant_override("separation", 2)
-	col.add_child(meta)
-	var lv := UIStyle.label("Lv%d" % int(m.get("level", 1)), 9, COL_DIM)
-	lv.name = "Level"
-	meta.add_child(lv)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meta.add_child(sp)
-	var cp := UIStyle.label("CP%d" % int(m.get("cp", 0)), 9, COL_GOLD)
-	cp.name = "Cp"
-	meta.add_child(cp)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 1)
+	row.add_child(col)
 
-	col.add_child(_mini_resource_bar("HpBar", float(m.get("hp", 0)), float(m.get("max_hp", 1)), COL_OK, ICON_HP))
-	col.add_child(_mini_resource_bar("MpBar", float(m.get("mp", 0)), float(m.get("max_mp", 1)), COL_MP, ICON_MP))
+	var name_lbl := UIStyle.label(str(m.get("name", "")), 10, COL_TEXT)
+	name_lbl.clip_text = true
+	col.add_child(name_lbl)
+	var mp_lbl := UIStyle.label("MP %d/%d" % [int(m.get("mp", 0)), int(m.get("max_mp", 1))], 10, COL_DIM)
+	mp_lbl.name = "MpText"
+	col.add_child(mp_lbl)
+	col.add_child(_mini_resource_bar("HpBar", float(m.get("hp", 0)), float(m.get("max_hp", 1)), COL_OK, ""))
 
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -986,12 +1052,13 @@ func _mini_resource_bar(node_name: String, cur: float, mx: float, fill_color: Co
 	var row := HBoxContainer.new()
 	row.name = node_name
 	row.add_theme_constant_override("separation", 2)
-	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(10, 10)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture = _load_tex(icon_path)
-	row.add_child(icon)
+	if icon_path != "":
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(10, 10)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = _load_tex(icon_path)
+		row.add_child(icon)
 	var bar := ProgressBar.new()
 	bar.name = "Bar"
 	bar.min_value = 0
@@ -1167,6 +1234,9 @@ func _refresh_gate_row(gate_name: String) -> void:
 				hp_state.add_theme_color_override("font_color", COL_BAD)
 		_set_hp_gauge(hp_row, "OursHp", float(atk_hp), float(maxi(atk_max, atk_hp)))
 		_set_hp_gauge(hp_row, "TheirsHp", float(def_hp), float(maxi(def_max, def_hp)))
+		var count_lbl: Label = hp_row.find_child("Count", true, false) as Label
+		if count_lbl:
+			count_lbl.text = "%d/%d" % [int(g.get("atk", 0)), int(g.get("def", 0))]
 
 
 func _refresh_buff_btn(buff_id: String) -> void:
@@ -1206,8 +1276,9 @@ func sync_minimap_view() -> void:
 	var cam: Vector2 = _get_cam.call()
 	var zoom: float = float(_get_zoom.call())
 	var vis := Vector2(CENTER_W, MAIN_H) / maxf(zoom, 0.01)
-	var sx := MINIMAP_SIZE.x / MAP_FULL.x
-	var sy := MINIMAP_SIZE.y / MAP_FULL.y
+	var sz := _minimap.size if _minimap != null else MINIMAP_SIZE
+	var sx := sz.x / MAP_FULL.x
+	var sy := sz.y / MAP_FULL.y
 	_minimap_view.position = Vector2(cam.x * sx, cam.y * sy)
 	_minimap_view.size = Vector2(vis.x * sx, vis.y * sy)
 
@@ -1319,8 +1390,9 @@ func _on_minimap_gui_input(event: InputEvent) -> void:
 
 
 func _goto_minimap(local_pos: Vector2) -> void:
-	var mx := clampf(local_pos.x, 0.0, MINIMAP_SIZE.x) / MINIMAP_SIZE.x * MAP_FULL.x
-	var my := clampf(local_pos.y, 0.0, MINIMAP_SIZE.y) / MINIMAP_SIZE.y * MAP_FULL.y
+	var sz := _minimap.size if _minimap != null else MINIMAP_SIZE
+	var mx := clampf(local_pos.x, 0.0, sz.x) / sz.x * MAP_FULL.x
+	var my := clampf(local_pos.y, 0.0, sz.y) / sz.y * MAP_FULL.y
 	if camera_goto.is_valid():
 		camera_goto.call(Vector2(mx, my))
 
