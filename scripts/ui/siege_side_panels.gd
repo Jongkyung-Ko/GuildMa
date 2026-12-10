@@ -226,6 +226,7 @@ func _build_left() -> void:
 	_live_fill["atk"] = _plate_bar(shell, Rect2(286, 252, 316, 14), Color(0.12, 0.50, 0.95))
 	_live_fill["def"] = _plate_bar(shell, Rect2(286, 500, 326, 13), Color(0.90, 0.24, 0.14))
 	_refresh_left_live()
+	_mount_item_grid(shell)
 
 
 func _plate_to_local(r: Rect2) -> Rect2:
@@ -488,50 +489,165 @@ func _make_buff_btn(buff_id: String) -> Button:
 	return b
 
 
+## Existing catalog rows shown when the bag has none of that category yet.
+const EXISTING_ITEM_SEED := [
+	{"id": "potion_hp_s", "name": "체력 물약(소)", "count": 3, "icon": "res://assets/items/health_potion.png"},
+	{"id": "potion_mp_s", "name": "마나 물약(소)", "count": 2, "icon": "res://assets/items/mana_potion.png"},
+	{"id": "potion_hp_m", "name": "체력 물약(중)", "count": 1, "icon": "res://assets/items/health_potion_mid.png"},
+	{"id": "elixir_str", "name": "힘의 영약", "count": 1, "icon": "res://assets/items/strength_elixir.png"},
+	{"id": "enhance_stone", "name": "강화석", "count": 8, "icon": "res://assets/items/enhance_stone.png"},
+	{"id": "ore_iron", "name": "철광석", "count": 4, "icon": "res://assets/items/iron_ore.png"},
+	{"id": "crystal_fire", "name": "화염 결정", "count": 2, "icon": "res://assets/items/fire_crystal.png"},
+	{"id": "leather_scrap", "name": "가죽 조각", "count": 3, "icon": "res://assets/items/leather_scrap.png"},
+]
+
+
+func _append_existing_items() -> void:
+	var seen := {}
+	for it in items:
+		seen[str(it.get("id", ""))] = true
+	var added := 0
+	if GameState != null:
+		for entry in GameState.inventory:
+			var iid := str(entry.get("id", ""))
+			var qty := int(entry.get("qty", 0))
+			if iid == "" or qty <= 0 or seen.has(iid):
+				continue
+			var def: Dictionary = GameState.get_item(iid)
+			var cat := str(def.get("category", ""))
+			if cat != "consumable" and cat != "material":
+				continue
+			items.append({
+				"id": iid,
+				"name": str(def.get("name", iid)),
+				"count": qty,
+				"icon": str(def.get("icon", "")),
+				"inventory": true,
+			})
+			seen[iid] = true
+			added += 1
+	if added > 0:
+		return
+	for seed in EXISTING_ITEM_SEED:
+		var sid := str(seed.get("id", ""))
+		if seen.has(sid):
+			continue
+		var def: Dictionary = {}
+		if GameState != null:
+			def = GameState.get_item(sid)
+		var qty := int(seed.get("count", 0))
+		var bound := GameState != null and GameState.inventory_qty(sid) > 0
+		if bound:
+			qty = GameState.inventory_qty(sid)
+		var icon := str(def.get("icon", ""))
+		if icon == "":
+			icon = str(seed.get("icon", ""))
+		var nm := str(def.get("name", ""))
+		if nm == "":
+			nm = str(seed.get("name", sid))
+		items.append({
+			"id": sid,
+			"name": nm,
+			"count": qty,
+			"icon": icon,
+			"inventory": bound,
+		})
+
+
+func _mount_item_grid(shell: Control) -> void:
+	_append_existing_items()
+	## Cover the baked buff-item art. Icons and ×counts are drawn on top.
+	var local := _plate_to_local(Rect2(18, 752, 828, 388))
+	var cover := Panel.new()
+	cover.name = "ItemGridCover"
+	cover.position = local.position
+	cover.size = local.size
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.10, 0.065, 0.04, 1.0)
+	bg.set_corner_radius_all(6)
+	bg.content_margin_left = 8
+	bg.content_margin_right = 8
+	bg.content_margin_top = 4
+	bg.content_margin_bottom = 6
+	cover.add_theme_stylebox_override("panel", bg)
+	shell.add_child(cover)
+
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 8
+	box.offset_top = 2
+	box.offset_right = -8
+	box.offset_bottom = -4
+	box.add_theme_constant_override("separation", 4)
+	cover.add_child(box)
+	cover.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var title := UIStyle.label("전투 아이템", 15, COL_GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(grid)
+	_item_btns.clear()
+	for i in range(items.size()):
+		grid.add_child(_make_item_btn(i))
+
+
 func _make_item_btn(idx: int) -> Control:
 	var it: Dictionary = items[idx]
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(120, 52)
+	host_row.custom_minimum_size = Vector2(70, 70)
+	host_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	var panel := PanelContainer.new()
+	var panel := Panel.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.1, 0.12, 0.18, 0.95)
+	psb.bg_color = Color(0.08, 0.07, 0.1, 0.95)
 	psb.border_color = PANEL_EDGE
 	psb.set_border_width_all(1)
-	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 4
-	psb.content_margin_right = 4
-	psb.content_margin_top = 4
-	psb.content_margin_bottom = 4
+	psb.set_corner_radius_all(6)
 	panel.add_theme_stylebox_override("panel", psb)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host_row.add_child(panel)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	panel.add_child(row)
 
 	var icon := TextureRect.new()
 	icon.name = "Icon"
-	icon.custom_minimum_size = Vector2(36, 36)
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 4
+	icon.offset_top = 3
+	icon.offset_right = -4
+	icon.offset_bottom = -3
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.texture = ItemUI.load_icon(it)
 	if icon.texture == null:
 		icon.texture = _load_tex(str(it.get("icon", "")))
-	row.add_child(icon)
+	host_row.add_child(icon)
 
-	var txt := VBoxContainer.new()
-	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.add_theme_constant_override("separation", 0)
-	row.add_child(txt)
-	var name_lbl := UIStyle.label(str(it.get("name", "")), 11, COL_TEXT)
-	name_lbl.name = "Name"
-	txt.add_child(name_lbl)
-	var count_lbl := UIStyle.label("", 11, COL_GOLD)
+	var count_lbl := UIStyle.label("", 13, Color(1, 0.95, 0.82))
 	count_lbl.name = "Count"
-	txt.add_child(count_lbl)
+	count_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	count_lbl.offset_top = -18
+	count_lbl.offset_bottom = -1
+	count_lbl.offset_right = -3
+	count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	count_lbl.add_theme_constant_override("outline_size", 5)
+	count_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host_row.add_child(count_lbl)
+	host_row.tooltip_text = str(it.get("name", ""))
 
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1069,8 +1185,12 @@ func _refresh_item_btn(idx: int) -> void:
 	var row: Control = _item_btns[idx]
 	var it: Dictionary = items[idx]
 	var count_lbl: Label = row.find_child("Count", true, false) as Label
+	var left := int(it.get("count", 0))
 	if count_lbl:
-		count_lbl.text = "×%d" % int(it.get("count", 0))
+		count_lbl.text = "×%d" % left
+	var icon: CanvasItem = row.find_child("Icon", true, false) as CanvasItem
+	if icon:
+		icon.modulate = Color(1, 1, 1, 1) if left > 0 else Color(1, 1, 1, 0.35)
 	var hit: Button = null
 	for c in row.get_children():
 		if c is Button:
@@ -1129,7 +1249,13 @@ func _on_item_clicked(idx: int) -> void:
 	if count <= 0:
 		toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
 		return
-	it["count"] = count - 1
+	if bool(it.get("inventory", false)) and GameState != null:
+		if not GameState.remove_item(str(it.get("id", "")), 1):
+			toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
+			return
+		it["count"] = GameState.inventory_qty(str(it.get("id", "")))
+	else:
+		it["count"] = count - 1
 	items[idx] = it
 	_refresh_item_btn(idx)
 	toast.call("%s 사용 (−1, 남은 수량 %d)" % [str(it.get("name", "")), int(it.get("count", 0))])
