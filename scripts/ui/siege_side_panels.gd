@@ -9,7 +9,8 @@ const RIGHT_W := 302.0
 const MAIN_H := 776.0
 const TOP_H := 64.0
 const CENTER_W := 764.0
-const LEFT_REF := "res://assets/ui/siege/left_battle_ref.png"
+const LEFT_REF := "res://assets/ui/siege/left_battle_live.png"
+const REF_PLATE := Vector2(864, 1152)
 const MINIMAP_SIZE := Vector2(200, 112)
 const MAP_FULL := Vector2(4288, 3104)
 const MEMBER_COLS := 3
@@ -90,7 +91,11 @@ var _lord_dot: ColorRect
 var _get_cam: Callable
 var _get_zoom: Callable
 var _map_plate_tex: Texture2D
-var _faction_cards: Dictionary = {} ## "atk"|"def" -> card root
+var _faction_cards: Dictionary = {}
+var _live_cp: Dictionary = {}
+var _live_hp: Dictionary = {}
+var _live_fill: Dictionary = {}
+var _live_track: Dictionary = {} ## "atk"|"def" -> card root
 
 
 func setup(p_host: Control, map_tex: Texture2D, p_camera_goto: Callable, p_toast: Callable, p_get_cam: Callable, p_get_zoom: Callable) -> void:
@@ -212,6 +217,80 @@ func _build_left() -> void:
 	_add_ref_hotspot(shell, Rect2(0.025, 0.548, 0.31, 0.085), func(): _apply_ref_gate("서문", "공격"))
 	_add_ref_hotspot(shell, Rect2(0.345, 0.548, 0.31, 0.085), func(): _apply_ref_gate("중문", "방어"))
 	_add_ref_hotspot(shell, Rect2(0.665, 0.548, 0.31, 0.085), func(): _apply_ref_gate("동문", "성문 돌파"))
+
+	## Live CP / HP sit where the plate's baked numbers were.
+	_live_cp["atk"] = _plate_label(shell, Rect2(268, 176, 322, 70), 30, Color(0.95, 0.80, 0.45))
+	_live_hp["atk"] = _plate_label(shell, Rect2(300, 276, 260, 42), 16, Color(0.93, 0.90, 0.84))
+	_live_cp["def"] = _plate_label(shell, Rect2(268, 412, 322, 78), 30, Color(0.95, 0.80, 0.45))
+	_live_hp["def"] = _plate_label(shell, Rect2(300, 524, 260, 42), 16, Color(0.93, 0.90, 0.84))
+	_live_fill["atk"] = _plate_bar(shell, Rect2(286, 252, 316, 14), Color(0.12, 0.50, 0.95))
+	_live_fill["def"] = _plate_bar(shell, Rect2(286, 500, 326, 13), Color(0.90, 0.24, 0.14))
+	_refresh_left_live()
+
+
+func _plate_to_local(r: Rect2) -> Rect2:
+	var sx := LEFT_W / REF_PLATE.x
+	var sy := MAIN_H / REF_PLATE.y
+	return Rect2(r.position.x * sx, r.position.y * sy, r.size.x * sx, r.size.y * sy)
+
+
+func _plate_label(parent: Control, ref_rect: Rect2, font_size: int, color: Color) -> Label:
+	var local := _plate_to_local(ref_rect)
+	var lbl := Label.new()
+	lbl.position = local.position
+	lbl.size = local.size
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UIStyle:
+		UIStyle.apply_font(lbl, font_size)
+	parent.add_child(lbl)
+	return lbl
+
+
+func _plate_bar(parent: Control, ref_rect: Rect2, color: Color) -> Panel:
+	var local := _plate_to_local(ref_rect)
+	var fill := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(int(maxf(2.0, local.size.y * 0.5)))
+	fill.add_theme_stylebox_override("panel", sb)
+	fill.position = local.position
+	fill.size = local.size
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(fill)
+	_live_track[fill] = local.size.x
+	return fill
+
+
+func _refresh_left_live() -> void:
+	_paint_side_live("atk")
+	_paint_side_live("def")
+
+
+func _paint_side_live(side: String) -> void:
+	var is_atk := side == "atk"
+	var hp := float(faction_totals.get("atk_hp" if is_atk else "def_hp", 0))
+	var mx := float(faction_totals.get("atk_max" if is_atk else "def_max", 0))
+	var cp := int(faction_totals.get("atk_cp" if is_atk else "def_cp", 0))
+	var ceiling := maxf(mx, hp)
+	var ratio := 0.0 if ceiling <= 0.01 else clampf(hp / ceiling, 0.0, 1.0)
+	var cp_lbl: Label = _live_cp.get(side)
+	if cp_lbl:
+		cp_lbl.text = "CP  %s" % _fmt_int(cp)
+	var hp_lbl: Label = _live_hp.get(side)
+	if hp_lbl:
+		hp_lbl.text = "HP  %d / %d" % [int(round(hp)), int(round(ceiling))]
+	var fill: Panel = _live_fill.get(side)
+	if fill:
+		var full_w := float(_live_track.get(fill, fill.size.x))
+		var w := full_w * ratio
+		if ratio > 0.02:
+			w = maxf(w, fill.size.y)
+		fill.size.x = w
+		fill.visible = w > 0.5
 
 
 func _add_ref_hotspot(parent: Control, norm: Rect2, cb: Callable) -> void:
@@ -889,6 +968,7 @@ func _recompute_faction_totals() -> void:
 func _refresh_faction_cards() -> void:
 	_refresh_one_faction_card("atk", COL_ATK)
 	_refresh_one_faction_card("def", COL_DEF)
+	_refresh_left_live()
 
 
 func _refresh_one_faction_card(side: String, _accent: Color) -> void:
