@@ -510,7 +510,27 @@ func _patch_top_bar_timer_digits() -> void:
 			if x < img.get_width() and y < img.get_height():
 				img.set_pixel(x, y, fill)
 	## Nudge right+down so the red troop plate and top chrome don't clip the rim.
-	img.blit_rect(icon, Rect2i(0, 0, 52, 44), Vector2i(762, 11))
+	var dest := Vector2i(762, 11)
+	img.blit_rect(icon, Rect2i(0, 0, 52, 44), dest)
+	## The baked stopwatch is already flat on the left; rebuild that rim as a gold arc.
+	var cx := float(dest.x + 34)
+	var cy := float(dest.y + 27)
+	var rad := 14.5
+	var gold := Color(0.98, 0.86, 0.31, 1.0)
+	for y in range(dest.y, dest.y + 44):
+		for x in range(dest.x - 6, dest.x + 28):
+			if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height():
+				continue
+			var dx := float(x) - cx
+			var dy := float(y) - cy
+			var d2 := dx * dx + dy * dy
+			if d2 > rad * rad or d2 < (rad - 3.2) * (rad - 3.2):
+				continue
+			if dx > -1.0:
+				continue
+			var cur := img.get_pixel(x, y)
+			if cur.r + cur.g + cur.b < 0.35:
+				img.set_pixel(x, y, gold)
 	bar.texture = ImageTexture.create_from_image(img)
 
 
