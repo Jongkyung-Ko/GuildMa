@@ -17,6 +17,7 @@ const MINIMAP_SIZE := Vector2(200, 112)
 const MAP_FULL := Vector2(4288, 3104)
 const MEMBER_COLS := 3
 const MEMBER_VISIBLE_MAX := 18
+const ITEM_COLS := 4
 
 const COL_ATK := Color(0.35, 0.62, 0.95)
 const COL_DEF := Color(0.9, 0.35, 0.38)
@@ -196,7 +197,7 @@ func _section(parent: VBoxContainer, title: String) -> VBoxContainer:
 
 
 func _build_left() -> void:
-	## Reference plate, squeezed to the same width as the right column.
+	## Narrow column, but the reference plate keeps its 864×1152 aspect.
 	var shell := Control.new()
 	shell.name = "LeftSituation"
 	shell.position = Vector2(0, TOP_H)
@@ -205,14 +206,23 @@ func _build_left() -> void:
 	shell.clip_contents = true
 	host.add_child(shell)
 
+	var bg := ColorRect.new()
+	bg.color = Color(0.09, 0.055, 0.03, 1.0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shell.add_child(bg)
+
 	var plate := TextureRect.new()
 	plate.name = "LeftRefPlate"
-	plate.set_anchors_preset(Control.PRESET_FULL_RECT)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	plate.stretch_mode = TextureRect.STRETCH_SCALE
+	plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	plate.texture = _load_tex(LEFT_REF)
+	var plate_size := Vector2(LEFT_W, LEFT_W * REF_PLATE.y / REF_PLATE.x)
+	plate.position = Vector2.ZERO
+	plate.size = plate_size
+	plate.custom_minimum_size = plate_size
 	shell.add_child(plate)
 
 	## Hit targets sit on the reference labels without redrawing them.
@@ -232,10 +242,13 @@ func _build_left() -> void:
 	_mount_item_grid(shell)
 
 
+func _plate_scale() -> float:
+	return LEFT_W / REF_PLATE.x
+
+
 func _plate_to_local(r: Rect2) -> Rect2:
-	var sx := LEFT_W / REF_PLATE.x
-	var sy := MAIN_H / REF_PLATE.y
-	return Rect2(r.position.x * sx, r.position.y * sy, r.size.x * sx, r.size.y * sy)
+	var s := _plate_scale()
+	return Rect2(r.position * s, r.size * s)
 
 
 func _plate_label(parent: Control, ref_rect: Rect2, font_size: int, color: Color) -> Label:
@@ -303,8 +316,10 @@ func _add_ref_hotspot(parent: Control, norm: Rect2, cb: Callable) -> void:
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.modulate = Color(1, 1, 1, 0.01)
-	b.position = Vector2(norm.position.x * LEFT_W, norm.position.y * MAIN_H)
-	b.size = Vector2(norm.size.x * LEFT_W, norm.size.y * MAIN_H)
+	var src := Rect2(norm.position * REF_PLATE, norm.size * REF_PLATE)
+	var local := _plate_to_local(src)
+	b.position = local.position
+	b.size = local.size
 	b.pressed.connect(cb)
 	parent.add_child(b)
 
@@ -560,12 +575,12 @@ func _append_existing_items() -> void:
 
 func _mount_item_grid(shell: Control) -> void:
 	_append_existing_items()
-	## Cover the baked buff-item art. Icons and ×counts are drawn on top.
-	var local := _plate_to_local(Rect2(18, 752, 828, 388))
+	## Replace the baked item art. Icons stay square; fewer per row.
+	var top := _plate_to_local(Rect2(0, 820, 10, 10)).position.y
 	var cover := Panel.new()
 	cover.name = "ItemGridCover"
-	cover.position = local.position
-	cover.size = local.size
+	cover.position = Vector2(6, top)
+	cover.size = Vector2(LEFT_W - 12, MAIN_H - top - 6)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.10, 0.065, 0.04, 1.0)
@@ -596,12 +611,16 @@ func _mount_item_grid(shell: Control) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+
 	var grid := GridContainer.new()
-	grid.columns = 6
+	grid.columns = ITEM_COLS
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(grid)
+	center.add_child(grid)
 	_item_btns.clear()
 	for i in range(items.size()):
 		grid.add_child(_make_item_btn(i))
@@ -610,9 +629,11 @@ func _mount_item_grid(shell: Control) -> void:
 func _make_item_btn(idx: int) -> Control:
 	var it: Dictionary = items[idx]
 	var host_row := Control.new()
-	var cell := maxf(40.0, (LEFT_W - 40.0) / 6.0)
+	var gap := 6.0
+	var avail := LEFT_W - 28.0
+	var cell := floorf((avail - gap * float(ITEM_COLS - 1)) / float(ITEM_COLS))
 	host_row.custom_minimum_size = Vector2(cell, cell)
-	host_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 	var panel := Panel.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
