@@ -27,7 +27,11 @@ func _ready() -> void:
 
 func mark_identity(enemy_guild: String) -> void:
 	_tint = Color.WHITE
-	if siege_side == "def":
+	var is_enemy_lord := siege_side == "def" and str(job) == "lord"
+	if is_enemy_lord:
+		display_name = "%s 군주 %s" % [enemy_guild, display_name]
+		_tint = Color(1.0, 0.5, 0.42)
+	elif siege_side == "def":
 		display_name = "%s · %s" % [enemy_guild, display_name]
 		_tint = Color(1.0, 0.72, 0.72)
 	elif siege_side == "lord":
@@ -41,12 +45,14 @@ func mark_identity(enemy_guild: String) -> void:
 		_name_label.name = "Name"
 		_name_label.visible = true
 		_name_label.text = display_name
-		_name_label.size = Vector2(200, 22)
-		_name_label.position = Vector2(-100, -96)
+		_name_label.size = Vector2(220, 22)
+		_name_label.position = Vector2(-110, -96)
 		_name_label.add_theme_font_size_override("font_size", 16)
 		_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 		_name_label.add_theme_constant_override("outline_size", 5)
-		if siege_side == "def":
+		if is_enemy_lord:
+			_name_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.28))
+		elif siege_side == "def":
 			_name_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.38))
 		elif siege_side == "lord":
 			_name_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))

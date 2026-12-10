@@ -26,6 +26,9 @@ var gate_hp: Dictionary = {}
 var lord_gate: String = "중문"
 var roster: Array = []
 var lord: Dictionary = {}
+## Enemy guild lord — fights with defenders and reinforces threatened gates.
+var def_lord: Dictionary = {}
+var def_lord_gate: String = "중문"
 ## source_id → snapshot. HP 0 this siege → stays 빈사; cannot redeploy.
 var incapacitated: Dictionary = {}
 var log_line: String = ""
@@ -43,6 +46,8 @@ func setup() -> void:
 	defenders = {"서문": [], "중문": [], "동문": []}
 	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
 	incapacitated = {}
+	def_lord = {}
+	def_lord_gate = "중문"
 	elapsed_sec = 0.0
 	started = false
 	clock_paused = false
@@ -50,7 +55,8 @@ func setup() -> void:
 	outcome_reason = ""
 	_load_roster()
 	_spawn_defenders()
-	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명 · 제한 %d분" % [
+	_spawn_def_lord()
+	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명 + 군주 · 제한 %d분" % [
 		ENEMY_GUILD, DEF_ARCHERS_PER_GATE, int(TIME_LIMIT_SEC / 60.0)
 	]
 
@@ -147,6 +153,36 @@ func _spawn_defenders() -> void:
 		for a in range(DEF_ARCHERS_PER_GATE):
 			var archer := _make_unit(_unnamed_archer(a), "def_%s_archer_%d" % [gate, a], "def")
 			defenders[gate].append(archer)
+
+
+func _spawn_def_lord() -> void:
+	## Fortress lord for the defending guild — supports whichever gate is pressed.
+	def_lord_gate = "중문"
+	var src := {
+		"id": "enemy_lord",
+		"name": "카론",
+		"job": "lord",
+		"level": 7,
+		"portrait": "res://assets/sprites/characters/portrait_lord.png",
+	}
+	def_lord = _make_unit(src, "def_lord", "def")
+	## Tougher than a normal mirror unit so the lord can hold a lane.
+	var hp := float(def_lord.get("hp", 200.0)) * 1.85
+	def_lord["hp"] = hp
+	def_lord["max_hp"] = hp
+	def_lord["cp"] = maxi(int(def_lord.get("cp", 0)), 320)
+
+
+func is_def_lord_alive() -> bool:
+	if def_lord.is_empty():
+		return false
+	return float(def_lord.get("hp", 0.0)) > 0.0
+
+
+func mark_def_lord_defeated() -> void:
+	if typeof(def_lord) == TYPE_DICTIONARY:
+		def_lord["hp"] = 0.0
+	log_line = "%s 군주가 쓰러졌습니다" % ENEMY_GUILD
 
 
 func _unnamed_archer(index: int) -> Dictionary:
@@ -458,6 +494,11 @@ func slot_pos(gate: String, faction: String, index: int) -> Vector2:
 func lord_pos() -> Vector2:
 	var base: Vector2 = ANCHOR.get(lord_gate, Vector2(2144, 1552))
 	return base + Vector2(0, -90)
+
+
+func def_lord_pos() -> Vector2:
+	var base: Vector2 = ANCHOR.get(def_lord_gate, Vector2(2144, 1552))
+	return base + Vector2(0, 90)
 
 
 func nearest_gate(plate: Vector2, max_dist: float = 220.0) -> String:

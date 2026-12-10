@@ -434,6 +434,8 @@ func _process(delta: float) -> void:
 		_field.sync()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)
+		if _field.has_method("tick_def_lord"):
+			_field.tick_def_lord(delta)
 	_refresh_timer_hud()
 	_check_battle_outcome()
 	_push_gate_status()

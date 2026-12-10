@@ -19,6 +19,7 @@ var _ctx = null
 var _threats: Dictionary = {}
 var _doors: Dictionary = {}
 var _engines: Array = []
+var _def_lord_retarget_t: float = 0.0
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -77,6 +78,9 @@ func command_of(gate: String) -> String:
 func attack_mul_for(fighter) -> float:
 	var mul := 1.0
 	if str(fighter.siege_side) == "def":
+		## Defending lord aura: reinforce the gate they stand on.
+		if battle != null and battle.is_def_lord_alive() and str(battle.def_lord_gate) == str(fighter.gate_id):
+			mul *= 1.2
 		return mul
 	if bool(buffs.get("atk", {}).get("active", false)):
 		mul *= 1.15
@@ -88,6 +92,8 @@ func attack_mul_for(fighter) -> float:
 func taken_mul_for(fighter) -> float:
 	var taken := 1.0
 	if str(fighter.siege_side) == "def":
+		if battle != null and battle.is_def_lord_alive() and str(battle.def_lord_gate) == str(fighter.gate_id):
+			taken *= 0.88
 		return taken
 	if bool(buffs.get("def", {}).get("active", false)):
 		taken *= 0.9
@@ -507,6 +513,13 @@ func sync() -> void:
 			ai += 1
 		_refresh_door(gate)
 	want["lord"] = {"unit": battle.lord, "gate": str(battle.lord_gate), "side": "lord", "index": 0}
+	if battle.has_method("is_def_lord_alive") and bool(battle.is_def_lord_alive()):
+		want["def_lord"] = {
+			"unit": battle.def_lord,
+			"gate": str(battle.def_lord_gate),
+			"side": "def",
+			"index": 0,
+		}
 	var stale: Array = []
 	for uid in fighters.keys():
 		if not want.has(uid) or fighters[uid] == null or not is_instance_valid(fighters[uid]):
@@ -531,6 +544,9 @@ func sync() -> void:
 			unit["hp"] = float(fighter.hp)
 			unit["max_hp"] = float(fighter.hp_max)
 			unit["pos"] = fighter.position
+			if str(uid) == "def_lord" and typeof(battle.def_lord) == TYPE_DICTIONARY:
+				battle.def_lord["hp"] = float(fighter.hp)
+				battle.def_lord["max_hp"] = float(fighter.hp_max)
 			## Lock guild attackers as 빈사 as soon as HP hits 0 (before vanish FX ends).
 			if bool(fighter.is_dead) and str(spec.side) == "atk":
 				var sid := str(unit.get("source_id", ""))
@@ -578,6 +594,40 @@ func teleport_lord(gate: String) -> void:
 		lord.position = spot
 
 
+func teleport_def_lord(gate: String) -> void:
+	if battle == null or not battle.is_def_lord_alive():
+		return
+	var ok := false
+	for g in battle.GATES:
+		if str(g) == gate:
+			ok = true
+			break
+	if not ok:
+		return
+	battle.def_lord_gate = gate
+	var spec := {
+		"gate": gate,
+		"side": "def",
+		"index": 0,
+		"uid": "def_lord",
+		"unit": battle.def_lord,
+	}
+	var spot: Vector2 = _home(spec)
+	var lord = fighters.get("def_lord")
+	if lord == null or not is_instance_valid(lord):
+		sync()
+		lord = fighters.get("def_lord")
+	if lord == null or not is_instance_valid(lord):
+		return
+	lord.gate_id = gate
+	lord.siege_side = "def"
+	if lord.has_method("appear_at"):
+		lord.appear_at(spot)
+	else:
+		lord.home = spot
+		lord.position = spot
+
+
 func lord_position() -> Vector2:
 	var lord = fighters.get("lord")
 	if lord != null and is_instance_valid(lord):
@@ -585,6 +635,43 @@ func lord_position() -> Vector2:
 	if battle != null:
 		return battle.lord_pos()
 	return Vector2.ZERO
+
+
+func def_lord_position() -> Vector2:
+	var lord = fighters.get("def_lord")
+	if lord != null and is_instance_valid(lord):
+		return lord.position
+	if battle != null and battle.has_method("def_lord_pos"):
+		return battle.def_lord_pos()
+	return Vector2.ZERO
+
+
+func tick_def_lord(delta: float) -> void:
+	## Auto-reinforce the gate under the heaviest pressure.
+	if not fighting or battle == null or not battle.is_def_lord_alive():
+		return
+	_def_lord_retarget_t = maxf(0.0, _def_lord_retarget_t - delta)
+	if _def_lord_retarget_t > 0.0:
+		return
+	_def_lord_retarget_t = 2.4
+	var best := str(battle.def_lord_gate)
+	var best_score := -999.0
+	for gate in battle.GATES:
+		var score := 0.0
+		if is_gate_under_attack(gate):
+			score += 6.0
+		var totals: Dictionary = hp_totals(gate)
+		score += float(totals.get("atk_n", 0)) * 1.8
+		score += (1.0 - clampf(float(battle.gate_hp.get(gate, 1.0)) / float(battle.GATE_HP_MAX), 0.0, 1.0)) * 4.0
+		if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
+			score -= 3.0
+		if str(gate) == str(battle.def_lord_gate):
+			score += 0.5
+		if score > best_score:
+			best_score = score
+			best = str(gate)
+	if best != "" and best != str(battle.def_lord_gate):
+		teleport_def_lord(best)
 
 
 func retire_fighter(fighter) -> void:
@@ -598,14 +685,19 @@ func retire_fighter(fighter) -> void:
 			break
 	if uid != "":
 		fighters.erase(uid)
-	if battle != null and uid != "" and uid != "lord":
-		_drop_unit_by_uid(uid)
-	elif battle != null and uid == "lord":
+	if battle != null and uid == "lord":
 		# Keep lord data but mark defeated so counts stay honest.
 		if battle.has_method("mark_lord_defeated"):
 			battle.mark_lord_defeated()
 		elif typeof(battle.lord) == TYPE_DICTIONARY:
 			battle.lord["hp"] = 0.0
+	elif battle != null and uid == "def_lord":
+		if battle.has_method("mark_def_lord_defeated"):
+			battle.mark_def_lord_defeated()
+		elif typeof(battle.def_lord) == TYPE_DICTIONARY:
+			battle.def_lord["hp"] = 0.0
+	elif battle != null and uid != "":
+		_drop_unit_by_uid(uid)
 	if is_instance_valid(fighter):
 		fighter.queue_free()
 
@@ -767,6 +859,12 @@ func _home(spec: Dictionary) -> Vector2:
 	var side := str(spec.side)
 	var index := int(spec.index)
 	var z: Dictionary = Zones.of(gate)
+	var unit = spec.get("unit", {})
+	var is_def_lord := str(spec.get("uid", "")) == "def_lord"
+	if typeof(unit) == TYPE_DICTIONARY and str(unit.get("uid", "")) == "def_lord":
+		is_def_lord = true
+	if is_def_lord:
+		return Zones.def_lord_appear(gate)
 	if side == "def":
 		return Zones.slot(z.inside, index)
 	if side == "lord":

@@ -154,6 +154,16 @@ static func lord_appear(gate: String) -> Vector2:
 	return Vector2(mouth.get_center().x, mouth.end.y + 36.0)
 
 
+static func def_lord_appear(gate: String) -> Vector2:
+	## Defender side of the mouth — fortress lord stands just inside the gate.
+	var mouth: Rect2 = of(gate).mouth
+	if horizontal(gate):
+		if outside_is_low(gate):
+			return Vector2(mouth.end.x + 36.0, mouth.get_center().y)
+		return Vector2(mouth.position.x - 36.0, mouth.get_center().y)
+	return Vector2(mouth.get_center().x, mouth.position.y - 36.0)
+
+
 static func door_point(gate: String) -> Vector2:
 	var mouth: Rect2 = of(gate).mouth
 	if horizontal(gate):

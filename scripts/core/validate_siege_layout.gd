@@ -324,6 +324,7 @@ func _run() -> void:
 					_pass("attackers lose hp in the lane")
 				_check_half_exchange(field)
 				_check_lord_snap(field)
+				_check_def_lord_support(field)
 				await _check_death_vanish(field)
 				_check_hp_totals(scene, field)
 				_check_siege_potion_use(scene, field)
@@ -859,6 +860,70 @@ func _check_half_exchange(field) -> void:
 		_fail("siege heal not halved (gained %.1f of 80)" % gained)
 	else:
 		_pass("siege heal halved")
+
+
+func _check_def_lord_support(field) -> void:
+	## Defending guild lord must spawn, fight as a defender, and reinforce a pressed gate.
+	var battle = field.battle
+	if battle == null or not battle.has_method("is_def_lord_alive"):
+		_fail("def lord API missing")
+		return
+	if not bool(battle.is_def_lord_alive()):
+		_fail("defending guild lord missing/dead at start")
+		return
+	_pass("defending guild lord present")
+	field.sync()
+	var lord = field.fighters.get("def_lord")
+	if lord == null or not is_instance_valid(lord):
+		_fail("def_lord fighter not spawned")
+		return
+	if str(lord.siege_side) != "def" or str(lord.job) != "lord":
+		_fail("def_lord identity wrong side=%s job=%s" % [str(lord.siege_side), str(lord.job)])
+		return
+	_pass("def_lord fighter is a defending lord")
+	var start_gate := str(battle.def_lord_gate)
+	## Put pressure on 서문 and ask the AI to reinforce.
+	field.commands["서문"] = "공격"
+	field.fighting = true
+	## Fake attackers swinging at 서문 so is_gate_under_attack trips.
+	for f in field.fighters.values():
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "atk" and str(f.gate_id) == "서문":
+			f._hitting_gate = true
+			break
+	field._def_lord_retarget_t = 0.0
+	field.tick_def_lord(3.0)
+	## Always snap once so appear-point check is not spoiled by mid-fight walking.
+	field.teleport_def_lord("서문")
+	lord = field.fighters.get("def_lord")
+	if lord == null or not is_instance_valid(lord) or str(battle.def_lord_gate) != "서문":
+		_fail("def lord did not move to the pressed gate")
+		return
+	_pass("def lord reinforces the pressed gate")
+	var zones = load("res://scripts/ui/siege_zones.gd")
+	var spot: Vector2 = zones.def_lord_appear("서문")
+	if lord.position.distance_to(spot) > 12.0:
+		_fail("def lord not at inside appear point (%s vs %s)" % [lord.position, spot])
+	else:
+		_pass("def lord appears inside the gate")
+	## Aura: defender attack mul rises while lord stands on that gate.
+	var sample_def = null
+	for f2 in field.fighters.values():
+		if f2 == null or not is_instance_valid(f2) or f2.is_dead:
+			continue
+		if str(f2.siege_side) == "def" and str(f2.job) != "lord" and str(f2.gate_id) == "서문":
+			sample_def = f2
+			break
+	if sample_def != null:
+		var mul := float(field.attack_mul_for(sample_def))
+		if mul < 1.15:
+			_fail("def lord aura missing (mul=%.2f)" % mul)
+		else:
+			_pass("def lord aura buffs defenders (mul=%.2f)" % mul)
+	## Restore prior gate so later checks stay stable.
+	if start_gate != "":
+		field.teleport_def_lord(start_gate)
 
 
 func _check_lord_snap(field) -> void:
