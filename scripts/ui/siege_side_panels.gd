@@ -126,14 +126,8 @@ func _init_test_data() -> void:
 		"def": {"name": "방어력 증가", "active": false, "desc": "아군 방어 +10%"},
 		"rally": {"name": "전투 독려", "active": false, "desc": "사기 상승, 이동 속도 +5%"},
 	}
-	items = [
-		{"id": "fire", "name": "화염병", "count": 5, "color": Color(0.85, 0.25, 0.25), "icon": "res://assets/icons/siege/item_molotov.png"},
-		{"id": "heal", "name": "회복약", "count": 3, "color": Color(0.85, 0.35, 0.4), "icon": "res://assets/items/health_potion.png"},
-		{"id": "rally", "name": "독려북", "count": 2, "color": Color(0.9, 0.8, 0.2), "icon": "res://assets/icons/siege/buff_rally.png"},
-		{"id": "smoke", "name": "연막탄", "count": 1, "color": Color(0.45, 0.45, 0.5), "icon": "res://assets/icons/siege/item_smoke.png"},
-		{"id": "repair", "name": "수리키트", "count": 2, "color": Color(0.7, 0.55, 0.35), "icon": "res://assets/icons/siege/item_repair.png"},
-		{"id": "banner", "name": "돌격깃발", "count": 1, "color": Color(0.35, 0.55, 0.9), "icon": "res://assets/icons/siege/item_banner.png"},
-	]
+	## Battle tray is rebuilt from GameState.inventory (shop-bought + starter siege gear).
+	items = []
 	## Siege (attacker) menus map 1:1 to gate attack commands.
 	commands = {"서문": "공격", "중문": "공격", "동문": "공격"}
 	members = [
@@ -508,73 +502,52 @@ func _make_buff_btn(buff_id: String) -> Button:
 	return b
 
 
-## Existing catalog rows shown when the bag has none of that category yet.
-const EXISTING_ITEM_SEED := [
-	{"id": "potion_hp_s", "name": "체력 물약(소)", "count": 3, "icon": "res://assets/items/health_potion.png"},
-	{"id": "potion_mp_s", "name": "마나 물약(소)", "count": 2, "icon": "res://assets/items/mana_potion.png"},
-	{"id": "potion_hp_m", "name": "체력 물약(중)", "count": 1, "icon": "res://assets/items/health_potion_mid.png"},
-	{"id": "elixir_str", "name": "힘의 영약", "count": 1, "icon": "res://assets/items/strength_elixir.png"},
-	{"id": "enhance_stone", "name": "강화석", "count": 8, "icon": "res://assets/items/enhance_stone.png"},
-	{"id": "ore_iron", "name": "철광석", "count": 4, "icon": "res://assets/items/iron_ore.png"},
-	{"id": "crystal_fire", "name": "화염 결정", "count": 2, "icon": "res://assets/items/fire_crystal.png"},
-	{"id": "leather_scrap", "name": "가죽 조각", "count": 3, "icon": "res://assets/items/leather_scrap.png"},
-]
-
-
-func _append_existing_items() -> void:
-	var seen := {}
-	for it in items:
-		seen[str(it.get("id", ""))] = true
-	var added := 0
-	if GameState != null:
-		for entry in GameState.inventory:
-			var iid := str(entry.get("id", ""))
-			var qty := int(entry.get("qty", 0))
-			if iid == "" or qty <= 0 or seen.has(iid):
-				continue
-			var def: Dictionary = GameState.get_item(iid)
-			var cat := str(def.get("category", ""))
-			if cat != "consumable" and cat != "material":
-				continue
-			items.append({
-				"id": iid,
-				"name": str(def.get("name", iid)),
-				"count": qty,
-				"icon": str(def.get("icon", "")),
-				"inventory": true,
-			})
-			seen[iid] = true
-			added += 1
-	if added > 0:
+func _rebuild_items_from_inventory() -> void:
+	## Only real bag rows: siege weapons first, then owned consumables.
+	## Materials / fake demo rows stay out of the battle tray.
+	items.clear()
+	if GameState == null:
 		return
-	for seed in EXISTING_ITEM_SEED:
-		var sid := str(seed.get("id", ""))
-		if seen.has(sid):
+	if GameState.has_method("grant_starter_siege_weapons"):
+		GameState.grant_starter_siege_weapons(3)
+	var seen := {}
+	for it in GameState.catalog_items:
+		if str(it.get("category", "")) != "siege":
 			continue
-		var def: Dictionary = {}
-		if GameState != null:
-			def = GameState.get_item(sid)
-		var qty := int(seed.get("count", 0))
-		var bound := GameState != null and GameState.inventory_qty(sid) > 0
-		if bound:
-			qty = GameState.inventory_qty(sid)
-		var icon := str(def.get("icon", ""))
-		if icon == "":
-			icon = str(seed.get("icon", ""))
-		var nm := str(def.get("name", ""))
-		if nm == "":
-			nm = str(seed.get("name", sid))
+		var iid := str(it.get("id", ""))
+		var qty := int(GameState.inventory_qty(iid))
+		if iid == "" or qty <= 0 or seen.has(iid):
+			continue
 		items.append({
-			"id": sid,
-			"name": nm,
+			"id": iid,
+			"name": str(it.get("name", iid)),
 			"count": qty,
-			"icon": icon,
-			"inventory": bound,
+			"icon": str(it.get("icon", "")),
+			"inventory": true,
+			"category": "siege",
 		})
+		seen[iid] = true
+	for entry in GameState.inventory:
+		var iid2 := str(entry.get("id", ""))
+		var qty2 := int(entry.get("qty", 0))
+		if iid2 == "" or qty2 <= 0 or seen.has(iid2):
+			continue
+		var def: Dictionary = GameState.get_item(iid2)
+		if str(def.get("category", "")) != "consumable":
+			continue
+		items.append({
+			"id": iid2,
+			"name": str(def.get("name", iid2)),
+			"count": qty2,
+			"icon": str(def.get("icon", "")),
+			"inventory": true,
+			"category": "consumable",
+		})
+		seen[iid2] = true
 
 
 func _mount_item_grid(shell: Control) -> void:
-	_append_existing_items()
+	_rebuild_items_from_inventory()
 	## Replace the baked item art. Icons stay square; fewer per row.
 	var top := _plate_to_local(Rect2(0, 820, 10, 10)).position.y
 	var cover := Panel.new()

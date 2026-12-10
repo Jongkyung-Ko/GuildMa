@@ -108,6 +108,7 @@ func _run() -> void:
 			_fail("items test data missing")
 		else:
 			_pass("items test data present")
+		_check_siege_inventory_items(side)
 		if typeof(side.get("commands")) != TYPE_DICTIONARY or side.commands.size() < 3:
 			_fail("commands test data missing")
 		else:
@@ -137,9 +138,16 @@ func _run() -> void:
 
 		var items: Array = side.items
 		var c0: int = int(items[0].get("count", 0))
+		var first_id := str(items[0].get("id", ""))
+		var gs0: Node = root.get_node_or_null("/root/GameState")
+		var bag0 := 0
+		if gs0 != null:
+			bag0 = int(gs0.inventory_qty(first_id))
 		side.call("_on_item_clicked", 0)
 		if int(side.items[0].get("count", -1)) != c0 - 1:
 			_fail("item use did not decrease count")
+		elif gs0 != null and int(gs0.inventory_qty(first_id)) != bag0 - 1:
+			_fail("item use did not decrease GameState inventory")
 		else:
 			_pass("item use decreases count")
 
@@ -393,6 +401,83 @@ func _check_hp_totals(scene, field) -> void:
 		_fail("right-panel gate bar stuck (bar %.1f expected %.1f)" % [bar.value if bar else -1.0, expect])
 	else:
 		_pass("right-panel gate HP tracks the door (%.0f/%.0f)" % [door_hp, door_max])
+
+
+func _check_siege_inventory_items(side) -> void:
+	## Battle tray must mirror owned siege/consumable bag rows — not the old fake icons.
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null:
+		_fail("GameState missing for siege item check")
+		return
+	var catalog_siege: Array = gs.siege_catalog_ids()
+	if catalog_siege.is_empty():
+		_fail("catalog has no siege weapons")
+		return
+	_pass("catalog lists %d siege weapons" % catalog_siege.size())
+	## Reset siege rows so the starter pack check is deterministic in headless runs.
+	var kept: Array = []
+	for entry in gs.inventory:
+		var eid := str(entry.get("id", ""))
+		if str(gs.get_item(eid).get("category", "")) == "siege":
+			continue
+		kept.append(entry)
+	gs.inventory = kept
+	gs.grant_starter_siege_weapons(3)
+	side.call("_rebuild_items_from_inventory")
+	var short := []
+	for iid in catalog_siege:
+		if int(gs.inventory_qty(str(iid))) != 3:
+			short.append("%s=%d" % [str(iid), int(gs.inventory_qty(str(iid)))])
+	if not short.is_empty():
+		_fail("starter siege pack missing qty 3: %s" % ",".join(short))
+	else:
+		_pass("starter siege pack is 3 each")
+	var fake := ["fire", "smoke", "repair", "banner", "heal", "rally"]
+	var by_id := {}
+	for it in side.items:
+		var iid2 := str(it.get("id", ""))
+		by_id[iid2] = it
+		if iid2 in fake:
+			_fail("fake demo item still in siege tray: %s" % iid2)
+			return
+		if not bool(it.get("inventory", false)):
+			_fail("siege tray row not bound to inventory: %s" % iid2)
+			return
+		var bag := int(gs.inventory_qty(iid2))
+		if int(it.get("count", -1)) != bag:
+			_fail("tray count != bag for %s (%d vs %d)" % [iid2, int(it.get("count", -1)), bag])
+			return
+		var cat := str(gs.get_item(iid2).get("category", ""))
+		if cat != "siege" and cat != "consumable":
+			_fail("non-battle category in tray: %s (%s)" % [iid2, cat])
+			return
+	for iid3 in catalog_siege:
+		if not by_id.has(str(iid3)):
+			_fail("owned siege weapon missing from tray: %s" % str(iid3))
+			return
+	## Shop buy must show up on the next rebuild.
+	var potion := "potion_hp_s"
+	gs.gold = maxi(int(gs.gold), 5000)
+	var before := int(gs.inventory_qty(potion))
+	if not gs.buy_item(potion, 2):
+		_fail("could not buy consumable for siege tray check")
+		return
+	if int(gs.inventory_qty(potion)) != before + 2:
+		_fail("buy_item did not add potion qty")
+		return
+	side.call("_rebuild_items_from_inventory")
+	var found_potion := false
+	for it2 in side.items:
+		if str(it2.get("id", "")) == potion:
+			found_potion = true
+			if int(it2.get("count", -1)) != int(gs.inventory_qty(potion)):
+				_fail("bought potion count mismatch on tray")
+				return
+			break
+	if not found_potion:
+		_fail("bought consumable missing from siege tray")
+	else:
+		_pass("siege tray mirrors bag (siege + bought consumables)")
 
 
 func _check_lane_area() -> void:
