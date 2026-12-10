@@ -8,8 +8,10 @@ const RIGHT_W := 302.0
 const MAIN_H := 776.0
 const TOP_H := 64.0
 const CENTER_W := 1072.0
-const MINIMAP_SIZE := Vector2(270, 190)
+const MINIMAP_SIZE := Vector2(220, 140)
 const MAP_FULL := Vector2(4288, 3104)
+const MEMBER_COLS := 3
+const MEMBER_VISIBLE_MAX := 15
 
 const COL_ATK := Color(0.35, 0.62, 0.95)
 const COL_DEF := Color(0.9, 0.35, 0.38)
@@ -19,7 +21,26 @@ const COL_DIM := Color(0.72, 0.7, 0.64)
 const COL_OK := Color(0.45, 0.85, 0.5)
 const COL_WARN := Color(0.95, 0.75, 0.25)
 const COL_BAD := Color(0.9, 0.35, 0.35)
+const COL_MP := Color(0.35, 0.65, 0.95)
 const PANEL_EDGE := Color(0.82, 0.68, 0.32, 0.55)
+
+const JOB_ICON := {
+	"lord": "res://assets/icons/job/job_leader.png",
+	"tank": "res://assets/icons/job/job_tank.png",
+	"dps": "res://assets/icons/job/job_dealer.png",
+	"healer": "res://assets/icons/job/job_healer.png",
+	"mage": "res://assets/icons/job/job_mage.png",
+}
+const BUFF_ICON := {
+	"atk": "res://assets/icons/stat/stat_atk.png",
+	"def": "res://assets/icons/stat/stat_def.png",
+	"rally": "res://assets/icons/siege/buff_rally.png",
+}
+const ICON_ALLY := "res://assets/icons/siege/faction_ally.png"
+const ICON_ENEMY := "res://assets/icons/siege/faction_enemy.png"
+const ICON_GATE := "res://assets/icons/siege/gate_door.png"
+const ICON_HP := "res://assets/icons/stat/stat_hp.png"
+const ICON_MP := "res://assets/icons/siege/stat_mp.png"
 
 ## Camera focus points on the 4288×3104 plate (approx gates / plaza).
 const GATE_CAM := {
@@ -34,9 +55,14 @@ var toast: Callable ## func(msg: String)
 
 var gates: Dictionary = {} ## name -> {atk, def, state, atk_hp, atk_max, def_hp, def_max}
 var buffs: Dictionary = {} ## id -> {name, active, desc}
-var items: Array = [] ## {id, name, count, color}
+var items: Array = [] ## {id, name, count, color, icon}
 var commands: Dictionary = {} ## gate -> command string
-var members: Array = [] ## {name, job, hp, max_hp, state, color}
+var members: Array = [] ## member dicts for grid
+## Live faction totals (summed across gates).
+var faction_totals: Dictionary = {
+	"atk_hp": 0.0, "atk_max": 0.0, "def_hp": 0.0, "def_max": 0.0,
+	"atk_cp": 0, "def_cp": 0, "atk_n": 0, "def_n": 0,
+}
 
 var _gate_rows: Dictionary = {}
 var _hp_rows: Dictionary = {}
@@ -45,7 +71,7 @@ var _item_btns: Array = []
 var _cmd_opts: Dictionary = {}
 var _lord_btns: Dictionary = {}
 var lord_goto: Callable
-var _member_list: VBoxContainer
+var _member_grid: GridContainer
 var _detail_panel: PanelContainer
 var _detail_body: Label
 var _minimap: Control
@@ -57,6 +83,7 @@ var _lord_dot: ColorRect
 var _get_cam: Callable
 var _get_zoom: Callable
 var _map_plate_tex: Texture2D
+var _faction_cards: Dictionary = {} ## "atk"|"def" -> card root
 
 
 func setup(p_host: Control, map_tex: Texture2D, p_camera_goto: Callable, p_toast: Callable, p_get_cam: Callable, p_get_zoom: Callable) -> void:
@@ -108,12 +135,12 @@ func _init_test_data() -> void:
 	]
 	commands = {"서문": "공격", "중문": "방어", "동문": "성문 돌파"}
 	members = [
-		{"name": "마르크", "job": "탱커", "hp": 820, "max_hp": 900, "state": "전투 중", "color": Color(0.4, 0.55, 0.9)},
-		{"name": "레이나", "job": "DPS", "hp": 540, "max_hp": 620, "state": "전투 중", "color": Color(0.85, 0.4, 0.45)},
-		{"name": "카이", "job": "힐러", "hp": 480, "max_hp": 560, "state": "대기", "color": Color(0.4, 0.8, 0.5)},
-		{"name": "린", "job": "마법사", "hp": 210, "max_hp": 500, "state": "부상", "color": Color(0.7, 0.45, 0.9)},
-		{"name": "보린", "job": "탱커", "hp": 760, "max_hp": 880, "state": "전투 중", "color": Color(0.35, 0.5, 0.85)},
-		{"name": "세라", "job": "DPS", "hp": 600, "max_hp": 640, "state": "대기", "color": Color(0.9, 0.55, 0.35)},
+		{"name": "마르크", "job": "tank", "job_name": "탱커", "hp": 820, "max_hp": 900, "mp": 120, "max_mp": 160, "level": 4, "cp": 220, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_tank.png"},
+		{"name": "레이나", "job": "dps", "job_name": "딜러", "hp": 540, "max_hp": 620, "mp": 90, "max_mp": 140, "level": 4, "cp": 210, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_dps.png"},
+		{"name": "카이", "job": "healer", "job_name": "힐러", "hp": 480, "max_hp": 560, "mp": 200, "max_mp": 260, "level": 3, "cp": 185, "state": "대기", "portrait": "res://assets/sprites/characters/portrait_healer.png"},
+		{"name": "린", "job": "mage", "job_name": "마법사", "hp": 210, "max_hp": 500, "mp": 180, "max_mp": 280, "level": 3, "cp": 190, "state": "부상", "portrait": "res://assets/sprites/characters/portrait_mage.png"},
+		{"name": "보린", "job": "tank", "job_name": "탱커", "hp": 760, "max_hp": 880, "mp": 100, "max_mp": 150, "level": 3, "cp": 175, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_tank.png"},
+		{"name": "세라", "job": "dps", "job_name": "딜러", "hp": 600, "max_hp": 640, "mp": 110, "max_mp": 160, "level": 3, "cp": 180, "state": "대기", "portrait": "res://assets/sprites/characters/portrait_dps.png"},
 	]
 
 
@@ -139,14 +166,14 @@ func _panel_shell(size: Vector2, pos: Vector2, node_name: String) -> VBoxContain
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_right", 10)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.add_theme_constant_override("margin_left", 8)
+	margin.add_theme_constant_override("margin_right", 8)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
 	shell.add_child(margin)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 6)
 	margin.add_child(vb)
 	return vb
 
@@ -155,14 +182,14 @@ func _section(parent: VBoxContainer, title: String) -> VBoxContainer:
 	var wrap := VBoxContainer.new()
 	wrap.add_theme_constant_override("separation", 4)
 	parent.add_child(wrap)
-	var t := UIStyle.label(title, 13, COL_GOLD)
+	var t := UIStyle.label(title, 12, COL_GOLD)
 	wrap.add_child(t)
 	var line := ColorRect.new()
 	line.color = Color(0.82, 0.68, 0.32, 0.35)
 	line.custom_minimum_size = Vector2(0, 1)
 	wrap.add_child(line)
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 6)
+	body.add_theme_constant_override("separation", 4)
 	wrap.add_child(body)
 	return body
 
@@ -170,13 +197,20 @@ func _section(parent: VBoxContainer, title: String) -> VBoxContainer:
 func _build_left() -> void:
 	var vb := _panel_shell(Vector2(LEFT_W, MAIN_H), Vector2(0, TOP_H), "LeftSituation")
 
-	var field := _section(vb, "전장 현황")
+	var field := _section(vb, "전투 현황")
+	field.add_child(_make_faction_card("atk", "아군", ICON_ALLY, COL_ATK))
+	field.add_child(_make_faction_card("def", "적군", ICON_ENEMY, COL_DEF))
+
+	var stance := _section(vb, "지역 상태")
 	for gate_name in ["서문", "중문", "동문"]:
-		field.add_child(_make_gate_row(gate_name))
+		stance.add_child(_make_stance_chip(gate_name))
 
 	var buff_sec := _section(vb, "군주 버프")
+	var buff_row := HBoxContainer.new()
+	buff_row.add_theme_constant_override("separation", 6)
+	buff_sec.add_child(buff_row)
 	for buff_id in ["atk", "def", "rally"]:
-		buff_sec.add_child(_make_buff_btn(buff_id))
+		buff_row.add_child(_make_buff_btn(buff_id))
 
 	var item_sec := _section(vb, "전투 아이템")
 	for i in range(items.size()):
@@ -187,9 +221,89 @@ func _build_left() -> void:
 	vb.add_child(spacer)
 
 
-func _make_gate_row(gate_name: String) -> Control:
+func _make_faction_card(side: String, title: String, icon_path: String, accent: Color) -> Control:
+	var panel := PanelContainer.new()
+	panel.name = "Faction_%s" % side
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.1, 0.12, 0.18, 0.95)
+	psb.border_color = accent
+	psb.set_border_width_all(1)
+	psb.set_corner_radius_all(4)
+	psb.content_margin_left = 8
+	psb.content_margin_right = 8
+	psb.content_margin_top = 6
+	psb.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", psb)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	panel.add_child(row)
+
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(40, 40)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.texture = _load_tex(icon_path)
+	row.add_child(icon)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 2)
+	row.add_child(col)
+
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	head.add_child(UIStyle.label(title, 12, accent))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	var n_lbl := UIStyle.label("0명", 10, COL_DIM)
+	n_lbl.name = "Count"
+	head.add_child(n_lbl)
+
+	var cp_lbl := UIStyle.label("CP 0", 14, COL_GOLD)
+	cp_lbl.name = "Cp"
+	col.add_child(cp_lbl)
+
+	var hp_row := HBoxContainer.new()
+	hp_row.add_theme_constant_override("separation", 4)
+	col.add_child(hp_row)
+	var hp_icon := TextureRect.new()
+	hp_icon.custom_minimum_size = Vector2(14, 14)
+	hp_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hp_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hp_icon.texture = _load_tex(ICON_HP)
+	hp_row.add_child(hp_icon)
+	var hp_lbl := UIStyle.label("0 / 0", 11, COL_TEXT)
+	hp_lbl.name = "Hp"
+	hp_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp_row.add_child(hp_lbl)
+
+	var bar := ProgressBar.new()
+	bar.name = "Bar"
+	bar.min_value = 0
+	bar.max_value = 100
+	bar.value = 0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 8)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.09, 0.12, 0.95)
+	bg.set_corner_radius_all(3)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = accent
+	fill.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	col.add_child(bar)
+
+	_faction_cards[side] = panel
+	return panel
+
+
+func _make_stance_chip(gate_name: String) -> Control:
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 92)
+	host_row.custom_minimum_size = Vector2(0, 34)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -198,39 +312,37 @@ func _make_gate_row(gate_name: String) -> Control:
 	psb.border_color = PANEL_EDGE
 	psb.set_border_width_all(1)
 	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 8
-	psb.content_margin_right = 8
-	psb.content_margin_top = 6
-	psb.content_margin_bottom = 6
+	psb.content_margin_left = 6
+	psb.content_margin_right = 6
+	psb.content_margin_top = 4
+	psb.content_margin_bottom = 4
 	panel.add_theme_stylebox_override("panel", psb)
 	host_row.add_child(panel)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	panel.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	panel.add_child(row)
 
-	var head := HBoxContainer.new()
-	col.add_child(head)
-	head.add_child(UIStyle.label(gate_name, 13, COL_TEXT))
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(22, 22)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = _load_tex(ICON_GATE)
+	row.add_child(icon)
+
+	row.add_child(UIStyle.label(gate_name, 12, COL_TEXT))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
+	row.add_child(sp)
 	var state_lbl := UIStyle.label("", 11, COL_WARN)
 	state_lbl.name = "State"
-	head.add_child(state_lbl)
-
-	var atk_lbl := UIStyle.label("", 11, COL_ATK)
+	row.add_child(state_lbl)
+	var atk_lbl := UIStyle.label("", 10, COL_ATK)
 	atk_lbl.name = "Atk"
-	col.add_child(atk_lbl)
-	var def_lbl := UIStyle.label("", 11, COL_DEF)
+	row.add_child(atk_lbl)
+	var def_lbl := UIStyle.label("", 10, COL_DEF)
 	def_lbl.name = "Def"
-	col.add_child(def_lbl)
-	var atk_hp_lbl := UIStyle.label("", 10, COL_ATK)
-	atk_hp_lbl.name = "AtkHp"
-	col.add_child(atk_hp_lbl)
-	var def_hp_lbl := UIStyle.label("", 10, COL_DEF)
-	def_hp_lbl.name = "DefHp"
-	col.add_child(def_hp_lbl)
+	row.add_child(def_lbl)
 
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -244,106 +356,15 @@ func _make_gate_row(gate_name: String) -> Control:
 	return host_row
 
 
-func _make_hp_row(gate_name: String) -> Control:
-	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 86)
-
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.1, 0.12, 0.18, 0.95)
-	psb.border_color = PANEL_EDGE
-	psb.set_border_width_all(1)
-	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 8
-	psb.content_margin_right = 8
-	psb.content_margin_top = 5
-	psb.content_margin_bottom = 5
-	panel.add_theme_stylebox_override("panel", psb)
-	host_row.add_child(panel)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	panel.add_child(col)
-
-	var head := HBoxContainer.new()
-	col.add_child(head)
-	head.add_child(UIStyle.label(gate_name, 12, COL_TEXT))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
-	var state_lbl := UIStyle.label("", 10, COL_WARN)
-	state_lbl.name = "State"
-	head.add_child(state_lbl)
-
-	col.add_child(_make_hp_gauge("OursHp", "우리", COL_ATK))
-	col.add_child(_make_hp_gauge("TheirsHp", "상대", COL_DEF))
-
-	_hp_rows[gate_name] = host_row
-	return host_row
-
-
-func _make_hp_gauge(node_name: String, caption: String, fill_color: Color) -> Control:
-	var wrap := VBoxContainer.new()
-	wrap.name = node_name
-	wrap.add_theme_constant_override("separation", 1)
-	var top := HBoxContainer.new()
-	wrap.add_child(top)
-	var cap := UIStyle.label(caption, 10, fill_color)
-	cap.name = "Cap"
-	top.add_child(cap)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(sp)
-	var val := UIStyle.label("0%", 10, COL_DIM)
-	val.name = "Pct"
-	top.add_child(val)
-	var bar := ProgressBar.new()
-	bar.name = "Bar"
-	bar.min_value = 0
-	bar.max_value = 100
-	bar.value = 0
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 12)
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.09, 0.12, 0.95)
-	bg.set_corner_radius_all(3)
-	bg.content_margin_left = 1
-	bg.content_margin_right = 1
-	bg.content_margin_top = 1
-	bg.content_margin_bottom = 1
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = fill_color
-	fill.set_corner_radius_all(3)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	wrap.add_child(bar)
-	return wrap
-
-
-func _set_hp_gauge(row: Control, node_name: String, cur: float, mx: float) -> void:
-	var wrap: Control = row.find_child(node_name, true, false) as Control
-	if wrap == null:
-		return
-	var bar: ProgressBar = wrap.find_child("Bar", true, false) as ProgressBar
-	var pct_lbl: Label = wrap.find_child("Pct", true, false) as Label
-	var ceiling := maxf(mx, cur)
-	var ratio := 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0)
-	if bar:
-		bar.max_value = 100.0
-		bar.value = ratio * 100.0
-	if pct_lbl:
-		pct_lbl.text = "%d%%" % int(round(ratio * 100.0))
-
-
 func _make_buff_btn(buff_id: String) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(0, 34)
+	b.custom_minimum_size = Vector2(78, 52)
 	b.focus_mode = Control.FOCUS_NONE
-	b.text = str(buffs[buff_id]["name"])
+	b.text = ""
+	b.tooltip_text = str(buffs[buff_id]["name"])
+	b.icon = _load_tex(str(BUFF_ICON.get(buff_id, "")))
+	b.expand_icon = true
 	UIStyle.apply_button(b)
-	UIStyle.apply_font(b, 12)
 	b.pressed.connect(func(): _on_buff_clicked(buff_id))
 	_buff_btns[buff_id] = b
 	return b
@@ -352,7 +373,7 @@ func _make_buff_btn(buff_id: String) -> Button:
 func _make_item_btn(idx: int) -> Control:
 	var it: Dictionary = items[idx]
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 44)
+	host_row.custom_minimum_size = Vector2(0, 40)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -374,7 +395,7 @@ func _make_item_btn(idx: int) -> Control:
 
 	var icon_host := PanelContainer.new()
 	icon_host.name = "Icon"
-	icon_host.custom_minimum_size = Vector2(32, 32)
+	icon_host.custom_minimum_size = Vector2(28, 28)
 	var icon_sb := StyleBoxFlat.new()
 	icon_sb.bg_color = Color(0.06, 0.07, 0.1, 0.95)
 	icon_sb.border_color = Color(it.get("color", Color(0.5, 0.5, 0.5)))
@@ -386,27 +407,20 @@ func _make_item_btn(idx: int) -> Control:
 	icon_sb.content_margin_bottom = 2
 	icon_host.add_theme_stylebox_override("panel", icon_sb)
 	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(28, 28)
+	icon.custom_minimum_size = Vector2(24, 24)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.texture = ItemUI.load_icon(it)
-	if icon.texture == null:
-		## Fallback colored block when no PNG maps to this test item.
-		var fallback := ColorRect.new()
-		fallback.custom_minimum_size = Vector2(28, 28)
-		fallback.color = it.get("color", Color(0.5, 0.5, 0.5))
-		icon_host.add_child(fallback)
-	else:
-		icon_host.add_child(icon)
+	icon_host.add_child(icon)
 	row.add_child(icon_host)
 
-	var name_lbl := UIStyle.label(str(it.get("name", "")), 12, COL_TEXT)
+	var name_lbl := UIStyle.label(str(it.get("name", "")), 11, COL_TEXT)
 	name_lbl.name = "Name"
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_lbl)
 
-	var count_lbl := UIStyle.label("", 12, COL_GOLD)
+	var count_lbl := UIStyle.label("", 11, COL_GOLD)
 	count_lbl.name = "Count"
 	row.add_child(count_lbl)
 
@@ -461,14 +475,12 @@ func _build_right() -> void:
 	_minimap.add_child(_atk_dot)
 	_minimap.add_child(_def_dot)
 	_minimap.add_child(_lord_dot)
-	# Default marker positions (plate → minimap).
 	_place_dot(_atk_dot, Vector2(800, 1400))
 	_place_dot(_def_dot, Vector2(2400, 1560))
 	_place_dot(_lord_dot, Vector2(2144, 1552))
-
 	_minimap.gui_input.connect(_on_minimap_gui_input)
 
-	var hp_sec := _section(vb, "성문 HP 총합")
+	var hp_sec := _section(vb, "성문 HP")
 	for gate_name in ["서문", "중문", "동문"]:
 		hp_sec.add_child(_make_hp_row(gate_name))
 
@@ -476,15 +488,19 @@ func _build_right() -> void:
 	for gate_name in ["서문", "중문", "동문"]:
 		cmd_sec.add_child(_make_command_row(gate_name))
 
-	var mem_sec := _section(vb, "길드 멤버")
+	var mem_sec := _section(vb, "길드원 상태")
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 140)
+	scroll.custom_minimum_size = Vector2(0, 260)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	mem_sec.add_child(scroll)
-	_member_list = VBoxContainer.new()
-	_member_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_member_list.add_theme_constant_override("separation", 4)
-	scroll.add_child(_member_list)
+	_member_grid = GridContainer.new()
+	_member_grid.columns = MEMBER_COLS
+	_member_grid.add_theme_constant_override("h_separation", 3)
+	_member_grid.add_theme_constant_override("v_separation", 3)
+	_member_grid.custom_minimum_size = Vector2(270, 0)
+	_member_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_member_grid)
 	_rebuild_members()
 
 	_detail_panel = PanelContainer.new()
@@ -494,21 +510,21 @@ func _build_right() -> void:
 	dsb.border_color = COL_GOLD
 	dsb.set_border_width_all(2)
 	dsb.set_corner_radius_all(4)
-	dsb.content_margin_left = 10
-	dsb.content_margin_right = 10
-	dsb.content_margin_top = 8
-	dsb.content_margin_bottom = 8
+	dsb.content_margin_left = 8
+	dsb.content_margin_right = 8
+	dsb.content_margin_top = 6
+	dsb.content_margin_bottom = 6
 	_detail_panel.add_theme_stylebox_override("panel", dsb)
 	mem_sec.add_child(_detail_panel)
 	var dvb := VBoxContainer.new()
 	_detail_panel.add_child(dvb)
 	dvb.add_child(UIStyle.label("캐릭터 상세", 12, COL_GOLD))
-	_detail_body = UIStyle.label("", 12, COL_TEXT)
+	_detail_body = UIStyle.label("", 11, COL_TEXT)
 	_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dvb.add_child(_detail_body)
 	var close_b := Button.new()
 	close_b.text = "닫기"
-	close_b.custom_minimum_size = Vector2(0, 28)
+	close_b.custom_minimum_size = Vector2(0, 26)
 	UIStyle.apply_button(close_b)
 	close_b.pressed.connect(func(): _detail_panel.visible = false)
 	dvb.add_child(close_b)
@@ -529,10 +545,103 @@ func _place_dot(dot: ColorRect, plate_pos: Vector2) -> void:
 	dot.position = Vector2(plate_pos.x * sx - 4.0, plate_pos.y * sy - 4.0)
 
 
+func _make_hp_row(gate_name: String) -> Control:
+	var host_row := Control.new()
+	host_row.custom_minimum_size = Vector2(0, 58)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.1, 0.12, 0.18, 0.95)
+	psb.border_color = PANEL_EDGE
+	psb.set_border_width_all(1)
+	psb.set_corner_radius_all(4)
+	psb.content_margin_left = 6
+	psb.content_margin_right = 6
+	psb.content_margin_top = 4
+	psb.content_margin_bottom = 4
+	panel.add_theme_stylebox_override("panel", psb)
+	host_row.add_child(panel)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	panel.add_child(col)
+
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	var gate_icon := TextureRect.new()
+	gate_icon.custom_minimum_size = Vector2(16, 16)
+	gate_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gate_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gate_icon.texture = _load_tex(ICON_GATE)
+	head.add_child(gate_icon)
+	head.add_child(UIStyle.label(gate_name, 11, COL_TEXT))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	var state_lbl := UIStyle.label("", 10, COL_WARN)
+	state_lbl.name = "State"
+	head.add_child(state_lbl)
+
+	col.add_child(_make_hp_gauge("OursHp", "우리", COL_ATK))
+	col.add_child(_make_hp_gauge("TheirsHp", "상대", COL_DEF))
+
+	_hp_rows[gate_name] = host_row
+	return host_row
+
+
+func _make_hp_gauge(node_name: String, caption: String, fill_color: Color) -> Control:
+	var wrap := HBoxContainer.new()
+	wrap.name = node_name
+	wrap.add_theme_constant_override("separation", 4)
+	var cap := UIStyle.label(caption, 9, fill_color)
+	cap.name = "Cap"
+	cap.custom_minimum_size = Vector2(28, 0)
+	wrap.add_child(cap)
+	var bar := ProgressBar.new()
+	bar.name = "Bar"
+	bar.min_value = 0
+	bar.max_value = 100
+	bar.value = 0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 8)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.09, 0.12, 0.95)
+	bg.set_corner_radius_all(3)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	fill.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	wrap.add_child(bar)
+	var val := UIStyle.label("0%", 9, COL_DIM)
+	val.name = "Pct"
+	val.custom_minimum_size = Vector2(30, 0)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	wrap.add_child(val)
+	return wrap
+
+
+func _set_hp_gauge(row: Control, node_name: String, cur: float, mx: float) -> void:
+	var wrap: Control = row.find_child(node_name, true, false) as Control
+	if wrap == null:
+		return
+	var bar: ProgressBar = wrap.find_child("Bar", true, false) as ProgressBar
+	var pct_lbl: Label = wrap.find_child("Pct", true, false) as Label
+	var ceiling := maxf(mx, cur)
+	var ratio := 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0)
+	if bar:
+		bar.max_value = 100.0
+		bar.value = ratio * 100.0
+	if pct_lbl:
+		pct_lbl.text = "%d%%" % int(round(ratio * 100.0))
+
+
 func _make_command_row(gate_name: String) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	row.add_child(UIStyle.label(gate_name, 12, COL_TEXT))
+	row.add_theme_constant_override("separation", 4)
+	row.add_child(UIStyle.label(gate_name, 11, COL_TEXT))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
@@ -540,8 +649,8 @@ func _make_command_row(gate_name: String) -> Control:
 	opt.add_item("공격")
 	opt.add_item("방어")
 	opt.add_item("성문 돌파")
-	opt.custom_minimum_size = Vector2(88, 28)
-	UIStyle.apply_font(opt, 12)
+	opt.custom_minimum_size = Vector2(84, 26)
+	UIStyle.apply_font(opt, 11)
 	var cur := str(commands.get(gate_name, "공격"))
 	for i in range(opt.item_count):
 		if opt.get_item_text(i) == cur:
@@ -551,10 +660,10 @@ func _make_command_row(gate_name: String) -> Control:
 	row.add_child(opt)
 	var lord_btn := Button.new()
 	lord_btn.text = "군주"
-	lord_btn.custom_minimum_size = Vector2(44, 28)
+	lord_btn.custom_minimum_size = Vector2(40, 26)
 	lord_btn.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(lord_btn)
-	UIStyle.apply_font(lord_btn, 11)
+	UIStyle.apply_font(lord_btn, 10)
 	lord_btn.pressed.connect(func():
 		if lord_goto.is_valid():
 			lord_goto.call(gate_name)
@@ -566,52 +675,77 @@ func _make_command_row(gate_name: String) -> Control:
 
 
 func _rebuild_members() -> void:
-	for c in _member_list.get_children():
+	if _member_grid == null:
+		return
+	for c in _member_grid.get_children():
 		c.queue_free()
-	for i in range(members.size()):
-		_member_list.add_child(_make_member_row(i))
+	var n := mini(members.size(), MEMBER_VISIBLE_MAX)
+	for i in range(n):
+		_member_grid.add_child(_make_member_cell(i))
 
 
-func _make_member_row(idx: int) -> Control:
+func _make_member_cell(idx: int) -> Control:
 	var m: Dictionary = members[idx]
-	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 44)
+	var cell_w := 86.0
+	var host_cell := PanelContainer.new()
+	host_cell.custom_minimum_size = Vector2(cell_w, 92)
+	host_cell.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.1, 0.12, 0.18, 0.9)
-	psb.border_color = Color(0.82, 0.68, 0.32, 0.35)
+	psb.bg_color = Color(0.1, 0.12, 0.18, 0.92)
+	psb.border_color = Color(0.82, 0.68, 0.32, 0.4)
 	psb.set_border_width_all(1)
 	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 6
-	psb.content_margin_right = 6
+	psb.content_margin_left = 4
+	psb.content_margin_right = 4
 	psb.content_margin_top = 4
 	psb.content_margin_bottom = 4
-	panel.add_theme_stylebox_override("panel", psb)
-	host_row.add_child(panel)
+	host_cell.add_theme_stylebox_override("panel", psb)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	panel.add_child(row)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	host_cell.add_child(col)
 
-	var avatar := ColorRect.new()
-	avatar.custom_minimum_size = Vector2(28, 28)
-	avatar.color = m.get("color", Color(0.3, 0.32, 0.4))
-	row.add_child(avatar)
+	var face_host := Control.new()
+	face_host.custom_minimum_size = Vector2(0, 40)
+	col.add_child(face_host)
 
-	var txt := VBoxContainer.new()
-	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.add_theme_constant_override("separation", 0)
-	row.add_child(txt)
-	txt.add_child(UIStyle.label("%s · %s" % [str(m.get("name", "")), str(m.get("job", ""))], 11, COL_TEXT))
-	var st := str(m.get("state", ""))
-	var st_col := COL_OK
-	if st == "대기":
-		st_col = COL_WARN
-	elif st == "부상":
-		st_col = COL_BAD
-	txt.add_child(UIStyle.label("%s  HP %d/%d" % [st, int(m.get("hp", 0)), int(m.get("max_hp", 1))], 10, st_col))
+	var face := TextureRect.new()
+	face.name = "Face"
+	face.position = Vector2((cell_w - 8 - 40) * 0.5, 0)
+	face.size = Vector2(40, 40)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	face.texture = _load_tex(str(m.get("portrait", "")))
+	if face.texture == null:
+		face.texture = _load_tex("res://assets/sprites/characters/portrait_dps.png")
+	face_host.add_child(face)
+
+	var job_icon := TextureRect.new()
+	job_icon.name = "JobIcon"
+	job_icon.position = Vector2(cell_w - 8 - 18, 22)
+	job_icon.size = Vector2(16, 16)
+	job_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	job_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	job_icon.texture = _load_tex(str(JOB_ICON.get(str(m.get("job", "dps")), JOB_ICON["dps"])))
+	face_host.add_child(job_icon)
+
+	var meta := HBoxContainer.new()
+	meta.add_theme_constant_override("separation", 2)
+	col.add_child(meta)
+	var lv := UIStyle.label("Lv%d" % int(m.get("level", 1)), 9, COL_DIM)
+	lv.name = "Level"
+	meta.add_child(lv)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meta.add_child(sp)
+	var cp := UIStyle.label("CP%d" % int(m.get("cp", 0)), 9, COL_GOLD)
+	cp.name = "Cp"
+	meta.add_child(cp)
+
+	col.add_child(_mini_resource_bar("HpBar", float(m.get("hp", 0)), float(m.get("max_hp", 1)), COL_OK, ICON_HP))
+	col.add_child(_mini_resource_bar("MpBar", float(m.get("mp", 0)), float(m.get("max_mp", 1)), COL_MP, ICON_MP))
 
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -619,14 +753,52 @@ func _make_member_row(idx: int) -> Control:
 	hit.focus_mode = Control.FOCUS_NONE
 	hit.modulate = Color(1, 1, 1, 0.01)
 	hit.pressed.connect(func(): _on_member_clicked(idx))
-	host_row.add_child(hit)
-	return host_row
+	host_cell.add_child(hit)
+	return host_cell
+
+
+func _mini_resource_bar(node_name: String, cur: float, mx: float, fill_color: Color, icon_path: String) -> Control:
+	var row := HBoxContainer.new()
+	row.name = node_name
+	row.add_theme_constant_override("separation", 2)
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(10, 10)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = _load_tex(icon_path)
+	row.add_child(icon)
+	var bar := ProgressBar.new()
+	bar.name = "Bar"
+	bar.min_value = 0
+	bar.max_value = 100
+	var ceiling := maxf(mx, cur)
+	bar.value = 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0) * 100.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 6)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.09, 0.12, 0.95)
+	bg.set_corner_radius_all(2)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	fill.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	row.add_child(bar)
+	return row
 
 
 func apply_live_gates(live: Dictionary) -> void:
 	for gate_name in live.keys():
 		gates[gate_name] = live[gate_name]
 		_refresh_gate_row(gate_name)
+	_recompute_faction_totals()
+	_refresh_faction_cards()
+
+
+func apply_faction_totals(totals: Dictionary) -> void:
+	faction_totals = totals.duplicate(true)
+	_refresh_faction_cards()
 
 
 func set_lord_gate(gate: String) -> void:
@@ -646,11 +818,81 @@ func move_faction_dots(atk_plate: Vector2, def_plate: Vector2, lord_plate: Vecto
 func refresh_all() -> void:
 	for gate_name in gates.keys():
 		_refresh_gate_row(gate_name)
+	_recompute_faction_totals()
+	_refresh_faction_cards()
 	for buff_id in buffs.keys():
 		_refresh_buff_btn(buff_id)
 	for i in range(items.size()):
 		_refresh_item_btn(i)
 	sync_minimap_view()
+
+
+func _recompute_faction_totals() -> void:
+	var atk_hp := 0.0
+	var atk_max := 0.0
+	var def_hp := 0.0
+	var def_max := 0.0
+	var atk_n := 0
+	var def_n := 0
+	for gate_name in gates.keys():
+		var g: Dictionary = gates[gate_name]
+		atk_hp += float(g.get("atk_hp", 0))
+		atk_max += float(g.get("atk_max", 0))
+		def_hp += float(g.get("def_hp", 0))
+		def_max += float(g.get("def_max", 0))
+		atk_n += int(g.get("atk", 0))
+		def_n += int(g.get("def", 0))
+	faction_totals["atk_hp"] = atk_hp
+	faction_totals["atk_max"] = atk_max
+	faction_totals["def_hp"] = def_hp
+	faction_totals["def_max"] = def_max
+	faction_totals["atk_n"] = atk_n
+	faction_totals["def_n"] = def_n
+	## Keep CP if already injected by the screen; otherwise estimate from members.
+	if int(faction_totals.get("atk_cp", 0)) <= 0:
+		var cp_sum := 0
+		for m in members:
+			cp_sum += int(m.get("cp", 0))
+		faction_totals["atk_cp"] = cp_sum
+
+
+func _refresh_faction_cards() -> void:
+	_refresh_one_faction_card("atk", COL_ATK)
+	_refresh_one_faction_card("def", COL_DEF)
+
+
+func _refresh_one_faction_card(side: String, _accent: Color) -> void:
+	var card: Control = _faction_cards.get(side)
+	if card == null:
+		return
+	var is_atk := side == "atk"
+	var hp := float(faction_totals.get("atk_hp" if is_atk else "def_hp", 0))
+	var mx := float(faction_totals.get("atk_max" if is_atk else "def_max", 0))
+	var cp := int(faction_totals.get("atk_cp" if is_atk else "def_cp", 0))
+	var n := int(faction_totals.get("atk_n" if is_atk else "def_n", 0))
+	var cp_lbl: Label = card.find_child("Cp", true, false) as Label
+	var hp_lbl: Label = card.find_child("Hp", true, false) as Label
+	var n_lbl: Label = card.find_child("Count", true, false) as Label
+	var bar: ProgressBar = card.find_child("Bar", true, false) as ProgressBar
+	if cp_lbl:
+		cp_lbl.text = "CP %s" % _fmt_int(cp)
+	if hp_lbl:
+		hp_lbl.text = "%d / %d" % [int(round(hp)), int(round(maxf(mx, hp)))]
+	if n_lbl:
+		n_lbl.text = "%d명" % n
+	if bar:
+		var ceiling := maxf(mx, hp)
+		bar.value = 0.0 if ceiling <= 0.01 else clampf(hp / ceiling, 0.0, 1.0) * 100.0
+
+
+func _fmt_int(v: int) -> String:
+	var s := str(maxi(v, 0))
+	var out := ""
+	var i := s.length()
+	while i > 3:
+		out = "," + s.substr(i - 3, 3) + out
+		i -= 3
+	return s.substr(0, i) + out
 
 
 func _refresh_gate_row(gate_name: String) -> void:
@@ -666,8 +908,6 @@ func _refresh_gate_row(gate_name: String) -> void:
 		var state_lbl: Label = row.find_child("State", true, false) as Label
 		var atk_lbl: Label = row.find_child("Atk", true, false) as Label
 		var def_lbl: Label = row.find_child("Def", true, false) as Label
-		var atk_hp_lbl: Label = row.find_child("AtkHp", true, false) as Label
-		var def_hp_lbl: Label = row.find_child("DefHp", true, false) as Label
 		if state_lbl:
 			state_lbl.text = state
 			if state == "정상":
@@ -677,13 +917,9 @@ func _refresh_gate_row(gate_name: String) -> void:
 			else:
 				state_lbl.add_theme_color_override("font_color", COL_BAD)
 		if atk_lbl:
-			atk_lbl.text = "우리 %d명" % int(g.get("atk", 0))
+			atk_lbl.text = "아%d" % int(g.get("atk", 0))
 		if def_lbl:
-			def_lbl.text = "상대 %d명" % int(g.get("def", 0))
-		if atk_hp_lbl:
-			atk_hp_lbl.text = "우리 HP %d / %d" % [atk_hp, maxi(atk_max, atk_hp)]
-		if def_hp_lbl:
-			def_hp_lbl.text = "상대 HP %d / %d" % [def_hp, maxi(def_max, def_hp)]
+			def_lbl.text = "적%d" % int(g.get("def", 0))
 
 	var hp_row: Control = _hp_rows.get(gate_name)
 	if hp_row != null:
@@ -706,11 +942,8 @@ func _refresh_buff_btn(buff_id: String) -> void:
 		return
 	var info: Dictionary = buffs[buff_id]
 	var on := bool(info.get("active", false))
-	b.text = "%s%s" % [str(info.get("name", "")), " ●" if on else ""]
-	if on:
-		b.add_theme_color_override("font_color", COL_GOLD)
-	else:
-		b.remove_theme_color_override("font_color")
+	b.tooltip_text = "%s%s" % [str(info.get("name", "")), " (활성)" if on else ""]
+	b.modulate = Color(1.15, 1.05, 0.75) if on else Color(1, 1, 1)
 
 
 func _refresh_item_btn(idx: int) -> void:
@@ -814,11 +1047,15 @@ func _on_member_clicked(idx: int) -> void:
 	if idx < 0 or idx >= members.size():
 		return
 	var m: Dictionary = members[idx]
-	_detail_body.text = "%s\n직업: %s\nHP: %d / %d\n상태: %s" % [
+	_detail_body.text = "%s\n직업 아이콘 · %s\nLv.%d  CP %d\nHP %d/%d\nMP %d/%d\n상태: %s" % [
 		str(m.get("name", "")),
-		str(m.get("job", "")),
+		str(m.get("job_name", UIStyle.job_name(str(m.get("job", ""))))),
+		int(m.get("level", 1)),
+		int(m.get("cp", 0)),
 		int(m.get("hp", 0)),
 		int(m.get("max_hp", 0)),
+		int(m.get("mp", 0)),
+		int(m.get("max_mp", 0)),
 		str(m.get("state", "")),
 	]
 	_detail_panel.visible = true
@@ -844,3 +1081,17 @@ func _goto_minimap(local_pos: Vector2) -> void:
 	if camera_goto.is_valid():
 		camera_goto.call(Vector2(mx, my))
 
+
+func _load_tex(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if ResourceLoader.exists(path):
+		var packed := load(path)
+		if packed is Texture2D:
+			return packed as Texture2D
+	var abs_path := ProjectSettings.globalize_path(path) if path.begins_with("res://") else path
+	if FileAccess.file_exists(abs_path):
+		var img := Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
