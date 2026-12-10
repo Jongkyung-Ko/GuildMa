@@ -1,9 +1,11 @@
 # GuildMaster — 아이템 기술서 및 에셋 관리 규격
 
-**Version 1.2 | 2026-11-30**  
-**문서 목적:** 무기·방어구·장신구·소모품·재료의 데이터 규격과 고유 ID, 이미지 저장소 구조를 정의한다.
+**Version 1.2.4 | 2026-12-10**  
+**문서 목적:** 무기·방어구·장신구·소모품·재료·공성 병기의 데이터 규격과 고유 ID, 이미지 저장소 구조를 정의한다.
 
 > 본 문서는 GuildMaster의 아이템 데이터 및 시각 에셋을 연결하기 위한 별도 기술서다. 실제 이미지 파일은 Markdown에 내장하지 않고 `Assets/Items/`에 저장한다. 본문에 기재된 아이템 분류와 코드 체계는 프로젝트 데이터의 기준으로 사용한다. 개별 아이템의 능력치에는 초기 밸런스 제안값을 포함한다. 이 값은 구현 및 전투 테스트를 위한 시작값이며, 최종 확정값이 아니다. 가격·드롭률은 별도 확정 전까지 미정으로 취급한다.
+>
+> **v1.2.4 변경:** 북부(아이스크라운)·남부(어비스칼) 전용 무기 10종 설계·아이콘(`ART_CREATED`) 추가. 기존 무기 상점가 **1/3 재조정 제안**. 런타임 `data/items.json`·상점 지역 필터는 **미구현**(본 개정은 설계·아트만).
 
 ---
 
@@ -131,8 +133,16 @@ ID는 영구 고유값이다. 아이템 이름·설명·능력치가 바뀌어�
 | 퀘스트 | 증표 | `TOK` |
 | 퀘스트 | 열쇠 | `KEY` |
 | 퀘스트 | 보스 전리품 | `TRP` |
+| 공성 | 투석·발석 | `CAT` |
+| 공성 | 화포·완구 | `CAN` |
+| 공성 | 폭발물·뇌 | `BOM` |
+| 공성 | 충차·파성 | `RAM` |
+| 공성 | 운제·목갑 | `TOW` |
+| 공성 | 화차·신기전 | `ARK` |
+| 공성 | 노포·대형 쇠뇌 | `CRS` |
 
 > 코드 표기 주의: 유형 코드는 영문 대문자 3자리로 통일한다. 유형 코드는 모두 영문 대문자 3자리로 통일한다.
+> 공성 아이템 ID 형식: `ITM_SG_{TYPE}_{NNN}` (대분류 코드 `SG`).
 
 ### 3.3 ID 예시
 
@@ -168,7 +178,7 @@ ID는 영구 고유값이다. 아이템 이름·설명·능력치가 바뀌어�
 |---|---|---|---|
 | `item_id` | string | 필수 | 고유 아이템 ID |
 | `name` | string | 필수 | 표시 이름 |
-| `category` | enum | 필수 | `WPN/ARM/ACC/CON/MAT/ENH/QST/ETC` |
+| `category` | enum | 필수 | `WPN/ARM/ACC/CON/MAT/ENH/QST/SG/ETC` |
 | `type` | string | 필수 | 세부 유형 코드 |
 | `rarity` | enum | 필수 | 아이템 등급 |
 | `description` | string | 필수 | 아이템 설명 |
@@ -323,6 +333,129 @@ GuildMaster/
 | `elixir_str` | 힘의 영약 | 전원 공격 +10 | `assets/items/strength_elixir.png` |
 
 위 수치는 길드원·몬스터 능력치 설계서의 레벨 1 기준값과 비교해 잡은 **초기 밸런스 제안값**이다. 확정 밸런스가 아니며, 장착 슬롯 중복·직업별 제한·가격·드롭률은 후속 밸런스 작업에서 검증한다. 기존 v1.0의 28개 예시 목록은 실제 기준 이미지에 없는 아이템을 포함하므로 공식 레지스트리에서 제외했다. 이후 새 아이템 아트가 승인되면 별도 항목으로 추가하고 ID를 부여한다.
+
+### 7.2 공성 병장기 레지스트리 (10종, ART_CREATED + MOTION_ART)
+
+조선시대 병장기 모티프의 **배치형 소모 병기**. 일반 사냥·미션에서는 사용할 수 없다. 공성 성문·보스존(사냥터 보스 구역)에 소환되면 **이동 스프라이트 → 공격 스프라이트 → (해당 시) 탄환/충격 VFX** 순으로 연출한다.
+
+#### 사용 규칙
+
+| 규칙 | 내용 |
+|---|---|
+| 사용 장소 | `siege_gate`(공성 성문) 및/또는 `boss_zone`(보스·골렘·공성 구조물) |
+| 역할 | `GATE` 성문만 · `ASSAULT` 보스존 우선 · `DUAL` 둘 다 |
+| **성문용(`GATE`) 소멸** | **가동 시간이 끝나면 반드시 사라진다** (체력만으로 유지하지 않음) |
+| 배치 | 사용 시 인벤 1개 소모. 동시 배치 상한 2기(제안) |
+| 상점 | 카테고리 `siege`(공성). 구매 상세에 **설명·용도·사용 장소·가동 시간**을 표시 |
+| 전투 연출 | `sprite_move` / `sprite_attack` / `sprite_projectile` (런타임 필드). 본체 384×384, 탄환·충격 256×256, RGBA 투명 배경 |
+
+#### 목록
+
+| Design ID | 런타임 ID | 이름 | 역할 | ATK | 가동(초) | 구조 HP | 가격 | 아이콘 | 상태 |
+|---|---|---|---|---:|---:|---:|---:|---|---|
+| `ITM_SG_CAT_001` | `siege_trebuchet` | 발석기 | GATE | 85 | **15** | 180 | 2800 | `assets/items/siege/trebuchet.png` | MOTION_ART |
+| `ITM_SG_RAM_001` | `siege_battering_ram` | 충차 | GATE | 55 | **20** | 420 | 1900 | `assets/items/siege/battering_ram.png` | MOTION_ART |
+| `ITM_SG_RAM_002` | `siege_gate_hammer` | 파성추 | GATE | 140 | **18** | 260 | 3400 | `assets/items/siege/gate_hammer.png` | MOTION_ART |
+| `ITM_SG_CAN_001` | `siege_mortar` | 중완구 | DUAL | 70 | 20* | 220 | 3200 | `assets/items/siege/mortar.png` | MOTION_ART |
+| `ITM_SG_CAN_002` | `siege_general_arrow` | 대장군전 | ASSAULT | 160 | 8† | 120 | 4500 | `assets/items/siege/general_arrow.png` | MOTION_ART |
+| `ITM_SG_BOM_001` | `siege_thunder_bomb` | 비격진천뢰 | ASSAULT | 95 | 3‡ | 80 | 2200 | `assets/items/siege/thunder_bomb.png` | MOTION_ART |
+| `ITM_SG_BOM_002` | `siege_scatter_gun` | 질려포 | DUAL | 35×5 | 18 | 150 | 2600 | `assets/items/siege/scatter_gun.png` | MOTION_ART |
+| `ITM_SG_ARK_001` | `siege_hwacha` | 화차 | ASSAULT | 28×12 | 24 | 200 | 3800 | `assets/items/siege/hwacha.png` | MOTION_ART |
+| `ITM_SG_TOW_001` | `siege_tower` | 운제 | GATE | 15 | **30** | 500 | 2400 | `assets/items/siege/siege_tower.png` | MOTION_ART |
+| `ITM_SG_CRS_001` | `siege_ballista` | 노포 | DUAL | 110 | 16 | 160 | 3000 | `assets/items/siege/ballista.png` | MOTION_ART |
+
+\*중완구: 시간 또는 구조물 HP 소진 중 먼저. †대장군전: 1발 후 포가 잔존 8초(성문 위력 40%). ‡비격진천뢰: 지연 후 폭발 1회.
+
+아이콘 경로 예약(설계): `Assets/Items/Icons/Siege/{TYPE}/ITM_SG_{TYPE}_{NNN}_ICON.png`. 런타임은 `res://assets/items/siege/*.png`.
+
+#### 7.2.1 소환 연출·탄환 아트 (사냥터/보스존)
+
+런타임 폴더: `res://assets/sprites/siege/{folder}/`  
+파일: `move.png`(이동·배치), `attack.png`(공격 동작), `projectile.png`(탄환 또는 충격/폭발 VFX).
+
+| 런타임 ID | folder | 이동(`move_anim`) | 공격(`attack_anim`) | 탄환 종류(`projectile_kind`) | projectile 의미 |
+|---|---|---|---|---|---|
+| `siege_trebuchet` | `trebuchet` | `wheels_roll` 바퀴 전진·장전 | `arm_throw` 투석 암 스윙 | `stone` | 투석 암석 |
+| `siege_battering_ram` | `battering_ram` | `wheels_roll` 충차 전진 | `ram_thrust` 용두 충돌 | `impact` | 충돌 파편·스파크(탄환 없음) |
+| `siege_gate_hammer` | `gate_hammer` | `wheels_roll` 가대 이동 | `hammer_swing` 철추 하강 | `impact` | 타격 충격파 |
+| `siege_mortar` | `mortar` | `wheels_reposition` 포가 재배치 | `muzzle_fire` 발사·반동 | `cannonball` | 철제 포환 |
+| `siege_general_arrow` | `general_arrow` | `cart_roll` 발사대 이동 | `rocket_launch` 1발 발사 | `rocket_arrow` | 대장군전 로켓 화살 |
+| `siege_thunder_bomb` | `thunder_bomb` | `place_fuse` 설치·도화선 | `detonate` 폭발 | `explosion` | 폭발 VFX(탄환 없음) |
+| `siege_scatter_gun` | `scatter_gun` | `wheels_aim` 조준·이동 | `volley_fire` 다연장 발사 | `pellets` | 산탄 5발 팬 |
+| `siege_hwacha` | `hwacha` | `wheels_roll` 화차 기동 | `rocket_salvo` 신기전 일제사 | `singijeon` | 신기전 1발 |
+| `siege_tower` | `siege_tower` | `wheels_roll` 운제 전진 | `ladder_archer` 사다리 전개·엄호사격 | `arrow` | 탑상 화살 |
+| `siege_ballista` | `ballista` | `wheels_reposition` 노포 재배치 | `bolt_fire` 볼트 발사 | `bolt` | 대형 쇠뇌 볼트 |
+
+**연출 타이밍(제안, 전투 로직 미구현):**
+
+1. 소환 → `sprite_move` 표시하며 배치 지점으로 이동(고정형은 짧은 배치 모션).
+2. 사거리/타깃 확정 → `sprite_attack` 재생.
+3. 원거리형은 `sprite_projectile`을 탄도 스프라이트로 비행; 근접/폭발형은 타격 지점에 `projectile`(impact/explosion)를 1회 재생.
+4. `duration_sec` 또는 `despawn` 조건 충족 시 본체 소멸.
+
+데이터 필드(런타임 `data/items.json`): `sprite_move`, `sprite_attack`, `sprite_projectile`, `move_anim`, `attack_anim`, `projectile_kind`.
+
+전투 배치·성문 HP 연동 로직은 후속 구현. 본 절은 데이터·아이콘·**모션/탄환 아트**·상점 표시 기준이다.
+
+### 7.3 지역 전용 무기 (북부·남부, ART_CREATED / 런타임 미구현)
+
+중부(엘드리아, 마을 1–3, Lv 1–36)에는 **신규 무기를 추가하지 않는다**. 아래 10종은 북부·남부 성 지역 상점에서만 판매·출현하도록 설계한다. **코드·`data/items.json` 반영은 후속 작업.**
+
+#### 7.3.1 가격 재조정 제안 (기존 무기 ×1/3)
+
+현재 상점가가 사냥 골드 대비 과도하므로, 기존 무기 가격을 약 **1/3**로 낮춘다. (방어구·장신구 동일 비율 적용 여부는 후속 확정.)
+
+| 런타임 ID | 이름 | ATK | 기존 가격 | **제안 가격** | 희귀도 |
+|---|---|---:|---:|---:|---|
+| `sword_basic` | 초보자 검 | 12 | 2400 | **800** | common |
+| `staff_oak` | 참나무 지팡이 | 10 | 3000 | **1000** | common |
+| `sword_steel` | 강철 장검 | 22 | 4800 | **1600** | uncommon |
+| `axe_battle` | 전투 도끼 | 26 | 5200 | **1730** | uncommon |
+| `dagger_swift` | 신속의 단검 | 16 | 6100 | **2030** | rare |
+| `blade_rune` | 룬 검 | 38 | 14800 | **4930** | epic |
+
+#### 7.3.2 출현 규칙 (제안)
+
+| 규칙 | 내용 |
+|---|---|
+| 지역 키 | `shop_regions`: `["north"]` 또는 `["south"]` (중부 `central`/`eldria` 제외) |
+| 성·마을 | 북부 Icecrown: 프로스트하임·스톤가드·그레이브홀 (Lv 37–72) / 남부 Abysscal: 데몬폴·데드크라운·어비스게이트 (Lv 73–100) |
+| 중부 | 신규 무기 **미출현**. 기존 6종만 유지(가격 1/3 적용) |
+| 아이콘 규격 | 256×256 RGBA, 검정 배경, 기존 `assets/items/*.png`와 동일 그래픽 수준 |
+| 원본 | `tools/item_icon_replacements/regional_weapons/*_src.jpg` |
+| 구현 상태 | 아이콘 `ART_CREATED`. 데이터 등록·상점 필터·장착 연동 **미진행** |
+
+#### 7.3.3 북부 · 아이스크라운 (Frostlands) 전용 무기 5종
+
+| Design ID | 런타임 ID | 이름 | 유형 | 희귀도 | ATK | 제안 가격 | 출현 | 아이콘 | 상태 |
+|---|---|---|---|---|---:|---:|---|---|---|
+| `ITM_WPN_SWD_101` | `sword_frost` | 서리날 검 | 한손검·MAIN | uncommon | 32 | 2800 | 프로스트하임+ | `assets/items/sword_frost.png` | ART_CREATED |
+| `ITM_WPN_AXE_101` | `axe_glacier` | 빙하 전투도끼 | 도끼·MAIN | rare | 40 | 3600 | 스톤가드+ | `assets/items/axe_glacier.png` | ART_CREATED |
+| `ITM_WPN_BOW_101` | `bow_northwind` | 북풍의 활 | 활·MAIN | rare | 34 | 3400 | 북부 전 마을 | `assets/items/bow_northwind.png` | ART_CREATED |
+| `ITM_WPN_STF_101` | `staff_rime` | 서리안개 지팡이 | 지팡이·MAIN | rare | 30† | 3200 | 그레이브홀+ | `assets/items/staff_rime.png` | ART_CREATED |
+| `ITM_WPN_DAG_101` | `dagger_permafrost` | 영구동토 단검 | 단검·MAIN | rare | 28 | 3000 | 북부 전 마을 | `assets/items/dagger_permafrost.png` | ART_CREATED |
+
+†지팡이: 런타임에 `matk` 분리가 없으면 우선 `atk`로 기록. 마법 분리는 후속.
+
+#### 7.3.4 남부 · 어비스칼 (Abyss Peaks) 전용 무기 5종
+
+| Design ID | 런타임 ID | 이름 | 유형 | 희귀도 | ATK | 제안 가격 | 출현 | 아이콘 | 상태 |
+|---|---|---|---|---|---:|---:|---|---|---|
+| `ITM_WPN_SWD_201` | `blade_abyss` | 심연의 검 | 한손검·MAIN | epic | 48 | 5200 | 데몬폴+ | `assets/items/blade_abyss.png` | ART_CREATED |
+| `ITM_WPN_AXE_201` | `axe_voidcleaver` | 공허 절도끼 | 도끼·MAIN | epic | 54 | 5800 | 데드크라운+ | `assets/items/axe_voidcleaver.png` | ART_CREATED |
+| `ITM_WPN_BOW_201` | `bow_doomstring` | 종말시위 활 | 활·MAIN | epic | 46 | 5400 | 남부 전 마을 | `assets/items/bow_doomstring.png` | ART_CREATED |
+| `ITM_WPN_STF_201` | `staff_nether` | 나락 지팡이 | 지팡이·MAIN | epic | 44† | 5600 | 어비스게이트 | `assets/items/staff_nether.png` | ART_CREATED |
+| `ITM_WPN_DAG_201` | `dagger_soulpierce` | 영혼관통 단검 | 단검·MAIN | epic | 42 | 5000 | 남부 전 마을 | `assets/items/dagger_soulpierce.png` | ART_CREATED |
+
+#### 7.3.5 티어 요약
+
+| 구간 | 대표 ATK | 가격대(1/3 경제) | 비고 |
+|---|---|---|---|
+| 중부 (기존) | 10–38 | 800–4930 | 가격만 재조정 |
+| 북부 (신규) | 28–40 | 2800–3600 | Icecrown 전용 |
+| 남부 (신규) | 42–54 | 5000–5800 | Abysscal 전용 |
+
+시작 골드 5000 기준: 중부 초반 무기는 즉시 구매 가능, 북부 무기는 사냥·미션 누적 후, 남부는 종반 목표 장비.
 
 ---
 
