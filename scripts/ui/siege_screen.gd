@@ -49,6 +49,8 @@ var _deploy_gate: String = "서문"
 var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
+var _top_timer_label: Label = null
+var _siege_time_left: float = 600.0
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(400, 840)
@@ -240,6 +242,7 @@ func _build_ui() -> void:
 	_design.add_child(_deploy)
 
 	_build_hotspots()
+	_build_top_timer_live()
 	_build_bottom_live()
 	_toast(_battle.log_line)
 
@@ -413,13 +416,16 @@ func _camera_center_on(plate_pos: Vector2) -> void:
 	_apply_camera()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _battle == null or _side_panels == null:
 		return
 	if _field:
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
 		_field.sync()
+		if bool(_field.fighting):
+			_siege_time_left = maxf(0.0, _siege_time_left - delta)
+			_refresh_top_timer()
 	_push_gate_status()
 	_push_members_if_needed()
 	_refresh_bottom_live()
@@ -459,6 +465,55 @@ func _open_deploy() -> void:
 			_deploy.set("_gate", _deploy_gate)
 		_deploy.open(_battle)
 		_toast("성문을 고르고 길드원을 최대 10명까지 배치하세요.")
+
+
+func _build_top_timer_live() -> void:
+	## Rebuild the top timer chip so the clock icon is never clipped by the frame.
+	## Baked chrome keeps the outer silver border; we only replace the interior.
+	## Cover baked clock+digits; keep silver frame (starts ~748) untouched.
+	const PANEL := Rect2(753, 10, 152, 44)
+	var cover := ColorRect.new()
+	cover.name = "TopTimerCover"
+	cover.position = PANEL.position
+	cover.size = PANEL.size
+	cover.color = Color(0.055, 0.07, 0.09, 1.0)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.z_index = 30
+	_design.add_child(cover)
+
+	var icon := TextureRect.new()
+	icon.name = "TopTimerClock"
+	icon.texture = load("res://assets/icons/siege/timer_clock.png") as Texture2D
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	## Inset from cover left so the full circle stays inside the panel.
+	icon.position = PANEL.position + Vector2(12, 4)
+	icon.size = Vector2(36, 36)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.z_index = 31
+	_design.add_child(icon)
+
+	_top_timer_label = Label.new()
+	_top_timer_label.name = "TopTimerLabel"
+	_top_timer_label.position = PANEL.position + Vector2(52, 2)
+	_top_timer_label.size = Vector2(94, 40)
+	_top_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_top_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_top_timer_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35))
+	_top_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	_top_timer_label.add_theme_constant_override("outline_size", 4)
+	UIStyle.apply_font(_top_timer_label, 22)
+	_top_timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_timer_label.z_index = 31
+	_design.add_child(_top_timer_label)
+	_refresh_top_timer()
+
+
+func _refresh_top_timer() -> void:
+	if _top_timer_label == null:
+		return
+	var sec := maxi(0, int(ceil(_siege_time_left)))
+	_top_timer_label.text = "%d:%02d" % [int(sec / 60.0), sec % 60]
 
 
 func _build_bottom_live() -> void:
