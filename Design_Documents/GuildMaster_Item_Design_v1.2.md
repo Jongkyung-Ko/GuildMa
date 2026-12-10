@@ -1,9 +1,12 @@
 # GuildMaster — 아이템 기술서 및 에셋 관리 규격
 
-**Version 1.2.2 | 2026-12-09**  
+**Version 1.2.4 | 2026-12-10**  
 **문서 목적:** 무기·방어구·장신구·소모품·재료·공성 병기의 데이터 규격과 고유 ID, 이미지 저장소 구조를 정의한다.
 
 > 본 문서는 GuildMaster의 아이템 데이터 및 시각 에셋을 연결하기 위한 별도 기술서다. 실제 이미지 파일은 Markdown에 내장하지 않고 `Assets/Items/`에 저장한다. 본문에 기재된 아이템 분류와 코드 체계는 프로젝트 데이터의 기준으로 사용한다. 개별 아이템의 능력치에는 초기 밸런스 제안값을 포함한다. 이 값은 구현 및 전투 테스트를 위한 시작값이며, 최종 확정값이 아니다. 가격·드롭률은 별도 확정 전까지 미정으로 취급한다.
+>
+> **v1.2.4 변경:** 북부(아이스크라운)·남부(어비스칼) 전용 무기 10종 설계·아이콘(`ART_CREATED`) 추가. 기존 무기 상점가 **1/3 재조정**.  
+> **런타임(후속 반영):** `data/items.json` 등록, `shop_regions`/`min_design_village` 상점 필터, 창고·대장간 장착 경로 사용 가능.
 
 ---
 
@@ -394,6 +397,66 @@ GuildMaster/
 데이터 필드(런타임 `data/items.json`): `sprite_move`, `sprite_attack`, `sprite_projectile`, `move_anim`, `attack_anim`, `projectile_kind`.
 
 전투 배치·성문 HP 연동 로직은 후속 구현. 본 절은 데이터·아이콘·**모션/탄환 아트**·상점 표시 기준이다.
+
+### 7.3 지역 전용 무기 (북부·남부, ACTIVE)
+
+중부(엘드리아, 마을 1–3, Lv 1–36)에는 **신규 무기를 추가하지 않는다**. 아래 10종은 북부·남부 성 지역 상점에서만 판매·출현한다. 런타임: `data/items.json` + `GameState.shop_items_by_category` / `item_available_in_shop`.
+
+#### 7.3.1 가격 재조정 제안 (기존 무기 ×1/3)
+
+현재 상점가가 사냥 골드 대비 과도하므로, 기존 무기 가격을 약 **1/3**로 낮춘다. (방어구·장신구 동일 비율 적용 여부는 후속 확정.)
+
+| 런타임 ID | 이름 | ATK | 기존 가격 | **제안 가격** | 희귀도 |
+|---|---|---:|---:|---:|---|
+| `sword_basic` | 초보자 검 | 12 | 2400 | **800** | common |
+| `staff_oak` | 참나무 지팡이 | 10 | 3000 | **1000** | common |
+| `sword_steel` | 강철 장검 | 22 | 4800 | **1600** | uncommon |
+| `axe_battle` | 전투 도끼 | 26 | 5200 | **1730** | uncommon |
+| `dagger_swift` | 신속의 단검 | 16 | 6100 | **2030** | rare |
+| `blade_rune` | 룬 검 | 38 | 14800 | **4930** | epic |
+
+#### 7.3.2 출현 규칙 (제안)
+
+| 규칙 | 내용 |
+|---|---|
+| 지역 키 | `shop_regions`: `["north"]` 또는 `["south"]` (중부 `central`/`eldria` 제외) |
+| 성·마을 | 북부 Icecrown: 프로스트하임·스톤가드·그레이브홀 (Lv 37–72) / 남부 Abysscal: 데몬폴·데드크라운·어비스게이트 (Lv 73–100) |
+| 중부 | 신규 무기 **미출현**. 기존 6종만 유지(가격 1/3 적용) |
+| 아이콘 규격 | 256×256 RGBA, 검정 배경, 기존 `assets/items/*.png`와 동일 그래픽 수준 |
+| 원본 | `tools/item_icon_replacements/regional_weapons/*_src.jpg` |
+| 구현 상태 | 아이콘 `ART_CREATED`. `items.json` 등록·상점 필터·멤버 장착(`slot: weapon`) **ACTIVE** |
+
+#### 7.3.3 북부 · 아이스크라운 (Frostlands) 전용 무기 5종
+
+| Design ID | 런타임 ID | 이름 | 유형 | 희귀도 | ATK | 제안 가격 | 출현 | 아이콘 | 상태 |
+|---|---|---|---|---|---:|---:|---|---|---|
+| `ITM_WPN_SWD_101` | `sword_frost` | 서리날 검 | 한손검·MAIN | uncommon | 32 | 2800 | 프로스트하임+ | `assets/items/sword_frost.png` | ACTIVE |
+| `ITM_WPN_AXE_101` | `axe_glacier` | 빙하 전투도끼 | 도끼·MAIN | rare | 40 | 3600 | 스톤가드+ | `assets/items/axe_glacier.png` | ACTIVE |
+| `ITM_WPN_BOW_101` | `bow_northwind` | 북풍의 활 | 활·MAIN | rare | 34 | 3400 | 북부 전 마을 | `assets/items/bow_northwind.png` | ACTIVE |
+| `ITM_WPN_STF_101` | `staff_rime` | 서리안개 지팡이 | 지팡이·MAIN | rare | 30† | 3200 | 그레이브홀+ | `assets/items/staff_rime.png` | ACTIVE |
+| `ITM_WPN_DAG_101` | `dagger_permafrost` | 영구동토 단검 | 단검·MAIN | rare | 28 | 3000 | 북부 전 마을 | `assets/items/dagger_permafrost.png` | ACTIVE |
+
+†지팡이: 런타임에 `matk` 분리가 없으면 우선 `atk`로 기록. 마법 분리는 후속.
+
+#### 7.3.4 남부 · 어비스칼 (Abyss Peaks) 전용 무기 5종
+
+| Design ID | 런타임 ID | 이름 | 유형 | 희귀도 | ATK | 제안 가격 | 출현 | 아이콘 | 상태 |
+|---|---|---|---|---|---:|---:|---|---|---|
+| `ITM_WPN_SWD_201` | `blade_abyss` | 심연의 검 | 한손검·MAIN | epic | 48 | 5200 | 데몬폴+ | `assets/items/blade_abyss.png` | ACTIVE |
+| `ITM_WPN_AXE_201` | `axe_voidcleaver` | 공허 절도끼 | 도끼·MAIN | epic | 54 | 5800 | 데드크라운+ | `assets/items/axe_voidcleaver.png` | ACTIVE |
+| `ITM_WPN_BOW_201` | `bow_doomstring` | 종말시위 활 | 활·MAIN | epic | 46 | 5400 | 남부 전 마을 | `assets/items/bow_doomstring.png` | ACTIVE |
+| `ITM_WPN_STF_201` | `staff_nether` | 나락 지팡이 | 지팡이·MAIN | epic | 44† | 5600 | 어비스게이트 | `assets/items/staff_nether.png` | ACTIVE |
+| `ITM_WPN_DAG_201` | `dagger_soulpierce` | 영혼관통 단검 | 단검·MAIN | epic | 42 | 5000 | 남부 전 마을 | `assets/items/dagger_soulpierce.png` | ACTIVE |
+
+#### 7.3.5 티어 요약
+
+| 구간 | 대표 ATK | 가격대(1/3 경제) | 비고 |
+|---|---|---|---|
+| 중부 (기존) | 10–38 | 800–4930 | 가격만 재조정 |
+| 북부 (신규) | 28–40 | 2800–3600 | Icecrown 전용 |
+| 남부 (신규) | 42–54 | 5000–5800 | Abysscal 전용 |
+
+시작 골드 5000 기준: 중부 초반 무기는 즉시 구매 가능, 북부 무기는 사냥·미션 누적 후, 남부는 종반 목표 장비.
 
 ---
 
