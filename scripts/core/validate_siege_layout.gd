@@ -252,11 +252,11 @@ func _run() -> void:
 					_fail("combat stalled after the first exchange (%d -> %d swings)" % [int(mid.swings), int(late.swings)])
 				else:
 					_pass("deployed squad keeps attacking (%d -> %d -> %d swings)" % [int(sample.swings), int(mid.swings), int(late.swings)])
-				# Closed gate: attackers chip the door; defender ranged chips attackers.
-				if gate_hp1 >= gate_hp0 - 0.5 and float(late.def_hp) >= float(sample.def_hp) - 1.0:
-					_fail("no siege pressure on gate or defenders")
+				# Closed gate: attackers must chip the door itself.
+				if gate_hp1 >= gate_hp0 - 0.5:
+					_fail("gate HP did not drop (%.0f→%.0f)" % [gate_hp0, gate_hp1])
 				else:
-					_pass("siege pressure on gate/defenders (door %.0f→%.0f)" % [gate_hp0, gate_hp1])
+					_pass("gate HP drops while attackers swing (%.0f→%.0f)" % [gate_hp0, gate_hp1])
 				if float(late.atk_hp) >= float(sample.atk_hp) - 1.0:
 					_fail("attackers took no damage")
 				else:
