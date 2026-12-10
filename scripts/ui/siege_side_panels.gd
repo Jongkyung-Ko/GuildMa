@@ -991,7 +991,7 @@ func _rebuild_members() -> void:
 
 
 func _make_member_cell(idx: int) -> Control:
-	## Card matches the presented UI: portrait on the left, name, MP, short HP bar.
+	## Portrait on the left. Name line, then an MP bar, then an HP bar.
 	var m: Dictionary = members[idx]
 	var cell := _member_cell_size
 	var host_cell := PanelContainer.new()
@@ -1054,9 +1054,9 @@ func _make_member_cell(idx: int) -> Control:
 	job_icon.texture = _load_tex(str(JOB_ICON.get(str(m.get("job", "dps")), JOB_ICON["dps"])))
 	name_row.add_child(job_icon)
 
-	var mp_lbl := UIStyle.label("MP %d/%d" % [int(m.get("mp", 0)), int(m.get("max_mp", 1))], 9, COL_DIM)
-	mp_lbl.name = "MpText"
-	col.add_child(mp_lbl)
+	var mp := _mini_resource_bar("MpBar", float(m.get("mp", 0)), float(m.get("max_mp", 1)), COL_MP, "")
+	mp.custom_minimum_size = Vector2(0, 6)
+	col.add_child(mp)
 	var hp := _mini_resource_bar("HpBar", float(m.get("hp", 0)), float(m.get("max_hp", 1)), Color(0.35, 0.9, 0.4), "")
 	hp.custom_minimum_size = Vector2(0, 6)
 	col.add_child(hp)
