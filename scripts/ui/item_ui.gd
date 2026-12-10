@@ -159,7 +159,8 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 	UIStyle.apply_button(cell)
 	var wrap := PanelContainer.new()
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_theme_stylebox_override("panel", deep_panel_style(selected, rarity_color(str(item.get("rarity", "common")))))
+	var border := UIStyle.GOLD if bool(opts.get("gold_border", false)) else rarity_color(str(item.get("rarity", "common")))
+	wrap.add_theme_stylebox_override("panel", deep_panel_style(selected, border))
 	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cell.add_child(wrap)
 	var vb := VBoxContainer.new()
@@ -173,11 +174,12 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 	var name_l := UIStyle.label(str(item.get("name")), 12, UIStyle.TEXT)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
-	name_l.custom_minimum_size = Vector2(min_w - 16, 0)
+	name_l.custom_minimum_size = Vector2(maxf(0.0, min_w - 16.0), 0)
 	vb.add_child(name_l)
-	var rar := UIStyle.label(rarity_label(str(item.get("rarity", "common"))), 11, rarity_color(str(item.get("rarity", "common"))))
-	rar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(rar)
+	if bool(opts.get("show_rarity", true)):
+		var rar := UIStyle.label(rarity_label(str(item.get("rarity", "common"))), 11, rarity_color(str(item.get("rarity", "common"))))
+		rar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(rar)
 	if price_text != "":
 		var pl := UIStyle.label(price_text, 12, UIStyle.GOLD_BRIGHT)
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
