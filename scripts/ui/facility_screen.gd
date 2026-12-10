@@ -2,6 +2,18 @@ extends Control
 
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
 
+const FACILITY_ICON := {
+	"guild": "res://assets/sprites/buildings/guild_hq.png",
+	"inn": "res://assets/sprites/buildings/inn.png",
+	"shop": "res://assets/sprites/buildings/shop.png",
+	"blacksmith": "res://assets/sprites/buildings/blacksmith.png",
+	"training": "res://assets/sprites/buildings/training.png",
+	"warehouse": "res://assets/sprites/buildings/warehouse.png",
+	"infirmary": "res://assets/sprites/buildings/infirmary.png",
+	"quest": "res://assets/sprites/buildings/quest_board.png",
+	"gate": "res://assets/sprites/buildings/gate.png",
+}
+
 const INTERIOR := {
 	"guild": "res://assets/backgrounds/guild_interior.png",
 	"inn": "res://assets/backgrounds/inn_interior.png",
@@ -25,6 +37,7 @@ var _main_box: HBoxContainer
 var _left_visual: VBoxContainer
 var _right_scroll: ScrollContainer
 var _trade_mode: bool = false
+var _inn_mode: bool = false
 
 
 func _ready() -> void:
@@ -94,10 +107,19 @@ func _build_shell() -> void:
 	for fid in FACILITY_ORDER:
 		var b := Button.new()
 		b.text = UIStyle.facility_name(fid)
-		b.custom_minimum_size = Vector2(0, 36)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.expand_icon = false
+		b.custom_minimum_size = Vector2(0, 56)
+		b.add_theme_constant_override("h_separation", 8)
+		b.add_theme_constant_override("icon_max_width", 40)
+		var icon_path := str(FACILITY_ICON.get(fid, ""))
+		if icon_path != "" and ResourceLoader.exists(icon_path):
+			b.icon = load(icon_path)
 		UIStyle.apply_button(b)
 		if fid == facility_id:
 			b.add_theme_stylebox_override("normal", UIStyle.button_pressed())
+			b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 		b.pressed.connect(_make_nav_cb(fid))
 		nav_box.add_child(b)
 
@@ -120,7 +142,7 @@ func _build_shell() -> void:
 
 	# Shop/blacksmith trade UIs remount `_main_box` immediately — skip loading an
 	# interior texture that would be freed the same frame (BGM hitch on web).
-	if facility_id != "shop" and facility_id != "blacksmith":
+	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn":
 		_left_visual = VBoxContainer.new()
 		_left_visual.custom_minimum_size = Vector2(340, 0)
 		_main_box.add_child(_left_visual)
@@ -229,8 +251,23 @@ func _mount_trade_panel() -> void:
 		BlacksmithPanel.mount(_main_box, self)
 
 
+func _mount_inn_panel() -> void:
+	_inn_mode = true
+	for c in _main_box.get_children():
+		c.free()
+	_content = null
+	_left_visual = null
+	_right_scroll = null
+	var InnPanelScript = load("res://scripts/ui/inn_panel.gd")
+	InnPanelScript.mount(_main_box, self)
+
+
 func _rebuild_content() -> void:
 	_refresh_gold()
+	if facility_id == "inn":
+		if not _inn_mode:
+			_mount_inn_panel()
+		return
 	if facility_id == "shop" or facility_id == "blacksmith":
 		# Trade UIs own their refresh; remount only when entering/switching trade mode.
 		if not _trade_mode:
@@ -357,6 +394,10 @@ func _build_inn() -> void:
 		btn.pressed.connect(_make_recruit_cb(adv_copy))
 		vb.add_child(btn)
 		_content.add_child(card)
+
+
+func prompt_recruit(adv: Dictionary) -> void:
+	_make_recruit_cb(adv).call()
 
 
 func _make_recruit_cb(adv: Dictionary) -> Callable:
