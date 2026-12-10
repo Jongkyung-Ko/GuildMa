@@ -187,8 +187,9 @@ func new_game() -> void:
 	add_item("enhance_stone", 8)
 	add_item("ore_iron", 4)
 	add_item("crystal_fire", 2)
-	# Starter siege weapons for the gate battle item tray.
+	# Starter siege weapons + basic potions for the gate battle item tray.
 	grant_starter_siege_weapons(3)
+	grant_starter_basic_potions(3)
 	is_playing = true
 	if is_inside_tree():
 		get_tree().root.set_meta("village_town_id", "elderwood")
@@ -336,6 +337,17 @@ func grant_starter_siege_weapons(qty: int = 3) -> void:
 			return
 	for iid in siege_catalog_ids():
 		add_item(str(iid), qty)
+
+
+func grant_starter_basic_potions(qty: int = 3) -> void:
+	## Basic healing / magic potions for siege and combat trays.
+	## Skips when the bag already has either potion (shop buy or leftover).
+	if qty <= 0:
+		return
+	if inventory_qty("potion_hp_s") > 0 or inventory_qty("potion_mp_s") > 0:
+		return
+	add_item("potion_hp_s", qty)
+	add_item("potion_mp_s", qty)
 
 
 func add_item(item_id: String, qty: int = 1, enhance: int = 0) -> void:
@@ -1224,8 +1236,9 @@ func load_game() -> bool:
 			_apply_job_core_skills(m)
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
-	## Older saves had no siege gear; grant the same starter pack once if empty.
+	## Older saves had no siege gear / basic potions; grant starter packs once if empty.
 	grant_starter_siege_weapons(3)
+	grant_starter_basic_potions(3)
 	recruited_ids = data.get("recruited_ids", [])
 	dungeon_progress = data.get("dungeon_progress", {})
 	if typeof(dungeon_progress) != TYPE_DICTIONARY:

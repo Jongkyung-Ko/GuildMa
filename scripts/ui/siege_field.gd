@@ -223,6 +223,150 @@ func fighters_on(gate: String) -> Array:
 	return out
 
 
+func living_allies() -> Array:
+	var out: Array = []
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "def":
+			continue
+		out.append(f)
+	return out
+
+
+func use_bag_item(item_id: String) -> Dictionary:
+	## Mirror hunt combat item use for the siege tray (HP / MP / party pots).
+	## Siege engines still spend the bag row; placement FX is a later pass.
+	if GameState == null:
+		return {"ok": false, "reason": "없는 아이템"}
+	var item: Dictionary = GameState.get_item(item_id)
+	if item.is_empty():
+		return {"ok": false, "reason": "없는 아이템"}
+	if GameState.inventory_qty(item_id) <= 0:
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var name := str(item.get("name", item_id))
+	var cat := str(item.get("category", ""))
+	var heal_amt := float(item.get("heal", 0))
+	var mp_amt := float(item.get("heal_mp", 0))
+	var party := bool(item.get("heal_party", false))
+	if cat == "siege":
+		if not GameState.remove_item(item_id, 1):
+			return {"ok": false, "reason": "아이템이 없습니다"}
+		var gate := str(battle.lord_gate) if battle != null else "중문"
+		var raw := float(item.get("atk", 0))
+		if raw > 0.0 and battle != null:
+			## Item hit ignores the gate-command filter used by melee swings.
+			battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp.get(gate, 0.0)) - raw)
+			_refresh_door(gate)
+		return {
+			"ok": true,
+			"message": "%s 사용 — %s 성문 −%d (남은 %d)" % [
+				name, gate, int(round(raw)), int(GameState.inventory_qty(item_id))
+			],
+		}
+	if heal_amt <= 0.0 and mp_amt <= 0.0:
+		return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+	var heal_targets: Array = []
+	var mp_targets: Array = []
+	if heal_amt > 0.0:
+		if party:
+			for a in living_allies():
+				if float(a.hp) < float(a.hp_max):
+					heal_targets.append(a)
+		else:
+			var one = _most_wounded_ally()
+			if one != null:
+				heal_targets = [one]
+		if heal_targets.is_empty():
+			return {"ok": false, "reason": "회복할 아군이 없습니다"}
+	if mp_amt > 0.0:
+		if party:
+			for a2 in living_allies():
+				if float(a2.mp_max) > 0.0 and float(a2.mp) < float(a2.mp_max):
+					mp_targets.append(a2)
+		else:
+			var one_mp = _lowest_mp_ally()
+			if one_mp != null:
+				mp_targets = [one_mp]
+		if mp_targets.is_empty():
+			return {"ok": false, "reason": "마나를 회복할 아군이 없습니다"}
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var bits: Array = []
+	if not heal_targets.is_empty():
+		for tgt in heal_targets:
+			_apply_full_heal(tgt, heal_amt)
+		if party:
+			bits.append("아군 전원 HP +%d" % int(heal_amt))
+		else:
+			bits.append("%s HP +%d" % [str(heal_targets[0].display_name), int(heal_amt)])
+	if not mp_targets.is_empty():
+		for tgt2 in mp_targets:
+			if tgt2.has_method("receive_mp"):
+				tgt2.receive_mp(mp_amt)
+		if party:
+			bits.append("아군 전원 MP +%d" % int(mp_amt))
+		else:
+			bits.append("%s MP +%d" % [str(mp_targets[0].display_name), int(mp_amt)])
+	return {
+		"ok": true,
+		"message": "%s 사용 — %s (남은 %d)" % [
+			name, " / ".join(bits), int(GameState.inventory_qty(item_id))
+		],
+	}
+
+
+func _most_wounded_ally():
+	var best = null
+	var best_ratio := 1.0
+	for a in living_allies():
+		var mx := float(a.hp_max)
+		if mx <= 0.0 or float(a.hp) >= mx:
+			continue
+		var ratio := float(a.hp) / mx
+		if best == null or ratio < best_ratio:
+			best = a
+			best_ratio = ratio
+	return best
+
+
+func _lowest_mp_ally():
+	var best = null
+	var best_missing := 0.0
+	for a in living_allies():
+		var mx := float(a.mp_max)
+		if mx <= 0.0:
+			continue
+		var missing := mx - float(a.mp)
+		if missing <= 0.0:
+			continue
+		if best == null or missing > best_missing:
+			best = a
+			best_missing = missing
+	return best
+
+
+func _apply_full_heal(fighter, amount: float) -> void:
+	## Bag potions restore the listed amount (not the half-heal combat rule).
+	if fighter == null or not is_instance_valid(fighter) or fighter.is_dead:
+		return
+	var before := float(fighter.hp)
+	fighter.hp = minf(float(fighter.hp_max), before + amount)
+	var gained := float(fighter.hp) - before
+	if fighter.get("_hp_bar") != null:
+		fighter._hp_bar.value = fighter.hp
+	if fighter.has_signal("hp_changed"):
+		fighter.hp_changed.emit(fighter.hp, fighter.hp_max)
+	if gained > 0.0:
+		var parent_node: Node = fighter.get_parent()
+		CombatFx.spawn_number(
+			parent_node if parent_node else fighter,
+			fighter.global_position,
+			int(round(gained)),
+			"heal"
+		)
+
+
 func sync() -> void:
 	if battle == null or actors == null:
 		return

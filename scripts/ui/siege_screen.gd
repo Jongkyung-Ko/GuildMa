@@ -230,6 +230,7 @@ func _build_ui() -> void:
 	_field.name = "SiegeField"
 	add_child(_field)
 	_field.setup(_battle, _actors)
+	_side_panels.use_item = Callable(self, "_use_siege_item")
 
 	_deploy = DeployScript.new()
 	_deploy.name = "DeployOverlay"
@@ -425,6 +426,12 @@ func _process(_delta: float) -> void:
 	if _side_panels.has_method("move_faction_dots") and _field:
 		_side_panels.move_faction_dots(_field.average("atk"), _field.average("def"), _field.lord_position())
 	_side_panels.set_lord_gate(_battle.lord_gate)
+
+
+func _use_siege_item(item_id: String) -> Dictionary:
+	if _field == null or not _field.has_method("use_bag_item"):
+		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
+	return _field.use_bag_item(item_id)
 
 
 func _begin_combat() -> void:

@@ -273,6 +273,7 @@ func _run() -> void:
 				_check_lord_snap(field)
 				await _check_death_vanish(field)
 				_check_hp_totals(scene, field)
+				_check_siege_potion_use(scene, field)
 				_check_closed_gate_and_assist(field)
 				_check_bottom_live(scene)
 
@@ -432,6 +433,21 @@ func _check_siege_inventory_items(side) -> void:
 		_fail("starter siege pack missing qty 3: %s" % ",".join(short))
 	else:
 		_pass("starter siege pack is 3 each")
+	## Clear basic potions so the starter grant is deterministic.
+	var kept2: Array = []
+	for entry2 in gs.inventory:
+		var eid2 := str(entry2.get("id", ""))
+		if eid2 == "potion_hp_s" or eid2 == "potion_mp_s":
+			continue
+		kept2.append(entry2)
+	gs.inventory = kept2
+	gs.grant_starter_basic_potions(3)
+	side.call("_rebuild_items_from_inventory")
+	if int(gs.inventory_qty("potion_hp_s")) != 3 or int(gs.inventory_qty("potion_mp_s")) != 3:
+		_fail("starter potions missing (hp=%d mp=%d)" % [
+			int(gs.inventory_qty("potion_hp_s")), int(gs.inventory_qty("potion_mp_s"))
+		])
+		return
 	var fake := ["fire", "smoke", "repair", "banner", "heal", "rally"]
 	var by_id := {}
 	for it in side.items:
@@ -451,6 +467,10 @@ func _check_siege_inventory_items(side) -> void:
 		if cat != "siege" and cat != "consumable":
 			_fail("non-battle category in tray: %s (%s)" % [iid2, cat])
 			return
+	if not by_id.has("potion_hp_s") or not by_id.has("potion_mp_s"):
+		_fail("starter potions missing from siege tray")
+		return
+	_pass("starter basic potions are 3 each")
 	for iid3 in catalog_siege:
 		if not by_id.has(str(iid3)):
 			_fail("owned siege weapon missing from tray: %s" % str(iid3))
@@ -478,6 +498,68 @@ func _check_siege_inventory_items(side) -> void:
 		_fail("bought consumable missing from siege tray")
 	else:
 		_pass("siege tray mirrors bag (siege + bought consumables)")
+
+
+func _check_siege_potion_use(scene, field) -> void:
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	var side = scene.get("_side_panels")
+	if gs == null or side == null or field == null:
+		_fail("siege potion use: missing gs/side/field")
+		return
+	gs.add_item("potion_hp_s", 2)
+	gs.add_item("potion_mp_s", 2)
+	side.call("_rebuild_items_from_inventory")
+	## Make one ally uniquely wounded / mana-drained so potions target them.
+	var allies: Array = field.living_allies()
+	if allies.is_empty():
+		_fail("siege potion use: no living ally")
+		return
+	var ally = allies[0]
+	for f in allies:
+		f.hp = float(f.hp_max)
+		f.mp = float(f.mp_max)
+		if f.get("_hp_bar") != null:
+			f._hp_bar.value = f.hp
+	ally.hp = maxf(1.0, float(ally.hp_max) * 0.35)
+	ally.mp = 0.0 if float(ally.mp_max) > 0.0 else 0.0
+	if ally.get("_hp_bar") != null:
+		ally._hp_bar.value = ally.hp
+	var hp0 := float(ally.hp)
+	var mp0 := float(ally.mp)
+	var bag_hp0 := int(gs.inventory_qty("potion_hp_s"))
+	var bag_mp0 := int(gs.inventory_qty("potion_mp_s"))
+	var hp_res: Dictionary = scene.call("_use_siege_item", "potion_hp_s")
+	if not bool(hp_res.get("ok", false)):
+		_fail("HP potion use failed: %s" % str(hp_res.get("reason", "")))
+		return
+	if float(ally.hp) <= hp0 + 0.5:
+		_fail("HP potion did not heal (%.0f→%.0f) msg=%s" % [hp0, float(ally.hp), str(hp_res.get("message", ""))])
+		return
+	if int(gs.inventory_qty("potion_hp_s")) != bag_hp0 - 1:
+		_fail("HP potion did not spend bag qty")
+		return
+	_pass("HP potion heals ally and spends bag (%.0f→%.0f)" % [hp0, float(ally.hp)])
+	var mp_res: Dictionary = scene.call("_use_siege_item", "potion_mp_s")
+	if not bool(mp_res.get("ok", false)):
+		_fail("MP potion use failed: %s" % str(mp_res.get("reason", "")))
+		return
+	if float(ally.mp_max) > 0.0 and float(ally.mp) <= mp0 + 0.5:
+		_fail("MP potion did not restore (%.0f→%.0f) msg=%s" % [mp0, float(ally.mp), str(mp_res.get("message", ""))])
+		return
+	if int(gs.inventory_qty("potion_mp_s")) != bag_mp0 - 1:
+		_fail("MP potion did not spend bag qty")
+		return
+	_pass("MP potion restores ally and spends bag (%.0f→%.0f)" % [mp0, float(ally.mp)])
+	## Full resources must refuse without spending.
+	for f2 in field.living_allies():
+		f2.hp = float(f2.hp_max)
+		f2.mp = float(f2.mp_max)
+	var bag_hp1 := int(gs.inventory_qty("potion_hp_s"))
+	var refuse: Dictionary = scene.call("_use_siege_item", "potion_hp_s")
+	if bool(refuse.get("ok", false)) or int(gs.inventory_qty("potion_hp_s")) != bag_hp1:
+		_fail("full-HP potion use should refuse without spending")
+	else:
+		_pass("full-HP potion refuses without spending")
 
 
 func _check_lane_area() -> void:

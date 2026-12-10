@@ -82,6 +82,7 @@ var _item_btns: Array = []
 var _cmd_opts: Dictionary = {}
 var _lord_btns: Dictionary = {}
 var lord_goto: Callable
+var use_item: Callable ## func(item_id: String) -> Dictionary {ok, reason, message}
 var _member_grid: GridContainer
 var _detail_panel: PanelContainer
 var _detail_body: Label
@@ -510,6 +511,8 @@ func _rebuild_items_from_inventory() -> void:
 		return
 	if GameState.has_method("grant_starter_siege_weapons"):
 		GameState.grant_starter_siege_weapons(3)
+	if GameState.has_method("grant_starter_basic_potions"):
+		GameState.grant_starter_basic_potions(3)
 	var seen := {}
 	for it in GameState.catalog_items:
 		if str(it.get("category", "")) != "siege":
@@ -1339,11 +1342,25 @@ func _on_item_clicked(idx: int) -> void:
 	if count <= 0:
 		toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
 		return
+	var iid := str(it.get("id", ""))
+	if use_item.is_valid():
+		var res: Dictionary = use_item.call(iid)
+		if not bool(res.get("ok", false)):
+			toast.call(str(res.get("reason", "사용할 수 없습니다.")))
+			return
+		if GameState != null:
+			it["count"] = GameState.inventory_qty(iid)
+		else:
+			it["count"] = maxi(0, count - 1)
+		items[idx] = it
+		_refresh_item_btn(idx)
+		toast.call(str(res.get("message", "%s 사용" % str(it.get("name", "")))))
+		return
 	if bool(it.get("inventory", false)) and GameState != null:
-		if not GameState.remove_item(str(it.get("id", "")), 1):
+		if not GameState.remove_item(iid, 1):
 			toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
 			return
-		it["count"] = GameState.inventory_qty(str(it.get("id", "")))
+		it["count"] = GameState.inventory_qty(iid)
 	else:
 		it["count"] = count - 1
 	items[idx] = it
