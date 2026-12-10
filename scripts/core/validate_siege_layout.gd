@@ -274,6 +274,7 @@ func _run() -> void:
 				await _check_death_vanish(field)
 				_check_hp_totals(scene, field)
 				_check_siege_potion_use(scene, field)
+				_check_siege_engine_use(scene, field)
 				_check_closed_gate_and_assist(field)
 				_check_bottom_live(scene)
 
@@ -560,6 +561,82 @@ func _check_siege_potion_use(scene, field) -> void:
 		_fail("full-HP potion use should refuse without spending")
 	else:
 		_pass("full-HP potion refuses without spending")
+
+
+func _check_siege_engine_use(scene, field) -> void:
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null or field == null:
+		_fail("siege engine use: missing gs/field")
+		return
+	## Restore the door so GATE engines have something to chip.
+	field.battle.gate_hp["중문"] = float(field.battle.GATE_HP_MAX)
+	field.battle.lord_gate = "중문"
+	field._refresh_door("중문")
+	var catalog: Array = gs.siege_catalog_ids()
+	if catalog.is_empty():
+		_fail("no siege catalog for engine check")
+		return
+	var gate_hitters := 0
+	var foe_hitters := 0
+	var spawned := 0
+	for iid in catalog:
+		gs.add_item(str(iid), 1)
+		var before_gate := float(field.battle.gate_hp.get("중문", 0.0))
+		var before_def := 0.0
+		var def_n := 0
+		for f in field.fighters_on("중문"):
+			if f == null or not is_instance_valid(f) or f.is_dead or str(f.siege_side) != "def":
+				continue
+			before_def += float(f.hp)
+			def_n += 1
+		var bag0 := int(gs.inventory_qty(str(iid)))
+		var res: Dictionary = scene.call("_use_siege_item", str(iid))
+		if not bool(res.get("ok", false)):
+			_fail("siege engine %s refused: %s" % [str(iid), str(res.get("reason", ""))])
+			return
+		if int(gs.inventory_qty(str(iid))) != bag0 - 1:
+			_fail("siege engine %s did not spend bag" % str(iid))
+			return
+		## Let a couple of ticks land.
+		for _t in 8:
+			for eng in field.active_engines():
+				if is_instance_valid(eng):
+					eng._process(0.5)
+		var after_gate := float(field.battle.gate_hp.get("중문", 0.0))
+		var after_def := 0.0
+		for f2 in field.fighters_on("중문"):
+			if f2 == null or not is_instance_valid(f2) or f2.is_dead or str(f2.siege_side) != "def":
+				continue
+			after_def += float(f2.hp)
+		var item: Dictionary = gs.get_item(str(iid))
+		var role := str(item.get("siege_role", ""))
+		var contexts: Array = item.get("siege_contexts", [])
+		var expect_gate := contexts.has("siege_gate") or role == "GATE" or role == "DUAL"
+		var expect_foe := contexts.has("boss_zone") or role == "ASSAULT" or role == "DUAL"
+		if expect_gate and float(item.get("atk", 0)) > 0.0:
+			if after_gate < before_gate - 0.5:
+				gate_hitters += 1
+			else:
+				_fail("siege engine %s did not damage the gate (%.0f→%.0f)" % [str(iid), before_gate, after_gate])
+				return
+		elif expect_gate:
+			## Support engines (no atk) still must spawn.
+			gate_hitters += 1
+		if expect_foe and def_n > 0 and after_def < before_def - 0.5:
+			foe_hitters += 1
+		spawned += 1
+		## Clear leftover engines between items so ticks don't stack forever.
+		for eng2 in field.active_engines():
+			if is_instance_valid(eng2):
+				eng2.queue_free()
+		field._engines.clear()
+		field.battle.gate_hp["중문"] = maxf(40.0, float(field.battle.gate_hp.get("중문", 0.0)))
+	if spawned < catalog.size():
+		_fail("not all siege engines deployed (%d/%d)" % [spawned, catalog.size()])
+	elif gate_hitters < 1:
+		_fail("no gate-targeting siege engine dealt door damage")
+	else:
+		_pass("siege engines deploy and deal damage (gate=%d foe=%d / %d)" % [gate_hitters, foe_hitters, spawned])
 
 
 func _check_lane_area() -> void:
