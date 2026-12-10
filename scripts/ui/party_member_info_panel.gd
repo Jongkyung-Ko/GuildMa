@@ -660,11 +660,18 @@ func _equip_cell(slot: String, eq: Dictionary, compact: bool = false) -> Control
 	var entry := _equip_entry(eq, slot)
 	var item_id := str(entry.get("id", ""))
 	var item: Dictionary = GameState.get_item(item_id) if item_id != "" else {}
-	var cell := Button.new()
-	var side := 52.0 if compact else 64.0
-	cell.custom_minimum_size = Vector2(side, side + (14.0 if compact else 18.0))
-	cell.focus_mode = Control.FOCUS_NONE
-	cell.tooltip_text = "%s 장착 변경" % str(EQUIP_SLOT_LABEL.get(slot, slot))
+	## Panel + TextureButton: icon fills the square and stays centered (no name label).
+	var side := 60.0 if compact else 78.0
+	var cell := PanelContainer.new()
+	cell.custom_minimum_size = Vector2(side, side)
+	cell.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tip := str(EQUIP_SLOT_LABEL.get(slot, slot))
+	if not item.is_empty():
+		var enh := int(entry.get("enhance", 0))
+		tip = str(item.get("name", tip))
+		if enh > 0:
+			tip = "%s +%d" % [tip, enh]
+	cell.tooltip_text = "%s 장착 변경" % tip
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.20, 0.12, 0.30, 0.92)
 	sb.border_color = Color(0.72, 0.42, 0.85)
@@ -674,32 +681,26 @@ func _equip_cell(slot: String, eq: Dictionary, compact: bool = false) -> Control
 	sb.content_margin_right = 3
 	sb.content_margin_top = 3
 	sb.content_margin_bottom = 3
-	cell.add_theme_stylebox_override("normal", sb)
-	cell.add_theme_stylebox_override("hover", sb)
-	cell.add_theme_stylebox_override("pressed", sb)
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_theme_constant_override("separation", 2)
-	cell.add_child(vb)
+	cell.add_theme_stylebox_override("panel", sb)
 	var icon_path := str(item.get("icon", "")) if not item.is_empty() else str(EQUIP_ICON.get(slot, ""))
 	if icon_path == "" or not ResourceLoader.exists(icon_path):
 		icon_path = str(EQUIP_ICON.get(slot, ""))
-	vb.add_child(_tex(icon_path, Vector2(26 if compact else 30, 26 if compact else 30)))
-	var caption := str(EQUIP_SLOT_LABEL.get(slot, slot))
-	if not item.is_empty():
-		var enh := int(entry.get("enhance", 0))
-		caption = str(item.get("name", caption))
-		if enh > 0:
-			caption = "%s +%d" % [caption, enh]
-	var lab := _lbl(caption, 8 if compact else 9, INK if item_id != "" else INK_DIM)
-	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lab.autowrap_mode = TextServer.AUTOWRAP_OFF
-	lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	lab.custom_minimum_size = Vector2(side - 6.0, 0)
-	vb.add_child(lab)
+	var btn := TextureButton.new()
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = Vector2(side - 6.0, side - 6.0)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	btn.ignore_texture_size = true
+	btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	btn.tooltip_text = cell.tooltip_text
+	if icon_path != "" and ResourceLoader.exists(icon_path):
+		var tex := load(icon_path) as Texture2D
+		btn.texture_normal = tex
+		btn.texture_pressed = tex
+		btn.texture_hover = tex
 	var slot_copy := slot
-	cell.pressed.connect(func(): _open_equip_picker(slot_copy))
+	btn.pressed.connect(func(): _open_equip_picker(slot_copy))
+	cell.add_child(btn)
 	return cell
 
 
@@ -939,7 +940,8 @@ func _demo_layout_metrics(frame_h: float, frame_w: float = 80.0) -> Dictionary:
 	var avail_h := maxf(host_h - top_pad - foot_pad, 80.0)
 	var sx := avail_w / maxf(frame_w, 1.0)
 	var sy := avail_h / maxf(frame_h, 1.0)
-	var use_scale := minf(minf(sx, sy), 1.12 if not _dense else 1.0)
+	## 80% of contain-fit so the preview character is not oversized in the frame.
+	var use_scale := minf(minf(sx, sy), 1.12 if not _dense else 1.0) * 0.8
 	return {
 		"w": host_w,
 		"h": host_h,
@@ -987,7 +989,7 @@ func _layout_skill_cast(sprite: AnimatedSprite2D) -> void:
 	var pad_y := 28.0
 	var avail_w := maxf(host_w - pad_x * 2.0, 80.0)
 	var avail_h := maxf(host_h - pad_y, 80.0)
-	var sc := minf(avail_w / maxf(float(tex.get_width()), 1.0), avail_h / maxf(float(tex.get_height()), 1.0))
+	var sc := minf(avail_w / maxf(float(tex.get_width()), 1.0), avail_h / maxf(float(tex.get_height()), 1.0)) * 0.8
 	sprite.scale = Vector2(sc, sc)
 	sprite.position = Vector2(host_w * 0.5, host_h * 0.52)
 
