@@ -174,6 +174,16 @@ func _run() -> void:
 				_fail("defender squads should be 13 per gate (10 + 3 archers)")
 			else:
 				_pass("AI defenders 13 per gate")
+			if typeof(battle.def_guild) != TYPE_ARRAY or battle.def_guild.size() != 50:
+				_fail("defending guild should have 50 members (got %d)" % [
+					battle.def_guild.size() if typeof(battle.def_guild) == TYPE_ARRAY else -1
+				])
+			else:
+				_pass("defending guild has 50 members")
+			if int(battle.def_reserve_count()) <= 0:
+				_fail("defending guild should keep reserves after opening deploy")
+			else:
+				_pass("defending guild keeps reserves (%d)" % int(battle.def_reserve_count()))
 			var archers := 0
 			for u in battle.defenders["중문"]:
 				if str(u.get("name", "")) == "무명 궁수" or str(u.get("source", {}).get("sub_job", "")) == "archer":
@@ -182,6 +192,33 @@ func _run() -> void:
 				_fail("중문 missing unnamed archers (%d)" % archers)
 			else:
 				_pass("중문 has unnamed archers")
+			## Simulate a defender fall → immediate balanced reinforce from the 50 pool.
+			var before_n: int = int(battle.defenders["중문"].size())
+			var before_reserve: int = int(battle.def_reserve_count())
+			var victim_uid: String = ""
+			for u2 in battle.defenders["중문"]:
+				if str(u2.get("name", "")) == "무명 궁수":
+					continue
+				victim_uid = str(u2.get("uid", ""))
+				break
+			if victim_uid == "":
+				_fail("no named defender to fall for reinforce check")
+			else:
+				var kept: Array = []
+				for u3 in battle.defenders["중문"]:
+					if str(u3.get("uid", "")) == victim_uid:
+						continue
+					kept.append(u3)
+				battle.defenders["중문"] = kept
+				var repl: Dictionary = battle.pull_def_reinforce("중문", "test")
+				if repl.is_empty():
+					_fail("def reinforce did not pull a reserve")
+				elif int(battle.def_reserve_count()) >= before_reserve:
+					_fail("def reinforce did not spend a reserve")
+				elif int(battle.defenders["중문"].size()) < before_n:
+					_fail("def reinforce did not restore squad size")
+				else:
+					_pass("def reinforce replaces a fallen defender")
 			if absf(float(battle.GATE_HP_MAX) - 800.0) > 0.5 or absf(float(battle.gate_hp["서문"]) - 800.0) > 0.5:
 				_fail("gate HP should start near 800 (got max=%.0f hp=%.0f)" % [
 					float(battle.GATE_HP_MAX), float(battle.gate_hp["서문"])

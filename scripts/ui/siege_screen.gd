@@ -51,6 +51,8 @@ var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
 var _timer_label: Label = null
 var _timer_icon: TextureRect = null
+var _force_atk_label: Label = null
+var _force_def_label: Label = null
 var _outcome_shown: bool = false
 var _end_dialog: AcceptDialog = null
 var _settings_overlay: Control = null
@@ -436,7 +438,10 @@ func _process(delta: float) -> void:
 		_battle.tick(delta)
 		if _field.has_method("tick_def_lord"):
 			_field.tick_def_lord(delta)
+		if _field.has_method("tick_def_reinforce"):
+			_field.tick_def_reinforce(delta)
 	_refresh_timer_hud()
+	_refresh_force_hud()
 	_check_battle_outcome()
 	_push_gate_status()
 	_push_members_if_needed()
@@ -474,8 +479,7 @@ func _begin_combat() -> void:
 
 
 func _build_timer_hud() -> void:
-	## Clear the baked (left-clipped) clock + digits, then draw a full stopwatch Control
-	## above the bar so chrome / troop plate cannot cover it.
+	## Clear baked chrome digits (old 18:42 art), then draw live 10:00 countdown + force counts.
 	_patch_top_bar_timer_digits()
 	_timer_icon = TextureRect.new()
 	_timer_icon.name = "SiegeTimerIcon"
@@ -503,29 +507,67 @@ func _build_timer_hud() -> void:
 	_timer_label.add_theme_constant_override("outline_size", 3)
 	UIStyle.apply_font(_timer_label, 20)
 	_design.add_child(_timer_label)
+	_force_atk_label = _make_force_label(Vector2(430, 14), Vector2(118, 36), Color(0.72, 0.88, 1.0), Color(0.055, 0.11, 0.19, 1.0))
+	_force_def_label = _make_force_label(Vector2(618, 14), Vector2(118, 36), Color(1.0, 0.78, 0.72), Color(0.16, 0.06, 0.08, 1.0))
 	_refresh_timer_hud()
+	_refresh_force_hud()
+
+
+func _make_force_label(pos: Vector2, size: Vector2, color: Color, plate: Color) -> Label:
+	## Opaque plate kills any leftover baked digits under the live count.
+	var bg := ColorRect.new()
+	bg.position = pos
+	bg.size = size
+	bg.color = plate
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.z_index = 30
+	_design.add_child(bg)
+	var lab := Label.new()
+	lab.position = pos
+	lab.size = size
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.z_index = 31
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.add_theme_color_override("font_color", color)
+	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	lab.add_theme_constant_override("outline_size", 3)
+	UIStyle.apply_font(lab, 18)
+	_design.add_child(lab)
+	return lab
 
 
 func _patch_top_bar_timer_digits() -> void:
 	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
 	if bar == null:
 		return
-	var path := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
-	var full := Image.new()
-	if full.load(path) != OK:
-		return
-	if full.get_width() != int(DESIGN.x) or full.get_height() != int(DESIGN.y):
-		full.resize(int(DESIGN.x), int(DESIGN.y), Image.INTERPOLATE_LANCZOS)
-	if full.get_format() != Image.FORMAT_RGBA8:
-		full.convert(Image.FORMAT_RGBA8)
-	var img := full.get_region(Rect2i(0, 0, int(DESIGN.x), int(TOP_H)))
-	var fill := Color(0.055, 0.07, 0.09, 1.0)
-	## Wipe the timer well interior (keep the metal frame at ~744 / ~910).
-	for y in range(6, 58):
-		for x in range(748, 908):
-			if x < img.get_width() and y < img.get_height():
-				img.set_pixel(x, y, fill)
+	## Prefer the live TopInfoBar pixels (avoids stale imported texture cache).
+	var img: Image = null
+	if bar.texture != null:
+		img = bar.texture.get_image()
+	if img == null:
+		var path := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
+		var full := Image.new()
+		if full.load(path) != OK:
+			return
+		if full.get_width() != int(DESIGN.x) or full.get_height() != int(DESIGN.y):
+			full.resize(int(DESIGN.x), int(DESIGN.y), Image.INTERPOLATE_LANCZOS)
+		img = full.get_region(Rect2i(0, 0, int(DESIGN.x), int(TOP_H)))
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	## Wipe baked timer (18:42) and force counts so live HUD owns those slots.
+	_fill_rect(img, Rect2i(748, 6, 164, 52), Color(0.07, 0.09, 0.11, 1.0))
+	_fill_rect(img, Rect2i(428, 12, 125, 42), Color(0.055, 0.11, 0.19, 1.0))
+	_fill_rect(img, Rect2i(618, 12, 110, 42), Color(0.16, 0.06, 0.08, 1.0))
 	bar.texture = ImageTexture.create_from_image(img)
+
+
+func _fill_rect(img: Image, rect: Rect2i, fill: Color) -> void:
+	var x1 := mini(img.get_width(), rect.position.x + rect.size.x)
+	var y1 := mini(img.get_height(), rect.position.y + rect.size.y)
+	for y in range(maxi(0, rect.position.y), y1):
+		for x in range(maxi(0, rect.position.x), x1):
+			img.set_pixel(x, y, fill)
 
 
 func _make_stopwatch_image(w: int, h: int) -> Image:
@@ -607,6 +649,21 @@ func _refresh_timer_hud() -> void:
 		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
 	else:
 		_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+
+
+func _refresh_force_hud() -> void:
+	if _battle == null:
+		return
+	var atk_n := int(_battle.force_alive_attackers()) if _battle.has_method("force_alive_attackers") else 0
+	var def_n := int(_battle.force_alive_defenders()) if _battle.has_method("force_alive_defenders") else 0
+	var cap := int(_battle.force_cap()) if _battle.has_method("force_cap") else 50
+	var def_cap := 50
+	if _battle.get("DEF_FORCE_CAP") != null:
+		def_cap = int(_battle.DEF_FORCE_CAP)
+	if _force_atk_label:
+		_force_atk_label.text = "%d / %d" % [atk_n, cap]
+	if _force_def_label:
+		_force_def_label.text = "%d / %d" % [def_n, def_cap]
 
 
 func _check_battle_outcome() -> void:
