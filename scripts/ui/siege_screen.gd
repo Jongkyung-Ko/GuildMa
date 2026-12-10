@@ -836,6 +836,26 @@ func _push_members_if_needed() -> void:
 	_member_sig = sig
 	var rows: Array = []
 	var seen: Dictionary = {}
+	## 빈사 first so fallen guildmates stay visible for this siege.
+	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
+		for sid in _battle.incapacitated.keys():
+			var fallen: Dictionary = _battle.incapacitated[sid]
+			seen[str(sid)] = true
+			var job_f := str(fallen.get("job", "dps"))
+			rows.append({
+				"name": str(fallen.get("name", "")),
+				"job": job_f,
+				"job_name": UIStyle.job_name(job_f),
+				"hp": 0,
+				"max_hp": int(fallen.get("max_hp", 1)),
+				"mp": int(fallen.get("mp", 0)),
+				"max_mp": int(fallen.get("max_mp", 1)),
+				"level": int(fallen.get("level", 1)),
+				"cp": int(fallen.get("cp", 0)),
+				"portrait": str(fallen.get("portrait", "")),
+				"state": "빈사",
+				"color": Color(0.55, 0.28, 0.32),
+			})
 	for gate in _battle.GATES:
 		for u in _battle.attackers[gate]:
 			var sid := str(u.get("source_id", u.get("uid", "")))
@@ -843,7 +863,7 @@ func _push_members_if_needed() -> void:
 			var alive := float(u.get("hp", 0)) > 0.0
 			var st := "대기"
 			if not alive:
-				st = "부상"
+				st = "빈사"
 			elif _battle.gate_state(gate, str(_side_panels.commands.get(gate, ""))) != "정상":
 				st = "전투 중"
 			var job := str(u.get("job", "dps"))
@@ -859,7 +879,7 @@ func _push_members_if_needed() -> void:
 				"cp": int(u.get("cp", 0)),
 				"portrait": str(u.get("portrait", "")),
 				"state": st,
-				"color": Color(0.35, 0.55, 0.9),
+				"color": Color(0.35, 0.55, 0.9) if alive else Color(0.55, 0.28, 0.32),
 			})
 	## Fill remaining slots from roster so the 3×5 grid can show up to 15.
 	for m in _battle.roster:

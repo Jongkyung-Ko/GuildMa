@@ -531,6 +531,11 @@ func sync() -> void:
 			unit["hp"] = float(fighter.hp)
 			unit["max_hp"] = float(fighter.hp_max)
 			unit["pos"] = fighter.position
+			## Lock guild attackers as 빈사 as soon as HP hits 0 (before vanish FX ends).
+			if bool(fighter.is_dead) and str(spec.side) == "atk":
+				var sid := str(unit.get("source_id", ""))
+				if sid != "" and battle.has_method("mark_incapacitated"):
+					battle.mark_incapacitated(sid, unit)
 
 
 func average(faction: String) -> Vector2:
@@ -608,6 +613,19 @@ func retire_fighter(fighter) -> void:
 func _drop_unit_by_uid(uid: String) -> void:
 	if battle == null:
 		return
+	## Guild attackers who hit 0 HP stay 빈사 for the rest of this siege.
+	var fallen: Dictionary = {}
+	for gate in battle.GATES:
+		for u in battle.attackers[gate]:
+			if str(u.get("uid", "")) == uid:
+				fallen = u
+				break
+		if not fallen.is_empty():
+			break
+	if not fallen.is_empty():
+		var sid := str(fallen.get("source_id", ""))
+		if sid != "" and battle.has_method("mark_incapacitated"):
+			battle.mark_incapacitated(sid, fallen)
 	for gate in battle.GATES:
 		battle.attackers[gate] = _without_uid(battle.attackers[gate], uid)
 		battle.defenders[gate] = _without_uid(battle.defenders[gate], uid)

@@ -830,14 +830,27 @@ func _check_lord_snap(field) -> void:
 func _check_death_vanish(field) -> void:
 	var fighter = null
 	var uid := ""
+	## Prefer a guild attacker so 빈사 / redeploy rules can be checked.
 	for k in field.fighters.keys():
 		var f = field.fighters[k]
 		if str(k) == "lord":
 			continue
-		if f != null and is_instance_valid(f) and not f.is_dead:
-			fighter = f
-			uid = str(k)
-			break
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) != "atk":
+			continue
+		fighter = f
+		uid = str(k)
+		break
+	if fighter == null:
+		for k in field.fighters.keys():
+			var f2 = field.fighters[k]
+			if str(k) == "lord":
+				continue
+			if f2 != null and is_instance_valid(f2) and not f2.is_dead:
+				fighter = f2
+				uid = str(k)
+				break
 	if fighter == null:
 		_fail("no fighter for death vanish check")
 		return
@@ -874,6 +887,33 @@ func _check_death_vanish(field) -> void:
 		_fail("dead unit still in battle arrays")
 	else:
 		_pass("dead unit dropped from battle arrays")
+	## HP 0 → 빈사 for the rest of this siege; cannot redeploy.
+	var sid := ""
+	if field.battle != null:
+		## Recover source_id from incapacitated (preferred) or from the freed unit uid pattern.
+		if typeof(field.battle.incapacitated) == TYPE_DICTIONARY and not field.battle.incapacitated.is_empty():
+			sid = str(field.battle.incapacitated.keys()[0])
+		elif uid.begins_with("atk_"):
+			## uid like atk_서문_<source_id>
+			var parts := uid.split("_", false, 2)
+			if parts.size() >= 3:
+				sid = parts[2]
+	if sid == "":
+		_fail("could not resolve source_id for 빈사 check")
+		return
+	if field.battle == null or not field.battle.is_incapacitated(sid):
+		_fail("dead attacker was not marked 빈사")
+		return
+	_pass("dead attacker marked 빈사")
+	var redeploy := str(field.battle.deploy("서문", sid))
+	if redeploy == "":
+		_fail("빈사 attacker was allowed to redeploy")
+		return
+	_pass("빈사 attacker cannot redeploy (%s)" % redeploy)
+	if field.battle.gate_of(sid) != "":
+		_fail("빈사 attacker still listed as deployed")
+	else:
+		_pass("빈사 attacker stays out of active deployment")
 
 
 func _check_bottom_live(scene) -> void:

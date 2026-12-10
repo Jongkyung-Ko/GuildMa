@@ -26,6 +26,8 @@ var gate_hp: Dictionary = {}
 var lord_gate: String = "중문"
 var roster: Array = []
 var lord: Dictionary = {}
+## source_id → snapshot. HP 0 this siege → stays 빈사; cannot redeploy.
+var incapacitated: Dictionary = {}
 var log_line: String = ""
 var elapsed_sec: float = 0.0
 var started: bool = false
@@ -38,6 +40,7 @@ func setup() -> void:
 	attackers = {"서문": [], "중문": [], "동문": []}
 	defenders = {"서문": [], "중문": [], "동문": []}
 	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
+	incapacitated = {}
 	elapsed_sec = 0.0
 	started = false
 	outcome = ""
@@ -243,6 +246,8 @@ func deploy(gate: String, source_id: String) -> String:
 	var src := _find_roster(source_id)
 	if src.is_empty():
 		return "길드원을 찾을 수 없습니다"
+	if is_incapacitated(source_id):
+		return "%s — 빈사 상태라 이번 공성전에 다시 출전할 수 없습니다" % str(src.get("name", ""))
 	var current := gate_of(source_id)
 	if current == gate:
 		_remove_attacker(source_id)
@@ -255,6 +260,46 @@ func deploy(gate: String, source_id: String) -> String:
 	attackers[gate].append(_make_unit(src, "atk_%s_%s" % [gate, source_id], "atk"))
 	log_line = "%s → %s 배치 (%d/%d)" % [str(src.get("name", "")), gate, attackers[gate].size(), MAX_PER_GATE]
 	return ""
+
+
+func is_incapacitated(source_id: String) -> bool:
+	return source_id != "" and incapacitated.has(source_id)
+
+
+func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
+	## HP 0 this siege → 빈사 until the siege ends. No revive / redeploy.
+	if source_id == "" or source_id == "lord":
+		return
+	var src := _find_roster(source_id)
+	if src.is_empty() and info.is_empty() and not incapacitated.has(source_id):
+		return
+	var snap: Dictionary = incapacitated.get(source_id, {}) if incapacitated.has(source_id) else {}
+	if snap.is_empty():
+		snap = {}
+	var name := str(info.get("name", src.get("name", snap.get("name", source_id))))
+	var job := str(info.get("job", src.get("job", snap.get("job", "dps"))))
+	var level := int(info.get("level", src.get("level", snap.get("level", 1))))
+	var max_hp := int(info.get("max_hp", snap.get("max_hp", 1)))
+	if max_hp <= 0:
+		max_hp = 1
+	var cp := int(info.get("cp", snap.get("cp", _cp_of(src) if not src.is_empty() else 0)))
+	var portrait := str(info.get("portrait", src.get("portrait", snap.get("portrait", ""))))
+	if portrait == "" and not src.is_empty():
+		portrait = _portrait_of(src)
+	incapacitated[source_id] = {
+		"id": source_id,
+		"name": name,
+		"job": job,
+		"level": level,
+		"hp": 0,
+		"max_hp": max_hp,
+		"mp": int(info.get("mp", 0)),
+		"max_mp": int(info.get("max_mp", snap.get("max_mp", 0))),
+		"cp": cp,
+		"portrait": portrait,
+		"state": "빈사",
+	}
+	log_line = "%s 빈사 — 이번 공성전에서 재출전 불가" % name
 
 
 func _remove_attacker(source_id: String) -> void:
@@ -292,11 +337,14 @@ func deployed_source_ids() -> Dictionary:
 
 
 func reserve_count() -> int:
+	## Deployable reserves only — 빈사 members are out for this siege.
 	var used := deployed_source_ids()
 	var n := 0
 	for m in roster:
-		if not used.has(str(m.get("id", ""))):
-			n += 1
+		var mid := str(m.get("id", ""))
+		if used.has(mid) or is_incapacitated(mid):
+			continue
+		n += 1
 	return n
 
 
