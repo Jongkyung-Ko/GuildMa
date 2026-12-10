@@ -181,6 +181,11 @@ class InnPanelRoot extends Control:
 		], 10, UIStyle.TEXT_DIM)
 		stat_l.clip_text = true
 		info.add_child(stat_l)
+		var grade := MemberStatCalculator.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
+		var cp := GameState.get_member_combat_power_value(adv)
+		var power_l := UIStyle.label("CP %s   등급 %s" % [GameState.format_combat_power(cp), grade], 11, UIStyle.GOLD_BRIGHT)
+		power_l.clip_text = true
+		info.add_child(power_l)
 		var skills: Array = adv.get("skills", [])
 		var chip_row := HBoxContainer.new()
 		chip_row.add_theme_constant_override("separation", 4)
