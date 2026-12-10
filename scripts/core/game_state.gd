@@ -43,7 +43,9 @@ var season: String = "봄"
 var hour: int = 8
 var minute: int = 0
 var members: Array = []
-var inventory: Array = [] # {id, qty}
+var inventory: Array = [] # {id, qty, enhance, sockets?}
+var socket_gem_catalog: Dictionary = {} ## id → gem def from socket_gems.json
+var socket_gold_cost: int = 200
 ## Flat list rebuilt from village_quests (save compat). Prefer village_quests for logic.
 var active_quests: Array = []
 ## Per-village quest instances: { village_id: [ quest_dict, ... ] }.
@@ -98,6 +100,7 @@ func _load_static_data() -> void:
 	balance = _read_json("res://data/balance.json")
 	catalog_items = _read_json("res://data/items.json").get("items", [])
 	_merge_official_items()
+	_load_socket_gems()
 	adventurer_pool = _read_json("res://data/adventurers.json").get("pool", [])
 	_normalize_adventurer_grades()
 	quest_file = _read_json("res://data/quests.json")
@@ -183,10 +186,13 @@ func new_game() -> void:
 		if bool(m.get("in_party", false)):
 			guild_parties["hunt"].append(str(m.get("id")))
 	selected_guild_member_id = str(members[0].get("id", "")) if not members.is_empty() else ""
-	# Starter smithing kit so blacksmith enhance is usable after buying gear.
+	# Starter smithing kit so blacksmith enhance / socket is usable after buying gear.
 	add_item("enhance_stone", 8)
 	add_item("ore_iron", 4)
 	add_item("crystal_fire", 2)
+	add_item("crystal_ice", 2)
+	add_item("crystal_shadow", 1)
+	add_item("crystal_mana", 2)
 	# Basic gear so guild-member equip slots are usable from the start.
 	grant_starter_equipment()
 	# Starter siege weapons + basic potions for the gate battle item tray.
@@ -348,13 +354,118 @@ func shop_items_by_category(category: String) -> Array:
 	return out
 
 
-func inventory_qty(item_id: String, enhance: int = -1) -> int:
+func _load_socket_gems() -> void:
+	var root: Dictionary = _read_json("res://data/design/socket_gems.json")
+	socket_gold_cost = int(root.get("socket_gold_cost", 200))
+	socket_gem_catalog.clear()
+	for g in root.get("gems", []):
+		if typeof(g) != TYPE_DICTIONARY:
+			continue
+		var gid := str(g.get("id", ""))
+		if gid != "":
+			socket_gem_catalog[gid] = g
+
+
+func get_socket_gem(gem_id: String) -> Dictionary:
+	var g = socket_gem_catalog.get(gem_id, {})
+	return g if typeof(g) == TYPE_DICTIONARY else {}
+
+
+func list_socket_gems() -> Array:
+	var out: Array = []
+	for gid in socket_gem_catalog.keys():
+		out.append(socket_gem_catalog[gid])
+	out.sort_custom(func(a, b): return str(a.get("name", "")) < str(b.get("name", "")))
+	return out
+
+
+func sockets_equal(a, b) -> bool:
+	var aa: Array = a if typeof(a) == TYPE_ARRAY else []
+	var bb: Array = b if typeof(b) == TYPE_ARRAY else []
+	## All-empty arrays of different lengths still count as "no gems".
+	var a_filled := false
+	var b_filled := false
+	for s in aa:
+		if str(s) != "":
+			a_filled = true
+			break
+	for s2 in bb:
+		if str(s2) != "":
+			b_filled = true
+			break
+	if not a_filled and not b_filled:
+		return true
+	if aa.size() != bb.size():
+		return false
+	for i in aa.size():
+		if str(aa[i]) != str(bb[i]):
+			return false
+	return true
+
+
+func sockets_signature(sockets) -> String:
+	var arr: Array = sockets if typeof(sockets) == TYPE_ARRAY else []
+	var parts: PackedStringArray = PackedStringArray()
+	for s in arr:
+		parts.append(str(s))
+	return "|".join(parts)
+
+
+func socket_slot_count(item_id: String, enhance: int = 0) -> int:
+	var item := get_item(item_id)
+	if item.is_empty():
+		return 0
+	var rarity := str(item.get("rarity", "common"))
+	var slots := 0
+	match rarity:
+		"common":
+			slots = 0
+		"uncommon":
+			slots = 1
+		"rare":
+			slots = 1
+		"epic", "legendary", "mythic":
+			slots = 2
+		_:
+			slots = 0
+	if rarity == "rare" and enhance >= 7:
+		slots = 2
+	return slots
+
+
+func ensure_socket_array(item_id: String, enhance: int, sockets: Array = []) -> Array:
+	var need := socket_slot_count(item_id, enhance)
+	var out: Array = []
+	for i in need:
+		if i < sockets.size():
+			out.append(str(sockets[i]))
+		else:
+			out.append("")
+	return out
+
+
+func gem_effect_summary(gem_id: String, equip_slot: String) -> String:
+	var gem := get_socket_gem(gem_id)
+	if gem.is_empty():
+		return ""
+	var key := "weapon_effect" if equip_slot == "weapon" else "armor_effect"
+	var fx = gem.get(key, {})
+	if typeof(fx) != TYPE_DICTIONARY:
+		return ""
+	return str(fx.get("summary", ""))
+
+
+func inventory_qty(item_id: String, enhance: int = -1, sockets = null) -> int:
 	var total := 0
 	for e in inventory:
 		if str(e.get("id", "")) != item_id:
 			continue
 		if enhance >= 0 and int(e.get("enhance", 0)) != enhance:
 			continue
+		var esockets: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+		if sockets != null:
+			if not sockets_equal(esockets, sockets):
+				continue
 		total += int(e.get("qty", 0))
 	return total
 
@@ -437,25 +548,41 @@ func inventory_entries_for_slot(slot: String) -> Array:
 	return out
 
 
-func add_item(item_id: String, qty: int = 1, enhance: int = 0) -> void:
+func add_item(item_id: String, qty: int = 1, enhance: int = 0, sockets: Array = []) -> void:
 	if qty <= 0:
 		return
+	var sock: Array = sockets.duplicate() if typeof(sockets) == TYPE_ARRAY else []
 	for e in inventory:
-		if str(e.get("id", "")) == item_id and int(e.get("enhance", 0)) == enhance:
-			e["qty"] = int(e.get("qty", 0)) + qty
-			state_changed.emit()
-			return
-	inventory.append({"id": item_id, "qty": qty, "enhance": enhance})
+		if str(e.get("id", "")) != item_id:
+			continue
+		if int(e.get("enhance", 0)) != enhance:
+			continue
+		var esockets: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+		if not sockets_equal(esockets, sock):
+			continue
+		e["qty"] = int(e.get("qty", 0)) + qty
+		state_changed.emit()
+		return
+	var entry := {"id": item_id, "qty": qty, "enhance": enhance}
+	if not sock.is_empty():
+		entry["sockets"] = sock
+	inventory.append(entry)
 	state_changed.emit()
 
 
-func remove_item(item_id: String, qty: int = 1, enhance: int = 0) -> bool:
+func remove_item(item_id: String, qty: int = 1, enhance: int = 0, sockets = null) -> bool:
 	if qty <= 0:
 		return true
 	for e in inventory:
 		if str(e.get("id", "")) != item_id:
 			continue
 		if int(e.get("enhance", 0)) != enhance:
+			continue
+		var esockets: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+		if sockets != null and not sockets_equal(esockets, sockets):
+			continue
+		# When sockets filter omitted, prefer empty-socket stacks for enhance/consume paths.
+		if sockets == null and not esockets.is_empty():
 			continue
 		var have: int = int(e.get("qty", 0))
 		if have < qty:
@@ -465,6 +592,21 @@ func remove_item(item_id: String, qty: int = 1, enhance: int = 0) -> bool:
 			inventory.erase(e)
 		state_changed.emit()
 		return true
+	# Fallback: allow removing a socketed stack when no empty stack matched.
+	if sockets == null:
+		for e2 in inventory:
+			if str(e2.get("id", "")) != item_id:
+				continue
+			if int(e2.get("enhance", 0)) != enhance:
+				continue
+			var have2: int = int(e2.get("qty", 0))
+			if have2 < qty:
+				return false
+			e2["qty"] = have2 - qty
+			if int(e2["qty"]) <= 0:
+				inventory.erase(e2)
+			state_changed.emit()
+			return true
 	return false
 
 
@@ -545,9 +687,9 @@ func can_enhance_item(item_id: String) -> bool:
 	return slot == "weapon" or slot == "armor"
 
 
-func enhance_item(item_id: String, current_enhance: int = 0) -> Dictionary:
-	## Returns {ok, success, new_enhance, message}. Mutates inventory/gold on attempt.
-	var result := {"ok": false, "success": false, "new_enhance": current_enhance, "message": ""}
+func enhance_item(item_id: String, current_enhance: int = 0, sockets: Array = []) -> Dictionary:
+	## Returns {ok, success, new_enhance, sockets, message}. Mutates inventory/gold on attempt.
+	var result := {"ok": false, "success": false, "new_enhance": current_enhance, "sockets": sockets, "message": ""}
 	var item := get_item(item_id)
 	if item.is_empty() or not can_enhance_item(item_id):
 		result["message"] = "강화할 수 없는 아이템입니다."
@@ -557,7 +699,8 @@ func enhance_item(item_id: String, current_enhance: int = 0) -> Dictionary:
 		result["message"] = "이미 최대 강화 단계입니다."
 		emit_message(result["message"], true)
 		return result
-	if inventory_qty(item_id, current_enhance) <= 0:
+	var sock_filter = sockets if not sockets.is_empty() else null
+	if inventory_qty(item_id, current_enhance, sock_filter) <= 0:
 		result["message"] = "보유하지 않은 장비입니다."
 		emit_message(result["message"], true)
 		return result
@@ -579,6 +722,14 @@ func enhance_item(item_id: String, current_enhance: int = 0) -> Dictionary:
 			result["message"] = "강화 재료가 부족합니다."
 			emit_message(result["message"], true)
 			return result
+	# Capture sockets from the stack we are about to consume.
+	var preserved: Array = sockets.duplicate()
+	if preserved.is_empty():
+		for e in inventory:
+			if str(e.get("id", "")) == item_id and int(e.get("enhance", 0)) == current_enhance:
+				var es: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+				preserved = es.duplicate()
+				break
 	# Consume costs first.
 	if not spend_gold(gold_cost):
 		result["message"] = "골드가 부족합니다."
@@ -590,7 +741,7 @@ func enhance_item(item_id: String, current_enhance: int = 0) -> Dictionary:
 			mid2 = str(m2.get("alt_id"))
 			need2 = int(m2.get("alt_qty", need2))
 		remove_item(mid2, need2, 0)
-	if not remove_item(item_id, 1, current_enhance):
+	if not remove_item(item_id, 1, current_enhance, sock_filter):
 		# rollback gold roughly
 		gold += gold_cost
 		result["message"] = "장비 차감에 실패했습니다."
@@ -602,38 +753,132 @@ func enhance_item(item_id: String, current_enhance: int = 0) -> Dictionary:
 	var success: bool = roll < rate
 	var new_level := current_enhance
 	var fail_rule := str(enhance_cfg().get("failure_rule", "keep"))
+	var out_sock := ensure_socket_array(item_id, new_level if success else current_enhance, preserved)
 	if success:
 		new_level = current_enhance + 1
-		add_item(item_id, 1, new_level)
+		out_sock = ensure_socket_array(item_id, new_level, preserved)
+		add_item(item_id, 1, new_level, out_sock)
 		result["ok"] = true
 		result["success"] = true
 		result["new_enhance"] = new_level
+		result["sockets"] = out_sock
 		result["message"] = "%s 강화 성공! (+%d → +%d)" % [item.get("name"), current_enhance, new_level]
 		emit_message(result["message"])
 	else:
 		match fail_rule:
 			"destroy":
 				result["message"] = "%s 강화 실패… 장비가 파괴되었습니다." % item.get("name")
+				out_sock = []
 			"downgrade":
 				new_level = maxi(0, current_enhance - 1)
-				add_item(item_id, 1, new_level)
+				out_sock = ensure_socket_array(item_id, new_level, preserved)
+				add_item(item_id, 1, new_level, out_sock)
 				result["message"] = "%s 강화 실패… (+%d → +%d)" % [item.get("name"), current_enhance, new_level]
 			_:
 				new_level = current_enhance
-				add_item(item_id, 1, new_level)
+				out_sock = ensure_socket_array(item_id, new_level, preserved)
+				add_item(item_id, 1, new_level, out_sock)
 				result["message"] = "%s 강화 실패… 단계는 유지됩니다. (+%d)" % [item.get("name"), new_level]
 		result["ok"] = true
 		result["success"] = false
 		result["new_enhance"] = new_level
+		result["sockets"] = out_sock
 		emit_message(result["message"], true)
 	# Keep equipped copies in sync if this stack was equipped.
-	_sync_equipment_enhance(item_id, current_enhance, new_level if success or fail_rule != "destroy" else -1)
+	_sync_equipment_enhance(item_id, current_enhance, new_level if success or fail_rule != "destroy" else -1, out_sock)
 	save_game()
 	state_changed.emit()
 	return result
 
 
-func _sync_equipment_enhance(item_id: String, from_enhance: int, to_enhance: int) -> void:
+func socket_gem_into_item(item_id: String, enhance: int, sockets: Array, gem_id: String, slot_index: int = 0) -> Dictionary:
+	## Embed a special stone into an equipment socket. Replaces existing gem (destroyed).
+	var result := {"ok": false, "sockets": sockets, "message": ""}
+	var item := get_item(item_id)
+	if item.is_empty() or not can_enhance_item(item_id):
+		result["message"] = "함입할 수 없는 장비입니다."
+		emit_message(result["message"], true)
+		return result
+	var gem := get_socket_gem(gem_id)
+	if gem.is_empty():
+		result["message"] = "알 수 없는 특수석입니다."
+		emit_message(result["message"], true)
+		return result
+	var equip_slot := str(item.get("slot", ""))
+	var allowed: Array = gem.get("allowed_slots", []) if typeof(gem.get("allowed_slots", [])) == TYPE_ARRAY else []
+	if not allowed.is_empty() and not allowed.has(equip_slot):
+		result["message"] = "이 장비 슬롯에는 함입할 수 없습니다."
+		emit_message(result["message"], true)
+		return result
+	var need_slots := socket_slot_count(item_id, enhance)
+	if need_slots <= 0:
+		result["message"] = "이 장비는 특수석 슬롯이 없습니다. (희귀도 부족)"
+		emit_message(result["message"], true)
+		return result
+	if slot_index < 0 or slot_index >= need_slots:
+		result["message"] = "잘못된 소켓 슬롯입니다."
+		emit_message(result["message"], true)
+		return result
+	var cur := ensure_socket_array(item_id, enhance, sockets)
+	if bool(gem.get("unique", false)):
+		for s in cur:
+			if str(s) == gem_id:
+				result["message"] = "동일 희귀 특수석은 장비당 1개만 함입할 수 있습니다."
+				emit_message(result["message"], true)
+				return result
+	if inventory_qty(item_id, enhance, sockets if not sockets.is_empty() else cur) <= 0 \
+			and inventory_qty(item_id, enhance, null) <= 0:
+		result["message"] = "보유하지 않은 장비입니다."
+		emit_message(result["message"], true)
+		return result
+	if inventory_qty(gem_id) < 1:
+		result["message"] = "특수석이 부족합니다."
+		emit_message(result["message"], true)
+		return result
+	if gold < socket_gold_cost:
+		result["message"] = "골드가 부족합니다."
+		emit_message(result["message"], true)
+		return result
+	if not spend_gold(socket_gold_cost):
+		result["message"] = "골드가 부족합니다."
+		return result
+	if not remove_item(gem_id, 1, 0):
+		gold += socket_gold_cost
+		result["message"] = "특수석 차감 실패."
+		emit_message(result["message"], true)
+		state_changed.emit()
+		return result
+	var filter = sockets if not sockets.is_empty() else null
+	if not remove_item(item_id, 1, enhance, filter):
+		add_item(gem_id, 1)
+		gold += socket_gold_cost
+		result["message"] = "장비 차감 실패."
+		emit_message(result["message"], true)
+		state_changed.emit()
+		return result
+	cur[slot_index] = gem_id
+	add_item(item_id, 1, enhance, cur)
+	_sync_equipment_sockets(item_id, enhance, cur)
+	var summary := gem_effect_summary(gem_id, equip_slot)
+	result["ok"] = true
+	result["sockets"] = cur
+	result["message"] = "%s에 %s 함입! %s" % [item.get("name"), gem.get("name"), summary]
+	emit_message(result["message"])
+	save_game()
+	state_changed.emit()
+	return result
+
+
+func open_equipment_socket(item_id: String, enhance: int, sockets: Array = []) -> Dictionary:
+	## Spend mithril to open 1 socket on common gear (0 → 1). MVP: rarity still gates count;
+	## commons stay 0 unless we temporarily treat as uncommon via inventory flag — skipped.
+	## Reserved for future. Currently returns guidance.
+	var result := {"ok": false, "message": "일반 등급은 슬롯이 없습니다. 고급 이상 장비를 사용하세요."}
+	emit_message(result["message"], true)
+	return result
+
+
+func _sync_equipment_enhance(item_id: String, from_enhance: int, to_enhance: int, sockets: Array = []) -> void:
 	for m in members:
 		var eq: Dictionary = m.get("equipment", {})
 		for slot in eq.keys():
@@ -642,15 +887,29 @@ func _sync_equipment_enhance(item_id: String, from_enhance: int, to_enhance: int
 				if to_enhance < 0:
 					eq[slot] = ""
 				else:
-					eq[slot] = {"id": item_id, "enhance": to_enhance}
+					eq[slot] = {"id": item_id, "enhance": to_enhance, "sockets": sockets}
+		m["equipment"] = eq
+
+
+func _sync_equipment_sockets(item_id: String, enhance: int, sockets: Array) -> void:
+	for m in members:
+		var eq: Dictionary = m.get("equipment", {})
+		for slot in eq.keys():
+			var entry = _normalize_equip_entry(eq[slot])
+			if entry.get("id") == item_id and int(entry.get("enhance", 0)) == enhance:
+				eq[slot] = {"id": item_id, "enhance": enhance, "sockets": sockets}
 		m["equipment"] = eq
 
 
 func _normalize_equip_entry(raw) -> Dictionary:
 	if typeof(raw) == TYPE_DICTIONARY:
-		return {"id": str(raw.get("id", "")), "enhance": int(raw.get("enhance", 0))}
+		var socks: Array = []
+		if typeof(raw.get("sockets", null)) == TYPE_ARRAY:
+			for s in raw.get("sockets", []):
+				socks.append(str(s))
+		return {"id": str(raw.get("id", "")), "enhance": int(raw.get("enhance", 0)), "sockets": socks}
 	var sid := str(raw) if raw != null else ""
-	return {"id": sid, "enhance": 0}
+	return {"id": sid, "enhance": 0, "sockets": []}
 
 
 func spend_gold(amount: int) -> bool:
@@ -733,18 +992,29 @@ func buy_item(item_id: String, qty: int = 1) -> bool:
 	return true
 
 
-func equip_item(member_id: String, item_id: String, enhance: int = 0) -> bool:
+func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: Array = []) -> bool:
 	var item := get_item(item_id)
 	var slot: String = str(item.get("slot", ""))
 	if slot == "":
 		emit_message("장착할 수 없는 아이템입니다.", true)
 		return false
-	if inventory_qty(item_id, enhance) <= 0:
+	var sock := ensure_socket_array(item_id, enhance, sockets)
+	var filter = sock if not sock.is_empty() and sockets_signature(sock) != "" else null
+	# Prefer exact socket match; fall back to any stack of this enhance.
+	if inventory_qty(item_id, enhance, filter if filter != null else sockets) <= 0 \
+			and inventory_qty(item_id, enhance) <= 0:
 		emit_message("보유하지 않은 장비입니다.", true)
 		return false
+	# Pull sockets from inventory if caller passed empty.
+	if sockets.is_empty():
+		for e in inventory:
+			if str(e.get("id", "")) == item_id and int(e.get("enhance", 0)) == enhance:
+				var es: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+				sock = ensure_socket_array(item_id, enhance, es)
+				break
 	for m in members:
 		if m.get("id") == member_id:
-			m["equipment"][slot] = {"id": item_id, "enhance": enhance}
+			m["equipment"][slot] = {"id": item_id, "enhance": enhance, "sockets": sock}
 			var enh := (" +%d" % enhance) if enhance > 0 else ""
 			emit_message("%s 에게 %s%s 장착" % [m.get("name"), item.get("name"), enh])
 			var audio := get_node_or_null("/root/AudioManager")
@@ -2345,6 +2615,13 @@ func _normalize_inventory_entries() -> void:
 		if not e.has("enhance"):
 			e["enhance"] = 0
 		e["qty"] = int(e.get("qty", 0))
+		if e.has("sockets") and typeof(e.get("sockets")) != TYPE_ARRAY:
+			e["sockets"] = []
+		elif e.has("sockets"):
+			var cleaned: Array = []
+			for s in e.get("sockets", []):
+				cleaned.append(str(s))
+			e["sockets"] = cleaned
 
 
 func _next_season(s: String) -> String:

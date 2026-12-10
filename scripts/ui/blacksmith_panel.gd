@@ -5,6 +5,8 @@ const NPC_LINES := [
 	"무엇을 강화하러 왔나?",
 	"망치가 울리면 강함이 깃든다!",
 	"실패해도 낙담 말게. 다시 벼리면 된다.",
+	"특수석을 박아 넣으면 새로운 힘이 깨어난다.",
+	"잘 박혔군. 전장에서 그 힘을 시험해 보게!",
 ]
 
 
@@ -21,6 +23,10 @@ class BlacksmithPanelRoot extends Control:
 	var host: Node
 	var selected_id: String = ""
 	var selected_enhance: int = 0
+	var selected_sockets: Array = []
+	var selected_gem_id: String = ""
+	var selected_socket_slot: int = 0
+	var mode: String = "enhance" ## enhance | socket
 	var _equip_grid: GridContainer
 	var _detail: VBoxContainer
 	var _dialogue: Label
@@ -31,6 +37,8 @@ class BlacksmithPanelRoot extends Control:
 	var _compact: bool = false
 	var _busy: bool = false
 	var _glow_tween: Tween
+	var _tab_enhance: Button
+	var _tab_socket: Button
 
 	func build() -> void:
 		set_anchors_preset(PRESET_FULL_RECT)
@@ -127,9 +135,9 @@ class BlacksmithPanelRoot extends Control:
 		_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(_dialogue)
 		var guide := UIStyle.label(
-			"무기·방어구를 선택해 +0~+%d까지 강화합니다.\n재료와 골드를 소모하며, 실패 시 규칙은 [%s]입니다." % [
-				GameState.enhance_max_level(),
+			"강화(+스탯)와 특수석 함입(전투 효과)을 분리합니다.\n실패 규칙 [%s] · 함입 비용 %d G" % [
 				str(GameState.enhance_cfg().get("failure_rule", "keep")),
+				GameState.socket_gold_cost,
 			],
 			12, UIStyle.TEXT_DIM
 		)
@@ -143,9 +151,36 @@ class BlacksmithPanelRoot extends Control:
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		panel.size_flags_stretch_ratio = 1.4
+		var wrap := VBoxContainer.new()
+		wrap.add_theme_constant_override("separation", 8)
+		panel.add_child(wrap)
+
+		var tabs := HBoxContainer.new()
+		tabs.add_theme_constant_override("separation", 8)
+		wrap.add_child(tabs)
+		_tab_enhance = Button.new()
+		_tab_enhance.text = "강화"
+		_tab_enhance.custom_minimum_size = Vector2(100, 36)
+		UIStyle.apply_button(_tab_enhance)
+		_tab_enhance.pressed.connect(func():
+			mode = "enhance"
+			_refresh()
+		)
+		tabs.add_child(_tab_enhance)
+		_tab_socket = Button.new()
+		_tab_socket.text = "특수석 함입"
+		_tab_socket.custom_minimum_size = Vector2(140, 36)
+		UIStyle.apply_button(_tab_socket)
+		_tab_socket.pressed.connect(func():
+			mode = "socket"
+			_dialogue.text = NPC_LINES[3]
+			_refresh()
+		)
+		tabs.add_child(_tab_socket)
+
 		_detail = VBoxContainer.new()
 		_detail.add_theme_constant_override("separation", 8)
-		panel.add_child(_detail)
+		wrap.add_child(_detail)
 		return panel
 
 	func _build_inventory() -> Control:
@@ -156,13 +191,13 @@ class BlacksmithPanelRoot extends Control:
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 8)
 		panel.add_child(vb)
-		vb.add_child(UIStyle.label("강화 가능 장비", 16, UIStyle.GOLD_BRIGHT))
+		vb.add_child(UIStyle.label("장비 목록", 16, UIStyle.GOLD_BRIGHT))
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll.custom_minimum_size = Vector2(0, 250)
 		vb.add_child(scroll)
 		_equip_grid = GridContainer.new()
-		_equip_grid.columns = 2 if _compact else 2
+		_equip_grid.columns = 2
 		_equip_grid.add_theme_constant_override("h_separation", 8)
 		_equip_grid.add_theme_constant_override("v_separation", 8)
 		scroll.add_child(_equip_grid)
@@ -177,18 +212,44 @@ class BlacksmithPanelRoot extends Control:
 		_ensure_selection()
 		_populate_inventory()
 		_populate_detail()
+		_style_tabs()
+
+	func _style_tabs() -> void:
+		if _tab_enhance:
+			_tab_enhance.disabled = mode == "enhance"
+			_tab_enhance.modulate = Color(1.15, 1.05, 0.7) if mode == "enhance" else Color(1, 1, 1)
+		if _tab_socket:
+			_tab_socket.disabled = mode == "socket"
+			_tab_socket.modulate = Color(1.15, 1.05, 0.7) if mode == "socket" else Color(1, 1, 1)
 
 	func _ensure_selection() -> void:
-		if selected_id != "" and GameState.inventory_qty(selected_id, selected_enhance) > 0:
+		if selected_id != "" and GameState.inventory_qty(selected_id, selected_enhance, selected_sockets if not selected_sockets.is_empty() else null) > 0:
 			return
+		if selected_id != "" and GameState.inventory_qty(selected_id, selected_enhance) > 0:
+			# Refresh sockets from inventory.
+			for e in GameState.inventory:
+				if str(e.get("id", "")) == selected_id and int(e.get("enhance", 0)) == selected_enhance:
+					selected_sockets = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+					return
 		selected_id = ""
 		selected_enhance = 0
+		selected_sockets = []
 		for e in GameState.inventory:
 			var iid := str(e.get("id", ""))
 			if GameState.can_enhance_item(iid):
 				selected_id = iid
 				selected_enhance = int(e.get("enhance", 0))
+				selected_sockets = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
 				return
+
+	func _socket_badge(sockets: Array) -> String:
+		var filled := 0
+		for s in sockets:
+			if str(s) != "":
+				filled += 1
+		if sockets.is_empty():
+			return ""
+		return "◆%d/%d" % [filled, sockets.size()]
 
 	func _populate_inventory() -> void:
 		for c in _equip_grid.get_children():
@@ -203,21 +264,27 @@ class BlacksmithPanelRoot extends Control:
 				continue
 			any = true
 			var enh := int(e.get("enhance", 0))
-			var selected := selected_id == iid and selected_enhance == enh
+			var socks: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+			socks = GameState.ensure_socket_array(iid, enh, socks)
+			var selected := selected_id == iid and selected_enhance == enh and GameState.sockets_equal(selected_sockets, socks)
+			var badge := _socket_badge(socks)
 			var cell := ItemUI.make_item_card(item, {
 				"enhance": enh,
 				"selected": selected,
 				"price_text": "+%d" % enh,
-				"sub_text": "x%d" % int(e.get("qty", 0)),
+				"sub_text": ("x%d %s" % [int(e.get("qty", 0)), badge]).strip_edges(),
 				"icon_size": 60 if _compact else 68,
 				"min_w": 100,
 				"min_h": 132,
 			})
 			var id_copy := iid
 			var enh_copy := enh
+			var sock_copy: Array = socks.duplicate()
 			cell.pressed.connect(func():
 				selected_id = id_copy
 				selected_enhance = enh_copy
+				selected_sockets = sock_copy
+				selected_socket_slot = 0
 				_refresh()
 			)
 			_equip_grid.add_child(cell)
@@ -227,6 +294,12 @@ class BlacksmithPanelRoot extends Control:
 	func _populate_detail() -> void:
 		for c in _detail.get_children():
 			c.free()
+		if mode == "socket":
+			_populate_socket_detail()
+		else:
+			_populate_enhance_detail()
+
+	func _populate_enhance_detail() -> void:
 		_detail.add_child(UIStyle.label("장비 강화", 20, UIStyle.GOLD_BRIGHT))
 		if selected_id == "":
 			_detail.add_child(UIStyle.label("오른쪽에서 장비를 선택하세요.", 13, UIStyle.TEXT_DIM))
@@ -257,6 +330,7 @@ class BlacksmithPanelRoot extends Control:
 			ItemUI.rarity_label(str(item.get("rarity", "common"))),
 			ItemUI.category_label(str(item.get("category"))),
 		], 12, ItemUI.rarity_color(str(item.get("rarity", "common")))))
+		_detail.add_child(UIStyle.label(_socket_line(item), 12, UIStyle.TEXT_DIM))
 
 		if maxed:
 			_detail.add_child(UIStyle.label("최대 강화에 도달했습니다.", 14, UIStyle.GOLD_BRIGHT))
@@ -307,15 +381,163 @@ class BlacksmithPanelRoot extends Control:
 		btn.pressed.connect(_on_enhance_pressed)
 		_detail.add_child(btn)
 
+	func _socket_line(item: Dictionary) -> String:
+		var slots := GameState.socket_slot_count(selected_id, selected_enhance)
+		var socks := GameState.ensure_socket_array(selected_id, selected_enhance, selected_sockets)
+		if slots <= 0:
+			return "특수석 슬롯 없음 (고급 이상 장비 필요)"
+		var parts: PackedStringArray = PackedStringArray()
+		for i in socks.size():
+			var gid := str(socks[i])
+			if gid == "":
+				parts.append("[%d] 빈칸" % (i + 1))
+			else:
+				var gem := GameState.get_socket_gem(gid)
+				parts.append("[%d] %s" % [i + 1, gem.get("name", gid)])
+		return "소켓 " + " · ".join(parts)
+
+	func _populate_socket_detail() -> void:
+		_detail.add_child(UIStyle.label("특수석 함입", 20, UIStyle.GOLD_BRIGHT))
+		if selected_id == "":
+			_detail.add_child(UIStyle.label("오른쪽에서 장비를 선택하세요.", 13, UIStyle.TEXT_DIM))
+			return
+		var item := GameState.get_item(selected_id)
+		if item.is_empty():
+			return
+		var slots := GameState.socket_slot_count(selected_id, selected_enhance)
+		var socks := GameState.ensure_socket_array(selected_id, selected_enhance, selected_sockets)
+		selected_sockets = socks
+
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 12)
+		_detail.add_child(head)
+		head.add_child(ItemUI.make_icon_frame(item, 80 if not _compact else 64, selected_enhance, true))
+		var meta := VBoxContainer.new()
+		meta.add_child(UIStyle.label("%s +%d" % [item.get("name"), selected_enhance], 16, UIStyle.GOLD_BRIGHT))
+		meta.add_child(UIStyle.label("%s · %s" % [
+			ItemUI.rarity_label(str(item.get("rarity", "common"))),
+			ItemUI.category_label(str(item.get("category"))),
+		], 12, ItemUI.rarity_color(str(item.get("rarity", "common")))))
+		meta.add_child(UIStyle.label(_socket_line(item), 12, UIStyle.TEXT_DIM))
+		head.add_child(meta)
+
+		if slots <= 0:
+			_detail.add_child(UIStyle.label("이 장비는 특수석 슬롯이 없습니다.\n고급(uncommon) 이상 장비를 선택하세요.", 13, UIStyle.DANGER))
+			return
+
+		_detail.add_child(UIStyle.label("소켓 선택", 14, UIStyle.TEXT_DIM))
+		var slot_row := HBoxContainer.new()
+		slot_row.add_theme_constant_override("separation", 8)
+		_detail.add_child(slot_row)
+		for i in slots:
+			var sb := Button.new()
+			var gid := str(socks[i]) if i < socks.size() else ""
+			var gem_name := "빈칸"
+			if gid != "":
+				gem_name = str(GameState.get_socket_gem(gid).get("name", gid))
+			sb.text = "[%d] %s" % [i + 1, gem_name]
+			sb.custom_minimum_size = Vector2(110, 40)
+			UIStyle.apply_button(sb)
+			if selected_socket_slot == i:
+				sb.modulate = Color(1.2, 1.05, 0.6)
+			var idx := i
+			sb.pressed.connect(func():
+				selected_socket_slot = idx
+				_refresh()
+			)
+			slot_row.add_child(sb)
+
+		var equip_slot := str(item.get("slot", "weapon"))
+		## Compact: keep preview/CTA above the gem grid so they stay on-screen at 844×390.
+		if selected_gem_id != "" and _compact:
+			var preview_c := GameState.gem_effect_summary(selected_gem_id, equip_slot)
+			_detail.add_child(UIStyle.label("미리보기: %s" % preview_c, 12, UIStyle.OK))
+			_detail.add_child(UIStyle.label("함입 비용 %d G · 기존 석은 파괴됩니다." % GameState.socket_gold_cost, 11, UIStyle.TEXT_DIM))
+			var btn_c := Button.new()
+			btn_c.text = "특수석 함입"
+			btn_c.custom_minimum_size = Vector2(0, 44)
+			btn_c.disabled = _busy
+			UIStyle.apply_button(btn_c)
+			btn_c.pressed.connect(_on_socket_pressed)
+			_detail.add_child(btn_c)
+
+		_detail.add_child(UIStyle.label("보유 특수석", 14, UIStyle.TEXT_DIM))
+		var gem_scroll := ScrollContainer.new()
+		gem_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gem_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gem_scroll.custom_minimum_size = Vector2(0, 150 if _compact else 320)
+		gem_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_detail.add_child(gem_scroll)
+		var gem_list := VBoxContainer.new()
+		gem_list.add_theme_constant_override("separation", 16 if _compact else 20)
+		gem_scroll.add_child(gem_list)
+		var any_gem := false
+		## Mockup sizing: mid gem + in-card effect; compact stays shorter so footer fits.
+		var gem_px := 56.0 if _compact else 80.0
+		var tile_w := 140.0 if _compact else 168.0
+		var gap_px := 16.0 if _compact else 20.0
+		var row: HBoxContainer = null
+		var col := 0
+		for gem in GameState.list_socket_gems():
+			var gid2 := str(gem.get("id", ""))
+			var have := GameState.inventory_qty(gid2)
+			if have <= 0:
+				continue
+			any_gem = true
+			if row == null or col >= 2:
+				row = HBoxContainer.new()
+				row.add_theme_constant_override("separation", 0)
+				gem_list.add_child(row)
+				col = 0
+			elif col == 1:
+				var gap := Control.new()
+				gap.custom_minimum_size = Vector2(gap_px, 1)
+				gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				row.add_child(gap)
+			var gitem := GameState.get_item(gid2)
+			var selected := selected_gem_id == gid2
+			var summary := GameState.gem_effect_summary(gid2, equip_slot)
+			var card := ItemUI.make_gem_tile(gitem if not gitem.is_empty() else gem, {
+				"selected": selected,
+				"qty_text": "x%d" % have,
+				"effect_text": summary,
+				"gem_size": gem_px,
+				"min_w": tile_w,
+			})
+			var gid_copy := gid2
+			var hit := ItemUI.gem_tile_button(card)
+			if hit:
+				hit.pressed.connect(func():
+					selected_gem_id = gid_copy
+					_refresh()
+				)
+			row.add_child(card)
+			col += 1
+		if not any_gem:
+			gem_list.add_child(UIStyle.label("보유한 특수석이 없습니다. 사냥·보스 보상으로 획득하세요.", 12, UIStyle.TEXT_DIM))
+
+		if selected_gem_id != "" and not _compact:
+			var preview := GameState.gem_effect_summary(selected_gem_id, equip_slot)
+			_detail.add_child(UIStyle.label("미리보기: %s" % preview, 13, UIStyle.OK))
+			_detail.add_child(UIStyle.label("함입 비용 %d G · 기존 석은 파괴됩니다." % GameState.socket_gold_cost, 12, UIStyle.TEXT_DIM))
+			var btn := Button.new()
+			btn.text = "특수석 함입"
+			btn.custom_minimum_size = Vector2(0, 54)
+			btn.disabled = _busy
+			UIStyle.apply_button(btn)
+			btn.pressed.connect(_on_socket_pressed)
+			_detail.add_child(btn)
+
 	func _on_enhance_pressed() -> void:
 		if _busy or selected_id == "":
 			return
 		_busy = true
 		await _play_enhance_vfx()
-		var result: Dictionary = GameState.enhance_item(selected_id, selected_enhance)
+		var result: Dictionary = GameState.enhance_item(selected_id, selected_enhance, selected_sockets)
 		_busy = false
 		if bool(result.get("ok", false)):
 			selected_enhance = int(result.get("new_enhance", selected_enhance))
+			selected_sockets = result.get("sockets", selected_sockets) if typeof(result.get("sockets", [])) == TYPE_ARRAY else selected_sockets
 			if bool(result.get("success", false)):
 				_feedback.text = str(result.get("message", "성공"))
 				_feedback.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
@@ -328,6 +550,26 @@ class BlacksmithPanelRoot extends Control:
 				await _flash_result(Color(0.9, 0.2, 0.15, 0.55))
 		else:
 			_feedback.text = str(result.get("message", "실패"))
+			_feedback.add_theme_color_override("font_color", UIStyle.DANGER)
+		_refresh()
+
+	func _on_socket_pressed() -> void:
+		if _busy or selected_id == "" or selected_gem_id == "":
+			return
+		_busy = true
+		await _play_enhance_vfx()
+		var result: Dictionary = GameState.socket_gem_into_item(
+			selected_id, selected_enhance, selected_sockets, selected_gem_id, selected_socket_slot
+		)
+		_busy = false
+		if bool(result.get("ok", false)):
+			selected_sockets = result.get("sockets", selected_sockets) if typeof(result.get("sockets", [])) == TYPE_ARRAY else selected_sockets
+			_feedback.text = str(result.get("message", "함입 성공"))
+			_feedback.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+			_dialogue.text = NPC_LINES[4]
+			await _flash_result(Color(0.55, 0.75, 1.0, 0.55))
+		else:
+			_feedback.text = str(result.get("message", "함입 실패"))
 			_feedback.add_theme_color_override("font_color", UIStyle.DANGER)
 		_refresh()
 

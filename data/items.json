@@ -485,8 +485,9 @@
       "category": "material",
       "rarity": "uncommon",
       "price": 220,
-      "desc": "뜨거운 마력이 응축된 붉은 결정.",
+      "desc": "뜨거운 마력이 응축된 붉은 결정. 강화 재료이자 특수석 함입 후보.",
       "slot": "",
+      "socket_gem": true,
       "icon": "res://assets/items/fire_crystal.png"
     },
     {
@@ -508,6 +509,93 @@
       "desc": "장비 강화의 핵심 재료. 대장간에서 소모된다.",
       "slot": "",
       "icon": "res://assets/items/enhance_stone.png"
+    },
+    {
+      "id": "crystal_ice",
+      "name": "빙결 결정",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 260,
+      "desc": "차가운 마력이 응축된 푸른 결정. 대장간에서 특수석으로 함입한다.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/ice_crystal.png"
+    },
+    {
+      "id": "crystal_shadow",
+      "name": "암흑 결정",
+      "category": "material",
+      "rarity": "rare",
+      "price": 420,
+      "desc": "그림자 마력이 깃든 검은 결정. 피흡·반사 특수석.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/shadow_crystal.png"
+    },
+    {
+      "id": "crystal_light",
+      "name": "성광 결정",
+      "category": "material",
+      "rarity": "rare",
+      "price": 400,
+      "desc": "신성한 빛이 머무는 결정. 강화 타격·방어 특수석.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/light_crystal.png"
+    },
+    {
+      "id": "crystal_nature",
+      "name": "자연 결정",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 240,
+      "desc": "숲의 기운이 응축된 녹색 결정. 독·재생 특수석.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/nature_crystal.png"
+    },
+    {
+      "id": "crystal_mana",
+      "name": "마력 수정",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 280,
+      "desc": "푸른 마력 수정. 특수석 함입 시 마나 회복 효과를 준다.",
+      "slot": "",
+      "socket_gem": true,
+      "design_id": "ITM_MAT_CRY_001",
+      "icon": "res://assets/items/magic_crystal.png"
+    },
+    {
+      "id": "special_memory_shard",
+      "name": "기억 파편",
+      "category": "material",
+      "rarity": "epic",
+      "price": 1200,
+      "desc": "보스에게서 얻는 희귀 파편. 강력한 메아리·복수 특수석.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/memory_shard.png"
+    },
+    {
+      "id": "special_blessing",
+      "name": "축복",
+      "category": "material",
+      "rarity": "rare",
+      "price": 800,
+      "desc": "강화 실패로부터 장비를 지키는 보호 촉매.",
+      "slot": "",
+      "icon": "res://assets/items/blessing_charm.png"
+    },
+    {
+      "id": "powder_grind",
+      "name": "연마 가루",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 180,
+      "desc": "특수석 교체 시 이전 석을 일부 회수하는 데 쓴다.",
+      "slot": "",
+      "icon": "res://assets/items/grind_powder.png"
     },
     {
       "id": "siege_trebuchet",

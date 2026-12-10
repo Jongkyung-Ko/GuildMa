@@ -130,13 +130,16 @@ func _run() -> void:
 
 	gs.gold = 5000
 	var before_sell_gold: int = gs.gold
+	var before_sell_qty: int = gs.inventory_qty("sword_basic")
 	var sell_price: int = gs.sell_price_of("sword_basic")
-	if not gs.sell_item("sword_basic", 1, 0):
+	if before_sell_qty <= 0:
+		_fail("no sword_basic to sell")
+	elif not gs.sell_item("sword_basic", 1, 0):
 		_fail("sell sword")
 	elif gs.gold != before_sell_gold + sell_price:
 		_fail("sell gold mismatch")
-	elif gs.inventory_qty("sword_basic") != 0:
-		_fail("sold item still in inventory")
+	elif gs.inventory_qty("sword_basic") != before_sell_qty - 1:
+		_fail("sold item qty did not decrease")
 	else:
 		_pass("sell sword + gold credit")
 
@@ -183,6 +186,38 @@ func _run() -> void:
 		_fail("equip enhanced sword")
 	else:
 		_pass("equip enhanced gear")
+
+	# Socket gem path (uncommon+ gear has slots)
+	gs.gold = maxi(gs.gold, 2000)
+	gs.add_item("sword_steel", 1, 0)
+	gs.add_item("crystal_shadow", 2, 0)
+	gs.add_item("crystal_ice", 2, 0)
+	if gs.socket_gem_catalog.is_empty():
+		_fail("socket gem catalog empty")
+	else:
+		_pass("socket gem catalog size=%d" % gs.socket_gem_catalog.size())
+	var sock_slots: int = gs.socket_slot_count("sword_steel", 0)
+	if sock_slots < 1:
+		_fail("sword_steel should have >=1 socket slot")
+	else:
+		_pass("sword_steel socket slots=%d" % sock_slots)
+	var sock_res: Dictionary = gs.socket_gem_into_item("sword_steel", 0, [], "crystal_shadow", 0)
+	if not bool(sock_res.get("ok", false)):
+		_fail("socket gem into sword_steel: %s" % sock_res.get("message", ""))
+	elif not gs.sockets_equal(sock_res.get("sockets", []), ["crystal_shadow"]):
+		_fail("socket result mismatch %s" % str(sock_res.get("sockets", [])))
+	else:
+		_pass("socket crystal_shadow into sword_steel")
+	if not gs.equip_item("m_lord", "sword_steel", 0, ["crystal_shadow"]):
+		_fail("equip socketed sword")
+	else:
+		_pass("equip socketed gear")
+	# Common gear has no slots
+	var blocked_sock: Dictionary = gs.socket_gem_into_item("sword_basic", 1, [], "crystal_ice", 0)
+	if bool(blocked_sock.get("ok", false)):
+		_fail("common gear should not accept sockets")
+	else:
+		_pass("common gear socket blocked")
 
 	# Scene loads
 	for fid in ["shop", "blacksmith", "warehouse", "guild", "gate"]:
