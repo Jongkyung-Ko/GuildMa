@@ -360,7 +360,7 @@ func _deploy_siege_engine(item: Dictionary) -> Dictionary:
 	var eng = EngineScript.new()
 	eng.name = "SiegeEngine_%s_%d" % [item_id, Time.get_ticks_msec() % 100000]
 	actors.add_child(eng)
-	eng.position = _engine_spawn_point(gate)
+	eng.position = _engine_spawn_point(gate, _engines.size())
 	eng.setup(self, gate, item)
 	eng.finished.connect(_on_engine_finished)
 	_engines.append(eng)
@@ -383,11 +383,24 @@ func _deploy_siege_engine(item: Dictionary) -> Dictionary:
 	}
 
 
-func _engine_spawn_point(gate: String) -> Vector2:
+func _engine_spawn_point(gate: String, slot: int = 0) -> Vector2:
 	var door: Vector2 = Zones.door_point(gate)
 	var lord = Zones.lord_appear(gate)
 	## Sit between the lord appear point and the door on the attacker side.
-	return door.lerp(lord, 0.45) + Vector2(0, 18)
+	var base: Vector2 = door.lerp(lord, 0.55) + Vector2(0, 28)
+	## Fan multiple engines sideways so they don't stack invisibly.
+	var spread := 56.0
+	if Zones.horizontal(gate):
+		return base + Vector2(0, (float(slot) - 0.5) * spread)
+	return base + Vector2((float(slot) - 0.5) * spread, 0)
+
+
+func engine_aim_point(gate: String) -> Vector2:
+	## Prefer the live door sprite; fall back to the lane door point.
+	var door = _doors.get(gate)
+	if door != null and is_instance_valid(door):
+		return door.global_position
+	return Zones.door_point(gate)
 
 
 func apply_engine_gate_damage(gate: String, raw: float) -> void:
