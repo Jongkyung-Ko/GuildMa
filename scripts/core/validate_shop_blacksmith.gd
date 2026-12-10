@@ -130,13 +130,16 @@ func _run() -> void:
 
 	gs.gold = 5000
 	var before_sell_gold: int = gs.gold
+	var before_sell_qty: int = gs.inventory_qty("sword_basic")
 	var sell_price: int = gs.sell_price_of("sword_basic")
-	if not gs.sell_item("sword_basic", 1, 0):
+	if before_sell_qty <= 0:
+		_fail("no sword_basic to sell")
+	elif not gs.sell_item("sword_basic", 1, 0):
 		_fail("sell sword")
 	elif gs.gold != before_sell_gold + sell_price:
 		_fail("sell gold mismatch")
-	elif gs.inventory_qty("sword_basic") != 0:
-		_fail("sold item still in inventory")
+	elif gs.inventory_qty("sword_basic") != before_sell_qty - 1:
+		_fail("sold item qty did not decrease")
 	else:
 		_pass("sell sword + gold credit")
 
