@@ -50,14 +50,34 @@ func _load_roster() -> void:
 		src = gs.members
 	else:
 		src = _fallback_members()
+	var seen: Dictionary = {}
 	for raw in src:
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
 		var m: Dictionary = raw
+		var mid := str(m.get("id", m.get("name", "")))
+		seen[mid] = true
 		if str(m.get("job", "")) == "lord":
 			lord = m
 			continue
 		roster.append(m)
+	## Pad with draft guildmates so the 3×5 status grid can fill to 15.
+	if roster.size() < 15:
+		for raw in _fallback_members():
+			if roster.size() >= 15:
+				break
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var m2: Dictionary = raw
+			var mid2 := str(m2.get("id", m2.get("name", "")))
+			if seen.has(mid2):
+				continue
+			if str(m2.get("job", "")) == "lord":
+				if lord.is_empty():
+					lord = m2
+				continue
+			seen[mid2] = true
+			roster.append(m2)
 	if lord.is_empty():
 		lord = {"id": "m_lord", "name": "아렌", "job": "lord", "level": 1}
 
@@ -122,20 +142,40 @@ func _unnamed_archer(index: int) -> Dictionary:
 
 func _make_unit(src: Dictionary, uid: String, faction: String) -> Dictionary:
 	var cp := _cp_of(src)
-	var hp := 90 + int(src.get("level", 1)) * 18 + int(cp / 25.0)
+	var level := int(src.get("level", 1))
+	var job := str(src.get("job", "dps"))
+	var hp := 90 + level * 18 + int(cp / 25.0)
+	var mp := _mp_of(job, level)
 	return {
 		"uid": uid,
 		"source_id": str(src.get("id", uid)),
 		"name": str(src.get("name", "용병")),
-		"job": str(src.get("job", "dps")),
-		"level": int(src.get("level", 1)),
+		"job": job,
+		"level": level,
 		"cp": cp,
 		"hp": float(hp),
 		"max_hp": float(hp),
+		"mp": float(mp),
+		"max_mp": float(mp),
 		"faction": faction,
 		"portrait": _portrait_of(src),
 		"source": src,
 	}
+
+
+func _mp_of(job: String, level: int) -> int:
+	var base := 40 + level * 12
+	match job:
+		"mage":
+			return int(base * 1.55)
+		"healer":
+			return int(base * 1.35)
+		"lord":
+			return int(base * 1.1)
+		"tank":
+			return int(base * 0.75)
+		_:
+			return base
 
 
 func _portrait_of(src: Dictionary) -> String:

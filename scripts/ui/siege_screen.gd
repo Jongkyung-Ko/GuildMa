@@ -8,16 +8,16 @@ extends Control
 const DESIGN := Vector2(1648, 928)
 ## Battlefield plate is 2× the original package plate (2144×1552 → 4288×3104).
 const MAP_FULL := Vector2(4288, 3104)
-const MAP_VIEW := Vector2(1072, 776)
+const MAP_VIEW := Vector2(710, 776)
 const UI_REF_PATH := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
 const MAP_TEX_PATH := "res://assets/backgrounds/siege/siege_battlefield_map.png"
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 
 const TOP_H := 64.0
 const BOTTOM_H := 88.0
-const LEFT_W := 274.0
-const CENTER_W := 1072.0
-const RIGHT_W := 302.0
+const LEFT_W := 582.0
+const CENTER_W := 710.0
+const RIGHT_W := 356.0
 const MAIN_H := 776.0
 
 ## zoom 1.0 → viewport shows ~1/16 of plate (1072×776 of 4288×3104).
@@ -600,6 +600,8 @@ func _move_lord(gate: String) -> void:
 
 func _push_gate_status() -> void:
 	var live := {}
+	var atk_cp := 0
+	var def_cp := 0
 	for gate in _battle.GATES:
 		var cmd := str(_side_panels.commands.get(gate, "방어"))
 		var totals := {"atk_hp": 0.0, "atk_max": 0.0, "def_hp": 0.0, "def_max": 0.0, "atk_n": 0, "def_n": 0}
@@ -614,45 +616,93 @@ func _push_gate_status() -> void:
 			"def_hp": float(totals.get("def_hp", 0.0)),
 			"def_max": float(totals.get("def_max", 0.0)),
 		}
+		for u in _battle.attackers[gate]:
+			if float(u.get("hp", 0)) > 0.0:
+				atk_cp += int(u.get("cp", 0))
+		for u in _battle.defenders[gate]:
+			if float(u.get("hp", 0)) > 0.0:
+				def_cp += int(u.get("cp", 0))
+	## Before anyone is deployed, show full guild CP from roster.
+	if atk_cp <= 0 and _battle.has_method("_cp_of"):
+		for m in _battle.roster:
+			atk_cp += int(_battle._cp_of(m))
 	_side_panels.apply_live_gates(live)
+	if _side_panels.has_method("apply_faction_totals"):
+		var ft: Dictionary = _side_panels.faction_totals.duplicate(true)
+		ft["atk_cp"] = atk_cp
+		ft["def_cp"] = def_cp
+		_side_panels.apply_faction_totals(ft)
 
 
 func _push_members_if_needed() -> void:
 	var parts: PackedStringArray = []
 	for gate in _battle.GATES:
 		for u in _battle.attackers[gate]:
-			parts.append("%s:%s:%d" % [str(u.get("uid", "")), gate, 1 if float(u.get("hp", 0)) > 0.0 else 0])
+			parts.append("%s:%s:%d:%d:%d" % [
+				str(u.get("uid", "")),
+				gate,
+				int(u.get("hp", 0)),
+				int(u.get("mp", 0)),
+				1 if float(u.get("hp", 0)) > 0.0 else 0,
+			])
 	var sig := "|".join(parts)
+	## Include roster size so the empty-attacker case still refreshes once.
+	sig = "%s#r%d" % [sig, _battle.roster.size()]
 	if sig == _member_sig:
 		return
 	_member_sig = sig
 	var rows: Array = []
+	var seen: Dictionary = {}
 	for gate in _battle.GATES:
 		for u in _battle.attackers[gate]:
+			var sid := str(u.get("source_id", u.get("uid", "")))
+			seen[sid] = true
 			var alive := float(u.get("hp", 0)) > 0.0
 			var st := "대기"
 			if not alive:
 				st = "부상"
 			elif _battle.gate_state(gate, str(_side_panels.commands.get(gate, ""))) != "정상":
 				st = "전투 중"
+			var job := str(u.get("job", "dps"))
 			rows.append({
 				"name": str(u.get("name", "")),
-				"job": UIStyle.job_name(str(u.get("job", ""))),
+				"job": job,
+				"job_name": UIStyle.job_name(job),
 				"hp": int(u.get("hp", 0)),
 				"max_hp": int(u.get("max_hp", 1)),
+				"mp": int(u.get("mp", 0)),
+				"max_mp": int(u.get("max_mp", 1)),
+				"level": int(u.get("level", 1)),
+				"cp": int(u.get("cp", 0)),
+				"portrait": str(u.get("portrait", "")),
 				"state": st,
 				"color": Color(0.35, 0.55, 0.9),
 			})
-	if rows.is_empty():
-		for m in _battle.roster:
-			rows.append({
-				"name": str(m.get("name", "")),
-				"job": UIStyle.job_name(str(m.get("job", ""))),
-				"hp": 100,
-				"max_hp": 100,
-				"state": "대기",
-				"color": Color(0.45, 0.5, 0.62),
-			})
+	## Fill remaining slots from roster so the 3×5 grid can show up to 15.
+	for m in _battle.roster:
+		if rows.size() >= 18:
+			break
+		var mid := str(m.get("id", ""))
+		if seen.has(mid):
+			continue
+		var job2 := str(m.get("job", "dps"))
+		var level := int(m.get("level", 1))
+		var cp := int(_battle._cp_of(m)) if _battle.has_method("_cp_of") else (80 + level * 35)
+		var mp := int(_battle._mp_of(job2, level)) if _battle.has_method("_mp_of") else (40 + level * 12)
+		rows.append({
+			"name": str(m.get("name", "")),
+			"job": job2,
+			"job_name": UIStyle.job_name(job2),
+			"hp": 100,
+			"max_hp": 100,
+			"mp": mp,
+			"max_mp": mp,
+			"level": level,
+			"cp": cp,
+			"portrait": str(_battle._portrait_of(m)) if _battle.has_method("_portrait_of") else "",
+			"state": "대기",
+			"color": Color(0.45, 0.5, 0.62),
+		})
 	_side_panels.members = rows
 	_side_panels._rebuild_members()
 

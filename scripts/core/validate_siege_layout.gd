@@ -70,9 +70,9 @@ func _run() -> void:
 			_pass("design size 1648x928")
 
 	_expect_rect(design, "TopInfoBar", Vector2(0, 0), Vector2(1648, 64))
-	_expect_rect(design, "LeftSituation", Vector2(0, 64), Vector2(274, 776))
-	_expect_rect(design, "CenterBattlefield", Vector2(274, 64), Vector2(1072, 776))
-	_expect_rect(design, "RightCommand", Vector2(1346, 64), Vector2(302, 776))
+	_expect_rect(design, "LeftSituation", Vector2(0, 64), Vector2(582, 776))
+	_expect_rect(design, "CenterBattlefield", Vector2(582, 64), Vector2(710, 776))
+	_expect_rect(design, "RightCommand", Vector2(1292, 64), Vector2(356, 776))
 	_expect_rect(design, "BottomReserveBar", Vector2(0, 840), Vector2(1648, 88))
 
 	# Interactive side panels (info + clicks; no combat AI).
@@ -86,10 +86,10 @@ func _run() -> void:
 		_fail("MinimapSlot missing")
 	else:
 		_pass("MinimapSlot present")
-		if absf(minimap.custom_minimum_size.x - 270.0) > 1.0 or absf(minimap.custom_minimum_size.y - 190.0) > 1.0:
-			_fail("MinimapSlot size %s expected 270x190" % str(minimap.custom_minimum_size))
+		if absf(minimap.custom_minimum_size.x - 200.0) > 1.0 or absf(minimap.custom_minimum_size.y - 112.0) > 1.0:
+			_fail("MinimapSlot size %s expected 200x112" % str(minimap.custom_minimum_size))
 		else:
-			_pass("MinimapSlot size 270x190")
+			_pass("MinimapSlot size 200x112")
 
 	var side = scene.get("_side_panels")
 	if side == null:
