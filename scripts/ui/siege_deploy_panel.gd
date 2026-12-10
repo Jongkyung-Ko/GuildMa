@@ -7,6 +7,19 @@ signal start_battle
 const GATES := ["서문", "중문", "동문"]
 const DESIGN := Vector2(1648, 928)
 const PANEL_SIZE := Vector2(1040, 700)
+const JOB_FILTERS := ["", "tank", "dps", "healer", "mage"]
+const JOB_ICON := {
+	"tank": "res://assets/icons/job/job_tank.png",
+	"dps": "res://assets/icons/job/job_dealer.png",
+	"healer": "res://assets/icons/job/job_healer.png",
+	"mage": "res://assets/icons/job/job_mage.png",
+}
+const JOB_KO := {
+	"tank": "탱커",
+	"dps": "딜러",
+	"healer": "힐러",
+	"mage": "마법사",
+}
 
 var battle = null
 var _gate := "서문"
@@ -14,6 +27,7 @@ var _filter := ""
 var _sort := "cp"
 var _list: VBoxContainer
 var _gate_btns: Dictionary = {}
+var _filter_btns: Dictionary = {}
 var _status: Label
 var _dim: ColorRect
 var _panel: PanelContainer
@@ -77,18 +91,27 @@ func _ready() -> void:
 	tools.add_theme_constant_override("separation", 8)
 	root.add_child(tools)
 	tools.add_child(UIStyle.label("직군", 12))
-	var job_opt := OptionButton.new()
-	job_opt.add_item("전체")
-	job_opt.set_item_metadata(0, "")
-	var jobs := [["탱커", "tank"], ["딜러", "dps"], ["힐러", "healer"], ["마법사", "mage"]]
-	for i in range(jobs.size()):
-		job_opt.add_item(jobs[i][0])
-		job_opt.set_item_metadata(i + 1, jobs[i][1])
-	job_opt.item_selected.connect(func(idx: int):
-		_filter = str(job_opt.get_item_metadata(idx))
-		_rebuild()
-	)
-	tools.add_child(job_opt)
+	for job_id in JOB_FILTERS:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(44, 36)
+		if str(job_id) == "":
+			b.text = "전체"
+			b.tooltip_text = "전체"
+		else:
+			var tex := _job_tex(str(JOB_ICON.get(job_id, "")))
+			if tex != null:
+				b.icon = tex
+				b.expand_icon = true
+			else:
+				b.text = str(JOB_KO.get(job_id, job_id))
+			b.tooltip_text = str(JOB_KO.get(job_id, job_id))
+		var jid := str(job_id)
+		b.pressed.connect(func(): _set_job_filter(jid))
+		_filter_btns[jid] = b
+		tools.add_child(b)
+	_style_filter_buttons()
 	tools.add_child(UIStyle.label("정렬", 12))
 	var sort_opt := OptionButton.new()
 	sort_opt.add_item("CP")
@@ -153,6 +176,37 @@ func _select_gate(gate: String) -> void:
 	_gate = gate
 	for g in _gate_btns.keys():
 		(_gate_btns[g] as Button).button_pressed = g == gate
+
+
+func _set_job_filter(job_id: String) -> void:
+	_filter = job_id
+	_style_filter_buttons()
+	_rebuild()
+
+
+func _style_filter_buttons() -> void:
+	for job_id in _filter_btns.keys():
+		var b: Button = _filter_btns[job_id]
+		var on := str(job_id) == _filter
+		b.button_pressed = on
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.40, 0.26, 0.08, 1.0) if on else Color(0.12, 0.14, 0.2, 1.0)
+		sb.border_color = Color(0.95, 0.82, 0.4) if on else Color(0.55, 0.48, 0.3)
+		sb.set_border_width_all(2 if on else 1)
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 6
+		sb.content_margin_right = 6
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("pressed", sb)
+		b.add_theme_stylebox_override("hover", sb)
+
+
+func _job_tex(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 func _rebuild() -> void:

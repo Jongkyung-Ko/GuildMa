@@ -84,9 +84,27 @@ func _init_test_data() -> void:
 		"rally": {"name": "전투 독려", "active": false, "desc": "사기 상승, 이동 속도 +5%"},
 	}
 	items = [
-		{"id": "fire", "name": "화염병", "count": 5, "color": Color(0.85, 0.25, 0.25)},
-		{"id": "heal", "name": "회복약", "count": 3, "color": Color(0.25, 0.55, 0.95)},
-		{"id": "rally", "name": "독려북", "count": 2, "color": Color(0.9, 0.8, 0.2)},
+		{
+			"id": "fire",
+			"name": "화염병",
+			"count": 5,
+			"color": Color(0.85, 0.25, 0.25),
+			"icon": "res://assets/items/fire_crystal.png",
+		},
+		{
+			"id": "heal",
+			"name": "회복약",
+			"count": 3,
+			"color": Color(0.25, 0.55, 0.95),
+			"icon": "res://assets/items/health_potion.png",
+		},
+		{
+			"id": "rally",
+			"name": "독려북",
+			"count": 2,
+			"color": Color(0.9, 0.8, 0.2),
+			"icon": "res://assets/sprites/items/elixir_str.png",
+		},
 	]
 	commands = {"서문": "공격", "중문": "방어", "동문": "성문 돌파"}
 	members = [
@@ -334,7 +352,7 @@ func _make_buff_btn(buff_id: String) -> Button:
 func _make_item_btn(idx: int) -> Control:
 	var it: Dictionary = items[idx]
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 40)
+	host_row.custom_minimum_size = Vector2(0, 44)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -354,11 +372,34 @@ func _make_item_btn(idx: int) -> Control:
 	row.add_theme_constant_override("separation", 8)
 	panel.add_child(row)
 
-	var icon := ColorRect.new()
-	icon.name = "Icon"
-	icon.custom_minimum_size = Vector2(24, 24)
-	icon.color = it.get("color", Color(0.5, 0.5, 0.5))
-	row.add_child(icon)
+	var icon_host := PanelContainer.new()
+	icon_host.name = "Icon"
+	icon_host.custom_minimum_size = Vector2(32, 32)
+	var icon_sb := StyleBoxFlat.new()
+	icon_sb.bg_color = Color(0.06, 0.07, 0.1, 0.95)
+	icon_sb.border_color = Color(it.get("color", Color(0.5, 0.5, 0.5)))
+	icon_sb.set_border_width_all(1)
+	icon_sb.set_corner_radius_all(4)
+	icon_sb.content_margin_left = 2
+	icon_sb.content_margin_right = 2
+	icon_sb.content_margin_top = 2
+	icon_sb.content_margin_bottom = 2
+	icon_host.add_theme_stylebox_override("panel", icon_sb)
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(28, 28)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.texture = ItemUI.load_icon(it)
+	if icon.texture == null:
+		## Fallback colored block when no PNG maps to this test item.
+		var fallback := ColorRect.new()
+		fallback.custom_minimum_size = Vector2(28, 28)
+		fallback.color = it.get("color", Color(0.5, 0.5, 0.5))
+		icon_host.add_child(fallback)
+	else:
+		icon_host.add_child(icon)
+	row.add_child(icon_host)
 
 	var name_lbl := UIStyle.label(str(it.get("name", "")), 12, COL_TEXT)
 	name_lbl.name = "Name"

@@ -416,30 +416,39 @@ func _ensure_doors() -> void:
 			plank.position = Vector2(-90, -24)
 		plank.color = Color(0.45, 0.28, 0.12, 0.95)
 		door.add_child(plank)
+		## HP chrome sits in plate/world space; size for readability at zoom≈1.
+		var chip := ColorRect.new()
+		chip.name = "HpChip"
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.size = Vector2(260, 78)
+		chip.position = Vector2(-130, -150)
+		chip.color = Color(0.04, 0.05, 0.08, 0.72)
+		door.add_child(chip)
 		var bar_bg := ColorRect.new()
 		bar_bg.name = "HpBg"
 		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar_bg.size = Vector2(72, 8)
-		bar_bg.position = Vector2(-36, -72)
-		bar_bg.color = Color(0.08, 0.08, 0.1, 0.85)
+		bar_bg.size = Vector2(220, 22)
+		bar_bg.position = Vector2(-110, -100)
+		bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
 		door.add_child(bar_bg)
 		var bar := ColorRect.new()
 		bar.name = "HpFill"
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.size = Vector2(72, 8)
-		bar.position = Vector2(-36, -72)
-		bar.color = Color(0.92, 0.72, 0.25, 0.95)
+		bar.size = Vector2(220, 22)
+		bar.position = Vector2(-110, -100)
+		bar.color = Color(0.95, 0.78, 0.28, 0.98)
 		door.add_child(bar)
 		var lbl := Label.new()
 		lbl.name = "HpLabel"
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.position = Vector2(-40, -92)
-		lbl.size = Vector2(80, 18)
+		lbl.position = Vector2(-120, -148)
+		lbl.size = Vector2(240, 44)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
-		lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		lbl.add_theme_constant_override("outline_size", 4)
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 36)
+		lbl.add_theme_color_override("font_color", Color(1, 0.96, 0.78))
+		lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.98))
+		lbl.add_theme_constant_override("outline_size", 8)
 		door.add_child(lbl)
 		_doors[gate] = door
 		_refresh_door(gate)
@@ -455,11 +464,11 @@ func _refresh_door(gate: String) -> void:
 	door.visible = hp > 0.0
 	var fill: ColorRect = door.get_node_or_null("HpFill") as ColorRect
 	if fill:
-		fill.size.x = 72.0 * ratio
-		fill.color = Color(0.92, 0.72, 0.25, 0.95) if ratio > 0.35 else Color(0.9, 0.35, 0.3, 0.95)
+		fill.size.x = 220.0 * ratio
+		fill.color = Color(0.95, 0.78, 0.28, 0.98) if ratio > 0.35 else Color(0.92, 0.32, 0.28, 0.98)
 	var lbl: Label = door.get_node_or_null("HpLabel") as Label
 	if lbl:
-		lbl.text = "성문 %d" % int(round(hp))
+		lbl.text = "%d / %d" % [int(round(hp)), int(round(mx))]
 	var plank: ColorRect = door.get_node_or_null("Plank") as ColorRect
 	if plank:
 		plank.modulate = Color(1, 1, 1, 0.35 + 0.65 * ratio)
