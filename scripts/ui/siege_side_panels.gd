@@ -32,9 +32,14 @@ const JOB_ICON := {
 	"mage": "res://assets/icons/job/job_mage.png",
 }
 const BUFF_ICON := {
-	"atk": "res://assets/icons/stat/stat_atk.png",
-	"def": "res://assets/icons/stat/stat_def.png",
+	"atk": "res://assets/icons/siege/buff_sword.png",
+	"def": "res://assets/icons/siege/buff_fortress.png",
 	"rally": "res://assets/icons/siege/buff_rally.png",
+}
+const GATE_ATTACK_ICON := {
+	"서문": "res://assets/icons/siege/gate_west_attack.png",
+	"중문": "res://assets/icons/siege/gate_center_attack.png",
+	"동문": "res://assets/icons/siege/gate_east_attack.png",
 }
 const ICON_ALLY := "res://assets/icons/siege/faction_ally.png"
 const ICON_ENEMY := "res://assets/icons/siege/faction_enemy.png"
@@ -111,29 +116,15 @@ func _init_test_data() -> void:
 		"rally": {"name": "전투 독려", "active": false, "desc": "사기 상승, 이동 속도 +5%"},
 	}
 	items = [
-		{
-			"id": "fire",
-			"name": "화염병",
-			"count": 5,
-			"color": Color(0.85, 0.25, 0.25),
-			"icon": "res://assets/items/fire_crystal.png",
-		},
-		{
-			"id": "heal",
-			"name": "회복약",
-			"count": 3,
-			"color": Color(0.25, 0.55, 0.95),
-			"icon": "res://assets/items/health_potion.png",
-		},
-		{
-			"id": "rally",
-			"name": "독려북",
-			"count": 2,
-			"color": Color(0.9, 0.8, 0.2),
-			"icon": "res://assets/sprites/items/elixir_str.png",
-		},
+		{"id": "fire", "name": "화염병", "count": 5, "color": Color(0.85, 0.25, 0.25), "icon": "res://assets/icons/siege/item_molotov.png"},
+		{"id": "heal", "name": "회복약", "count": 3, "color": Color(0.85, 0.35, 0.4), "icon": "res://assets/items/health_potion.png"},
+		{"id": "rally", "name": "독려북", "count": 2, "color": Color(0.9, 0.8, 0.2), "icon": "res://assets/icons/siege/buff_rally.png"},
+		{"id": "smoke", "name": "연막탄", "count": 1, "color": Color(0.45, 0.45, 0.5), "icon": "res://assets/icons/siege/item_smoke.png"},
+		{"id": "repair", "name": "수리키트", "count": 2, "color": Color(0.7, 0.55, 0.35), "icon": "res://assets/icons/siege/item_repair.png"},
+		{"id": "banner", "name": "돌격깃발", "count": 1, "color": Color(0.35, 0.55, 0.9), "icon": "res://assets/icons/siege/item_banner.png"},
 	]
-	commands = {"서문": "공격", "중문": "방어", "동문": "성문 돌파"}
+	## Siege (attacker) menus map 1:1 to gate attack commands.
+	commands = {"서문": "공격", "중문": "공격", "동문": "공격"}
 	members = [
 		{"name": "마르크", "job": "tank", "job_name": "탱커", "hp": 820, "max_hp": 900, "mp": 120, "max_mp": 160, "level": 4, "cp": 220, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_tank.png"},
 		{"name": "레이나", "job": "dps", "job_name": "딜러", "hp": 540, "max_hp": 620, "mp": 90, "max_mp": 140, "level": 4, "cp": 210, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_dps.png"},
@@ -201,9 +192,13 @@ func _build_left() -> void:
 	field.add_child(_make_faction_card("atk", "아군", ICON_ALLY, COL_ATK))
 	field.add_child(_make_faction_card("def", "적군", ICON_ENEMY, COL_DEF))
 
-	var stance := _section(vb, "지역 상태")
+	## Mockup-style gate menus: 서문공격 / 중문공격 / 동문공격
+	var siege := _section(vb, "공성 지휘")
+	var gate_row := HBoxContainer.new()
+	gate_row.add_theme_constant_override("separation", 4)
+	siege.add_child(gate_row)
 	for gate_name in ["서문", "중문", "동문"]:
-		stance.add_child(_make_stance_chip(gate_name))
+		gate_row.add_child(_make_gate_attack_btn(gate_name))
 
 	var buff_sec := _section(vb, "군주 버프")
 	var buff_row := HBoxContainer.new()
@@ -213,8 +208,13 @@ func _build_left() -> void:
 		buff_row.add_child(_make_buff_btn(buff_id))
 
 	var item_sec := _section(vb, "전투 아이템")
+	var item_grid := GridContainer.new()
+	item_grid.columns = 2
+	item_grid.add_theme_constant_override("h_separation", 4)
+	item_grid.add_theme_constant_override("v_separation", 4)
+	item_sec.add_child(item_grid)
 	for i in range(items.size()):
-		item_sec.add_child(_make_item_btn(i))
+		item_grid.add_child(_make_item_btn(i))
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -301,59 +301,73 @@ func _make_faction_card(side: String, title: String, icon_path: String, accent: 
 	return panel
 
 
-func _make_stance_chip(gate_name: String) -> Control:
-	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 34)
-
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+func _make_gate_attack_btn(gate_name: String) -> Control:
+	## One of 서문공격 / 중문공격 / 동문공격 — sets that gate to Attack and focuses it.
+	var host_btn := PanelContainer.new()
+	host_btn.custom_minimum_size = Vector2(82, 72)
+	host_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.1, 0.12, 0.18, 0.95)
+	psb.bg_color = Color(0.12, 0.1, 0.08, 0.96)
 	psb.border_color = PANEL_EDGE
-	psb.set_border_width_all(1)
-	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 6
-	psb.content_margin_right = 6
+	psb.set_border_width_all(2)
+	psb.set_corner_radius_all(5)
+	psb.content_margin_left = 4
+	psb.content_margin_right = 4
 	psb.content_margin_top = 4
 	psb.content_margin_bottom = 4
-	panel.add_theme_stylebox_override("panel", psb)
-	host_row.add_child(panel)
+	host_btn.add_theme_stylebox_override("panel", psb)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	panel.add_child(row)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	host_btn.add_child(col)
 
 	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(22, 22)
+	icon.name = "Icon"
+	icon.custom_minimum_size = Vector2(36, 36)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture = _load_tex(ICON_GATE)
-	row.add_child(icon)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.texture = _load_tex(str(GATE_ATTACK_ICON.get(gate_name, ICON_GATE)))
+	col.add_child(icon)
 
-	row.add_child(UIStyle.label(gate_name, 12, COL_TEXT))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sp)
-	var state_lbl := UIStyle.label("", 11, COL_WARN)
+	var lbl := UIStyle.label("%s공격" % gate_name, 11, COL_GOLD)
+	lbl.name = "Label"
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(lbl)
+	var state_lbl := UIStyle.label("", 9, COL_DIM)
 	state_lbl.name = "State"
-	row.add_child(state_lbl)
-	var atk_lbl := UIStyle.label("", 10, COL_ATK)
-	atk_lbl.name = "Atk"
-	row.add_child(atk_lbl)
-	var def_lbl := UIStyle.label("", 10, COL_DEF)
-	def_lbl.name = "Def"
-	row.add_child(def_lbl)
+	state_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(state_lbl)
 
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hit.flat = true
 	hit.focus_mode = Control.FOCUS_NONE
 	hit.modulate = Color(1, 1, 1, 0.01)
-	hit.pressed.connect(func(): _on_gate_clicked(gate_name))
-	host_row.add_child(hit)
+	hit.pressed.connect(func(): _on_gate_attack_pressed(gate_name))
+	host_btn.add_child(hit)
 
-	_gate_rows[gate_name] = host_row
-	return host_row
+	_gate_rows[gate_name] = host_btn
+	return host_btn
+
+
+func _on_gate_attack_pressed(gate_name: String) -> void:
+	## Maps siege menus → gate attack command + camera/lord focus.
+	if AudioManager:
+		AudioManager.play_ui_click()
+	commands[gate_name] = "공격"
+	var opt: OptionButton = _cmd_opts.get(gate_name) as OptionButton
+	if opt != null:
+		opt.set_block_signals(true)
+		for i in range(opt.item_count):
+			if opt.get_item_text(i) == "공격":
+				opt.select(i)
+				break
+		opt.set_block_signals(false)
+	_refresh_gate_row(gate_name)
+	_on_gate_clicked(gate_name)
+	toast.call("%s공격 지시" % gate_name)
 
 
 func _make_buff_btn(buff_id: String) -> Button:
@@ -373,7 +387,7 @@ func _make_buff_btn(buff_id: String) -> Button:
 func _make_item_btn(idx: int) -> Control:
 	var it: Dictionary = items[idx]
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 40)
+	host_row.custom_minimum_size = Vector2(120, 52)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -382,47 +396,38 @@ func _make_item_btn(idx: int) -> Control:
 	psb.border_color = PANEL_EDGE
 	psb.set_border_width_all(1)
 	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 6
-	psb.content_margin_right = 6
+	psb.content_margin_left = 4
+	psb.content_margin_right = 4
 	psb.content_margin_top = 4
 	psb.content_margin_bottom = 4
 	panel.add_theme_stylebox_override("panel", psb)
 	host_row.add_child(panel)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	panel.add_child(row)
 
-	var icon_host := PanelContainer.new()
-	icon_host.name = "Icon"
-	icon_host.custom_minimum_size = Vector2(28, 28)
-	var icon_sb := StyleBoxFlat.new()
-	icon_sb.bg_color = Color(0.06, 0.07, 0.1, 0.95)
-	icon_sb.border_color = Color(it.get("color", Color(0.5, 0.5, 0.5)))
-	icon_sb.set_border_width_all(1)
-	icon_sb.set_corner_radius_all(4)
-	icon_sb.content_margin_left = 2
-	icon_sb.content_margin_right = 2
-	icon_sb.content_margin_top = 2
-	icon_sb.content_margin_bottom = 2
-	icon_host.add_theme_stylebox_override("panel", icon_sb)
 	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(24, 24)
+	icon.name = "Icon"
+	icon.custom_minimum_size = Vector2(36, 36)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.texture = ItemUI.load_icon(it)
-	icon_host.add_child(icon)
-	row.add_child(icon_host)
+	if icon.texture == null:
+		icon.texture = _load_tex(str(it.get("icon", "")))
+	row.add_child(icon)
 
+	var txt := VBoxContainer.new()
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.add_theme_constant_override("separation", 0)
+	row.add_child(txt)
 	var name_lbl := UIStyle.label(str(it.get("name", "")), 11, COL_TEXT)
 	name_lbl.name = "Name"
-	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_lbl)
-
+	txt.add_child(name_lbl)
 	var count_lbl := UIStyle.label("", 11, COL_GOLD)
 	count_lbl.name = "Count"
-	row.add_child(count_lbl)
+	txt.add_child(count_lbl)
 
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -906,8 +911,6 @@ func _refresh_gate_row(gate_name: String) -> void:
 	var row: Control = _gate_rows.get(gate_name)
 	if row != null:
 		var state_lbl: Label = row.find_child("State", true, false) as Label
-		var atk_lbl: Label = row.find_child("Atk", true, false) as Label
-		var def_lbl: Label = row.find_child("Def", true, false) as Label
 		if state_lbl:
 			state_lbl.text = state
 			if state == "정상":
@@ -916,10 +919,19 @@ func _refresh_gate_row(gate_name: String) -> void:
 				state_lbl.add_theme_color_override("font_color", COL_WARN)
 			else:
 				state_lbl.add_theme_color_override("font_color", COL_BAD)
-		if atk_lbl:
-			atk_lbl.text = "아%d" % int(g.get("atk", 0))
-		if def_lbl:
-			def_lbl.text = "적%d" % int(g.get("def", 0))
+		## Highlight active siege-attack menu.
+		var attacking := str(commands.get(gate_name, "")) == "공격"
+		var psb := StyleBoxFlat.new()
+		psb.bg_color = Color(0.28, 0.18, 0.08, 0.98) if attacking else Color(0.12, 0.1, 0.08, 0.96)
+		psb.border_color = COL_GOLD if attacking else PANEL_EDGE
+		psb.set_border_width_all(2)
+		psb.set_corner_radius_all(5)
+		psb.content_margin_left = 4
+		psb.content_margin_right = 4
+		psb.content_margin_top = 4
+		psb.content_margin_bottom = 4
+		if row is PanelContainer:
+			(row as PanelContainer).add_theme_stylebox_override("panel", psb)
 
 	var hp_row: Control = _hp_rows.get(gate_name)
 	if hp_row != null:
