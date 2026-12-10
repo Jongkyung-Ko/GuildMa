@@ -3,11 +3,13 @@ class_name SiegeSidePanels
 
 ## Interactive left/right siege panels. Keeps package sizes; no combat AI.
 
-const LEFT_W := 274.0
+## Left plate matches the supplied 864×1152 reference (3:4) inside the 776px column.
+const LEFT_W := 582.0
 const RIGHT_W := 302.0
 const MAIN_H := 776.0
 const TOP_H := 64.0
-const CENTER_W := 1072.0
+const CENTER_W := 764.0
+const LEFT_REF := "res://assets/ui/siege/left_battle_ref.png"
 const MINIMAP_SIZE := Vector2(200, 112)
 const MAP_FULL := Vector2(4288, 3104)
 const MEMBER_COLS := 3
@@ -186,39 +188,62 @@ func _section(parent: VBoxContainer, title: String) -> VBoxContainer:
 
 
 func _build_left() -> void:
-	var vb := _panel_shell(Vector2(LEFT_W, MAIN_H), Vector2(0, TOP_H), "LeftSituation")
+	## Pixel plate from the supplied reference. Aspect 864×1152 == LEFT_W×MAIN_H.
+	var shell := Control.new()
+	shell.name = "LeftSituation"
+	shell.position = Vector2(0, TOP_H)
+	shell.size = Vector2(LEFT_W, MAIN_H)
+	shell.custom_minimum_size = shell.size
+	shell.clip_contents = true
+	host.add_child(shell)
 
-	var field := _section(vb, "전투 현황")
-	field.add_child(_make_faction_card("atk", "아군", ICON_ALLY, COL_ATK))
-	field.add_child(_make_faction_card("def", "적군", ICON_ENEMY, COL_DEF))
+	var plate := TextureRect.new()
+	plate.name = "LeftRefPlate"
+	plate.set_anchors_preset(Control.PRESET_FULL_RECT)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plate.stretch_mode = TextureRect.STRETCH_SCALE
+	plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	plate.texture = _load_tex(LEFT_REF)
+	shell.add_child(plate)
 
-	## Mockup-style gate menus: 서문공격 / 중문공격 / 동문공격
-	var siege := _section(vb, "공성 지휘")
-	var gate_row := HBoxContainer.new()
-	gate_row.add_theme_constant_override("separation", 4)
-	siege.add_child(gate_row)
-	for gate_name in ["서문", "중문", "동문"]:
-		gate_row.add_child(_make_gate_attack_btn(gate_name))
+	## Hit targets sit on the reference labels without redrawing them.
+	## 서문 공격 / 중문 방어 / 동문 돌파
+	_add_ref_hotspot(shell, Rect2(0.025, 0.548, 0.31, 0.085), func(): _apply_ref_gate("서문", "공격"))
+	_add_ref_hotspot(shell, Rect2(0.345, 0.548, 0.31, 0.085), func(): _apply_ref_gate("중문", "방어"))
+	_add_ref_hotspot(shell, Rect2(0.665, 0.548, 0.31, 0.085), func(): _apply_ref_gate("동문", "성문 돌파"))
 
-	var buff_sec := _section(vb, "군주 버프")
-	var buff_row := HBoxContainer.new()
-	buff_row.add_theme_constant_override("separation", 6)
-	buff_sec.add_child(buff_row)
-	for buff_id in ["atk", "def", "rally"]:
-		buff_row.add_child(_make_buff_btn(buff_id))
 
-	var item_sec := _section(vb, "전투 아이템")
-	var item_grid := GridContainer.new()
-	item_grid.columns = 2
-	item_grid.add_theme_constant_override("h_separation", 4)
-	item_grid.add_theme_constant_override("v_separation", 4)
-	item_sec.add_child(item_grid)
-	for i in range(items.size()):
-		item_grid.add_child(_make_item_btn(i))
+func _add_ref_hotspot(parent: Control, norm: Rect2, cb: Callable) -> void:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.modulate = Color(1, 1, 1, 0.01)
+	b.position = Vector2(norm.position.x * LEFT_W, norm.position.y * MAIN_H)
+	b.size = Vector2(norm.size.x * LEFT_W, norm.size.y * MAIN_H)
+	b.pressed.connect(cb)
+	parent.add_child(b)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(spacer)
+
+func _apply_ref_gate(gate_name: String, cmd: String) -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	commands[gate_name] = cmd
+	var opt: OptionButton = _cmd_opts.get(gate_name) as OptionButton
+	if opt != null:
+		opt.set_block_signals(true)
+		for i in range(opt.item_count):
+			if opt.get_item_text(i) == cmd:
+				opt.select(i)
+				break
+		opt.set_block_signals(false)
+	if lord_goto.is_valid():
+		lord_goto.call(gate_name)
+	else:
+		var focus: Vector2 = GATE_CAM.get(gate_name, Vector2(2144, 1552))
+		if camera_goto.is_valid():
+			camera_goto.call(focus)
+	toast.call("%s %s" % [gate_name, cmd])
 
 
 func _make_faction_card(side: String, title: String, icon_path: String, accent: Color) -> Control:
@@ -980,7 +1005,7 @@ func sync_minimap_view() -> void:
 		return
 	var cam: Vector2 = _get_cam.call()
 	var zoom: float = float(_get_zoom.call())
-	var vis := Vector2(1072, 776) / maxf(zoom, 0.01)
+	var vis := Vector2(CENTER_W, MAIN_H) / maxf(zoom, 0.01)
 	var sx := MINIMAP_SIZE.x / MAP_FULL.x
 	var sy := MINIMAP_SIZE.y / MAP_FULL.y
 	_minimap_view.position = Vector2(cam.x * sx, cam.y * sy)
