@@ -8,7 +8,7 @@ const RIGHT_W := 302.0
 const MAIN_H := 776.0
 const TOP_H := 64.0
 const CENTER_W := 1072.0
-const MINIMAP_SIZE := Vector2(220, 140)
+const MINIMAP_SIZE := Vector2(200, 112)
 const MAP_FULL := Vector2(4288, 3104)
 const MEMBER_COLS := 3
 const MEMBER_VISIBLE_MAX := 15
@@ -491,13 +491,14 @@ func _build_right() -> void:
 	var mem_sec := _section(vb, "길드원 상태")
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 260)
+	## Tall enough for 5 compact rows (3×5 = 15) without scrolling.
+	scroll.custom_minimum_size = Vector2(0, 390)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	mem_sec.add_child(scroll)
 	_member_grid = GridContainer.new()
 	_member_grid.columns = MEMBER_COLS
 	_member_grid.add_theme_constant_override("h_separation", 3)
-	_member_grid.add_theme_constant_override("v_separation", 3)
+	_member_grid.add_theme_constant_override("v_separation", 2)
 	_member_grid.custom_minimum_size = Vector2(270, 0)
 	_member_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_member_grid)
@@ -547,7 +548,7 @@ func _place_dot(dot: ColorRect, plate_pos: Vector2) -> void:
 
 func _make_hp_row(gate_name: String) -> Control:
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(0, 58)
+	host_row.custom_minimum_size = Vector2(0, 44)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -688,7 +689,7 @@ func _make_member_cell(idx: int) -> Control:
 	var m: Dictionary = members[idx]
 	var cell_w := 86.0
 	var host_cell := PanelContainer.new()
-	host_cell.custom_minimum_size = Vector2(cell_w, 92)
+	host_cell.custom_minimum_size = Vector2(cell_w, 74)
 	host_cell.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 	var psb := StyleBoxFlat.new()
@@ -696,24 +697,24 @@ func _make_member_cell(idx: int) -> Control:
 	psb.border_color = Color(0.82, 0.68, 0.32, 0.4)
 	psb.set_border_width_all(1)
 	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 4
-	psb.content_margin_right = 4
-	psb.content_margin_top = 4
-	psb.content_margin_bottom = 4
+	psb.content_margin_left = 3
+	psb.content_margin_right = 3
+	psb.content_margin_top = 3
+	psb.content_margin_bottom = 3
 	host_cell.add_theme_stylebox_override("panel", psb)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+	col.add_theme_constant_override("separation", 1)
 	host_cell.add_child(col)
 
 	var face_host := Control.new()
-	face_host.custom_minimum_size = Vector2(0, 40)
+	face_host.custom_minimum_size = Vector2(0, 32)
 	col.add_child(face_host)
 
 	var face := TextureRect.new()
 	face.name = "Face"
-	face.position = Vector2((cell_w - 8 - 40) * 0.5, 0)
-	face.size = Vector2(40, 40)
+	face.position = Vector2((cell_w - 6 - 32) * 0.5, 0)
+	face.size = Vector2(32, 32)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -724,13 +725,12 @@ func _make_member_cell(idx: int) -> Control:
 
 	var job_icon := TextureRect.new()
 	job_icon.name = "JobIcon"
-	job_icon.position = Vector2(cell_w - 8 - 18, 22)
-	job_icon.size = Vector2(16, 16)
+	job_icon.position = Vector2(cell_w - 6 - 16, 18)
+	job_icon.size = Vector2(14, 14)
 	job_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	job_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	job_icon.texture = _load_tex(str(JOB_ICON.get(str(m.get("job", "dps")), JOB_ICON["dps"])))
 	face_host.add_child(job_icon)
-
 	var meta := HBoxContainer.new()
 	meta.add_theme_constant_override("separation", 2)
 	col.add_child(meta)

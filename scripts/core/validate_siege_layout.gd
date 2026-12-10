@@ -86,11 +86,10 @@ func _run() -> void:
 		_fail("MinimapSlot missing")
 	else:
 		_pass("MinimapSlot present")
-		if absf(minimap.custom_minimum_size.x - 220.0) > 1.0 or absf(minimap.custom_minimum_size.y - 140.0) > 1.0:
-			_fail("MinimapSlot size %s expected 220x140" % str(minimap.custom_minimum_size))
+		if absf(minimap.custom_minimum_size.x - 200.0) > 1.0 or absf(minimap.custom_minimum_size.y - 112.0) > 1.0:
+			_fail("MinimapSlot size %s expected 200x112" % str(minimap.custom_minimum_size))
 		else:
-			_pass("MinimapSlot size 220x140")
-	var side = scene.get("_side_panels")
+			_pass("MinimapSlot size 200x112")	var side = scene.get("_side_panels")
 	if side == null:
 		_fail("_side_panels not wired")
 	else:
