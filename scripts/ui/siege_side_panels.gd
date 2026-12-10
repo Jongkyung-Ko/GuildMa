@@ -1009,11 +1009,15 @@ func _make_member_cell(idx: int) -> Control:
 	psb.content_margin_bottom = 3
 	host_cell.add_theme_stylebox_override("panel", psb)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	host_cell.add_child(row)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 2)
+	host_cell.add_child(stack)
 
-	var face_px := maxf(26.0, cell.y - 12.0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	stack.add_child(row)
+
+	var face_px := maxf(22.0, cell.y - 22.0)
 	var face := TextureRect.new()
 	face.name = "Face"
 	face.custom_minimum_size = Vector2(face_px, face_px)
@@ -1027,16 +1031,34 @@ func _make_member_cell(idx: int) -> Control:
 
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
 
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 2)
+	col.add_child(name_row)
 	var name_lbl := UIStyle.label(str(m.get("name", "")), 10, COL_TEXT)
 	name_lbl.clip_text = true
-	col.add_child(name_lbl)
-	var mp_lbl := UIStyle.label("MP %d/%d" % [int(m.get("mp", 0)), int(m.get("max_mp", 1))], 10, COL_DIM)
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_row.add_child(name_lbl)
+	var lv := UIStyle.label(str(int(m.get("level", 1))), 10, COL_GOLD)
+	lv.name = "Level"
+	name_row.add_child(lv)
+	var job_icon := TextureRect.new()
+	job_icon.name = "JobIcon"
+	job_icon.custom_minimum_size = Vector2(14, 14)
+	job_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	job_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	job_icon.texture = _load_tex(str(JOB_ICON.get(str(m.get("job", "dps")), JOB_ICON["dps"])))
+	name_row.add_child(job_icon)
+
+	var mp_lbl := UIStyle.label("MP %d/%d" % [int(m.get("mp", 0)), int(m.get("max_mp", 1))], 9, COL_DIM)
 	mp_lbl.name = "MpText"
 	col.add_child(mp_lbl)
-	col.add_child(_mini_resource_bar("HpBar", float(m.get("hp", 0)), float(m.get("max_hp", 1)), COL_OK, ""))
+
+	var hp := _mini_resource_bar("HpBar", float(m.get("hp", 0)), float(m.get("max_hp", 1)), Color(0.35, 0.9, 0.4), "")
+	hp.custom_minimum_size = Vector2(0, 8)
+	stack.add_child(hp)
 
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1066,7 +1088,7 @@ func _mini_resource_bar(node_name: String, cur: float, mx: float, fill_color: Co
 	var ceiling := maxf(mx, cur)
 	bar.value = 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0) * 100.0
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 6)
+	bar.custom_minimum_size = Vector2(0, 8)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.08, 0.09, 0.12, 0.95)
