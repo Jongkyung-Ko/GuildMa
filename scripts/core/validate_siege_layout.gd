@@ -70,8 +70,8 @@ func _run() -> void:
 			_pass("design size 1648x928")
 
 	_expect_rect(design, "TopInfoBar", Vector2(0, 0), Vector2(1648, 64))
-	_expect_rect(design, "LeftSituation", Vector2(0, 64), Vector2(582, 776))
-	_expect_rect(design, "CenterBattlefield", Vector2(582, 64), Vector2(710, 776))
+	_expect_rect(design, "LeftSituation", Vector2(0, 64), Vector2(356, 776))
+	_expect_rect(design, "CenterBattlefield", Vector2(356, 64), Vector2(936, 776))
 	_expect_rect(design, "RightCommand", Vector2(1292, 64), Vector2(356, 776))
 	_expect_rect(design, "BottomReserveBar", Vector2(0, 840), Vector2(1648, 88))
 
@@ -384,6 +384,15 @@ func _check_hp_totals(scene, field) -> void:
 		_fail("panel HP does not match field totals")
 	else:
 		_pass("panel HP matches field totals")
+	var door_hp := float(field.battle.gate_hp.get("서문", 0.0))
+	var door_max := float(field.battle.GATE_HP_MAX)
+	var expect := 0.0 if door_max <= 0.01 else door_hp / door_max * 100.0
+	if absf(float(g.get("gate_hp", -1)) - door_hp) > 1.0:
+		_fail("panel gate HP missing (panel %.0f door %.0f)" % [float(g.get("gate_hp", -1)), door_hp])
+	elif bar == null or absf(bar.value - expect) > 2.0:
+		_fail("right-panel gate bar stuck (bar %.1f expected %.1f)" % [bar.value if bar else -1.0, expect])
+	else:
+		_pass("right-panel gate HP tracks the door (%.0f/%.0f)" % [door_hp, door_max])
 
 
 func _check_lane_area() -> void:

@@ -4,11 +4,11 @@ class_name SiegeSidePanels
 ## Interactive left/right siege panels. Keeps package sizes; no combat AI.
 
 ## Left plate matches the supplied 864×1152 reference (3:4) inside the 776px column.
-const LEFT_W := 582.0
+const LEFT_W := 356.0
 const RIGHT_W := 356.0
 const MAIN_H := 776.0
 const TOP_H := 64.0
-const CENTER_W := 710.0
+const CENTER_W := 936.0
 const RIGHT_REF := "res://assets/ui/siege/right_battle_ref.png"
 const RIGHT_PLATE := Vector2(528, 1152)
 const LEFT_REF := "res://assets/ui/siege/left_battle_live.png"
@@ -116,9 +116,9 @@ func setup(p_host: Control, map_tex: Texture2D, p_camera_goto: Callable, p_toast
 
 func _init_test_data() -> void:
 	gates = {
-		"서문": {"atk": 12, "def": 15, "state": "공격 중", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
-		"중문": {"atk": 8, "def": 18, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
-		"동문": {"atk": 14, "def": 11, "state": "돌파", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
+		"서문": {"atk": 12, "def": 15, "state": "공격 중", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 200, "gate_max": 200},
+		"중문": {"atk": 8, "def": 18, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 200, "gate_max": 200},
+		"동문": {"atk": 14, "def": 11, "state": "돌파", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 200, "gate_max": 200},
 	}
 	buffs = {
 		"atk": {"name": "공격력 증가", "active": false, "desc": "아군 공격 +15%"},
@@ -196,7 +196,7 @@ func _section(parent: VBoxContainer, title: String) -> VBoxContainer:
 
 
 func _build_left() -> void:
-	## Pixel plate from the supplied reference. Aspect 864×1152 == LEFT_W×MAIN_H.
+	## Reference plate, squeezed to the same width as the right column.
 	var shell := Control.new()
 	shell.name = "LeftSituation"
 	shell.position = Vector2(0, TOP_H)
@@ -246,10 +246,11 @@ func _plate_label(parent: Control, ref_rect: Rect2, font_size: int, color: Color
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shown := maxi(9, int(round(float(font_size) * LEFT_W / 582.0)))
+	lbl.add_theme_font_size_override("font_size", shown)
 	if UIStyle:
-		UIStyle.apply_font(lbl, font_size)
+		UIStyle.apply_font(lbl, shown)
 	parent.add_child(lbl)
 	return lbl
 
@@ -609,7 +610,8 @@ func _mount_item_grid(shell: Control) -> void:
 func _make_item_btn(idx: int) -> Control:
 	var it: Dictionary = items[idx]
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(70, 70)
+	var cell := maxf(40.0, (LEFT_W - 40.0) / 6.0)
+	host_row.custom_minimum_size = Vector2(cell, cell)
 	host_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var panel := Panel.new()
@@ -876,9 +878,9 @@ func _make_hp_row(gate_name: String) -> Control:
 	var name_lbl := UIStyle.label(gate_name, 13, COL_TEXT)
 	name_lbl.custom_minimum_size = Vector2(40, 0)
 	host_row.add_child(name_lbl)
-	var count_lbl := UIStyle.label("0/0", 12, COL_DIM)
+	var count_lbl := UIStyle.label("0/0", 11, COL_DIM)
 	count_lbl.name = "Count"
-	count_lbl.custom_minimum_size = Vector2(46, 0)
+	count_lbl.custom_minimum_size = Vector2(64, 0)
 	host_row.add_child(count_lbl)
 	var ours := _make_hp_gauge("OursHp", "", Color(0.35, 0.82, 0.38))
 	ours.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1214,8 +1216,6 @@ func _fmt_int(v: int) -> String:
 func _refresh_gate_row(gate_name: String) -> void:
 	var g: Dictionary = gates.get(gate_name, {})
 	var state := str(g.get("state", "정상"))
-	var atk_hp := int(round(float(g.get("atk_hp", 0))))
-	var atk_max := int(round(float(g.get("atk_max", 0))))
 	var def_hp := int(round(float(g.get("def_hp", 0))))
 	var def_max := int(round(float(g.get("def_max", 0))))
 
@@ -1255,11 +1255,13 @@ func _refresh_gate_row(gate_name: String) -> void:
 				hp_state.add_theme_color_override("font_color", COL_WARN)
 			else:
 				hp_state.add_theme_color_override("font_color", COL_BAD)
-		_set_hp_gauge(hp_row, "OursHp", float(atk_hp), float(maxi(atk_max, atk_hp)))
+		var gate_hp := float(g.get("gate_hp", 0))
+		var gate_max := float(g.get("gate_max", 0))
+		_set_hp_gauge(hp_row, "OursHp", gate_hp, gate_max)
 		_set_hp_gauge(hp_row, "TheirsHp", float(def_hp), float(maxi(def_max, def_hp)))
 		var count_lbl: Label = hp_row.find_child("Count", true, false) as Label
 		if count_lbl:
-			count_lbl.text = "%d/%d" % [int(g.get("atk", 0)), int(g.get("def", 0))]
+			count_lbl.text = "%d/%d" % [int(round(gate_hp)), int(round(maxf(gate_max, gate_hp)))]
 
 
 func _refresh_buff_btn(buff_id: String) -> void:
