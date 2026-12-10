@@ -96,7 +96,7 @@ var _demo_fx: AnimatedSprite2D
 var _demo_timer: Timer
 var _card_buttons: Dictionary = {}
 var _detail_panel: PanelContainer
-var _equip_picker: Control = null
+var _equip_picker: Node = null
 
 
 func setup(member_id: String = "") -> void:
@@ -710,16 +710,24 @@ func _open_equip_picker(slot: String) -> void:
 	var member: Dictionary = GameState.get_member_by_id(_focus_id)
 	if member.is_empty():
 		return
+	## CanvasLayer + explicit viewport rect so hall clipping / bad anchors can't shove it off-screen.
+	var layer := CanvasLayer.new()
+	layer.name = "EquipPickerOverlay"
+	layer.layer = 80
+	add_child(layer)
+	_equip_picker = layer
+
+	var vp := get_viewport().get_visible_rect().size
 	var overlay := Control.new()
-	overlay.name = "EquipPickerOverlay"
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.position = Vector2.ZERO
+	overlay.size = vp
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.z_index = 80
-	add_child(overlay)
-	_equip_picker = overlay
+	layer.add_child(overlay)
+
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.02, 0.05, 0.72)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.position = Vector2.ZERO
+	dim.size = vp
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed:
@@ -727,10 +735,15 @@ func _open_equip_picker(slot: String) -> void:
 	)
 	overlay.add_child(dim)
 
+	var panel_w := clampf(vp.x * 0.42, 360.0, 560.0)
+	var panel_h := clampf(vp.y * 0.62, 320.0, 520.0)
+	## Keep a margin so the gold frame never clips the window edge.
+	panel_w = minf(panel_w, vp.x - 48.0)
+	panel_h = minf(panel_h, vp.y - 48.0)
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(minf(size.x * 0.72, 520.0), minf(size.y * 0.78, 460.0))
-	panel.position = (size - panel.custom_minimum_size) * 0.5
+	panel.custom_minimum_size = Vector2(panel_w, panel_h)
+	panel.size = Vector2(panel_w, panel_h)
+	panel.position = Vector2((vp.x - panel_w) * 0.5, (vp.y - panel_h) * 0.5)
 	var psb := StyleBoxFlat.new()
 	psb.bg_color = Color(0.08, 0.09, 0.14, 0.98)
 	psb.border_color = GOLD
@@ -850,6 +863,10 @@ func _close_equip_picker() -> void:
 	if _equip_picker != null and is_instance_valid(_equip_picker):
 		_equip_picker.queue_free()
 	_equip_picker = null
+
+
+func _equip_picker_visible() -> bool:
+	return _equip_picker != null and is_instance_valid(_equip_picker)
 
 
 func _skill_label(key: String) -> String:
