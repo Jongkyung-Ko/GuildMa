@@ -144,7 +144,8 @@ class InnPanelRoot extends Control:
 		top.add_theme_constant_override("separation", 6)
 		vb.add_child(top)
 		var portrait := TextureRect.new()
-		portrait.custom_minimum_size = Vector2(44, 44)
+		portrait.custom_minimum_size = Vector2(86, 86)
+		portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		var pp := str(adv.get("portrait", ""))
@@ -183,7 +184,7 @@ class InnPanelRoot extends Control:
 		var skills: Array = adv.get("skills", [])
 		var chip_row := HBoxContainer.new()
 		chip_row.add_theme_constant_override("separation", 4)
-		vb.add_child(chip_row)
+		info.add_child(chip_row)
 		var shown := 0
 		for sk in skills:
 			if shown >= 2:
