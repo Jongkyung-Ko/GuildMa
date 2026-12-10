@@ -571,6 +571,19 @@ func _run() -> void:
 			else:
 				_pass("Hunt elite hop keeps Tobitate battle MP3 (no OGG overwrite)")
 
+	# Playback-type isolation: long BGM stays STREAM; one-shots/ambience are SAMPLE.
+	if bgm_player and bgm_player.playback_type != AudioServer.PLAYBACK_TYPE_STREAM:
+		print("FAIL: BGM playback_type expected STREAM got %s" % bgm_player.playback_type)
+		failed += 1
+	else:
+		_pass("BGM uses PLAYBACK_TYPE_STREAM")
+	var amb_voice: AudioStreamPlayer = audio.get("_ambience")
+	if amb_voice and amb_voice.playback_type != AudioServer.PLAYBACK_TYPE_SAMPLE:
+		print("FAIL: ambience playback_type expected SAMPLE got %s" % amb_voice.playback_type)
+		failed += 1
+	else:
+		_pass("Ambience uses PLAYBACK_TYPE_SAMPLE")
+
 	# SFX must not pause/stop/seek BGM.
 	audio.call("on_enter_combat")
 	await _wait_bgm_ready(audio)
@@ -606,6 +619,11 @@ func _run() -> void:
 		failed += 1
 	else:
 		_pass("SFX players use SFX bus")
+	if sfx_voice and sfx_voice.playback_type != AudioServer.PLAYBACK_TYPE_SAMPLE:
+		print("FAIL: SFX playback_type expected SAMPLE got %s" % sfx_voice.playback_type)
+		failed += 1
+	else:
+		_pass("SFX voices use PLAYBACK_TYPE_SAMPLE")
 	# Position should not jump backward to 0 from SFX alone.
 	var pos_after_sfx: float = float(audio.call("get_bgm_playback_position"))
 	if pos_before > 0.25 and pos_after_sfx < 0.05:
@@ -613,6 +631,23 @@ func _run() -> void:
 		failed += 1
 	else:
 		_pass("SFX burst does not seek BGM to start (%.3f → %.3f)" % [pos_before, pos_after_sfx])
+
+	# UI click path also must not kick/seek BGM once playing.
+	var ui_pos_before: float = float(audio.call("get_bgm_playback_position"))
+	var ui_track_before := str(audio.call("get_current_bgm"))
+	for _j in 16:
+		audio.call("play_ui_click")
+	await process_frame
+	await process_frame
+	var ui_pos_after: float = float(audio.call("get_bgm_playback_position"))
+	if str(audio.call("get_current_bgm")) != ui_track_before:
+		print("FAIL: UI click SFX changed BGM track")
+		failed += 1
+	elif ui_pos_before > 0.25 and ui_pos_after < 0.05:
+		print("FAIL: UI click SFX seeked BGM to start (%.3f → %.3f)" % [ui_pos_before, ui_pos_after])
+		failed += 1
+	else:
+		_pass("UI click SFX does not restart BGM (%.3f → %.3f)" % [ui_pos_before, ui_pos_after])
 
 	print("NOTE: Ear / audible listening not performed in this headless run — do not treat as acoustic PASS.")
 
