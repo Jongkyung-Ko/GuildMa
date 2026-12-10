@@ -218,6 +218,7 @@ func _build_ui() -> void:
 		Callable(self, "_get_zoom"),
 	)
 	_side_panels.lord_goto = Callable(self, "_move_lord")
+	_side_panels.use_siege_item = Callable(self, "_deploy_siege_item")
 
 	_battle = BattleScript.new()
 	_battle.setup()
@@ -596,6 +597,12 @@ func _move_lord(gate: String) -> void:
 		_field.teleport_lord(gate)
 	_camera_center_on(_battle.ANCHOR[gate])
 	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), gate])
+
+
+func _deploy_siege_item(item: Dictionary) -> Dictionary:
+	if _field == null:
+		return {"ok": false, "reason": "전장이 없습니다"}
+	return _field.deploy_siege_item(item)
 
 
 func _push_gate_status() -> void:

@@ -1,6 +1,6 @@
 # GuildMaster — 아이템 기술서 및 에셋 관리 규격
 
-**Version 1.2.2 | 2026-12-09**  
+**Version 1.2.3 | 2026-12-10**  
 **문서 목적:** 무기·방어구·장신구·소모품·재료·공성 병기의 데이터 규격과 고유 ID, 이미지 저장소 구조를 정의한다.
 
 > 본 문서는 GuildMaster의 아이템 데이터 및 시각 에셋을 연결하기 위한 별도 기술서다. 실제 이미지 파일은 Markdown에 내장하지 않고 `Assets/Items/`에 저장한다. 본문에 기재된 아이템 분류와 코드 체계는 프로젝트 데이터의 기준으로 사용한다. 개별 아이템의 능력치에는 초기 밸런스 제안값을 포함한다. 이 값은 구현 및 전투 테스트를 위한 시작값이며, 최종 확정값이 아니다. 가격·드롭률은 별도 확정 전까지 미정으로 취급한다.
@@ -384,16 +384,17 @@ GuildMaster/
 | `siege_tower` | `siege_tower` | `wheels_roll` 운제 전진 | `ladder_archer` 사다리 전개·엄호사격 | `arrow` | 탑상 화살 |
 | `siege_ballista` | `ballista` | `wheels_reposition` 노포 재배치 | `bolt_fire` 볼트 발사 | `bolt` | 대형 쇠뇌 볼트 |
 
-**연출 타이밍(제안, 전투 로직 미구현):**
+**연출 타이밍(런타임 — 공성전 `siege_screen`):**
 
-1. 소환 → `sprite_move` 표시하며 배치 지점으로 이동(고정형은 짧은 배치 모션).
-2. 사거리/타깃 확정 → `sprite_attack` 재생.
-3. 원거리형은 `sprite_projectile`을 탄도 스프라이트로 비행; 근접/폭발형은 타격 지점에 `projectile`(impact/explosion)를 1회 재생.
-4. `duration_sec` 또는 `despawn` 조건 충족 시 본체 소멸.
+1. 좌측 **전투 아이템**에서 공성기 클릭 → 인벤 1개 소모.
+2. **군주가 있는 성문** 옆(`lord` 위치)에 소환. 동시 배치 상한 **2기**.
+3. 사거리 = 공성전 궁수 사거리 × **2** (`siege_engine_actor.engine_range()`).
+4. 소환 → `sprite_move` → `sprite_attack` / `sprite_projectile`로 성문(`damage_gate_engine`) 타격.
+5. `duration_sec`(또는 `shots`) 종료 시 본체 소멸.
 
 데이터 필드(런타임 `data/items.json`): `sprite_move`, `sprite_attack`, `sprite_projectile`, `move_anim`, `attack_anim`, `projectile_kind`.
 
-전투 배치·성문 HP 연동 로직은 후속 구현. 본 절은 데이터·아이콘·**모션/탄환 아트**·상점 표시 기준이다.
+구현 위치: `scripts/ui/siege_engine_actor.gd`, `siege_field.deploy_siege_item`, `siege_side_panels` 아이템 그리드.
 
 ---
 

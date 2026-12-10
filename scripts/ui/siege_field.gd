@@ -3,8 +3,10 @@ extends Node
 ## Spawns hunt actors for the siege and keeps them on one gate each.
 
 const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
+const EngineScript := preload("res://scripts/ui/siege_engine_actor.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BALANCE_PATH := "res://data/combat/balance_combat.json"
+const MAX_SIEGE_ENGINES := 2
 
 var battle = null
 var actors: Node = null
@@ -17,6 +19,8 @@ var _ctx = null
 ## gate -> {attacker, victim, until_msec}
 var _threats: Dictionary = {}
 var _doors: Dictionary = {}
+var _engines: Array = []
+var last_engine_msg: String = ""
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -109,6 +113,68 @@ func damage_gate(gate: String, raw: float) -> void:
 		mul *= 1.08
 	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - raw * mul)
 	_refresh_door(gate)
+
+
+func damage_gate_engine(gate: String, raw: float) -> void:
+	## Siege engines always pressure the door while alive (ignore lane command).
+	if battle == null or raw <= 0.0:
+		return
+	if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
+		return
+	var mul := 1.0
+	if str(battle.lord_gate) == gate:
+		mul *= 1.15
+	if bool(buffs.get("rally", {}).get("active", false)):
+		mul *= 1.08
+	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - raw * mul)
+	_refresh_door(gate)
+
+
+func living_engine_count() -> int:
+	var n := 0
+	for e in _engines:
+		if e != null and is_instance_valid(e):
+			n += 1
+	return n
+
+
+func on_siege_engine_finished(engine) -> void:
+	_engines = _engines.filter(func(e): return e != null and is_instance_valid(e) and e != engine)
+
+
+func deploy_siege_item(item: Dictionary) -> Dictionary:
+	last_engine_msg = ""
+	if not fighting:
+		last_engine_msg = "전투 시작 후에 공성기를 소환할 수 있습니다"
+		return {"ok": false, "reason": last_engine_msg}
+	if battle == null or actors == null:
+		last_engine_msg = "전장이 준비되지 않았습니다"
+		return {"ok": false, "reason": last_engine_msg}
+	if living_engine_count() >= MAX_SIEGE_ENGINES:
+		last_engine_msg = "공성기는 동시에 %d기까지 배치할 수 있습니다" % MAX_SIEGE_ENGINES
+		return {"ok": false, "reason": last_engine_msg}
+	var gate := str(battle.lord_gate)
+	if gate == "" or not battle.GATES.has(gate):
+		last_engine_msg = "군주가 있는 성문을 확인할 수 없습니다"
+		return {"ok": false, "reason": last_engine_msg}
+	if is_breached(gate):
+		last_engine_msg = "%s은 이미 돌파되었습니다" % gate
+		return {"ok": false, "reason": last_engine_msg}
+	var pos := lord_position() + Vector2(-48, 36)
+	var door: Vector2 = Zones.door_point(gate)
+	var reach := EngineScript.engine_range()
+	if pos.distance_to(door) > reach:
+		last_engine_msg = "군주가 성문 사거리 밖입니다 (필요 ≤%.0f)" % reach
+		return {"ok": false, "reason": last_engine_msg}
+	var engine = EngineScript.new()
+	engine.name = "SiegeEngine_%s_%d" % [str(item.get("id", "sg")), Time.get_ticks_msec()]
+	actors.add_child(engine)
+	engine.setup(self, item, gate, pos)
+	_engines.append(engine)
+	last_engine_msg = "%s 소환 — %s (%.0fs, 사거리 %.0f)" % [
+		str(item.get("name", "")), gate, float(item.get("duration_sec", 0)), reach,
+	]
+	return {"ok": true, "reason": last_engine_msg, "gate": gate, "range": reach}
 
 
 func report_hit(victim, attacker) -> void:

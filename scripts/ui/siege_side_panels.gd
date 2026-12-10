@@ -82,6 +82,8 @@ var _item_btns: Array = []
 var _cmd_opts: Dictionary = {}
 var _lord_btns: Dictionary = {}
 var lord_goto: Callable
+## Optional: func(item: Dictionary) -> Dictionary {ok, reason}
+var use_siege_item: Callable
 var _member_grid: GridContainer
 var _detail_panel: PanelContainer
 var _detail_body: Label
@@ -534,7 +536,7 @@ func _append_existing_items() -> void:
 				continue
 			var def: Dictionary = GameState.get_item(iid)
 			var cat := str(def.get("category", ""))
-			if cat != "consumable" and cat != "material":
+			if cat != "consumable" and cat != "material" and cat != "siege":
 				continue
 			items.append({
 				"id": iid,
@@ -542,8 +544,29 @@ func _append_existing_items() -> void:
 				"count": qty,
 				"icon": str(def.get("icon", "")),
 				"inventory": true,
+				"category": cat,
 			})
 			seen[iid] = true
+			added += 1
+	# Always surface owned siege gear even when potions already filled the bag.
+	if GameState != null:
+		for entry in GameState.inventory:
+			var iid2 := str(entry.get("id", ""))
+			var qty2 := int(entry.get("qty", 0))
+			if iid2 == "" or qty2 <= 0 or seen.has(iid2):
+				continue
+			var def2: Dictionary = GameState.get_item(iid2)
+			if str(def2.get("category", "")) != "siege":
+				continue
+			items.append({
+				"id": iid2,
+				"name": str(def2.get("name", iid2)),
+				"count": qty2,
+				"icon": str(def2.get("icon", "")),
+				"inventory": true,
+				"category": "siege",
+			})
+			seen[iid2] = true
 			added += 1
 	if added > 0:
 		return
@@ -1366,16 +1389,50 @@ func _on_item_clicked(idx: int) -> void:
 	if count <= 0:
 		toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
 		return
+	var item_id := str(it.get("id", ""))
+	var cat := str(it.get("category", ""))
+	if cat == "" and GameState != null:
+		cat = str(GameState.get_item(item_id).get("category", ""))
+	if cat == "siege":
+		_use_siege_item(idx, it)
+		return
 	if bool(it.get("inventory", false)) and GameState != null:
-		if not GameState.remove_item(str(it.get("id", "")), 1):
+		if not GameState.remove_item(item_id, 1):
 			toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
 			return
-		it["count"] = GameState.inventory_qty(str(it.get("id", "")))
+		it["count"] = GameState.inventory_qty(item_id)
 	else:
 		it["count"] = count - 1
 	items[idx] = it
 	_refresh_item_btn(idx)
 	toast.call("%s 사용 (−1, 남은 수량 %d)" % [str(it.get("name", "")), int(it.get("count", 0))])
+
+
+func _use_siege_item(idx: int, it: Dictionary) -> void:
+	var item_id := str(it.get("id", ""))
+	var def: Dictionary = {}
+	if GameState != null:
+		def = GameState.get_item(item_id)
+	if def.is_empty():
+		toast.call("공성기 데이터를 찾을 수 없습니다.")
+		return
+	if not use_siege_item.is_valid():
+		toast.call("공성전에서만 소환할 수 있습니다.")
+		return
+	var result: Dictionary = use_siege_item.call(def)
+	if not bool(result.get("ok", false)):
+		toast.call(str(result.get("reason", "소환 실패")))
+		return
+	if bool(it.get("inventory", false)) and GameState != null:
+		if not GameState.remove_item(item_id, 1):
+			toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
+			return
+		it["count"] = GameState.inventory_qty(item_id)
+	else:
+		it["count"] = maxi(0, int(it.get("count", 0)) - 1)
+	items[idx] = it
+	_refresh_item_btn(idx)
+	toast.call(str(result.get("reason", "%s 소환" % str(it.get("name", "")))))
 
 
 func engage_all_gates() -> void:
