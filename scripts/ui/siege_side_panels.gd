@@ -4,11 +4,11 @@ class_name SiegeSidePanels
 ## Interactive left/right siege panels. Keeps package sizes; no combat AI.
 
 ## Left plate matches the supplied 864×1152 reference (3:4) inside the 776px column.
-const LEFT_W := 582.0
+const LEFT_W := 356.0
 const RIGHT_W := 356.0
 const MAIN_H := 776.0
 const TOP_H := 64.0
-const CENTER_W := 710.0
+const CENTER_W := 936.0
 const RIGHT_REF := "res://assets/ui/siege/right_battle_ref.png"
 const RIGHT_PLATE := Vector2(528, 1152)
 const LEFT_REF := "res://assets/ui/siege/left_battle_live.png"
@@ -17,6 +17,7 @@ const MINIMAP_SIZE := Vector2(200, 112)
 const MAP_FULL := Vector2(4288, 3104)
 const MEMBER_COLS := 3
 const MEMBER_VISIBLE_MAX := 18
+const ITEM_COLS := 4
 
 const COL_ATK := Color(0.35, 0.62, 0.95)
 const COL_DEF := Color(0.9, 0.35, 0.38)
@@ -116,9 +117,9 @@ func setup(p_host: Control, map_tex: Texture2D, p_camera_goto: Callable, p_toast
 
 func _init_test_data() -> void:
 	gates = {
-		"서문": {"atk": 12, "def": 15, "state": "공격 중", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
-		"중문": {"atk": 8, "def": 18, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
-		"동문": {"atk": 14, "def": 11, "state": "돌파", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0},
+		"서문": {"atk": 12, "def": 15, "state": "공격 중", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 200, "gate_max": 200},
+		"중문": {"atk": 8, "def": 18, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 200, "gate_max": 200},
+		"동문": {"atk": 14, "def": 11, "state": "돌파", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 200, "gate_max": 200},
 	}
 	buffs = {
 		"atk": {"name": "공격력 증가", "active": false, "desc": "아군 공격 +15%"},
@@ -196,7 +197,7 @@ func _section(parent: VBoxContainer, title: String) -> VBoxContainer:
 
 
 func _build_left() -> void:
-	## Pixel plate from the supplied reference. Aspect 864×1152 == LEFT_W×MAIN_H.
+	## Narrow column, but the reference plate keeps its 864×1152 aspect.
 	var shell := Control.new()
 	shell.name = "LeftSituation"
 	shell.position = Vector2(0, TOP_H)
@@ -205,14 +206,23 @@ func _build_left() -> void:
 	shell.clip_contents = true
 	host.add_child(shell)
 
+	var bg := ColorRect.new()
+	bg.color = Color(0.09, 0.055, 0.03, 1.0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shell.add_child(bg)
+
 	var plate := TextureRect.new()
 	plate.name = "LeftRefPlate"
-	plate.set_anchors_preset(Control.PRESET_FULL_RECT)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	plate.stretch_mode = TextureRect.STRETCH_SCALE
+	plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	plate.texture = _load_tex(LEFT_REF)
+	var plate_size := Vector2(LEFT_W, LEFT_W * REF_PLATE.y / REF_PLATE.x)
+	plate.position = Vector2.ZERO
+	plate.size = plate_size
+	plate.custom_minimum_size = plate_size
 	shell.add_child(plate)
 
 	## Hit targets sit on the reference labels without redrawing them.
@@ -232,10 +242,13 @@ func _build_left() -> void:
 	_mount_item_grid(shell)
 
 
+func _plate_scale() -> float:
+	return LEFT_W / REF_PLATE.x
+
+
 func _plate_to_local(r: Rect2) -> Rect2:
-	var sx := LEFT_W / REF_PLATE.x
-	var sy := MAIN_H / REF_PLATE.y
-	return Rect2(r.position.x * sx, r.position.y * sy, r.size.x * sx, r.size.y * sy)
+	var s := _plate_scale()
+	return Rect2(r.position * s, r.size * s)
 
 
 func _plate_label(parent: Control, ref_rect: Rect2, font_size: int, color: Color) -> Label:
@@ -246,10 +259,11 @@ func _plate_label(parent: Control, ref_rect: Rect2, font_size: int, color: Color
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shown := maxi(9, int(round(float(font_size) * LEFT_W / 582.0)))
+	lbl.add_theme_font_size_override("font_size", shown)
 	if UIStyle:
-		UIStyle.apply_font(lbl, font_size)
+		UIStyle.apply_font(lbl, shown)
 	parent.add_child(lbl)
 	return lbl
 
@@ -302,8 +316,10 @@ func _add_ref_hotspot(parent: Control, norm: Rect2, cb: Callable) -> void:
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.modulate = Color(1, 1, 1, 0.01)
-	b.position = Vector2(norm.position.x * LEFT_W, norm.position.y * MAIN_H)
-	b.size = Vector2(norm.size.x * LEFT_W, norm.size.y * MAIN_H)
+	var src := Rect2(norm.position * REF_PLATE, norm.size * REF_PLATE)
+	var local := _plate_to_local(src)
+	b.position = local.position
+	b.size = local.size
 	b.pressed.connect(cb)
 	parent.add_child(b)
 
@@ -559,12 +575,12 @@ func _append_existing_items() -> void:
 
 func _mount_item_grid(shell: Control) -> void:
 	_append_existing_items()
-	## Cover the baked buff-item art. Icons and ×counts are drawn on top.
-	var local := _plate_to_local(Rect2(18, 752, 828, 388))
+	## Replace the baked item art. Icons stay square; fewer per row.
+	var top := _plate_to_local(Rect2(0, 820, 10, 10)).position.y
 	var cover := Panel.new()
 	cover.name = "ItemGridCover"
-	cover.position = local.position
-	cover.size = local.size
+	cover.position = Vector2(6, top)
+	cover.size = Vector2(LEFT_W - 12, MAIN_H - top - 6)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.10, 0.065, 0.04, 1.0)
@@ -595,12 +611,16 @@ func _mount_item_grid(shell: Control) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+
 	var grid := GridContainer.new()
-	grid.columns = 6
+	grid.columns = ITEM_COLS
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(grid)
+	center.add_child(grid)
 	_item_btns.clear()
 	for i in range(items.size()):
 		grid.add_child(_make_item_btn(i))
@@ -609,8 +629,11 @@ func _mount_item_grid(shell: Control) -> void:
 func _make_item_btn(idx: int) -> Control:
 	var it: Dictionary = items[idx]
 	var host_row := Control.new()
-	host_row.custom_minimum_size = Vector2(70, 70)
-	host_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var gap := 6.0
+	var avail := LEFT_W - 28.0
+	var cell := floorf((avail - gap * float(ITEM_COLS - 1)) / float(ITEM_COLS))
+	host_row.custom_minimum_size = Vector2(cell, cell)
+	host_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 	var panel := Panel.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -876,9 +899,9 @@ func _make_hp_row(gate_name: String) -> Control:
 	var name_lbl := UIStyle.label(gate_name, 13, COL_TEXT)
 	name_lbl.custom_minimum_size = Vector2(40, 0)
 	host_row.add_child(name_lbl)
-	var count_lbl := UIStyle.label("0/0", 12, COL_DIM)
+	var count_lbl := UIStyle.label("0/0", 11, COL_DIM)
 	count_lbl.name = "Count"
-	count_lbl.custom_minimum_size = Vector2(46, 0)
+	count_lbl.custom_minimum_size = Vector2(64, 0)
 	host_row.add_child(count_lbl)
 	var ours := _make_hp_gauge("OursHp", "", Color(0.35, 0.82, 0.38))
 	ours.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1214,8 +1237,6 @@ func _fmt_int(v: int) -> String:
 func _refresh_gate_row(gate_name: String) -> void:
 	var g: Dictionary = gates.get(gate_name, {})
 	var state := str(g.get("state", "정상"))
-	var atk_hp := int(round(float(g.get("atk_hp", 0))))
-	var atk_max := int(round(float(g.get("atk_max", 0))))
 	var def_hp := int(round(float(g.get("def_hp", 0))))
 	var def_max := int(round(float(g.get("def_max", 0))))
 
@@ -1255,11 +1276,13 @@ func _refresh_gate_row(gate_name: String) -> void:
 				hp_state.add_theme_color_override("font_color", COL_WARN)
 			else:
 				hp_state.add_theme_color_override("font_color", COL_BAD)
-		_set_hp_gauge(hp_row, "OursHp", float(atk_hp), float(maxi(atk_max, atk_hp)))
+		var gate_hp := float(g.get("gate_hp", 0))
+		var gate_max := float(g.get("gate_max", 0))
+		_set_hp_gauge(hp_row, "OursHp", gate_hp, gate_max)
 		_set_hp_gauge(hp_row, "TheirsHp", float(def_hp), float(maxi(def_max, def_hp)))
 		var count_lbl: Label = hp_row.find_child("Count", true, false) as Label
 		if count_lbl:
-			count_lbl.text = "%d/%d" % [int(g.get("atk", 0)), int(g.get("def", 0))]
+			count_lbl.text = "%d/%d" % [int(round(gate_hp)), int(round(maxf(gate_max, gate_hp)))]
 
 
 func _refresh_buff_btn(buff_id: String) -> void:

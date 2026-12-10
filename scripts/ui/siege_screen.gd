@@ -8,15 +8,15 @@ extends Control
 const DESIGN := Vector2(1648, 928)
 ## Battlefield plate is 2× the original package plate (2144×1552 → 4288×3104).
 const MAP_FULL := Vector2(4288, 3104)
-const MAP_VIEW := Vector2(710, 776)
+const MAP_VIEW := Vector2(936, 776)
 const UI_REF_PATH := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
 const MAP_TEX_PATH := "res://assets/backgrounds/siege/siege_battlefield_map.png"
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 
 const TOP_H := 64.0
 const BOTTOM_H := 88.0
-const LEFT_W := 582.0
-const CENTER_W := 710.0
+const LEFT_W := 356.0
+const CENTER_W := 936.0
 const RIGHT_W := 356.0
 const MAIN_H := 776.0
 
@@ -615,6 +615,8 @@ func _push_gate_status() -> void:
 			"atk_max": float(totals.get("atk_max", 0.0)),
 			"def_hp": float(totals.get("def_hp", 0.0)),
 			"def_max": float(totals.get("def_max", 0.0)),
+			"gate_hp": float(_battle.gate_hp.get(gate, 0.0)),
+			"gate_max": float(_battle.GATE_HP_MAX),
 		}
 		for u in _battle.attackers[gate]:
 			if float(u.get("hp", 0)) > 0.0:
