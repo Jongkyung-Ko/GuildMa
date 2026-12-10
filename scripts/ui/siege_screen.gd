@@ -469,19 +469,13 @@ func _begin_combat() -> void:
 
 
 func _build_timer_hud() -> void:
-	## Cover the baked top-bar digits (18:42) so the live 10:00 clock is what players read.
-	var cover := ColorRect.new()
-	cover.name = "SiegeTimerCover"
-	cover.position = Vector2(768, 10)
-	cover.size = Vector2(128, 44)
-	cover.color = Color(0.05, 0.07, 0.09, 1.0)
-	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cover.z_index = 29
-	_design.add_child(cover)
+	## Patch only the baked "18:42" digit pixels inside TopInfoBar. Leave the stopwatch
+	## art in the bar texture untouched so the icon cannot be covered by an overlay.
+	_patch_top_bar_timer_digits()
 	_timer_label = Label.new()
 	_timer_label.name = "SiegeTimerHud"
-	_timer_label.position = Vector2(768, 10)
-	_timer_label.size = Vector2(128, 44)
+	_timer_label.position = Vector2(818, 12)
+	_timer_label.size = Vector2(80, 40)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_timer_label.z_index = 30
@@ -489,9 +483,35 @@ func _build_timer_hud() -> void:
 	_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_timer_label.add_theme_constant_override("outline_size", 3)
-	UIStyle.apply_font(_timer_label, 22)
+	UIStyle.apply_font(_timer_label, 20)
 	_design.add_child(_timer_label)
 	_refresh_timer_hud()
+
+
+func _patch_top_bar_timer_digits() -> void:
+	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
+	if bar == null:
+		return
+	var path := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
+	var full := Image.new()
+	if full.load(path) != OK:
+		return
+	if full.get_width() != int(DESIGN.x) or full.get_height() != int(DESIGN.y):
+		full.resize(int(DESIGN.x), int(DESIGN.y), Image.INTERPOLATE_LANCZOS)
+	if full.get_format() != Image.FORMAT_RGBA8:
+		full.convert(Image.FORMAT_RGBA8)
+	var img := full.get_region(Rect2i(0, 0, int(DESIGN.x), int(TOP_H)))
+	var fill := Color(0.05, 0.07, 0.09, 1.0)
+	## Shift the stopwatch right so the red troop plate no longer eats its left rim,
+	## then clear the old "18:42" digits for the live MM:SS label.
+	var icon := img.get_region(Rect2i(734, 8, 52, 44))
+	for y in range(8, 56):
+		for x in range(734, 900):
+			if x < img.get_width() and y < img.get_height():
+				img.set_pixel(x, y, fill)
+	## Nudge right+down so the red troop plate and top chrome don't clip the rim.
+	img.blit_rect(icon, Rect2i(0, 0, 52, 44), Vector2i(762, 11))
+	bar.texture = ImageTexture.create_from_image(img)
 
 
 func _refresh_timer_hud() -> void:
