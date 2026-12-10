@@ -90,12 +90,10 @@ func _physics_process(delta: float) -> void:
 			else:
 				anim_dead = _sprite == null or _sprite.animation != "attack" or not _sprite.is_playing()
 		if anim_dead or _attack_elapsed >= _attack_timeout:
-			var was_gate := _hitting_gate
-			var dmg := _pending_damage
-			_hitting_gate = false
+			## Gate damage is applied inside _apply_pending_damage. The attack-finished
+			## signal can end the swing first and would otherwise drop _pending_damage.
 			_finish_attack_cycle()
-			if was_gate and field != null:
-				field.damage_gate(gate_id, dmg)
+			_hitting_gate = false
 			position = Zones.clamp_point(position, _allowed())
 		return
 	if not _combat_on():
@@ -318,6 +316,20 @@ func _face_pos(where: Vector2) -> void:
 	if absf(dx) > 1.0:
 		_face_right = dx > 0.0
 		_apply_facing()
+
+
+func _apply_pending_damage() -> void:
+	## A gate swing has no unit target, so the base apply returns without dealing damage.
+	if _hitting_gate and not _damage_applied:
+		var dmg := _pending_damage
+		_hitting_gate = false
+		_damage_applied = true
+		if field != null and dmg > 0.0:
+			field.damage_gate(gate_id, dmg)
+		_pending_damage = 0.0
+		_pending_target = null
+		return
+	super._apply_pending_damage()
 
 
 func _swing_at_gate() -> void:
