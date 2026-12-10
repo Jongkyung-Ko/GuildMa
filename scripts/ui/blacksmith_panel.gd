@@ -448,38 +448,53 @@ class BlacksmithPanelRoot extends Control:
 			slot_row.add_child(sb)
 
 		_detail.add_child(UIStyle.label("보유 특수석", 14, UIStyle.TEXT_DIM))
-		var gem_grid := GridContainer.new()
-		gem_grid.columns = 2 if _compact else 3
-		gem_grid.add_theme_constant_override("h_separation", 8)
-		gem_grid.add_theme_constant_override("v_separation", 8)
-		_detail.add_child(gem_grid)
+		var gem_scroll := ScrollContainer.new()
+		gem_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gem_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gem_scroll.custom_minimum_size = Vector2(0, 280 if _compact else 360)
+		gem_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_detail.add_child(gem_scroll)
+		var gem_list := VBoxContainer.new()
+		gem_list.add_theme_constant_override("separation", 20)
+		gem_scroll.add_child(gem_list)
 		var any_gem := false
+		## Large gem, compact caption; HBox separation guarantees borders never touch.
+		var gem_px := 124.0 if _compact else 140.0
+		var tile_w := gem_px + 4.0
+		var row: HBoxContainer = null
+		var col := 0
 		for gem in GameState.list_socket_gems():
 			var gid2 := str(gem.get("id", ""))
 			var have := GameState.inventory_qty(gid2)
 			if have <= 0:
 				continue
 			any_gem = true
+			if row == null or col >= 2:
+				row = HBoxContainer.new()
+				row.add_theme_constant_override("separation", 20)
+				gem_list.add_child(row)
+				col = 0
 			var gitem := GameState.get_item(gid2)
-			var equip_slot := str(item.get("slot", "weapon"))
-			var summary := GameState.gem_effect_summary(gid2, equip_slot)
 			var selected := selected_gem_id == gid2
-			var card := ItemUI.make_item_card(gitem if not gitem.is_empty() else gem, {
+			## Effect text lives in the preview line below — keep tiles equal-height and non-overlapping.
+			var card := ItemUI.make_gem_tile(gitem if not gitem.is_empty() else gem, {
 				"selected": selected,
-				"price_text": "x%d" % have,
-				"sub_text": summary.substr(0, 18) + ("…" if summary.length() > 18 else ""),
-				"icon_size": 48,
-				"min_w": 120,
-				"min_h": 120,
+				"qty_text": "x%d" % have,
+				"effect_text": "",
+				"gem_size": gem_px,
+				"min_w": tile_w,
 			})
 			var gid_copy := gid2
-			card.pressed.connect(func():
-				selected_gem_id = gid_copy
-				_refresh()
-			)
-			gem_grid.add_child(card)
+			var hit := ItemUI.gem_tile_button(card)
+			if hit:
+				hit.pressed.connect(func():
+					selected_gem_id = gid_copy
+					_refresh()
+				)
+			row.add_child(card)
+			col += 1
 		if not any_gem:
-			gem_grid.add_child(UIStyle.label("보유한 특수석이 없습니다. 사냥·보스 보상으로 획득하세요.", 12, UIStyle.TEXT_DIM))
+			gem_list.add_child(UIStyle.label("보유한 특수석이 없습니다. 사냥·보스 보상으로 획득하세요.", 12, UIStyle.TEXT_DIM))
 
 		if selected_gem_id != "":
 			var preview := GameState.gem_effect_summary(selected_gem_id, str(item.get("slot", "weapon")))

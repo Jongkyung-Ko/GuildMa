@@ -191,6 +191,105 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 	return cell
 
 
+static func make_gem_tile(item: Dictionary, opts: Dictionary = {}) -> Control:
+	## Gem picker: large gem fills most of a compact bordered tile; outer margin prevents overlap.
+	var selected: bool = bool(opts.get("selected", false))
+	var qty_text: String = str(opts.get("qty_text", ""))
+	var effect_text: String = str(opts.get("effect_text", ""))
+	var gem_size: float = float(opts.get("gem_size", 120))
+	var min_w: float = float(opts.get("min_w", maxf(gem_size + 16.0, 140.0)))
+	var rarity := str(item.get("rarity", "common"))
+	var border := rarity_color(rarity)
+	var caption_h := 34.0 if effect_text == "" else 50.0
+
+	## Non-expanding tile; parent HBox/VBox separation owns the gap between borders.
+	var wrap := MarginContainer.new()
+	wrap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	wrap.clip_contents = true
+	wrap.custom_minimum_size = Vector2(min_w, gem_size + caption_h + 8.0)
+
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	panel.clip_contents = true
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.07, 0.09, 0.96) if not selected else Color(0.18, 0.14, 0.08, 0.98)
+	style.border_color = UIStyle.GOLD_BRIGHT if selected else border
+	style.set_border_width_all(2 if selected else 1)
+	style.set_corner_radius_all(10)
+	## Tight padding so the gem dominates the frame.
+	style.content_margin_left = 4
+	style.content_margin_right = 4
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
+	style.shadow_size = 0
+	panel.add_theme_stylebox_override("panel", style)
+	wrap.add_child(panel)
+
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.clip_contents = true
+	holder.custom_minimum_size = Vector2(min_w - 8.0, gem_size + caption_h)
+	panel.add_child(holder)
+
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_theme_constant_override("separation", 2)
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(vb)
+
+	var tex := TextureRect.new()
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tex.texture = load_icon(item)
+	tex.custom_minimum_size = Vector2(gem_size, gem_size)
+	tex.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tex.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	vb.add_child(tex)
+
+	var name_l := UIStyle.label(str(item.get("name", "")), 13, UIStyle.TEXT)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.clip_text = true
+	name_l.custom_minimum_size = Vector2(maxf(0.0, min_w - 16.0), 0)
+	vb.add_child(name_l)
+
+	var meta_txt := rarity_label(rarity)
+	if qty_text != "":
+		meta_txt = "%s  %s" % [meta_txt, qty_text]
+	var meta := UIStyle.label(meta_txt, 12, border if qty_text == "" else UIStyle.GOLD_BRIGHT)
+	meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meta.clip_text = true
+	vb.add_child(meta)
+
+	if effect_text != "":
+		var el := UIStyle.label(effect_text, 10, UIStyle.TEXT_DIM)
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		el.clip_text = true
+		el.custom_minimum_size = Vector2(maxf(0.0, min_w - 16.0), 0)
+		vb.add_child(el)
+
+	## Invisible full-rect button for click/hover without stealing layout from the gem.
+	var hit := Button.new()
+	hit.flat = true
+	hit.focus_mode = Control.FOCUS_NONE
+	hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	holder.add_child(hit)
+	wrap.set_meta("gem_button", hit)
+	return wrap
+
+
+static func gem_tile_button(tile: Control) -> Button:
+	return tile.get_meta("gem_button") as Button if tile.has_meta("gem_button") else null
+
+
 static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 	var lines: Array = []
 	var keys := [
