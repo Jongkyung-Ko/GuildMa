@@ -597,7 +597,9 @@ func retire_fighter(fighter) -> void:
 		_drop_unit_by_uid(uid)
 	elif battle != null and uid == "lord":
 		# Keep lord data but mark defeated so counts stay honest.
-		if typeof(battle.lord) == TYPE_DICTIONARY:
+		if battle.has_method("mark_lord_defeated"):
+			battle.mark_lord_defeated()
+		elif typeof(battle.lord) == TYPE_DICTIONARY:
 			battle.lord["hp"] = 0.0
 	if is_instance_valid(fighter):
 		fighter.queue_free()

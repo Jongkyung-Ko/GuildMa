@@ -10,6 +10,8 @@ const ENEMY_GUILD := "아이언월"
 ## ~100s under ~10 early DPS/mage swingers (atk floor after GATE_DEF).
 const GATE_HP_MAX := 800.0
 const GATE_DEF := 10.0
+## Capture every gate before this clock runs out.
+const TIME_LIMIT_SEC := 600.0
 const DEF_ARCHERS_PER_GATE := 3
 
 const ANCHOR := {
@@ -25,15 +27,26 @@ var lord_gate: String = "중문"
 var roster: Array = []
 var lord: Dictionary = {}
 var log_line: String = ""
+var elapsed_sec: float = 0.0
+var started: bool = false
+## "" | "win" | "lose"
+var outcome: String = ""
+var outcome_reason: String = ""
 
 
 func setup() -> void:
 	attackers = {"서문": [], "중문": [], "동문": []}
 	defenders = {"서문": [], "중문": [], "동문": []}
 	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
+	elapsed_sec = 0.0
+	started = false
+	outcome = ""
+	outcome_reason = ""
 	_load_roster()
 	_spawn_defenders()
-	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명" % [ENEMY_GUILD, DEF_ARCHERS_PER_GATE]
+	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명 · 제한 %d분" % [
+		ENEMY_GUILD, DEF_ARCHERS_PER_GATE, int(TIME_LIMIT_SEC / 60.0)
+	]
 
 
 func _game_state() -> Node:
@@ -313,9 +326,66 @@ func gate_state(gate: String, command: String) -> String:
 	return "정상"
 
 
-func tick(_dt: float, _commands: Dictionary, _buffs: Dictionary) -> void:
-	## Damage is dealt by siege fighters (hunt actors). No second DPS pass.
-	pass
+func begin_clock() -> void:
+	if outcome != "":
+		return
+	started = true
+	elapsed_sec = 0.0
+
+
+func remaining_sec() -> float:
+	return maxf(0.0, TIME_LIMIT_SEC - elapsed_sec)
+
+
+func time_text() -> String:
+	var left := int(ceil(remaining_sec()))
+	var m := int(left / 60)
+	var s := left % 60
+	return "%d:%02d" % [m, s]
+
+
+func all_gates_breached() -> bool:
+	for gate in GATES:
+		if float(gate_hp.get(gate, 0.0)) > 0.0:
+			return false
+	return true
+
+
+func is_lord_dead() -> bool:
+	if lord.is_empty():
+		return false
+	return float(lord.get("hp", 1.0)) <= 0.0
+
+
+func mark_lord_defeated() -> void:
+	if typeof(lord) == TYPE_DICTIONARY:
+		lord["hp"] = 0.0
+	_set_outcome("lose", "군주가 전사해 공성전이 패배했습니다.")
+
+
+func _set_outcome(kind: String, reason: String) -> void:
+	if outcome != "":
+		return
+	outcome = kind
+	outcome_reason = reason
+	started = false
+	log_line = reason
+
+
+func tick(dt: float, _commands: Dictionary = {}, _buffs: Dictionary = {}) -> void:
+	## Damage is dealt by siege fighters (hunt actors). Clock + win/lose rules live here.
+	if outcome != "" or not started:
+		return
+	elapsed_sec += maxf(0.0, dt)
+	if is_lord_dead():
+		_set_outcome("lose", "군주가 전사해 공성전이 패배했습니다.")
+		return
+	if all_gates_breached():
+		_set_outcome("win", "제한 시간 안에 모든 성문을 점령했습니다.")
+		return
+	if elapsed_sec >= TIME_LIMIT_SEC:
+		_set_outcome("lose", "제한 시간 10분이 지나 공성전이 패배했습니다.")
+		return
 
 
 func _living(units: Array) -> Array:

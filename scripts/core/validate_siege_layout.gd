@@ -190,6 +190,47 @@ func _run() -> void:
 				_fail("gate DEF should be 10 (got %.0f)" % float(battle.GATE_DEF))
 			else:
 				_pass("gate HP max 800 with DEF 10")
+			if absf(float(battle.TIME_LIMIT_SEC) - 600.0) > 0.5:
+				_fail("siege time limit should be 600s (got %.0f)" % float(battle.TIME_LIMIT_SEC))
+			else:
+				_pass("siege time limit 600s")
+			battle.begin_clock()
+			for g in battle.GATES:
+				battle.gate_hp[g] = 0.0
+			battle.tick(0.0)
+			if str(battle.outcome) != "win":
+				_fail("breaching all gates should win (got %s)" % str(battle.outcome))
+			else:
+				_pass("all gates breached → win")
+			battle.outcome = ""
+			battle.outcome_reason = ""
+			battle.started = true
+			battle.elapsed_sec = 0.0
+			for g2 in battle.GATES:
+				battle.gate_hp[g2] = float(battle.GATE_HP_MAX)
+			battle.tick(601.0)
+			if str(battle.outcome) != "lose" or str(battle.outcome_reason).find("제한 시간") < 0:
+				_fail("timeout should lose (got %s / %s)" % [str(battle.outcome), str(battle.outcome_reason)])
+			else:
+				_pass("timeout → lose")
+			battle.outcome = ""
+			battle.outcome_reason = ""
+			battle.started = true
+			battle.elapsed_sec = 10.0
+			battle.mark_lord_defeated()
+			if str(battle.outcome) != "lose" or str(battle.outcome_reason).find("군주") < 0:
+				_fail("lord death should lose (got %s / %s)" % [str(battle.outcome), str(battle.outcome_reason)])
+			else:
+				_pass("lord death → lose")
+			## Restore a fresh fight state for later combat sim steps.
+			battle.outcome = ""
+			battle.outcome_reason = ""
+			battle.started = false
+			battle.elapsed_sec = 0.0
+			if typeof(battle.lord) == TYPE_DICTIONARY:
+				battle.lord["hp"] = 100.0
+			for g3 in battle.GATES:
+				battle.gate_hp[g3] = float(battle.GATE_HP_MAX)
 			var sid := str(battle.roster[0].get("id", ""))
 			var err := str(battle.deploy("서문", sid))
 			if err != "":

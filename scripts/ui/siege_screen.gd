@@ -49,6 +49,9 @@ var _deploy_gate: String = "서문"
 var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
+var _timer_label: Label = null
+var _outcome_shown: bool = false
+var _end_dialog: AcceptDialog = null
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(400, 840)
@@ -241,6 +244,12 @@ func _build_ui() -> void:
 
 	_build_hotspots()
 	_build_bottom_live()
+	_build_timer_hud()
+	_end_dialog = AcceptDialog.new()
+	_end_dialog.title = "공성전 결과"
+	_end_dialog.confirmed.connect(_leave_to_map)
+	_end_dialog.canceled.connect(_leave_to_map)
+	add_child(_end_dialog)
 	_toast(_battle.log_line)
 
 
@@ -413,13 +422,17 @@ func _camera_center_on(plate_pos: Vector2) -> void:
 	_apply_camera()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _battle == null or _side_panels == null:
 		return
 	if _field:
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
 		_field.sync()
+	if _field and _field.fighting and _battle.has_method("tick"):
+		_battle.tick(delta)
+	_refresh_timer_hud()
+	_check_battle_outcome()
 	_push_gate_status()
 	_push_members_if_needed()
 	_refresh_bottom_live()
@@ -437,17 +450,74 @@ func _use_siege_item(item_id: String) -> Dictionary:
 func _begin_combat() -> void:
 	if _field == null or _field.fighting:
 		return
+	if _battle != null and str(_battle.outcome) != "":
+		return
 	if _side_panels and _side_panels.has_method("engage_all_gates"):
 		_side_panels.engage_all_gates()
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
 	_field.fighting = true
+	if _battle != null and _battle.has_method("begin_clock"):
+		_battle.begin_clock()
 	if _deploy:
 		_deploy.visible = false
 	if _start_btn:
 		_start_btn.text = "전투 중"
 		_start_btn.disabled = true
-	_toast("세 성문에서 동시에 전투를 시작합니다.")
+	_refresh_timer_hud()
+	_toast("세 성문에서 동시에 전투를 시작합니다. 제한 시간 10분.")
+
+
+func _build_timer_hud() -> void:
+	_timer_label = Label.new()
+	_timer_label.name = "SiegeTimerHud"
+	_timer_label.position = Vector2(620, 14)
+	_timer_label.size = Vector2(220, 36)
+	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_timer_label.z_index = 30
+	_timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+	_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_timer_label.add_theme_constant_override("outline_size", 4)
+	UIStyle.apply_font(_timer_label, 18)
+	_design.add_child(_timer_label)
+	_refresh_timer_hud()
+
+
+func _refresh_timer_hud() -> void:
+	if _timer_label == null or _battle == null:
+		return
+	if not bool(_battle.started) and str(_battle.outcome) == "":
+		_timer_label.text = "제한 10:00"
+		return
+	_timer_label.text = "남은 시간 %s" % _battle.time_text()
+	if _battle.remaining_sec() <= 60.0 and str(_battle.outcome) == "":
+		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
+	elif str(_battle.outcome) == "lose":
+		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
+	elif str(_battle.outcome) == "win":
+		_timer_label.add_theme_color_override("font_color", UIStyle.OK)
+	else:
+		_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+
+
+func _check_battle_outcome() -> void:
+	if _outcome_shown or _battle == null:
+		return
+	var kind := str(_battle.outcome)
+	if kind == "":
+		return
+	_outcome_shown = true
+	if _field:
+		_field.fighting = false
+	if _start_btn:
+		_start_btn.text = "승리" if kind == "win" else "패배"
+		_start_btn.disabled = true
+	_refresh_timer_hud()
+	_toast(str(_battle.outcome_reason))
+	if _end_dialog:
+		_end_dialog.dialog_text = str(_battle.outcome_reason)
+		_end_dialog.popup_centered()
 
 
 func _open_deploy() -> void:
