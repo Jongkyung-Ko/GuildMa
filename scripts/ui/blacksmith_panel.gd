@@ -455,12 +455,13 @@ class BlacksmithPanelRoot extends Control:
 		gem_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_detail.add_child(gem_scroll)
 		var gem_list := VBoxContainer.new()
-		gem_list.add_theme_constant_override("separation", 20)
+		gem_list.add_theme_constant_override("separation", 24)
 		gem_scroll.add_child(gem_list)
 		var any_gem := false
-		## Large gem, compact caption; HBox separation guarantees borders never touch.
-		var gem_px := 124.0 if _compact else 140.0
+		## Large gem, compact caption; fixed spacers between tiles so borders cannot touch.
+		var gem_px := 128.0 if _compact else 144.0
 		var tile_w := gem_px + 4.0
+		var gap_px := 24.0
 		var row: HBoxContainer = null
 		var col := 0
 		for gem in GameState.list_socket_gems():
@@ -471,9 +472,14 @@ class BlacksmithPanelRoot extends Control:
 			any_gem = true
 			if row == null or col >= 2:
 				row = HBoxContainer.new()
-				row.add_theme_constant_override("separation", 20)
+				row.add_theme_constant_override("separation", 0)
 				gem_list.add_child(row)
 				col = 0
+			elif col == 1:
+				var gap := Control.new()
+				gap.custom_minimum_size = Vector2(gap_px, 1)
+				gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				row.add_child(gap)
 			var gitem := GameState.get_item(gid2)
 			var selected := selected_gem_id == gid2
 			## Effect text lives in the preview line below — keep tiles equal-height and non-overlapping.
