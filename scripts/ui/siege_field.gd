@@ -20,6 +20,7 @@ var _threats: Dictionary = {}
 var _doors: Dictionary = {}
 var _engines: Array = []
 var _def_lord_retarget_t: float = 0.0
+var _def_reinforce_t: float = 0.0
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -552,6 +553,11 @@ func sync() -> void:
 				var sid := str(unit.get("source_id", ""))
 				if sid != "" and battle.has_method("mark_incapacitated"):
 					battle.mark_incapacitated(sid, unit)
+			## Defenders: as soon as HP hits 0, queue in a balanced reserve.
+			if bool(fighter.is_dead) and str(spec.side) == "def" and str(uid) != "def_lord":
+				if not bool(fighter.get_meta("def_reinforce_queued", false)):
+					fighter.set_meta("def_reinforce_queued", true)
+					reinforce_after_def_fall(str(spec.gate))
 
 
 func average(faction: String) -> Vector2:
@@ -674,6 +680,34 @@ func tick_def_lord(delta: float) -> void:
 		teleport_def_lord(best)
 
 
+func tick_def_reinforce(delta: float) -> void:
+	## When a lane is losing, pull balanced reserves from the 50-member guild.
+	if not fighting or battle == null or str(battle.outcome) != "":
+		return
+	_def_reinforce_t = maxf(0.0, _def_reinforce_t - delta)
+	if _def_reinforce_t > 0.0:
+		return
+	_def_reinforce_t = 0.35
+	for gate in battle.GATES:
+		if not bool(battle.needs_def_reinforce(gate)):
+			continue
+		var unit: Dictionary = battle.pull_def_reinforce(gate, "열세 보충")
+		if not unit.is_empty():
+			sync()
+			break
+
+
+func reinforce_after_def_fall(gate: String) -> void:
+	## HP 0 defender → immediately swap in a balanced reserve.
+	if battle == null or gate == "" or not fighting:
+		return
+	if int(battle.def_reserve_count()) <= 0:
+		return
+	var unit: Dictionary = battle.pull_def_reinforce(gate, "빈사 교체")
+	if not unit.is_empty():
+		sync()
+
+
 func retire_fighter(fighter) -> void:
 	## Called after siege death FX finishes — drop battle data and free the node.
 	if fighter == null or not is_instance_valid(fighter):
@@ -707,20 +741,34 @@ func _drop_unit_by_uid(uid: String) -> void:
 		return
 	## Guild attackers who hit 0 HP stay 빈사 for the rest of this siege.
 	var fallen: Dictionary = {}
+	var fallen_gate := ""
+	var was_def := false
 	for gate in battle.GATES:
 		for u in battle.attackers[gate]:
 			if str(u.get("uid", "")) == uid:
 				fallen = u
+				fallen_gate = str(gate)
 				break
 		if not fallen.is_empty():
 			break
-	if not fallen.is_empty():
+	if fallen.is_empty():
+		for gate2 in battle.GATES:
+			for u2 in battle.defenders[gate2]:
+				if str(u2.get("uid", "")) == uid:
+					fallen = u2
+					fallen_gate = str(gate2)
+					was_def = true
+					break
+			if was_def:
+				break
+	if not fallen.is_empty() and not was_def:
 		var sid := str(fallen.get("source_id", ""))
 		if sid != "" and battle.has_method("mark_incapacitated"):
 			battle.mark_incapacitated(sid, fallen)
 	for gate in battle.GATES:
 		battle.attackers[gate] = _without_uid(battle.attackers[gate], uid)
 		battle.defenders[gate] = _without_uid(battle.defenders[gate], uid)
+	## Defender reinforce is queued from sync() as soon as HP hits 0.
 
 
 func _without_uid(units: Array, uid: String) -> Array:

@@ -13,6 +13,8 @@ const GATE_DEF := 10.0
 ## Capture every gate before this clock runs out.
 const TIME_LIMIT_SEC := 600.0
 const DEF_ARCHERS_PER_GATE := 3
+## Defending guild roster size (matches top-bar 수비군 / 50).
+const DEF_FORCE_CAP := 50
 
 const ANCHOR := {
 	"서문": Vector2(560, 1240),
@@ -29,6 +31,10 @@ var lord: Dictionary = {}
 ## Enemy guild lord — fights with defenders and reinforces threatened gates.
 var def_lord: Dictionary = {}
 var def_lord_gate: String = "중문"
+## Full defending guild (50). Unused entries are auto-deployed as reinforcements.
+var def_guild: Array = []
+## source_id → true once spent (deployed or fallen).
+var def_spent: Dictionary = {}
 ## source_id → snapshot. HP 0 this siege → stays 빈사; cannot redeploy.
 var incapacitated: Dictionary = {}
 var log_line: String = ""
@@ -46,6 +52,8 @@ func setup() -> void:
 	defenders = {"서문": [], "중문": [], "동문": []}
 	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
 	incapacitated = {}
+	def_spent = {}
+	def_guild = []
 	def_lord = {}
 	def_lord_gate = "중문"
 	elapsed_sec = 0.0
@@ -54,10 +62,11 @@ func setup() -> void:
 	outcome = ""
 	outcome_reason = ""
 	_load_roster()
+	_build_def_guild()
 	_spawn_defenders()
 	_spawn_def_lord()
-	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명 + 군주 · 제한 %d분" % [
-		ENEMY_GUILD, DEF_ARCHERS_PER_GATE, int(TIME_LIMIT_SEC / 60.0)
+	log_line = "수성 길드 %s — 길드원 %d명 · 성문당 %d명+궁수 %d · 제한 %d분" % [
+		ENEMY_GUILD, DEF_FORCE_CAP, MAX_PER_GATE, DEF_ARCHERS_PER_GATE, int(TIME_LIMIT_SEC / 60.0)
 	]
 
 
@@ -140,19 +149,200 @@ func _fallback_members() -> Array:
 	return out
 
 
+func _build_def_guild() -> void:
+	## 50 Iron Wall members with a balanced job mix for auto-reinforce.
+	def_guild.clear()
+	var jobs := ["tank", "dps", "healer", "mage"]
+	var names := [
+		"카론", "드레이크", "미레", "볼트", "세라프", "고른", "닐", "파에",
+		"루크", "이리스", "브란", "셀레", "오닉스", "타냐", "케인", "리엔",
+		"볼드", "시온", "마크", "엘라", "크롬", "다프네", "헥터", "유나",
+		"가르", "노바", "핀", "제이드", "로맨", "아리", "스톤", "벨라",
+		"큐리", "라이트", "도른", "메아", "잭", "루나", "한스", "티아",
+		"클레이", "소피", "레이", "니나", "월프", "에바", "콜트", "미유",
+		"카엘", "린",
+	]
+	for i in range(DEF_FORCE_CAP):
+		var job := str(jobs[i % jobs.size()])
+		var nm := str(names[i % names.size()])
+		if i >= names.size():
+			nm = "%s%d" % [nm, int(i / names.size()) + 1]
+		def_guild.append({
+			"id": "iron_%02d" % i,
+			"name": nm,
+			"job": job,
+			"level": 3 + (i % 5),
+			"portrait": _portrait_of({"job": job}),
+		})
+
+
 func _spawn_defenders() -> void:
-	if roster.is_empty():
-		return
-	var n := 0
+	if def_guild.is_empty():
+		_build_def_guild()
+	var cursor := 0
 	for gate in GATES:
+		## Balanced opening squad: cycle jobs from the 50-member guild.
 		for i in range(MAX_PER_GATE):
-			var src: Dictionary = roster[n % roster.size()]
-			n += 1
-			var unit := _make_unit(src, "def_%s_%d" % [gate, i], "def")
+			var src: Dictionary = _take_def_member_by_job(_preferred_open_job(i), cursor)
+			cursor += 1
+			if src.is_empty():
+				src = _take_any_def_member()
+			if src.is_empty():
+				break
+			var unit := _make_unit(src, "def_%s_%s" % [gate, str(src.get("id", i))], "def")
 			defenders[gate].append(unit)
 		for a in range(DEF_ARCHERS_PER_GATE):
 			var archer := _make_unit(_unnamed_archer(a), "def_%s_archer_%d" % [gate, a], "def")
+			## Archers are garrison extras — not counted against the 50 guild roster.
 			defenders[gate].append(archer)
+
+
+func _preferred_open_job(index: int) -> String:
+	match index % 4:
+		0:
+			return "tank"
+		1:
+			return "dps"
+		2:
+			return "healer"
+		_:
+			return "mage"
+
+
+func _take_def_member_by_job(job: String, _hint: int = 0) -> Dictionary:
+	for src in def_guild:
+		var sid := str(src.get("id", ""))
+		if sid == "" or def_spent.has(sid):
+			continue
+		if str(src.get("job", "")) != job:
+			continue
+		def_spent[sid] = true
+		return src
+	return {}
+
+
+func _take_any_def_member() -> Dictionary:
+	for src in def_guild:
+		var sid := str(src.get("id", ""))
+		if sid == "" or def_spent.has(sid):
+			continue
+		def_spent[sid] = true
+		return src
+	return {}
+
+
+func def_reserve_count() -> int:
+	var n := 0
+	for src in def_guild:
+		var sid := str(src.get("id", ""))
+		if sid != "" and not def_spent.has(sid):
+			n += 1
+	return n
+
+
+func living_defenders_on(gate: String) -> Array:
+	var out: Array = []
+	if not defenders.has(gate):
+		return out
+	for u in defenders[gate]:
+		if float(u.get("hp", 0.0)) > 0.0:
+			out.append(u)
+	return out
+
+
+func living_attackers_on(gate: String) -> Array:
+	var out: Array = []
+	if not attackers.has(gate):
+		return out
+	for u in attackers[gate]:
+		if float(u.get("hp", 0.0)) > 0.0:
+			out.append(u)
+	return out
+
+
+func def_job_counts_on(gate: String) -> Dictionary:
+	var counts := {"tank": 0, "dps": 0, "healer": 0, "mage": 0}
+	for u in living_defenders_on(gate):
+		var job := str(u.get("job", "dps"))
+		if counts.has(job):
+			counts[job] = int(counts[job]) + 1
+	return counts
+
+
+func _pick_balanced_def_job(gate: String) -> String:
+	var counts := def_job_counts_on(gate)
+	var best := "dps"
+	var best_n := 999
+	for job in ["tank", "healer", "dps", "mage"]:
+		var n := int(counts.get(job, 0))
+		if n < best_n:
+			best_n = n
+			best = job
+	return best
+
+
+func pull_def_reinforce(gate: String, reason: String = "") -> Dictionary:
+	## Immediate replacement from the remaining Iron Wall guild roster.
+	if not defenders.has(gate) or outcome != "":
+		return {}
+	var living := living_defenders_on(gate).size()
+	var cap := MAX_PER_GATE + DEF_ARCHERS_PER_GATE
+	if living >= cap:
+		return {}
+	var job := _pick_balanced_def_job(gate)
+	var src := _take_def_member_by_job(job)
+	if src.is_empty():
+		src = _take_any_def_member()
+	if src.is_empty():
+		return {}
+	var unit := _make_unit(src, "def_%s_%s_%d" % [gate, str(src.get("id", "")), Time.get_ticks_msec() % 100000], "def")
+	defenders[gate].append(unit)
+	var why := reason if reason != "" else "보충"
+	log_line = "%s 수비 투입 — %s (%s) · 예비 %d" % [gate, str(src.get("name", "")), job, def_reserve_count()]
+	if why != "":
+		log_line = "%s [%s]" % [log_line, why]
+	return unit
+
+
+func needs_def_reinforce(gate: String) -> bool:
+	## Losing the lane or a slot freed by a fall → pull a balanced reserve.
+	if def_reserve_count() <= 0:
+		return false
+	var defs := living_defenders_on(gate).size()
+	var atks := living_attackers_on(gate).size()
+	var cap := MAX_PER_GATE + DEF_ARCHERS_PER_GATE
+	if defs >= cap:
+		return false
+	if defs < MAX_PER_GATE:
+		return true
+	if atks > defs:
+		return true
+	var hp := float(gate_hp.get(gate, GATE_HP_MAX))
+	if hp < GATE_HP_MAX * 0.55 and defs < atks + 2:
+		return true
+	return false
+
+
+func force_alive_attackers() -> int:
+	var n := 0
+	for gate in GATES:
+		n += living_attackers_on(gate).size()
+	if not is_lord_dead() and not lord.is_empty():
+		n += 1
+	n += reserve_count()
+	return mini(n, force_cap())
+
+
+func force_alive_defenders() -> int:
+	var n := 0
+	for gate in GATES:
+		for u in living_defenders_on(gate):
+			## Count guild + archer bodies on the field.
+			n += 1
+	if is_def_lord_alive():
+		n += 1
+	n += def_reserve_count()
+	return mini(n, DEF_FORCE_CAP)
 
 
 func _spawn_def_lord() -> void:
