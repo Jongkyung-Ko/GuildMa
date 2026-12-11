@@ -4,6 +4,12 @@ extends "res://scripts/combat/party_member_actor.gd"
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const SIEGE_VISUAL := 1.25
+## Soft crowd bubble — keep fighters from stacking on the same pixel.
+const SEPARATION_RADIUS := 58.0
+const SEPARATION_HARD := 40.0
+const SEPARATION_SOFT_W := 0.9
+const APPROACH_RING := 30.0
+const DOOR_SPREAD := 22.0
 
 var gate_id: String = ""
 var siege_side: String = "atk"
@@ -100,34 +106,41 @@ func _physics_process(delta: float) -> void:
 			## signal can end the swing first and would otherwise drop _pending_damage.
 			_finish_attack_cycle()
 			_hitting_gate = false
-			position = Zones.clamp_point(position, _allowed())
+		_resolve_overlap()
 		return
 	if not _combat_on():
 		_hold(home, delta)
+		_resolve_overlap()
 		return
 	if job == "healer" and siege_side != "def" and _can_start_attack():
 		var hurt = _hurt_friend()
 		if hurt != null and position.distance_to(hurt.position) <= attack_range * 3.2:
 			_face_pos(hurt.position)
 			_perform_heal(hurt)
+			_resolve_overlap()
 			return
 	var foe = _pick_foe()
 	if foe != null and position.distance_to(foe.position) <= attack_range:
 		_face_pos(foe.position)
 		_attack_or_skill(foe)
+		_resolve_overlap()
 		return
 	if foe != null:
-		_step_toward(foe.position, delta)
+		_step_toward(_approach_goal(foe.position), delta)
+		_resolve_overlap()
 		return
 	if _should_break_gate():
-		var door := Zones.door_point(gate_id)
+		var door := _door_approach(Zones.door_point(gate_id))
 		if position.distance_to(door) <= attack_range:
 			_face_pos(door)
 			_swing_at_gate()
+			_resolve_overlap()
 			return
 		_step_toward(door, delta)
+		_resolve_overlap()
 		return
 	_hold(home, delta)
+	_resolve_overlap()
 
 
 func _combat_on() -> bool:
@@ -300,6 +313,36 @@ func _hold(spot: Vector2, delta: float) -> void:
 	_play_anim("idle")
 
 
+func _crowd_index() -> int:
+	if formation_slot != 0:
+		return abs(formation_slot)
+	if member_id != "":
+		return abs(hash(member_id)) % 97
+	return abs(get_instance_id()) % 97
+
+
+func _approach_goal(goal: Vector2) -> Vector2:
+	## Ring offset so several melee units do not chase the exact same pixel.
+	var idx := _crowd_index()
+	var ang := TAU * float(idx % 8) / 8.0 + float(idx) * 0.31
+	return goal + Vector2(cos(ang), sin(ang)) * APPROACH_RING
+
+
+func _door_approach(door: Vector2) -> Vector2:
+	## Stagger along the mouth so gate-breakers do not stack on door_point.
+	var idx := _crowd_index()
+	var along := Vector2(0.0, 1.0) if Zones.horizontal(gate_id) else Vector2(1.0, 0.0)
+	var spread := DOOR_SPREAD * float((idx % 5) - 2)
+	return door + along * spread
+
+
+func _resolve_overlap() -> void:
+	## Always-on pass: keep living fighters from remaining stacked after AI ticks.
+	if is_dead or field == null:
+		return
+	position = Zones.clamp_point(_separate(position), _allowed())
+
+
 func _separate(nxt: Vector2) -> Vector2:
 	if field == null:
 		return nxt
@@ -310,11 +353,21 @@ func _separate(nxt: Vector2) -> Vector2:
 		var away: Vector2 = nxt - other.position
 		var dist := away.length()
 		if dist < 0.1:
-			away = Vector2(1, 0)
+			## Deterministic break for exact overlap (stable per pair).
+			var sign := 1.0 if _crowd_index() >= other._crowd_index() else -1.0
+			away = Vector2(sign, sign * 0.6)
 			dist = 1.0
-		if dist < 42.0:
-			push += away.normalized() * (42.0 - dist)
-	return nxt + push * 0.35
+		var same_side := not _is_foe(other)
+		## Allies keep a fuller bubble; foes only avoid hard body overlap.
+		var radius := SEPARATION_RADIUS if same_side else SEPARATION_RADIUS * 0.62
+		var hard := SEPARATION_HARD if same_side else SEPARATION_HARD * 0.7
+		var weight := SEPARATION_SOFT_W if same_side else SEPARATION_SOFT_W * 0.55
+		if dist >= radius:
+			continue
+		push += away.normalized() * ((radius - dist) * weight)
+		if dist < hard:
+			nxt += away.normalized() * minf(6.0, (hard - dist) * 0.45)
+	return nxt + push
 
 
 func _face_pos(where: Vector2) -> void:
@@ -420,6 +473,7 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		if away.length() > 0.1:
 			var kb := 14.0 if heavy else 8.0
 			position = Zones.clamp_point(position + away.normalized() * kb, _allowed())
+			_resolve_overlap()
 	if hp <= 0.0:
 		_die()
 		return
