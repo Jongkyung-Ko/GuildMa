@@ -1,9 +1,22 @@
 extends SceneTree
 
-## Capture siege engine attack pose + projectile flight on the gate siege scene.
+## Dense capture of siege engine attack pose + projectile flight (one weapon at a time).
 ## DISPLAY=:1 godot4 --path . --display-driver x11 -s res://scripts/core/capture_siege_engine_vfx.gd
 
 const OUT := "/opt/cursor/artifacts/siege-engine-vfx"
+const CASES := [
+	{"id": "siege_trebuchet", "tag": "trebuchet", "kind": "fly"},
+	{"id": "siege_ballista", "tag": "ballista", "kind": "fly"},
+	{"id": "siege_mortar", "tag": "mortar", "kind": "fly"},
+	{"id": "siege_hwacha", "tag": "hwacha", "kind": "fly"},
+	{"id": "siege_scatter_gun", "tag": "scatter", "kind": "fly"},
+	{"id": "siege_battering_ram", "tag": "ram", "kind": "impact"},
+	{"id": "siege_gate_hammer", "tag": "hammer", "kind": "impact"},
+	{"id": "siege_thunder_bomb", "tag": "bomb", "kind": "impact"},
+]
+
+var _failed := 0
+var _passed := 0
 
 
 func _init() -> void:
@@ -22,8 +35,8 @@ func _run() -> void:
 	var gs: Node = root.get_node("/root/GameState")
 	gs.new_game()
 	gs.gold = 99999
-	for iid in ["siege_trebuchet", "siege_battering_ram", "siege_ballista", "siege_hwacha", "siege_scatter_gun"]:
-		gs.add_item(iid, 3)
+	for c in CASES:
+		gs.add_item(str(c["id"]), 5)
 
 	root.set_meta("village_town_id", "elderwood")
 	root.set_meta("siege_castle_id", "eldria")
@@ -34,9 +47,8 @@ func _run() -> void:
 	root.add_child(scene)
 	await process_frame
 	await process_frame
-	await create_timer(0.6).timeout
+	await create_timer(0.55).timeout
 
-	## Deploy a few members to the center gate so combat can start.
 	var battle = scene.get("_battle")
 	if battle != null:
 		var roster: Array = battle.roster
@@ -44,23 +56,21 @@ func _run() -> void:
 		for src in roster:
 			if placed >= 3:
 				break
-			var err := str(battle.deploy("중문", str(src.get("id", ""))))
-			if err == "":
+			if str(battle.deploy("중문", str(src.get("id", "")))) == "":
 				placed += 1
 		if scene.has_method("_sync_tokens"):
 			scene.call("_sync_tokens")
-		if battle.has_method("set") or true:
-			battle.lord_gate = "중문"
+		battle.lord_gate = "중문"
 		if scene.has_method("_camera_center_on") and battle.get("ANCHOR") != null:
 			scene.call("_camera_center_on", battle.ANCHOR["중문"])
-		scene.set("_zoom", 1.15)
+		scene.set("_zoom", 1.35)
 		if scene.has_method("_apply_camera"):
 			scene.call("_apply_camera")
 
 	if scene.has_method("_begin_combat"):
 		scene.call("_begin_combat")
 	await process_frame
-	await create_timer(0.35).timeout
+	await create_timer(0.3).timeout
 
 	var field = scene.get("_field")
 	if field == null:
@@ -69,87 +79,140 @@ func _run() -> void:
 		return
 	field.fighting = true
 
-	var r1: Dictionary = field.use_bag_item("siege_trebuchet")
-	print("deploy trebuchet: ", r1)
-	await create_timer(0.22).timeout
-	_snap("01_trebuchet_attack_pose")
-	await create_timer(0.28).timeout
-	_snap("02_trebuchet_projectile")
-
-	var r2: Dictionary = field.use_bag_item("siege_battering_ram")
-	print("deploy ram: ", r2)
-	await create_timer(0.18).timeout
-	_snap("03_ram_impact")
-
-	var r3: Dictionary = field.use_bag_item("siege_ballista")
-	print("deploy ballista: ", r3)
-	await create_timer(0.28).timeout
-	_snap("04_ballista_bolt")
-
-	var r4: Dictionary = field.use_bag_item("siege_hwacha")
-	print("deploy hwacha: ", r4)
-	await create_timer(0.22).timeout
-	_snap("05_hwacha_salvo")
-
-	var engines: Array = field.active_engines()
-	var attack_pose := false
-	for eng in engines:
-		if eng == null or not is_instance_valid(eng):
+	var report := FileAccess.open("%s/vfx_check.log" % OUT, FileAccess.WRITE)
+	for c in CASES:
+		await _clear_engines(field)
+		var iid := str(c["id"])
+		var tag := str(c["tag"])
+		var kind := str(c["kind"])
+		var dep: Dictionary = field.use_bag_item(iid)
+		print("deploy ", iid, " -> ", dep)
+		if not bool(dep.get("ok", false)):
+			_fail("%s deploy failed: %s" % [iid, dep], report)
 			continue
-		if float(eng._attack_pose_left) > 0.0:
-			attack_pose = true
-		if eng._sprite != null and eng._tex_attack != null and eng._sprite.texture == eng._tex_attack:
-			attack_pose = true
-	var loose := _count_loose_sprites(field)
-	print("engines=", engines.size(), " attack_pose=", attack_pose, " projectile_sprites=", loose)
+		await process_frame
+		var eng = _latest_engine(field)
+		if eng == null:
+			_fail("%s engine missing after deploy" % iid, report)
+			continue
+		## Idle / move pose
+		_snap("%s_01_idle" % tag)
+		## Force a fresh fire so pose + projectile are deterministic.
+		eng._fire()
+		await process_frame
+		await process_frame
+		var pose_ok := _is_attack_pose(eng)
+		var proj_n := _count_projectiles(field, eng)
+		_snap("%s_02_attack" % tag)
+		if not pose_ok:
+			_fail("%s attack pose not applied (tex_attack=%s)" % [iid, eng._tex_attack != null], report)
+		else:
+			_pass("%s attack pose OK" % iid, report)
+		## Mid-flight frames
+		if kind == "fly":
+			await create_timer(0.18).timeout
+			proj_n = maxi(proj_n, _count_projectiles(field, eng))
+			_snap("%s_03_projectile_a" % tag)
+			await create_timer(0.22).timeout
+			proj_n = maxi(proj_n, _count_projectiles(field, eng))
+			_snap("%s_04_projectile_b" % tag)
+			if proj_n <= 0 and eng._tex_projectile != null:
+				## One more attempt with longer window
+				eng._fire()
+				await create_timer(0.25).timeout
+				proj_n = _count_projectiles(field, eng)
+				_snap("%s_05_projectile_retry" % tag)
+			if eng._tex_projectile == null:
+				_fail("%s missing projectile texture" % iid, report)
+			elif proj_n <= 0:
+				_fail("%s no projectile sprites observed" % iid, report)
+			else:
+				_pass("%s projectile flight OK (sprites=%d)" % [iid, proj_n], report)
+		else:
+			await create_timer(0.12).timeout
+			proj_n = maxi(proj_n, _count_projectiles(field, eng))
+			_snap("%s_03_impact" % tag)
+			if eng._tex_projectile == null:
+				_fail("%s missing impact texture" % iid, report)
+			elif proj_n <= 0:
+				_fail("%s no impact sprites observed" % iid, report)
+			else:
+				_pass("%s impact VFX OK (sprites=%d)" % [iid, proj_n], report)
+		## Return to move after pose window
+		await create_timer(0.65).timeout
+		if eng != null and is_instance_valid(eng) and eng._tex_move != null and eng._sprite != null:
+			if eng._sprite.texture == eng._tex_move:
+				_pass("%s returned to move pose" % iid, report)
+			else:
+				## Still finishing attack pose is acceptable if timer remains
+				if float(eng._attack_pose_left) > 0.0:
+					_pass("%s still in attack window (%.2fs)" % [iid, eng._attack_pose_left], report)
+				else:
+					_fail("%s did not return to move pose" % iid, report)
+		_snap("%s_06_after" % tag)
+
+	if report:
+		report.store_string("\nRESULT: %s (%d pass, %d fail)\n" % [
+			"PASS" if _failed == 0 else "FAIL", _passed, _failed
+		])
+		report.close()
+	print("=== RESULT: %s (%d pass / %d fail) ===" % ["PASS" if _failed == 0 else "FAIL", _passed, _failed])
+	quit(0 if _failed == 0 else 1)
+
+
+func _pass(msg: String, report: FileAccess) -> void:
+	_passed += 1
+	print("PASS: ", msg)
+	if report:
+		report.store_string("PASS: %s\n" % msg)
+
+
+func _fail(msg: String, report: FileAccess) -> void:
+	_failed += 1
+	printerr("FAIL: ", msg)
+	if report:
+		report.store_string("FAIL: %s\n" % msg)
+
+
+func _clear_engines(field) -> void:
+	var live: Array = field.active_engines()
+	for eng in live:
+		if eng != null and is_instance_valid(eng):
+			field._on_engine_finished(eng)
+			eng.queue_free()
+	## Clear leftover projectile sprites
+	if field.actors != null:
+		for c in field.actors.get_children():
+			if c is Sprite2D and c.get_script() == null:
+				c.queue_free()
+	await process_frame
+	await process_frame
+
+
+func _latest_engine(field):
+	var engines: Array = field.active_engines()
 	if engines.is_empty():
-		printerr("FAIL: no engines deployed")
-		quit(1)
-		return
-	if not bool(r1.get("ok", false)):
-		printerr("FAIL: trebuchet deploy failed")
-		quit(1)
-		return
-	## Projectiles may have finished by last snap; require at least one mid-flight capture earlier via loose>0 OR attack pose sometime.
-	## Re-fire one shot and check immediately.
-	var eng0 = engines[0]
-	eng0._fire()
-	await process_frame
-	await process_frame
-	loose = _count_loose_sprites(field)
-	attack_pose = float(eng0._attack_pose_left) > 0.0 or (eng0._sprite != null and eng0._tex_attack != null and eng0._sprite.texture == eng0._tex_attack)
-	_snap("06_refire_check")
-	print("refire attack_pose=", attack_pose, " projectile_sprites=", loose)
-	if not attack_pose and loose <= 0 and eng0._tex_projectile == null and eng0._tex_attack == null:
-		printerr("FAIL: no attack/projectile textures loaded")
-		quit(1)
-		return
-	if eng0._tex_attack == null:
-		printerr("FAIL: attack texture missing")
-		quit(1)
-		return
-	if eng0._tex_projectile == null:
-		printerr("FAIL: projectile texture missing")
-		quit(1)
-		return
-	if not attack_pose:
-		printerr("FAIL: attack pose not applied on fire")
-		quit(1)
-		return
-	print("RESULT: PASS")
-	quit(0)
+		return null
+	return engines[engines.size() - 1]
 
 
-func _count_loose_sprites(field) -> int:
+func _is_attack_pose(eng) -> bool:
+	if eng == null or not is_instance_valid(eng):
+		return false
+	if eng._tex_attack == null or eng._sprite == null:
+		return false
+	if float(eng._attack_pose_left) > 0.0:
+		return true
+	return eng._sprite.texture == eng._tex_attack
+
+
+func _count_projectiles(field, eng) -> int:
 	var n := 0
 	if field == null or field.actors == null:
 		return 0
-	var engine_sprites: Dictionary = {}
-	for eng in field.active_engines():
-		if eng != null and is_instance_valid(eng) and eng._sprite != null:
-			engine_sprites[eng._sprite] = true
+	var body = eng._sprite if eng != null and is_instance_valid(eng) else null
 	for c in field.actors.get_children():
-		if c is Sprite2D and not engine_sprites.has(c) and c.get_script() == null:
+		if c is Sprite2D and c != body and c.get_script() == null:
 			n += 1
 	return n
 
