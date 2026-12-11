@@ -397,7 +397,7 @@ GuildMaster/
 
 데이터 필드(런타임 `data/items.json`): `sprite_move`, `sprite_attack`, `sprite_projectile`, `move_anim`, `attack_anim`, `projectile_kind`.
 
-전투 배치·성문 HP 연동 로직은 후속 구현. 본 절은 데이터·아이콘·**모션/탄환 아트**·상점 표시 기준이다.
+**런타임 연출 (`siege_engine.gd`):** 소환 시 `sprite_move` 표시 → 사격 틱마다 `sprite_attack` 포즈 전환 → `projectile_kind`가 `impact`/`explosion`이면 성문(또는 타깃)에 `sprite_projectile` 충격 연출, 그 외는 엔진→타깃 비행 후 히트 플래시. 성문 HP·적 피해 틱과 동기.
 
 ### 7.3 지역 전용 무기 (북부·남부, ACTIVE)
 
