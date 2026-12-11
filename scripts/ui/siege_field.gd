@@ -6,10 +6,19 @@ const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
 const EngineScript := preload("res://scripts/ui/siege_engine.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BALANCE_PATH := "res://data/combat/balance_combat.json"
-## East/West gatehouses drawn as the center gate turned 90° (left/right).
+## East/West gatehouses (orthographic W↔E). Closed seals the arch; open after breach.
 const GATE_HOUSE_TEX := {
 	"서문": "res://assets/icons/siege/gate_west_house.png",
 	"동문": "res://assets/icons/siege/gate_east_house.png",
+}
+const GATE_HOUSE_OPEN_TEX := {
+	"서문": "res://assets/icons/siege/gate_west_house_open.png",
+	"동문": "res://assets/icons/siege/gate_east_house_open.png",
+}
+## Plate positions over scrubbed wall openings (baked E/W gate art removed from map).
+const GATE_HOUSE_POS := {
+	"서문": Vector2(929, 1291),
+	"동문": Vector2(3360, 1240),
 }
 const GATE_DOOR_TEX := "res://assets/icons/siege/gate_door.png"
 
@@ -789,9 +798,10 @@ func _ensure_doors() -> void:
 		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		door.z_index = 6
 		actors.add_child(door)
-		var center: Vector2 = Zones.mouth_center(gate)
+		## E/W houses sit on scrubbed wall openings; mid stays at mouth for the circular plank.
+		var center: Vector2 = GATE_HOUSE_POS.get(gate, Zones.mouth_center(gate))
 		door.position = center
-		## East/West: orthographic side gate (E↔W travel) with wooden door sealing the arch.
+		## East/West: closed wooden door first; swap to open house when breached.
 		## Mid gate keeps the baked map house + circular door icon.
 		var house_path := str(GATE_HOUSE_TEX.get(gate, ""))
 		if house_path != "" and ResourceLoader.exists(house_path):
@@ -805,6 +815,8 @@ func _ensure_doors() -> void:
 			var house_sz := Vector2(380, 440)
 			house.size = house_sz
 			house.position = -house_sz * 0.5 + Vector2(0, -16)
+			door.set_meta("house_closed_path", house_path)
+			door.set_meta("house_open_path", str(GATE_HOUSE_OPEN_TEX.get(gate, "")))
 			door.add_child(house)
 			## Invisible hit/HP anchor named Plank (door art is baked into GateHouse).
 			var plank_anchor := Control.new()
@@ -870,7 +882,24 @@ func _refresh_door(gate: String) -> void:
 	var hp := float(battle.gate_hp.get(gate, 0.0))
 	var mx := float(battle.GATE_HP_MAX)
 	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
-	door.visible = hp > 0.0
+	var breached := hp <= 0.0
+	var house: TextureRect = door.get_node_or_null("GateHouse") as TextureRect
+	var has_house: bool = house != null and door.has_meta("house_closed_path")
+	## E/W: stay visible — closed house while HP holds, open house after breach (passable).
+	## Mid: hide the circular plank when the door is gone (baked open arch remains).
+	if has_house:
+		door.visible = true
+		var closed_path := str(door.get_meta("house_closed_path"))
+		var open_path := str(door.get_meta("house_open_path"))
+		var path := open_path if breached and open_path != "" and ResourceLoader.exists(open_path) else closed_path
+		if path != "" and ResourceLoader.exists(path):
+			var want: Texture2D = load(path) as Texture2D
+			if house.texture != want:
+				house.texture = want
+		house.modulate = Color(1, 1, 1, 1)
+		house.visible = true
+	else:
+		door.visible = not breached
 	var fill: ColorRect = door.get_node_or_null("HpFill") as ColorRect
 	if fill:
 		fill.size.x = 220.0 * ratio
@@ -881,9 +910,11 @@ func _refresh_door(gate: String) -> void:
 	var plank: CanvasItem = door.get_node_or_null("Plank") as CanvasItem
 	if plank:
 		plank.modulate = Color(1, 1, 1, 0.35 + 0.65 * ratio)
-	var house: CanvasItem = door.get_node_or_null("GateHouse") as CanvasItem
-	if house:
-		house.modulate = Color(1, 1, 1, 0.55 + 0.45 * ratio)
+	## HP chrome only while the door still holds.
+	for chrome_name in ["HpChip", "HpBg", "HpFill", "HpLabel"]:
+		var chrome: CanvasItem = door.get_node_or_null(chrome_name) as CanvasItem
+		if chrome:
+			chrome.visible = not breached
 
 
 func _home(spec: Dictionary) -> Vector2:

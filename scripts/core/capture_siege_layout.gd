@@ -35,6 +35,23 @@ func _run() -> void:
 	img.save_png(path)
 	print("WROTE ", path)
 
+	# Full plate overview (zoom fits the whole 4288×3104 map in the center view).
+	if scene.has_method("_apply_camera"):
+		scene.set("_zoom", 0.25)
+		scene.set("_cam", Vector2.ZERO)
+		scene.call("_apply_camera")
+		await process_frame
+		await create_timer(0.3).timeout
+		var img_full: Image = root.get_texture().get_image()
+		var path_full := "%s/siege_map_full_1648x928.png" % OUT_DIR
+		img_full.save_png(path_full)
+		print("WROTE ", path_full)
+		# Restore a usable default before other crops.
+		scene.set("_zoom", 1.0)
+		scene.call("_camera_center_on", Vector2(2144, 1552))
+		scene.call("_apply_camera")
+		await process_frame
+
 	# Pan camera to another region and capture again.
 	if scene.has_method("_apply_camera"):
 		scene.set("_cam", Vector2(1800, 400))
