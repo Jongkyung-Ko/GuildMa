@@ -6,11 +6,11 @@ extends Node2D
 signal finished(engine)
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
-const ATTACK_POSE_SEC := 0.42
-const PROJECTILE_FLIGHT_SEC := 0.48
-const IMPACT_HOLD_SEC := 0.28
+const ATTACK_POSE_SEC := 0.55
+const PROJECTILE_FLIGHT_SEC := 0.62
+const IMPACT_HOLD_SEC := 0.36
 const BODY_SCALE := Vector2(0.55, 0.55)
-const PROJ_SCALE := Vector2(0.42, 0.42)
+const PROJ_SCALE := Vector2(0.62, 0.62)
 
 var field = null
 var gate_id: String = ""
