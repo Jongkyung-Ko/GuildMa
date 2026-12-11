@@ -6,6 +6,12 @@ const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
 const EngineScript := preload("res://scripts/ui/siege_engine.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BALANCE_PATH := "res://data/combat/balance_combat.json"
+## East/West gatehouses drawn as the center gate turned 90° (left/right).
+const GATE_HOUSE_TEX := {
+	"서문": "res://assets/icons/siege/gate_west_house.png",
+	"동문": "res://assets/icons/siege/gate_east_house.png",
+}
+const GATE_DOOR_TEX := "res://assets/icons/siege/gate_door.png"
 
 var battle = null
 var actors: Node = null
@@ -785,17 +791,42 @@ func _ensure_doors() -> void:
 		actors.add_child(door)
 		var center: Vector2 = Zones.mouth_center(gate)
 		door.position = center
-		var plank := ColorRect.new()
-		plank.name = "Plank"
-		plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		## East/West: overlay a center-gate house turned 90° (baked south gate stays on map).
+		var house_path := str(GATE_HOUSE_TEX.get(gate, ""))
+		if house_path != "" and ResourceLoader.exists(house_path):
+			var house := TextureRect.new()
+			house.name = "GateHouse"
+			house.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			house.texture = load(house_path) as Texture2D
+			house.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			house.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			house.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			## Large enough to read as the mid-gate architecture turned sideways.
+			var house_sz := Vector2(360, 420)
+			house.size = house_sz
+			house.position = -house_sz * 0.5 + Vector2(0, -18)
+			door.add_child(house)
+		## Breachable door slab. Side gates use a vertical wood plank; mid uses the circular icon.
 		if Zones.horizontal(gate):
-			plank.size = Vector2(48, 180)
-			plank.position = Vector2(-24, -90)
+			var plank := ColorRect.new()
+			plank.name = "Plank"
+			plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			plank.size = Vector2(42, 168)
+			plank.position = Vector2(-21, -84)
+			plank.color = Color(0.42, 0.26, 0.12, 0.92)
+			door.add_child(plank)
 		else:
-			plank.size = Vector2(180, 48)
-			plank.position = Vector2(-90, -24)
-		plank.color = Color(0.45, 0.28, 0.12, 0.95)
-		door.add_child(plank)
+			var plank := TextureRect.new()
+			plank.name = "Plank"
+			plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if ResourceLoader.exists(GATE_DOOR_TEX):
+				plank.texture = load(GATE_DOOR_TEX) as Texture2D
+			plank.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			plank.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			plank.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			plank.size = Vector2(110, 110)
+			plank.position = Vector2(-55, -55)
+			door.add_child(plank)
 		## HP chrome sits in plate/world space; size for readability at zoom≈1.
 		var chip := ColorRect.new()
 		chip.name = "HpChip"
@@ -849,9 +880,12 @@ func _refresh_door(gate: String) -> void:
 	var lbl: Label = door.get_node_or_null("HpLabel") as Label
 	if lbl:
 		lbl.text = "%d / %d" % [int(round(hp)), int(round(mx))]
-	var plank: ColorRect = door.get_node_or_null("Plank") as ColorRect
+	var plank: CanvasItem = door.get_node_or_null("Plank") as CanvasItem
 	if plank:
 		plank.modulate = Color(1, 1, 1, 0.35 + 0.65 * ratio)
+	var house: CanvasItem = door.get_node_or_null("GateHouse") as CanvasItem
+	if house:
+		house.modulate = Color(1, 1, 1, 0.55 + 0.45 * ratio)
 
 
 func _home(spec: Dictionary) -> Vector2:
