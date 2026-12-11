@@ -791,7 +791,8 @@ func _ensure_doors() -> void:
 		actors.add_child(door)
 		var center: Vector2 = Zones.mouth_center(gate)
 		door.position = center
-		## East/West: overlay a center-gate house turned 90° (baked south gate stays on map).
+		## East/West: orthographic side gate (E↔W travel) with wooden door sealing the arch.
+		## Mid gate keeps the baked map house + circular door icon.
 		var house_path := str(GATE_HOUSE_TEX.get(gate, ""))
 		if house_path != "" and ResourceLoader.exists(house_path):
 			var house := TextureRect.new()
@@ -801,20 +802,17 @@ func _ensure_doors() -> void:
 			house.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			house.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			house.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			## Large enough to read as the mid-gate architecture turned sideways.
-			var house_sz := Vector2(360, 420)
+			var house_sz := Vector2(380, 440)
 			house.size = house_sz
-			house.position = -house_sz * 0.5 + Vector2(0, -18)
+			house.position = -house_sz * 0.5 + Vector2(0, -16)
 			door.add_child(house)
-		## Breachable door slab. Side gates use a vertical wood plank; mid uses the circular icon.
-		if Zones.horizontal(gate):
-			var plank := ColorRect.new()
-			plank.name = "Plank"
-			plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			plank.size = Vector2(42, 168)
-			plank.position = Vector2(-21, -84)
-			plank.color = Color(0.42, 0.26, 0.12, 0.92)
-			door.add_child(plank)
+			## Invisible hit/HP anchor named Plank (door art is baked into GateHouse).
+			var plank_anchor := Control.new()
+			plank_anchor.name = "Plank"
+			plank_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			plank_anchor.size = Vector2(48, 180)
+			plank_anchor.position = Vector2(-24, -90)
+			door.add_child(plank_anchor)
 		else:
 			var plank := TextureRect.new()
 			plank.name = "Plank"
