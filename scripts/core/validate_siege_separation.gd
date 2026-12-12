@@ -43,10 +43,13 @@ func _min_pair_dist(units: Array) -> float:
 	return best
 
 
-func _settle(units: Array, passes: int) -> void:
+func _settle(units: Array, passes: int, field: Node = null) -> void:
 	for _p in passes:
-		for f in units:
-			f._resolve_overlap()
+		if field != null and field.has_method("separate_fighters"):
+			field.separate_fighters()
+		else:
+			for f in units:
+				f._resolve_overlap()
 
 
 func _run() -> void:
@@ -63,7 +66,7 @@ func _run() -> void:
 	b.position = stack
 	field.fighters = [a, b]
 
-	_settle([a, b], 2)
+	_settle([a, b], 2, field)
 	var dist: float = a.position.distance_to(b.position)
 	if dist + 0.5 < GAP or not is_finite(dist):
 		_fail("stacked allies stayed too close (dist=%.1f need>=%.0f)" % [dist, GAP])
@@ -72,7 +75,7 @@ func _run() -> void:
 
 	a.position = stack
 	b.position = stack
-	_settle([a, b], 4)
+	_settle([a, b], 4, field)
 	dist = a.position.distance_to(b.position)
 	if dist + 0.5 < GAP or not is_finite(dist):
 		_fail("exact-overlap resolve failed (dist=%.1f)" % dist)
@@ -87,7 +90,7 @@ func _run() -> void:
 		f.position = door
 		crowd.append(f)
 	field.fighters = crowd
-	_settle(crowd, 8)
+	_settle(crowd, 8, field)
 	var crowd_min := _min_pair_dist(crowd)
 	if crowd_min + 1.0 < GAP:
 		_fail("door crowd stayed overlapped (min=%.1f)" % crowd_min)
@@ -116,10 +119,42 @@ func _run() -> void:
 
 
 class MockField extends Node:
+	const Zones := preload("res://scripts/ui/siege_zones.gd")
 	var fighters: Array = []
 
 	func fighters_on(_gate: String) -> Array:
 		return fighters
+
+	func separate_fighters() -> void:
+		## Same crowd pass the live field runs after fighter movement.
+		for _iter in 6:
+			var moved := false
+			for i in fighters.size():
+				var a = fighters[i]
+				if a == null or bool(a.is_dead):
+					continue
+				for j in range(i + 1, fighters.size()):
+					var b = fighters[j]
+					if b == null or bool(b.is_dead):
+						continue
+					var away: Vector2 = a.position - b.position
+					var dist := away.length()
+					if dist < 0.05:
+						var sign := 1.0 if a._crowd_index() >= b._crowd_index() else -1.0
+						away = Vector2(sign, sign * 0.65)
+						dist = away.length()
+					if dist >= 76.0:
+						continue
+					var dir := away / dist
+					var need := 76.0 - dist
+					var a_before: Vector2 = a.position
+					a.position = Zones.clamp_point(a.position + dir * (need * 0.5), a._allowed())
+					var shifted: float = a.position.distance_to(a_before)
+					var rest := maxf(0.0, need * 0.5 + (need * 0.5 - shifted))
+					b.position = Zones.clamp_point(b.position - dir * rest, b._allowed())
+					moved = true
+			if not moved:
+				break
 
 	func is_combat_active() -> bool:
 		return true

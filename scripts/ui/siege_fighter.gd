@@ -109,41 +109,33 @@ func _physics_process(delta: float) -> void:
 			## signal can end the swing first and would otherwise drop _pending_damage.
 			_finish_attack_cycle()
 			_hitting_gate = false
-		_resolve_overlap()
 		return
 	if not _combat_on():
 		_hold(home, delta)
-		_resolve_overlap()
 		return
 	if job == "healer" and siege_side != "def" and _can_start_attack():
 		var hurt = _hurt_friend()
 		if hurt != null and position.distance_to(hurt.position) <= attack_range * 3.2:
 			_face_pos(hurt.position)
 			_perform_heal(hurt)
-			_resolve_overlap()
 			return
 	var foe = _pick_foe()
 	if foe != null and position.distance_to(foe.position) <= attack_range:
 		_face_pos(foe.position)
 		_attack_or_skill(foe)
-		_resolve_overlap()
 		return
 	if foe != null:
 		_step_toward(_approach_goal(foe.position), delta)
-		_resolve_overlap()
 		return
 	if _should_break_gate():
 		var door := _door_approach(Zones.door_point(gate_id))
 		if position.distance_to(door) <= attack_range:
 			_face_pos(door)
 			_swing_at_gate()
-			_resolve_overlap()
 			return
 		_step_toward(door, delta)
-		_resolve_overlap()
 		return
 	_hold(home, delta)
-	_resolve_overlap()
 
 
 func _combat_on() -> bool:
@@ -301,7 +293,6 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 		return
 	var nxt: Vector2 = position + delta_pos.normalized() * move_speed * delta
 	position = Zones.clamp_point(nxt, allowed)
-	_resolve_overlap()
 	_face_pos(position)
 	_set_anim_state(AnimState.WALK)
 	_play_anim("walk")
@@ -342,7 +333,7 @@ func _door_approach(door: Vector2) -> Vector2:
 
 func set_name_lane(row: int) -> void:
 	## Place this fighter's name and HP bar on a dedicated row above the body.
-	var lift := 28.0 * float(posmod(row, 8))
+	var lift := 28.0 * float(posmod(row, 6))
 	if _name_label:
 		_name_label.position = Vector2(-110, -96.0 - lift)
 	if _hp_bar:
@@ -489,7 +480,7 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		if away.length() > 0.1:
 			var kb := 14.0 if heavy else 8.0
 			position = Zones.clamp_point(position + away.normalized() * kb, _allowed())
-			_resolve_overlap()
+			## Field separation runs once after every fighter has moved this tick.
 	if hp <= 0.0:
 		_die()
 		return
