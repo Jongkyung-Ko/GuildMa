@@ -4,12 +4,12 @@ extends "res://scripts/combat/party_member_actor.gd"
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const SIEGE_VISUAL := 1.25
-## Soft crowd bubble — keep fighters from stacking on the same pixel.
-const SEPARATION_RADIUS := 58.0
-const SEPARATION_HARD := 40.0
-const SEPARATION_SOFT_W := 0.9
-const APPROACH_RING := 30.0
-const DOOR_SPREAD := 22.0
+## Center gap that keeps scaled siege bodies from covering each other.
+## Kept at melee reach (fighters spawn with attack_range >= 78) so they can still swing.
+const BODY_GAP := 76.0
+const SEPARATION_ITERS := 6
+const APPROACH_RING := 40.0
+const DOOR_SPREAD := 36.0
 
 var gate_id: String = ""
 var siege_side: String = "atk"
@@ -52,7 +52,9 @@ func mark_identity(enemy_guild: String) -> void:
 		_name_label.visible = true
 		_name_label.text = display_name
 		_name_label.size = Vector2(220, 22)
-		_name_label.position = Vector2(-110, -96)
+		## Give each nearby fighter its own nameplate row so labels stay readable.
+		var name_lift := 20.0 * float(_crowd_index() % 5)
+		_name_label.position = Vector2(-110, -96.0 - name_lift)
 		_name_label.add_theme_font_size_override("font_size", 16)
 		_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 		_name_label.add_theme_constant_override("outline_size", 5)
@@ -65,7 +67,8 @@ func mark_identity(enemy_guild: String) -> void:
 		else:
 			_name_label.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
 	if _hp_bar:
-		_hp_bar.position = Vector2(-28, -76)
+		var bar_lift := 20.0 * float(_crowd_index() % 5)
+		_hp_bar.position = Vector2(-28, -76.0 - bar_lift)
 		_hp_bar.size = Vector2(56, 5)
 
 
@@ -297,10 +300,9 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 		_play_anim("idle")
 		return
 	var nxt: Vector2 = position + delta_pos.normalized() * move_speed * delta
-	nxt = _separate(nxt)
-	nxt = Zones.clamp_point(nxt, allowed)
-	_face_pos(nxt)
-	position = nxt
+	position = Zones.clamp_point(nxt, allowed)
+	_resolve_overlap()
+	_face_pos(position)
 	_set_anim_state(AnimState.WALK)
 	_play_anim("walk")
 
@@ -329,45 +331,59 @@ func _approach_goal(goal: Vector2) -> Vector2:
 
 
 func _door_approach(door: Vector2) -> Vector2:
-	## Stagger along the mouth so gate-breakers do not stack on door_point.
+	## Stagger across the mouth so gate-breakers do not stack on door_point.
 	var idx := _crowd_index()
 	var along := Vector2(0.0, 1.0) if Zones.horizontal(gate_id) else Vector2(1.0, 0.0)
-	var spread := DOOR_SPREAD * float((idx % 5) - 2)
-	return door + along * spread
+	var depth := Vector2(1.0, 0.0) if Zones.horizontal(gate_id) else Vector2(0.0, 1.0)
+	var col := float((idx % 5) - 2)
+	var row := float(idx % 3)
+	return door + along * (DOOR_SPREAD * col) + depth * (BODY_GAP * 0.55 * row)
+
+
+func set_name_lane(row: int) -> void:
+	## Place this fighter's name and HP bar on a dedicated row above the body.
+	var lift := 28.0 * float(posmod(row, 8))
+	if _name_label:
+		_name_label.position = Vector2(-110, -96.0 - lift)
+	if _hp_bar:
+		_hp_bar.position = Vector2(-28, -76.0 - lift)
 
 
 func _resolve_overlap() -> void:
-	## Always-on pass: keep living fighters from remaining stacked after AI ticks.
+	## Push living fighters on this gate apart, then keep each body inside its lane.
 	if is_dead or field == null:
 		return
-	position = Zones.clamp_point(_separate(position), _allowed())
+	for _i in SEPARATION_ITERS:
+		_separate_once()
+		position = Zones.clamp_point(position, _allowed())
 
 
-func _separate(nxt: Vector2) -> Vector2:
+func _separate_once() -> void:
 	if field == null:
-		return nxt
-	var push := Vector2.ZERO
+		return
 	for other in field.fighters_on(gate_id):
 		if other == self or other.is_dead:
 			continue
-		var away: Vector2 = nxt - other.position
+		var away: Vector2 = position - other.position
 		var dist := away.length()
-		if dist < 0.1:
-			## Deterministic break for exact overlap (stable per pair).
+		if dist < 0.05:
+			## Stable split when two bodies share the exact same point.
 			var sign := 1.0 if _crowd_index() >= other._crowd_index() else -1.0
-			away = Vector2(sign, sign * 0.6)
-			dist = 1.0
-		var same_side := not _is_foe(other)
-		## Allies keep a fuller bubble; foes only avoid hard body overlap.
-		var radius := SEPARATION_RADIUS if same_side else SEPARATION_RADIUS * 0.62
-		var hard := SEPARATION_HARD if same_side else SEPARATION_HARD * 0.7
-		var weight := SEPARATION_SOFT_W if same_side else SEPARATION_SOFT_W * 0.55
-		if dist >= radius:
+			away = Vector2(sign, sign * 0.65)
+			dist = away.length()
+		if dist >= BODY_GAP:
 			continue
-		push += away.normalized() * ((radius - dist) * weight)
-		if dist < hard:
-			nxt += away.normalized() * minf(6.0, (hard - dist) * 0.45)
-	return nxt + push
+		var dir := away / dist
+		var need := BODY_GAP - dist
+		## Each side takes half; the lane clamp may hand the rest to the next pass.
+		var self_before := position
+		position = Zones.clamp_point(position + dir * (need * 0.5), _allowed())
+		var moved := position.distance_to(self_before)
+		var rest := maxf(0.0, need * 0.5 + (need * 0.5 - moved))
+		if other.has_method("_allowed"):
+			other.position = Zones.clamp_point(other.position - dir * rest, other._allowed())
+		else:
+			other.position = other.position - dir * rest
 
 
 func _face_pos(where: Vector2) -> void:

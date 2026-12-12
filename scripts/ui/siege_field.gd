@@ -6,6 +6,21 @@ const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
 const EngineScript := preload("res://scripts/ui/siege_engine.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BALANCE_PATH := "res://data/combat/balance_combat.json"
+## East/West gatehouses (orthographic W↔E). Closed seals the arch; open after breach.
+const GATE_HOUSE_TEX := {
+	"서문": "res://assets/icons/siege/gate_west_house.png",
+	"동문": "res://assets/icons/siege/gate_east_house.png",
+}
+const GATE_HOUSE_OPEN_TEX := {
+	"서문": "res://assets/icons/siege/gate_west_house_open.png",
+	"동문": "res://assets/icons/siege/gate_east_house_open.png",
+}
+## Plate positions over scrubbed wall openings (baked E/W gate art removed from map).
+const GATE_HOUSE_POS := {
+	"서문": Vector2(929, 1291),
+	"동문": Vector2(3360, 1240),
+}
+const GATE_DOOR_TEX := "res://assets/icons/siege/gate_door.png"
 
 var battle = null
 var actors: Node = null
@@ -552,6 +567,49 @@ func sync() -> void:
 				var sid := str(unit.get("source_id", ""))
 				if sid != "" and battle.has_method("mark_incapacitated"):
 					battle.mark_incapacitated(sid, unit)
+	layout_nameplates()
+
+
+func layout_nameplates() -> void:
+	## Neighboring fighters get different name rows so labels stay off each other.
+	if battle == null:
+		return
+	for gate in battle.GATES:
+		var units: Array = []
+		for f in fighters_on(str(gate)):
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			units.append(f)
+		units.sort_custom(func(a, b):
+			if absf(a.position.y - b.position.y) > 1.0:
+				return a.position.y < b.position.y
+			return a.position.x < b.position.x
+		)
+		var placed: Array = []
+		for f in units:
+			var row := 0
+			var chosen := _name_rect(f, 0)
+			for candidate in 8:
+				var rect := _name_rect(f, candidate)
+				var hit := false
+				for prev in placed:
+					if rect.intersects(prev):
+						hit = true
+						break
+				if not hit:
+					row = candidate
+					chosen = rect
+					break
+				row = candidate
+				chosen = rect
+			if f.has_method("set_name_lane"):
+				f.set_name_lane(row)
+			placed.append(chosen)
+
+
+func _name_rect(fighter, row: int) -> Rect2:
+	var lift := 28.0 * float(row)
+	return Rect2(fighter.position + Vector2(-84.0, -98.0 - lift), Vector2(168.0, 26.0))
 
 
 func average(faction: String) -> Vector2:
@@ -783,19 +841,45 @@ func _ensure_doors() -> void:
 		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		door.z_index = 6
 		actors.add_child(door)
-		var center: Vector2 = Zones.mouth_center(gate)
+		## E/W houses sit on scrubbed wall openings; mid stays at mouth for the circular plank.
+		var center: Vector2 = GATE_HOUSE_POS.get(gate, Zones.mouth_center(gate))
 		door.position = center
-		var plank := ColorRect.new()
-		plank.name = "Plank"
-		plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if Zones.horizontal(gate):
-			plank.size = Vector2(48, 180)
-			plank.position = Vector2(-24, -90)
+		## East/West: closed wooden door first; swap to open house when breached.
+		## Mid gate keeps the baked map house + circular door icon.
+		var house_path := str(GATE_HOUSE_TEX.get(gate, ""))
+		if house_path != "" and ResourceLoader.exists(house_path):
+			var house := TextureRect.new()
+			house.name = "GateHouse"
+			house.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			house.texture = load(house_path) as Texture2D
+			house.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			house.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			house.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			var house_sz := Vector2(380, 440)
+			house.size = house_sz
+			house.position = -house_sz * 0.5 + Vector2(0, -16)
+			door.set_meta("house_closed_path", house_path)
+			door.set_meta("house_open_path", str(GATE_HOUSE_OPEN_TEX.get(gate, "")))
+			door.add_child(house)
+			## Invisible hit/HP anchor named Plank (door art is baked into GateHouse).
+			var plank_anchor := Control.new()
+			plank_anchor.name = "Plank"
+			plank_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			plank_anchor.size = Vector2(48, 180)
+			plank_anchor.position = Vector2(-24, -90)
+			door.add_child(plank_anchor)
 		else:
-			plank.size = Vector2(180, 48)
-			plank.position = Vector2(-90, -24)
-		plank.color = Color(0.45, 0.28, 0.12, 0.95)
-		door.add_child(plank)
+			var plank := TextureRect.new()
+			plank.name = "Plank"
+			plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if ResourceLoader.exists(GATE_DOOR_TEX):
+				plank.texture = load(GATE_DOOR_TEX) as Texture2D
+			plank.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			plank.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			plank.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			plank.size = Vector2(110, 110)
+			plank.position = Vector2(-55, -55)
+			door.add_child(plank)
 		## HP chrome sits in plate/world space; size for readability at zoom≈1.
 		var chip := ColorRect.new()
 		chip.name = "HpChip"
@@ -841,7 +925,24 @@ func _refresh_door(gate: String) -> void:
 	var hp := float(battle.gate_hp.get(gate, 0.0))
 	var mx := float(battle.GATE_HP_MAX)
 	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
-	door.visible = hp > 0.0
+	var breached := hp <= 0.0
+	var house: TextureRect = door.get_node_or_null("GateHouse") as TextureRect
+	var has_house: bool = house != null and door.has_meta("house_closed_path")
+	## E/W: stay visible — closed house while HP holds, open house after breach (passable).
+	## Mid: hide the circular plank when the door is gone (baked open arch remains).
+	if has_house:
+		door.visible = true
+		var closed_path := str(door.get_meta("house_closed_path"))
+		var open_path := str(door.get_meta("house_open_path"))
+		var path := open_path if breached and open_path != "" and ResourceLoader.exists(open_path) else closed_path
+		if path != "" and ResourceLoader.exists(path):
+			var want: Texture2D = load(path) as Texture2D
+			if house.texture != want:
+				house.texture = want
+		house.modulate = Color(1, 1, 1, 1)
+		house.visible = true
+	else:
+		door.visible = not breached
 	var fill: ColorRect = door.get_node_or_null("HpFill") as ColorRect
 	if fill:
 		fill.size.x = 220.0 * ratio
@@ -849,9 +950,14 @@ func _refresh_door(gate: String) -> void:
 	var lbl: Label = door.get_node_or_null("HpLabel") as Label
 	if lbl:
 		lbl.text = "%d / %d" % [int(round(hp)), int(round(mx))]
-	var plank: ColorRect = door.get_node_or_null("Plank") as ColorRect
+	var plank: CanvasItem = door.get_node_or_null("Plank") as CanvasItem
 	if plank:
 		plank.modulate = Color(1, 1, 1, 0.35 + 0.65 * ratio)
+	## HP chrome only while the door still holds.
+	for chrome_name in ["HpChip", "HpBg", "HpFill", "HpLabel"]:
+		var chrome: CanvasItem = door.get_node_or_null(chrome_name) as CanvasItem
+		if chrome:
+			chrome.visible = not breached
 
 
 func _home(spec: Dictionary) -> Vector2:
