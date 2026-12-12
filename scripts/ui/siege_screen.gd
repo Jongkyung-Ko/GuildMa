@@ -457,6 +457,9 @@ func _begin_combat() -> void:
 		return
 	if _battle != null and str(_battle.outcome) != "":
 		return
+	if _battle != null and _battle.has_method("lord_needs_recovery") and bool(_battle.lord_needs_recovery()):
+		_toast("군주가 의무실에서 회복해야 공성전을 시작할 수 있습니다.")
+		return
 	if _side_panels and _side_panels.has_method("engage_all_gates"):
 		_side_panels.engage_all_gates()
 		_field.commands = _side_panels.commands
@@ -623,6 +626,8 @@ func _check_battle_outcome() -> void:
 		_start_btn.disabled = true
 	_refresh_timer_hud()
 	_toast(str(_battle.outcome_reason))
+	if kind == "lose" and _battle.has_method("commit_lord_defeat_injuries"):
+		_battle.commit_lord_defeat_injuries()
 	if _end_dialog:
 		_end_dialog.dialog_text = str(_battle.outcome_reason)
 		_end_dialog.popup_centered()

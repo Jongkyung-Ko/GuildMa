@@ -198,6 +198,7 @@ func new_game() -> void:
 	# Starter siege weapons + basic potions for the gate battle item tray.
 	grant_starter_siege_weapons(3)
 	grant_starter_basic_potions(3)
+	_normalize_all_member_vitals()
 	is_playing = true
 	if is_inside_tree():
 		get_tree().root.set_meta("village_town_id", "elderwood")
@@ -964,6 +965,7 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 	m["in_party"] = false
 	## Grade is fixed at recruit (design v1.2); training/level-up must not change it.
 	m["grade"] = grade
+	_normalize_member_vitals(m)
 	members.append(m)
 	recruited_ids.append(adv_id)
 	emit_message("%s 을(를) 길드에 영입했습니다." % m["name"])
@@ -1052,21 +1054,90 @@ func train_member(member_id: String) -> bool:
 	return false
 
 
+func member_siege_max_hp(member: Dictionary) -> int:
+	## Same starting HP the siege uses: level and combat power.
+	var level := int(member.get("level", 1))
+	var cp := get_member_combat_power_value(member)
+	if cp <= 0:
+		cp = 80 + level * 35
+	return 90 + level * 18 + int(cp / 25)
+
+
+func member_needs_hospital(member: Dictionary) -> bool:
+	if member.is_empty():
+		return false
+	_normalize_member_vitals(member)
+	return bool(member.get("injured", false)) or int(member.get("hp", 1)) <= 0
+
+
+func hospital_patients() -> Array:
+	var out: Array = []
+	for m in members:
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if member_needs_hospital(m):
+			out.append(m)
+	return out
+
+
 func heal_member(member_id: String) -> bool:
 	var cost: int = int(balance.get("heal_gold_cost", 80))
 	for m in members:
-		if m.get("id") == member_id:
-			if not m.get("injured", false):
+		if str(m.get("id", "")) == member_id:
+			if not member_needs_hospital(m):
 				emit_message("회복이 필요한 상태가 아닙니다.", true)
 				return false
 			if not spend_gold(cost):
 				return false
 			m["injured"] = false
+			m["max_hp"] = member_siege_max_hp(m)
+			m["hp"] = int(m["max_hp"])
 			emit_message("%s 가 회복되었습니다." % m["name"])
+			state_changed.emit()
 			save_game()
 			return true
 	emit_message("길드원을 찾을 수 없습니다.", true)
 	return false
+
+
+func apply_siege_knockouts(member_ids: Array) -> int:
+	## Lord-death siege loss: HP 0 and injured until the infirmary heals them.
+	var wanted: Dictionary = {}
+	for raw in member_ids:
+		var mid := str(raw)
+		if mid != "":
+			wanted[mid] = true
+	var n := 0
+	for m in members:
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		var mid := str(m.get("id", ""))
+		if not wanted.has(mid):
+			continue
+		_normalize_member_vitals(m)
+		m["hp"] = 0
+		m["injured"] = true
+		n += 1
+	if n > 0:
+		state_changed.emit()
+		save_game()
+	return n
+
+
+func _normalize_member_vitals(member: Dictionary) -> void:
+	var mx := member_siege_max_hp(member)
+	if not member.has("max_hp") or int(member.get("max_hp", 0)) <= 0:
+		member["max_hp"] = mx
+	if not member.has("hp"):
+		member["hp"] = int(member.get("max_hp", mx))
+	var cap := maxi(1, int(member.get("max_hp", mx)))
+	member["hp"] = clampi(int(member.get("hp", 0)), 0, cap)
+
+
+func _normalize_all_member_vitals() -> void:
+	for m in members:
+		if typeof(m) == TYPE_DICTIONARY:
+			_normalize_member_vitals(m)
 
 
 func accept_quest(quest_id: String) -> bool:
@@ -1594,6 +1665,7 @@ func load_game() -> bool:
 	for m in members:
 		if typeof(m) == TYPE_DICTIONARY:
 			_apply_job_core_skills(m)
+	_normalize_all_member_vitals()
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
 	## Older saves had no siege gear / basic potions; grant starter packs once if empty.

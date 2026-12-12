@@ -39,6 +39,8 @@ var clock_paused: bool = false
 ## "" | "win" | "lose"
 var outcome: String = ""
 var outcome_reason: String = ""
+## Lord-death loss writes HP 0 once. Timeout losses do not.
+var _knockouts_committed: bool = false
 
 
 func setup() -> void:
@@ -53,6 +55,7 @@ func setup() -> void:
 	clock_paused = false
 	outcome = ""
 	outcome_reason = ""
+	_knockouts_committed = false
 	_load_roster()
 	_spawn_defenders()
 	_spawn_def_lord()
@@ -287,6 +290,8 @@ func deploy(gate: String, source_id: String) -> String:
 		return "길드원을 찾을 수 없습니다"
 	if is_incapacitated(source_id):
 		return "%s — 빈사 상태라 이번 공성전에 다시 출전할 수 없습니다" % str(src.get("name", ""))
+	if needs_recovery(source_id):
+		return "%s — 의무실에서 회복해야 출전할 수 있습니다" % str(src.get("name", ""))
 	var current := gate_of(source_id)
 	if current == gate:
 		_remove_attacker(source_id)
@@ -303,6 +308,44 @@ func deploy(gate: String, source_id: String) -> String:
 
 func is_incapacitated(source_id: String) -> bool:
 	return source_id != "" and incapacitated.has(source_id)
+
+
+func needs_recovery(source_id: String) -> bool:
+	var gs := _game_state()
+	if gs == null or not gs.has_method("get_member_by_id") or not gs.has_method("member_needs_hospital"):
+		return false
+	var member: Dictionary = gs.call("get_member_by_id", source_id)
+	if member.is_empty():
+		return false
+	return bool(gs.call("member_needs_hospital", member))
+
+
+func lord_needs_recovery() -> bool:
+	var lid := str(lord.get("id", "m_lord"))
+	return needs_recovery(lid)
+
+
+func commit_lord_defeat_injuries() -> int:
+	## Only a lord 빈사 loss leaves guild HP at 0 for the infirmary.
+	if _knockouts_committed or not is_lord_dead():
+		return 0
+	_knockouts_committed = true
+	var ids: Array = []
+	var lid := str(lord.get("id", "m_lord"))
+	if lid != "":
+		ids.append(lid)
+	for sid in incapacitated.keys():
+		ids.append(str(sid))
+	for gate in GATES:
+		for u in attackers[gate]:
+			if float(u.get("hp", 0)) <= 0.0:
+				var sid := str(u.get("source_id", ""))
+				if sid != "":
+					ids.append(sid)
+	var gs := _game_state()
+	if gs == null or not gs.has_method("apply_siege_knockouts"):
+		return 0
+	return int(gs.call("apply_siege_knockouts", ids))
 
 
 func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
