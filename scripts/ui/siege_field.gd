@@ -567,6 +567,49 @@ func sync() -> void:
 				var sid := str(unit.get("source_id", ""))
 				if sid != "" and battle.has_method("mark_incapacitated"):
 					battle.mark_incapacitated(sid, unit)
+	layout_nameplates()
+
+
+func layout_nameplates() -> void:
+	## Neighboring fighters get different name rows so labels stay off each other.
+	if battle == null:
+		return
+	for gate in battle.GATES:
+		var units: Array = []
+		for f in fighters_on(str(gate)):
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			units.append(f)
+		units.sort_custom(func(a, b):
+			if absf(a.position.y - b.position.y) > 1.0:
+				return a.position.y < b.position.y
+			return a.position.x < b.position.x
+		)
+		var placed: Array = []
+		for f in units:
+			var row := 0
+			var chosen := _name_rect(f, 0)
+			for candidate in 8:
+				var rect := _name_rect(f, candidate)
+				var hit := false
+				for prev in placed:
+					if rect.intersects(prev):
+						hit = true
+						break
+				if not hit:
+					row = candidate
+					chosen = rect
+					break
+				row = candidate
+				chosen = rect
+			if f.has_method("set_name_lane"):
+				f.set_name_lane(row)
+			placed.append(chosen)
+
+
+func _name_rect(fighter, row: int) -> Rect2:
+	var lift := 28.0 * float(row)
+	return Rect2(fighter.position + Vector2(-84.0, -98.0 - lift), Vector2(168.0, 26.0))
 
 
 func average(faction: String) -> Vector2:
