@@ -292,11 +292,19 @@ func _run() -> void:
 					for f in field.fighters.values():
 						if is_instance_valid(f):
 							f._physics_process(0.05)
+					## Field separation runs after every fighter has moved this tick.
+					if field.has_method("separate_fighters"):
+						field.separate_fighters()
 				var mid := _lane_sample(field, "서문")
 				for _j in 90:
 					for f in field.fighters.values():
 						if is_instance_valid(f):
 							f._physics_process(0.05)
+					if field.has_method("separate_fighters"):
+						field.separate_fighters()
+				## The burst advances several seconds of combat in one frame, so arrows
+				## are still in the air. Drop them before later checks wait on real time.
+				_drop_inflight_shots(scene)
 				var late := _lane_sample(field, "서문")
 				var gate_hp1 := float(field.battle.gate_hp.get("서문", 0.0))
 				if int(mid.swings) <= int(sample.swings):
@@ -983,8 +991,13 @@ func _check_death_vanish(field) -> void:
 		_fail("death FX did not start")
 		return
 	_pass("death FX starts on fatal hit")
-	# Bleach → flash → vanish takes ~0.8s.
+	# Bleach → flash → vanish takes ~0.8s. Hold the fight and drop shots
+	# already in the air so this wait measures the FX.
+	var was_fighting := bool(field.fighting)
+	field.fighting = false
+	_drop_inflight_shots(field)
 	await create_timer(1.2).timeout
+	field.fighting = was_fighting
 	if is_instance_valid(fighter):
 		_fail("dead fighter node still present after vanish")
 		return
@@ -1120,6 +1133,22 @@ func _expect_rect(design: Control, name: String, pos: Vector2, size: Vector2) ->
 		_fail("%s size %s expected %s" % [name, actual_size, size])
 	else:
 		_pass("%s size ok" % name)
+
+
+func _drop_inflight_shots(host: Node) -> void:
+	if host == null:
+		return
+	var doomed: Array = []
+	var stack: Array = [host]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child in node.get_children():
+			stack.append(child)
+		if node is CombatProjectile:
+			doomed.append(node)
+	for bolt in doomed:
+		if is_instance_valid(bolt):
+			bolt.free()
 
 
 func _finish() -> void:

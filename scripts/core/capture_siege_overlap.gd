@@ -50,15 +50,11 @@ func _run() -> void:
 	await process_frame
 	await create_timer(0.2).timeout
 
-	## Let combat close the gap, then give separation a few extra physics ticks.
-	for _i in 140:
-		for f in field.fighters.values():
-			if f != null and is_instance_valid(f):
-				f._physics_process(0.05)
-		await process_frame
-	for f2 in field.fighters.values():
-		if f2 != null and is_instance_valid(f2) and f2.has_method("_resolve_overlap"):
-			f2._resolve_overlap()
+	## Let the live physics tick close the crowd. Manual 0.05s steps pack bodies
+	## tighter than the fight the player sees, so the capture waits on real frames.
+	await create_timer(2.0).timeout
+	if field.has_method("separate_fighters"):
+		field.separate_fighters()
 	if field.has_method("layout_nameplates"):
 		field.layout_nameplates()
 
@@ -69,18 +65,24 @@ func _run() -> void:
 	scene.call("_apply_camera")
 	await process_frame
 	await create_timer(0.2).timeout
+	if field.has_method("layout_nameplates"):
+		field.layout_nameplates()
 	root.get_texture().get_image().save_png("%s/siege_overlap_west_1648x928.png" % OUT_DIR)
 	print("WROTE west")
 
 	scene.call("_camera_center_on", battle.ANCHOR["중문"])
 	await process_frame
 	await create_timer(0.15).timeout
+	if field.has_method("layout_nameplates"):
+		field.layout_nameplates()
 	root.get_texture().get_image().save_png("%s/siege_overlap_center_1648x928.png" % OUT_DIR)
 	print("WROTE center")
 
 	scene.call("_camera_center_on", battle.ANCHOR["동문"])
 	await process_frame
 	await create_timer(0.15).timeout
+	if field.has_method("layout_nameplates"):
+		field.layout_nameplates()
 	root.get_texture().get_image().save_png("%s/siege_overlap_east_1648x928.png" % OUT_DIR)
 	print("WROTE east")
 
@@ -89,6 +91,8 @@ func _run() -> void:
 	scene.call("_apply_camera")
 	await process_frame
 	await create_timer(0.2).timeout
+	if field.has_method("layout_nameplates"):
+		field.layout_nameplates()
 	root.get_texture().get_image().save_png("%s/siege_overlap_full_1648x928.png" % OUT_DIR)
 	print("WROTE full")
 	quit()

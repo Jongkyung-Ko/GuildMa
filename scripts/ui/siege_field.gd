@@ -35,6 +35,10 @@ var _threats: Dictionary = {}
 var _doors: Dictionary = {}
 var _engines: Array = []
 var _def_lord_retarget_t: float = 0.0
+## gate -> Array of fighters. Rebuilt only when roster or gate assignment changes.
+var _gate_cache: Dictionary = {}
+var _gate_cache_dirty: bool = true
+var _nameplate_sig: String = ""
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -42,6 +46,8 @@ func setup(p_battle, p_actors: Node) -> void:
 	actors = p_actors
 	_balance = _read_balance()
 	_ensure_doors()
+	## Run after fighter movement so one field pass can separate the crowd.
+	process_physics_priority = 64
 
 
 func set_context(fighter) -> void:
@@ -255,13 +261,78 @@ func hp_totals(gate: String) -> Dictionary:
 
 
 func fighters_on(gate: String) -> Array:
-	var out: Array = []
+	if _gate_cache_dirty:
+		_rebuild_gate_cache()
+	var cached: Array = _gate_cache.get(gate, [])
+	return cached
+
+
+func _rebuild_gate_cache() -> void:
+	_gate_cache.clear()
 	for f in fighters.values():
 		if f == null or not is_instance_valid(f):
 			continue
-		if str(f.gate_id) == gate:
-			out.append(f)
-	return out
+		var gate := str(f.gate_id)
+		if not _gate_cache.has(gate):
+			_gate_cache[gate] = []
+		(_gate_cache[gate] as Array).append(f)
+	_gate_cache_dirty = false
+
+
+func _invalidate_gate_cache() -> void:
+	_gate_cache_dirty = true
+
+
+func _physics_process(_delta: float) -> void:
+	separate_fighters()
+
+
+func separate_fighters() -> void:
+	## One crowd pass per physics tick. Each pair is pushed apart once per iteration,
+	## and the pass stops as soon as no living pair is closer than the body gap.
+	if _gate_cache_dirty:
+		_rebuild_gate_cache()
+	var gap: float = FighterScript.BODY_GAP
+	var iters: int = FighterScript.SEPARATION_ITERS
+	for gate in _gate_cache.keys():
+		var units: Array = []
+		for f in _gate_cache[gate]:
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			units.append(f)
+		if units.size() < 2:
+			continue
+		for _iter in iters:
+			var moved := false
+			## Each fighter steps away from every close neighbor, same as the old
+			## per-fighter sweep. One field pass replaces doing that on every body.
+			for a in units:
+				for b in units:
+					if a == b:
+						continue
+					if _separate_pair(a, b, gap):
+						moved = true
+			if not moved:
+				break
+
+
+func _separate_pair(a, b, gap: float) -> bool:
+	var away: Vector2 = a.position - b.position
+	var dist := away.length()
+	if dist < 0.05:
+		var sign := 1.0 if a._crowd_index() >= b._crowd_index() else -1.0
+		away = Vector2(sign, sign * 0.65)
+		dist = away.length()
+	if dist >= gap:
+		return false
+	var dir := away / dist
+	var need := gap - dist
+	var a_before: Vector2 = a.position
+	a.position = Zones.clamp_point(a.position + dir * (need * 0.5), a._allowed())
+	var shifted: float = a.position.distance_to(a_before)
+	var rest := maxf(0.0, need * 0.5 + (need * 0.5 - shifted))
+	b.position = Zones.clamp_point(b.position - dir * rest, b._allowed())
+	return true
 
 
 func living_allies() -> Array:
@@ -544,14 +615,17 @@ func sync() -> void:
 		if gone != null and is_instance_valid(gone):
 			gone.queue_free()
 		fighters.erase(uid)
+		_invalidate_gate_cache()
 	for uid in want.keys():
 		var spec: Dictionary = want[uid]
 		var fighter = fighters.get(uid)
 		if fighter == null or not is_instance_valid(fighter):
 			fighter = _spawn(str(uid), spec)
 			fighters[uid] = fighter
+			_invalidate_gate_cache()
 		elif str(fighter.gate_id) != str(spec.gate):
 			fighter.gate_id = str(spec.gate)
+			_invalidate_gate_cache()
 			fighter.home = _home(spec)
 			fighter.position = fighter.home
 		var unit: Dictionary = spec.unit
@@ -570,10 +644,26 @@ func sync() -> void:
 	layout_nameplates()
 
 
+func _nameplate_signature() -> String:
+	var parts: PackedStringArray = []
+	for uid in fighters.keys():
+		var f = fighters[uid]
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		parts.append("%s:%d:%d" % [str(uid), int(round(f.position.x)), int(round(f.position.y))])
+	parts.sort()
+	return "|".join(parts)
+
+
 func layout_nameplates() -> void:
 	## Neighboring fighters get different name rows so labels stay off each other.
+	## Skip the sort while nobody has moved a full pixel since the last layout.
 	if battle == null:
 		return
+	var sig := _nameplate_signature()
+	if sig == _nameplate_sig:
+		return
+	_nameplate_sig = sig
 	for gate in battle.GATES:
 		var units: Array = []
 		for f in fighters_on(str(gate)):
@@ -585,31 +675,48 @@ func layout_nameplates() -> void:
 				return a.position.y < b.position.y
 			return a.position.x < b.position.x
 		)
+		var bodies: Array = []
+		for other in units:
+			bodies.append(_body_rect(other))
 		var placed: Array = []
-		for f in units:
+		for i in units.size():
+			var f = units[i]
 			var row := 0
 			var chosen := _name_rect(f, 0)
-			for candidate in 8:
+			var best_hit := INF
+			for candidate in 6:
 				var rect := _name_rect(f, candidate)
-				var hit := false
+				var hit_area := 0.0
+				for b in bodies.size():
+					if b == i:
+						continue
+					if rect.intersects(bodies[b]):
+						hit_area += rect.intersection(bodies[b]).get_area()
 				for prev in placed:
 					if rect.intersects(prev):
-						hit = true
-						break
-				if not hit:
+						hit_area += rect.intersection(prev).get_area()
+				if hit_area <= 0.0:
 					row = candidate
 					chosen = rect
+					best_hit = 0.0
 					break
-				row = candidate
-				chosen = rect
+				if hit_area < best_hit:
+					best_hit = hit_area
+					row = candidate
+					chosen = rect
 			if f.has_method("set_name_lane"):
 				f.set_name_lane(row)
 			placed.append(chosen)
 
 
 func _name_rect(fighter, row: int) -> Rect2:
+	## Match the drawn nameplate: 220px label plus the HP bar under it.
 	var lift := 28.0 * float(row)
-	return Rect2(fighter.position + Vector2(-84.0, -98.0 - lift), Vector2(168.0, 26.0))
+	return Rect2(fighter.position + Vector2(-110.0, -98.0 - lift), Vector2(220.0, 42.0))
+
+
+func _body_rect(fighter) -> Rect2:
+	return Rect2(fighter.position + Vector2(-34.0, -72.0), Vector2(68.0, 88.0))
 
 
 func average(faction: String) -> Vector2:
@@ -644,6 +751,7 @@ func teleport_lord(gate: String) -> void:
 	if lord == null or not is_instance_valid(lord):
 		return
 	lord.gate_id = gate
+	_invalidate_gate_cache()
 	lord.siege_side = "lord"
 	if lord.has_method("appear_at"):
 		lord.appear_at(spot)
@@ -678,6 +786,7 @@ func teleport_def_lord(gate: String) -> void:
 	if lord == null or not is_instance_valid(lord):
 		return
 	lord.gate_id = gate
+	_invalidate_gate_cache()
 	lord.siege_side = "def"
 	if lord.has_method("appear_at"):
 		lord.appear_at(spot)
@@ -743,6 +852,7 @@ func retire_fighter(fighter) -> void:
 			break
 	if uid != "":
 		fighters.erase(uid)
+		_invalidate_gate_cache()
 	if battle != null and uid == "lord":
 		# Keep lord data but mark defeated so counts stay honest.
 		if battle.has_method("mark_lord_defeated"):
