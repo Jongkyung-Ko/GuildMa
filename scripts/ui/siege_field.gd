@@ -17,7 +17,7 @@ const GATE_HOUSE_OPEN_TEX := {
 }
 ## Plate positions over scrubbed wall openings (baked E/W gate art removed from map).
 const GATE_HOUSE_POS := {
-	"서문": Vector2(929, 1291),
+	"서문": Vector2(560, 1240),
 	"동문": Vector2(3360, 1240),
 }
 const GATE_DOOR_TEX := "res://assets/icons/siege/gate_door.png"

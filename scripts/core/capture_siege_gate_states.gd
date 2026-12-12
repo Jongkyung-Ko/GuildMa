@@ -51,7 +51,7 @@ func _run() -> void:
 		battle.gate_hp[gate] = float(battle.GATE_HP_MAX)
 		field.call("_refresh_door", gate)
 	scene.set("_zoom", 1.35)
-	scene.call("_camera_center_on", Vector2(929, 1291))
+	scene.call("_camera_center_on", Vector2(560, 1240))
 	scene.call("_apply_camera")
 	await process_frame
 	await create_timer(0.2).timeout
@@ -68,7 +68,7 @@ func _run() -> void:
 	for gate in ["서문", "동문"]:
 		battle.gate_hp[gate] = 0.0
 		field.call("_refresh_door", gate)
-	scene.call("_camera_center_on", Vector2(929, 1291))
+	scene.call("_camera_center_on", Vector2(560, 1240))
 	await process_frame
 	await create_timer(0.2).timeout
 	root.get_texture().get_image().save_png("%s/siege_gate_west_open_1648x928.png" % OUT_DIR)
