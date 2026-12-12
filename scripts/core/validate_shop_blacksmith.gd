@@ -55,10 +55,71 @@ func _run() -> void:
 		_fail("buy sword_basic")
 	elif gs.inventory_qty("sword_basic") < 1:
 		_fail("inventory missing purchased sword")
-	elif gs.gold != gold0 - 2400:
+	elif gs.gold != gold0 - 800:
 		_fail("gold not deducted correctly (%d)" % gs.gold)
 	else:
 		_pass("buy sword + gold deduct")
+
+	# Regional shop filter: north/south exclusives hidden in central elderwood
+	var central_weapons: Array = gs.shop_items_by_category("weapon")
+	var central_ids := {}
+	for w in central_weapons:
+		central_ids[str(w.get("id", ""))] = true
+	if central_ids.has("sword_frost") or central_ids.has("blade_abyss"):
+		_fail("central shop should hide north/south exclusive weapons")
+	else:
+		_pass("central shop hides regional exclusives")
+	if not central_ids.has("sword_basic"):
+		_fail("central shop missing baseline sword_basic")
+	else:
+		_pass("central shop keeps baseline weapons")
+
+	# North frostheim should list north gear, not south
+	root.set_meta("village_town_id", "frostheim")
+	var north_ids := {}
+	for w2 in gs.shop_items_by_category("weapon"):
+		north_ids[str(w2.get("id", ""))] = true
+	if not north_ids.has("sword_frost") or not north_ids.has("bow_northwind"):
+		_fail("frostheim missing north weapons")
+	elif north_ids.has("blade_abyss") or north_ids.has("staff_nether"):
+		_fail("frostheim should not sell south weapons")
+	elif north_ids.has("axe_glacier"):
+		_fail("frostheim should not yet sell stoneguard+ axe_glacier")
+	else:
+		_pass("frostheim north shop filter")
+
+	root.set_meta("village_town_id", "stoneguard")
+	var sg_ids := {}
+	for w3 in gs.shop_items_by_category("weapon"):
+		sg_ids[str(w3.get("id", ""))] = true
+	if not sg_ids.has("axe_glacier"):
+		_fail("stoneguard missing axe_glacier")
+	else:
+		_pass("stoneguard unlocks axe_glacier")
+
+	root.set_meta("village_town_id", "demonfall")
+	var south_ids := {}
+	for w4 in gs.shop_items_by_category("weapon"):
+		south_ids[str(w4.get("id", ""))] = true
+	if not south_ids.has("blade_abyss") or not south_ids.has("bow_doomstring"):
+		_fail("demonfall missing south weapons")
+	elif south_ids.has("sword_frost"):
+		_fail("demonfall should not sell north weapons")
+	elif south_ids.has("staff_nether"):
+		_fail("demonfall should not yet sell abyssgate staff_nether")
+	else:
+		_pass("demonfall south shop filter")
+
+	# Buy + equip a regional weapon
+	root.set_meta("village_town_id", "frostheim")
+	gs.gold = maxi(int(gs.gold), 10000)
+	if not gs.buy_item("sword_frost", 1):
+		_fail("buy sword_frost in frostheim")
+	elif not gs.equip_item("m_lord", "sword_frost", 0):
+		_fail("equip sword_frost on lord")
+	else:
+		_pass("buy+equip regional weapon")
+	root.set_meta("village_town_id", "elderwood")
 
 	# Insufficient gold block
 	gs.gold = 10
@@ -69,13 +130,16 @@ func _run() -> void:
 
 	gs.gold = 5000
 	var before_sell_gold: int = gs.gold
+	var before_sell_qty: int = gs.inventory_qty("sword_basic")
 	var sell_price: int = gs.sell_price_of("sword_basic")
-	if not gs.sell_item("sword_basic", 1, 0):
+	if before_sell_qty <= 0:
+		_fail("no sword_basic to sell")
+	elif not gs.sell_item("sword_basic", 1, 0):
 		_fail("sell sword")
 	elif gs.gold != before_sell_gold + sell_price:
 		_fail("sell gold mismatch")
-	elif gs.inventory_qty("sword_basic") != 0:
-		_fail("sold item still in inventory")
+	elif gs.inventory_qty("sword_basic") != before_sell_qty - 1:
+		_fail("sold item qty did not decrease")
 	else:
 		_pass("sell sword + gold credit")
 
@@ -122,6 +186,38 @@ func _run() -> void:
 		_fail("equip enhanced sword")
 	else:
 		_pass("equip enhanced gear")
+
+	# Socket gem path (uncommon+ gear has slots)
+	gs.gold = maxi(gs.gold, 2000)
+	gs.add_item("sword_steel", 1, 0)
+	gs.add_item("crystal_shadow", 2, 0)
+	gs.add_item("crystal_ice", 2, 0)
+	if gs.socket_gem_catalog.is_empty():
+		_fail("socket gem catalog empty")
+	else:
+		_pass("socket gem catalog size=%d" % gs.socket_gem_catalog.size())
+	var sock_slots: int = gs.socket_slot_count("sword_steel", 0)
+	if sock_slots < 1:
+		_fail("sword_steel should have >=1 socket slot")
+	else:
+		_pass("sword_steel socket slots=%d" % sock_slots)
+	var sock_res: Dictionary = gs.socket_gem_into_item("sword_steel", 0, [], "crystal_shadow", 0)
+	if not bool(sock_res.get("ok", false)):
+		_fail("socket gem into sword_steel: %s" % sock_res.get("message", ""))
+	elif not gs.sockets_equal(sock_res.get("sockets", []), ["crystal_shadow"]):
+		_fail("socket result mismatch %s" % str(sock_res.get("sockets", [])))
+	else:
+		_pass("socket crystal_shadow into sword_steel")
+	if not gs.equip_item("m_lord", "sword_steel", 0, ["crystal_shadow"]):
+		_fail("equip socketed sword")
+	else:
+		_pass("equip socketed gear")
+	# Common gear has no slots
+	var blocked_sock: Dictionary = gs.socket_gem_into_item("sword_basic", 1, [], "crystal_ice", 0)
+	if bool(blocked_sock.get("ok", false)):
+		_fail("common gear should not accept sockets")
+	else:
+		_pass("common gear socket blocked")
 
 	# Scene loads
 	for fid in ["shop", "blacksmith", "warehouse", "guild", "gate"]:

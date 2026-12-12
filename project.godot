@@ -21,6 +21,7 @@ AudioManager="*res://scripts/core/audio_manager.gd"
 [audio]
 
 buses/default_bus_layout="res://default_bus_layout.tres"
+driver/mix_rate.web=48000
 
 [display]
 

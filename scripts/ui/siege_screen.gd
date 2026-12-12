@@ -49,6 +49,12 @@ var _deploy_gate: String = "서문"
 var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
+var _timer_label: Label = null
+var _timer_icon: TextureRect = null
+var _outcome_shown: bool = false
+var _end_dialog: AcceptDialog = null
+var _settings_overlay: Control = null
+var _settings_saved_fighting: bool = false
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(400, 840)
@@ -218,7 +224,6 @@ func _build_ui() -> void:
 		Callable(self, "_get_zoom"),
 	)
 	_side_panels.lord_goto = Callable(self, "_move_lord")
-	_side_panels.use_siege_item = Callable(self, "_deploy_siege_item")
 
 	_battle = BattleScript.new()
 	_battle.setup()
@@ -231,6 +236,7 @@ func _build_ui() -> void:
 	_field.name = "SiegeField"
 	add_child(_field)
 	_field.setup(_battle, _actors)
+	_side_panels.use_item = Callable(self, "_use_siege_item")
 
 	_deploy = DeployScript.new()
 	_deploy.name = "DeployOverlay"
@@ -241,6 +247,12 @@ func _build_ui() -> void:
 
 	_build_hotspots()
 	_build_bottom_live()
+	_build_timer_hud()
+	_end_dialog = AcceptDialog.new()
+	_end_dialog.title = "공성전 결과"
+	_end_dialog.confirmed.connect(_leave_to_map)
+	_end_dialog.canceled.connect(_leave_to_map)
+	add_child(_end_dialog)
 	_toast(_battle.log_line)
 
 
@@ -336,7 +348,7 @@ func _build_center_viewport() -> void:
 
 func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵"))
-	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", func(): SceneRouter.go_settings(false))
+	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_settings)
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
 	_start_btn = Button.new()
@@ -413,13 +425,19 @@ func _camera_center_on(plate_pos: Vector2) -> void:
 	_apply_camera()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _battle == null or _side_panels == null:
 		return
 	if _field:
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
 		_field.sync()
+	if _field and _field.fighting and _battle.has_method("tick"):
+		_battle.tick(delta)
+		if _field.has_method("tick_def_lord"):
+			_field.tick_def_lord(delta)
+	_refresh_timer_hud()
+	_check_battle_outcome()
 	_push_gate_status()
 	_push_members_if_needed()
 	_refresh_bottom_live()
@@ -428,20 +446,225 @@ func _process(_delta: float) -> void:
 	_side_panels.set_lord_gate(_battle.lord_gate)
 
 
+func _use_siege_item(item_id: String) -> Dictionary:
+	if _field == null or not _field.has_method("use_bag_item"):
+		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
+	return _field.use_bag_item(item_id)
+
+
 func _begin_combat() -> void:
 	if _field == null or _field.fighting:
+		return
+	if _battle != null and str(_battle.outcome) != "":
 		return
 	if _side_panels and _side_panels.has_method("engage_all_gates"):
 		_side_panels.engage_all_gates()
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
 	_field.fighting = true
+	if _battle != null and _battle.has_method("begin_clock"):
+		_battle.begin_clock()
 	if _deploy:
 		_deploy.visible = false
 	if _start_btn:
 		_start_btn.text = "전투 중"
 		_start_btn.disabled = true
-	_toast("세 성문에서 동시에 전투를 시작합니다.")
+	_refresh_timer_hud()
+	_toast("세 성문에서 동시에 전투를 시작합니다. 제한 시간 10분.")
+
+
+func _build_timer_hud() -> void:
+	## Clear the baked (left-clipped) clock + digits, then draw a full stopwatch Control
+	## above the bar so chrome / troop plate cannot cover it.
+	_patch_top_bar_timer_digits()
+	_timer_icon = TextureRect.new()
+	_timer_icon.name = "SiegeTimerIcon"
+	## Inset from the timer-well left/top chrome so the full rim + crown stay visible.
+	_timer_icon.position = Vector2(770, 16)
+	_timer_icon.size = Vector2(42, 40)
+	_timer_icon.custom_minimum_size = Vector2(42, 40)
+	_timer_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_timer_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_timer_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_timer_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_icon.z_index = 31
+	_timer_icon.texture = ImageTexture.create_from_image(_make_stopwatch_image(42, 40))
+	_design.add_child(_timer_icon)
+	_timer_label = Label.new()
+	_timer_label.name = "SiegeTimerHud"
+	_timer_label.position = Vector2(814, 16)
+	_timer_label.size = Vector2(86, 32)
+	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_timer_label.z_index = 31
+	_timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+	_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_timer_label.add_theme_constant_override("outline_size", 3)
+	UIStyle.apply_font(_timer_label, 20)
+	_design.add_child(_timer_label)
+	_refresh_timer_hud()
+
+
+func _patch_top_bar_timer_digits() -> void:
+	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
+	if bar == null:
+		return
+	var path := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
+	var full := Image.new()
+	if full.load(path) != OK:
+		return
+	if full.get_width() != int(DESIGN.x) or full.get_height() != int(DESIGN.y):
+		full.resize(int(DESIGN.x), int(DESIGN.y), Image.INTERPOLATE_LANCZOS)
+	if full.get_format() != Image.FORMAT_RGBA8:
+		full.convert(Image.FORMAT_RGBA8)
+	var img := full.get_region(Rect2i(0, 0, int(DESIGN.x), int(TOP_H)))
+	var fill := Color(0.055, 0.07, 0.09, 1.0)
+	## Wipe the timer well interior (keep the metal frame at ~744 / ~910).
+	for y in range(6, 58):
+		for x in range(748, 908):
+			if x < img.get_width() and y < img.get_height():
+				img.set_pixel(x, y, fill)
+	bar.texture = ImageTexture.create_from_image(img)
+
+
+func _make_stopwatch_image(w: int, h: int) -> Image:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	## Leave a transparent margin so the full rim + short crown survive UI scale.
+	_stamp_stopwatch_icon(img, Vector2(float(w) * 0.5, float(h) * 0.58), 13.0)
+	return img
+
+
+func _stamp_stopwatch_icon(img: Image, center: Vector2, radius: float) -> void:
+	var gold := Color(0.98, 0.86, 0.28, 1.0)
+	var gold_hi := Color(1.0, 0.95, 0.55, 1.0)
+	var gold_lo := Color(0.72, 0.55, 0.12, 1.0)
+	var face := Color(0.08, 0.07, 0.05, 1.0)
+	var cx := center.x
+	var cy := center.y
+	var r_out := radius
+	var r_in := radius - 4.0
+	var r_face := radius - 5.2
+	var x0 := int(floor(cx - r_out - 4.0))
+	var x1 := int(ceil(cx + r_out + 4.0))
+	var y0 := int(floor(cy - r_out - 6.0))
+	var y1 := int(ceil(cy + r_out + 3.0))
+	for y in range(maxi(0, y0), mini(img.get_height(), y1 + 1)):
+		for x in range(maxi(0, x0), mini(img.get_width(), x1 + 1)):
+			var dx := float(x) + 0.5 - cx
+			var dy := float(y) + 0.5 - cy
+			var d := sqrt(dx * dx + dy * dy)
+			## Short crown — fully inside the icon rect with margin above.
+			if absf(dx) <= 2.6 and dy >= -r_out - 4.5 and dy <= -r_out + 1.0:
+				img.set_pixel(x, y, gold_hi if absf(dx) < 1.5 else gold)
+				continue
+			if absf(dx) <= 4.0 and dy >= -r_out - 5.8 and dy <= -r_out - 4.0:
+				img.set_pixel(x, y, gold)
+				continue
+			## Side nub.
+			if dx >= r_out - 1.0 and dx <= r_out + 3.2 and absf(dy + 2.8) <= 2.4:
+				img.set_pixel(x, y, gold_lo)
+				continue
+			if d > r_out + 0.35:
+				continue
+			## Thick gold rim so the left arc stays visible when the HUD scales.
+			if d >= r_in:
+				img.set_pixel(x, y, gold_hi if dx + dy < 0.0 else gold)
+				continue
+			if d >= r_face:
+				img.set_pixel(x, y, gold_lo)
+				continue
+			## Face: yellow wedge on the left half, dark on the right.
+			var ang := atan2(dy, dx)
+			var wedge := ang > -2.5 and ang < 1.2 and dx < 2.5
+			var col := Color(0.95, 0.82, 0.2, 1.0) if wedge else face
+			## Hand toward 1 o'clock.
+			var hx := 0.55
+			var hy := -0.75
+			var proj := dx * hx + dy * hy
+			var perp := absf(dx * hy - dy * hx)
+			if proj > 0.0 and proj < r_face - 1.0 and perp < 1.15:
+				col = gold_hi
+			if d < 2.0:
+				col = gold_hi
+			img.set_pixel(x, y, col)
+
+
+func _refresh_timer_hud() -> void:
+	if _timer_label == null or _battle == null:
+		return
+	## Always show MM:SS on the chrome timer slot. Before start it stays at 10:00.
+	var text := "10:00"
+	if str(_battle.outcome) != "" or bool(_battle.started):
+		text = _battle.time_text()
+	_timer_label.text = text
+	if str(_battle.outcome) == "lose":
+		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
+	elif str(_battle.outcome) == "win":
+		_timer_label.add_theme_color_override("font_color", UIStyle.OK)
+	elif bool(_battle.started) and _battle.remaining_sec() <= 60.0:
+		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
+	else:
+		_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+
+
+func _check_battle_outcome() -> void:
+	if _outcome_shown or _battle == null:
+		return
+	var kind := str(_battle.outcome)
+	if kind == "":
+		return
+	_outcome_shown = true
+	if _field:
+		_field.fighting = false
+	if _start_btn:
+		_start_btn.text = "승리" if kind == "win" else "패배"
+		_start_btn.disabled = true
+	_refresh_timer_hud()
+	_toast(str(_battle.outcome_reason))
+	if _end_dialog:
+		_end_dialog.dialog_text = str(_battle.outcome_reason)
+		_end_dialog.popup_centered()
+
+
+func _open_settings() -> void:
+	## Overlay settings on the live siege so Back restores the in-progress battle.
+	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+		return
+	_settings_saved_fighting = _field != null and bool(_field.fighting)
+	if _field:
+		_field.fighting = false
+	if _battle:
+		_battle.clock_paused = true
+	get_tree().root.set_meta("settings_from_title", false)
+	get_tree().root.set_meta("settings_return", "siege")
+	var packed := load("res://scenes/title/settings.tscn") as PackedScene
+	if packed == null:
+		_toast("설정을 열 수 없습니다.")
+		_resume_after_settings()
+		return
+	_settings_overlay = packed.instantiate() as Control
+	_settings_overlay.set_meta("settings_as_overlay", true)
+	_settings_overlay.z_index = 120
+	_settings_overlay.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_settings_overlay)
+
+
+func close_settings_overlay() -> void:
+	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+		_settings_overlay.queue_free()
+	_settings_overlay = null
+	get_tree().root.set_meta("settings_return", "")
+	_resume_after_settings()
+
+
+func _resume_after_settings() -> void:
+	if _battle != null and str(_battle.outcome) == "" and bool(_battle.started):
+		_battle.clock_paused = false
+	if _field != null and _settings_saved_fighting and _battle != null and str(_battle.outcome) == "":
+		_field.fighting = true
+	_settings_saved_fighting = false
 
 
 func _open_deploy() -> void:
@@ -599,12 +822,6 @@ func _move_lord(gate: String) -> void:
 	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), gate])
 
 
-func _deploy_siege_item(item: Dictionary) -> Dictionary:
-	if _field == null:
-		return {"ok": false, "reason": "전장이 없습니다"}
-	return _field.deploy_siege_item(item)
-
-
 func _push_gate_status() -> void:
 	var live := {}
 	var atk_cp := 0
@@ -662,6 +879,26 @@ func _push_members_if_needed() -> void:
 	_member_sig = sig
 	var rows: Array = []
 	var seen: Dictionary = {}
+	## 빈사 first so fallen guildmates stay visible for this siege.
+	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
+		for sid in _battle.incapacitated.keys():
+			var fallen: Dictionary = _battle.incapacitated[sid]
+			seen[str(sid)] = true
+			var job_f := str(fallen.get("job", "dps"))
+			rows.append({
+				"name": str(fallen.get("name", "")),
+				"job": job_f,
+				"job_name": UIStyle.job_name(job_f),
+				"hp": 0,
+				"max_hp": int(fallen.get("max_hp", 1)),
+				"mp": int(fallen.get("mp", 0)),
+				"max_mp": int(fallen.get("max_mp", 1)),
+				"level": int(fallen.get("level", 1)),
+				"cp": int(fallen.get("cp", 0)),
+				"portrait": str(fallen.get("portrait", "")),
+				"state": "빈사",
+				"color": Color(0.55, 0.28, 0.32),
+			})
 	for gate in _battle.GATES:
 		for u in _battle.attackers[gate]:
 			var sid := str(u.get("source_id", u.get("uid", "")))
@@ -669,7 +906,7 @@ func _push_members_if_needed() -> void:
 			var alive := float(u.get("hp", 0)) > 0.0
 			var st := "대기"
 			if not alive:
-				st = "부상"
+				st = "빈사"
 			elif _battle.gate_state(gate, str(_side_panels.commands.get(gate, ""))) != "정상":
 				st = "전투 중"
 			var job := str(u.get("job", "dps"))
@@ -685,7 +922,7 @@ func _push_members_if_needed() -> void:
 				"cp": int(u.get("cp", 0)),
 				"portrait": str(u.get("portrait", "")),
 				"state": st,
-				"color": Color(0.35, 0.55, 0.9),
+				"color": Color(0.35, 0.55, 0.9) if alive else Color(0.55, 0.28, 0.32),
 			})
 	## Fill remaining slots from roster so the 3×5 grid can show up to 15.
 	for m in _battle.roster:

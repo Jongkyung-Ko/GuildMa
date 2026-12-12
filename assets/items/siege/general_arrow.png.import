@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://r1oqwyddrcgg"
-path="res://.godot/imported/siege/general_arrow.png-82814cc402f46b20464ac57caed95c69.ctex"
+uid="uid://cg5xlkr56hvyn"
+path="res://.godot/imported/general_arrow.png-8b746747c261355f96d12f644ec47cf7.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/items/siege/general_arrow.png"
-dest_files=["res://.godot/imported/siege/general_arrow.png-82814cc402f46b20464ac57caed95c69.ctex"]
+dest_files=["res://.godot/imported/general_arrow.png-8b746747c261355f96d12f644ec47cf7.ctex"]
 
 [params]
 

@@ -7,7 +7,11 @@ class_name SiegeBattle
 const GATES := ["서문", "중문", "동문"]
 const MAX_PER_GATE := 10
 const ENEMY_GUILD := "아이언월"
-const GATE_HP_MAX := 200.0
+## ~100s under ~10 early DPS/mage swingers (atk floor after GATE_DEF).
+const GATE_HP_MAX := 800.0
+const GATE_DEF := 10.0
+## Capture every gate before this clock runs out.
+const TIME_LIMIT_SEC := 600.0
 const DEF_ARCHERS_PER_GATE := 3
 
 const ANCHOR := {
@@ -22,16 +26,39 @@ var gate_hp: Dictionary = {}
 var lord_gate: String = "중문"
 var roster: Array = []
 var lord: Dictionary = {}
+## Enemy guild lord — fights with defenders and reinforces threatened gates.
+var def_lord: Dictionary = {}
+var def_lord_gate: String = "중문"
+## source_id → snapshot. HP 0 this siege → stays 빈사; cannot redeploy.
+var incapacitated: Dictionary = {}
 var log_line: String = ""
+var elapsed_sec: float = 0.0
+var started: bool = false
+## True while settings (or similar) overlays the live siege.
+var clock_paused: bool = false
+## "" | "win" | "lose"
+var outcome: String = ""
+var outcome_reason: String = ""
 
 
 func setup() -> void:
 	attackers = {"서문": [], "중문": [], "동문": []}
 	defenders = {"서문": [], "중문": [], "동문": []}
 	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
+	incapacitated = {}
+	def_lord = {}
+	def_lord_gate = "중문"
+	elapsed_sec = 0.0
+	started = false
+	clock_paused = false
+	outcome = ""
+	outcome_reason = ""
 	_load_roster()
 	_spawn_defenders()
-	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명" % [ENEMY_GUILD, DEF_ARCHERS_PER_GATE]
+	_spawn_def_lord()
+	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명 + 군주 · 제한 %d분" % [
+		ENEMY_GUILD, DEF_ARCHERS_PER_GATE, int(TIME_LIMIT_SEC / 60.0)
+	]
 
 
 func _game_state() -> Node:
@@ -126,6 +153,36 @@ func _spawn_defenders() -> void:
 		for a in range(DEF_ARCHERS_PER_GATE):
 			var archer := _make_unit(_unnamed_archer(a), "def_%s_archer_%d" % [gate, a], "def")
 			defenders[gate].append(archer)
+
+
+func _spawn_def_lord() -> void:
+	## Fortress lord for the defending guild — supports whichever gate is pressed.
+	def_lord_gate = "중문"
+	var src := {
+		"id": "enemy_lord",
+		"name": "카론",
+		"job": "lord",
+		"level": 7,
+		"portrait": "res://assets/sprites/characters/portrait_lord.png",
+	}
+	def_lord = _make_unit(src, "def_lord", "def")
+	## Tougher than a normal mirror unit so the lord can hold a lane.
+	var hp := float(def_lord.get("hp", 200.0)) * 1.85
+	def_lord["hp"] = hp
+	def_lord["max_hp"] = hp
+	def_lord["cp"] = maxi(int(def_lord.get("cp", 0)), 320)
+
+
+func is_def_lord_alive() -> bool:
+	if def_lord.is_empty():
+		return false
+	return float(def_lord.get("hp", 0.0)) > 0.0
+
+
+func mark_def_lord_defeated() -> void:
+	if typeof(def_lord) == TYPE_DICTIONARY:
+		def_lord["hp"] = 0.0
+	log_line = "%s 군주가 쓰러졌습니다" % ENEMY_GUILD
 
 
 func _unnamed_archer(index: int) -> Dictionary:
@@ -228,6 +285,8 @@ func deploy(gate: String, source_id: String) -> String:
 	var src := _find_roster(source_id)
 	if src.is_empty():
 		return "길드원을 찾을 수 없습니다"
+	if is_incapacitated(source_id):
+		return "%s — 빈사 상태라 이번 공성전에 다시 출전할 수 없습니다" % str(src.get("name", ""))
 	var current := gate_of(source_id)
 	if current == gate:
 		_remove_attacker(source_id)
@@ -240,6 +299,46 @@ func deploy(gate: String, source_id: String) -> String:
 	attackers[gate].append(_make_unit(src, "atk_%s_%s" % [gate, source_id], "atk"))
 	log_line = "%s → %s 배치 (%d/%d)" % [str(src.get("name", "")), gate, attackers[gate].size(), MAX_PER_GATE]
 	return ""
+
+
+func is_incapacitated(source_id: String) -> bool:
+	return source_id != "" and incapacitated.has(source_id)
+
+
+func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
+	## HP 0 this siege → 빈사 until the siege ends. No revive / redeploy.
+	if source_id == "" or source_id == "lord":
+		return
+	var src := _find_roster(source_id)
+	if src.is_empty() and info.is_empty() and not incapacitated.has(source_id):
+		return
+	var snap: Dictionary = incapacitated.get(source_id, {}) if incapacitated.has(source_id) else {}
+	if snap.is_empty():
+		snap = {}
+	var name := str(info.get("name", src.get("name", snap.get("name", source_id))))
+	var job := str(info.get("job", src.get("job", snap.get("job", "dps"))))
+	var level := int(info.get("level", src.get("level", snap.get("level", 1))))
+	var max_hp := int(info.get("max_hp", snap.get("max_hp", 1)))
+	if max_hp <= 0:
+		max_hp = 1
+	var cp := int(info.get("cp", snap.get("cp", _cp_of(src) if not src.is_empty() else 0)))
+	var portrait := str(info.get("portrait", src.get("portrait", snap.get("portrait", ""))))
+	if portrait == "" and not src.is_empty():
+		portrait = _portrait_of(src)
+	incapacitated[source_id] = {
+		"id": source_id,
+		"name": name,
+		"job": job,
+		"level": level,
+		"hp": 0,
+		"max_hp": max_hp,
+		"mp": int(info.get("mp", 0)),
+		"max_mp": int(info.get("max_mp", snap.get("max_mp", 0))),
+		"cp": cp,
+		"portrait": portrait,
+		"state": "빈사",
+	}
+	log_line = "%s 빈사 — 이번 공성전에서 재출전 불가" % name
 
 
 func _remove_attacker(source_id: String) -> void:
@@ -277,11 +376,14 @@ func deployed_source_ids() -> Dictionary:
 
 
 func reserve_count() -> int:
+	## Deployable reserves only — 빈사 members are out for this siege.
 	var used := deployed_source_ids()
 	var n := 0
 	for m in roster:
-		if not used.has(str(m.get("id", ""))):
-			n += 1
+		var mid := str(m.get("id", ""))
+		if used.has(mid) or is_incapacitated(mid):
+			continue
+		n += 1
 	return n
 
 
@@ -311,9 +413,66 @@ func gate_state(gate: String, command: String) -> String:
 	return "정상"
 
 
-func tick(_dt: float, _commands: Dictionary, _buffs: Dictionary) -> void:
-	## Damage is dealt by siege fighters (hunt actors). No second DPS pass.
-	pass
+func begin_clock() -> void:
+	if outcome != "":
+		return
+	started = true
+	elapsed_sec = 0.0
+
+
+func remaining_sec() -> float:
+	return maxf(0.0, TIME_LIMIT_SEC - elapsed_sec)
+
+
+func time_text() -> String:
+	var left := int(ceil(remaining_sec()))
+	var m := int(left / 60)
+	var s := left % 60
+	return "%d:%02d" % [m, s]
+
+
+func all_gates_breached() -> bool:
+	for gate in GATES:
+		if float(gate_hp.get(gate, 0.0)) > 0.0:
+			return false
+	return true
+
+
+func is_lord_dead() -> bool:
+	if lord.is_empty():
+		return false
+	return float(lord.get("hp", 1.0)) <= 0.0
+
+
+func mark_lord_defeated() -> void:
+	if typeof(lord) == TYPE_DICTIONARY:
+		lord["hp"] = 0.0
+	_set_outcome("lose", "군주가 전사해 공성전이 패배했습니다.")
+
+
+func _set_outcome(kind: String, reason: String) -> void:
+	if outcome != "":
+		return
+	outcome = kind
+	outcome_reason = reason
+	started = false
+	log_line = reason
+
+
+func tick(dt: float, _commands: Dictionary = {}, _buffs: Dictionary = {}) -> void:
+	## Damage is dealt by siege fighters (hunt actors). Clock + win/lose rules live here.
+	if outcome != "" or not started or clock_paused:
+		return
+	elapsed_sec += maxf(0.0, dt)
+	if is_lord_dead():
+		_set_outcome("lose", "군주가 전사해 공성전이 패배했습니다.")
+		return
+	if all_gates_breached():
+		_set_outcome("win", "제한 시간 안에 모든 성문을 점령했습니다.")
+		return
+	if elapsed_sec >= TIME_LIMIT_SEC:
+		_set_outcome("lose", "제한 시간 10분이 지나 공성전이 패배했습니다.")
+		return
 
 
 func _living(units: Array) -> Array:
@@ -335,6 +494,11 @@ func slot_pos(gate: String, faction: String, index: int) -> Vector2:
 func lord_pos() -> Vector2:
 	var base: Vector2 = ANCHOR.get(lord_gate, Vector2(2144, 1552))
 	return base + Vector2(0, -90)
+
+
+func def_lord_pos() -> Vector2:
+	var base: Vector2 = ANCHOR.get(def_lord_gate, Vector2(2144, 1552))
+	return base + Vector2(0, 90)
 
 
 func nearest_gate(plate: Vector2, max_dist: float = 220.0) -> String:

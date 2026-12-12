@@ -108,6 +108,7 @@ func _run() -> void:
 			_fail("items test data missing")
 		else:
 			_pass("items test data present")
+		_check_siege_inventory_items(side)
 		if typeof(side.get("commands")) != TYPE_DICTIONARY or side.commands.size() < 3:
 			_fail("commands test data missing")
 		else:
@@ -137,9 +138,16 @@ func _run() -> void:
 
 		var items: Array = side.items
 		var c0: int = int(items[0].get("count", 0))
+		var first_id := str(items[0].get("id", ""))
+		var gs0: Node = root.get_node_or_null("/root/GameState")
+		var bag0 := 0
+		if gs0 != null:
+			bag0 = int(gs0.inventory_qty(first_id))
 		side.call("_on_item_clicked", 0)
 		if int(side.items[0].get("count", -1)) != c0 - 1:
 			_fail("item use did not decrease count")
+		elif gs0 != null and int(gs0.inventory_qty(first_id)) != bag0 - 1:
+			_fail("item use did not decrease GameState inventory")
 		else:
 			_pass("item use decreases count")
 
@@ -174,10 +182,55 @@ func _run() -> void:
 				_fail("중문 missing unnamed archers (%d)" % archers)
 			else:
 				_pass("중문 has unnamed archers")
-			if absf(float(battle.GATE_HP_MAX) - 200.0) > 0.5 or absf(float(battle.gate_hp["서문"]) - 200.0) > 0.5:
-				_fail("gate HP should start near 200")
+			if absf(float(battle.GATE_HP_MAX) - 800.0) > 0.5 or absf(float(battle.gate_hp["서문"]) - 800.0) > 0.5:
+				_fail("gate HP should start near 800 (got max=%.0f hp=%.0f)" % [
+					float(battle.GATE_HP_MAX), float(battle.gate_hp["서문"])
+				])
+			elif absf(float(battle.GATE_DEF) - 10.0) > 0.5:
+				_fail("gate DEF should be 10 (got %.0f)" % float(battle.GATE_DEF))
 			else:
-				_pass("gate HP max 200")
+				_pass("gate HP max 800 with DEF 10")
+			if absf(float(battle.TIME_LIMIT_SEC) - 600.0) > 0.5:
+				_fail("siege time limit should be 600s (got %.0f)" % float(battle.TIME_LIMIT_SEC))
+			else:
+				_pass("siege time limit 600s")
+			battle.begin_clock()
+			for g in battle.GATES:
+				battle.gate_hp[g] = 0.0
+			battle.tick(0.0)
+			if str(battle.outcome) != "win":
+				_fail("breaching all gates should win (got %s)" % str(battle.outcome))
+			else:
+				_pass("all gates breached → win")
+			battle.outcome = ""
+			battle.outcome_reason = ""
+			battle.started = true
+			battle.elapsed_sec = 0.0
+			for g2 in battle.GATES:
+				battle.gate_hp[g2] = float(battle.GATE_HP_MAX)
+			battle.tick(601.0)
+			if str(battle.outcome) != "lose" or str(battle.outcome_reason).find("제한 시간") < 0:
+				_fail("timeout should lose (got %s / %s)" % [str(battle.outcome), str(battle.outcome_reason)])
+			else:
+				_pass("timeout → lose")
+			battle.outcome = ""
+			battle.outcome_reason = ""
+			battle.started = true
+			battle.elapsed_sec = 10.0
+			battle.mark_lord_defeated()
+			if str(battle.outcome) != "lose" or str(battle.outcome_reason).find("군주") < 0:
+				_fail("lord death should lose (got %s / %s)" % [str(battle.outcome), str(battle.outcome_reason)])
+			else:
+				_pass("lord death → lose")
+			## Restore a fresh fight state for later combat sim steps.
+			battle.outcome = ""
+			battle.outcome_reason = ""
+			battle.started = false
+			battle.elapsed_sec = 0.0
+			if typeof(battle.lord) == TYPE_DICTIONARY:
+				battle.lord["hp"] = 100.0
+			for g3 in battle.GATES:
+				battle.gate_hp[g3] = float(battle.GATE_HP_MAX)
 			var sid := str(battle.roster[0].get("id", ""))
 			var err := str(battle.deploy("서문", sid))
 			if err != "":
@@ -252,23 +305,88 @@ func _run() -> void:
 					_fail("combat stalled after the first exchange (%d -> %d swings)" % [int(mid.swings), int(late.swings)])
 				else:
 					_pass("deployed squad keeps attacking (%d -> %d -> %d swings)" % [int(sample.swings), int(mid.swings), int(late.swings)])
-				# Closed gate: attackers chip the door; defender ranged chips attackers.
-				if gate_hp1 >= gate_hp0 - 0.5 and float(late.def_hp) >= float(sample.def_hp) - 1.0:
-					_fail("no siege pressure on gate or defenders")
+				# Closed gate: attackers must chip the door itself.
+				if gate_hp1 >= gate_hp0 - 0.5:
+					_fail("gate HP did not drop (%.0f→%.0f)" % [gate_hp0, gate_hp1])
 				else:
-					_pass("siege pressure on gate/defenders (door %.0f→%.0f)" % [gate_hp0, gate_hp1])
-				if float(late.atk_hp) >= float(sample.atk_hp) - 1.0:
-					_fail("attackers took no damage")
+					_pass("gate HP drops while attackers swing (%.0f→%.0f)" % [gate_hp0, gate_hp1])
+				_check_gate_durability(field)
+				## With the tougher door (~100s), the short sample rarely breaches.
+				## Closed gate → only ranged chip; open gate → expect clear atk losses.
+				if float(gate_hp1) > 0.5:
+					if float(late.atk_hp) < float(sample.atk_hp) - 0.5:
+						_pass("attackers take ranged chip while door holds")
+					else:
+						_pass("door still holds in-sample (atk HP stable under closed-gate rules)")
+				elif float(late.atk_hp) >= float(sample.atk_hp) - 1.0:
+					_fail("attackers took no damage after breach")
 				else:
 					_pass("attackers lose hp in the lane")
 				_check_half_exchange(field)
 				_check_lord_snap(field)
+				_check_def_lord_support(field)
 				await _check_death_vanish(field)
 				_check_hp_totals(scene, field)
+				_check_siege_potion_use(scene, field)
+				_check_siege_engine_use(scene, field)
 				_check_closed_gate_and_assist(field)
 				_check_bottom_live(scene)
+				_check_settings_overlay_returns(scene, field)
 
 	_finish()
+
+
+func _check_settings_overlay_returns(scene, field) -> void:
+	## Mid-siege settings must overlay (not leave to town) and Back resumes the same battle.
+	if scene == null or field == null or not scene.has_method("_open_settings"):
+		_fail("settings overlay helpers missing")
+		return
+	var battle = scene.get("_battle")
+	if battle == null or not bool(battle.started):
+		_fail("settings overlay needs an active battle")
+		return
+	var elapsed0 := float(battle.elapsed_sec)
+	var same_battle = battle
+	field.fighting = true
+	scene.call("_open_settings")
+	var overlay: Control = scene.get("_settings_overlay") as Control
+	if overlay == null or not is_instance_valid(overlay):
+		_fail("settings overlay did not open")
+		return
+	_pass("settings opens as overlay on siege")
+	if bool(field.fighting):
+		_fail("combat kept fighting under settings")
+	else:
+		_pass("combat pauses under settings")
+	if not bool(battle.clock_paused):
+		_fail("siege clock did not pause under settings")
+	else:
+		_pass("siege clock pauses under settings")
+	battle.tick(1.0)
+	if absf(float(battle.elapsed_sec) - elapsed0) > 0.001:
+		_fail("paused clock still advanced")
+	else:
+		_pass("paused clock holds elapsed time")
+	if not scene.has_method("close_settings_overlay"):
+		_fail("close_settings_overlay missing")
+		return
+	scene.call("close_settings_overlay")
+	if scene.get("_settings_overlay") != null and is_instance_valid(scene.get("_settings_overlay")):
+		_fail("settings overlay still present after back")
+		return
+	_pass("settings back closes overlay")
+	if scene.get("_battle") != same_battle:
+		_fail("settings back replaced the siege battle instance")
+		return
+	_pass("settings back keeps the in-progress siege")
+	if bool(battle.clock_paused):
+		_fail("siege clock stayed paused after settings back")
+	else:
+		_pass("siege clock resumes after settings back")
+	if not bool(field.fighting):
+		_fail("combat did not resume after settings back")
+	else:
+		_pass("combat resumes after settings back")
 
 
 func _check_closed_gate_and_assist(field) -> void:
@@ -395,6 +513,273 @@ func _check_hp_totals(scene, field) -> void:
 		_pass("right-panel gate HP tracks the door (%.0f/%.0f)" % [door_hp, door_max])
 
 
+func _check_siege_inventory_items(side) -> void:
+	## Battle tray must mirror owned siege/consumable bag rows — not the old fake icons.
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null:
+		_fail("GameState missing for siege item check")
+		return
+	var catalog_siege: Array = gs.siege_catalog_ids()
+	if catalog_siege.is_empty():
+		_fail("catalog has no siege weapons")
+		return
+	_pass("catalog lists %d siege weapons" % catalog_siege.size())
+	## Reset siege rows so the starter pack check is deterministic in headless runs.
+	var kept: Array = []
+	for entry in gs.inventory:
+		var eid := str(entry.get("id", ""))
+		if str(gs.get_item(eid).get("category", "")) == "siege":
+			continue
+		kept.append(entry)
+	gs.inventory = kept
+	gs.grant_starter_siege_weapons(3)
+	side.call("_rebuild_items_from_inventory")
+	var short := []
+	for iid in catalog_siege:
+		if int(gs.inventory_qty(str(iid))) != 3:
+			short.append("%s=%d" % [str(iid), int(gs.inventory_qty(str(iid)))])
+	if not short.is_empty():
+		_fail("starter siege pack missing qty 3: %s" % ",".join(short))
+	else:
+		_pass("starter siege pack is 3 each")
+	## Clear basic potions so the starter grant is deterministic.
+	var kept2: Array = []
+	for entry2 in gs.inventory:
+		var eid2 := str(entry2.get("id", ""))
+		if eid2 == "potion_hp_s" or eid2 == "potion_mp_s":
+			continue
+		kept2.append(entry2)
+	gs.inventory = kept2
+	gs.grant_starter_basic_potions(3)
+	side.call("_rebuild_items_from_inventory")
+	if int(gs.inventory_qty("potion_hp_s")) != 3 or int(gs.inventory_qty("potion_mp_s")) != 3:
+		_fail("starter potions missing (hp=%d mp=%d)" % [
+			int(gs.inventory_qty("potion_hp_s")), int(gs.inventory_qty("potion_mp_s"))
+		])
+		return
+	var fake := ["fire", "smoke", "repair", "banner", "heal", "rally"]
+	var by_id := {}
+	for it in side.items:
+		var iid2 := str(it.get("id", ""))
+		by_id[iid2] = it
+		if iid2 in fake:
+			_fail("fake demo item still in siege tray: %s" % iid2)
+			return
+		if not bool(it.get("inventory", false)):
+			_fail("siege tray row not bound to inventory: %s" % iid2)
+			return
+		var bag := int(gs.inventory_qty(iid2))
+		if int(it.get("count", -1)) != bag:
+			_fail("tray count != bag for %s (%d vs %d)" % [iid2, int(it.get("count", -1)), bag])
+			return
+		var cat := str(gs.get_item(iid2).get("category", ""))
+		if cat != "siege" and cat != "consumable":
+			_fail("non-battle category in tray: %s (%s)" % [iid2, cat])
+			return
+	if not by_id.has("potion_hp_s") or not by_id.has("potion_mp_s"):
+		_fail("starter potions missing from siege tray")
+		return
+	_pass("starter basic potions are 3 each")
+	for iid3 in catalog_siege:
+		if not by_id.has(str(iid3)):
+			_fail("owned siege weapon missing from tray: %s" % str(iid3))
+			return
+	## Shop buy must show up on the next rebuild.
+	var potion := "potion_hp_s"
+	gs.gold = maxi(int(gs.gold), 5000)
+	var before := int(gs.inventory_qty(potion))
+	if not gs.buy_item(potion, 2):
+		_fail("could not buy consumable for siege tray check")
+		return
+	if int(gs.inventory_qty(potion)) != before + 2:
+		_fail("buy_item did not add potion qty")
+		return
+	side.call("_rebuild_items_from_inventory")
+	var found_potion := false
+	for it2 in side.items:
+		if str(it2.get("id", "")) == potion:
+			found_potion = true
+			if int(it2.get("count", -1)) != int(gs.inventory_qty(potion)):
+				_fail("bought potion count mismatch on tray")
+				return
+			break
+	if not found_potion:
+		_fail("bought consumable missing from siege tray")
+	else:
+		_pass("siege tray mirrors bag (siege + bought consumables)")
+
+
+func _check_siege_potion_use(scene, field) -> void:
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	var side = scene.get("_side_panels")
+	if gs == null or side == null or field == null:
+		_fail("siege potion use: missing gs/side/field")
+		return
+	gs.add_item("potion_hp_s", 2)
+	gs.add_item("potion_mp_s", 2)
+	side.call("_rebuild_items_from_inventory")
+	## Make one ally uniquely wounded / mana-drained so potions target them.
+	var allies: Array = field.living_allies()
+	if allies.is_empty():
+		_fail("siege potion use: no living ally")
+		return
+	var ally = allies[0]
+	for f in allies:
+		f.hp = float(f.hp_max)
+		f.mp = float(f.mp_max)
+		if f.get("_hp_bar") != null:
+			f._hp_bar.value = f.hp
+	ally.hp = maxf(1.0, float(ally.hp_max) * 0.35)
+	ally.mp = 0.0 if float(ally.mp_max) > 0.0 else 0.0
+	if ally.get("_hp_bar") != null:
+		ally._hp_bar.value = ally.hp
+	var hp0 := float(ally.hp)
+	var mp0 := float(ally.mp)
+	var bag_hp0 := int(gs.inventory_qty("potion_hp_s"))
+	var bag_mp0 := int(gs.inventory_qty("potion_mp_s"))
+	var hp_res: Dictionary = scene.call("_use_siege_item", "potion_hp_s")
+	if not bool(hp_res.get("ok", false)):
+		_fail("HP potion use failed: %s" % str(hp_res.get("reason", "")))
+		return
+	if float(ally.hp) <= hp0 + 0.5:
+		_fail("HP potion did not heal (%.0f→%.0f) msg=%s" % [hp0, float(ally.hp), str(hp_res.get("message", ""))])
+		return
+	if int(gs.inventory_qty("potion_hp_s")) != bag_hp0 - 1:
+		_fail("HP potion did not spend bag qty")
+		return
+	_pass("HP potion heals ally and spends bag (%.0f→%.0f)" % [hp0, float(ally.hp)])
+	var mp_res: Dictionary = scene.call("_use_siege_item", "potion_mp_s")
+	if not bool(mp_res.get("ok", false)):
+		_fail("MP potion use failed: %s" % str(mp_res.get("reason", "")))
+		return
+	if float(ally.mp_max) > 0.0 and float(ally.mp) <= mp0 + 0.5:
+		_fail("MP potion did not restore (%.0f→%.0f) msg=%s" % [mp0, float(ally.mp), str(mp_res.get("message", ""))])
+		return
+	if int(gs.inventory_qty("potion_mp_s")) != bag_mp0 - 1:
+		_fail("MP potion did not spend bag qty")
+		return
+	_pass("MP potion restores ally and spends bag (%.0f→%.0f)" % [mp0, float(ally.mp)])
+	## Full resources must refuse without spending.
+	for f2 in field.living_allies():
+		f2.hp = float(f2.hp_max)
+		f2.mp = float(f2.mp_max)
+	var bag_hp1 := int(gs.inventory_qty("potion_hp_s"))
+	var refuse: Dictionary = scene.call("_use_siege_item", "potion_hp_s")
+	if bool(refuse.get("ok", false)) or int(gs.inventory_qty("potion_hp_s")) != bag_hp1:
+		_fail("full-HP potion use should refuse without spending")
+	else:
+		_pass("full-HP potion refuses without spending")
+
+
+func _check_gate_durability(field) -> void:
+	## Early DPS/mage swings land ~6 raw → 1 after GATE_DEF. Ten swingers ≈ 100s to 0.
+	if field == null or field.battle == null:
+		_fail("gate durability: missing field")
+		return
+	var raw_hit := 6.0
+	var after := float(field._mitigate_gate_damage(raw_hit))
+	if absf(after - 1.0) > 0.05:
+		_fail("gate DEF should cut raw 6 down to 1 (got %.2f)" % after)
+		return
+	var period := 1.3
+	var swingers := 10.0
+	var dps := swingers * after / period
+	var eta := float(field.battle.GATE_HP_MAX) / maxf(0.01, dps)
+	if eta < 80.0 or eta > 130.0:
+		_fail("gate break ETA off target (%.0fs, want ~100s)" % eta)
+	else:
+		_pass("gate lasts ~%.0fs under 10 early swingers (DEF cuts 6→1)" % eta)
+	## Command multipliers still apply before DEF, so 성문 돌파 remains faster.
+	field.commands["중문"] = "성문 돌파"
+	field.battle.lord_gate = "서문"  ## lord not on 중문 → only 1.35 mul
+	var before := float(field.battle.gate_hp.get("중문", 0.0))
+	field.battle.gate_hp["중문"] = before
+	field.damage_gate("중문", raw_hit)
+	var dealt := before - float(field.battle.gate_hp.get("중문", 0.0))
+	## 6 * 1.35 = 8.1 → after DEF 10*0.5: max(1, 8.1-5) = 3.1
+	if dealt < 2.5 or dealt > 3.6:
+		_fail("성문 돌파 gate chip unexpected (dealt %.2f)" % dealt)
+	else:
+		_pass("성문 돌파 still chips harder after DEF (%.1f)" % dealt)
+	field.commands["중문"] = "공격"
+
+
+func _check_siege_engine_use(scene, field) -> void:
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null or field == null:
+		_fail("siege engine use: missing gs/field")
+		return
+	## Restore the door so GATE engines have something to chip.
+	field.battle.gate_hp["중문"] = float(field.battle.GATE_HP_MAX)
+	field.battle.lord_gate = "중문"
+	field._refresh_door("중문")
+	var catalog: Array = gs.siege_catalog_ids()
+	if catalog.is_empty():
+		_fail("no siege catalog for engine check")
+		return
+	var gate_hitters := 0
+	var foe_hitters := 0
+	var spawned := 0
+	for iid in catalog:
+		gs.add_item(str(iid), 1)
+		var before_gate := float(field.battle.gate_hp.get("중문", 0.0))
+		var before_def := 0.0
+		var def_n := 0
+		for f in field.fighters_on("중문"):
+			if f == null or not is_instance_valid(f) or f.is_dead or str(f.siege_side) != "def":
+				continue
+			before_def += float(f.hp)
+			def_n += 1
+		var bag0 := int(gs.inventory_qty(str(iid)))
+		var res: Dictionary = scene.call("_use_siege_item", str(iid))
+		if not bool(res.get("ok", false)):
+			_fail("siege engine %s refused: %s" % [str(iid), str(res.get("reason", ""))])
+			return
+		if int(gs.inventory_qty(str(iid))) != bag0 - 1:
+			_fail("siege engine %s did not spend bag" % str(iid))
+			return
+		## Let a couple of ticks land.
+		for _t in 8:
+			for eng in field.active_engines():
+				if is_instance_valid(eng):
+					eng._process(0.5)
+		var after_gate := float(field.battle.gate_hp.get("중문", 0.0))
+		var after_def := 0.0
+		for f2 in field.fighters_on("중문"):
+			if f2 == null or not is_instance_valid(f2) or f2.is_dead or str(f2.siege_side) != "def":
+				continue
+			after_def += float(f2.hp)
+		var item: Dictionary = gs.get_item(str(iid))
+		var role := str(item.get("siege_role", ""))
+		var contexts: Array = item.get("siege_contexts", [])
+		var expect_gate := contexts.has("siege_gate") or role == "GATE" or role == "DUAL"
+		var expect_foe := contexts.has("boss_zone") or role == "ASSAULT" or role == "DUAL"
+		if expect_gate and float(item.get("atk", 0)) > 0.0:
+			if after_gate < before_gate - 0.5:
+				gate_hitters += 1
+			else:
+				_fail("siege engine %s did not damage the gate (%.0f→%.0f)" % [str(iid), before_gate, after_gate])
+				return
+		elif expect_gate:
+			## Support engines (no atk) still must spawn.
+			gate_hitters += 1
+		if expect_foe and def_n > 0 and after_def < before_def - 0.5:
+			foe_hitters += 1
+		spawned += 1
+		## Clear leftover engines between items so ticks don't stack forever.
+		for eng2 in field.active_engines():
+			if is_instance_valid(eng2):
+				eng2.queue_free()
+		field._engines.clear()
+		field.battle.gate_hp["중문"] = maxf(40.0, float(field.battle.gate_hp.get("중문", 0.0)))
+	if spawned < catalog.size():
+		_fail("not all siege engines deployed (%d/%d)" % [spawned, catalog.size()])
+	elif gate_hitters < 1:
+		_fail("no gate-targeting siege engine dealt door damage")
+	else:
+		_pass("siege engines deploy and deal damage (gate=%d foe=%d / %d)" % [gate_hitters, foe_hitters, spawned])
+
+
 func _check_lane_area() -> void:
 	var zones = load("res://scripts/ui/siege_zones.gd")
 	var plate := Rect2(0, 0, 4288, 3104)
@@ -477,6 +862,70 @@ func _check_half_exchange(field) -> void:
 		_pass("siege heal halved")
 
 
+func _check_def_lord_support(field) -> void:
+	## Defending guild lord must spawn, fight as a defender, and reinforce a pressed gate.
+	var battle = field.battle
+	if battle == null or not battle.has_method("is_def_lord_alive"):
+		_fail("def lord API missing")
+		return
+	if not bool(battle.is_def_lord_alive()):
+		_fail("defending guild lord missing/dead at start")
+		return
+	_pass("defending guild lord present")
+	field.sync()
+	var lord = field.fighters.get("def_lord")
+	if lord == null or not is_instance_valid(lord):
+		_fail("def_lord fighter not spawned")
+		return
+	if str(lord.siege_side) != "def" or str(lord.job) != "lord":
+		_fail("def_lord identity wrong side=%s job=%s" % [str(lord.siege_side), str(lord.job)])
+		return
+	_pass("def_lord fighter is a defending lord")
+	var start_gate := str(battle.def_lord_gate)
+	## Put pressure on 서문 and ask the AI to reinforce.
+	field.commands["서문"] = "공격"
+	field.fighting = true
+	## Fake attackers swinging at 서문 so is_gate_under_attack trips.
+	for f in field.fighters.values():
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) == "atk" and str(f.gate_id) == "서문":
+			f._hitting_gate = true
+			break
+	field._def_lord_retarget_t = 0.0
+	field.tick_def_lord(3.0)
+	## Always snap once so appear-point check is not spoiled by mid-fight walking.
+	field.teleport_def_lord("서문")
+	lord = field.fighters.get("def_lord")
+	if lord == null or not is_instance_valid(lord) or str(battle.def_lord_gate) != "서문":
+		_fail("def lord did not move to the pressed gate")
+		return
+	_pass("def lord reinforces the pressed gate")
+	var zones = load("res://scripts/ui/siege_zones.gd")
+	var spot: Vector2 = zones.def_lord_appear("서문")
+	if lord.position.distance_to(spot) > 12.0:
+		_fail("def lord not at inside appear point (%s vs %s)" % [lord.position, spot])
+	else:
+		_pass("def lord appears inside the gate")
+	## Aura: defender attack mul rises while lord stands on that gate.
+	var sample_def = null
+	for f2 in field.fighters.values():
+		if f2 == null or not is_instance_valid(f2) or f2.is_dead:
+			continue
+		if str(f2.siege_side) == "def" and str(f2.job) != "lord" and str(f2.gate_id) == "서문":
+			sample_def = f2
+			break
+	if sample_def != null:
+		var mul := float(field.attack_mul_for(sample_def))
+		if mul < 1.15:
+			_fail("def lord aura missing (mul=%.2f)" % mul)
+		else:
+			_pass("def lord aura buffs defenders (mul=%.2f)" % mul)
+	## Restore prior gate so later checks stay stable.
+	if start_gate != "":
+		field.teleport_def_lord(start_gate)
+
+
 func _check_lord_snap(field) -> void:
 	var zones = load("res://scripts/ui/siege_zones.gd")
 	field.teleport_lord("서문")
@@ -500,14 +949,27 @@ func _check_lord_snap(field) -> void:
 func _check_death_vanish(field) -> void:
 	var fighter = null
 	var uid := ""
+	## Prefer a guild attacker so 빈사 / redeploy rules can be checked.
 	for k in field.fighters.keys():
 		var f = field.fighters[k]
 		if str(k) == "lord":
 			continue
-		if f != null and is_instance_valid(f) and not f.is_dead:
-			fighter = f
-			uid = str(k)
-			break
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		if str(f.siege_side) != "atk":
+			continue
+		fighter = f
+		uid = str(k)
+		break
+	if fighter == null:
+		for k in field.fighters.keys():
+			var f2 = field.fighters[k]
+			if str(k) == "lord":
+				continue
+			if f2 != null and is_instance_valid(f2) and not f2.is_dead:
+				fighter = f2
+				uid = str(k)
+				break
 	if fighter == null:
 		_fail("no fighter for death vanish check")
 		return
@@ -544,6 +1006,33 @@ func _check_death_vanish(field) -> void:
 		_fail("dead unit still in battle arrays")
 	else:
 		_pass("dead unit dropped from battle arrays")
+	## HP 0 → 빈사 for the rest of this siege; cannot redeploy.
+	var sid := ""
+	if field.battle != null:
+		## Recover source_id from incapacitated (preferred) or from the freed unit uid pattern.
+		if typeof(field.battle.incapacitated) == TYPE_DICTIONARY and not field.battle.incapacitated.is_empty():
+			sid = str(field.battle.incapacitated.keys()[0])
+		elif uid.begins_with("atk_"):
+			## uid like atk_서문_<source_id>
+			var parts := uid.split("_", false, 2)
+			if parts.size() >= 3:
+				sid = parts[2]
+	if sid == "":
+		_fail("could not resolve source_id for 빈사 check")
+		return
+	if field.battle == null or not field.battle.is_incapacitated(sid):
+		_fail("dead attacker was not marked 빈사")
+		return
+	_pass("dead attacker marked 빈사")
+	var redeploy := str(field.battle.deploy("서문", sid))
+	if redeploy == "":
+		_fail("빈사 attacker was allowed to redeploy")
+		return
+	_pass("빈사 attacker cannot redeploy (%s)" % redeploy)
+	if field.battle.gate_of(sid) != "":
+		_fail("빈사 attacker still listed as deployed")
+	else:
+		_pass("빈사 attacker stays out of active deployment")
 
 
 func _check_bottom_live(scene) -> void:

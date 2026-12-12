@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://siege_hwacha_projectile_png"
-path="res://.godot/imported/projectile.png-hwacha.ctex"
+uid="uid://dh18u65dfpflo"
+path="res://.godot/imported/projectile.png-575f1010df4cafea426d1a1de46995be.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/siege/hwacha/projectile.png"
-dest_files=["res://.godot/imported/projectile.png-hwacha.ctex"]
+dest_files=["res://.godot/imported/projectile.png-575f1010df4cafea426d1a1de46995be.ctex"]
 
 [params]
 
@@ -25,7 +25,9 @@ mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
-process/fix=true
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://r1oqwyddrcgg"
-path="res://.godot/imported/siege/mortar.png-82814cc402f46b20464ac57caed95c69.ctex"
+uid="uid://2dilch2wlsdd"
+path="res://.godot/imported/mortar.png-559717ec3422ea78232840d2fdf38dc0.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/items/siege/mortar.png"
-dest_files=["res://.godot/imported/siege/mortar.png-82814cc402f46b20464ac57caed95c69.ctex"]
+dest_files=["res://.godot/imported/mortar.png-559717ec3422ea78232840d2fdf38dc0.ctex"]
 
 [params]
 

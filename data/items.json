@@ -5,7 +5,7 @@
       "name": "초보자 검",
       "category": "weapon",
       "rarity": "common",
-      "price": 2400,
+      "price": 800,
       "desc": "모험가들이 흔히 쓰는 기본 검. 날이 무디지만 믿음직하다.",
       "atk": 12,
       "acc": 2,
@@ -18,7 +18,7 @@
       "name": "강철 장검",
       "category": "weapon",
       "rarity": "uncommon",
-      "price": 4800,
+      "price": 1600,
       "desc": "잘 벼려진 강철 검. 무게와 예리함의 균형이 좋다.",
       "atk": 22,
       "acc": 3,
@@ -31,7 +31,7 @@
       "name": "전투 도끼",
       "category": "weapon",
       "rarity": "uncommon",
-      "price": 5200,
+      "price": 1730,
       "desc": "양날의 묵직한 전투 도끼. 방패를 부수는 힘이 있다.",
       "atk": 26,
       "crit": 4,
@@ -44,7 +44,7 @@
       "name": "신속의 단검",
       "category": "weapon",
       "rarity": "rare",
-      "price": 6100,
+      "price": 2030,
       "desc": "가벼운 단검. 재빠른 연타에 적합하다.",
       "atk": 16,
       "acc": 8,
@@ -58,7 +58,7 @@
       "name": "참나무 지팡이",
       "category": "weapon",
       "rarity": "common",
-      "price": 3000,
+      "price": 1000,
       "desc": "마력을 전하는 참나무 지팡이. 초보 마법사의 벗.",
       "atk": 10,
       "matk": 14,
@@ -71,7 +71,7 @@
       "name": "룬 검",
       "category": "weapon",
       "rarity": "epic",
-      "price": 14800,
+      "price": 4930,
       "desc": "고대 룬이 새겨진 검. 타격마다 희미한 빛이 번진다.",
       "atk": 38,
       "matk": 12,
@@ -79,6 +79,181 @@
       "req_level": 15,
       "slot": "weapon",
       "icon": "res://assets/items/ornate_sword.png"
+    },
+    {
+      "id": "sword_frost",
+      "name": "서리날 검",
+      "category": "weapon",
+      "rarity": "uncommon",
+      "price": 2800,
+      "desc": "북부 빙하에서 벼린 한손검. 날 끝에 서리가 맺힌다.",
+      "atk": 32,
+      "acc": 4,
+      "req_level": 37,
+      "slot": "weapon",
+      "icon": "res://assets/items/sword_frost.png",
+      "shop_regions": [
+        "north"
+      ],
+      "min_design_village": 4
+    },
+    {
+      "id": "axe_glacier",
+      "name": "빙하 전투도끼",
+      "category": "weapon",
+      "rarity": "rare",
+      "price": 3600,
+      "desc": "빙하 균열이 새겨진 묵직한 전투도끼. 방패도 갈라낸다.",
+      "atk": 40,
+      "crit": 5,
+      "req_level": 49,
+      "slot": "weapon",
+      "icon": "res://assets/items/axe_glacier.png",
+      "shop_regions": [
+        "north"
+      ],
+      "min_design_village": 5
+    },
+    {
+      "id": "bow_northwind",
+      "name": "북풍의 활",
+      "category": "weapon",
+      "rarity": "rare",
+      "price": 3400,
+      "desc": "북풍을 담은 활. 화살이 차가운 궤적을 그린다.",
+      "atk": 34,
+      "acc": 6,
+      "crit": 4,
+      "req_level": 40,
+      "slot": "weapon",
+      "icon": "res://assets/items/bow_northwind.png",
+      "shop_regions": [
+        "north"
+      ],
+      "min_design_village": 4
+    },
+    {
+      "id": "staff_rime",
+      "name": "서리안개 지팡이",
+      "category": "weapon",
+      "rarity": "rare",
+      "price": 3200,
+      "desc": "서리 안개를 품은 지팡이. 마력이 차갑게 응축된다.",
+      "atk": 30,
+      "matk": 36,
+      "req_level": 61,
+      "slot": "weapon",
+      "icon": "res://assets/items/staff_rime.png",
+      "shop_regions": [
+        "north"
+      ],
+      "min_design_village": 6
+    },
+    {
+      "id": "dagger_permafrost",
+      "name": "영구동토 단검",
+      "category": "weapon",
+      "rarity": "rare",
+      "price": 3000,
+      "desc": "영구동토의 단검. 빠른 연타로 얼어붙게 만든다.",
+      "atk": 28,
+      "acc": 9,
+      "crit": 7,
+      "req_level": 38,
+      "slot": "weapon",
+      "icon": "res://assets/items/dagger_permafrost.png",
+      "shop_regions": [
+        "north"
+      ],
+      "min_design_village": 4
+    },
+    {
+      "id": "blade_abyss",
+      "name": "심연의 검",
+      "category": "weapon",
+      "rarity": "epic",
+      "price": 5200,
+      "desc": "심연의 룬이 빛나는 검. 타격마다 자줏빛 잔상이 남는다.",
+      "atk": 48,
+      "matk": 10,
+      "crit": 6,
+      "req_level": 73,
+      "slot": "weapon",
+      "icon": "res://assets/items/blade_abyss.png",
+      "shop_regions": [
+        "south"
+      ],
+      "min_design_village": 7
+    },
+    {
+      "id": "axe_voidcleaver",
+      "name": "공허 절도끼",
+      "category": "weapon",
+      "rarity": "epic",
+      "price": 5800,
+      "desc": "공허를 가르는 거대 도끼. 가장 높은 물리 위력을 낸다.",
+      "atk": 54,
+      "crit": 7,
+      "req_level": 85,
+      "slot": "weapon",
+      "icon": "res://assets/items/axe_voidcleaver.png",
+      "shop_regions": [
+        "south"
+      ],
+      "min_design_village": 8
+    },
+    {
+      "id": "bow_doomstring",
+      "name": "종말시위 활",
+      "category": "weapon",
+      "rarity": "epic",
+      "price": 5400,
+      "desc": "종말의 시위를 당기는 활. 원거리 종반 병기.",
+      "atk": 46,
+      "acc": 7,
+      "crit": 6,
+      "req_level": 76,
+      "slot": "weapon",
+      "icon": "res://assets/items/bow_doomstring.png",
+      "shop_regions": [
+        "south"
+      ],
+      "min_design_village": 7
+    },
+    {
+      "id": "staff_nether",
+      "name": "나락 지팡이",
+      "category": "weapon",
+      "rarity": "epic",
+      "price": 5600,
+      "desc": "나락의 보주를 품은 지팡이. 마법 종반의 상징.",
+      "atk": 44,
+      "matk": 52,
+      "req_level": 97,
+      "slot": "weapon",
+      "icon": "res://assets/items/staff_nether.png",
+      "shop_regions": [
+        "south"
+      ],
+      "min_design_village": 9
+    },
+    {
+      "id": "dagger_soulpierce",
+      "name": "영혼관통 단검",
+      "category": "weapon",
+      "rarity": "epic",
+      "price": 5000,
+      "desc": "영혼을 꿰뚫는 쌍단검. 치명타에 특화되어 있다.",
+      "atk": 42,
+      "acc": 10,
+      "crit": 9,
+      "req_level": 74,
+      "slot": "weapon",
+      "icon": "res://assets/items/dagger_soulpierce.png",
+      "shop_regions": [
+        "south"
+      ],
+      "min_design_village": 7
     },
     {
       "id": "armor_leather",
@@ -310,8 +485,9 @@
       "category": "material",
       "rarity": "uncommon",
       "price": 220,
-      "desc": "뜨거운 마력이 응축된 붉은 결정.",
+      "desc": "뜨거운 마력이 응축된 붉은 결정. 강화 재료이자 특수석 함입 후보.",
       "slot": "",
+      "socket_gem": true,
       "icon": "res://assets/items/fire_crystal.png"
     },
     {
@@ -333,6 +509,93 @@
       "desc": "장비 강화의 핵심 재료. 대장간에서 소모된다.",
       "slot": "",
       "icon": "res://assets/items/enhance_stone.png"
+    },
+    {
+      "id": "crystal_ice",
+      "name": "빙결 결정",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 260,
+      "desc": "차가운 마력이 응축된 푸른 결정. 대장간에서 특수석으로 함입한다.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/ice_crystal.png"
+    },
+    {
+      "id": "crystal_shadow",
+      "name": "암흑 결정",
+      "category": "material",
+      "rarity": "rare",
+      "price": 420,
+      "desc": "그림자 마력이 깃든 검은 결정. 피흡·반사 특수석.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/shadow_crystal.png"
+    },
+    {
+      "id": "crystal_light",
+      "name": "성광 결정",
+      "category": "material",
+      "rarity": "rare",
+      "price": 400,
+      "desc": "신성한 빛이 머무는 결정. 강화 타격·방어 특수석.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/light_crystal.png"
+    },
+    {
+      "id": "crystal_nature",
+      "name": "자연 결정",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 240,
+      "desc": "숲의 기운이 응축된 녹색 결정. 독·재생 특수석.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/nature_crystal.png"
+    },
+    {
+      "id": "crystal_mana",
+      "name": "마력 수정",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 280,
+      "desc": "푸른 마력 수정. 특수석 함입 시 마나 회복 효과를 준다.",
+      "slot": "",
+      "socket_gem": true,
+      "design_id": "ITM_MAT_CRY_001",
+      "icon": "res://assets/items/magic_crystal.png"
+    },
+    {
+      "id": "special_memory_shard",
+      "name": "기억 파편",
+      "category": "material",
+      "rarity": "epic",
+      "price": 1200,
+      "desc": "보스에게서 얻는 희귀 파편. 강력한 메아리·복수 특수석.",
+      "slot": "",
+      "socket_gem": true,
+      "icon": "res://assets/items/memory_shard.png"
+    },
+    {
+      "id": "special_blessing",
+      "name": "축복",
+      "category": "material",
+      "rarity": "rare",
+      "price": 800,
+      "desc": "강화 실패로부터 장비를 지키는 보호 촉매.",
+      "slot": "",
+      "icon": "res://assets/items/blessing_charm.png"
+    },
+    {
+      "id": "powder_grind",
+      "name": "연마 가루",
+      "category": "material",
+      "rarity": "uncommon",
+      "price": 180,
+      "desc": "특수석 교체 시 이전 석을 일부 회수하는 데 쓴다.",
+      "slot": "",
+      "icon": "res://assets/items/grind_powder.png"
     },
     {
       "id": "siege_trebuchet",

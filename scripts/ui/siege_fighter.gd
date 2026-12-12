@@ -4,6 +4,12 @@ extends "res://scripts/combat/party_member_actor.gd"
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const SIEGE_VISUAL := 1.25
+## Center gap that keeps scaled siege bodies from covering each other.
+## Kept at melee reach (fighters spawn with attack_range >= 78) so they can still swing.
+const BODY_GAP := 76.0
+const SEPARATION_ITERS := 6
+const APPROACH_RING := 40.0
+const DOOR_SPREAD := 36.0
 
 var gate_id: String = ""
 var siege_side: String = "atk"
@@ -27,7 +33,11 @@ func _ready() -> void:
 
 func mark_identity(enemy_guild: String) -> void:
 	_tint = Color.WHITE
-	if siege_side == "def":
+	var is_enemy_lord := siege_side == "def" and str(job) == "lord"
+	if is_enemy_lord:
+		display_name = "%s 군주 %s" % [enemy_guild, display_name]
+		_tint = Color(1.0, 0.5, 0.42)
+	elif siege_side == "def":
 		display_name = "%s · %s" % [enemy_guild, display_name]
 		_tint = Color(1.0, 0.72, 0.72)
 	elif siege_side == "lord":
@@ -41,19 +51,24 @@ func mark_identity(enemy_guild: String) -> void:
 		_name_label.name = "Name"
 		_name_label.visible = true
 		_name_label.text = display_name
-		_name_label.size = Vector2(200, 22)
-		_name_label.position = Vector2(-100, -96)
+		_name_label.size = Vector2(220, 22)
+		## Give each nearby fighter its own nameplate row so labels stay readable.
+		var name_lift := 20.0 * float(_crowd_index() % 5)
+		_name_label.position = Vector2(-110, -96.0 - name_lift)
 		_name_label.add_theme_font_size_override("font_size", 16)
 		_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 		_name_label.add_theme_constant_override("outline_size", 5)
-		if siege_side == "def":
+		if is_enemy_lord:
+			_name_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.28))
+		elif siege_side == "def":
 			_name_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.38))
 		elif siege_side == "lord":
 			_name_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
 		else:
 			_name_label.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
 	if _hp_bar:
-		_hp_bar.position = Vector2(-28, -76)
+		var bar_lift := 20.0 * float(_crowd_index() % 5)
+		_hp_bar.position = Vector2(-28, -76.0 - bar_lift)
 		_hp_bar.size = Vector2(56, 5)
 
 
@@ -90,40 +105,45 @@ func _physics_process(delta: float) -> void:
 			else:
 				anim_dead = _sprite == null or _sprite.animation != "attack" or not _sprite.is_playing()
 		if anim_dead or _attack_elapsed >= _attack_timeout:
-			var was_gate := _hitting_gate
-			var dmg := _pending_damage
-			_hitting_gate = false
+			## Gate damage is applied inside _apply_pending_damage. The attack-finished
+			## signal can end the swing first and would otherwise drop _pending_damage.
 			_finish_attack_cycle()
-			if was_gate and field != null:
-				field.damage_gate(gate_id, dmg)
-			position = Zones.clamp_point(position, _allowed())
+			_hitting_gate = false
+		_resolve_overlap()
 		return
 	if not _combat_on():
 		_hold(home, delta)
+		_resolve_overlap()
 		return
 	if job == "healer" and siege_side != "def" and _can_start_attack():
 		var hurt = _hurt_friend()
 		if hurt != null and position.distance_to(hurt.position) <= attack_range * 3.2:
 			_face_pos(hurt.position)
 			_perform_heal(hurt)
+			_resolve_overlap()
 			return
 	var foe = _pick_foe()
 	if foe != null and position.distance_to(foe.position) <= attack_range:
 		_face_pos(foe.position)
 		_attack_or_skill(foe)
+		_resolve_overlap()
 		return
 	if foe != null:
-		_step_toward(foe.position, delta)
+		_step_toward(_approach_goal(foe.position), delta)
+		_resolve_overlap()
 		return
 	if _should_break_gate():
-		var door := Zones.door_point(gate_id)
+		var door := _door_approach(Zones.door_point(gate_id))
 		if position.distance_to(door) <= attack_range:
 			_face_pos(door)
 			_swing_at_gate()
+			_resolve_overlap()
 			return
 		_step_toward(door, delta)
+		_resolve_overlap()
 		return
 	_hold(home, delta)
+	_resolve_overlap()
 
 
 func _combat_on() -> bool:
@@ -280,10 +300,9 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 		_play_anim("idle")
 		return
 	var nxt: Vector2 = position + delta_pos.normalized() * move_speed * delta
-	nxt = _separate(nxt)
-	nxt = Zones.clamp_point(nxt, allowed)
-	_face_pos(nxt)
-	position = nxt
+	position = Zones.clamp_point(nxt, allowed)
+	_resolve_overlap()
+	_face_pos(position)
 	_set_anim_state(AnimState.WALK)
 	_play_anim("walk")
 
@@ -296,21 +315,75 @@ func _hold(spot: Vector2, delta: float) -> void:
 	_play_anim("idle")
 
 
-func _separate(nxt: Vector2) -> Vector2:
+func _crowd_index() -> int:
+	if formation_slot != 0:
+		return abs(formation_slot)
+	if member_id != "":
+		return abs(hash(member_id)) % 97
+	return abs(get_instance_id()) % 97
+
+
+func _approach_goal(goal: Vector2) -> Vector2:
+	## Ring offset so several melee units do not chase the exact same pixel.
+	var idx := _crowd_index()
+	var ang := TAU * float(idx % 8) / 8.0 + float(idx) * 0.31
+	return goal + Vector2(cos(ang), sin(ang)) * APPROACH_RING
+
+
+func _door_approach(door: Vector2) -> Vector2:
+	## Stagger across the mouth so gate-breakers do not stack on door_point.
+	var idx := _crowd_index()
+	var along := Vector2(0.0, 1.0) if Zones.horizontal(gate_id) else Vector2(1.0, 0.0)
+	var depth := Vector2(1.0, 0.0) if Zones.horizontal(gate_id) else Vector2(0.0, 1.0)
+	var col := float((idx % 5) - 2)
+	var row := float(idx % 3)
+	return door + along * (DOOR_SPREAD * col) + depth * (BODY_GAP * 0.55 * row)
+
+
+func set_name_lane(row: int) -> void:
+	## Place this fighter's name and HP bar on a dedicated row above the body.
+	var lift := 28.0 * float(posmod(row, 8))
+	if _name_label:
+		_name_label.position = Vector2(-110, -96.0 - lift)
+	if _hp_bar:
+		_hp_bar.position = Vector2(-28, -76.0 - lift)
+
+
+func _resolve_overlap() -> void:
+	## Push living fighters on this gate apart, then keep each body inside its lane.
+	if is_dead or field == null:
+		return
+	for _i in SEPARATION_ITERS:
+		_separate_once()
+		position = Zones.clamp_point(position, _allowed())
+
+
+func _separate_once() -> void:
 	if field == null:
-		return nxt
-	var push := Vector2.ZERO
+		return
 	for other in field.fighters_on(gate_id):
 		if other == self or other.is_dead:
 			continue
-		var away: Vector2 = nxt - other.position
+		var away: Vector2 = position - other.position
 		var dist := away.length()
-		if dist < 0.1:
-			away = Vector2(1, 0)
-			dist = 1.0
-		if dist < 42.0:
-			push += away.normalized() * (42.0 - dist)
-	return nxt + push * 0.35
+		if dist < 0.05:
+			## Stable split when two bodies share the exact same point.
+			var sign := 1.0 if _crowd_index() >= other._crowd_index() else -1.0
+			away = Vector2(sign, sign * 0.65)
+			dist = away.length()
+		if dist >= BODY_GAP:
+			continue
+		var dir := away / dist
+		var need := BODY_GAP - dist
+		## Each side takes half; the lane clamp may hand the rest to the next pass.
+		var self_before := position
+		position = Zones.clamp_point(position + dir * (need * 0.5), _allowed())
+		var moved := position.distance_to(self_before)
+		var rest := maxf(0.0, need * 0.5 + (need * 0.5 - moved))
+		if other.has_method("_allowed"):
+			other.position = Zones.clamp_point(other.position - dir * rest, other._allowed())
+		else:
+			other.position = other.position - dir * rest
 
 
 func _face_pos(where: Vector2) -> void:
@@ -320,13 +393,28 @@ func _face_pos(where: Vector2) -> void:
 		_apply_facing()
 
 
+func _apply_pending_damage() -> void:
+	## A gate swing has no unit target, so the base apply returns without dealing damage.
+	if _hitting_gate and not _damage_applied:
+		var dmg := _pending_damage
+		_hitting_gate = false
+		_damage_applied = true
+		if field != null and dmg > 0.0:
+			field.damage_gate(gate_id, dmg)
+		_pending_damage = 0.0
+		_pending_target = null
+		return
+	super._apply_pending_damage()
+
+
 func _swing_at_gate() -> void:
 	if not _can_start_attack():
 		return
 	_hitting_gate = true
 	_arm_attack_cooldown()
 	_pending_target = null
-	_pending_damage = maxf(6.0, atk * 0.1)
+	## Physical chip only; gate DEF is applied in field.damage_gate.
+	_pending_damage = maxf(1.0, atk * 0.1)
 	_pending_heal = false
 	_damage_applied = false
 	_attack_elapsed = 0.0
@@ -401,6 +489,7 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		if away.length() > 0.1:
 			var kb := 14.0 if heavy else 8.0
 			position = Zones.clamp_point(position + away.normalized() * kb, _allowed())
+			_resolve_overlap()
 	if hp <= 0.0:
 		_die()
 		return

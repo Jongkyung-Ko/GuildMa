@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cdbj5xy33jvwj"
+
+[deps]
+
+files=["res://Design_Documents/party_member_info_v1.0/ASSET_MANIFEST.width.translation", "res://Design_Documents/party_member_info_v1.0/ASSET_MANIFEST.height.translation", "res://Design_Documents/party_member_info_v1.0/ASSET_MANIFEST.mode.translation"]
+
+source_file="res://Design_Documents/party_member_info_v1.0/ASSET_MANIFEST.csv"
+dest_files=["res://Design_Documents/party_member_info_v1.0/ASSET_MANIFEST.width.translation", "res://Design_Documents/party_member_info_v1.0/ASSET_MANIFEST.height.translation", "res://Design_Documents/party_member_info_v1.0/ASSET_MANIFEST.mode.translation"]
+
+[params]
+
+compress=true
+delimiter=0

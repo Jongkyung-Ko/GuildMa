@@ -243,9 +243,10 @@ func _cmp(a: Dictionary, b: Dictionary) -> bool:
 func _row(m: Dictionary) -> Control:
 	var sid := str(m.get("id", ""))
 	var assigned: String = str(battle.gate_of(sid))
+	var down: bool = battle.has_method("is_incapacitated") and bool(battle.is_incapacitated(sid))
 	var host := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.14, 0.2, 0.95)
+	sb.bg_color = Color(0.18, 0.1, 0.12, 0.95) if down else Color(0.12, 0.14, 0.2, 0.95)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 6
@@ -260,7 +261,10 @@ func _row(m: Dictionary) -> Control:
 	row.add_child(UIStyle.label("CP %d" % battle._cp_of(m), 13, UIStyle.GOLD_BRIGHT))
 	var mark := "미배치"
 	var col := UIStyle.TEXT_DIM
-	if assigned != "":
+	if down:
+		mark = "빈사"
+		col = Color(0.95, 0.4, 0.4)
+	elif assigned != "":
 		mark = "%s 배치됨" % assigned
 		col = Color(0.95, 0.55, 0.35)
 	row.add_child(UIStyle.label(mark, 13, col))
@@ -268,7 +272,10 @@ func _row(m: Dictionary) -> Control:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
 	var b := Button.new()
-	if assigned == _gate:
+	if down:
+		b.text = "빈사"
+		b.disabled = true
+	elif assigned == _gate:
 		b.text = "해제"
 	elif assigned != "":
 		b.text = "%s으로" % _gate
@@ -276,7 +283,8 @@ func _row(m: Dictionary) -> Control:
 		b.text = "배치"
 	b.custom_minimum_size = Vector2(110, 32)
 	UIStyle.apply_button(b)
-	b.pressed.connect(_on_assign.bind(sid))
+	if not down:
+		b.pressed.connect(_on_assign.bind(sid))
 	row.add_child(b)
 	return host
 

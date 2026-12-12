@@ -1,0 +1,158 @@
+{
+  "socket_gold_cost": 200,
+  "gems": [
+    {
+      "id": "crystal_fire",
+      "name": "화염 결정",
+      "rarity": "uncommon",
+      "allowed_slots": ["weapon", "armor"],
+      "weapon_effect": {
+        "trigger": "on_hit",
+        "type": "burn",
+        "value": 0.08,
+        "duration": 3.0,
+        "chance": 1.0,
+        "summary": "타격 시 3초 화상(초당 피해 8%)"
+      },
+      "armor_effect": {
+        "trigger": "on_struck",
+        "type": "burn_reflect",
+        "value": 0.06,
+        "duration": 2.0,
+        "chance": 1.0,
+        "summary": "피격 시 공격자 2초 화상(초당 6%)"
+      }
+    },
+    {
+      "id": "crystal_ice",
+      "name": "빙결 결정",
+      "rarity": "uncommon",
+      "allowed_slots": ["weapon", "armor"],
+      "weapon_effect": {
+        "trigger": "on_hit",
+        "type": "aspd_slow",
+        "value": 0.10,
+        "duration": 3.0,
+        "chance": 1.0,
+        "summary": "타격 시 대상 공속 −10% (3초)"
+      },
+      "armor_effect": {
+        "trigger": "on_struck",
+        "type": "aspd_slow",
+        "value": 0.10,
+        "duration": 2.5,
+        "chance": 1.0,
+        "summary": "피격 시 공격자 공속 −10% (2.5초)"
+      }
+    },
+    {
+      "id": "crystal_shadow",
+      "name": "암흑 결정",
+      "rarity": "rare",
+      "allowed_slots": ["weapon", "armor"],
+      "weapon_effect": {
+        "trigger": "on_hit",
+        "type": "lifesteal",
+        "value": 0.10,
+        "chance": 1.0,
+        "summary": "타격 시 데미지 10% HP 흡수"
+      },
+      "armor_effect": {
+        "trigger": "on_struck",
+        "type": "thorns",
+        "value": 0.08,
+        "chance": 1.0,
+        "summary": "피격 시 받은 피해 8% 반사"
+      }
+    },
+    {
+      "id": "crystal_mana",
+      "name": "마력 수정",
+      "rarity": "uncommon",
+      "allowed_slots": ["weapon", "armor"],
+      "weapon_effect": {
+        "trigger": "on_hit",
+        "type": "mp_restore",
+        "value": 0.08,
+        "flat": 3.0,
+        "chance": 1.0,
+        "summary": "타격 시 데미지 8% MP 회복"
+      },
+      "armor_effect": {
+        "trigger": "on_struck",
+        "type": "mp_gain",
+        "value": 2.0,
+        "cooldown": 1.0,
+        "chance": 1.0,
+        "summary": "피격 시 MP +2 (쿨 1초)"
+      }
+    },
+    {
+      "id": "crystal_light",
+      "name": "성광 결정",
+      "rarity": "rare",
+      "allowed_slots": ["weapon", "armor"],
+      "weapon_effect": {
+        "trigger": "on_hit",
+        "type": "bonus_damage",
+        "value": 0.12,
+        "chance": 1.0,
+        "summary": "타격 데미지 +12%"
+      },
+      "armor_effect": {
+        "trigger": "on_struck",
+        "type": "barrier_proc",
+        "value": 0.30,
+        "chance": 0.12,
+        "summary": "12% 확률로 이번 피격 피해 −30%"
+      }
+    },
+    {
+      "id": "crystal_nature",
+      "name": "자연 결정",
+      "rarity": "uncommon",
+      "allowed_slots": ["weapon", "armor"],
+      "weapon_effect": {
+        "trigger": "on_hit",
+        "type": "poison",
+        "value": 0.05,
+        "duration": 4.0,
+        "chance": 0.30,
+        "summary": "30% 확률 4초 독(초당 5%)"
+      },
+      "armor_effect": {
+        "trigger": "on_struck",
+        "type": "regen",
+        "value": 0.01,
+        "duration": 4.0,
+        "cooldown": 6.0,
+        "chance": 1.0,
+        "summary": "피격 후 4초간 초당 MaxHP 1% (쿨 6초)"
+      }
+    },
+    {
+      "id": "special_memory_shard",
+      "name": "기억 파편",
+      "rarity": "epic",
+      "allowed_slots": ["weapon", "armor"],
+      "unique": true,
+      "weapon_effect": {
+        "trigger": "on_hit",
+        "type": "echo",
+        "value": 1.0,
+        "chance": 0.15,
+        "summary": "15% 확률로 동일 타격 추가 1회"
+      },
+      "armor_effect": {
+        "trigger": "on_struck",
+        "type": "revenge",
+        "value": 0.10,
+        "duration": 3.0,
+        "hp_threshold": 0.40,
+        "cooldown": 12.0,
+        "chance": 1.0,
+        "summary": "HP 40%↓ 피격 시 공격자 ATK −10% (쿨 12초)"
+      }
+    }
+  ]
+}

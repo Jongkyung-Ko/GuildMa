@@ -39,20 +39,18 @@ func _run():
 	scene.set("_zoom", 1.6)
 	scene.call("_apply_camera")
 	var hp0 := float(battle.gate_hp["서문"])
-	var r1: Dictionary = scene.call("_deploy_siege_item", gs.get_item("siege_trebuchet"))
+	var r1: Dictionary = field.use_bag_item("siege_trebuchet")
 	print("R1 ", r1, " hp0=", hp0)
-	gs.remove_item("siege_trebuchet", 1)
 	# wait for move phase then first shot (~0.55 move + 0.35 first tick)
 	await create_timer(1.0).timeout
 	_snap("05_action_projectile")
 	await create_timer(1.2).timeout
 	_snap("06_action_gate_chip")
-	var r2: Dictionary = scene.call("_deploy_siege_item", gs.get_item("siege_hwacha"))
+	var r2: Dictionary = field.use_bag_item("siege_hwacha")
 	print("R2 ", r2)
-	gs.remove_item("siege_hwacha", 1)
 	await create_timer(0.9).timeout
 	_snap("07_action_hwacha")
-	print("HP ", battle.gate_hp["서문"], " engines=", field.living_engine_count())
+	print("HP ", battle.gate_hp["서문"], " engines=", field.active_engines().size())
 	quit(0)
 func _snap(n: String) -> void:
 	var img: Image = root.get_texture().get_image()

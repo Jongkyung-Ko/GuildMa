@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://siege_general_arrow_attack_png"
-path="res://.godot/imported/attack.png-general_arrow.ctex"
+uid="uid://bgpw8vr4rionr"
+path="res://.godot/imported/attack.png-a5b032f5913326ee912ec33dfa9eaf1f.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/siege/general_arrow/attack.png"
-dest_files=["res://.godot/imported/attack.png-general_arrow.ctex"]
+dest_files=["res://.godot/imported/attack.png-a5b032f5913326ee912ec33dfa9eaf1f.ctex"]
 
 [params]
 
@@ -25,7 +25,9 @@ mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
-process/fix=true
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0

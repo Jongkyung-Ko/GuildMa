@@ -72,15 +72,12 @@ func _run() -> void:
 	await process_frame
 	_snap("01_before_summon")
 
-	var item: Dictionary = gs.get_item("siege_trebuchet")
-	var res: Dictionary = scene.call("_deploy_siege_item", item)
+	var res: Dictionary = field.use_bag_item("siege_trebuchet")
 	print("DEPLOY ", res)
 	if not bool(res.get("ok", false)):
 		printerr("FAIL deploy: ", res)
 		quit(1)
 		return
-	# Spend one copy so inventory matches UI flow.
-	gs.remove_item("siege_trebuchet", 1)
 	await process_frame
 	await create_timer(0.55).timeout
 	_snap("02_trebuchet_summoned")
@@ -93,14 +90,13 @@ func _run() -> void:
 	var hp0 := float(battle.gate_hp.get("서문", 0))
 	print("GATE_HP_AFTER ", hp0)
 
-	var res2: Dictionary = scene.call("_deploy_siege_item", gs.get_item("siege_ballista"))
+	var res2: Dictionary = field.use_bag_item("siege_ballista")
 	print("DEPLOY2 ", res2)
-	gs.remove_item("siege_ballista", 1)
 	await process_frame
 	await create_timer(0.5).timeout
 	_snap("04_two_engines")
 
-	print("=== capture_siege_engine_deploy done engines=", field.living_engine_count(), " ===")
+	print("=== capture_siege_engine_deploy done engines=", field.active_engines().size(), " ===")
 	quit(0)
 
 

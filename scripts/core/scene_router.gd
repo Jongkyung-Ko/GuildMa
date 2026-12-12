@@ -107,9 +107,11 @@ func _castle_id_for_village(village_id: String) -> String:
 	return ""
 
 
-func go_settings(from_title: bool = true) -> void:
+func go_settings(from_title: bool = true, return_to: String = "") -> void:
 	# Keep whatever BGM is already playing.
+	# return_to: "" | "town" | "siege" | … — settings Back uses this when not from title.
 	get_tree().root.set_meta("settings_from_title", from_title)
+	get_tree().root.set_meta("settings_return", return_to)
 	get_tree().change_scene_to_file(SETTINGS)
 
 

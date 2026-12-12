@@ -43,7 +43,8 @@ jobs:
           set -euo pipefail
           mkdir -p build/web
           # CLI path overrides export_presets.cfg export_path; uses existing preset name "Web"
-          # Preset: nothreads (no COOP/COEP), GL Compatibility project settings
+          # Preset: threads + PWA cross-origin isolation headers (SharedArrayBuffer on Pages)
+          # so STREAM BGM mixes off the game frame. GL Compatibility project settings.
           godot --headless --path . --export-release "Web" build/web/index.html
 
       - name: Cache-bust via ?v=SHA (keep stable filenames)
