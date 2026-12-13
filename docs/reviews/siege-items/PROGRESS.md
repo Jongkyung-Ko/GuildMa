@@ -28,7 +28,7 @@ Unit poses 384×384, projectiles/VFX 256×256.
 
 | folder | move | attack | projectile kind |
 |---|---|---|---|
-| `trebuchet` | wheels roll | arm throw | stone |
+| `trebuchet` | wheels roll | arm throw, 6 attack frames | stone, 3 flight frames |
 | `battering_ram` | wheels roll | ram thrust | impact |
 | `gate_hammer` | wheels roll | hammer swing | impact |
 | `mortar` | reposition | muzzle fire | cannonball |

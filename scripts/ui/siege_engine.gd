@@ -1,16 +1,22 @@
 extends Node2D
 
 ## Placed siege weapon. Ticks gate and/or defender damage for its duration.
-## Visuals: idle on sprite_move; on each shot swap to sprite_attack and fly/impact sprite_projectile.
+## Visuals: idle on sprite_move; on each shot play sprite_attack_frames when present,
+## otherwise swap to sprite_attack. Flying shots use sprite_projectile_frames when present.
 
 signal finished(engine)
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const ATTACK_POSE_SEC := 0.55
+const ATTACK_FRAME_SEC := 0.10
+const RELEASE_FRAME := 3
 const PROJECTILE_FLIGHT_SEC := 0.62
 const IMPACT_HOLD_SEC := 0.36
 const BODY_SCALE := Vector2(0.55, 0.55)
 const PROJ_SCALE := Vector2(0.62, 0.62)
+## Art throws toward local left. Offset is the sling side of the 384px body at BODY_SCALE.
+const SLING_SIDE := 36.0
+const SLING_LIFT := -48.0
 
 var field = null
 var gate_id: String = ""
@@ -32,8 +38,15 @@ var _label: Label = null
 var _tex_move: Texture2D = null
 var _tex_attack: Texture2D = null
 var _tex_projectile: Texture2D = null
+var _attack_frames: Array = []
+var _proj_frames: Array = []
 var _projectile_kind: String = ""
 var _attack_pose_left: float = 0.0
+var _frame_index: int = -1
+var _frame_left: float = 0.0
+var _release_pending: bool = false
+var _release_aim: Vector2 = Vector2.ZERO
+var _facing_right: bool = false
 
 
 func setup(p_field, p_gate: String, item: Dictionary) -> void:
@@ -69,6 +82,10 @@ func _build_visual(item: Dictionary) -> void:
 	_tex_move = _load_tex(str(item.get("sprite_move", "")))
 	_tex_attack = _load_tex(str(item.get("sprite_attack", "")))
 	_tex_projectile = _load_tex(str(item.get("sprite_projectile", "")))
+	_attack_frames = _load_frames(item.get("sprite_attack_frames", []))
+	_proj_frames = _load_frames(item.get("sprite_projectile_frames", []))
+	if not _proj_frames.is_empty():
+		_tex_projectile = _proj_frames[0]
 	if _tex_move == null:
 		_tex_move = _load_tex(str(item.get("icon", "")))
 	_sprite = Sprite2D.new()
@@ -93,6 +110,7 @@ func _build_visual(item: Dictionary) -> void:
 	_label.add_theme_constant_override("outline_size", 4)
 	_label.text = display_name
 	add_child(_label)
+	_face_gate()
 
 
 func _load_tex(path: String) -> Texture2D:
@@ -101,12 +119,43 @@ func _load_tex(path: String) -> Texture2D:
 	return load(path) as Texture2D
 
 
+func _load_frames(paths) -> Array:
+	var out: Array = []
+	if typeof(paths) != TYPE_ARRAY:
+		return out
+	for p in paths:
+		var tex := _load_tex(str(p))
+		if tex != null:
+			out.append(tex)
+	return out
+
+
+func _face_gate() -> void:
+	## Side-view art throws left. Flip when the aimed gate sits to the right.
+	if _sprite == null:
+		return
+	var aim := _visual_aim()
+	## Actors live in plate space. Use local position so camera zoom does not flip the wrong way.
+	_facing_right = aim.x - position.x > 16.0
+	_sprite.flip_h = _facing_right
+
+
 func _process(delta: float) -> void:
 	if field == null:
 		return
 	ttl -= delta
 	tick_left -= delta
-	if _attack_pose_left > 0.0:
+	if _frame_index >= 0:
+		_frame_left -= delta
+		while _frame_left <= 0.0 and _frame_index >= 0:
+			_frame_index += 1
+			if _frame_index >= _attack_frames.size():
+				_finish_attack_frames()
+				break
+			_frame_left += ATTACK_FRAME_SEC
+			_show_attack_frame(_frame_index)
+			_try_release()
+	elif _attack_pose_left > 0.0:
 		_attack_pose_left -= delta
 		if _attack_pose_left <= 0.0 and _sprite != null and _tex_move != null:
 			_sprite.texture = _tex_move
@@ -135,14 +184,61 @@ func _fire() -> void:
 
 
 func _play_attack_vfx() -> void:
+	_face_gate()
+	var aim := _visual_aim()
+	if not _attack_frames.is_empty():
+		## Wind up through the throw, then release the stone from the sling.
+		_attack_pose_left = ATTACK_FRAME_SEC * float(_attack_frames.size())
+		_frame_index = 0
+		_frame_left = ATTACK_FRAME_SEC
+		_release_pending = _tex_projectile != null
+		_release_aim = aim
+		_show_attack_frame(0)
+		_punch_scale()
+		return
 	## Body pose: attack cut, then return to move after ATTACK_POSE_SEC.
 	if _sprite != null and _tex_attack != null:
 		_sprite.texture = _tex_attack
 		_attack_pose_left = ATTACK_POSE_SEC
-		_sprite.scale = BODY_SCALE * 1.08
-		var punch := create_tween()
-		punch.tween_property(_sprite, "scale", BODY_SCALE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var aim := _aim_point()
+		_punch_scale()
+	_launch_visual(aim)
+
+
+func _punch_scale() -> void:
+	if _sprite == null:
+		return
+	_sprite.scale = BODY_SCALE * 1.08
+	var punch := create_tween()
+	punch.tween_property(_sprite, "scale", BODY_SCALE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _show_attack_frame(index: int) -> void:
+	if _sprite == null or index < 0 or index >= _attack_frames.size():
+		return
+	_sprite.texture = _attack_frames[index]
+	_attack_pose_left = maxf(_attack_pose_left, ATTACK_FRAME_SEC)
+
+
+func _try_release() -> void:
+	if not _release_pending or _frame_index < RELEASE_FRAME:
+		return
+	_release_pending = false
+	_launch_visual(_release_aim)
+
+
+func _finish_attack_frames() -> void:
+	if _release_pending:
+		_release_pending = false
+		_launch_visual(_release_aim)
+	_frame_index = -1
+	_frame_left = 0.0
+	_attack_pose_left = 0.0
+	if _sprite != null and _tex_move != null:
+		_sprite.texture = _tex_move
+		_sprite.scale = BODY_SCALE
+
+
+func _launch_visual(aim: Vector2) -> void:
 	if _tex_projectile == null:
 		return
 	var kind := _projectile_kind
@@ -167,6 +263,19 @@ func _visual_shot_count(kind: String) -> int:
 			return 1
 
 
+func _visual_aim() -> Vector2:
+	## Trebuchet art should land on the drawn gate, which sits away from the lane door point.
+	if item_id == "siege_trebuchet":
+		match gate_id:
+			"서문":
+				return Vector2(929, 1291)
+			"동문":
+				return Vector2(3360, 1240)
+			"중문":
+				return Vector2(1960, 2160)
+	return _aim_point()
+
+
 func _aim_point() -> Vector2:
 	## Prefer the gate door; if assault-only, aim at a living defender when available.
 	if hit_foes and not hit_gate and field != null and field.has_method("fighters_on"):
@@ -189,14 +298,15 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 	proj.z_index = z_index + 2
 	proj.modulate = Color(1, 1, 1, 0)
 	host.add_child(proj)
-	var start: Vector2 = global_position + Vector2(8, -12)
+	var start: Vector2 = _sling_point()
 	var end: Vector2 = aim + Vector2(lateral_spread, -8.0 + absf(lateral_spread) * 0.15)
-	proj.global_position = start
+	proj.position = start
 	var dir := end - start
 	if dir.length_squared() > 1.0:
 		proj.rotation = dir.angle()
 	var lofted := _projectile_kind in ["stone", "cannonball", "rocket_arrow", "singijeon"]
 	var mid := start.lerp(end, 0.5) + Vector2(0, -48.0 if lofted else 0.0)
+	var flight := 0.95 if item_id == "siege_trebuchet" else PROJECTILE_FLIGHT_SEC
 	var state := {
 		"proj": proj,
 		"start": start,
@@ -207,8 +317,19 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 	if delay > 0.0:
 		tw.tween_interval(delay)
 	tw.tween_property(proj, "modulate:a", 1.0, 0.05)
-	tw.parallel().tween_method(_update_projectile_flight.bind(state), 0.0, 1.0, PROJECTILE_FLIGHT_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_method(_update_projectile_flight.bind(state), 0.0, 1.0, flight).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(_finish_projectile_flight.bind(proj))
+
+
+func _sling_point() -> Vector2:
+	## Leave from the throwing side, then the flight tween carries the shot to the gate.
+	var aim := _visual_aim()
+	var to_gate := aim - position
+	if absf(to_gate.x) <= 16.0:
+		## 중문: gate is above the engine, so the stone leaves upward.
+		return position + Vector2(0.0, SLING_LIFT - 10.0)
+	var side := 1.0 if _facing_right else -1.0
+	return position + Vector2(side * SLING_SIDE, SLING_LIFT)
 
 
 func _update_projectile_flight(t: float, state: Dictionary) -> void:
@@ -219,7 +340,10 @@ func _update_projectile_flight(t: float, state: Dictionary) -> void:
 	var mid: Vector2 = state["mid"]
 	var end: Vector2 = state["end"]
 	var p := _quad_bezier(start, mid, end, t)
-	proj.global_position = p
+	proj.position = p
+	if not _proj_frames.is_empty():
+		var fi := clampi(int(t * float(_proj_frames.size())), 0, _proj_frames.size() - 1)
+		proj.texture = _proj_frames[fi]
 	var look := _quad_bezier(start, mid, end, mini(t + 0.04, 1.0)) - p
 	if look.length_squared() > 1.0:
 		proj.rotation = look.angle()
@@ -228,7 +352,7 @@ func _update_projectile_flight(t: float, state: Dictionary) -> void:
 func _finish_projectile_flight(proj: Sprite2D) -> void:
 	if proj == null or not is_instance_valid(proj):
 		return
-	_flash_impact(proj.global_position)
+	_flash_impact(proj.position)
 	proj.queue_free()
 
 
@@ -243,7 +367,7 @@ func _spawn_impact_vfx(aim: Vector2) -> void:
 	fx.z_index = z_index + 2
 	fx.modulate = Color(1, 1, 1, 0.95)
 	host.add_child(fx)
-	fx.global_position = aim
+	fx.position = aim
 	var tw := fx.create_tween()
 	tw.tween_property(fx, "scale", PROJ_SCALE * 1.15, IMPACT_HOLD_SEC * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(fx, "modulate:a", 0.0, IMPACT_HOLD_SEC).set_delay(IMPACT_HOLD_SEC * 0.25)
@@ -262,7 +386,7 @@ func _flash_impact(world_pos: Vector2) -> void:
 	flash.modulate = Color(1.0, 0.92, 0.55, 0.9)
 	flash.z_index = z_index + 3
 	host.add_child(flash)
-	flash.global_position = world_pos
+	flash.position = world_pos
 	var tw := flash.create_tween()
 	tw.tween_property(flash, "scale", PROJ_SCALE * 0.9, 0.12)
 	tw.parallel().tween_property(flash, "modulate:a", 0.0, 0.18)
