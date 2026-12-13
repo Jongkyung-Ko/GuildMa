@@ -301,6 +301,87 @@ func deploy(gate: String, source_id: String) -> String:
 	return ""
 
 
+func auto_deploy() -> String:
+	## Fill empty gate slots. Each gate gets tank, healer, mage, then dps first,
+	## then the remaining roster by combat power, spread across the three gates.
+	## Members already placed stay where they are. 빈사 members are skipped.
+	const ROLE_ORDER := ["tank", "healer", "mage", "dps"]
+	var placed := 0
+	for role in ROLE_ORDER:
+		while true:
+			var pick := _best_unassigned(role)
+			if pick == "":
+				break
+			var gate := _gate_needing(role)
+			if gate == "":
+				break
+			if deploy(gate, pick) != "":
+				break
+			placed += 1
+	while true:
+		var pick := _best_unassigned("")
+		if pick == "":
+			break
+		var gate := _gate_with_room()
+		if gate == "":
+			break
+		if deploy(gate, pick) != "":
+			break
+		placed += 1
+	if placed <= 0:
+		if reserve_count() <= 0:
+			return "배치할 수 있는 남은 멤버가 없습니다"
+		return "성문 정원이 가득 찼습니다"
+	return "자동 배치 %d명 · 각 성문에 탱커·힐러·마법사·딜러를 나눴습니다" % placed
+
+
+func _best_unassigned(job: String) -> String:
+	var used := deployed_source_ids()
+	var best_id := ""
+	var best_cp := -1
+	for m in roster:
+		var mid := str(m.get("id", ""))
+		if mid == "" or used.has(mid) or is_incapacitated(mid):
+			continue
+		if job != "" and str(m.get("job", "")) != job:
+			continue
+		var cp := _cp_of(m)
+		if cp > best_cp:
+			best_cp = cp
+			best_id = mid
+	return best_id
+
+
+func _gate_needing(job: String) -> String:
+	var best := ""
+	var best_count := 999
+	var best_total := 999
+	for gate in GATES:
+		if attackers[gate].size() >= MAX_PER_GATE:
+			continue
+		var n := int(job_deployed_counts(gate).get(job, 0))
+		var total: int = attackers[gate].size()
+		## Same role count: send the next member to the thinner gate.
+		if n < best_count or (n == best_count and total < best_total):
+			best_count = n
+			best_total = total
+			best = gate
+	return best
+
+
+func _gate_with_room() -> String:
+	var best := ""
+	var best_n := 999
+	for gate in GATES:
+		var n: int = attackers[gate].size()
+		if n >= MAX_PER_GATE:
+			continue
+		if n < best_n:
+			best_n = n
+			best = gate
+	return best
+
+
 func is_incapacitated(source_id: String) -> bool:
 	return source_id != "" and incapacitated.has(source_id)
 
