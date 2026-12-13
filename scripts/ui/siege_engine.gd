@@ -13,6 +13,8 @@ const RELEASE_FRAME := 3
 const PROJECTILE_FLIGHT_SEC := 0.62
 const IMPACT_HOLD_SEC := 0.36
 const BODY_SCALE := Vector2(0.55, 0.55)
+## Trebuchet draws at 70% of the shared engine size.
+const TREBUCHET_SCALE := Vector2(0.385, 0.385)
 const PROJ_SCALE := Vector2(0.62, 0.62)
 ## Art throws toward local left. Offset is the sling side of the 384px body at BODY_SCALE.
 const SLING_SIDE := 36.0
@@ -90,7 +92,7 @@ func _build_visual(item: Dictionary) -> void:
 		_tex_move = _load_tex(str(item.get("icon", "")))
 	_sprite = Sprite2D.new()
 	_sprite.centered = true
-	_sprite.scale = BODY_SCALE
+	_sprite.scale = _body_scale()
 	if _tex_move:
 		_sprite.texture = _tex_move
 	else:
@@ -130,6 +132,16 @@ func _load_frames(paths) -> Array:
 	return out
 
 
+func _body_scale() -> Vector2:
+	if item_id == "siege_trebuchet":
+		return TREBUCHET_SCALE
+	return BODY_SCALE
+
+
+func _sling_scale() -> float:
+	return 0.7 if item_id == "siege_trebuchet" else 1.0
+
+
 func _face_gate() -> void:
 	## Side-view art throws left. Flip when the aimed gate sits to the right.
 	if _sprite == null:
@@ -159,7 +171,7 @@ func _process(delta: float) -> void:
 		_attack_pose_left -= delta
 		if _attack_pose_left <= 0.0 and _sprite != null and _tex_move != null:
 			_sprite.texture = _tex_move
-			_sprite.scale = BODY_SCALE
+			_sprite.scale = _body_scale()
 	if _label:
 		_label.text = "%s %.0fs" % [display_name, maxf(0.0, ttl)]
 	if tick_left <= 0.0 and (shots_left != 0):
@@ -207,9 +219,9 @@ func _play_attack_vfx() -> void:
 func _punch_scale() -> void:
 	if _sprite == null:
 		return
-	_sprite.scale = BODY_SCALE * 1.08
+	_sprite.scale = _body_scale() * 1.08
 	var punch := create_tween()
-	punch.tween_property(_sprite, "scale", BODY_SCALE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	punch.tween_property(_sprite, "scale", _body_scale(), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _show_attack_frame(index: int) -> void:
@@ -235,7 +247,7 @@ func _finish_attack_frames() -> void:
 	_attack_pose_left = 0.0
 	if _sprite != null and _tex_move != null:
 		_sprite.texture = _tex_move
-		_sprite.scale = BODY_SCALE
+		_sprite.scale = _body_scale()
 
 
 func _launch_visual(aim: Vector2) -> void:
@@ -327,9 +339,9 @@ func _sling_point() -> Vector2:
 	var to_gate := aim - position
 	if absf(to_gate.x) <= 16.0:
 		## 중문: gate is above the engine, so the stone leaves upward.
-		return position + Vector2(0.0, SLING_LIFT - 10.0)
+		return position + Vector2(0.0, (SLING_LIFT - 10.0) * _sling_scale())
 	var side := 1.0 if _facing_right else -1.0
-	return position + Vector2(side * SLING_SIDE, SLING_LIFT)
+	return position + Vector2(side * SLING_SIDE * _sling_scale(), SLING_LIFT * _sling_scale())
 
 
 func _update_projectile_flight(t: float, state: Dictionary) -> void:
