@@ -374,6 +374,7 @@ GuildMaster/
 
 런타임 폴더: `res://assets/sprites/siege/{folder}/`  
 파일: `move.png`(이동·배치), `attack.png`(공격 동작), `projectile.png`(탄환 또는 충격/폭발 VFX).
+발석기는 공격 프레임 `attack_00.png`–`attack_05.png`(장전, 암 상승, 스윙, 투석, 팔로스루, 복귀)과 비행 프레임 `projectile_00.png`–`projectile_02.png`을 재생한다. 돌은 투석 프레임에서 슬링을 떠나 조준한 성문으로 날아간다. 서문은 성문이 오른쪽이라 본체를 좌우 반전해 투석 방향이 성문을 향한다. 동문은 반전 없이 왼쪽 성문을 향한다.
 
 | 런타임 ID | folder | 이동(`move_anim`) | 공격(`attack_anim`) | 탄환 종류(`projectile_kind`) | projectile 의미 |
 |---|---|---|---|---|---|

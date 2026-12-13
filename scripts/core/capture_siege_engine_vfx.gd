@@ -108,9 +108,13 @@ func _run() -> void:
 			_fail("%s attack pose not applied (tex_attack=%s)" % [iid, eng._tex_attack != null], report)
 		else:
 			_pass("%s attack pose OK" % iid, report)
-		## Mid-flight frames
+		## Mid-flight frames. Frame engines release the shot after the wind-up.
 		if kind == "fly":
-			await create_timer(0.18).timeout
+			var waited := 0.0
+			while waited < 0.55 and _count_projectiles(field, eng) <= 0:
+				await create_timer(0.05).timeout
+				waited += 0.05
+			await create_timer(0.12).timeout
 			proj_n = maxi(proj_n, _count_projectiles(field, eng))
 			_snap("%s_03_projectile_a" % tag)
 			await create_timer(0.22).timeout

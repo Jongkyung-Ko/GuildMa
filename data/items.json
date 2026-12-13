@@ -618,7 +618,20 @@
       "design_id": "ITM_SG_CAT_001",
       "sprite_move": "res://assets/sprites/siege/trebuchet/move.png",
       "sprite_attack": "res://assets/sprites/siege/trebuchet/attack.png",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/trebuchet/attack_00.png",
+        "res://assets/sprites/siege/trebuchet/attack_01.png",
+        "res://assets/sprites/siege/trebuchet/attack_02.png",
+        "res://assets/sprites/siege/trebuchet/attack_03.png",
+        "res://assets/sprites/siege/trebuchet/attack_04.png",
+        "res://assets/sprites/siege/trebuchet/attack_05.png"
+      ],
       "sprite_projectile": "res://assets/sprites/siege/trebuchet/projectile.png",
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/trebuchet/projectile_00.png",
+        "res://assets/sprites/siege/trebuchet/projectile_01.png",
+        "res://assets/sprites/siege/trebuchet/projectile_02.png"
+      ],
       "projectile_kind": "stone",
       "move_anim": "wheels_roll",
       "attack_anim": "arm_throw"
