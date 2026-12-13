@@ -22,6 +22,8 @@ var _assist_focus = null
 var _assist_t: float = 0.0
 var _death_fx_playing: bool = false
 var _death_mat: ShaderMaterial = null
+var _allow_key: String = ""
+var _allow_rects: Array = []
 
 
 func _ready() -> void:
@@ -55,6 +57,8 @@ func mark_identity(enemy_guild: String) -> void:
 		## Give each nearby fighter its own nameplate row so labels stay readable.
 		var name_lift := 20.0 * float(_crowd_index() % 5)
 		_name_label.position = Vector2(-110, -96.0 - name_lift)
+		_name_label.z_as_relative = false
+		_name_label.z_index = 20
 		_name_label.add_theme_font_size_override("font_size", 16)
 		_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 		_name_label.add_theme_constant_override("outline_size", 5)
@@ -69,6 +73,8 @@ func mark_identity(enemy_guild: String) -> void:
 	if _hp_bar:
 		var bar_lift := 20.0 * float(_crowd_index() % 5)
 		_hp_bar.position = Vector2(-28, -76.0 - bar_lift)
+		_hp_bar.z_as_relative = false
+		_hp_bar.z_index = 20
 		_hp_bar.size = Vector2(56, 5)
 
 
@@ -166,9 +172,12 @@ func _should_break_gate() -> bool:
 func _allowed() -> Array:
 	var engaged := _combat_on()
 	var breached := _breached()
-	if siege_side == "lord":
-		return Zones.allowed(gate_id, "lord", engaged, breached)
-	return Zones.allowed(gate_id, siege_side, engaged, breached)
+	var side := "lord" if siege_side == "lord" else siege_side
+	var key := "%s|%s|%d|%d" % [gate_id, side, 1 if engaged else 0, 1 if breached else 0]
+	if key != _allow_key:
+		_allow_key = key
+		_allow_rects = Zones.allowed(gate_id, side, engaged, breached)
+	return _allow_rects
 
 
 func _apply_lane_buffs() -> void:
@@ -331,13 +340,24 @@ func _door_approach(door: Vector2) -> Vector2:
 	return door + along * (DOOR_SPREAD * col) + depth * (BODY_GAP * 0.55 * row)
 
 
+var _name_shift: float = 0.0
+
+
 func set_name_lane(row: int) -> void:
 	## Place this fighter's name and HP bar on a dedicated row above the body.
 	var lift := 28.0 * float(posmod(row, 6))
 	if _name_label:
-		_name_label.position = Vector2(-110, -96.0 - lift)
+		_name_label.position = Vector2(-110.0 + _name_shift, -96.0 - lift)
 	if _hp_bar:
-		_hp_bar.position = Vector2(-28, -76.0 - lift)
+		_hp_bar.position = Vector2(-28.0 + _name_shift, -76.0 - lift)
+
+
+func set_name_shift(shift: float) -> void:
+	_name_shift = shift
+	if _name_label:
+		_name_label.position.x = -110.0 + _name_shift
+	if _hp_bar:
+		_hp_bar.position.x = -28.0 + _name_shift
 
 
 func _resolve_overlap() -> void:

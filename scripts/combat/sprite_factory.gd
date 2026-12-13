@@ -8,9 +8,15 @@ extends RefCounted
 const PIVOT_PATH := "res://data/combat/sprite_pivots.json"
 
 static var _pivot_cache: Dictionary = {}
+static var _ally_cache: Dictionary = {}
+static var _enemy_cache: Dictionary = {}
+static var _vfx_cache: Dictionary = {}
 
 
 static func ally_frames(job: String, sprite_dir: String = "") -> SpriteFrames:
+	var cache_key := "%s|%s" % [job, sprite_dir]
+	if _ally_cache.has(cache_key):
+		return _ally_cache[cache_key]
 	var base := "res://assets/sprites/characters/%s" % job
 	if sprite_dir != "" and ResourceLoader.exists(sprite_dir + "/combat_00.png"):
 		base = sprite_dir
@@ -37,10 +43,19 @@ static func ally_frames(job: String, sprite_dir: String = "") -> SpriteFrames:
 			_add_seq(sf, "attack", base, "combat_%02d.png", [3, 4, 5, 6, 7], 10.0, false)
 	_add_seq(sf, "hit", base, "combat_%02d.png", [1, 2], 12.0, false)
 	_add_seq(sf, "death", base, "combat_%02d.png", [0], 1.0, false)
+	_ally_cache[cache_key] = sf
 	return sf
 
 
 static func enemy_frames(kind: String) -> SpriteFrames:
+	if _enemy_cache.has(kind):
+		return _enemy_cache[kind]
+	var sf := _build_enemy_frames(kind)
+	_enemy_cache[kind] = sf
+	return sf
+
+
+static func _build_enemy_frames(kind: String) -> SpriteFrames:
 	## Prefer boss anim pack (idle + attack/hit/death) when present; else idle-only; else wolf.
 	var root := boss_root_path(kind)
 	if root != "" and has_boss_anim_pack_at(root):
@@ -201,6 +216,14 @@ static func has_boss_idle(kind: String) -> bool:
 
 
 static func vfx_frames(kind: String) -> SpriteFrames:
+	if _vfx_cache.has(kind):
+		return _vfx_cache[kind]
+	var sf := _build_vfx_frames(kind)
+	_vfx_cache[kind] = sf
+	return sf
+
+
+static func _build_vfx_frames(kind: String) -> SpriteFrames:
 	var base := "res://assets/sprites/vfx/%s" % kind
 	var sf := SpriteFrames.new()
 	var idxs: Array = []

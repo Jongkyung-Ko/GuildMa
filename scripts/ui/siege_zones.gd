@@ -29,7 +29,18 @@ static func outside_is_low(gate: String) -> bool:
 	return gate == "서문"
 
 
+static var _zone_cache: Dictionary = {}
+
+
 static func of(gate: String) -> Dictionary:
+	if _zone_cache.has(gate):
+		return _zone_cache[gate]
+	var built := _build_zone(gate)
+	_zone_cache[gate] = built
+	return built
+
+
+static func _build_zone(gate: String) -> Dictionary:
 	match gate:
 		"서문":
 			# Mouth centered on west anchor (560, 1240). Outside west, inside east.

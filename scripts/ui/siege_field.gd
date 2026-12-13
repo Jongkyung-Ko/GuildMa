@@ -38,7 +38,10 @@ var _def_lord_retarget_t: float = 0.0
 ## gate -> Array of fighters. Rebuilt only when roster or gate assignment changes.
 var _gate_cache: Dictionary = {}
 var _gate_cache_dirty: bool = true
-var _nameplate_sig: String = ""
+var _attack_stamp: int = -1
+var _attack_cache: Dictionary = {}
+var _door_sig: Dictionary = {}
+var view_rect := Rect2()
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -200,6 +203,18 @@ func threat_for(gate: String, asker):
 
 
 func is_gate_under_attack(gate: String) -> bool:
+	var stamp := Engine.get_physics_frames()
+	if stamp != _attack_stamp:
+		_attack_stamp = stamp
+		_attack_cache.clear()
+	if _attack_cache.has(gate):
+		return bool(_attack_cache[gate])
+	var hit := _compute_gate_under_attack(gate)
+	_attack_cache[gate] = hit
+	return hit
+
+
+func _compute_gate_under_attack(gate: String) -> bool:
 	if not fighting:
 		return false
 	if is_breached(gate):
@@ -304,13 +319,11 @@ func separate_fighters() -> void:
 			continue
 		for _iter in iters:
 			var moved := false
-			## Each fighter steps away from every close neighbor, same as the old
-			## per-fighter sweep. One field pass replaces doing that on every body.
-			for a in units:
-				for b in units:
-					if a == b:
-						continue
-					if _separate_pair(a, b, gap):
+			## Each pair is resolved once. The old sweep also pushed the reverse pair.
+			for i in units.size():
+				var a = units[i]
+				for j in range(i + 1, units.size()):
+					if _separate_pair(a, units[j], gap):
 						moved = true
 			if not moved:
 				break
@@ -318,13 +331,14 @@ func separate_fighters() -> void:
 
 func _separate_pair(a, b, gap: float) -> bool:
 	var away: Vector2 = a.position - b.position
-	var dist := away.length()
+	var dist_sq := away.length_squared()
+	if dist_sq >= gap * gap:
+		return false
+	var dist := sqrt(dist_sq)
 	if dist < 0.05:
 		var sign := 1.0 if a._crowd_index() >= b._crowd_index() else -1.0
 		away = Vector2(sign, sign * 0.65)
 		dist = away.length()
-	if dist >= gap:
-		return false
 	var dir := away / dist
 	var need := gap - dist
 	var a_before: Vector2 = a.position
@@ -644,26 +658,10 @@ func sync() -> void:
 	layout_nameplates()
 
 
-func _nameplate_signature() -> String:
-	var parts: PackedStringArray = []
-	for uid in fighters.keys():
-		var f = fighters[uid]
-		if f == null or not is_instance_valid(f) or bool(f.is_dead):
-			continue
-		parts.append("%s:%d:%d" % [str(uid), int(round(f.position.x)), int(round(f.position.y))])
-	parts.sort()
-	return "|".join(parts)
-
-
 func layout_nameplates() -> void:
 	## Neighboring fighters get different name rows so labels stay off each other.
-	## Skip the sort while nobody has moved a full pixel since the last layout.
 	if battle == null:
 		return
-	var sig := _nameplate_signature()
-	if sig == _nameplate_sig:
-		return
-	_nameplate_sig = sig
 	for gate in battle.GATES:
 		var units: Array = []
 		for f in fighters_on(str(gate)):
@@ -678,6 +676,7 @@ func layout_nameplates() -> void:
 		var bodies: Array = []
 		for other in units:
 			bodies.append(_body_rect(other))
+		var chrome := _gate_chrome_rect(str(gate))
 		var placed: Array = []
 		for i in units.size():
 			var f = units[i]
@@ -695,6 +694,8 @@ func layout_nameplates() -> void:
 				for prev in placed:
 					if rect.intersects(prev):
 						hit_area += rect.intersection(prev).get_area()
+				if chrome.size.x > 0.0 and rect.intersects(chrome):
+					hit_area += 100000.0 + rect.intersection(chrome).get_area()
 				if hit_area <= 0.0:
 					row = candidate
 					chosen = rect
@@ -706,7 +707,21 @@ func layout_nameplates() -> void:
 					chosen = rect
 			if f.has_method("set_name_lane"):
 				f.set_name_lane(row)
+			if f.has_method("set_name_shift"):
+				f.set_name_shift(_name_shift_into_view(f))
 			placed.append(chosen)
+
+
+func _name_shift_into_view(fighter) -> float:
+	if view_rect.size.x <= 1.0:
+		return 0.0
+	var left: float = fighter.position.x - 110.0
+	var shift := 0.0
+	if left < view_rect.position.x + 6.0:
+		shift = (view_rect.position.x + 6.0) - left
+	elif left + 220.0 > view_rect.end.x - 6.0:
+		shift = (view_rect.end.x - 6.0 - 220.0) - left
+	return shift
 
 
 func _name_rect(fighter, row: int) -> Rect2:
@@ -717,6 +732,17 @@ func _name_rect(fighter, row: int) -> Rect2:
 
 func _body_rect(fighter) -> Rect2:
 	return Rect2(fighter.position + Vector2(-34.0, -72.0), Vector2(68.0, 88.0))
+
+
+func _gate_chrome_rect(gate: String) -> Rect2:
+	## HP chip and label sit above the door. Nameplates should step off that box.
+	var door = _doors.get(gate)
+	if door == null or not is_instance_valid(door):
+		return Rect2()
+	var chip: Control = door.get_node_or_null("HpChip") as Control
+	if chip == null or not chip.visible:
+		return Rect2()
+	return Rect2(door.position + chip.position, chip.size)
 
 
 func average(faction: String) -> Vector2:
@@ -995,27 +1021,27 @@ func _ensure_doors() -> void:
 		chip.name = "HpChip"
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.size = Vector2(260, 78)
-		chip.position = Vector2(-130, -150)
+		chip.position = Vector2(-130, -238)
 		chip.color = Color(0.04, 0.05, 0.08, 0.72)
 		door.add_child(chip)
 		var bar_bg := ColorRect.new()
 		bar_bg.name = "HpBg"
 		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar_bg.size = Vector2(220, 22)
-		bar_bg.position = Vector2(-110, -100)
+		bar_bg.position = Vector2(-110, -188)
 		bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
 		door.add_child(bar_bg)
 		var bar := ColorRect.new()
 		bar.name = "HpFill"
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.size = Vector2(220, 22)
-		bar.position = Vector2(-110, -100)
+		bar.position = Vector2(-110, -188)
 		bar.color = Color(0.95, 0.78, 0.28, 0.98)
 		door.add_child(bar)
 		var lbl := Label.new()
 		lbl.name = "HpLabel"
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.position = Vector2(-120, -148)
+		lbl.position = Vector2(-120, -236)
 		lbl.size = Vector2(240, 44)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1033,6 +1059,10 @@ func _refresh_door(gate: String) -> void:
 	if door == null or not is_instance_valid(door) or battle == null:
 		return
 	var hp := float(battle.gate_hp.get(gate, 0.0))
+	var sig := "%d:%d" % [int(round(hp)), 1 if hp <= 0.0 else 0]
+	if str(_door_sig.get(gate, "")) == sig:
+		return
+	_door_sig[gate] = sig
 	var mx := float(battle.GATE_HP_MAX)
 	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
 	var breached := hp <= 0.0
