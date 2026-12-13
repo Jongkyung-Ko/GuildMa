@@ -122,6 +122,12 @@ func _ready() -> void:
 		_rebuild()
 	)
 	tools.add_child(sort_opt)
+	var auto := Button.new()
+	auto.text = "자동 배치"
+	auto.custom_minimum_size = Vector2(140, 36)
+	UIStyle.apply_button(auto)
+	auto.pressed.connect(_on_auto)
+	tools.add_child(auto)
 	var close_b := Button.new()
 	close_b.text = "닫기"
 	UIStyle.apply_button(close_b)
@@ -294,3 +300,10 @@ func _on_assign(source_id: String) -> void:
 	if err != "":
 		_status.text = err
 	_rebuild()
+
+
+func _on_auto() -> void:
+	var msg := str(battle.auto_deploy())
+	_status.text = msg
+	_rebuild()
+	_status.text = msg
