@@ -101,6 +101,11 @@ var _live_hp: Dictionary = {}
 var _live_fill: Dictionary = {}
 var _live_track: Dictionary = {} ## "atk"|"def" -> card root
 var _member_cell_size := Vector2(110, 70)
+var _gate_row_sig: Dictionary = {}
+var _member_cell_sig: String = ""
+var _gate_style_idle: StyleBoxFlat = null
+var _gate_style_attack: StyleBoxFlat = null
+var _lord_gate_shown: String = ""
 
 
 func setup(p_host: Control, map_tex: Texture2D, p_camera_goto: Callable, p_toast: Callable, p_get_cam: Callable, p_get_zoom: Callable) -> void:
@@ -982,11 +987,52 @@ func _make_command_row(gate_name: String) -> Control:
 func _rebuild_members() -> void:
 	if _member_grid == null:
 		return
-	for c in _member_grid.get_children():
-		c.queue_free()
 	var n := mini(members.size(), MEMBER_VISIBLE_MAX)
+	var id_sig := _member_identity_sig(n)
+	if id_sig == _member_cell_sig and _member_grid.get_child_count() == n:
+		for i in range(n):
+			_update_member_cell(_member_grid.get_child(i), i)
+		return
+	for c in _member_grid.get_children():
+		_member_grid.remove_child(c)
+		c.free()
+	_member_cell_sig = id_sig
 	for i in range(n):
 		_member_grid.add_child(_make_member_cell(i))
+
+
+func _member_identity_sig(n: int) -> String:
+	var parts: PackedStringArray = []
+	for i in range(n):
+		var m: Dictionary = members[i]
+		parts.append("%s:%s:%s:%d" % [
+			str(m.get("name", "")),
+			str(m.get("job", "")),
+			str(m.get("portrait", "")),
+			int(m.get("level", 1)),
+		])
+	return "|".join(parts)
+
+
+func _update_member_cell(host_cell: Node, idx: int) -> void:
+	if host_cell == null or idx < 0 or idx >= members.size():
+		return
+	var m: Dictionary = members[idx]
+	_set_bar_value(host_cell, "MpBar", float(m.get("mp", 0)), float(m.get("max_mp", 1)))
+	_set_bar_value(host_cell, "HpBar", float(m.get("hp", 0)), float(m.get("max_hp", 1)))
+	var fallen := str(m.get("state", "")) == "빈사"
+	host_cell.modulate = Color(0.72, 0.55, 0.55, 1.0) if fallen else Color(1, 1, 1, 1)
+
+
+func _set_bar_value(host_cell: Node, bar_name: String, cur: float, mx: float) -> void:
+	var row := host_cell.find_child(bar_name, true, false)
+	if row == null:
+		return
+	var bar := row.get_node_or_null("Bar") as ProgressBar
+	if bar == null:
+		return
+	var ceiling := maxf(mx, cur)
+	bar.value = 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0) * 100.0
 
 
 func _make_member_cell(idx: int) -> Control:
@@ -1007,6 +1053,8 @@ func _make_member_cell(idx: int) -> Control:
 	psb.content_margin_top = 3
 	psb.content_margin_bottom = 3
 	host_cell.add_theme_stylebox_override("panel", psb)
+	if str(m.get("state", "")) == "빈사":
+		host_cell.modulate = Color(0.72, 0.55, 0.55, 1.0)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
@@ -1116,6 +1164,9 @@ func apply_faction_totals(totals: Dictionary) -> void:
 
 
 func set_lord_gate(gate: String) -> void:
+	if gate == _lord_gate_shown:
+		return
+	_lord_gate_shown = gate
 	for g in _lord_btns.keys():
 		var b: Button = _lord_btns[g]
 		if b == null:
@@ -1210,11 +1261,45 @@ func _fmt_int(v: int) -> String:
 	return s.substr(0, i) + out
 
 
+func _ensure_gate_styles() -> void:
+	if _gate_style_idle != null:
+		return
+	_gate_style_idle = StyleBoxFlat.new()
+	_gate_style_idle.bg_color = Color(0.12, 0.1, 0.08, 0.96)
+	_gate_style_idle.border_color = PANEL_EDGE
+	_gate_style_idle.set_border_width_all(2)
+	_gate_style_idle.set_corner_radius_all(5)
+	_gate_style_idle.content_margin_left = 4
+	_gate_style_idle.content_margin_right = 4
+	_gate_style_idle.content_margin_top = 4
+	_gate_style_idle.content_margin_bottom = 4
+	_gate_style_attack = StyleBoxFlat.new()
+	_gate_style_attack.bg_color = Color(0.28, 0.18, 0.08, 0.98)
+	_gate_style_attack.border_color = COL_GOLD
+	_gate_style_attack.set_border_width_all(2)
+	_gate_style_attack.set_corner_radius_all(5)
+	_gate_style_attack.content_margin_left = 4
+	_gate_style_attack.content_margin_right = 4
+	_gate_style_attack.content_margin_top = 4
+	_gate_style_attack.content_margin_bottom = 4
+
+
 func _refresh_gate_row(gate_name: String) -> void:
 	var g: Dictionary = gates.get(gate_name, {})
 	var state := str(g.get("state", "정상"))
 	var def_hp := int(round(float(g.get("def_hp", 0))))
 	var def_max := int(round(float(g.get("def_max", 0))))
+	var attacking := str(commands.get(gate_name, "")) == "공격"
+	var sig := "%s|%d|%d|%d|%d|%d" % [
+		state, def_hp, def_max,
+		int(round(float(g.get("gate_hp", 0)))),
+		int(round(float(g.get("gate_max", 0)))),
+		1 if attacking else 0,
+	]
+	if str(_gate_row_sig.get(gate_name, "")) == sig:
+		return
+	_gate_row_sig[gate_name] = sig
+	_ensure_gate_styles()
 
 	var row: Control = _gate_rows.get(gate_name)
 	if row != null:
@@ -1227,19 +1312,9 @@ func _refresh_gate_row(gate_name: String) -> void:
 				state_lbl.add_theme_color_override("font_color", COL_WARN)
 			else:
 				state_lbl.add_theme_color_override("font_color", COL_BAD)
-		## Highlight active siege-attack menu.
-		var attacking := str(commands.get(gate_name, "")) == "공격"
-		var psb := StyleBoxFlat.new()
-		psb.bg_color = Color(0.28, 0.18, 0.08, 0.98) if attacking else Color(0.12, 0.1, 0.08, 0.96)
-		psb.border_color = COL_GOLD if attacking else PANEL_EDGE
-		psb.set_border_width_all(2)
-		psb.set_corner_radius_all(5)
-		psb.content_margin_left = 4
-		psb.content_margin_right = 4
-		psb.content_margin_top = 4
-		psb.content_margin_bottom = 4
 		if row is PanelContainer:
-			(row as PanelContainer).add_theme_stylebox_override("panel", psb)
+			var style := _gate_style_attack if attacking else _gate_style_idle
+			(row as PanelContainer).add_theme_stylebox_override("panel", style)
 
 	var hp_row: Control = _hp_rows.get(gate_name)
 	if hp_row != null:

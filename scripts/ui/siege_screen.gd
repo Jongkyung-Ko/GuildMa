@@ -425,12 +425,32 @@ func _camera_center_on(plate_pos: Vector2) -> void:
 	_apply_camera()
 
 
+func _frame_combat_camera() -> void:
+	## Fit the selected gate lanes, including nameplate room, so later steps stay in view.
+	var Zones = preload("res://scripts/ui/siege_zones.gd")
+	var z: Dictionary = Zones.of(_deploy_gate)
+	var union: Rect2 = z.outside
+	union = union.merge(z.mouth)
+	union = union.merge(z.inside)
+	var pad_x := 118.0
+	var pad_top := 250.0
+	var pad_bot := 40.0
+	var span := Vector2(union.size.x + pad_x * 2.0, union.size.y + pad_top + pad_bot)
+	var fit := minf(1.0, minf(MAP_VIEW.x / maxf(span.x, 1.0), MAP_VIEW.y / maxf(span.y, 1.0)))
+	_zoom = clampf(fit, ZOOM_MIN, 1.0)
+	var vis := _visible_map_size()
+	var origin := Vector2(union.position.x - pad_x, union.position.y - pad_top)
+	_cam = origin - (vis - span) * 0.5
+	_apply_camera()
+
+
 func _process(delta: float) -> void:
 	if _battle == null or _side_panels == null:
 		return
 	if _field:
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
+		_field.view_rect = Rect2(_cam, _visible_map_size())
 		_field.sync()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)
@@ -462,6 +482,7 @@ func _begin_combat() -> void:
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
 	_field.fighting = true
+	_frame_combat_camera()
 	if _battle != null and _battle.has_method("begin_clock"):
 		_battle.begin_clock()
 	if _deploy:
