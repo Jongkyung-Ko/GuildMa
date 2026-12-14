@@ -58,7 +58,7 @@ func mark_identity(enemy_guild: String) -> void:
 		var name_lift := 20.0 * float(_crowd_index() % 5)
 		_name_label.position = Vector2(-110, -96.0 - name_lift)
 		_name_label.z_as_relative = false
-		_name_label.z_index = 20
+		_name_label.z_index = 24
 		_name_label.add_theme_font_size_override("font_size", 16)
 		_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 		_name_label.add_theme_constant_override("outline_size", 5)
@@ -74,12 +74,13 @@ func mark_identity(enemy_guild: String) -> void:
 		var bar_lift := 20.0 * float(_crowd_index() % 5)
 		_hp_bar.position = Vector2(-28, -76.0 - bar_lift)
 		_hp_bar.z_as_relative = false
-		_hp_bar.z_index = 20
+		_hp_bar.z_index = 24
 		_hp_bar.size = Vector2(56, 5)
 
 
 func _physics_process(delta: float) -> void:
-	z_index = clampi(int((position.y - 900.0) / 80.0), 0, 12)
+	## Stay above the gate house (z 6) so the door art cannot hide the body while the name still draws.
+	z_index = 8 + clampi(int((position.y - 900.0) / 80.0), 0, 12)
 	if field != null:
 		field.set_context(self)
 	delta = _combat_delta(delta)
@@ -345,7 +346,8 @@ var _name_shift: float = 0.0
 
 func set_name_lane(row: int) -> void:
 	## Place this fighter's name and HP bar on a dedicated row above the body.
-	var lift := 28.0 * float(posmod(row, 6))
+	## Keep each name close to its own body. A tall stack reads as a detached label.
+	var lift := 16.0 * float(posmod(row, 4))
 	if _name_label:
 		_name_label.position = Vector2(-110.0 + _name_shift, -96.0 - lift)
 	if _hp_bar:
@@ -442,6 +444,7 @@ func _clamp_to_field() -> void:
 func appear_at(spot: Vector2) -> void:
 	home = spot
 	position = spot
+	reset_physics_interpolation()
 	velocity = Vector2.ZERO
 	_pending_target = null
 	_pending_damage = 0.0
