@@ -139,7 +139,15 @@ func _body_scale() -> Vector2:
 
 
 func _sling_scale() -> float:
-	return 0.7 if item_id == "siege_trebuchet" else 1.0
+	if item_id == "siege_trebuchet":
+		return 0.7
+	if _projectile_kind in ["bolt", "arrow", "rocket_arrow", "cannonball", "singijeon", "pellets", "stone"]:
+		return 0.85
+	return 1.0
+
+
+func _uses_frame_attack() -> bool:
+	return not _attack_frames.is_empty()
 
 
 func _face_gate() -> void:
@@ -174,12 +182,13 @@ func _process(delta: float) -> void:
 			_sprite.scale = _body_scale()
 	if _label:
 		_label.text = "%s %.0fs" % [display_name, maxf(0.0, ttl)]
-	if tick_left <= 0.0 and (shots_left != 0):
+	if tick_left <= 0.0 and shots_left != 0:
 		tick_left = tick_every
 		_fire()
 		if shots_left > 0:
 			shots_left -= 1
-	if ttl <= 0.0 or shots_left == 0:
+	## Shot-limited engines keep their mount until duration ends (e.g. 대장군전).
+	if ttl <= 0.0:
 		finished.emit(self)
 		queue_free()
 
@@ -276,8 +285,8 @@ func _visual_shot_count(kind: String) -> int:
 
 
 func _visual_aim() -> Vector2:
-	## Trebuchet art should land on the drawn gate, which sits away from the lane door point.
-	if item_id == "siege_trebuchet":
+	## Flying and impact shots aim at the painted gate house, not just the lane door point.
+	if hit_gate and _projectile_kind != "":
 		match gate_id:
 			"서문":
 				return Vector2(929, 1291)
@@ -317,8 +326,12 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 	if dir.length_squared() > 1.0:
 		proj.rotation = dir.angle()
 	var lofted := _projectile_kind in ["stone", "cannonball", "rocket_arrow", "singijeon"]
-	var mid := start.lerp(end, 0.5) + Vector2(0, -48.0 if lofted else 0.0)
-	var flight := 0.95 if item_id == "siege_trebuchet" else PROJECTILE_FLIGHT_SEC
+	var mid := start.lerp(end, 0.5) + Vector2(0, -48.0 if lofted else (-18.0 if _projectile_kind in ["bolt", "arrow", "pellets"] else 0.0))
+	var flight := PROJECTILE_FLIGHT_SEC
+	if item_id == "siege_trebuchet" or lofted:
+		flight = 0.95
+	elif _projectile_kind in ["bolt", "arrow"]:
+		flight = 0.72
 	var state := {
 		"proj": proj,
 		"start": start,

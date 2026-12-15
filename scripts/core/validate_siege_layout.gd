@@ -74,6 +74,24 @@ func _run() -> void:
 	_expect_rect(design, "CenterBattlefield", Vector2(356, 64), Vector2(936, 776))
 	_expect_rect(design, "RightCommand", Vector2(1292, 64), Vector2(356, 776))
 	_expect_rect(design, "BottomReserveBar", Vector2(0, 840), Vector2(1648, 88))
+	var zoom_in: Button = design.find_child("ZoomInButton", true, false) as Button
+	var zoom_out: Button = design.find_child("ZoomOutButton", true, false) as Button
+	if zoom_in == null or zoom_out == null:
+		_fail("map zoom buttons missing")
+	else:
+		_pass("map zoom in/out buttons present")
+		var z0: float = float(scene.get("_zoom"))
+		zoom_in.emit_signal("pressed")
+		var z1: float = float(scene.get("_zoom"))
+		if z1 <= z0 + 0.001:
+			_fail("zoom in button did not raise zoom (%.2f→%.2f)" % [z0, z1])
+		else:
+			zoom_out.emit_signal("pressed")
+			var z2: float = float(scene.get("_zoom"))
+			if z2 >= z1 - 0.001:
+				_fail("zoom out button did not lower zoom (%.2f→%.2f)" % [z1, z2])
+			else:
+				_pass("map zoom buttons change camera zoom")
 
 	# Interactive side panels (info + clicks; no combat AI).
 	if not FileAccess.file_exists("res://scripts/ui/siege_side_panels.gd"):
@@ -717,6 +735,11 @@ func _check_siege_engine_use(scene, field) -> void:
 	if gs == null or field == null:
 		_fail("siege engine use: missing gs/field")
 		return
+	## Drop any leftover engines from earlier bag clicks so each catalog item starts clean.
+	for leftover in field.active_engines():
+		if is_instance_valid(leftover):
+			leftover.queue_free()
+	field._engines.clear()
 	## Restore the door so GATE engines have something to chip.
 	field.battle.gate_hp["중문"] = float(field.battle.GATE_HP_MAX)
 	field.battle.lord_gate = "중문"
@@ -745,6 +768,13 @@ func _check_siege_engine_use(scene, field) -> void:
 			return
 		if int(gs.inventory_qty(str(iid))) != bag0 - 1:
 			_fail("siege engine %s did not spend bag" % str(iid))
+			return
+		## Same engine cannot be summoned again while the first copy is still alive.
+		## Check before ticking — one-shot engines like 대장군전 free themselves on the first process.
+		gs.add_item(str(iid), 1)
+		var blocked: Dictionary = scene.call("_use_siege_item", str(iid))
+		if bool(blocked.get("ok", false)):
+			_fail("siege engine %s allowed a duplicate while still active" % str(iid))
 			return
 		## Let a couple of ticks land.
 		for _t in 8:
@@ -786,6 +816,7 @@ func _check_siege_engine_use(scene, field) -> void:
 		_fail("no gate-targeting siege engine dealt door damage")
 	else:
 		_pass("siege engines deploy and deal damage (gate=%d foe=%d / %d)" % [gate_hitters, foe_hitters, spawned])
+		_pass("siege engines refuse duplicate summons while active")
 
 
 func _check_lane_area() -> void:

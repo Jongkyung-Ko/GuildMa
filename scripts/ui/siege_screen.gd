@@ -62,6 +62,9 @@ var _zoom := 1.0
 var _dragging := false
 var _drag_last := Vector2.ZERO
 var _map_plate_tex: Texture2D = null
+var _zoom_in_btn: Button = null
+var _zoom_out_btn: Button = null
+var _zoom_label: Label = null
 
 const SidePanelsScript := preload("res://scripts/ui/siege_side_panels.gd")
 const BattleScript := preload("res://scripts/ui/siege_battle.gd")
@@ -328,13 +331,13 @@ func _build_center_viewport() -> void:
 	_map_clip.gui_input.connect(_on_map_gui_input)
 
 	var hint := Label.new()
-	hint.text = "마우스 드래그로 전장 이동 / 휠로 확대·축소"
+	hint.text = "마우스 드래그로 전장 이동 / 휠·버튼으로 확대·축소"
 	hint.anchor_left = 0.5
 	hint.anchor_right = 0.5
 	hint.anchor_top = 1.0
 	hint.anchor_bottom = 1.0
-	hint.offset_left = -220
-	hint.offset_right = 220
+	hint.offset_left = -260
+	hint.offset_right = 260
 	hint.offset_top = -30
 	hint.offset_bottom = -6
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -344,6 +347,75 @@ func _build_center_viewport() -> void:
 	UIStyle.apply_font(hint, 12)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_host.add_child(hint)
+	_build_zoom_controls()
+
+
+func _build_zoom_controls() -> void:
+	## Corner map zoom buttons. Wheel zoom still works; these keep the same center point.
+	var panel := Control.new()
+	panel.name = "ZoomControls"
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = -118.0
+	panel.offset_right = -10.0
+	panel.offset_top = 10.0
+	panel.offset_bottom = 118.0
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_host.add_child(panel)
+
+	_zoom_in_btn = Button.new()
+	_zoom_in_btn.name = "ZoomInButton"
+	_zoom_in_btn.text = "확대 +"
+	_zoom_in_btn.position = Vector2(0, 0)
+	_zoom_in_btn.size = Vector2(108, 36)
+	_zoom_in_btn.focus_mode = Control.FOCUS_NONE
+	_zoom_in_btn.tooltip_text = "지도 확대"
+	UIStyle.apply_button(_zoom_in_btn)
+	UIStyle.apply_font(_zoom_in_btn, 14)
+	_zoom_in_btn.pressed.connect(_zoom_button.bind(ZOOM_STEP))
+	panel.add_child(_zoom_in_btn)
+
+	_zoom_out_btn = Button.new()
+	_zoom_out_btn.name = "ZoomOutButton"
+	_zoom_out_btn.text = "축소 −"
+	_zoom_out_btn.position = Vector2(0, 40)
+	_zoom_out_btn.size = Vector2(108, 36)
+	_zoom_out_btn.focus_mode = Control.FOCUS_NONE
+	_zoom_out_btn.tooltip_text = "지도 축소"
+	UIStyle.apply_button(_zoom_out_btn)
+	UIStyle.apply_font(_zoom_out_btn, 14)
+	_zoom_out_btn.pressed.connect(_zoom_button.bind(-ZOOM_STEP))
+	panel.add_child(_zoom_out_btn)
+
+	_zoom_label = Label.new()
+	_zoom_label.name = "ZoomLevelLabel"
+	_zoom_label.position = Vector2(0, 80)
+	_zoom_label.size = Vector2(108, 22)
+	_zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_zoom_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	_zoom_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_zoom_label.add_theme_constant_override("outline_size", 3)
+	UIStyle.apply_font(_zoom_label, 12)
+	_zoom_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(_zoom_label)
+	_refresh_zoom_controls()
+
+
+func _zoom_button(delta: float) -> void:
+	## Keep the center of the battlefield under the same plate point.
+	_zoom_at(MAP_VIEW * 0.5, _zoom + delta)
+	_refresh_zoom_controls()
+
+
+func _refresh_zoom_controls() -> void:
+	if _zoom_label != null:
+		_zoom_label.text = "×%.2f" % _zoom
+	if _zoom_in_btn != null:
+		_zoom_in_btn.disabled = _zoom >= ZOOM_MAX - 0.001
+	if _zoom_out_btn != null:
+		_zoom_out_btn.disabled = _zoom <= ZOOM_MIN + 0.001
 
 
 func _build_hotspots() -> void:
@@ -407,6 +479,7 @@ func _apply_camera() -> void:
 	_map_root.scale = Vector2(_zoom, _zoom)
 	_map_tex.position = Vector2.ZERO
 	_map_root.position = -_cam * _zoom
+	_refresh_zoom_controls()
 	if _side_panels != null and _side_panels.has_method("sync_minimap_view"):
 		_side_panels.sync_minimap_view()
 
