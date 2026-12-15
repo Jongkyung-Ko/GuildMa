@@ -66,7 +66,8 @@ func _run() -> void:
 	b.position = stack
 	field.fighters = [a, b]
 
-	_settle([a, b], 2, field)
+	## Separation is capped per pass, so the body gap opens over several passes.
+	_settle([a, b], 40, field)
 	var dist: float = a.position.distance_to(b.position)
 	if dist + 0.5 < GAP or not is_finite(dist):
 		_fail("stacked allies stayed too close (dist=%.1f need>=%.0f)" % [dist, GAP])
@@ -75,7 +76,7 @@ func _run() -> void:
 
 	a.position = stack
 	b.position = stack
-	_settle([a, b], 4, field)
+	_settle([a, b], 40, field)
 	dist = a.position.distance_to(b.position)
 	if dist + 0.5 < GAP or not is_finite(dist):
 		_fail("exact-overlap resolve failed (dist=%.1f)" % dist)
@@ -90,7 +91,7 @@ func _run() -> void:
 		f.position = door
 		crowd.append(f)
 	field.fighters = crowd
-	_settle(crowd, 8, field)
+	_settle(crowd, 160, field)
 	var crowd_min := _min_pair_dist(crowd)
 	if crowd_min + 1.0 < GAP:
 		_fail("door crowd stayed overlapped (min=%.1f)" % crowd_min)
@@ -105,6 +106,21 @@ func _run() -> void:
 		_fail("separated attackers left the closed-gate lane (%d)" % outside)
 	else:
 		_pass("separated attackers stayed in the closed-gate lane")
+
+	## Extra defenders must spawn inside the closed-gate lane. A slot past the
+	## second row used to land east-gate archers outside, then snap them back.
+	for gate in ["서문", "중문", "동문"]:
+		var lane: Array = Zones.allowed(gate, "def", true, false)
+		var z: Dictionary = Zones.of(gate)
+		var slot_ok := true
+		for index in 13:
+			var spot: Vector2 = Zones.slot(z.inside, index)
+			if not Zones.contains(lane, spot):
+				_fail("%s defender slot %d left the closed-gate lane %s" % [gate, index, str(spot)])
+				slot_ok = false
+				break
+		if slot_ok:
+			_pass("%s defender slots stay in the closed-gate lane" % gate)
 
 	## Approach goals for different slots must not be identical.
 	var g1: Vector2 = a._approach_goal(stack)
@@ -127,6 +143,10 @@ class MockField extends Node:
 
 	func separate_fighters() -> void:
 		## Same crowd pass the live field runs after fighter movement.
+		var before: Dictionary = {}
+		for f in fighters:
+			if f != null and not bool(f.is_dead):
+				before[f] = f.position
 		for _iter in 6:
 			var moved := false
 			for i in fighters.size():
@@ -155,6 +175,13 @@ class MockField extends Node:
 					moved = true
 			if not moved:
 				break
+		## Same per-pass step cap as the live field.
+		for f in before.keys():
+			var start: Vector2 = before[f]
+			var step: Vector2 = f.position - start
+			var step_len := step.length()
+			if step_len > 2.5:
+				f.position = Zones.clamp_point(start + step * (2.5 / step_len), f._allowed())
 
 	func is_combat_active() -> bool:
 		return true

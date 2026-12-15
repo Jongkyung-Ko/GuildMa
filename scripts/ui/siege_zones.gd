@@ -185,8 +185,10 @@ static func door_point(gate: String) -> Vector2:
 
 
 static func slot(rect: Rect2, index: int) -> Vector2:
+	## Two rows of five stay inside the camp. Extra defenders, such as gate archers,
+	## reuse those rows so a later lane clamp does not yank them across the wall.
 	var col := index % 5
-	var row := int(index / 5.0)
+	var row := int(index / 5.0) % 2
 	var origin := rect.position + Vector2(48, 40)
 	var span := rect.size - Vector2(80, 64)
 	var x := origin.x + span.x * (float(row) + 0.5) / 2.0

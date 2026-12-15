@@ -42,6 +42,10 @@ var _attack_stamp: int = -1
 var _attack_cache: Dictionary = {}
 var _door_sig: Dictionary = {}
 var view_rect := Rect2()
+var _plate_sig := ""
+## Per physics tick, crowd separation may move a fighter at most this far.
+## The 76px body gap is reached over several ticks instead of one snap.
+const SEP_STEP := 2.5
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -303,8 +307,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func separate_fighters() -> void:
-	## One crowd pass per physics tick. Each pair is pushed apart once per iteration,
-	## and the pass stops as soon as no living pair is closer than the body gap.
+	## One crowd pass per physics tick. Pairs open toward the body gap, then each
+	## fighter keeps at most SEP_STEP of that correction so a crowd does not snap.
 	if _gate_cache_dirty:
 		_rebuild_gate_cache()
 	var gap: float = FighterScript.BODY_GAP
@@ -317,6 +321,9 @@ func separate_fighters() -> void:
 			units.append(f)
 		if units.size() < 2:
 			continue
+		var before: Dictionary = {}
+		for f in units:
+			before[f] = f.position
 		for _iter in iters:
 			var moved := false
 			## Each pair is resolved once. The old sweep also pushed the reverse pair.
@@ -327,6 +334,17 @@ func separate_fighters() -> void:
 						moved = true
 			if not moved:
 				break
+		_cap_separation(units, before)
+
+
+func _cap_separation(units: Array, before: Dictionary) -> void:
+	for f in units:
+		var start: Vector2 = before[f]
+		var moved: Vector2 = f.position - start
+		var dist := moved.length()
+		if dist <= SEP_STEP or dist <= 0.001:
+			continue
+		f.position = Zones.clamp_point(start + moved * (SEP_STEP / dist), f._allowed())
 
 
 func _separate_pair(a, b, gap: float) -> bool:
@@ -640,8 +658,9 @@ func sync() -> void:
 		elif str(fighter.gate_id) != str(spec.gate):
 			fighter.gate_id = str(spec.gate)
 			_invalidate_gate_cache()
-			fighter.home = _home(spec)
+			fighter.home = Zones.clamp_point(_home(spec), fighter._allowed())
 			fighter.position = fighter.home
+			fighter.reset_physics_interpolation()
 		var unit: Dictionary = spec.unit
 		if not unit.is_empty() and str(spec.side) != "lord":
 			unit["hp"] = float(fighter.hp)
@@ -655,7 +674,33 @@ func sync() -> void:
 				var sid := str(unit.get("source_id", ""))
 				if sid != "" and battle.has_method("mark_incapacitated"):
 					battle.mark_incapacitated(sid, unit)
-	layout_nameplates()
+	if _nameplates_dirty():
+		layout_nameplates()
+
+
+func _nameplates_dirty() -> bool:
+	if battle == null:
+		return false
+	var bits: PackedStringArray = []
+	bits.append("%d:%d:%d:%d" % [
+		int(round(view_rect.position.x)),
+		int(round(view_rect.position.y)),
+		int(round(view_rect.size.x)),
+		int(round(view_rect.size.y)),
+	])
+	if _gate_cache_dirty:
+		_rebuild_gate_cache()
+	for gate in battle.GATES:
+		for f in fighters_on(str(gate)):
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			## Relayout only after a fighter moves about 2px, or the camera view changes.
+			bits.append("%d:%d:%d" % [f.get_instance_id(), int(f.position.x / 2.0), int(f.position.y / 2.0)])
+	var sig := "|".join(bits)
+	if sig == _plate_sig:
+		return false
+	_plate_sig = sig
+	return true
 
 
 func layout_nameplates() -> void:
@@ -683,7 +728,7 @@ func layout_nameplates() -> void:
 			var row := 0
 			var chosen := _name_rect(f, 0)
 			var best_hit := INF
-			for candidate in 6:
+			for candidate in 4:
 				var rect := _name_rect(f, candidate)
 				var hit_area := 0.0
 				for b in bodies.size():
@@ -707,8 +752,13 @@ func layout_nameplates() -> void:
 					chosen = rect
 			if f.has_method("set_name_lane"):
 				f.set_name_lane(row)
+			var body_in_view := view_rect.size.x <= 1.0 or view_rect.grow(12.0).has_point(f.position)
+			if f.get("_name_label") != null:
+				f._name_label.visible = body_in_view
+			if f.get("_hp_bar") != null:
+				f._hp_bar.visible = body_in_view
 			if f.has_method("set_name_shift"):
-				f.set_name_shift(_name_shift_into_view(f))
+				f.set_name_shift(_name_shift_into_view(f) if body_in_view else 0.0)
 			placed.append(chosen)
 
 
@@ -721,12 +771,13 @@ func _name_shift_into_view(fighter) -> float:
 		shift = (view_rect.position.x + 6.0) - left
 	elif left + 220.0 > view_rect.end.x - 6.0:
 		shift = (view_rect.end.x - 6.0 - 220.0) - left
-	return shift
+	## A long shift parks the name on empty ground beside a body that is barely in view.
+	return clampf(shift, -48.0, 48.0)
 
 
 func _name_rect(fighter, row: int) -> Rect2:
 	## Match the drawn nameplate: 220px label plus the HP bar under it.
-	var lift := 28.0 * float(row)
+	var lift := 16.0 * float(row)
 	return Rect2(fighter.position + Vector2(-110.0, -98.0 - lift), Vector2(220.0, 42.0))
 
 
@@ -784,6 +835,7 @@ func teleport_lord(gate: String) -> void:
 	else:
 		lord.home = spot
 		lord.position = spot
+		lord.reset_physics_interpolation()
 
 
 func teleport_def_lord(gate: String) -> void:
@@ -819,6 +871,7 @@ func teleport_def_lord(gate: String) -> void:
 	else:
 		lord.home = spot
 		lord.position = spot
+		lord.reset_physics_interpolation()
 
 
 func lord_position() -> Vector2:
@@ -957,8 +1010,9 @@ func _spawn(uid: String, spec: Dictionary):
 		fighter.attack_range = maxf(fighter.attack_range * 1.9, 180.0)
 	else:
 		fighter.attack_range = maxf(fighter.attack_range * 1.6, 78.0)
-	fighter.home = _home(spec)
+	fighter.home = Zones.clamp_point(_home(spec), fighter._allowed())
 	fighter.position = fighter.home
+	fighter.reset_physics_interpolation()
 	var guild := "아이언월"
 	if battle != null:
 		guild = str(battle.ENEMY_GUILD)
@@ -1020,28 +1074,37 @@ func _ensure_doors() -> void:
 		var chip := ColorRect.new()
 		chip.name = "HpChip"
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.z_as_relative = false
+		chip.z_index = 22
 		chip.size = Vector2(260, 78)
-		chip.position = Vector2(-130, -238)
+		## Keep the HP chip above the lane so it does not cover defenders walking the door.
+		chip.position = Vector2(-130, -560)
 		chip.color = Color(0.04, 0.05, 0.08, 0.72)
 		door.add_child(chip)
 		var bar_bg := ColorRect.new()
 		bar_bg.name = "HpBg"
 		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar_bg.z_as_relative = false
+		bar_bg.z_index = 22
 		bar_bg.size = Vector2(220, 22)
-		bar_bg.position = Vector2(-110, -188)
+		bar_bg.position = Vector2(-110, -510)
 		bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
 		door.add_child(bar_bg)
 		var bar := ColorRect.new()
 		bar.name = "HpFill"
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.z_as_relative = false
+		bar.z_index = 22
 		bar.size = Vector2(220, 22)
-		bar.position = Vector2(-110, -188)
+		bar.position = Vector2(-110, -510)
 		bar.color = Color(0.95, 0.78, 0.28, 0.98)
 		door.add_child(bar)
 		var lbl := Label.new()
 		lbl.name = "HpLabel"
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.position = Vector2(-120, -236)
+		lbl.z_as_relative = false
+		lbl.z_index = 22
+		lbl.position = Vector2(-120, -558)
 		lbl.size = Vector2(240, 44)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
