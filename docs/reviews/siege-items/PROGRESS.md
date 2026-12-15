@@ -29,15 +29,15 @@ Unit poses 384×384, projectiles/VFX 256×256.
 | folder | move | attack | projectile kind |
 |---|---|---|---|
 | `trebuchet` | wheels roll | arm throw, 6 attack frames | stone, 3 flight frames |
-| `battering_ram` | wheels roll | ram thrust | impact |
-| `gate_hammer` | wheels roll | hammer swing | impact |
-| `mortar` | reposition | muzzle fire | cannonball |
-| `general_arrow` | cart roll | rocket launch | rocket_arrow |
-| `thunder_bomb` | place fuse | detonate | explosion |
-| `scatter_gun` | wheels aim | volley fire | pellets |
-| `hwacha` | wheels roll | rocket salvo | singijeon |
-| `siege_tower` | wheels roll | ladder archer | arrow |
-| `ballista` | reposition | bolt fire | bolt |
+| `battering_ram` | wheels roll | ram thrust, 6 attack frames | impact, 3 frames |
+| `gate_hammer` | wheels roll | hammer swing, 6 attack frames | impact, 3 frames |
+| `mortar` | reposition | muzzle fire, 6 attack frames | cannonball, 3 flight frames |
+| `general_arrow` | cart roll | rocket launch, 6 attack frames | rocket_arrow, 3 flight frames |
+| `thunder_bomb` | place fuse | detonate, 6 attack frames | explosion, 3 frames |
+| `scatter_gun` | wheels aim | volley fire, 6 attack frames | pellets, 3 flight frames |
+| `hwacha` | wheels roll | rocket salvo, 6 attack frames | singijeon, 3 flight frames |
+| `siege_tower` | wheels roll | ladder archer, 6 attack frames | arrow, 3 flight frames |
+| `ballista` | reposition | bolt fire, 6 attack frames | bolt, 3 flight frames |
 
 Sources: `tools/item_icon_replacements/siege/motion/*`  
 Doc: `Design_Documents/GuildMaster_Item_Design_v1.2.md` §7.2 / §7.2.1 (v1.2.2)  

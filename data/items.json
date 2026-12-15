@@ -660,7 +660,20 @@
       "sprite_projectile": "res://assets/sprites/siege/battering_ram/projectile.png",
       "projectile_kind": "impact",
       "move_anim": "wheels_roll",
-      "attack_anim": "ram_thrust"
+      "attack_anim": "ram_thrust",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/battering_ram/attack_00.png",
+        "res://assets/sprites/siege/battering_ram/attack_01.png",
+        "res://assets/sprites/siege/battering_ram/attack_02.png",
+        "res://assets/sprites/siege/battering_ram/attack_03.png",
+        "res://assets/sprites/siege/battering_ram/attack_04.png",
+        "res://assets/sprites/siege/battering_ram/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/battering_ram/projectile_00.png",
+        "res://assets/sprites/siege/battering_ram/projectile_01.png",
+        "res://assets/sprites/siege/battering_ram/projectile_02.png"
+      ]
     },
     {
       "id": "siege_gate_hammer",
@@ -686,7 +699,20 @@
       "sprite_projectile": "res://assets/sprites/siege/gate_hammer/projectile.png",
       "projectile_kind": "impact",
       "move_anim": "wheels_roll",
-      "attack_anim": "hammer_swing"
+      "attack_anim": "hammer_swing",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/gate_hammer/attack_00.png",
+        "res://assets/sprites/siege/gate_hammer/attack_01.png",
+        "res://assets/sprites/siege/gate_hammer/attack_02.png",
+        "res://assets/sprites/siege/gate_hammer/attack_03.png",
+        "res://assets/sprites/siege/gate_hammer/attack_04.png",
+        "res://assets/sprites/siege/gate_hammer/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/gate_hammer/projectile_00.png",
+        "res://assets/sprites/siege/gate_hammer/projectile_01.png",
+        "res://assets/sprites/siege/gate_hammer/projectile_02.png"
+      ]
     },
     {
       "id": "siege_mortar",
@@ -713,7 +739,20 @@
       "sprite_projectile": "res://assets/sprites/siege/mortar/projectile.png",
       "projectile_kind": "cannonball",
       "move_anim": "wheels_reposition",
-      "attack_anim": "muzzle_fire"
+      "attack_anim": "muzzle_fire",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/mortar/attack_00.png",
+        "res://assets/sprites/siege/mortar/attack_01.png",
+        "res://assets/sprites/siege/mortar/attack_02.png",
+        "res://assets/sprites/siege/mortar/attack_03.png",
+        "res://assets/sprites/siege/mortar/attack_04.png",
+        "res://assets/sprites/siege/mortar/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/mortar/projectile_00.png",
+        "res://assets/sprites/siege/mortar/projectile_01.png",
+        "res://assets/sprites/siege/mortar/projectile_02.png"
+      ]
     },
     {
       "id": "siege_general_arrow",
@@ -741,7 +780,20 @@
       "sprite_projectile": "res://assets/sprites/siege/general_arrow/projectile.png",
       "projectile_kind": "rocket_arrow",
       "move_anim": "cart_roll",
-      "attack_anim": "rocket_launch"
+      "attack_anim": "rocket_launch",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/general_arrow/attack_00.png",
+        "res://assets/sprites/siege/general_arrow/attack_01.png",
+        "res://assets/sprites/siege/general_arrow/attack_02.png",
+        "res://assets/sprites/siege/general_arrow/attack_03.png",
+        "res://assets/sprites/siege/general_arrow/attack_04.png",
+        "res://assets/sprites/siege/general_arrow/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/general_arrow/projectile_00.png",
+        "res://assets/sprites/siege/general_arrow/projectile_01.png",
+        "res://assets/sprites/siege/general_arrow/projectile_02.png"
+      ]
     },
     {
       "id": "siege_thunder_bomb",
@@ -767,7 +819,20 @@
       "sprite_projectile": "res://assets/sprites/siege/thunder_bomb/projectile.png",
       "projectile_kind": "explosion",
       "move_anim": "place_fuse",
-      "attack_anim": "detonate"
+      "attack_anim": "detonate",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/thunder_bomb/attack_00.png",
+        "res://assets/sprites/siege/thunder_bomb/attack_01.png",
+        "res://assets/sprites/siege/thunder_bomb/attack_02.png",
+        "res://assets/sprites/siege/thunder_bomb/attack_03.png",
+        "res://assets/sprites/siege/thunder_bomb/attack_04.png",
+        "res://assets/sprites/siege/thunder_bomb/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/thunder_bomb/projectile_00.png",
+        "res://assets/sprites/siege/thunder_bomb/projectile_01.png",
+        "res://assets/sprites/siege/thunder_bomb/projectile_02.png"
+      ]
     },
     {
       "id": "siege_scatter_gun",
@@ -795,7 +860,20 @@
       "sprite_projectile": "res://assets/sprites/siege/scatter_gun/projectile.png",
       "projectile_kind": "pellets",
       "move_anim": "wheels_aim",
-      "attack_anim": "volley_fire"
+      "attack_anim": "volley_fire",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/scatter_gun/attack_00.png",
+        "res://assets/sprites/siege/scatter_gun/attack_01.png",
+        "res://assets/sprites/siege/scatter_gun/attack_02.png",
+        "res://assets/sprites/siege/scatter_gun/attack_03.png",
+        "res://assets/sprites/siege/scatter_gun/attack_04.png",
+        "res://assets/sprites/siege/scatter_gun/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/scatter_gun/projectile_00.png",
+        "res://assets/sprites/siege/scatter_gun/projectile_01.png",
+        "res://assets/sprites/siege/scatter_gun/projectile_02.png"
+      ]
     },
     {
       "id": "siege_hwacha",
@@ -822,7 +900,20 @@
       "sprite_projectile": "res://assets/sprites/siege/hwacha/projectile.png",
       "projectile_kind": "singijeon",
       "move_anim": "wheels_roll",
-      "attack_anim": "rocket_salvo"
+      "attack_anim": "rocket_salvo",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/hwacha/attack_00.png",
+        "res://assets/sprites/siege/hwacha/attack_01.png",
+        "res://assets/sprites/siege/hwacha/attack_02.png",
+        "res://assets/sprites/siege/hwacha/attack_03.png",
+        "res://assets/sprites/siege/hwacha/attack_04.png",
+        "res://assets/sprites/siege/hwacha/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/hwacha/projectile_00.png",
+        "res://assets/sprites/siege/hwacha/projectile_01.png",
+        "res://assets/sprites/siege/hwacha/projectile_02.png"
+      ]
     },
     {
       "id": "siege_tower",
@@ -848,7 +939,20 @@
       "sprite_projectile": "res://assets/sprites/siege/siege_tower/projectile.png",
       "projectile_kind": "arrow",
       "move_anim": "wheels_roll",
-      "attack_anim": "ladder_archer"
+      "attack_anim": "ladder_archer",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/siege_tower/attack_00.png",
+        "res://assets/sprites/siege/siege_tower/attack_01.png",
+        "res://assets/sprites/siege/siege_tower/attack_02.png",
+        "res://assets/sprites/siege/siege_tower/attack_03.png",
+        "res://assets/sprites/siege/siege_tower/attack_04.png",
+        "res://assets/sprites/siege/siege_tower/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/siege_tower/projectile_00.png",
+        "res://assets/sprites/siege/siege_tower/projectile_01.png",
+        "res://assets/sprites/siege/siege_tower/projectile_02.png"
+      ]
     },
     {
       "id": "siege_ballista",
@@ -875,7 +979,20 @@
       "sprite_projectile": "res://assets/sprites/siege/ballista/projectile.png",
       "projectile_kind": "bolt",
       "move_anim": "wheels_reposition",
-      "attack_anim": "bolt_fire"
+      "attack_anim": "bolt_fire",
+      "sprite_attack_frames": [
+        "res://assets/sprites/siege/ballista/attack_00.png",
+        "res://assets/sprites/siege/ballista/attack_01.png",
+        "res://assets/sprites/siege/ballista/attack_02.png",
+        "res://assets/sprites/siege/ballista/attack_03.png",
+        "res://assets/sprites/siege/ballista/attack_04.png",
+        "res://assets/sprites/siege/ballista/attack_05.png"
+      ],
+      "sprite_projectile_frames": [
+        "res://assets/sprites/siege/ballista/projectile_00.png",
+        "res://assets/sprites/siege/ballista/projectile_01.png",
+        "res://assets/sprites/siege/ballista/projectile_02.png"
+      ]
     }
   ]
 }

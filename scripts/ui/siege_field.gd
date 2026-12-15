@@ -470,6 +470,12 @@ func _deploy_siege_engine(item: Dictionary) -> Dictionary:
 	var name := str(item.get("name", item_id))
 	if float(item.get("atk", 0)) <= 0.0 and float(item.get("ally_damage_taken_mult", 1.0)) >= 0.999:
 		return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+	## One live copy of each engine. Wait until its timer ends before calling another.
+	if _has_active_engine(item_id):
+		return {
+			"ok": false,
+			"reason": "%s가 아직 가동 중입니다. 사라질 때까지 기다리면 다시 호출할 수 있습니다" % name,
+		}
 	var gate := str(battle.lord_gate)
 	if gate == "":
 		gate = "중문"
@@ -554,6 +560,15 @@ func _hit_foe_with_engine(foe, raw: float) -> void:
 
 func _on_engine_finished(eng) -> void:
 	_engines.erase(eng)
+
+
+func _has_active_engine(item_id: String) -> bool:
+	for eng in _engines:
+		if eng == null or not is_instance_valid(eng):
+			continue
+		if str(eng.item_id) == item_id:
+			return true
+	return false
 
 
 func active_engines() -> Array:
