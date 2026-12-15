@@ -199,7 +199,7 @@ func _facility_blurb() -> String:
 		"warehouse":
 			return "보유 아이템을 확인합니다."
 		"infirmary":
-			return "부상 길드원을 회복합니다."
+			return "HP가 0이거나 부상인 길드원을 회복합니다."
 		"quest":
 			return "의뢰를 수락합니다."
 		"gate":
@@ -509,32 +509,24 @@ func _build_warehouse() -> void:
 
 func _build_infirmary() -> void:
 	_content.add_child(UIStyle.label("의무실", 20, UIStyle.GOLD_BRIGHT))
-	_content.add_child(UIStyle.label("회복 비용 %d G. 테스트용으로 부상을 지정할 수 있습니다." % GameState.balance.get("heal_gold_cost", 80), 13, UIStyle.TEXT_DIM))
-	var injured_any := false
-	for m in GameState.members:
+	_content.add_child(UIStyle.label("회복 비용 %d G. HP가 0이거나 부상인 길드원만 표시합니다." % GameState.balance.get("heal_gold_cost", 80), 13, UIStyle.TEXT_DIM))
+	var patients: Array = GameState.hospital_patients() if GameState.has_method("hospital_patients") else []
+	for m in patients:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		row.add_child(UIStyle.label("%s  %s  %s" % [m.get("name"), UIStyle.job_name(m.get("job")), "부상" if m.get("injured") else "건강"], 14))
+		var hp := int(m.get("hp", 0))
+		var mx := int(m.get("max_hp", 1))
+		var state := "HP 0" if hp <= 0 else "부상"
+		row.add_child(UIStyle.label("%s  %s  HP %d/%d  %s" % [m.get("name"), UIStyle.job_name(m.get("job")), hp, mx, state], 14))
 		var mid := str(m.get("id"))
-		if m.get("injured"):
-			injured_any = true
-			var heal := Button.new()
-			heal.text = "회복"
-			UIStyle.apply_button(heal)
-			heal.pressed.connect(func(): GameState.heal_member(mid))
-			row.add_child(heal)
-		else:
-			var injure := Button.new()
-			injure.text = "테스트 부상"
-			UIStyle.apply_button(injure)
-			injure.pressed.connect(func():
-				GameState.set_injured_for_test(mid, true)
-				GameState.emit_message("%s 가 부상 상태가 되었습니다." % m.get("name"))
-			)
-			row.add_child(injure)
+		var heal := Button.new()
+		heal.text = "회복"
+		UIStyle.apply_button(heal)
+		heal.pressed.connect(func(): GameState.heal_member(mid))
+		row.add_child(heal)
 		_content.add_child(row)
-	if not injured_any:
-		_content.add_child(UIStyle.label("현재 부상 길드원이 없습니다.", 14, UIStyle.TEXT_DIM))
+	if patients.is_empty():
+		_content.add_child(UIStyle.label("회복이 필요한 길드원이 없습니다.", 14, UIStyle.TEXT_DIM))
 
 
 func _build_quest() -> void:
