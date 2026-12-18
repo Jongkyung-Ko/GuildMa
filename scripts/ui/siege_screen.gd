@@ -716,10 +716,39 @@ func _check_battle_outcome() -> void:
 		_start_btn.text = "승리" if kind == "win" else "패배"
 		_start_btn.disabled = true
 	_refresh_timer_hud()
+	if kind == "lose":
+		_apply_siege_defeat_injuries()
 	_toast(str(_battle.outcome_reason))
 	if _end_dialog:
 		_end_dialog.dialog_text = str(_battle.outcome_reason)
 		_end_dialog.popup_centered()
+
+
+func _apply_siege_defeat_injuries() -> void:
+	## On siege lose: lord (if fallen) + every 빈사 guild member need infirmary care.
+	if _battle == null or GameState == null:
+		return
+	var ids: Array = []
+	if _battle.has_method("is_lord_dead") and bool(_battle.is_lord_dead()):
+		var lord_id := str(_battle.lord.get("id", ""))
+		if lord_id != "":
+			ids.append(lord_id)
+	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
+		for sid in _battle.incapacitated.keys():
+			var s := str(sid)
+			if s != "" and s != "lord" and s != "enemy_lord":
+				ids.append(s)
+	## Anyone still listed at 0 HP on the field also counts as 빈사.
+	for gate in _battle.GATES:
+		for u in _battle.attackers[gate]:
+			if float(u.get("hp", 0)) > 0.0:
+				continue
+			var sid2 := str(u.get("source_id", u.get("id", "")))
+			if sid2 != "" and sid2 != "lord" and sid2 != "enemy_lord":
+				ids.append(sid2)
+	var n: int = GameState.mark_members_injured(ids, "공성전 패배")
+	if n > 0:
+		_toast("부상 %d명 — 의무실에서 치료하세요" % n)
 
 
 func _open_settings() -> void:

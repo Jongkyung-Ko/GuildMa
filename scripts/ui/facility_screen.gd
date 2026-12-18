@@ -514,32 +514,37 @@ func _build_warehouse() -> void:
 
 func _build_infirmary() -> void:
 	_content.add_child(UIStyle.label("의무실", 20, UIStyle.GOLD_BRIGHT))
-	_content.add_child(UIStyle.label("회복 비용 %d G. 테스트용으로 부상을 지정할 수 있습니다." % GameState.balance.get("heal_gold_cost", 80), 13, UIStyle.TEXT_DIM))
-	var injured_any := false
-	for m in GameState.members:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		row.add_child(UIStyle.label("%s  %s  %s" % [m.get("name"), UIStyle.job_name(m.get("job")), "부상" if m.get("injured") else "건강"], 14))
-		var mid := str(m.get("id"))
-		if m.get("injured"):
-			injured_any = true
-			var heal := Button.new()
-			heal.text = "회복"
-			UIStyle.apply_button(heal)
-			heal.pressed.connect(func(): GameState.heal_member(mid))
-			row.add_child(heal)
-		else:
-			var injure := Button.new()
-			injure.text = "테스트 부상"
-			UIStyle.apply_button(injure)
-			injure.pressed.connect(func():
-				GameState.set_injured_for_test(mid, true)
-				GameState.emit_message("%s 가 부상 상태가 되었습니다." % m.get("name"))
-			)
-			row.add_child(injure)
-		_content.add_child(row)
-	if not injured_any:
+	var unit_cost: int = GameState.heal_gold_cost() if GameState.has_method("heal_gold_cost") else int(GameState.balance.get("heal_gold_cost", 80))
+	_content.add_child(UIStyle.label(
+		"부상한 길드원만 표시됩니다. 1인 치료 %d G." % unit_cost,
+		13, UIStyle.TEXT_DIM
+	))
+	var injured: Array = GameState.list_injured_members() if GameState.has_method("list_injured_members") else []
+	if injured.is_empty():
 		_content.add_child(UIStyle.label("현재 부상 길드원이 없습니다.", 14, UIStyle.TEXT_DIM))
+		return
+	var total: int = injured.size() * unit_cost
+	var all_btn := Button.new()
+	all_btn.text = "전체 회복 (%d명 · %d G)" % [injured.size(), total]
+	all_btn.disabled = GameState.gold < total
+	UIStyle.apply_button(all_btn)
+	all_btn.pressed.connect(func():
+		GameState.heal_all_injured()
+	)
+	_content.add_child(all_btn)
+	_content.add_child(UIStyle.label("개별 치료", 14, UIStyle.GOLD_BRIGHT))
+	for m in injured:
+		var mid := str(m.get("id", ""))
+		var job := UIStyle.job_name(str(m.get("job", "")))
+		var btn := Button.new()
+		btn.text = "%s  (%s)  ·  %d G" % [str(m.get("name", mid)), job, unit_cost]
+		btn.disabled = GameState.gold < unit_cost
+		btn.focus_mode = Control.FOCUS_NONE
+		UIStyle.apply_button(btn)
+		btn.pressed.connect(func():
+			GameState.heal_member(mid)
+		)
+		_content.add_child(btn)
 
 
 func _build_quest() -> void:

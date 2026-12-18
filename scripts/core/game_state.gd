@@ -1087,8 +1087,70 @@ func train_member(member_id: String) -> bool:
 	return false
 
 
+func heal_gold_cost() -> int:
+	return maxi(1, int(balance.get("heal_gold_cost", 80)))
+
+
+func list_injured_members() -> Array:
+	var out: Array = []
+	for m in members:
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if bool(m.get("injured", false)):
+			out.append(m)
+	return out
+
+
+func injured_count() -> int:
+	return list_injured_members().size()
+
+
+func heal_all_gold_cost() -> int:
+	return injured_count() * heal_gold_cost()
+
+
+func mark_member_injured(member_id: String, quiet: bool = false) -> bool:
+	if member_id == "":
+		return false
+	for m in members:
+		if str(m.get("id", "")) != member_id:
+			continue
+		if bool(m.get("injured", false)):
+			return false
+		m["injured"] = true
+		if not quiet:
+			emit_message("%s 가 부상 상태가 되었습니다." % str(m.get("name", member_id)))
+			state_changed.emit()
+			save_game()
+		return true
+	return false
+
+
+## Batch-mark injured (combat/siege defeat). One save + summary message.
+func mark_members_injured(member_ids: Array, reason: String = "") -> int:
+	var marked: Array[String] = []
+	var seen: Dictionary = {}
+	for raw in member_ids:
+		var mid := str(raw)
+		if mid == "" or seen.has(mid):
+			continue
+		seen[mid] = true
+		if mark_member_injured(mid, true):
+			var m := get_member_by_id(mid)
+			marked.append(str(m.get("name", mid)))
+	if marked.is_empty():
+		return 0
+	var msg := "%s 부상 — 의무실에서 치료하세요" % ", ".join(marked)
+	if reason != "":
+		msg = "%s · %s" % [reason, msg]
+	emit_message(msg)
+	state_changed.emit()
+	save_game()
+	return marked.size()
+
+
 func heal_member(member_id: String) -> bool:
-	var cost: int = int(balance.get("heal_gold_cost", 80))
+	var cost: int = heal_gold_cost()
 	for m in members:
 		if m.get("id") == member_id:
 			if not m.get("injured", false):
@@ -1097,11 +1159,33 @@ func heal_member(member_id: String) -> bool:
 			if not spend_gold(cost):
 				return false
 			m["injured"] = false
-			emit_message("%s 가 회복되었습니다." % m["name"])
+			emit_message("%s 가 회복되었습니다 (−%d G)." % [m["name"], cost])
 			save_game()
+			state_changed.emit()
 			return true
 	emit_message("길드원을 찾을 수 없습니다.", true)
 	return false
+
+
+func heal_all_injured() -> bool:
+	var injured := list_injured_members()
+	if injured.is_empty():
+		emit_message("치료할 부상 길드원이 없습니다.", true)
+		return false
+	var cost := injured.size() * heal_gold_cost()
+	if gold < cost:
+		emit_message("골드가 부족합니다. (필요 %d G)" % cost, true)
+		return false
+	if not spend_gold(cost):
+		return false
+	var names: Array[String] = []
+	for m in injured:
+		m["injured"] = false
+		names.append(str(m.get("name", m.get("id", ""))))
+	emit_message("전원 회복 — %s (−%d G)" % [", ".join(names), cost])
+	save_game()
+	state_changed.emit()
+	return true
 
 
 func mission_max_clears() -> int:
@@ -1655,12 +1739,14 @@ func leave_mission_session() -> void:
 	save_game()
 
 
+## Kept for smoke/validate scripts — gameplay uses mark_member_injured / defeat hooks.
 func set_injured_for_test(member_id: String, value: bool = true) -> void:
 	for m in members:
-		if m.get("id") == member_id:
-			m["injured"] = value
-			state_changed.emit()
-			return
+		if str(m.get("id", "")) != member_id:
+			continue
+		m["injured"] = value
+		state_changed.emit()
+		return
 
 
 func emit_message(text: String, is_error: bool = false) -> void:
