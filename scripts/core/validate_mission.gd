@@ -69,14 +69,18 @@ func _run() -> void:
 
 	gs.new_game()
 
-	if int(gs.quest_file.get("version", 0)) < 3:
-		_fail("quests.json version should be >= 3")
+	if int(gs.quest_file.get("version", 0)) < 4:
+		_fail("quests.json version should be >= 4")
 	else:
-		_pass("quests.json v3")
+		_pass("quests.json v4+")
 	if int(gs.quest_file.get("tile_count", 0)) != 7:
 		_fail("tile_count should be 7")
 	else:
 		_pass("tile_count=7")
+	if int(gs.quest_file.get("max_clears_per_village", 0)) != 5:
+		_fail("max_clears_per_village should be 5")
+	else:
+		_pass("max_clears_per_village=5")
 	if gs.quest_catalog.size() < 4:
 		_fail("expected 4 quests in catalog")
 	else:
@@ -145,6 +149,19 @@ func _run() -> void:
 		_fail("enemy_level missing")
 	else:
 		_pass("elderwood exterminate enemy_level=%d" % lv1)
+	var final_tile: Dictionary = {}
+	for t in run.get("tiles", []):
+		if int(t.get("tile", 0)) == 7:
+			final_tile = t
+			break
+	if str(final_tile.get("boss_id", "")) != "fenrir":
+		_fail("elderwood final tile should be fenrir boss, got %s" % str(final_tile.get("boss_id", "")))
+	else:
+		_pass("final tile boss_id=fenrir")
+	if not final_tile.get("enemies", []).is_empty():
+		_fail("boss tile should not have trash mobs")
+	else:
+		_pass("boss tile has no trash roster")
 
 	# Quest difficulty ramp: ruins (diff4) > herb (diff2) > exterminate (diff1) in same village
 	gs.new_game()
@@ -269,8 +286,38 @@ func _run() -> void:
 		_fail("gold reward not applied")
 	else:
 		_pass("gold reward +%d" % (int(gs.gold) - gold_before))
+	if int(done.get("clear_count", 0)) != 1:
+		_fail("clear_count should be 1 after first clear")
+	else:
+		_pass("clear_count=1 after first clear")
+	if not bool(done.get("can_replay", false)):
+		_fail("should allow replay after first clear")
+	else:
+		_pass("can_replay after first clear")
+	var after_run: Dictionary = gs.get_mission_run(Q_EX, "elderwood")
+	if int(after_run.get("current_tile", 0)) != 1 or bool(after_run.get("completed", false)):
+		_fail("completed mission map should reset to tile 1")
+	else:
+		_pass("map reset after complete")
+	if int(after_run.get("enemy_level", 0)) != lv1 + 1:
+		_fail("replay map should be base+1 level (%d vs %d)" % [int(after_run.get("enemy_level", 0)), lv1 + 1])
+	else:
+		_pass("replay enemy_level = base+1 (%d)" % int(after_run.get("enemy_level", 0)))
+	if str(gs.get_active_quest(Q_EX, "elderwood").get("status", "")) != "completed":
+		_fail("quest status should be completed after clear")
+	else:
+		_pass("status completed after clear")
+	if not gs.restart_mission(Q_EX, "elderwood"):
+		_fail("restart_mission should succeed")
+		_finish()
+		return
+	_pass("restart_mission ok")
+	if str(gs.get_active_quest(Q_EX, "elderwood").get("status", "")) != "active":
+		_fail("restart should set status active")
+	else:
+		_pass("status active after restart")
 
-	# Herb traverse
+	# Herb traverse (independent clear counter)
 	if not gs.accept_quest(Q_HERB):
 		_fail("accept q_herb")
 		_finish()
@@ -292,6 +339,51 @@ func _run() -> void:
 		_fail("herb complete failed")
 	else:
 		_pass("herb traverse complete")
+
+	# Max 5 clears per village for the same mission
+	gs.new_game()
+	gs.get_tree().root.set_meta("village_town_id", "elderwood")
+	gs.accept_quest(Q_EX)
+	var base_lv: int = int(gs.get_mission_run(Q_EX, "elderwood").get("enemy_level", 1))
+	for n in range(1, 6):
+		gs.active_mission_quest_id = Q_EX
+		gs.active_mission_village_id = "elderwood"
+		var r: Dictionary = gs.get_mission_run(Q_EX, "elderwood")
+		r["current_tile"] = 7
+		for t in r.get("tiles", []):
+			if int(t.get("tile", 0)) == 7:
+				t["cleared"] = true
+		gs.get_active_quest(Q_EX, "elderwood")["mission_run"] = r
+		gs._write_active_quest(gs.get_active_quest(Q_EX, "elderwood"))
+		done = gs.complete_mission_if_ready()
+		if not bool(done.get("ok", false)):
+			_fail("clear #%d failed: %s" % [n, str(done)])
+			_finish()
+			return
+		if int(done.get("clear_count", 0)) != n:
+			_fail("clear_count expected %d got %d" % [n, int(done.get("clear_count", 0))])
+			_finish()
+			return
+		if n < 5:
+			if not gs.restart_mission(Q_EX, "elderwood"):
+				_fail("restart after clear #%d" % n)
+				_finish()
+				return
+			var expect_lv := base_lv + n
+			var got_lv := int(gs.get_mission_run(Q_EX, "elderwood").get("enemy_level", 0))
+			if got_lv != expect_lv:
+				_fail("level after clear #%d expected %d got %d" % [n, expect_lv, got_lv])
+				_finish()
+				return
+	_pass("5 clears with +1 level each replay")
+	if gs.restart_mission(Q_EX, "elderwood"):
+		_fail("6th restart should be blocked")
+	else:
+		_pass("6th run blocked at max 5")
+	if bool(gs.can_replay_mission(Q_EX, "elderwood")):
+		_fail("can_replay should be false at max")
+	else:
+		_pass("can_replay false at max")
 
 	gs.new_game()
 	gs.get_tree().root.set_meta("village_town_id", "elderwood")

@@ -59,9 +59,13 @@ var _rewards_granted: bool = false
 var _kill_gold: int = 0
 var _kill_exp: int = 0
 var _kill_items: Dictionary = {}
-## Last hunt fight payout. Empty until a hunt room fight ends.
+## Last hunt/mission fight payout. Empty until a fight that shows the summary ends.
 var _battle_result: Dictionary = {}
 var _battle_result_dismissed: bool = true
+var _last_reward_gold: int = 0
+var _last_reward_exp: int = 0
+var _last_reward_items: Dictionary = {}
+var _last_reward_before: Dictionary = {}
 ## Combat playback speed (1 → 2 → 4 → 1). Default 1x. Independent of Engine.time_scale (hit-stop).
 var combat_speed: float = 1.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
@@ -817,13 +821,20 @@ func travel_mission_forward() -> void:
 		GameState.emit_message("전투 종료 후 전진 가능합니다.", true)
 		return
 	var run := GameState.get_mission_run(mission_quest_id)
+	var aq := GameState.get_active_quest(mission_quest_id, str(run.get("village_id", "")))
+	## After boss clear, quest status is completed and the map is already reset.
+	if str(aq.get("status", "")) == "completed":
+		log_combat("미션 완료 — 마을로 돌아갑니다")
+		return_to_town()
+		return
 	var cur := int(run.get("current_tile", 1))
 	var max_t := int(run.get("tile_count", 7))
 	if cur >= max_t and GameState.mission_is_tile_cleared(mission_quest_id):
 		if not bool(run.get("completed", false)):
 			GameState.active_mission_quest_id = mission_quest_id
 			GameState.active_mission_village_id = str(run.get("village_id", GameState.active_mission_village_id))
-			GameState.complete_mission_if_ready()
+			var done: Dictionary = GameState.complete_mission_if_ready()
+			_store_mission_complete_result(done)
 		log_combat("미션 완료 — 마을로 돌아갑니다")
 		return_to_town()
 		return
@@ -889,7 +900,11 @@ func get_battle_result() -> Dictionary:
 
 
 func is_battle_result_open() -> bool:
-	return is_hunt_combat() and not _battle_result_dismissed and not _battle_result.is_empty()
+	return (
+		(is_hunt_combat() or is_mission_combat())
+		and not _battle_result_dismissed
+		and not _battle_result.is_empty()
+	)
 
 
 func dismiss_battle_result() -> void:
@@ -1203,6 +1218,9 @@ func _is_boss_only_encounter() -> bool:
 		return true
 	if is_siege_combat():
 		return true
+	if is_mission_combat():
+		var mtile := GameState.mission_current_tile_def(mission_quest_id)
+		return str(mtile.get("boss_id", "")) != ""
 	if is_hunt_combat():
 		var room := GameState.get_current_hunt_room()
 		return str(room.get("room_type", "")) == "boss"
@@ -1250,13 +1268,18 @@ func _resolve_enemy_roster() -> Array:
 		var bdef := GameState.get_boss_for_special_encounter(special_encounter_id)
 		var data := _boss_enemy_from_def(bdef, "boss_special")
 		return [data] if not data.is_empty() else []
-	# Linear quest mission tile encounter (village-scaled level).
+	# Linear quest mission tile encounter (village-scaled level; final tile = village boss).
 	if is_mission_combat():
 		if GameState.mission_is_tile_cleared(mission_quest_id):
 			return []
 		var tile := GameState.mission_current_tile_def(mission_quest_id)
 		var run := GameState.get_mission_run(mission_quest_id)
 		var mlevel := int(tile.get("enemy_level", run.get("enemy_level", 1)))
+		var mission_boss_id := str(tile.get("boss_id", ""))
+		if mission_boss_id != "":
+			var mbdef := GameState.get_boss_def(mission_boss_id)
+			var mbdata := _boss_enemy_from_def(mbdef, "boss_mission")
+			return [mbdata] if not mbdata.is_empty() else []
 		var ids: Array = tile.get("enemies", [])
 		var mout: Array = []
 		for eid in ids:
@@ -1468,6 +1491,10 @@ func _grant_victory_rewards() -> void:
 		if gold > 0 or exp > 0:
 			log_combat("보상 — +%dG / EXP %d" % [gold, exp])
 		GameState.save_game()
+	_last_reward_gold = gold
+	_last_reward_exp = exp
+	_last_reward_items = items.duplicate(true)
+	_last_reward_before = before.duplicate(true)
 	_store_battle_result("victory", gold, exp, items, before)
 
 
@@ -1488,6 +1515,10 @@ func _grant_defeat_rewards() -> void:
 	if g > 0 or e > 0:
 		log_combat("패배 위로 보상 — +%dG / EXP %d" % [g, e])
 	GameState.save_game()
+	_last_reward_gold = g
+	_last_reward_exp = e
+	_last_reward_items = {}
+	_last_reward_before = before.duplicate(true)
 	_store_battle_result("defeat", g, e, {}, before)
 
 
@@ -1520,8 +1551,29 @@ func _party_progress_snapshot() -> Dictionary:
 
 
 func _store_battle_result(outcome: String, gold: int, exp: int, items: Dictionary, before: Dictionary) -> void:
+	## Hunt rooms always show a summary. Mission mid-tiles skip it; final clear uses
+	## _store_mission_complete_result instead.
 	if not is_hunt_combat():
 		return
+	_battle_result = _build_battle_result_payload(
+		outcome, gold, exp, items, before,
+		str(GameState.get_active_hunt_map().get("hunt_name", hunt_id)),
+		str(GameState.get_current_hunt_room().get("name", "")),
+		{}
+	)
+	_battle_result_dismissed = false
+
+
+func _build_battle_result_payload(
+	outcome: String,
+	gold: int,
+	exp: int,
+	items: Dictionary,
+	before: Dictionary,
+	place_name: String,
+	room_name: String,
+	extra: Dictionary = {}
+) -> Dictionary:
 	var members: Array = []
 	for m in GameState.members:
 		if typeof(m) != TYPE_DICTIONARY or not bool(m.get("in_party", false)):
@@ -1539,17 +1591,56 @@ func _store_battle_result(outcome: String, gold: int, exp: int, items: Dictionar
 			"exp": int(m.get("exp", 0)),
 			"leveled_up": lv1 > lv0,
 		})
-	var hunt_map := GameState.get_active_hunt_map()
-	var room := GameState.get_current_hunt_room()
-	_battle_result = {
+	var payload := {
 		"outcome": outcome,
-		"hunt_name": str(hunt_map.get("hunt_name", hunt_id)),
-		"room_name": str(room.get("name", "")),
+		"hunt_name": place_name,
+		"room_name": room_name,
 		"gold": gold,
 		"exp": exp,
 		"items": items.duplicate(true),
 		"members": members,
 	}
+	for k in extra.keys():
+		payload[k] = extra[k]
+	return payload
+
+
+func _store_mission_complete_result(done: Dictionary) -> void:
+	## Mission-clear summary: combat payout + quest gold/reputation.
+	if not is_mission_combat():
+		return
+	if not bool(done.get("ok", false)) or bool(done.get("already", false)):
+		return
+	var mission_gold := int(done.get("gold", 0))
+	var total_gold := _last_reward_gold + mission_gold
+	var place := str(done.get("quest_name", mission_quest_id))
+	var boss_id := str(done.get("boss_id", ""))
+	var boss_name := ""
+	if boss_id != "":
+		boss_name = str(GameState.get_boss_def(boss_id).get("name", boss_id))
+	var room := "미션 완료"
+	if boss_name != "":
+		room = "%s 격파 · 미션 완료" % boss_name
+	var clears := int(done.get("clear_count", 0))
+	var max_c := int(done.get("max_clears", GameState.mission_max_clears()))
+	_battle_result = _build_battle_result_payload(
+		"victory",
+		total_gold,
+		_last_reward_exp,
+		_last_reward_items,
+		_last_reward_before,
+		place,
+		room,
+		{
+			"mission_complete": true,
+			"mission_gold": mission_gold,
+			"reputation": int(done.get("reputation", 0)),
+			"score": int(done.get("score", 0)),
+			"clear_count": clears,
+			"max_clears": max_c,
+			"can_replay": bool(done.get("can_replay", false)),
+		}
+	)
 	_battle_result_dismissed = false
 
 
@@ -1588,14 +1679,26 @@ func _on_mission_victory() -> void:
 	if not is_mission_combat():
 		return
 	_mission_tile_reported = true
+	GameState.active_mission_quest_id = mission_quest_id
+	var run_pre := GameState.get_mission_run(mission_quest_id)
+	GameState.active_mission_village_id = str(run_pre.get("village_id", GameState.active_mission_village_id))
+	var tile := GameState.mission_current_tile_def(mission_quest_id)
 	var kills := _enemies.size()
 	var info: Dictionary = GameState.mark_mission_tile_cleared(kills)
 	var run := GameState.get_mission_run(mission_quest_id)
 	var cur := int(run.get("current_tile", 1))
 	var max_t := int(run.get("tile_count", 7))
-	if cur >= max_t:
-		log_combat("미션 최종 구간 클리어 — 완료 처리 가능")
-		GameState.complete_mission_if_ready()
+	var is_boss_tile := str(tile.get("boss_id", "")) != ""
+	if cur >= max_t or is_boss_tile:
+		if is_boss_tile:
+			var bname := str(GameState.get_boss_def(str(tile.get("boss_id"))).get("name", tile.get("boss_id")))
+			log_combat("미션 보스 격파 — %s · 미션 클리어" % bname)
+		else:
+			log_combat("미션 최종 구간 클리어 — 완료 처리")
+		GameState.active_mission_quest_id = mission_quest_id
+		GameState.active_mission_village_id = str(run.get("village_id", GameState.active_mission_village_id))
+		var done: Dictionary = GameState.complete_mission_if_ready()
+		_store_mission_complete_result(done)
 	else:
 		log_combat("미션 %d/%d칸 클리어 — 전진하세요 (스코어 %d)" % [
 			cur, max_t, int(info.get("score", run.get("score", 0))),

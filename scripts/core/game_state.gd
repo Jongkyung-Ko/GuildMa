@@ -1069,11 +1069,34 @@ func heal_member(member_id: String) -> bool:
 	return false
 
 
+func mission_max_clears() -> int:
+	return clampi(int(quest_file.get("max_clears_per_village", 5)), 1, 99)
+
+
+func mission_clear_count(quest_id: String, village_id: String = "") -> int:
+	var aq := get_active_quest(quest_id, village_id)
+	if aq.is_empty():
+		return 0
+	return clampi(int(aq.get("clear_count", 0)), 0, mission_max_clears())
+
+
+func can_replay_mission(quest_id: String, village_id: String = "") -> bool:
+	var aq := get_active_quest(quest_id, village_id)
+	if aq.is_empty():
+		return false
+	if str(aq.get("status", "")) != "completed":
+		return false
+	return int(aq.get("clear_count", 0)) < mission_max_clears()
+
+
 func accept_quest(quest_id: String) -> bool:
 	var vid := current_village_town_id()
 	if vid == "":
 		vid = "elderwood"
-	if not get_active_quest(quest_id, vid).is_empty():
+	var existing := get_active_quest(quest_id, vid)
+	if not existing.is_empty():
+		if can_replay_mission(quest_id, vid):
+			return restart_mission(quest_id, vid)
 		emit_message("이 마을(%s)에서 이미 수락한 의뢰입니다." % vid, true)
 		return false
 	for q in quest_catalog:
@@ -1082,10 +1105,11 @@ func accept_quest(quest_id: String) -> bool:
 			aq["status"] = "active"
 			aq["village_id"] = vid
 			aq["instance_key"] = "%s::%s" % [vid, quest_id]
-			aq["mission_run"] = _build_mission_run(aq)
+			aq["clear_count"] = 0
+			aq["mission_run"] = _build_mission_run(aq, 0)
 			_village_quest_list(vid).append(aq)
 			_sync_active_quests_flat()
-			emit_message("의뢰 수락: %s [%s] — 미션 맵 생성 (7칸 · Lv.%d)" % [
+			emit_message("의뢰 수락: %s [%s] — 미션 맵 생성 (7칸 · Lv.%d · 보스)" % [
 				aq.get("name"),
 				vid,
 				int(aq.get("mission_run", {}).get("enemy_level", 1)),
@@ -1095,6 +1119,40 @@ func accept_quest(quest_id: String) -> bool:
 			return true
 	emit_message("의뢰를 찾을 수 없습니다.", true)
 	return false
+
+
+## Re-open a completed mission after map reset (level already bumped for next run).
+func restart_mission(quest_id: String, village_id: String = "") -> bool:
+	var vid := village_id if village_id != "" else current_village_town_id()
+	if vid == "":
+		vid = "elderwood"
+	var aq := get_active_quest(quest_id, vid)
+	if aq.is_empty():
+		emit_message("이 마을에서 완료한 의뢰가 없습니다.", true)
+		return false
+	var clears := int(aq.get("clear_count", 0))
+	var max_c := mission_max_clears()
+	if clears >= max_c:
+		emit_message("이 마을에서 동일 미션은 최대 %d회까지입니다." % max_c, true)
+		return false
+	if str(aq.get("status", "")) != "completed":
+		emit_message("아직 완료하지 않은 미션입니다.", true)
+		return false
+	var run = aq.get("mission_run", {})
+	if typeof(run) != TYPE_DICTIONARY or run.is_empty() or bool(run.get("completed", false)):
+		run = _build_mission_run(aq, clears)
+	aq["mission_run"] = run
+	aq["status"] = "active"
+	_write_active_quest(aq)
+	emit_message("미션 재도전: %s — 적 Lv.%d (%d/%d회)" % [
+		aq.get("name"),
+		int(run.get("enemy_level", 1)),
+		clears + 1,
+		max_c,
+	])
+	state_changed.emit()
+	save_game()
+	return true
 
 
 func get_quest_def(quest_id: String) -> Dictionary:
@@ -1265,7 +1323,7 @@ func mission_enemy_level_for(quest_def: Dictionary, village_id: String = "") -> 
 	return clampi(int(round(float(lo) + float(hi - lo) * t)), 1, 100)
 
 
-func _build_mission_run(quest_def: Dictionary) -> Dictionary:
+func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Dictionary:
 	var vid := str(quest_def.get("village_id", current_village_town_id()))
 	if vid == "":
 		vid = current_village_town_id()
@@ -1278,22 +1336,32 @@ func _build_mission_run(quest_def: Dictionary) -> Dictionary:
 	enemies_per = clampi(enemies_per, 1, 8)
 	var score_kill := int(_band_table_value("score_per_kill_by_band", band, 10.0))
 	var mult := _band_table_value("village_band_mult", band, 1.0)
-	var enemy_level := mission_enemy_level_for(quest_def, vid)
+	var bonus := level_bonus if level_bonus >= 0 else int(quest_def.get("clear_count", 0))
+	var enemy_level := clampi(mission_enemy_level_for(quest_def, vid) + bonus, 1, 100)
+	var link := get_village_boss_link(vid)
+	var boss_id := str(link.get("boss_id", ""))
 	var tile_rows: Array = []
 	for i in range(1, tiles + 1):
+		var is_boss_tile := i == tiles and boss_id != ""
 		var enemies: Array = []
-		for _k in range(enemies_per):
-			if pool.is_empty():
-				enemies.append("slime")
-			else:
-				enemies.append(str(pool[randi() % pool.size()]))
-		tile_rows.append({
+		if not is_boss_tile:
+			for _k in range(enemies_per):
+				if pool.is_empty():
+					enemies.append("slime")
+				else:
+					enemies.append(str(pool[randi() % pool.size()]))
+		var row := {
 			"tile": i,
 			"cleared": false,
 			"enemies": enemies,
 			"enemy_level": enemy_level,
 			"name": "%d번째 구간" % i,
-		})
+		}
+		if is_boss_tile:
+			row["boss_id"] = boss_id
+			row["name"] = "%d번째 구간 (보스)" % i
+			row["enemies"] = []
+		tile_rows.append(row)
 	return {
 		"quest_id": str(quest_def.get("id", "")),
 		"quest_name": str(quest_def.get("name", "")),
@@ -1303,6 +1371,8 @@ func _build_mission_run(quest_def: Dictionary) -> Dictionary:
 		"background": str(quest_def.get("background", "")),
 		"difficulty": diff,
 		"enemy_level": enemy_level,
+		"level_bonus": bonus,
+		"boss_id": boss_id,
 		"current_tile": 1,
 		"tile_count": tiles,
 		"score": 0,
@@ -1351,7 +1421,7 @@ func ensure_mission_run(quest_id: String, village_id: String = "") -> Dictionary
 		return {}
 	var run = aq.get("mission_run", {})
 	if typeof(run) != TYPE_DICTIONARY or run.is_empty():
-		run = _build_mission_run(aq)
+		run = _build_mission_run(aq, int(aq.get("clear_count", 0)))
 		aq["mission_run"] = run
 		_write_active_quest(aq)
 	return run
@@ -1483,38 +1553,65 @@ func advance_mission_tile() -> bool:
 
 
 func complete_mission_if_ready() -> Dictionary:
-	## Call after clearing the final tile.
+	## Call after defeating the final-tile boss (or clearing the final tile).
 	if active_mission_quest_id == "":
 		return {"ok": false}
 	var vid := _mission_session_village()
 	var aq := get_active_quest(active_mission_quest_id, vid)
+	if aq.is_empty():
+		return {"ok": false}
 	var run: Dictionary = aq.get("mission_run", {})
-	if bool(run.get("completed", false)):
+	if typeof(run) != TYPE_DICTIONARY:
+		return {"ok": false}
+	if bool(run.get("completed", false)) and str(aq.get("status", "")) == "completed":
 		return {"ok": true, "already": true}
 	var cur := int(run.get("current_tile", 1))
 	var max_t := int(run.get("tile_count", 7))
 	if cur < max_t or not mission_is_tile_cleared(active_mission_quest_id, vid):
-		return {"ok": false, "reason": "아직 최종 칸을 클리어하지 않았습니다."}
+		return {"ok": false, "reason": "아직 최종 보스를 처치하지 않았습니다."}
+	var final_tile := mission_current_tile_def(active_mission_quest_id, vid)
+	var boss_id := str(final_tile.get("boss_id", run.get("boss_id", "")))
 	var mult := float(run.get("reward_mult", 1.0))
 	var gold_gain := int(round(float(run.get("base_gold", aq.get("gold", 0))) * mult))
 	var rep_gain := int(round(float(run.get("base_reputation", aq.get("reputation", 0))) * mult))
 	add_gold(gold_gain)
 	reputation += rep_gain
-	run["completed"] = true
-	aq["mission_run"] = run
-	aq["status"] = "completed"
-	_write_active_quest(aq)
-	var qname := str(aq.get("name", active_mission_quest_id))
 	var score := int(run.get("score", 0))
+	var qname := str(aq.get("name", active_mission_quest_id))
+	var clears := int(aq.get("clear_count", 0)) + 1
+	var max_c := mission_max_clears()
+	aq["clear_count"] = clears
+	aq["status"] = "completed"
+	## Reset the map for the next attempt (mobs +1 level). Locked after max clears.
+	var next_run: Dictionary = _build_mission_run(aq, clears)
+	if clears >= max_c:
+		next_run["completed"] = true
+	aq["mission_run"] = next_run
+	_write_active_quest(aq)
 	if str(run.get("mission_type", "")) == "combat_score":
-		emit_message("의뢰 완료: %s — +%dG / 명성 %d / 스코어 %d" % [qname, gold_gain, rep_gain, score])
+		emit_message("의뢰 완료: %s — +%dG / 명성 %d / 스코어 %d (%d/%d회)" % [
+			qname, gold_gain, rep_gain, score, clears, max_c,
+		])
 	else:
-		emit_message("의뢰 완료: %s — +%dG / 명성 %d" % [qname, gold_gain, rep_gain])
+		emit_message("의뢰 완료: %s — +%dG / 명성 %d (%d/%d회)" % [
+			qname, gold_gain, rep_gain, clears, max_c,
+		])
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
 	save_game()
 	state_changed.emit()
-	return {"ok": true, "gold": gold_gain, "reputation": rep_gain, "score": score}
+	return {
+		"ok": true,
+		"gold": gold_gain,
+		"reputation": rep_gain,
+		"score": score,
+		"clear_count": clears,
+		"max_clears": max_c,
+		"can_replay": clears < max_c,
+		"quest_name": qname,
+		"boss_id": boss_id,
+		"enemy_level": int(run.get("enemy_level", 1)),
+	}
 
 
 func leave_mission_session() -> void:

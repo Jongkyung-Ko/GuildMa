@@ -13,7 +13,8 @@ This review file mirrors the live tables in `data/quests.json` (v3).
 - **퇴치 (`q_exterminate`)** monsters are **per-village** (different inside Central / North / South).
 - Other missions use village hunt `monster_pool` + `pool_bias`.
 - Combat spawns use `MonsterStatCalculator` at `enemy_level`.
-- No mission bosses. Hunt/dungeon remain separate.
+- Final tile is the village boss (`village_boss_links.boss_id`). Boss clear completes the mission, shows a battle summary, and resets the map.
+- Replay bumps mob level by +1 per prior clear; max **5** clears per quest per village (`max_clears_per_village`).
 
 ## Rewards (base → × band mult)
 
