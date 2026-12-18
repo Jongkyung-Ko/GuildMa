@@ -36,6 +36,9 @@ var world_map_data: Dictionary = {}
 
 var gold: int = 0
 var reputation: int = 0
+## Combat auto-advance: after victory, countdown then move to the next fight.
+## Persists across hunt / mission / dungeon until toggled off.
+var auto_move_enabled: bool = false
 var guild_name: String = "라이온하트"
 var guild_level: int = 1
 var day: int = 1
@@ -179,6 +182,7 @@ func new_game() -> void:
 	active_hunt_id = ""
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
+	## Keep auto_move_enabled as a player preference across new games.
 	message_log = []
 	members = _create_starting_party()
 	guild_parties = {"hunt": [], "train": [], "defend": []}
@@ -1660,6 +1664,7 @@ func save_game() -> void:
 		"active_mission_village_id": active_mission_village_id,
 		"guild_parties": guild_parties,
 		"selected_guild_member_id": selected_guild_member_id,
+		"auto_move_enabled": auto_move_enabled,
 		"message_log": message_log,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -1715,6 +1720,7 @@ func load_game() -> bool:
 	active_hunt_id = str(data.get("active_hunt_id", ""))
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
 	active_mission_village_id = str(data.get("active_mission_village_id", ""))
+	auto_move_enabled = bool(data.get("auto_move_enabled", false))
 	# Prefer village_quests map; migrate flat active_quests from older saves.
 	var raw_map = data.get("village_quests", null)
 	if typeof(raw_map) == TYPE_DICTIONARY and not raw_map.is_empty():
@@ -2503,6 +2509,71 @@ func hunt_move_to(target_id: String) -> bool:
 	_store_active_map(map)
 	emit_message("%s 로 이동" % str(rooms[target_id].get("name", target_id)))
 	return true
+
+
+func set_auto_move_enabled(on: bool) -> void:
+	auto_move_enabled = on
+	emit_message("자동 이동 %s" % ("켜짐" if on else "꺼짐"))
+	state_changed.emit()
+	save_game()
+
+
+func toggle_auto_move() -> bool:
+	set_auto_move_enabled(not auto_move_enabled)
+	return auto_move_enabled
+
+
+## Next one-step room toward the nearest uncleared fight (BFS). Empty if none.
+func hunt_next_auto_move_room() -> String:
+	var map := get_active_hunt_map()
+	if map.is_empty():
+		return ""
+	var rooms: Dictionary = map.get("rooms", {})
+	var cur := str(map.get("current_room_id", ""))
+	if cur == "" or not rooms.has(cur):
+		return ""
+	if not bool(rooms[cur].get("cleared", false)):
+		return ""
+	## Prefer an uncleared neighbour first (sequential clear).
+	for nid in hunt_connected_room_ids(cur):
+		if not hunt_can_move_to(str(nid)):
+			continue
+		if not bool(rooms[str(nid)].get("cleared", false)):
+			return str(nid)
+	## Otherwise BFS to the nearest uncleared room and take the first hop.
+	var queue: Array = [cur]
+	var parent: Dictionary = {cur: ""}
+	var qi := 0
+	var target := ""
+	while qi < queue.size():
+		var node: String = str(queue[qi])
+		qi += 1
+		if node != cur and rooms.has(node) and not bool(rooms[node].get("cleared", false)):
+			target = node
+			break
+		for nid2 in hunt_connected_room_ids(node):
+			var s := str(nid2)
+			if parent.has(s) or not rooms.has(s):
+				continue
+			## Only expand through rooms we can legally reach when standing on `node`.
+			## From `cur`, hunt_can_move_to applies; from later nodes, require discovered
+			## (clearing discovers neighbours, so paths stay walkable).
+			if node == cur:
+				if not hunt_can_move_to(s):
+					continue
+			elif not bool(rooms[s].get("discovered", false)):
+				continue
+			parent[s] = node
+			queue.append(s)
+	if target == "":
+		return ""
+	## Walk parent links back to get the first step from cur.
+	var step := target
+	while str(parent.get(step, "")) != cur and str(parent.get(step, "")) != "":
+		step = str(parent[step])
+	if not hunt_can_move_to(step):
+		return ""
+	return step
 
 
 func list_bosses() -> Array:

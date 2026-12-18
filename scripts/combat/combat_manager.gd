@@ -66,6 +66,9 @@ var _last_reward_gold: int = 0
 var _last_reward_exp: int = 0
 var _last_reward_items: Dictionary = {}
 var _last_reward_before: Dictionary = {}
+## Auto-move countdown after victory (real seconds). <0 = inactive.
+var _auto_move_t: float = -1.0
+const AUTO_MOVE_DELAY_SEC := 3.0
 ## Combat playback speed (1 → 2 → 4 → 1). Default 1x. Independent of Engine.time_scale (hit-stop).
 var combat_speed: float = 1.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
@@ -223,6 +226,7 @@ func _process(delta: float) -> void:
 		_tick_wave_spawns(cd)
 		_tick_retreat(cd)
 		_check_end_conditions()
+	_tick_auto_move(real_dt)
 	_ui.refresh()
 
 
@@ -854,6 +858,7 @@ func _reload_mission_tile_encounter() -> void:
 	_kill_items.clear()
 	_battle_result = {}
 	_battle_result_dismissed = true
+	_auto_move_t = -1.0
 	_active_boss = null
 	var run := GameState.get_mission_run(mission_quest_id)
 	var tile := GameState.mission_current_tile_def(mission_quest_id)
@@ -911,6 +916,76 @@ func dismiss_battle_result() -> void:
 	_battle_result_dismissed = true
 
 
+func get_auto_move_countdown() -> float:
+	return _auto_move_t
+
+
+func _tick_auto_move(real_dt: float) -> void:
+	if GameState == null or not bool(GameState.auto_move_enabled):
+		_auto_move_t = -1.0
+		return
+	if phase != Phase.VICTORY:
+		_auto_move_t = -1.0
+		return
+	if is_siege_combat() or is_special_encounter():
+		_auto_move_t = -1.0
+		return
+	if not _can_auto_move_now():
+		_auto_move_t = -1.0
+		return
+	if _auto_move_t < 0.0:
+		_auto_move_t = AUTO_MOVE_DELAY_SEC
+		log_combat("자동 이동 — %d초 후 다음 전투 장소로" % int(AUTO_MOVE_DELAY_SEC))
+		return
+	_auto_move_t -= real_dt
+	if _auto_move_t > 0.0:
+		return
+	_auto_move_t = -1.0
+	## Dismiss summary if still open, then travel.
+	if is_battle_result_open():
+		dismiss_battle_result()
+	_perform_auto_move()
+
+
+func _can_auto_move_now() -> bool:
+	if is_mission_combat():
+		var run := GameState.get_mission_run(mission_quest_id)
+		var aq := GameState.get_active_quest(mission_quest_id, str(run.get("village_id", "")))
+		if str(aq.get("status", "")) == "completed":
+			return true
+		if GameState.mission_can_advance():
+			return true
+		var cur := int(run.get("current_tile", 1))
+		var max_t := int(run.get("tile_count", 7))
+		if cur >= max_t and GameState.mission_is_tile_cleared(mission_quest_id):
+			return true
+		return false
+	if is_dungeon_combat():
+		return GameState.dungeon_can_go_next(dungeon_id)
+	if is_hunt_combat():
+		return GameState.hunt_next_auto_move_room() != ""
+	return false
+
+
+func _perform_auto_move() -> void:
+	if not _can_auto_move_now():
+		return
+	if is_mission_combat():
+		log_combat("자동 이동 — 미션 전진")
+		travel_mission_forward()
+		return
+	if is_dungeon_combat():
+		log_combat("자동 이동 — 다음 층")
+		travel_dungeon_floor(1)
+		return
+	if is_hunt_combat():
+		var next_id := GameState.hunt_next_auto_move_room()
+		if next_id == "":
+			return
+		log_combat("자동 이동 — %s" % next_id)
+		travel_hunt_room(next_id)
+
+
 func _reload_room_encounter() -> void:
 	_clear_living_enemies_quiet()
 	_rewards_granted = false
@@ -919,6 +994,7 @@ func _reload_room_encounter() -> void:
 	_kill_items.clear()
 	_battle_result = {}
 	_battle_result_dismissed = true
+	_auto_move_t = -1.0
 	_active_boss = null
 	_reset_tactics_for_encounter()
 	var room := GameState.get_current_hunt_room()
@@ -945,6 +1021,7 @@ func _reload_dungeon_floor_encounter() -> void:
 	_kill_items.clear()
 	_battle_result = {}
 	_battle_result_dismissed = true
+	_auto_move_t = -1.0
 	_active_boss = null
 	var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
 	log_combat("층 이동 — %d층 %s" % [dungeon_floor, str(fdef.get("name", ""))])
