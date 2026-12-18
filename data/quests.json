@@ -1,7 +1,8 @@
 {
-  "version": 3,
-  "note": "Per-village linear 7-tile missions. Difficulty uses design_village band + quest rank (1→4). Exterminate (퇴치) monsters differ by village within Central/North/South. See Design_Documents/GuildMaster_Mission_Quest_v1.0.md.",
+  "version": 4,
+  "note": "Per-village linear 7-tile missions. Final tile is the village boss. Clear → summary + map reset; replay raises mob level by 1, max 5 clears per village. See Design_Documents/GuildMaster_Mission_Quest_v1.0.md.",
   "tile_count": 7,
+  "max_clears_per_village": 5,
   "village_band_mult": {
     "1": 1.0,
     "2": 1.25,

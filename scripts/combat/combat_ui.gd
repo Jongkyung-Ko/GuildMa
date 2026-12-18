@@ -500,6 +500,7 @@ func refresh() -> void:
 func _mission_status_text(victory: bool) -> String:
 	var qid := str(_manager.mission_quest_id) if _manager else ""
 	var run: Dictionary = GameState.get_mission_run(qid) if GameState else {}
+	var aq: Dictionary = GameState.get_active_quest(qid, str(run.get("village_id", ""))) if GameState else {}
 	var cur := int(run.get("current_tile", 1))
 	var max_t := int(run.get("tile_count", 7))
 	var score := int(run.get("score", 0))
@@ -508,8 +509,11 @@ func _mission_status_text(victory: bool) -> String:
 	if mtype == "combat_score":
 		base += " · 스코어 %d" % score
 	if victory:
-		if bool(run.get("completed", false)) or cur >= max_t:
-			return "승리! — %s 완료 (마을로)" % base
+		if str(aq.get("status", "")) == "completed" or bool(run.get("completed", false)) or cur >= max_t:
+			return "승리! — 미션 완료 (마을로)"
+		var tile: Dictionary = GameState.mission_current_tile_def(qid) if GameState else {}
+		if str(tile.get("boss_id", "")) != "":
+			return "승리! — 보스 격파 (마을로)"
 		return "승리! — %s 클리어 (전진)" % base
 	return base
 
@@ -529,7 +533,8 @@ func _refresh_floor_pad(pname: String) -> void:
 	if _floor_pad == null or not is_instance_valid(_floor_pad):
 		return
 	var dungeon: bool = _manager != null and _manager.has_method("is_dungeon_combat") and bool(_manager.is_dungeon_combat())
-	var show: bool = dungeon and pname == "victory"
+	var result_open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
+	var show: bool = dungeon and pname == "victory" and not result_open
 	if _floor_pad.has_method("refresh"):
 		_floor_pad.refresh(show)
 
@@ -538,13 +543,22 @@ func _refresh_mission_pad(pname: String) -> void:
 	if _mission_pad == null or not is_instance_valid(_mission_pad):
 		return
 	var mission: bool = _manager != null and _manager.has_method("is_mission_combat") and bool(_manager.is_mission_combat())
-	var show: bool = mission and pname == "victory"
+	var result_open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
+	var show: bool = mission and pname == "victory" and not result_open
 	var label := "↓\n전진"
 	if show and GameState != null:
-		var run: Dictionary = GameState.get_mission_run(str(_manager.mission_quest_id))
+		var qid := str(_manager.mission_quest_id)
+		var run: Dictionary = GameState.get_mission_run(qid)
+		var aq: Dictionary = GameState.get_active_quest(qid, str(run.get("village_id", "")))
 		var cur := int(run.get("current_tile", 1))
 		var max_t := int(run.get("tile_count", 7))
-		if bool(run.get("completed", false)) or cur >= max_t:
+		var tile: Dictionary = GameState.mission_current_tile_def(qid)
+		if (
+			str(aq.get("status", "")) == "completed"
+			or bool(run.get("completed", false))
+			or cur >= max_t
+			or str(tile.get("boss_id", "")) != ""
+		):
 			label = "마을로"
 	if _mission_pad.has_method("refresh"):
 		_mission_pad.refresh(show, label)

@@ -130,10 +130,33 @@ func _fill(data: Dictionary) -> void:
 	var room := str(data.get("room_name", ""))
 	if room != "":
 		place = "%s · %s" % [place, room] if place != "" else room
-	_subtitle.text = "%s · %s" % ["승리" if victory else "패배", place]
+	var title := "승리" if victory else "패배"
+	if bool(data.get("mission_complete", false)):
+		title = "미션 클리어" if victory else "패배"
+	_subtitle.text = "%s · %s" % [title, place]
 	_subtitle.add_theme_color_override("font_color", UIStyle.OK if victory else UIStyle.DANGER)
-	_gold.text = "골드  +%d G" % int(data.get("gold", 0))
-	_exp.text = "경험치  +%d" % int(data.get("exp", 0))
+	var gold_line := "골드  +%d G" % int(data.get("gold", 0))
+	var mission_gold := int(data.get("mission_gold", 0))
+	if mission_gold > 0:
+		gold_line += " (의뢰 %d)" % mission_gold
+	_gold.text = gold_line
+	var exp_line := "경험치  +%d" % int(data.get("exp", 0))
+	var rep := int(data.get("reputation", 0))
+	if rep > 0:
+		exp_line += "\n명성  +%d" % rep
+	var score := int(data.get("score", 0))
+	if score > 0:
+		exp_line += "\n스코어  %d" % score
+	var clears := int(data.get("clear_count", 0))
+	var max_c := int(data.get("max_clears", 0))
+	if clears > 0 and max_c > 0:
+		exp_line += "\n완료  %d/%d회" % [clears, max_c]
+	elif clears > 0:
+		exp_line += "\n보스 클리어  %d회" % clears
+	var lv_bonus := int(data.get("level_bonus", 0))
+	if bool(data.get("map_reset", false)) and lv_bonus > 0:
+		exp_line += "\n맵 초기화 · 다음 적 Lv +%d" % lv_bonus
+	_exp.text = exp_line
 	_items.text = _item_lines(data.get("items", {}))
 	_fill_party(data.get("members", []))
 

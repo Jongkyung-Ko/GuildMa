@@ -541,8 +541,9 @@ func _build_quest() -> void:
 	var here := GameState.current_village_town_id()
 	var vname := str(GameState.get_village_boss_link(here).get("village_name_ko", here))
 	_content.add_child(UIStyle.label("%s 의뢰 게시판" % vname, 20, UIStyle.GOLD_BRIGHT))
+	var max_clears := GameState.mission_max_clears()
 	_content.add_child(UIStyle.label(
-		"미션은 마을마다 독립입니다. 수락 시 이 마을 전용 7칸 맵이 생성됩니다.",
+		"미션은 마을마다 독립입니다. 최종 칸 보스를 처치하면 클리어됩니다. 동일 미션은 마을당 최대 %d회." % max_clears,
 		13, UIStyle.TEXT_DIM
 	))
 	_content.add_child(UIStyle.label(
@@ -560,6 +561,8 @@ func _build_quest() -> void:
 			active_q = {}
 		var active := not active_q.is_empty()
 		var completed := active and str(active_q.get("status", "")) == "completed"
+		var clears := int(active_q.get("clear_count", 0)) if active else 0
+		var can_replay := completed and clears < max_clears
 		var card := UIStyle.make_panel(active and not completed)
 		var vb := VBoxContainer.new()
 		card.add_child(vb)
@@ -567,6 +570,8 @@ func _build_quest() -> void:
 		var enemy_lv := GameState.mission_enemy_level_for(shown, here)
 		if active and typeof(active_q.get("mission_run", {})) == TYPE_DICTIONARY:
 			enemy_lv = int(active_q.get("mission_run", {}).get("enemy_level", enemy_lv))
+		elif can_replay:
+			enemy_lv = GameState.mission_enemy_level_for(shown, here) + clears
 		vb.add_child(UIStyle.label(
 			"%s  (난이도 %d · 적 Lv.%d)" % [title_src.get("name"), title_src.get("difficulty"), enemy_lv],
 			16, UIStyle.GOLD_BRIGHT
@@ -580,17 +585,31 @@ func _build_quest() -> void:
 			mult = float(table[str(band)])
 		var payout_g := int(round(float(shown.get("gold", 0)) * mult))
 		var payout_r := int(round(float(shown.get("reputation", 0)) * mult))
-		vb.add_child(UIStyle.label("보상: %d G / 명성 %d (×%.2f)" % [payout_g, payout_r, mult], 13))
+		var boss_name := str(GameState.get_boss_def(str(GameState.get_village_boss_link(here).get("boss_id", ""))).get("name", "보스"))
+		vb.add_child(UIStyle.label("보상: %d G / 명성 %d (×%.2f) · 최종 보스: %s" % [payout_g, payout_r, mult, boss_name], 13))
 		var qid := str(q.get("id"))
 		if completed:
-			vb.add_child(UIStyle.label("이 마을에서 완료", 14, UIStyle.OK))
+			vb.add_child(UIStyle.label("완료 %d/%d회 · 맵 초기화됨" % [clears, max_clears], 14, UIStyle.OK))
+			if can_replay:
+				vb.add_child(UIStyle.label("재도전 시 적 레벨 +%d" % clears, 13, UIStyle.TEXT_DIM))
+				var again := Button.new()
+				again.text = "재도전 (%d/%d)" % [clears + 1, max_clears]
+				UIStyle.apply_button(again)
+				again.pressed.connect(func():
+					GameState.restart_mission(qid, here)
+				)
+				vb.add_child(again)
+			else:
+				vb.add_child(UIStyle.label("이 마을에서 최대 횟수 완료", 14, UIStyle.TEXT_DIM))
 		elif active:
 			var run: Dictionary = active_q.get("mission_run", {})
 			if typeof(run) == TYPE_DICTIONARY and not run.is_empty():
 				var cur := int(run.get("current_tile", 1))
 				var max_t := int(run.get("tile_count", 7))
 				var score := int(run.get("score", 0))
-				var progress := "이 마을 진행 %d/%d칸 · 적 Lv.%d" % [cur, max_t, int(run.get("enemy_level", enemy_lv))]
+				var progress := "이 마을 진행 %d/%d칸 · 적 Lv.%d · 완료 %d/%d" % [
+					cur, max_t, int(run.get("enemy_level", enemy_lv)), clears, max_clears,
+				]
 				if str(run.get("mission_type", "")) == "combat_score":
 					progress += " · 스코어 %d" % score
 				vb.add_child(UIStyle.label(progress, 13, UIStyle.TEXT_DIM))
@@ -684,14 +703,15 @@ func _add_village_gate_row(village_id: String) -> void:
 	))
 	var hunt_row := HBoxContainer.new()
 	hunt_row.add_theme_constant_override("separation", 8)
-	var hunt_lbl := UIStyle.label(
-		"사냥터  %s  Lv.%d–%d" % [
-			str(summary.get("hunt_name", "")),
-			int(summary.get("hunt_level_min", 0)),
-			int(summary.get("hunt_level_max", 0)),
-		],
-		14
-	)
+	var hunt_bonus := int(summary.get("hunt_level_bonus", 0))
+	var hunt_text := "사냥터  %s  Lv.%d–%d" % [
+		str(summary.get("hunt_name", "")),
+		int(summary.get("hunt_level_min", 0)),
+		int(summary.get("hunt_level_max", 0)),
+	]
+	if hunt_bonus > 0:
+		hunt_text += " (+%d · %d회 클리어)" % [hunt_bonus, int(summary.get("hunt_clear_count", 0))]
+	var hunt_lbl := UIStyle.label(hunt_text, 14)
 	hunt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hunt_row.add_child(hunt_lbl)
 	var hunt_btn := Button.new()
@@ -705,10 +725,11 @@ func _add_village_gate_row(village_id: String) -> void:
 
 	var dun_row := HBoxContainer.new()
 	dun_row.add_theme_constant_override("separation", 8)
-	var dun_lbl := UIStyle.label(
-		"던전  %s  보스 Lv.%d" % [str(summary.get("dungeon_name", "")), int(summary.get("dungeon_level", 0))],
-		14
-	)
+	var dun_bonus := int(summary.get("dungeon_level_bonus", 0))
+	var dun_text := "던전  %s  보스 Lv.%d" % [str(summary.get("dungeon_name", "")), int(summary.get("dungeon_level", 0))]
+	if dun_bonus > 0:
+		dun_text += " (+%d · %d회 클리어)" % [dun_bonus, int(summary.get("dungeon_clear_count", 0))]
+	var dun_lbl := UIStyle.label(dun_text, 14)
 	dun_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dun_row.add_child(dun_lbl)
 	var dun_btn := Button.new()
