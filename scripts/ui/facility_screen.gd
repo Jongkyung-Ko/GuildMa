@@ -376,13 +376,18 @@ func _build_guild() -> void:
 
 func _build_inn() -> void:
 	_content.add_child(UIStyle.label("방문 모험가", 20, UIStyle.GOLD_BRIGHT))
-	_content.add_child(UIStyle.label("영입 시 계약금이 차감되며, 동일 모험가는 중복 영입되지 않습니다.", 13, UIStyle.TEXT_DIM))
-	for adv in GameState.adventurer_pool:
+	_content.add_child(UIStyle.label("현재 마을의 레벨대에 맞는 모험가만 등장합니다. 영입 시 계약금이 차감되며 중복 영입되지 않습니다.", 13, UIStyle.TEXT_DIM))
+	var visitors: Array = GameState.inn_adventurers_for_current_village()
+	if visitors.is_empty():
+		_content.add_child(UIStyle.label("이 마을 여관에는 아직 방문 모험가가 없습니다.", 14, UIStyle.TEXT_DIM))
+		return
+	for adv in visitors:
 		var already: bool = GameState.recruited_ids.has(adv.get("id"))
 		var card := UIStyle.make_panel(already)
 		var vb := VBoxContainer.new()
 		card.add_child(vb)
-		vb.add_child(UIStyle.label("%s  (%s / %s / Lv.%d)" % [adv.get("name"), UIStyle.job_name(adv.get("job")), adv.get("rarity"), adv.get("level")], 16, UIStyle.GOLD_BRIGHT))
+		var grade := str(adv.get("grade", adv.get("rarity", "C")))
+		vb.add_child(UIStyle.label("%s  (%s / 등급 %s / Lv.%d)" % [adv.get("name"), UIStyle.job_name(adv.get("job")), grade, adv.get("level")], 16, UIStyle.GOLD_BRIGHT))
 		vb.add_child(UIStyle.label("능력 STR%d VIT%d AGI%d INT%d WIS%d" % [adv.get("str"), adv.get("vit"), adv.get("agi"), adv.get("int"), adv.get("wis")], 13))
 		vb.add_child(UIStyle.label("스킬: %s   특성: %s" % [", ".join(adv.get("skills", [])), ", ".join(adv.get("traits", []))], 13, UIStyle.TEXT_DIM))
 		vb.add_child(UIStyle.label("계약금 %d G  /  유지비 %d G" % [adv.get("contract"), adv.get("upkeep")], 13))

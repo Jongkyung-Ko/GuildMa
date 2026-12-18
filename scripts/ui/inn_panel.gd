@@ -1,11 +1,10 @@
 extends RefCounted
 class_name InnPanel
 
-## Inn recruit grid. Cell order matches the reference board:
+## Inn recruit grid filtered by the current village's scout pool.
+## Layout:
 ## [inn art] [member] [member] [member]
-## [title]   [member] [member] [member]
-## [member]  [member] [member] [member]
-## [member]  [member] [member] [member]
+## [title]   [member] … (remaining visitors wrap)
 
 const JOB_ICON := {
 	"tank": "res://assets/icons/job/job_tank.png",
@@ -15,23 +14,12 @@ const JOB_ICON := {
 	"lord": "res://assets/icons/job/job_leader.png",
 }
 
-## Fixed reading order from the approved inn board. Faces are existing portraits.
-const BOARD := [
-	{"id": "adv_arthur", "name": "아서", "title": "일반", "job": "tank", "level": 3, "grade": "C", "skills": ["방패 막기", "강타"], "contract": 400, "upkeep": 40, "str": 8, "vit": 6, "agi": 4, "int": 2, "wis": 3, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_tank_bram.png"},
-	{"id": "adv_mielle", "name": "미엘", "title": "화염", "job": "mage", "level": 4, "grade": "B", "pool_id": "adv_mielle", "skills": ["화염구", "집중"], "contract": 650, "upkeep": 55, "str": 2, "vit": 4, "agi": 5, "int": 12, "wis": 8, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_mage_ysolde.png"},
-	{"id": "adv_rohan", "name": "로한", "title": "일반", "job": "dps", "level": 3, "grade": "C", "pool_id": "adv_rohan", "skills": ["연속 베기", "은신"], "contract": 450, "upkeep": 42, "str": 9, "vit": 5, "agi": 11, "int": 3, "wis": 2, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_dps_nera.png"},
-	{"id": "adv_sera", "name": "세라", "title": "신성", "job": "healer", "level": 2, "grade": "C", "skills": ["회복", "축복"], "contract": 350, "upkeep": 35, "str": 2, "vit": 4, "agi": 3, "int": 12, "wis": 12, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_healer_mira.png"},
-	{"id": "adv_rain", "name": "레인", "title": "숲", "job": "dps", "level": 4, "grade": "C", "skills": ["정조준", "독화살"], "contract": 500, "upkeep": 48, "str": 3, "vit": 4, "agi": 12, "int": 3, "wis": 5, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_dps_voss.png"},
-	{"id": "adv_zero", "name": "제로", "title": "얼음", "job": "mage", "level": 5, "grade": "B", "skills": ["얼음창", "빙결"], "contract": 800, "upkeep": 70, "str": 2, "vit": 3, "agi": 4, "int": 15, "wis": 10, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_mage_nia.png"},
-	{"id": "adv_guard", "name": "", "title": "", "job": "tank", "level": 1, "grade": "C", "item": true, "skills": ["회복", "강타"], "contract": 400, "upkeep": 40, "str": 2, "vit": 5, "agi": 4, "int": 2, "wis": 3, "portrait": "res://assets/items/plate_armor.png"},
-	{"id": "adv_yuna", "name": "유나", "title": "일반", "job": "dps", "level": 3, "grade": "C", "skills": ["연타", "경공"], "contract": 400, "upkeep": 40, "str": 12, "vit": 8, "agi": 10, "int": 2, "wis": 4, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_dps_soren.png"},
-	{"id": "adv_kael", "name": "카엘", "title": "성기사", "job": "tank", "level": 4, "grade": "B", "skills": ["성스러운 빛", "보호막"], "contract": 700, "upkeep": 60, "str": 10, "vit": 12, "agi": 5, "int": 3, "wis": 9, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_tank_hilda.png"},
-	{"id": "adv_lira", "name": "리라", "title": "일반", "job": "healer", "level": 2, "grade": "C", "skills": ["격려", "수면"], "contract": 300, "upkeep": 30, "str": 2, "vit": 5, "agi": 8, "int": 10, "wis": 9, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_healer_lune.png"},
-	{"id": "adv_rai", "name": "라이", "title": "어둠", "job": "mage", "level": 5, "grade": "B", "skills": ["격려", "수면"], "contract": 700, "upkeep": 60, "str": 2, "vit": 5, "agi": 6, "int": 10, "wis": 9, "portrait": "res://assets/sprites/characters/portrait_drafts/portrait_mage_quill.png"},
-	{"id": "adv_kai", "name": "카이", "title": "어둠", "job": "dps", "level": 5, "grade": "B", "skills": ["기습", "독"], "contract": 750, "upkeep": 65, "str": 2, "vit": 5, "agi": 15, "int": 4, "wis": 3, "portrait": "res://assets/sprites/characters/party_detail/portrait_mage_kai.png"},
-	{"id": "adv_luna", "name": "루나", "title": "소환", "job": "mage", "level": 3, "grade": "C", "skills": ["소환", "정령"], "contract": 550, "upkeep": 50, "str": 2, "vit": 4, "agi": 6, "int": 11, "wis": 10, "portrait": "res://assets/sprites/characters/party_detail/portrait_healer_seira.png"},
-	{"id": "adv_gork", "name": "고르크", "title": "전사", "job": "dps", "level": 4, "grade": "C", "skills": ["광전사", "도끼 던지기"], "contract": 600, "upkeep": 55, "str": 15, "vit": 10, "agi": 8, "int": 1, "wis": 2, "portrait": "res://assets/sprites/characters/party_detail/portrait_tank_garen.png"},
-]
+const JOB_PORTRAIT := {
+	"tank": "res://assets/sprites/characters/portrait_drafts/portrait_tank_bram.png",
+	"dps": "res://assets/sprites/characters/portrait_drafts/portrait_dps_nera.png",
+	"healer": "res://assets/sprites/characters/portrait_drafts/portrait_healer_mira.png",
+	"mage": "res://assets/sprites/characters/portrait_drafts/portrait_mage_ysolde.png",
+}
 
 
 static func mount(parent: Control, host: Node) -> void:
@@ -67,33 +55,31 @@ class InnPanelRoot extends Control:
 		add_child(grid)
 		var row_h := 148.0
 		grid.add_child(_intro_image(row_h))
+		var visitors: Array = GameState.inn_adventurers_for_current_village()
 		var index := 0
+		# First row: art + up to 3 visitors.
 		for _i in 3:
-			grid.add_child(_card(_entry(BOARD[index]), row_h))
+			if index < visitors.size():
+				grid.add_child(_card(_decorate(visitors[index]), row_h))
+				index += 1
+			else:
+				grid.add_child(_empty_slot(row_h))
+		grid.add_child(_intro_text(row_h, visitors.size()))
+		# Remaining visitors fill the rest of the board.
+		while index < visitors.size():
+			grid.add_child(_card(_decorate(visitors[index]), row_h))
 			index += 1
-		grid.add_child(_intro_text(row_h))
-		for _i in 3:
-			grid.add_child(_card(_entry(BOARD[index]), row_h))
-			index += 1
-		while index < BOARD.size():
-			grid.add_child(_card(_entry(BOARD[index]), row_h))
-			index += 1
+		# Pad to a full 4-column board (16 cells total including intros).
+		var filled := 2 + visitors.size() # art + title + cards
+		while filled % 4 != 0 or filled < 8:
+			grid.add_child(_empty_slot(row_h))
+			filled += 1
 
-	func _entry(spec: Dictionary) -> Dictionary:
-		var pool_id := str(spec.get("pool_id", ""))
-		if pool_id != "":
-			for adv in GameState.adventurer_pool:
-				if str(adv.get("id", "")) == pool_id:
-					var merged: Dictionary = adv.duplicate(true)
-					merged["title"] = str(spec.get("title", adv.get("rarity", "")))
-					merged["portrait"] = str(spec.get("portrait", ""))
-					merged["job"] = str(spec.get("job", adv.get("job", "")))
-					var shown: Array = spec.get("skills", [])
-					if shown.size() >= 2:
-						merged["skills"] = shown.duplicate()
-					return merged
-		var made: Dictionary = spec.duplicate(true)
-		made["rarity"] = str(spec.get("title", ""))
+	func _decorate(adv: Dictionary) -> Dictionary:
+		var made: Dictionary = adv.duplicate(true)
+		made["title"] = str(adv.get("rarity", adv.get("grade", "")))
+		if str(made.get("portrait", "")) == "":
+			made["portrait"] = str(JOB_PORTRAIT.get(str(adv.get("job", "")), ""))
 		return made
 
 	func _fill(node: Control, row_h: float) -> void:
@@ -114,16 +100,29 @@ class InnPanelRoot extends Control:
 		frame.add_child(shot)
 		return frame
 
-	func _intro_text(row_h: float) -> Control:
+	func _intro_text(row_h: float, count: int) -> Control:
 		var box := VBoxContainer.new()
 		_fill(box, row_h)
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 4)
 		box.add_child(UIStyle.label("여관", 22, UIStyle.GOLD_BRIGHT))
-		var blurb := UIStyle.label("방문 모험가를 확인하고 영입합니다.", 13, UIStyle.TEXT_DIM)
+		var vid := GameState.current_village_town_id()
+		var blurb := UIStyle.label("이 마을 방문 모험가 %d명" % count if count > 0 else "이 마을에 방문 모험가가 없습니다.", 13, UIStyle.TEXT_DIM)
 		blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(blurb)
+		var sub := UIStyle.label(vid, 11, UIStyle.TEXT_DIM)
+		box.add_child(sub)
 		return box
+
+	func _empty_slot(row_h: float) -> Control:
+		var panel := PanelContainer.new()
+		_fill(panel, row_h)
+		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(false))
+		var vb := VBoxContainer.new()
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		panel.add_child(vb)
+		vb.add_child(UIStyle.label("—", 14, UIStyle.TEXT_DIM))
+		return panel
 
 	func _card(adv: Dictionary, row_h: float) -> Control:
 		var already: bool = GameState.recruited_ids.has(adv.get("id"))
@@ -162,7 +161,8 @@ class InnPanelRoot extends Control:
 			var head := HBoxContainer.new()
 			head.add_theme_constant_override("separation", 4)
 			info.add_child(head)
-			var caption := name if title == "" else "%s %s / Lv.%d" % [name, title, int(adv.get("level", 1))]
+			var grade := MemberStatCalculator.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
+			var caption := "%s %s / Lv.%d / %s" % [name, title, int(adv.get("level", 1)), grade]
 			var name_l := UIStyle.label(caption, 12, UIStyle.TEXT)
 			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			name_l.clip_text = true
@@ -175,15 +175,11 @@ class InnPanelRoot extends Control:
 				ji.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				ji.texture = load(job_path)
 				head.add_child(ji)
-		var stat_l := UIStyle.label("STR%d  VIT%d  AGI%d  INT%d  WIS%d" % [
-			int(adv.get("str", 0)), int(adv.get("vit", 0)), int(adv.get("agi", 0)),
-			int(adv.get("int", 0)), int(adv.get("wis", 0))
-		], 10, UIStyle.TEXT_DIM)
-		stat_l.clip_text = true
-		info.add_child(stat_l)
-		var grade := MemberStatCalculator.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
+		var job_l := UIStyle.label(UIStyle.job_name(str(adv.get("job", ""))), 11, UIStyle.GOLD_BRIGHT)
+		info.add_child(job_l)
+		var grade2 := MemberStatCalculator.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
 		var cp := GameState.get_member_combat_power_value(adv)
-		var power_l := UIStyle.label("CP %s   등급 %s" % [GameState.format_combat_power(cp), grade], 11, UIStyle.GOLD_BRIGHT)
+		var power_l := UIStyle.label("CP %s   등급 %s" % [GameState.format_combat_power(cp), grade2], 11, UIStyle.GOLD_BRIGHT)
 		power_l.clip_text = true
 		info.add_child(power_l)
 		var skills: Array = adv.get("skills", [])
