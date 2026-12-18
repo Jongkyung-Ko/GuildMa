@@ -703,14 +703,15 @@ func _add_village_gate_row(village_id: String) -> void:
 	))
 	var hunt_row := HBoxContainer.new()
 	hunt_row.add_theme_constant_override("separation", 8)
-	var hunt_lbl := UIStyle.label(
-		"사냥터  %s  Lv.%d–%d" % [
-			str(summary.get("hunt_name", "")),
-			int(summary.get("hunt_level_min", 0)),
-			int(summary.get("hunt_level_max", 0)),
-		],
-		14
-	)
+	var hunt_bonus := int(summary.get("hunt_level_bonus", 0))
+	var hunt_text := "사냥터  %s  Lv.%d–%d" % [
+		str(summary.get("hunt_name", "")),
+		int(summary.get("hunt_level_min", 0)),
+		int(summary.get("hunt_level_max", 0)),
+	]
+	if hunt_bonus > 0:
+		hunt_text += " (+%d · %d회 클리어)" % [hunt_bonus, int(summary.get("hunt_clear_count", 0))]
+	var hunt_lbl := UIStyle.label(hunt_text, 14)
 	hunt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hunt_row.add_child(hunt_lbl)
 	var hunt_btn := Button.new()
@@ -724,10 +725,11 @@ func _add_village_gate_row(village_id: String) -> void:
 
 	var dun_row := HBoxContainer.new()
 	dun_row.add_theme_constant_override("separation", 8)
-	var dun_lbl := UIStyle.label(
-		"던전  %s  보스 Lv.%d" % [str(summary.get("dungeon_name", "")), int(summary.get("dungeon_level", 0))],
-		14
-	)
+	var dun_bonus := int(summary.get("dungeon_level_bonus", 0))
+	var dun_text := "던전  %s  보스 Lv.%d" % [str(summary.get("dungeon_name", "")), int(summary.get("dungeon_level", 0))]
+	if dun_bonus > 0:
+		dun_text += " (+%d · %d회 클리어)" % [dun_bonus, int(summary.get("dungeon_clear_count", 0))]
+	var dun_lbl := UIStyle.label(dun_text, 14)
 	dun_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dun_row.add_child(dun_lbl)
 	var dun_btn := Button.new()

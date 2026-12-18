@@ -145,13 +145,14 @@ func _run() -> void:
 		else:
 			_pass("maze goal boss tagged hunt_goal at %s" % goal_id)
 
-	# Clearing hunt goal must NOT set dungeon mid/final flags
+	# Clearing hunt goal must NOT set dungeon mid/final flags; bumps level + queues map reset
 	gs.new_game()
 	gs.start_hunt_run("beginner_forest", true)
 	gs.ensure_dungeon_progress("shadow_crypt")
 	var goal := str(gs.get_active_hunt_map().get("goal_boss_room_id", ""))
+	var seed_before_boss := int(gs.get_active_hunt_map().get("seed", -1))
 	# Walk-clear isn't needed — mark goal directly
-	gs.mark_hunt_room_cleared(goal)
+	var boss_info: Dictionary = gs.mark_hunt_room_cleared(goal)
 	var dprog: Dictionary = gs.ensure_dungeon_progress("shadow_crypt")
 	if bool(dprog.get("mid_boss_defeated", false)) or bool(dprog.get("final_boss_defeated", false)):
 		_fail("hunt goal clear polluted dungeon boss flags")
@@ -162,6 +163,38 @@ func _run() -> void:
 		_fail("goal_boss_cleared not set on hunt_progress")
 	else:
 		_pass("goal_boss_cleared set on hunt_progress only")
+	if not bool(boss_info.get("goal_boss", false)) or int(boss_info.get("level_bonus", 0)) != 1:
+		_fail("goal boss clear should set level_bonus=1: %s" % str(boss_info))
+	else:
+		_pass("goal boss clear level_bonus=1")
+	if not bool(hprog.get("pending_map_reset", false)):
+		_fail("pending_map_reset should be set after goal boss")
+	else:
+		_pass("pending_map_reset queued")
+	gs.leave_hunt_session("beginner_forest")
+	hprog = gs.hunt_progress.get("beginner_forest", {})
+	if bool(hprog.get("pending_map_reset", false)):
+		_fail("leave_hunt_session should consume pending_map_reset")
+	else:
+		_pass("leave_hunt_session regenerated map")
+	if int(hprog.get("level_bonus", 0)) != 1:
+		_fail("level_bonus should persist across map reset")
+	else:
+		_pass("level_bonus persists after map reset")
+	if int(gs.get_active_hunt_map().get("seed", -1)) == seed_before_boss and seed_before_boss >= 0:
+		# active_hunt_id cleared; read from progress map
+		pass
+	var map_after: Dictionary = hprog.get("map", {})
+	if int(map_after.get("seed", -1)) == seed_before_boss:
+		_fail("map seed should change after boss-clear reset")
+	else:
+		_pass("new map seed after boss-clear reset")
+	# force_new entry preserves level_bonus
+	gs.start_hunt_run("beginner_forest", true)
+	if int(gs.hunt_level_bonus("beginner_forest")) != 1:
+		_fail("force_new should keep hunt_level_bonus")
+	else:
+		_pass("force_new keeps hunt_level_bonus=1")
 
 	# Dungeon boss_floors still 5 mid / 10 final
 	var ddef: Dictionary = gs.get_dungeon_def("shadow_crypt")

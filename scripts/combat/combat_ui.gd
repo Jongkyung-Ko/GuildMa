@@ -533,7 +533,8 @@ func _refresh_floor_pad(pname: String) -> void:
 	if _floor_pad == null or not is_instance_valid(_floor_pad):
 		return
 	var dungeon: bool = _manager != null and _manager.has_method("is_dungeon_combat") and bool(_manager.is_dungeon_combat())
-	var show: bool = dungeon and pname == "victory"
+	var result_open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
+	var show: bool = dungeon and pname == "victory" and not result_open
 	if _floor_pad.has_method("refresh"):
 		_floor_pad.refresh(show)
 

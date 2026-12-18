@@ -2077,7 +2077,12 @@ func get_dungeon_def(dungeon_id: String) -> Dictionary:
 
 func ensure_dungeon_progress(dungeon_id: String) -> Dictionary:
 	if dungeon_progress.has(dungeon_id) and typeof(dungeon_progress[dungeon_id]) == TYPE_DICTIONARY:
-		return dungeon_progress[dungeon_id]
+		var existing: Dictionary = dungeon_progress[dungeon_id]
+		if not existing.has("clear_count"):
+			existing["clear_count"] = 0
+		if not existing.has("level_bonus"):
+			existing["level_bonus"] = int(existing.get("clear_count", 0))
+		return existing
 	var fresh := {
 		"current_floor": 1,
 		"deepest_floor": 1,
@@ -2086,9 +2091,27 @@ func ensure_dungeon_progress(dungeon_id: String) -> Dictionary:
 		"floors": {},
 		"mid_boss_defeated": false,
 		"final_boss_defeated": false,
+		"clear_count": 0,
+		"level_bonus": 0,
 	}
 	dungeon_progress[dungeon_id] = fresh
 	return fresh
+
+
+func dungeon_level_bonus(dungeon_id: String) -> int:
+	if dungeon_id == "":
+		return 0
+	return clampi(int(ensure_dungeon_progress(dungeon_id).get("level_bonus", 0)), 0, 99)
+
+
+func hunt_level_bonus(hunt_id: String = "") -> int:
+	var hid := hunt_id if hunt_id != "" else active_hunt_id
+	if hid == "":
+		return 0
+	var prog = hunt_progress.get(hid, {})
+	if typeof(prog) != TYPE_DICTIONARY:
+		return 0
+	return clampi(int(prog.get("level_bonus", 0)), 0, 99)
 
 
 func get_dungeon_floor_def(dungeon_id: String, floor: int) -> Dictionary:
@@ -2152,7 +2175,7 @@ func dungeon_set_floor(dungeon_id: String, floor: int) -> bool:
 	return true
 
 
-func mark_dungeon_floor_cleared(dungeon_id: String, floor: int, kills: int = 0) -> void:
+func mark_dungeon_floor_cleared(dungeon_id: String, floor: int, kills: int = 0) -> Dictionary:
 	var prog := ensure_dungeon_progress(dungeon_id)
 	var cleared: Array = prog.get("cleared", [])
 	if not (cleared.has(floor) or cleared.has(float(floor)) or cleared.has(str(floor))):
@@ -2169,18 +2192,43 @@ func mark_dungeon_floor_cleared(dungeon_id: String, floor: int, kills: int = 0) 
 	var boss := str(floor_def.get("boss", ""))
 	if boss == "mid":
 		prog["mid_boss_defeated"] = true
-	elif boss == "final":
-		prog["final_boss_defeated"] = true
 	var bid := str(floor_def.get("boss_id", ""))
 	if bid == "":
 		var bf: Dictionary = get_dungeon_def(dungeon_id).get("boss_floors", {})
 		bid = str(bf.get(str(floor), {}).get("boss_id", ""))
 	if bid != "":
 		bosses_cleared[bid] = true
+	var dname := str(get_dungeon_def(dungeon_id).get("name", dungeon_id))
+	var result := {
+		"ok": true,
+		"floor": floor,
+		"boss": boss,
+		"final_reset": false,
+		"clear_count": int(prog.get("clear_count", 0)),
+		"level_bonus": int(prog.get("level_bonus", 0)),
+	}
+	if boss == "final":
+		## Final boss clear → bump mob levels and reset the whole dungeon map.
+		var clears := int(prog.get("clear_count", 0)) + 1
+		prog["clear_count"] = clears
+		prog["level_bonus"] = clears
+		prog["final_boss_defeated"] = true
+		prog["mid_boss_defeated"] = false
+		prog["cleared"] = []
+		prog["floors"] = {}
+		prog["current_floor"] = 1
+		prog["visited"] = [1]
+		prog["deepest_floor"] = 1
+		result["final_reset"] = true
+		result["clear_count"] = clears
+		result["level_bonus"] = clears
+		emit_message("%s 최종 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % [dname, clears])
+	else:
+		emit_message("%s %d층 클리어" % [dname, floor])
 	dungeon_progress[dungeon_id] = prog
 	save_game()
 	state_changed.emit()
-	emit_message("%s %d층 클리어" % [str(get_dungeon_def(dungeon_id).get("name", dungeon_id)), floor])
+	return result
 
 
 # --- Hunting-ground maze exploration (separate from dungeon vertical floors) ---
@@ -2211,6 +2259,7 @@ func start_hunt_run(hunt_id: String, force_new: bool = false, spawn_at_start: bo
 	## force_new=false + existing map: resume layout/clears.
 	## spawn_at_start=true: town→hunt re-entry — force entrance room (not mid-maze).
 	## Mid-hunt room travel must NOT call this with spawn_at_start.
+	## clear_count / level_bonus persist across regenerations (boss clears bump them).
 	var def := get_hunt_def(hunt_id)
 	if def.is_empty():
 		emit_message("사냥터 정보를 찾을 수 없습니다.", true)
@@ -2218,21 +2267,31 @@ func start_hunt_run(hunt_id: String, force_new: bool = false, spawn_at_start: bo
 	active_hunt_id = hunt_id
 	var prog: Dictionary = hunt_progress.get(hunt_id, {}) if typeof(hunt_progress.get(hunt_id, null)) == TYPE_DICTIONARY else {}
 	var has_map := prog.has("map") and typeof(prog.get("map")) == TYPE_DICTIONARY and not (prog.get("map") as Dictionary).is_empty()
-	if force_new or not has_map:
+	var pending_reset := bool(prog.get("pending_map_reset", false))
+	if force_new or not has_map or pending_reset:
 		var seed_v: int = MazeGenerator.fresh_seed()
 		var map: Dictionary = MazeGenerator.generate(def, seed_v)
+		var kept_clears := int(prog.get("clear_count", 0))
+		var kept_bonus := int(prog.get("level_bonus", kept_clears))
+		var kept_goal := bool(prog.get("goal_boss_cleared", false))
 		prog = {
 			"map": map,
 			"seed": seed_v,
 			"runs": int(prog.get("runs", 0)) + 1,
-			## Hunt maze goal boss only — never touches dungeon mid/final flags.
-			"goal_boss_cleared": false,
+			## Persist unlock for special encounters after at least one goal clear.
+			"goal_boss_cleared": kept_goal,
+			"clear_count": kept_clears,
+			"level_bonus": kept_bonus,
 			"pending_spawn_at_start": false,
+			"pending_map_reset": false,
 		}
 		hunt_progress[hunt_id] = prog
 		save_game()
 		state_changed.emit()
-		emit_message("%s 탐험을 시작합니다. (seed %d)" % [str(def.get("name", hunt_id)), seed_v])
+		var bonus_note := ""
+		if kept_bonus > 0:
+			bonus_note = " · 적 Lv +%d" % kept_bonus
+		emit_message("%s 탐험을 시작합니다. (seed %d%s)" % [str(def.get("name", hunt_id)), seed_v, bonus_note])
 		return map
 	# Resume existing map (cleared rooms + layout kept).
 	var map_resume: Dictionary = prog.get("map", {})
@@ -2280,6 +2339,7 @@ func _reset_map_to_start_room(map: Dictionary) -> void:
 
 
 ## Call when fully leaving the hunt (town / title). Keeps maze progress; clears session spawn.
+## If a goal boss was just cleared, regenerates the map for the next run (level bonus kept).
 ## hunt_id_override: use combat-local hunt_id when active_hunt_id was already cleared.
 func leave_hunt_session(hunt_id_override: String = "") -> void:
 	var hid := hunt_id_override if hunt_id_override != "" else active_hunt_id
@@ -2290,6 +2350,22 @@ func leave_hunt_session(hunt_id_override: String = "") -> void:
 		var prog: Dictionary = hunt_progress.get(hid, {})
 		if typeof(prog) != TYPE_DICTIONARY:
 			prog = {}
+		if bool(prog.get("pending_map_reset", false)):
+			## Boss clear queued a full map wipe — regenerate now so next entry is fresh.
+			var def := get_hunt_def(hid)
+			if not def.is_empty():
+				var seed_v: int = MazeGenerator.fresh_seed()
+				var map_new: Dictionary = MazeGenerator.generate(def, seed_v)
+				prog["map"] = map_new
+				prog["seed"] = seed_v
+				prog["runs"] = int(prog.get("runs", 0)) + 1
+				prog["pending_map_reset"] = false
+				prog["pending_spawn_at_start"] = false
+				hunt_progress[hid] = prog
+				active_hunt_id = ""
+				save_game()
+				state_changed.emit()
+				return
 		if prog.has("map") and typeof(prog.get("map")) == TYPE_DICTIONARY:
 			var map: Dictionary = prog.get("map", {})
 			if not map.is_empty():
@@ -2324,34 +2400,53 @@ func get_current_hunt_room() -> Dictionary:
 	return rooms.get(rid, {})
 
 
-func mark_hunt_room_cleared(room_id: String = "") -> void:
+func mark_hunt_room_cleared(room_id: String = "") -> Dictionary:
 	var map := get_active_hunt_map()
 	if map.is_empty():
-		return
+		return {"ok": false}
 	var rid := room_id if room_id != "" else str(map.get("current_room_id", ""))
 	var rooms: Dictionary = map.get("rooms", {})
 	if not rooms.has(rid):
-		return
+		return {"ok": false}
 	rooms[rid]["cleared"] = true
 	rooms[rid]["discovered"] = true
 	MazeGenerator._discover_adjacent(map, rid)
+	var result := {
+		"ok": true,
+		"room_id": rid,
+		"goal_boss": false,
+		"clear_count": 0,
+		"level_bonus": 0,
+		"map_reset_pending": false,
+	}
 	# Maze goal boss clear stays on hunt_progress only (not dungeon_progress).
 	var kind := str(rooms[rid].get("boss_kind", ""))
 	if bool(rooms[rid].get("boss_flag", false)) or kind == MazeGenerator.BOSS_KIND_HUNT_GOAL:
 		var prog: Dictionary = hunt_progress.get(active_hunt_id, {})
 		if typeof(prog) != TYPE_DICTIONARY:
 			prog = {}
+		var clears := int(prog.get("clear_count", 0)) + 1
 		prog["goal_boss_cleared"] = true
+		prog["clear_count"] = clears
+		prog["level_bonus"] = clears
+		prog["pending_map_reset"] = true
 		prog["map"] = map
 		hunt_progress[active_hunt_id] = prog
 		var hdef := get_hunt_def(active_hunt_id)
 		var bid := str(hdef.get("boss_id", ""))
 		if bid != "":
 			bosses_cleared[bid] = true
-		emit_message("%s 클리어 (미로 목표 보스)" % str(rooms[rid].get("name", rid)))
+		result["goal_boss"] = true
+		result["clear_count"] = clears
+		result["level_bonus"] = clears
+		result["map_reset_pending"] = true
+		emit_message("%s 클리어 (목표 보스) — 맵 초기화 · 다음 입장 적 Lv +%d" % [
+			str(rooms[rid].get("name", rid)), clears,
+		])
 	else:
 		emit_message("%s 클리어" % str(rooms[rid].get("name", rid)))
 	_store_active_map(map)
+	return result
 
 
 func hunt_connected_room_ids(room_id: String = "") -> Array:
@@ -2457,9 +2552,13 @@ func village_content_summary(village_id: String) -> Dictionary:
 	var link := get_village_boss_link(village_id)
 	var hunt := get_hunt_def(str(link.get("hunt_id", "")))
 	var dungeon := get_dungeon_def(str(link.get("dungeon_id", "")))
-	var hmin := int(hunt.get("rec_level", 0))
-	var hmax := int(hunt.get("rec_level_max", hmin))
-	var dlv := int(dungeon.get("boss_level", 0))
+	var hid := str(hunt.get("id", ""))
+	var did := str(dungeon.get("id", ""))
+	var h_bonus := hunt_level_bonus(hid) if hid != "" else 0
+	var d_bonus := dungeon_level_bonus(did) if did != "" else 0
+	var hmin := int(hunt.get("rec_level", 0)) + h_bonus
+	var hmax := int(hunt.get("rec_level_max", int(hunt.get("rec_level", 0)))) + h_bonus
+	var dlv := int(dungeon.get("boss_level", 0)) + d_bonus
 	return {
 		"ok": not link.is_empty() and not hunt.is_empty() and not dungeon.is_empty(),
 		"open": bool(link.get("open", false)),
@@ -2467,13 +2566,17 @@ func village_content_summary(village_id: String) -> Dictionary:
 		"village_name_ko": str(link.get("village_name_ko", village_id)),
 		"castle_id": str(link.get("castle_id", "")),
 		"castle_name_ko": str(link.get("castle_name_ko", "")),
-		"hunt_id": str(hunt.get("id", "")),
+		"hunt_id": hid,
 		"hunt_name": str(hunt.get("name", "")),
 		"hunt_level_min": hmin,
 		"hunt_level_max": hmax,
-		"dungeon_id": str(dungeon.get("id", "")),
+		"hunt_level_bonus": h_bonus,
+		"hunt_clear_count": int((hunt_progress.get(hid, {}) if typeof(hunt_progress.get(hid, null)) == TYPE_DICTIONARY else {}).get("clear_count", 0)),
+		"dungeon_id": did,
 		"dungeon_name": str(dungeon.get("name", "")),
 		"dungeon_level": dlv,
+		"dungeon_level_bonus": d_bonus,
+		"dungeon_clear_count": int(ensure_dungeon_progress(did).get("clear_count", 0)) if did != "" else 0,
 		"boss_id": str(link.get("boss_id", "")),
 		"design_village": int(link.get("design_village", 0)),
 	}

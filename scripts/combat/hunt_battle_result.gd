@@ -151,6 +151,11 @@ func _fill(data: Dictionary) -> void:
 	var max_c := int(data.get("max_clears", 0))
 	if clears > 0 and max_c > 0:
 		exp_line += "\n완료  %d/%d회" % [clears, max_c]
+	elif clears > 0:
+		exp_line += "\n보스 클리어  %d회" % clears
+	var lv_bonus := int(data.get("level_bonus", 0))
+	if bool(data.get("map_reset", false)) and lv_bonus > 0:
+		exp_line += "\n맵 초기화 · 다음 적 Lv +%d" % lv_bonus
 	_exp.text = exp_line
 	_items.text = _item_lines(data.get("items", {}))
 	_fill_party(data.get("members", []))

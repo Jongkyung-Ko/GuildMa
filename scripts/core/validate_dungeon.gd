@@ -124,44 +124,78 @@ func _run() -> void:
 		_pass("previous floor (F2→F1) works")
 	gs.dungeon_set_floor(DID, 2)
 
-	for f in range(2, 12):
-		gs.mark_dungeon_floor_cleared(DID, f, 1)
-		if f < 11:
-			if not gs.dungeon_set_floor(DID, f + 1):
-				_fail("could not advance to F%d" % (f + 1))
-				_finish()
-				return
-	_pass("climbed F1→F11 via clear/next")
-
-	var prog: Dictionary = gs.ensure_dungeon_progress(DID)
-	if int(prog.get("deepest_floor", 0)) < 11:
-		_fail("deepest_floor expected >=11 got %s" % str(prog.get("deepest_floor")))
-	else:
-		_pass("deepest_floor=%d" % int(prog.get("deepest_floor")))
-	if not bool(prog.get("mid_boss_defeated", false)):
-		_fail("mid_boss_defeated not set after F5")
+	# Climb F2→F9 (mid boss on F5), then final F10 resets the dungeon.
+	for f in range(2, 10):
+		var mid_info: Dictionary = gs.mark_dungeon_floor_cleared(DID, f, 1)
+		if f == 5 and not bool(gs.ensure_dungeon_progress(DID).get("mid_boss_defeated", false)):
+			_fail("mid_boss_defeated not set after F5")
+			_finish()
+			return
+		if bool(mid_info.get("final_reset", false)):
+			_fail("final_reset should not fire before F10")
+			_finish()
+			return
+		if not gs.dungeon_set_floor(DID, f + 1):
+			_fail("could not advance to F%d" % (f + 1))
+			_finish()
+			return
+	_pass("climbed F1→F10 (mid boss recorded)")
+	if not bool(gs.ensure_dungeon_progress(DID).get("mid_boss_defeated", false)):
+		_fail("mid_boss_defeated missing before final")
 	else:
 		_pass("mid_boss_defeated after F5")
-	if not bool(prog.get("final_boss_defeated", false)):
-		_fail("final_boss_defeated not set after F10")
-	else:
-		_pass("final_boss_defeated after F10")
-	if gs.dungeon_can_go_next(DID):
-		_fail("next should be blocked at max floor 11")
-	else:
-		_pass("next blocked at F11 (max)")
 
-	if not gs.dungeon_set_floor(DID, 10):
-		_fail("back to F10 from F11")
+	var final_info: Dictionary = gs.mark_dungeon_floor_cleared(DID, 10, 1)
+	if not bool(final_info.get("final_reset", false)):
+		_fail("F10 final should reset dungeon map: %s" % str(final_info))
+		_finish()
+		return
+	_pass("final boss clear resets dungeon")
+	var prog: Dictionary = gs.ensure_dungeon_progress(DID)
+	if int(prog.get("current_floor", 0)) != 1:
+		_fail("after final reset current_floor should be 1")
 	else:
-		_pass("previous floor from F11→F10")
+		_pass("after reset current_floor=1")
+	if not (prog.get("cleared", []) as Array).is_empty():
+		_fail("after final reset cleared floors should be empty")
+	else:
+		_pass("after reset cleared floors empty")
+	if int(prog.get("level_bonus", 0)) != 1 or int(prog.get("clear_count", 0)) != 1:
+		_fail("level_bonus/clear_count expected 1 got bonus=%s clears=%s" % [
+			str(prog.get("level_bonus")), str(prog.get("clear_count")),
+		])
+	else:
+		_pass("dungeon level_bonus=1 after first final clear")
+	if not bool(prog.get("final_boss_defeated", false)):
+		_fail("final_boss_defeated should stay true after reset")
+	else:
+		_pass("final_boss_defeated retained")
+	if bool(prog.get("mid_boss_defeated", false)):
+		_fail("mid_boss_defeated should clear on map reset")
+	else:
+		_pass("mid_boss_defeated cleared on map reset")
+	if int(gs.dungeon_level_bonus(DID)) != 1:
+		_fail("dungeon_level_bonus helper mismatch")
+	else:
+		_pass("dungeon_level_bonus()=1")
+
+	# Second full clear bumps to +2
+	gs.mark_dungeon_floor_cleared(DID, 1, 1)
+	for f in range(2, 10):
+		gs.mark_dungeon_floor_cleared(DID, f, 1)
+		gs.dungeon_set_floor(DID, f + 1)
+	final_info = gs.mark_dungeon_floor_cleared(DID, 10, 1)
+	if int(final_info.get("level_bonus", 0)) != 2:
+		_fail("second final clear should set level_bonus=2")
+	else:
+		_pass("second final clear level_bonus=2")
 
 	# --- Save / reload ---
 	# Note: new_game() also save_game()'s and would wipe progress — test memory wipe + load.
 	gs.save_game()
 	var saved_floor := int(gs.ensure_dungeon_progress(DID).get("current_floor", 0))
-	var saved_deep := int(gs.ensure_dungeon_progress(DID).get("deepest_floor", 0))
-	var saved_mid := bool(gs.ensure_dungeon_progress(DID).get("mid_boss_defeated", false))
+	var saved_bonus := int(gs.ensure_dungeon_progress(DID).get("level_bonus", 0))
+	var saved_final := bool(gs.ensure_dungeon_progress(DID).get("final_boss_defeated", false))
 	gs.dungeon_progress = {}
 	if gs.dungeon_is_floor_cleared(DID, 5):
 		# ensure creates fresh empty — cleared should be false on brand-new progress
@@ -181,18 +215,18 @@ func _run() -> void:
 		_fail("reload current_floor %s != %d" % [str(loaded.get("current_floor")), saved_floor])
 	else:
 		_pass("reload current_floor=%d" % saved_floor)
-	if int(loaded.get("deepest_floor", 0)) != saved_deep:
-		_fail("reload deepest_floor mismatch")
+	if int(loaded.get("level_bonus", 0)) != saved_bonus:
+		_fail("reload level_bonus mismatch")
 	else:
-		_pass("reload deepest_floor=%d" % saved_deep)
-	if bool(loaded.get("mid_boss_defeated", false)) != saved_mid:
-		_fail("reload mid_boss_defeated mismatch")
+		_pass("reload level_bonus=%d" % saved_bonus)
+	if bool(loaded.get("final_boss_defeated", false)) != saved_final:
+		_fail("reload final_boss_defeated mismatch")
 	else:
-		_pass("reload mid/final boss flags intact")
-	if not gs.dungeon_is_floor_cleared(DID, 5) or not gs.dungeon_is_floor_cleared(DID, 10):
-		_fail("reload cleared floors missing F5/F10")
+		_pass("reload final_boss_defeated intact")
+	if not (loaded.get("cleared", []) as Array).is_empty():
+		_fail("reload should keep empty cleared after final reset")
 	else:
-		_pass("reload cleared floors include F5 mid + F10 final")
+		_pass("reload cleared floors still empty after final reset")
 
 	var def: Dictionary = gs.get_dungeon_def(DID)
 	var bosses: Dictionary = def.get("boss_floors", {})
@@ -302,11 +336,11 @@ func _run() -> void:
 	travel_c.queue_free()
 	await process_frame
 
-	# Full climb with combat victory wiring (force-kill; no combat speed changes)
-	_log("--- Force-clear climb F1→F11 via combat victory hook ---")
+	# Full climb with combat victory wiring (force-kill). F10 final resets the map.
+	_log("--- Force-clear climb F1→F10 via combat victory hook ---")
 	gs.new_game()
 	gs.ensure_dungeon_progress(DID)
-	for f in range(1, 12):
+	for f in range(1, 11):
 		gs.dungeon_set_floor(DID, f)
 		root.set_meta("dungeon_id", DID)
 		root.set_meta("dungeon_floor", f)
@@ -332,33 +366,44 @@ func _run() -> void:
 		var phase: String = str(c.call("get_phase_name"))
 		if phase != "victory":
 			_fail("F%d expected victory got %s" % [f, phase])
-		elif not gs.dungeon_is_floor_cleared(DID, f):
+		elif f < 10 and not gs.dungeon_is_floor_cleared(DID, f):
 			_fail("F%d victory did not mark cleared" % f)
-		else:
+		elif f < 10:
 			_pass("F%d combat victory → floor cleared" % f)
 		if f == 5:
 			await _capture("combat_f5_mid_boss_win")
 		if f == 10:
 			await _capture("combat_f10_final_boss_win")
-		if f == 11:
-			await _capture("combat_f11_win")
+			var p_final: Dictionary = gs.ensure_dungeon_progress(DID)
+			if not bool(p_final.get("final_boss_defeated", false)):
+				_fail("F10 combat should set final_boss_defeated")
+			elif int(p_final.get("level_bonus", 0)) != 1:
+				_fail("F10 combat should set level_bonus=1 got %s" % str(p_final.get("level_bonus")))
+			elif int(p_final.get("current_floor", 0)) != 1:
+				_fail("F10 combat should reset current_floor to 1")
+			elif not (p_final.get("cleared", []) as Array).is_empty():
+				_fail("F10 combat should wipe cleared floors")
+			else:
+				_pass("F10 final boss combat → map reset · level_bonus=1")
 		c.queue_free()
 		await process_frame
-		if f < 11 and not gs.dungeon_can_go_next(DID):
-			_fail("after F%d clear, next should be allowed" % f)
-		elif f < 11:
-			gs.dungeon_set_floor(DID, f + 1)
+		if f < 10:
+			if not gs.dungeon_can_go_next(DID):
+				_fail("after F%d clear, next should be allowed" % f)
+			else:
+				gs.dungeon_set_floor(DID, f + 1)
 
 	var p2: Dictionary = gs.ensure_dungeon_progress(DID)
-	if bool(p2.get("mid_boss_defeated")) and bool(p2.get("final_boss_defeated")) and int(p2.get("deepest_floor")) >= 11:
-		_pass("combat climb left mid+final flags and deepest>=11")
+	if bool(p2.get("final_boss_defeated")) and int(p2.get("level_bonus", 0)) == 1 and int(p2.get("current_floor", 0)) == 1:
+		_pass("combat climb ended with final reset + level_bonus=1")
 	else:
 		_fail("combat climb progress incomplete: %s" % str(p2))
 
-	if gs.dungeon_set_floor(DID, 6) and gs.dungeon_current_floor(DID) == 6:
-		_pass("post-climb previous floor to F6")
+	# After reset, deeper floors stay locked until re-cleared from F1.
+	if gs.dungeon_set_floor(DID, 6):
+		_fail("post-reset F6 should stay locked")
 	else:
-		_fail("post-climb back floor")
+		_pass("post-reset deeper floors locked")
 
 	gs.save_game()
 	_pass("final save after climb")

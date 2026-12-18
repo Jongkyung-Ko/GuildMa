@@ -901,7 +901,7 @@ func get_battle_result() -> Dictionary:
 
 func is_battle_result_open() -> bool:
 	return (
-		(is_hunt_combat() or is_mission_combat())
+		(is_hunt_combat() or is_mission_combat() or is_dungeon_combat())
 		and not _battle_result_dismissed
 		and not _battle_result.is_empty()
 	)
@@ -1123,6 +1123,8 @@ func _enemy_slot(i: int) -> Vector2:
 func _spawn_one_enemy(data: Dictionary, slot_i: int) -> Node:
 	var scaled := _apply_hunt_difficulty(data)
 	var is_boss := _is_boss_def(scaled)
+	if not is_boss:
+		scaled = _apply_content_level_bonus(scaled)
 	var enemy: Node
 	if is_boss:
 		enemy = BOSS_SCRIPT.new()
@@ -1178,6 +1180,47 @@ func _apply_hunt_difficulty(data: Dictionary) -> Dictionary:
 	out["exp"] = int(round(float(out.get("exp", 10)) * float(diff.get("reward_exp_mult", 1.0))))
 	out["gold_min"] = int(round(float(out.get("gold_min", 3)) * float(diff.get("reward_gold_mult", 1.0))))
 	out["gold_max"] = int(round(float(out.get("gold_max", 8)) * float(diff.get("reward_gold_mult", 1.0))))
+	return out
+
+
+## After each hunt/dungeon boss clear, non-boss mobs gain +1 effective level per clear.
+func _apply_content_level_bonus(data: Dictionary) -> Dictionary:
+	var bonus := 0
+	if is_hunt_combat():
+		bonus = GameState.hunt_level_bonus(hunt_id)
+	elif is_dungeon_combat():
+		bonus = GameState.dungeon_level_bonus(dungeon_id)
+	if bonus <= 0:
+		return data
+	var type_id := str(data.get("design_type", ""))
+	var base_lv := int(data.get("design_level", 0))
+	if type_id != "" and base_lv > 0:
+		var row := {
+			"id": str(data.get("id", "")),
+			"name": str(data.get("name", "")),
+			"type": type_id,
+			"sprite": str(data.get("sprite", "wolf")),
+		}
+		var rebuilt: Dictionary = MonsterStatCalculatorScript.build_enemy_def(row, base_lv + bonus, "normal")
+		if not rebuilt.is_empty():
+			rebuilt["exp"] = int(data.get("exp", rebuilt.get("exp", maxi(5, base_lv + bonus))))
+			rebuilt["gold_min"] = int(data.get("gold_min", 3))
+			rebuilt["gold_max"] = int(data.get("gold_max", 8))
+			rebuilt["aggro_range"] = float(data.get("aggro_range", 900))
+			if data.has("boss_id"):
+				rebuilt["boss_id"] = data.get("boss_id")
+			return rebuilt
+	## Fallback for catalog rows without design_type: apply design per-level deltas.
+	var out := data.duplicate(true)
+	var b := float(bonus)
+	out["hp"] = float(out.get("hp", 40)) * (1.0 + 0.22 * b)
+	out["atk"] = float(out.get("atk", 8)) * (1.0 + 0.12 * b)
+	if out.has("matk"):
+		out["matk"] = float(out.get("matk", 0)) * (1.0 + 0.12 * b)
+	out["def"] = float(out.get("def", 2)) + 0.8 * b
+	if out.has("mdef"):
+		out["mdef"] = float(out.get("mdef", 0)) + 0.8 * b
+	out["content_level_bonus"] = bonus
 	return out
 
 
@@ -1651,11 +1694,35 @@ func _on_dungeon_victory() -> void:
 		return
 	_floor_cleared_reported = true
 	var kills := _enemies.size()
-	GameState.mark_dungeon_floor_cleared(dungeon_id, dungeon_floor, kills)
-	log_combat("%s %d층 클리어 기록 — 위/아래 층으로 이동하세요" % [
-		str(GameState.get_dungeon_def(dungeon_id).get("name", dungeon_id)),
-		dungeon_floor,
-	])
+	var info: Dictionary = GameState.mark_dungeon_floor_cleared(dungeon_id, dungeon_floor, kills)
+	var dname := str(GameState.get_dungeon_def(dungeon_id).get("name", dungeon_id))
+	if bool(info.get("final_reset", false)):
+		log_combat("%s 최종 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % [
+			dname, int(info.get("level_bonus", 0)),
+		])
+		## Progress was reset to floor 1 — keep combat session in sync.
+		dungeon_floor = 1
+		get_tree().root.set_meta("dungeon_floor", 1)
+		get_tree().root.set_meta("combat_hunt_id", "dungeon_%s_f1" % dungeon_id)
+		if _battle_result.is_empty():
+			_battle_result = _build_battle_result_payload(
+				"victory",
+				_last_reward_gold,
+				_last_reward_exp,
+				_last_reward_items,
+				_last_reward_before,
+				dname,
+				"최종 보스 격파 · 맵 초기화",
+				{}
+			)
+		_patch_battle_result_clear({
+			"clear_count": int(info.get("clear_count", 0)),
+			"level_bonus": int(info.get("level_bonus", 0)),
+			"map_reset": true,
+			"content_kind": "dungeon",
+		})
+	else:
+		log_combat("%s %d층 클리어 기록 — 위/아래 층으로 이동하세요" % [dname, dungeon_floor])
 	if AudioManager:
 		AudioManager.on_enter_combat(false)
 
@@ -1666,11 +1733,29 @@ func _on_hunt_victory() -> void:
 	if not is_hunt_combat():
 		return
 	_hunt_clear_reported = true
-	GameState.mark_hunt_room_cleared()
+	var info: Dictionary = GameState.mark_hunt_room_cleared()
 	# Fight is over — return to hunting-ground exploration BGM. Boss bed was already hunt.
 	if AudioManager:
 		AudioManager.on_enter_combat(false)
-	log_combat("방 클리어 — 미니맵에서 연결된 방으로 이동하세요")
+	if bool(info.get("goal_boss", false)):
+		log_combat("목표 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % int(info.get("level_bonus", 0)))
+		_patch_battle_result_clear({
+			"clear_count": int(info.get("clear_count", 0)),
+			"level_bonus": int(info.get("level_bonus", 0)),
+			"map_reset": true,
+			"content_kind": "hunt",
+		})
+	else:
+		log_combat("방 클리어 — 미니맵에서 연결된 방으로 이동하세요")
+
+
+func _patch_battle_result_clear(extra: Dictionary) -> void:
+	## Attach clear/reset info onto the already-stored hunt (or open) battle result card.
+	if _battle_result.is_empty():
+		return
+	for k in extra.keys():
+		_battle_result[k] = extra[k]
+	_battle_result_dismissed = false
 
 
 func _on_mission_victory() -> void:
