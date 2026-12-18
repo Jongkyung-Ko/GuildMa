@@ -137,6 +137,37 @@ func _normalize_adventurer_grades() -> void:
 			adv["grade"] = MemberStatCalculatorScript.normalize_grade(adv.get("rarity", "C"))
 
 
+## Inn visitors for one village (name/job/grade first). Empty village_id falls back to frostheim.
+func inn_adventurers_for_village(village_id: String = "") -> Array:
+	var vid := village_id if village_id != "" else current_village_town_id()
+	if vid == "":
+		vid = "frostheim"
+	var out: Array = []
+	var job_order := {"tank": 0, "dps": 1, "healer": 2, "mage": 3}
+	for adv in adventurer_pool:
+		if typeof(adv) != TYPE_DICTIONARY:
+			continue
+		var adv_vid := str(adv.get("village_id", ""))
+		# Legacy rows without village_id belong to the first village.
+		if adv_vid == "":
+			adv_vid = "frostheim"
+		if adv_vid != vid:
+			continue
+		out.append(adv)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ja := int(job_order.get(str(a.get("job", "")), 99))
+		var jb := int(job_order.get(str(b.get("job", "")), 99))
+		if ja != jb:
+			return ja < jb
+		return int(a.get("level", 0)) < int(b.get("level", 0))
+	)
+	return out
+
+
+func inn_adventurers_for_current_village() -> Array:
+	return inn_adventurers_for_village(current_village_town_id())
+
+
 func _apply_boss_design_overlay() -> void:
 	## Overlay design fixed boss stats/skills; preserve spawn/sprite/rewards.
 	if typeof(boss_catalog.get("bosses", null)) != TYPE_ARRAY:
