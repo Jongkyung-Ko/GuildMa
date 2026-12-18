@@ -530,7 +530,66 @@ func _run() -> void:
 		else:
 			_pass("ensure_combat_ambience keeps existing ambience stream")
 
-	# Cleared hunt room is exploration: hunting_ground, not the battle MP3.
+	# Victory clear must NOT flip to exploration BGM (that restarts battle music on next room).
+	if gs and audio.has_method("set_battle_summary_duck"):
+		var pre_clear_track := str(audio.call("get_current_bgm"))
+		var pre_clear_mode := str(audio.call("get_combat_mode"))
+		var pre_clear_pos: float = float(audio.call("get_bgm_playback_position"))
+		gs.call("mark_hunt_room_cleared")
+		## Mimic combat_manager victory: no on_enter_combat after clear.
+		await process_frame
+		if str(audio.call("get_current_bgm")) != pre_clear_track or str(audio.call("get_combat_mode")) != pre_clear_mode:
+			print("FAIL: victory clear flipped BGM (%s/%s → %s/%s)" % [
+				pre_clear_track, pre_clear_mode,
+				str(audio.call("get_current_bgm")), str(audio.call("get_combat_mode")),
+			])
+			failed += 1
+		else:
+			_pass("Victory clear keeps battle BGM (no exploration flip)")
+		var bi := AudioServer.get_bus_index("BGM")
+		var full_db := AudioServer.get_bus_volume_db(bi) if bi >= 0 else 0.0
+		audio.call("set_battle_summary_duck", true)
+		var ducked_db := AudioServer.get_bus_volume_db(bi) if bi >= 0 else 0.0
+		if bi >= 0 and ducked_db >= full_db - 0.5:
+			print("FAIL: summary duck did not lower BGM bus (%.2f → %.2f)" % [full_db, ducked_db])
+			failed += 1
+		else:
+			_pass("Battle summary ducks BGM bus (%.2f → %.2f)" % [full_db, ducked_db])
+		audio.call("set_battle_summary_duck", false)
+		var unduck_db := AudioServer.get_bus_volume_db(bi) if bi >= 0 else 0.0
+		if bi >= 0 and abs(unduck_db - full_db) > 0.5:
+			print("FAIL: summary unduck did not restore BGM bus (want %.2f got %.2f)" % [full_db, unduck_db])
+			failed += 1
+		else:
+			_pass("Battle summary unduck restores BGM bus")
+		## Next uncleared fight: same battle bed, no hard restart.
+		var next_fight := ""
+		var map_v: Dictionary = gs.call("get_active_hunt_map")
+		var rooms_v: Dictionary = map_v.get("rooms", {})
+		var cur_v := str(map_v.get("current_room_id", ""))
+		for nid in gs.call("hunt_connected_room_ids", cur_v):
+			var s := str(nid)
+			if rooms_v.has(s) and not bool(rooms_v[s].get("cleared", false)):
+				next_fight = s
+				break
+		if next_fight != "" and bool(gs.call("hunt_move_to", next_fight)):
+			audio.call("on_enter_combat", false)
+			await process_frame
+			var post_pos: float = float(audio.call("get_bgm_playback_position"))
+			if str(audio.call("get_current_bgm")) != "combat" or str(audio.call("get_combat_mode")) != "battle":
+				print("FAIL: next-room fight should keep battle BGM got %s/%s" % [
+					audio.call("get_current_bgm"), audio.call("get_combat_mode"),
+				])
+				failed += 1
+			elif pre_clear_pos >= 0.0 and post_pos + 0.001 < pre_clear_pos and post_pos < 0.05 and pre_clear_pos > 0.2:
+				print("FAIL: next-room fight restarted BGM (%.3f → %.3f)" % [pre_clear_pos, post_pos])
+				failed += 1
+			else:
+				_pass("Next-room fight continues battle BGM (%.3f → %.3f)" % [pre_clear_pos, post_pos])
+		else:
+			_pass("No adjacent uncleared room to hop (skip continuous-fight check)")
+
+	# Cleared hunt room browse: hunting_ground, not the battle MP3.
 	if gs:
 		gs.call("mark_hunt_room_cleared")
 		audio.call("on_enter_combat", false)
@@ -544,7 +603,7 @@ func _run() -> void:
 			print("FAIL: exploration path changed: ", paths.get("hunt", ""))
 			failed += 1
 		else:
-			_pass("Cleared hunt room → hunting_ground exploration BGM")
+			_pass("Cleared hunt room browse → hunting_ground exploration BGM")
 
 	# Elite room in a hunt uses the restored battle MP3 (not the dungeon metal OGG).
 	if gs:

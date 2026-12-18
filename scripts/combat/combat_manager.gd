@@ -859,6 +859,7 @@ func _reload_mission_tile_encounter() -> void:
 	_battle_result = {}
 	_battle_result_dismissed = true
 	_auto_move_t = -1.0
+	_set_battle_summary_duck(false)
 	_active_boss = null
 	var run := GameState.get_mission_run(mission_quest_id)
 	var tile := GameState.mission_current_tile_def(mission_quest_id)
@@ -876,7 +877,7 @@ func _reload_mission_tile_encounter() -> void:
 	_spawn_enemies()
 	phase = Phase.FIGHTING
 	if AudioManager:
-		AudioManager.on_enter_combat()
+		AudioManager.on_enter_combat(false)
 	_ui.refresh()
 
 
@@ -914,6 +915,13 @@ func is_battle_result_open() -> bool:
 
 func dismiss_battle_result() -> void:
 	_battle_result_dismissed = true
+	_set_battle_summary_duck(false)
+
+
+func _set_battle_summary_duck(on: bool) -> void:
+	if AudioManager == null or not AudioManager.has_method("set_battle_summary_duck"):
+		return
+	AudioManager.set_battle_summary_duck(on)
 
 
 func get_auto_move_countdown() -> float:
@@ -995,6 +1003,7 @@ func _reload_room_encounter() -> void:
 	_battle_result = {}
 	_battle_result_dismissed = true
 	_auto_move_t = -1.0
+	_set_battle_summary_duck(false)
 	_active_boss = null
 	_reset_tactics_for_encounter()
 	var room := GameState.get_current_hunt_room()
@@ -1002,6 +1011,9 @@ func _reload_room_encounter() -> void:
 	if bool(room.get("cleared", false)):
 		phase = Phase.VICTORY
 		log_combat("클리어된 방 — 지도에서 다른 방으로 이동 가능")
+		# Cleared-room browse: exploration bed is fine (no imminent fight restart).
+		if AudioManager:
+			AudioManager.on_enter_combat(false)
 		_ui.refresh()
 		return
 	_prep_allies_for_next_encounter()
@@ -1009,7 +1021,7 @@ func _reload_room_encounter() -> void:
 	phase = Phase.FIGHTING
 	# Intensity refresh only — AudioManager keeps playback position when mode/track unchanged.
 	if AudioManager:
-		AudioManager.on_enter_combat()
+		AudioManager.on_enter_combat(false)
 	_ui.refresh()
 
 
@@ -1022,6 +1034,7 @@ func _reload_dungeon_floor_encounter() -> void:
 	_battle_result = {}
 	_battle_result_dismissed = true
 	_auto_move_t = -1.0
+	_set_battle_summary_duck(false)
 	_active_boss = null
 	var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
 	log_combat("층 이동 — %d층 %s" % [dungeon_floor, str(fdef.get("name", ""))])
@@ -1035,7 +1048,7 @@ func _reload_dungeon_floor_encounter() -> void:
 	_spawn_enemies()
 	phase = Phase.FIGHTING
 	if AudioManager:
-		AudioManager.on_enter_combat()
+		AudioManager.on_enter_combat(false)
 	_ui.refresh()
 
 
@@ -1682,6 +1695,7 @@ func _store_battle_result(outcome: String, gold: int, exp: int, items: Dictionar
 		{}
 	)
 	_battle_result_dismissed = false
+	_set_battle_summary_duck(true)
 
 
 func _build_battle_result_payload(
@@ -1762,6 +1776,7 @@ func _store_mission_complete_result(done: Dictionary) -> void:
 		}
 	)
 	_battle_result_dismissed = false
+	_set_battle_summary_duck(true)
 
 
 func _on_dungeon_victory() -> void:
@@ -1800,8 +1815,7 @@ func _on_dungeon_victory() -> void:
 		})
 	else:
 		log_combat("%s %d층 클리어 기록 — 위/아래 층으로 이동하세요" % [dname, dungeon_floor])
-	if AudioManager:
-		AudioManager.on_enter_combat(false)
+	## Keep current combat bed; next-floor travel refreshes intensity without a hard restart.
 
 
 func _on_hunt_victory() -> void:
@@ -1811,9 +1825,8 @@ func _on_hunt_victory() -> void:
 		return
 	_hunt_clear_reported = true
 	var info: Dictionary = GameState.mark_hunt_room_cleared()
-	# Fight is over — return to hunting-ground exploration BGM. Boss bed was already hunt.
-	if AudioManager:
-		AudioManager.on_enter_combat(false)
+	## Do NOT flip to exploration BGM here — that restarts battle music on the next room.
+	## Keep the fight bed; the result card ducks volume until dismiss / next encounter.
 	if bool(info.get("goal_boss", false)):
 		log_combat("목표 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % int(info.get("level_bonus", 0)))
 		_patch_battle_result_clear({
@@ -1833,6 +1846,7 @@ func _patch_battle_result_clear(extra: Dictionary) -> void:
 	for k in extra.keys():
 		_battle_result[k] = extra[k]
 	_battle_result_dismissed = false
+	_set_battle_summary_duck(true)
 
 
 func _on_mission_victory() -> void:
@@ -1865,8 +1879,7 @@ func _on_mission_victory() -> void:
 		log_combat("미션 %d/%d칸 클리어 — 전진하세요 (스코어 %d)" % [
 			cur, max_t, int(info.get("score", run.get("score", 0))),
 		])
-	if AudioManager:
-		AudioManager.on_enter_combat(false)
+	## Keep combat BGM continuous across mission tile hops (summary ducks only).
 
 
 func _on_special_victory() -> void:
