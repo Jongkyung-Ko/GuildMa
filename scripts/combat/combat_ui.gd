@@ -26,7 +26,7 @@ var _log: RichTextLabel
 var _pause_btn: Button
 var _town_btn: Button
 var _speed_btn: Button
-var _auto_label: Label
+var _auto_move_btn: Button
 var _hunt_mini: Control = null
 var _dungeon_mini: Control = null
 var _modal: CanvasLayer = null
@@ -134,8 +134,13 @@ func _build() -> void:
 	_status.clip_text = true
 	top_row.add_child(_status)
 
-	_auto_label = UIStyle.label("자동전투", 14, UIStyle.OK)
-	top_row.add_child(_auto_label)
+	_auto_move_btn = Button.new()
+	_auto_move_btn.focus_mode = Control.FOCUS_NONE
+	_auto_move_btn.tooltip_text = "자동 이동 — 전투 승리 후 3초 뒤 다음 장소로 이동합니다. 다시 누르면 해제. 사냥/미션/던전 공통."
+	UIStyle.apply_button(_auto_move_btn)
+	_auto_move_btn.pressed.connect(_on_auto_move_toggle)
+	top_row.add_child(_auto_move_btn)
+	_refresh_auto_move_btn()
 
 	_focus_label = UIStyle.label("집중: —", 13, UIStyle.TEXT_DIM)
 	_focus_label.clip_text = true
@@ -468,6 +473,10 @@ func refresh() -> void:
 				_status.text = "승리! — 공성전 수비 보스 격파 (성으로)"
 			else:
 				_status.text = "승리!"
+			if GameState != null and bool(GameState.auto_move_enabled) and _manager.has_method("get_auto_move_countdown"):
+				var cd: float = float(_manager.get_auto_move_countdown())
+				if cd >= 0.0:
+					_status.text = "자동 이동 %d…" % maxi(1, int(ceil(cd)))
 			_status.add_theme_color_override("font_color", UIStyle.OK)
 			_pause_btn.disabled = true
 		"defeat":
@@ -494,6 +503,7 @@ func refresh() -> void:
 	_refresh_floor_pad(pname)
 	_refresh_mission_pad(pname)
 	_refresh_speed_btn()
+	_refresh_auto_move_btn()
 	_refresh_tactics(pname)
 
 
@@ -968,6 +978,22 @@ func _refresh_speed_btn() -> void:
 			spd = 1.0
 	_speed_btn.text = "속도 ×%d" % int(round(spd))
 	_speed_btn.disabled = false
+
+
+func _refresh_auto_move_btn() -> void:
+	if _auto_move_btn == null:
+		return
+	var on := GameState != null and bool(GameState.auto_move_enabled)
+	_auto_move_btn.text = "자동이동 ON" if on else "자동이동"
+	_auto_move_btn.disabled = false
+
+
+func _on_auto_move_toggle() -> void:
+	if GameState == null:
+		return
+	GameState.toggle_auto_move()
+	_refresh_auto_move_btn()
+	refresh()
 
 
 func _on_speed() -> void:

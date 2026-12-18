@@ -48,6 +48,8 @@ const FADE_SEC := 1.5
 ## Leave headroom on SFX bus so overlapping hits do not clip Master against BGM.
 const SFX_BUS_HEADROOM_DB := -3.0
 const AMBIENCE_VOL_SCALE := 0.35
+## Battle-result summary: keep the same combat bed, just quieter under the card.
+const BATTLE_SUMMARY_DUCK := 0.42
 
 var _bgm: AudioStreamPlayer
 var _ambience: AudioStreamPlayer
@@ -74,6 +76,8 @@ var _enemy_catalog: Array = []
 
 var bgm_linear: float = 0.72
 var sfx_linear: float = 0.85
+## True while the combat result card is open — BGM keeps playing, bus level ducks.
+var _battle_summary_duck: bool = false
 ## Web: keep listening for gestures until BGM is confirmed audible.
 var _bgm_audible_confirmed: bool = false
 var _last_bgm_kick_msec: int = 0
@@ -323,11 +327,33 @@ func set_sfx_volume(linear: float) -> void:
 	_apply_volumes()
 
 
+## Duck BGM under the post-fight summary without stopping or seeking the track.
+func set_battle_summary_duck(enabled: bool) -> void:
+	if _battle_summary_duck == enabled:
+		return
+	_battle_summary_duck = enabled
+	_apply_volumes()
+
+
+func is_battle_summary_duck() -> bool:
+	return _battle_summary_duck
+
+
+func clear_battle_summary_duck() -> void:
+	if not _battle_summary_duck:
+		return
+	_battle_summary_duck = false
+	_apply_volumes()
+
+
 func _apply_volumes() -> void:
 	var bi := AudioServer.get_bus_index("BGM")
 	var si := AudioServer.get_bus_index("SFX")
 	if bi >= 0:
-		AudioServer.set_bus_volume_db(bi, _linear_to_db(bgm_linear))
+		var bgm_v := bgm_linear
+		if _battle_summary_duck:
+			bgm_v *= BATTLE_SUMMARY_DUCK
+		AudioServer.set_bus_volume_db(bi, _linear_to_db(bgm_v))
 	if si >= 0:
 		# User SFX level + fixed headroom so stacked hits do not clip into BGM.
 		AudioServer.set_bus_volume_db(si, _linear_to_db(sfx_linear) + SFX_BUS_HEADROOM_DB)
@@ -804,6 +830,7 @@ func _leave_combat_music_mode() -> void:
 	_combat_mode = "none"
 	_playlist_queue.clear()
 	_last_playlist_track = ""
+	clear_battle_summary_duck()
 
 
 ## Highest explicit catalog tier among enemy ids. Never invents elite without tier=="elite".
