@@ -1653,6 +1653,39 @@ func _grant_defeat_rewards() -> void:
 	_last_reward_items = {}
 	_last_reward_before = before.duplicate(true)
 	_store_battle_result("defeat", g, e, {}, before)
+	_apply_wipe_injuries()
+
+
+func _apply_wipe_injuries() -> void:
+	## Only full-party wipe feeds the infirmary. Retreat with survivors does not.
+	if GameState == null:
+		return
+	var ids: Array = []
+	var any_alive := false
+	for a in _allies:
+		if a == null or not is_instance_valid(a):
+			continue
+		var mid := str(a.member_id)
+		if mid == "":
+			continue
+		if bool(a.is_dead):
+			ids.append(mid)
+		else:
+			any_alive = true
+	if any_alive or ids.is_empty():
+		return
+	var kind := "전투"
+	if is_hunt_combat():
+		kind = "사냥"
+	elif is_dungeon_combat():
+		kind = "던전"
+	elif is_mission_combat():
+		kind = "미션"
+	elif is_siege_combat():
+		kind = "공성"
+	var n: int = GameState.mark_members_injured(ids, "%s 전멸" % kind)
+	if n > 0:
+		log_combat("부상 %d명 — 의무실에서 치료하세요" % n)
 
 
 func _settle_party_mp() -> void:
