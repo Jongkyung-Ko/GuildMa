@@ -962,7 +962,24 @@ func add_gold(amount: int) -> void:
 
 
 func can_recruit(adv_id: String) -> bool:
-	return not recruited_ids.has(adv_id)
+	if recruited_ids.has(adv_id):
+		return false
+	var adv := get_adventurer_by_id(adv_id)
+	if adv.is_empty():
+		return false
+	return reputation >= adventurer_req_reputation(adv)
+
+
+func get_adventurer_by_id(adv_id: String) -> Dictionary:
+	for adv in adventurer_pool:
+		if typeof(adv) == TYPE_DICTIONARY and str(adv.get("id", "")) == adv_id:
+			return adv
+	return {}
+
+
+## Min reputation to recruit: starting + one clear of each mission type in that village.
+func adventurer_req_reputation(adv: Dictionary) -> int:
+	return int(adv.get("req_reputation", 0))
 
 
 func recruit_adventurer(adv: Dictionary) -> bool:
@@ -972,6 +989,10 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 		return false
 	if members.size() >= int(balance.get("max_members", 50)):
 		emit_message("길드 인원이 가득 찼습니다.", true)
+		return false
+	var need_rep := adventurer_req_reputation(adv)
+	if reputation < need_rep:
+		emit_message("명성이 부족합니다. (필요 %d / 현재 %d)" % [need_rep, reputation], true)
 		return false
 	var fee: int = int(adv.get("contract", 0))
 	if not spend_gold(fee):

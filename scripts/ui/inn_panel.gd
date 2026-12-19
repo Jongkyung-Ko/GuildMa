@@ -179,7 +179,8 @@ class InnPanelRoot extends Control:
 		info.add_child(job_l)
 		var grade2 := MemberStatCalculator.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
 		var cp := GameState.get_member_combat_power_value(adv)
-		var power_l := UIStyle.label("CP %s   등급 %s" % [GameState.format_combat_power(cp), grade2], 11, UIStyle.GOLD_BRIGHT)
+		var need_rep := int(adv.get("req_reputation", 0))
+		var power_l := UIStyle.label("CP %s   등급 %s   명성 %d" % [GameState.format_combat_power(cp), grade2, need_rep], 11, UIStyle.GOLD_BRIGHT)
 		power_l.clip_text = true
 		info.add_child(power_l)
 		var skills: Array = adv.get("skills", [])
@@ -194,8 +195,16 @@ class InnPanelRoot extends Control:
 			shown += 1
 		var btn := Button.new()
 		var price := int(adv.get("contract", 0))
-		btn.text = "이미 영입됨" if already else "영입 %d G" % price
-		btn.disabled = already
+		var low_rep := GameState.reputation < need_rep
+		if already:
+			btn.text = "이미 영입됨"
+			btn.disabled = true
+		elif low_rep:
+			btn.text = "명성 부족 %d" % need_rep
+			btn.disabled = true
+		else:
+			btn.text = "영입 %d G" % price
+			btn.disabled = false
 		btn.custom_minimum_size = Vector2(0, 26)
 		UIStyle.apply_button(btn)
 		var copy: Dictionary = adv.duplicate(true)
