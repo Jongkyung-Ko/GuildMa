@@ -2,7 +2,7 @@
 
 **Canonical design:** `Design_Documents/GuildMaster_Mission_Quest_v1.0.md`
 
-This review file mirrors the live tables in `data/quests.json` (v3).
+This review file mirrors the live tables in `data/quests.json` (v5).
 
 ## Rules
 
@@ -13,7 +13,8 @@ This review file mirrors the live tables in `data/quests.json` (v3).
 - **퇴치 (`q_exterminate`)** monsters are **per-village** (different inside Central / North / South).
 - Other missions use village hunt `monster_pool` + `pool_bias`.
 - Combat spawns use `MonsterStatCalculator` at `enemy_level`.
-- Final tile is the village boss (`village_boss_links.boss_id`). Boss clear completes the mission, shows a battle summary, and resets the map.
+- Trash fights ramp from **3** enemies on tile 1 to **10** on tile 6. Counts follow the tile, not village band or quest difficulty.
+- Final tile is the village boss (`village_boss_links.boss_id`) plus **3** minions. Boss clear completes the mission, shows a battle summary, and resets the map.
 - Replay bumps mob level by +1 per prior clear; max **5** clears per quest per village (`max_clears_per_village`).
 
 ## Rewards (base → × band mult)

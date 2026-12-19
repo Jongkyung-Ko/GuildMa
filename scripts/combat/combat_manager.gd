@@ -1409,19 +1409,20 @@ func _resolve_enemy_roster() -> Array:
 		var run := GameState.get_mission_run(mission_quest_id)
 		var mlevel := int(tile.get("enemy_level", run.get("enemy_level", 1)))
 		var mission_boss_id := str(tile.get("boss_id", ""))
+		var ids: Array = tile.get("enemies", [])
+		var mout: Array = []
 		if mission_boss_id != "":
 			var mbdef := GameState.get_boss_def(mission_boss_id)
 			var mbdata := _boss_enemy_from_def(mbdef, "boss_mission")
-			return [mbdata] if not mbdata.is_empty() else []
-		var ids: Array = tile.get("enemies", [])
-		var mout: Array = []
+			if not mbdata.is_empty():
+				mout.append(mbdata)
 		for eid in ids:
 			var data := _mission_enemy_def(str(eid), mlevel)
 			if data.is_empty():
 				data = _mission_enemy_def("slime", mlevel)
 			if not data.is_empty():
 				mout.append(data)
-		if mout.is_empty() and not list.is_empty():
+		if mout.is_empty() and mission_boss_id == "" and not list.is_empty():
 			mout.append(_mission_enemy_def(str(list[0].get("id", "slime")), mlevel))
 		return mout
 	# Dungeon floor encounter from dungeons.json (vertical progression).
