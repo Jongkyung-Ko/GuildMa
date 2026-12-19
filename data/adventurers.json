@@ -1,51 +1,3205 @@
 {
-  "note": "Inn scouts are filtered by village_id. design_village 1~9 match GuildMaster_Member_Monster_Stats §4 recommended bands. Later villages: one tank/dps/healer/mage each (name/job/grade first).",
+  "note": "Inn scouts filtered by village_id. design_village 1~9 match Member_Monster_Stats §4. Each village has base scouts plus +10 extras; later villages keep tank/dps/healer/mage balance.",
   "pool": [
-    {"id": "adv_gray", "name": "그레이", "job": "tank", "level": 3, "grade": "C", "rarity": "일반", "village_id": "frostheim", "design_village": 1, "skills": ["방패 막기", "도발", "견고함"], "traits": ["든든함"], "contract": 400, "upkeep": 40, "str": 8, "vit": 10, "agi": 4, "int": 2, "wis": 3},
-    {"id": "adv_mielle", "name": "미엘", "job": "mage", "level": 4, "grade": "B", "rarity": "숙련", "village_id": "frostheim", "design_village": 1, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["집중"], "contract": 650, "upkeep": 55, "str": 2, "vit": 4, "agi": 5, "int": 12, "wis": 8},
-    {"id": "adv_rohan", "name": "로한", "job": "dps", "level": 3, "grade": "C", "rarity": "일반", "village_id": "frostheim", "design_village": 1, "skills": ["연속 베기", "급습", "일섬"], "traits": ["민첩"], "contract": 450, "upkeep": 42, "str": 9, "vit": 5, "agi": 11, "int": 3, "wis": 2},
-    {"id": "adv_elina", "name": "엘리나", "job": "healer", "level": 5, "grade": "B", "rarity": "숙련", "village_id": "frostheim", "design_village": 1, "skills": ["치유", "축복", "보호막"], "traits": ["자비"], "contract": 700, "upkeep": 60, "str": 3, "vit": 6, "agi": 5, "int": 7, "wis": 12},
-    {"id": "adv_borin", "name": "보린", "job": "tank", "level": 6, "grade": "A", "rarity": "특수", "village_id": "frostheim", "design_village": 1, "skills": ["방패 막기", "도발", "견고함"], "traits": ["드워프의 인내"], "contract": 1100, "upkeep": 90, "str": 10, "vit": 14, "agi": 3, "int": 3, "wis": 4},
-    {"id": "adv_sena", "name": "세나", "job": "dps", "level": 4, "grade": "C", "rarity": "일반", "village_id": "frostheim", "design_village": 1, "skills": ["연속 베기", "급습", "일섬"], "traits": ["그림자"], "contract": 500, "upkeep": 48, "str": 7, "vit": 4, "agi": 13, "int": 4, "wis": 3},
-
-    {"id": "adv_v2_drake", "name": "드레이크", "job": "tank", "level": 16, "grade": "C", "rarity": "일반", "village_id": "demonfall", "design_village": 2, "skills": ["방패 막기", "도발", "견고함"], "traits": ["용병"], "contract": 900, "upkeep": 70, "str": 10, "vit": 11, "agi": 5, "int": 3, "wis": 4},
-    {"id": "adv_v2_silvia", "name": "실비아", "job": "dps", "level": 18, "grade": "B", "rarity": "숙련", "village_id": "demonfall", "design_village": 2, "skills": ["연속 베기", "급습", "일섬"], "traits": ["쾌검"], "contract": 1200, "upkeep": 85, "str": 11, "vit": 6, "agi": 12, "int": 4, "wis": 3},
-    {"id": "adv_v2_owen", "name": "오웬", "job": "healer", "level": 17, "grade": "C", "rarity": "일반", "village_id": "demonfall", "design_village": 2, "skills": ["치유", "축복", "보호막"], "traits": ["온화"], "contract": 1000, "upkeep": 75, "str": 4, "vit": 7, "agi": 6, "int": 8, "wis": 12},
-    {"id": "adv_v2_bella", "name": "벨라", "job": "mage", "level": 19, "grade": "B", "rarity": "숙련", "village_id": "demonfall", "design_village": 2, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["화염친화"], "contract": 1300, "upkeep": 90, "str": 3, "vit": 5, "agi": 6, "int": 14, "wis": 9},
-
-    {"id": "adv_v3_charon", "name": "카론", "job": "tank", "level": 28, "grade": "B", "rarity": "숙련", "village_id": "deadcrown", "design_village": 3, "skills": ["방패 막기", "도발", "견고함"], "traits": ["불굴"], "contract": 1800, "upkeep": 110, "str": 12, "vit": 13, "agi": 5, "int": 4, "wis": 5},
-    {"id": "adv_v3_nox", "name": "녹스", "job": "dps", "level": 30, "grade": "C", "rarity": "일반", "village_id": "deadcrown", "design_village": 3, "skills": ["연속 베기", "급습", "일섬"], "traits": ["야습"], "contract": 1600, "upkeep": 100, "str": 12, "vit": 7, "agi": 13, "int": 4, "wis": 3},
-    {"id": "adv_v3_iris", "name": "이리스", "job": "healer", "level": 29, "grade": "B", "rarity": "숙련", "village_id": "deadcrown", "design_village": 3, "skills": ["치유", "축복", "보호막"], "traits": ["정화"], "contract": 1900, "upkeep": 115, "str": 4, "vit": 8, "agi": 7, "int": 9, "wis": 14},
-    {"id": "adv_v3_morgan", "name": "모르간", "job": "mage", "level": 32, "grade": "A", "rarity": "특수", "village_id": "deadcrown", "design_village": 3, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["심연학"], "contract": 2400, "upkeep": 140, "str": 3, "vit": 6, "agi": 7, "int": 16, "wis": 11},
-
-    {"id": "adv_v4_ulfric", "name": "울프릭", "job": "tank", "level": 40, "grade": "B", "rarity": "숙련", "village_id": "elderwood", "design_village": 4, "skills": ["방패 막기", "도발", "견고함"], "traits": ["수호수"], "contract": 2600, "upkeep": 150, "str": 13, "vit": 14, "agi": 6, "int": 4, "wis": 6},
-    {"id": "adv_v4_shar", "name": "샤르", "job": "dps", "level": 42, "grade": "B", "rarity": "숙련", "village_id": "elderwood", "design_village": 4, "skills": ["연속 베기", "급습", "일섬"], "traits": ["추적"], "contract": 2700, "upkeep": 155, "str": 13, "vit": 8, "agi": 14, "int": 5, "wis": 4},
-    {"id": "adv_v4_freyja", "name": "프레이야", "job": "healer", "level": 43, "grade": "A", "rarity": "특수", "village_id": "elderwood", "design_village": 4, "skills": ["치유", "축복", "보호막"], "traits": ["대지의가호"], "contract": 3200, "upkeep": 180, "str": 5, "vit": 9, "agi": 8, "int": 10, "wis": 16},
-    {"id": "adv_v4_aster", "name": "아스테르", "job": "mage", "level": 41, "grade": "B", "rarity": "숙련", "village_id": "elderwood", "design_village": 4, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["고목의속삭임"], "contract": 2800, "upkeep": 160, "str": 4, "vit": 7, "agi": 8, "int": 15, "wis": 12},
-
-    {"id": "adv_v5_garon", "name": "가론", "job": "tank", "level": 52, "grade": "A", "rarity": "특수", "village_id": "moonshadow", "design_village": 5, "skills": ["방패 막기", "도발", "견고함"], "traits": ["월갑"], "contract": 3800, "upkeep": 210, "str": 15, "vit": 16, "agi": 7, "int": 5, "wis": 7},
-    {"id": "adv_v5_nikita", "name": "니키타", "job": "dps", "level": 54, "grade": "B", "rarity": "숙련", "village_id": "moonshadow", "design_village": 5, "skills": ["연속 베기", "급습", "일섬"], "traits": ["달빛칼"], "contract": 3500, "upkeep": 195, "str": 14, "vit": 9, "agi": 15, "int": 5, "wis": 5},
-    {"id": "adv_v5_selene", "name": "셀레네", "job": "healer", "level": 55, "grade": "A", "rarity": "특수", "village_id": "moonshadow", "design_village": 5, "skills": ["치유", "축복", "보호막"], "traits": ["은빛치유"], "contract": 4000, "upkeep": 220, "str": 5, "vit": 10, "agi": 9, "int": 11, "wis": 17},
-    {"id": "adv_v5_obrik", "name": "오브릭", "job": "mage", "level": 53, "grade": "B", "rarity": "숙련", "village_id": "moonshadow", "design_village": 5, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["혈월연구"], "contract": 3600, "upkeep": 200, "str": 4, "vit": 8, "agi": 9, "int": 16, "wis": 13},
-
-    {"id": "adv_v6_dolgram", "name": "돌그람", "job": "tank", "level": 64, "grade": "A", "rarity": "특수", "village_id": "gravehall", "design_village": 6, "skills": ["방패 막기", "도발", "견고함"], "traits": ["묘지기"], "contract": 4800, "upkeep": 260, "str": 16, "vit": 17, "agi": 7, "int": 5, "wis": 8},
-    {"id": "adv_v6_raven", "name": "레이븐", "job": "dps", "level": 66, "grade": "A", "rarity": "특수", "village_id": "gravehall", "design_village": 6, "skills": ["연속 베기", "급습", "일섬"], "traits": ["갈퀴손"], "contract": 5000, "upkeep": 270, "str": 15, "vit": 10, "agi": 16, "int": 6, "wis": 5},
-    {"id": "adv_v6_miriel", "name": "미리엘", "job": "healer", "level": 65, "grade": "B", "rarity": "숙련", "village_id": "gravehall", "design_village": 6, "skills": ["치유", "축복", "보호막"], "traits": ["위령"], "contract": 4500, "upkeep": 250, "str": 6, "vit": 11, "agi": 9, "int": 12, "wis": 16},
-    {"id": "adv_v6_zapix", "name": "자픽스", "job": "mage", "level": 67, "grade": "A", "rarity": "특수", "village_id": "gravehall", "design_village": 6, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["골학"], "contract": 5200, "upkeep": 280, "str": 5, "vit": 9, "agi": 10, "int": 18, "wis": 14},
-
-    {"id": "adv_v7_harkon", "name": "하르콘", "job": "tank", "level": 76, "grade": "A", "rarity": "특수", "village_id": "stoneguard", "design_village": 7, "skills": ["방패 막기", "도발", "견고함"], "traits": ["철벽"], "contract": 6200, "upkeep": 320, "str": 17, "vit": 18, "agi": 8, "int": 6, "wis": 8},
-    {"id": "adv_v7_zesta", "name": "제스타", "job": "dps", "level": 78, "grade": "S", "rarity": "희귀", "village_id": "stoneguard", "design_village": 7, "skills": ["연속 베기", "급습", "일섬"], "traits": ["전장의바람"], "contract": 7800, "upkeep": 380, "str": 17, "vit": 11, "agi": 18, "int": 6, "wis": 6},
-    {"id": "adv_v7_aurel", "name": "아우렐", "job": "healer", "level": 77, "grade": "A", "rarity": "특수", "village_id": "stoneguard", "design_village": 7, "skills": ["치유", "축복", "보호막"], "traits": ["성흔"], "contract": 6400, "upkeep": 330, "str": 6, "vit": 12, "agi": 10, "int": 13, "wis": 18},
-    {"id": "adv_v7_sirius", "name": "실리우스", "job": "mage", "level": 79, "grade": "A", "rarity": "특수", "village_id": "stoneguard", "design_village": 7, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["고대문자"], "contract": 6600, "upkeep": 340, "str": 5, "vit": 10, "agi": 11, "int": 19, "wis": 15},
-
-    {"id": "adv_v8_titan", "name": "티탄", "job": "tank", "level": 88, "grade": "S", "rarity": "희귀", "village_id": "abyssgate", "design_village": 8, "skills": ["방패 막기", "도발", "견고함"], "traits": ["심연갑"], "contract": 9000, "upkeep": 420, "str": 19, "vit": 20, "agi": 9, "int": 6, "wis": 9},
-    {"id": "adv_v8_shade", "name": "쉐이드", "job": "dps", "level": 90, "grade": "A", "rarity": "특수", "village_id": "abyssgate", "design_village": 8, "skills": ["연속 베기", "급습", "일섬"], "traits": ["그림자걸음"], "contract": 8200, "upkeep": 400, "str": 16, "vit": 12, "agi": 19, "int": 7, "wis": 6},
-    {"id": "adv_v8_lumina", "name": "루미나", "job": "healer", "level": 89, "grade": "A", "rarity": "특수", "village_id": "abyssgate", "design_village": 8, "skills": ["치유", "축복", "보호막"], "traits": ["빛줄기"], "contract": 8400, "upkeep": 405, "str": 7, "vit": 13, "agi": 11, "int": 14, "wis": 19},
-    {"id": "adv_v8_void", "name": "보이드", "job": "mage", "level": 91, "grade": "S", "rarity": "희귀", "village_id": "abyssgate", "design_village": 8, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["공허술"], "contract": 9500, "upkeep": 440, "str": 5, "vit": 11, "agi": 12, "int": 21, "wis": 16},
-
-    {"id": "adv_v9_ignis", "name": "이그니스", "job": "tank", "level": 98, "grade": "S", "rarity": "희귀", "village_id": "mistfall", "design_village": 9, "skills": ["방패 막기", "도발", "견고함"], "traits": ["종언수호"], "contract": 11000, "upkeep": 500, "str": 20, "vit": 22, "agi": 10, "int": 7, "wis": 10},
-    {"id": "adv_v9_aether", "name": "에테르", "job": "dps", "level": 99, "grade": "S", "rarity": "희귀", "village_id": "mistfall", "design_village": 9, "skills": ["연속 베기", "급습", "일섬"], "traits": ["종말의칼"], "contract": 11500, "upkeep": 520, "str": 18, "vit": 13, "agi": 21, "int": 8, "wis": 7},
-    {"id": "adv_v9_serena", "name": "세레나", "job": "healer", "level": 97, "grade": "A", "rarity": "특수", "village_id": "mistfall", "design_village": 9, "skills": ["치유", "축복", "보호막"], "traits": ["최후의기도"], "contract": 10000, "upkeep": 480, "str": 7, "vit": 14, "agi": 12, "int": 15, "wis": 20},
-    {"id": "adv_v9_nova", "name": "노바", "job": "mage", "level": 100, "grade": "S", "rarity": "희귀", "village_id": "mistfall", "design_village": 9, "skills": ["마력탄", "화염구", "냉기탄"], "traits": ["항성마법"], "contract": 12000, "upkeep": 540, "str": 6, "vit": 12, "agi": 13, "int": 22, "wis": 18}
+    {
+      "id": "adv_gray",
+      "name": "그레이",
+      "job": "tank",
+      "level": 3,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "든든함"
+      ],
+      "contract": 400,
+      "upkeep": 40,
+      "str": 8,
+      "vit": 10,
+      "agi": 4,
+      "int": 2,
+      "wis": 3
+    },
+    {
+      "id": "adv_mielle",
+      "name": "미엘",
+      "job": "mage",
+      "level": 4,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "집중"
+      ],
+      "contract": 650,
+      "upkeep": 55,
+      "str": 2,
+      "vit": 4,
+      "agi": 5,
+      "int": 12,
+      "wis": 8
+    },
+    {
+      "id": "adv_rohan",
+      "name": "로한",
+      "job": "dps",
+      "level": 3,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 450,
+      "upkeep": 42,
+      "str": 9,
+      "vit": 5,
+      "agi": 11,
+      "int": 3,
+      "wis": 2
+    },
+    {
+      "id": "adv_elina",
+      "name": "엘리나",
+      "job": "healer",
+      "level": 5,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "자비"
+      ],
+      "contract": 700,
+      "upkeep": 60,
+      "str": 3,
+      "vit": 6,
+      "agi": 5,
+      "int": 7,
+      "wis": 12
+    },
+    {
+      "id": "adv_borin",
+      "name": "보린",
+      "job": "tank",
+      "level": 6,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "드워프의 인내"
+      ],
+      "contract": 1100,
+      "upkeep": 90,
+      "str": 10,
+      "vit": 14,
+      "agi": 3,
+      "int": 3,
+      "wis": 4
+    },
+    {
+      "id": "adv_sena",
+      "name": "세나",
+      "job": "dps",
+      "level": 4,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "그림자"
+      ],
+      "contract": 500,
+      "upkeep": 48,
+      "str": 7,
+      "vit": 4,
+      "agi": 13,
+      "int": 4,
+      "wis": 3
+    },
+    {
+      "id": "adv_v2_drake",
+      "name": "드레이크",
+      "job": "tank",
+      "level": 16,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "용병"
+      ],
+      "contract": 900,
+      "upkeep": 70,
+      "str": 10,
+      "vit": 11,
+      "agi": 5,
+      "int": 3,
+      "wis": 4
+    },
+    {
+      "id": "adv_v2_silvia",
+      "name": "실비아",
+      "job": "dps",
+      "level": 18,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "쾌검"
+      ],
+      "contract": 1200,
+      "upkeep": 85,
+      "str": 11,
+      "vit": 6,
+      "agi": 12,
+      "int": 4,
+      "wis": 3
+    },
+    {
+      "id": "adv_v2_owen",
+      "name": "오웬",
+      "job": "healer",
+      "level": 17,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "온화"
+      ],
+      "contract": 1000,
+      "upkeep": 75,
+      "str": 4,
+      "vit": 7,
+      "agi": 6,
+      "int": 8,
+      "wis": 12
+    },
+    {
+      "id": "adv_v2_bella",
+      "name": "벨라",
+      "job": "mage",
+      "level": 19,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "화염친화"
+      ],
+      "contract": 1300,
+      "upkeep": 90,
+      "str": 3,
+      "vit": 5,
+      "agi": 6,
+      "int": 14,
+      "wis": 9
+    },
+    {
+      "id": "adv_v3_charon",
+      "name": "카론",
+      "job": "tank",
+      "level": 28,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 1800,
+      "upkeep": 110,
+      "str": 12,
+      "vit": 13,
+      "agi": 5,
+      "int": 4,
+      "wis": 5
+    },
+    {
+      "id": "adv_v3_nox",
+      "name": "녹스",
+      "job": "dps",
+      "level": 30,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "야습"
+      ],
+      "contract": 1600,
+      "upkeep": 100,
+      "str": 12,
+      "vit": 7,
+      "agi": 13,
+      "int": 4,
+      "wis": 3
+    },
+    {
+      "id": "adv_v3_iris",
+      "name": "이리스",
+      "job": "healer",
+      "level": 29,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "정화"
+      ],
+      "contract": 1900,
+      "upkeep": 115,
+      "str": 4,
+      "vit": 8,
+      "agi": 7,
+      "int": 9,
+      "wis": 14
+    },
+    {
+      "id": "adv_v3_morgan",
+      "name": "모르간",
+      "job": "mage",
+      "level": 32,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "심연학"
+      ],
+      "contract": 2400,
+      "upkeep": 140,
+      "str": 3,
+      "vit": 6,
+      "agi": 7,
+      "int": 16,
+      "wis": 11
+    },
+    {
+      "id": "adv_v4_ulfric",
+      "name": "울프릭",
+      "job": "tank",
+      "level": 40,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호수"
+      ],
+      "contract": 2600,
+      "upkeep": 150,
+      "str": 13,
+      "vit": 14,
+      "agi": 6,
+      "int": 4,
+      "wis": 6
+    },
+    {
+      "id": "adv_v4_shar",
+      "name": "샤르",
+      "job": "dps",
+      "level": 42,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "추적"
+      ],
+      "contract": 2700,
+      "upkeep": 155,
+      "str": 13,
+      "vit": 8,
+      "agi": 14,
+      "int": 5,
+      "wis": 4
+    },
+    {
+      "id": "adv_v4_freyja",
+      "name": "프레이야",
+      "job": "healer",
+      "level": 43,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "대지의가호"
+      ],
+      "contract": 3200,
+      "upkeep": 180,
+      "str": 5,
+      "vit": 9,
+      "agi": 8,
+      "int": 10,
+      "wis": 16
+    },
+    {
+      "id": "adv_v4_aster",
+      "name": "아스테르",
+      "job": "mage",
+      "level": 41,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "고목의속삭임"
+      ],
+      "contract": 2800,
+      "upkeep": 160,
+      "str": 4,
+      "vit": 7,
+      "agi": 8,
+      "int": 15,
+      "wis": 12
+    },
+    {
+      "id": "adv_v5_garon",
+      "name": "가론",
+      "job": "tank",
+      "level": 52,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "월갑"
+      ],
+      "contract": 3800,
+      "upkeep": 210,
+      "str": 15,
+      "vit": 16,
+      "agi": 7,
+      "int": 5,
+      "wis": 7
+    },
+    {
+      "id": "adv_v5_nikita",
+      "name": "니키타",
+      "job": "dps",
+      "level": 54,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "달빛칼"
+      ],
+      "contract": 3500,
+      "upkeep": 195,
+      "str": 14,
+      "vit": 9,
+      "agi": 15,
+      "int": 5,
+      "wis": 5
+    },
+    {
+      "id": "adv_v5_selene",
+      "name": "셀레네",
+      "job": "healer",
+      "level": 55,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은빛치유"
+      ],
+      "contract": 4000,
+      "upkeep": 220,
+      "str": 5,
+      "vit": 10,
+      "agi": 9,
+      "int": 11,
+      "wis": 17
+    },
+    {
+      "id": "adv_v5_obrik",
+      "name": "오브릭",
+      "job": "mage",
+      "level": 53,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "혈월연구"
+      ],
+      "contract": 3600,
+      "upkeep": 200,
+      "str": 4,
+      "vit": 8,
+      "agi": 9,
+      "int": 16,
+      "wis": 13
+    },
+    {
+      "id": "adv_v6_dolgram",
+      "name": "돌그람",
+      "job": "tank",
+      "level": 64,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "묘지기"
+      ],
+      "contract": 4800,
+      "upkeep": 260,
+      "str": 16,
+      "vit": 17,
+      "agi": 7,
+      "int": 5,
+      "wis": 8
+    },
+    {
+      "id": "adv_v6_raven",
+      "name": "레이븐",
+      "job": "dps",
+      "level": 66,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "갈퀴손"
+      ],
+      "contract": 5000,
+      "upkeep": 270,
+      "str": 15,
+      "vit": 10,
+      "agi": 16,
+      "int": 6,
+      "wis": 5
+    },
+    {
+      "id": "adv_v6_miriel",
+      "name": "미리엘",
+      "job": "healer",
+      "level": 65,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 4500,
+      "upkeep": 250,
+      "str": 6,
+      "vit": 11,
+      "agi": 9,
+      "int": 12,
+      "wis": 16
+    },
+    {
+      "id": "adv_v6_zapix",
+      "name": "자픽스",
+      "job": "mage",
+      "level": 67,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "골학"
+      ],
+      "contract": 5200,
+      "upkeep": 280,
+      "str": 5,
+      "vit": 9,
+      "agi": 10,
+      "int": 18,
+      "wis": 14
+    },
+    {
+      "id": "adv_v7_harkon",
+      "name": "하르콘",
+      "job": "tank",
+      "level": 76,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "철벽"
+      ],
+      "contract": 6200,
+      "upkeep": 320,
+      "str": 17,
+      "vit": 18,
+      "agi": 8,
+      "int": 6,
+      "wis": 8
+    },
+    {
+      "id": "adv_v7_zesta",
+      "name": "제스타",
+      "job": "dps",
+      "level": 78,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "전장의바람"
+      ],
+      "contract": 7800,
+      "upkeep": 380,
+      "str": 17,
+      "vit": 11,
+      "agi": 18,
+      "int": 6,
+      "wis": 6
+    },
+    {
+      "id": "adv_v7_aurel",
+      "name": "아우렐",
+      "job": "healer",
+      "level": 77,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 6400,
+      "upkeep": 330,
+      "str": 6,
+      "vit": 12,
+      "agi": 10,
+      "int": 13,
+      "wis": 18
+    },
+    {
+      "id": "adv_v7_sirius",
+      "name": "실리우스",
+      "job": "mage",
+      "level": 79,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "고대문자"
+      ],
+      "contract": 6600,
+      "upkeep": 340,
+      "str": 5,
+      "vit": 10,
+      "agi": 11,
+      "int": 19,
+      "wis": 15
+    },
+    {
+      "id": "adv_v8_titan",
+      "name": "티탄",
+      "job": "tank",
+      "level": 88,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "심연갑"
+      ],
+      "contract": 9000,
+      "upkeep": 420,
+      "str": 19,
+      "vit": 20,
+      "agi": 9,
+      "int": 6,
+      "wis": 9
+    },
+    {
+      "id": "adv_v8_shade",
+      "name": "쉐이드",
+      "job": "dps",
+      "level": 90,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "그림자걸음"
+      ],
+      "contract": 8200,
+      "upkeep": 400,
+      "str": 16,
+      "vit": 12,
+      "agi": 19,
+      "int": 7,
+      "wis": 6
+    },
+    {
+      "id": "adv_v8_lumina",
+      "name": "루미나",
+      "job": "healer",
+      "level": 89,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "빛줄기"
+      ],
+      "contract": 8400,
+      "upkeep": 405,
+      "str": 7,
+      "vit": 13,
+      "agi": 11,
+      "int": 14,
+      "wis": 19
+    },
+    {
+      "id": "adv_v8_void",
+      "name": "보이드",
+      "job": "mage",
+      "level": 91,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "공허술"
+      ],
+      "contract": 9500,
+      "upkeep": 440,
+      "str": 5,
+      "vit": 11,
+      "agi": 12,
+      "int": 21,
+      "wis": 16
+    },
+    {
+      "id": "adv_v9_ignis",
+      "name": "이그니스",
+      "job": "tank",
+      "level": 98,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "종언수호"
+      ],
+      "contract": 11000,
+      "upkeep": 500,
+      "str": 20,
+      "vit": 22,
+      "agi": 10,
+      "int": 7,
+      "wis": 10
+    },
+    {
+      "id": "adv_v9_aether",
+      "name": "에테르",
+      "job": "dps",
+      "level": 99,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "종말의칼"
+      ],
+      "contract": 11500,
+      "upkeep": 520,
+      "str": 18,
+      "vit": 13,
+      "agi": 21,
+      "int": 8,
+      "wis": 7
+    },
+    {
+      "id": "adv_v9_serena",
+      "name": "세레나",
+      "job": "healer",
+      "level": 97,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "최후의기도"
+      ],
+      "contract": 10000,
+      "upkeep": 480,
+      "str": 7,
+      "vit": 14,
+      "agi": 12,
+      "int": 15,
+      "wis": 20
+    },
+    {
+      "id": "adv_v9_nova",
+      "name": "노바",
+      "job": "mage",
+      "level": 100,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성마법"
+      ],
+      "contract": 12000,
+      "upkeep": 540,
+      "str": 6,
+      "vit": 12,
+      "agi": 13,
+      "int": 22,
+      "wis": 18
+    },
+    {
+      "id": "adv_v1_x1_tank",
+      "name": "토르빈",
+      "job": "tank",
+      "level": 2,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 110,
+      "upkeep": 30,
+      "str": 8,
+      "vit": 10,
+      "agi": 4,
+      "int": 3,
+      "wis": 4
+    },
+    {
+      "id": "adv_v1_x2_dps",
+      "name": "라일라",
+      "job": "dps",
+      "level": 2,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 110,
+      "upkeep": 30,
+      "str": 9,
+      "vit": 5,
+      "agi": 10,
+      "int": 3,
+      "wis": 3
+    },
+    {
+      "id": "adv_v1_x3_healer",
+      "name": "켄",
+      "job": "healer",
+      "level": 3,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 160,
+      "upkeep": 30,
+      "str": 3,
+      "vit": 6,
+      "agi": 5,
+      "int": 7,
+      "wis": 10
+    },
+    {
+      "id": "adv_v1_x4_mage",
+      "name": "소피아",
+      "job": "mage",
+      "level": 4,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 220,
+      "upkeep": 30,
+      "str": 2,
+      "vit": 4,
+      "agi": 5,
+      "int": 11,
+      "wis": 8
+    },
+    {
+      "id": "adv_v1_x5_tank",
+      "name": "그롬",
+      "job": "tank",
+      "level": 5,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 270,
+      "upkeep": 30,
+      "str": 8,
+      "vit": 10,
+      "agi": 4,
+      "int": 3,
+      "wis": 4
+    },
+    {
+      "id": "adv_v1_x6_dps",
+      "name": "유키",
+      "job": "dps",
+      "level": 6,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 410,
+      "upkeep": 30,
+      "str": 9,
+      "vit": 5,
+      "agi": 10,
+      "int": 3,
+      "wis": 3
+    },
+    {
+      "id": "adv_v1_x7_healer",
+      "name": "데인",
+      "job": "healer",
+      "level": 7,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 480,
+      "upkeep": 35,
+      "str": 3,
+      "vit": 6,
+      "agi": 5,
+      "int": 7,
+      "wis": 10
+    },
+    {
+      "id": "adv_v1_x8_mage",
+      "name": "마야",
+      "job": "mage",
+      "level": 8,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 550,
+      "upkeep": 40,
+      "str": 3,
+      "vit": 5,
+      "agi": 6,
+      "int": 12,
+      "wis": 9
+    },
+    {
+      "id": "adv_v1_x9_tank",
+      "name": "핀",
+      "job": "tank",
+      "level": 9,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 610,
+      "upkeep": 45,
+      "str": 9,
+      "vit": 11,
+      "agi": 5,
+      "int": 4,
+      "wis": 5
+    },
+    {
+      "id": "adv_v1_x10_dps",
+      "name": "엘라",
+      "job": "dps",
+      "level": 10,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "frostheim",
+      "design_village": 1,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 850,
+      "upkeep": 62,
+      "str": 11,
+      "vit": 6,
+      "agi": 12,
+      "int": 4,
+      "wis": 4
+    },
+    {
+      "id": "adv_v2_x1_tank",
+      "name": "바르크",
+      "job": "tank",
+      "level": 14,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 770,
+      "upkeep": 56,
+      "str": 9,
+      "vit": 11,
+      "agi": 5,
+      "int": 4,
+      "wis": 5
+    },
+    {
+      "id": "adv_v2_x2_dps",
+      "name": "레나",
+      "job": "dps",
+      "level": 14,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 770,
+      "upkeep": 56,
+      "str": 10,
+      "vit": 6,
+      "agi": 11,
+      "int": 4,
+      "wis": 4
+    },
+    {
+      "id": "adv_v2_x3_healer",
+      "name": "요한",
+      "job": "healer",
+      "level": 15,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 820,
+      "upkeep": 60,
+      "str": 4,
+      "vit": 7,
+      "agi": 6,
+      "int": 8,
+      "wis": 11
+    },
+    {
+      "id": "adv_v2_x4_mage",
+      "name": "클로에",
+      "job": "mage",
+      "level": 16,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 880,
+      "upkeep": 64,
+      "str": 4,
+      "vit": 6,
+      "agi": 7,
+      "int": 13,
+      "wis": 10
+    },
+    {
+      "id": "adv_v2_x5_tank",
+      "name": "드란",
+      "job": "tank",
+      "level": 17,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 1160,
+      "upkeep": 85,
+      "str": 10,
+      "vit": 12,
+      "agi": 6,
+      "int": 5,
+      "wis": 6
+    },
+    {
+      "id": "adv_v2_x6_dps",
+      "name": "아이샤",
+      "job": "dps",
+      "level": 18,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 1230,
+      "upkeep": 90,
+      "str": 11,
+      "vit": 7,
+      "agi": 12,
+      "int": 5,
+      "wis": 5
+    },
+    {
+      "id": "adv_v2_x7_healer",
+      "name": "콜트",
+      "job": "healer",
+      "level": 19,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 1300,
+      "upkeep": 95,
+      "str": 5,
+      "vit": 8,
+      "agi": 7,
+      "int": 9,
+      "wis": 12
+    },
+    {
+      "id": "adv_v2_x8_mage",
+      "name": "미나",
+      "job": "mage",
+      "level": 20,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 1370,
+      "upkeep": 100,
+      "str": 4,
+      "vit": 6,
+      "agi": 7,
+      "int": 13,
+      "wis": 10
+    },
+    {
+      "id": "adv_v2_x9_dps",
+      "name": "헥터",
+      "job": "dps",
+      "level": 21,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "암살"
+      ],
+      "contract": 1790,
+      "upkeep": 130,
+      "str": 12,
+      "vit": 7,
+      "agi": 13,
+      "int": 5,
+      "wis": 5
+    },
+    {
+      "id": "adv_v2_x10_healer",
+      "name": "루비",
+      "job": "healer",
+      "level": 22,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "demonfall",
+      "design_village": 2,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 1870,
+      "upkeep": 136,
+      "str": 5,
+      "vit": 8,
+      "agi": 7,
+      "int": 9,
+      "wis": 13
+    },
+    {
+      "id": "adv_v3_x1_tank",
+      "name": "스케른",
+      "job": "tank",
+      "level": 26,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 1430,
+      "upkeep": 104,
+      "str": 11,
+      "vit": 13,
+      "agi": 7,
+      "int": 6,
+      "wis": 7
+    },
+    {
+      "id": "adv_v3_x2_dps",
+      "name": "바이올렛",
+      "job": "dps",
+      "level": 26,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 1430,
+      "upkeep": 104,
+      "str": 12,
+      "vit": 8,
+      "agi": 13,
+      "int": 6,
+      "wis": 6
+    },
+    {
+      "id": "adv_v3_x3_healer",
+      "name": "레온",
+      "job": "healer",
+      "level": 27,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 1480,
+      "upkeep": 108,
+      "str": 6,
+      "vit": 9,
+      "agi": 8,
+      "int": 10,
+      "wis": 13
+    },
+    {
+      "id": "adv_v3_x4_mage",
+      "name": "다프네",
+      "job": "mage",
+      "level": 28,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 1920,
+      "upkeep": 140,
+      "str": 5,
+      "vit": 7,
+      "agi": 8,
+      "int": 14,
+      "wis": 11
+    },
+    {
+      "id": "adv_v3_x5_tank",
+      "name": "고르단",
+      "job": "tank",
+      "level": 29,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 1990,
+      "upkeep": 145,
+      "str": 11,
+      "vit": 13,
+      "agi": 7,
+      "int": 6,
+      "wis": 7
+    },
+    {
+      "id": "adv_v3_x6_dps",
+      "name": "시엘",
+      "job": "dps",
+      "level": 30,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 2060,
+      "upkeep": 150,
+      "str": 12,
+      "vit": 8,
+      "agi": 13,
+      "int": 6,
+      "wis": 6
+    },
+    {
+      "id": "adv_v3_x7_healer",
+      "name": "베일",
+      "job": "healer",
+      "level": 31,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 2130,
+      "upkeep": 155,
+      "str": 6,
+      "vit": 9,
+      "agi": 8,
+      "int": 10,
+      "wis": 13
+    },
+    {
+      "id": "adv_v3_x8_mage",
+      "name": "로잘린",
+      "job": "mage",
+      "level": 32,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 2720,
+      "upkeep": 198,
+      "str": 6,
+      "vit": 8,
+      "agi": 9,
+      "int": 16,
+      "wis": 13
+    },
+    {
+      "id": "adv_v3_x9_healer",
+      "name": "크레이그",
+      "job": "healer",
+      "level": 33,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은총"
+      ],
+      "contract": 2810,
+      "upkeep": 204,
+      "str": 7,
+      "vit": 11,
+      "agi": 9,
+      "int": 12,
+      "wis": 15
+    },
+    {
+      "id": "adv_v3_x10_mage",
+      "name": "유나",
+      "job": "mage",
+      "level": 34,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "deadcrown",
+      "design_village": 3,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성"
+      ],
+      "contract": 2890,
+      "upkeep": 210,
+      "str": 6,
+      "vit": 8,
+      "agi": 9,
+      "int": 16,
+      "wis": 13
+    },
+    {
+      "id": "adv_v4_x1_tank",
+      "name": "브란",
+      "job": "tank",
+      "level": 38,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 2090,
+      "upkeep": 152,
+      "str": 12,
+      "vit": 14,
+      "agi": 8,
+      "int": 7,
+      "wis": 8
+    },
+    {
+      "id": "adv_v4_x2_dps",
+      "name": "엘윈",
+      "job": "dps",
+      "level": 38,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 2090,
+      "upkeep": 152,
+      "str": 13,
+      "vit": 9,
+      "agi": 14,
+      "int": 7,
+      "wis": 7
+    },
+    {
+      "id": "adv_v4_x3_healer",
+      "name": "카시안",
+      "job": "healer",
+      "level": 39,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 2680,
+      "upkeep": 195,
+      "str": 7,
+      "vit": 10,
+      "agi": 9,
+      "int": 11,
+      "wis": 14
+    },
+    {
+      "id": "adv_v4_x4_mage",
+      "name": "리리스",
+      "job": "mage",
+      "level": 40,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 2750,
+      "upkeep": 200,
+      "str": 7,
+      "vit": 9,
+      "agi": 10,
+      "int": 16,
+      "wis": 13
+    },
+    {
+      "id": "adv_v4_x5_tank",
+      "name": "토르네",
+      "job": "tank",
+      "level": 41,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 2810,
+      "upkeep": 205,
+      "str": 13,
+      "vit": 15,
+      "agi": 9,
+      "int": 8,
+      "wis": 9
+    },
+    {
+      "id": "adv_v4_x6_dps",
+      "name": "페라",
+      "job": "dps",
+      "level": 42,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 2880,
+      "upkeep": 210,
+      "str": 14,
+      "vit": 10,
+      "agi": 15,
+      "int": 8,
+      "wis": 8
+    },
+    {
+      "id": "adv_v4_x7_healer",
+      "name": "드루인",
+      "job": "healer",
+      "level": 43,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 2950,
+      "upkeep": 215,
+      "str": 8,
+      "vit": 11,
+      "agi": 10,
+      "int": 12,
+      "wis": 15
+    },
+    {
+      "id": "adv_v4_x8_mage",
+      "name": "사샤",
+      "job": "mage",
+      "level": 44,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 3750,
+      "upkeep": 272,
+      "str": 7,
+      "vit": 9,
+      "agi": 11,
+      "int": 17,
+      "wis": 14
+    },
+    {
+      "id": "adv_v4_x9_mage",
+      "name": "올릭",
+      "job": "mage",
+      "level": 45,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "연구"
+      ],
+      "contract": 3830,
+      "upkeep": 279,
+      "str": 7,
+      "vit": 9,
+      "agi": 11,
+      "int": 17,
+      "wis": 14
+    },
+    {
+      "id": "adv_v4_x10_tank",
+      "name": "비비안",
+      "job": "tank",
+      "level": 46,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "elderwood",
+      "design_village": 4,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "대치"
+      ],
+      "contract": 3920,
+      "upkeep": 285,
+      "str": 14,
+      "vit": 16,
+      "agi": 9,
+      "int": 8,
+      "wis": 9
+    },
+    {
+      "id": "adv_v5_x1_tank",
+      "name": "다르시",
+      "job": "tank",
+      "level": 50,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 2750,
+      "upkeep": 200,
+      "str": 14,
+      "vit": 16,
+      "agi": 10,
+      "int": 9,
+      "wis": 10
+    },
+    {
+      "id": "adv_v5_x2_dps",
+      "name": "루나르",
+      "job": "dps",
+      "level": 50,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 3430,
+      "upkeep": 250,
+      "str": 15,
+      "vit": 11,
+      "agi": 16,
+      "int": 9,
+      "wis": 9
+    },
+    {
+      "id": "adv_v5_x3_healer",
+      "name": "케이드",
+      "job": "healer",
+      "level": 51,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 3500,
+      "upkeep": 255,
+      "str": 9,
+      "vit": 12,
+      "agi": 11,
+      "int": 13,
+      "wis": 16
+    },
+    {
+      "id": "adv_v5_x4_mage",
+      "name": "아리엘",
+      "job": "mage",
+      "level": 52,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 3570,
+      "upkeep": 260,
+      "str": 8,
+      "vit": 10,
+      "agi": 11,
+      "int": 17,
+      "wis": 14
+    },
+    {
+      "id": "adv_v5_x5_tank",
+      "name": "볼칸",
+      "job": "tank",
+      "level": 53,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 3640,
+      "upkeep": 265,
+      "str": 14,
+      "vit": 16,
+      "agi": 10,
+      "int": 9,
+      "wis": 10
+    },
+    {
+      "id": "adv_v5_x6_dps",
+      "name": "미스트",
+      "job": "dps",
+      "level": 54,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 3710,
+      "upkeep": 270,
+      "str": 15,
+      "vit": 11,
+      "agi": 16,
+      "int": 9,
+      "wis": 9
+    },
+    {
+      "id": "adv_v5_x7_healer",
+      "name": "제이드",
+      "job": "healer",
+      "level": 55,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 4680,
+      "upkeep": 341,
+      "str": 9,
+      "vit": 13,
+      "agi": 12,
+      "int": 14,
+      "wis": 17
+    },
+    {
+      "id": "adv_v5_x8_mage",
+      "name": "에스텔",
+      "job": "mage",
+      "level": 56,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 4770,
+      "upkeep": 347,
+      "str": 9,
+      "vit": 12,
+      "agi": 13,
+      "int": 19,
+      "wis": 16
+    },
+    {
+      "id": "adv_v5_x9_tank",
+      "name": "록스",
+      "job": "tank",
+      "level": 57,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 4850,
+      "upkeep": 353,
+      "str": 16,
+      "vit": 18,
+      "agi": 12,
+      "int": 11,
+      "wis": 12
+    },
+    {
+      "id": "adv_v5_x10_dps",
+      "name": "티아라",
+      "job": "dps",
+      "level": 58,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "moonshadow",
+      "design_village": 5,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 4940,
+      "upkeep": 359,
+      "str": 17,
+      "vit": 13,
+      "agi": 18,
+      "int": 11,
+      "wis": 11
+    },
+    {
+      "id": "adv_v6_x1_tank",
+      "name": "본레이",
+      "job": "tank",
+      "level": 62,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 4260,
+      "upkeep": 310,
+      "str": 15,
+      "vit": 17,
+      "agi": 11,
+      "int": 10,
+      "wis": 11
+    },
+    {
+      "id": "adv_v6_x2_dps",
+      "name": "쉬바",
+      "job": "dps",
+      "level": 62,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 4260,
+      "upkeep": 310,
+      "str": 16,
+      "vit": 12,
+      "agi": 17,
+      "int": 10,
+      "wis": 10
+    },
+    {
+      "id": "adv_v6_x3_healer",
+      "name": "칼릭스",
+      "job": "healer",
+      "level": 63,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 4330,
+      "upkeep": 315,
+      "str": 10,
+      "vit": 13,
+      "agi": 12,
+      "int": 14,
+      "wis": 17
+    },
+    {
+      "id": "adv_v6_x4_mage",
+      "name": "노엘",
+      "job": "mage",
+      "level": 64,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 4400,
+      "upkeep": 320,
+      "str": 10,
+      "vit": 12,
+      "agi": 13,
+      "int": 19,
+      "wis": 16
+    },
+    {
+      "id": "adv_v6_x5_tank",
+      "name": "그림",
+      "job": "tank",
+      "level": 65,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 4460,
+      "upkeep": 325,
+      "str": 16,
+      "vit": 18,
+      "agi": 12,
+      "int": 11,
+      "wis": 12
+    },
+    {
+      "id": "adv_v6_x6_dps",
+      "name": "이사벨",
+      "job": "dps",
+      "level": 66,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 5620,
+      "upkeep": 409,
+      "str": 18,
+      "vit": 14,
+      "agi": 19,
+      "int": 12,
+      "wis": 12
+    },
+    {
+      "id": "adv_v6_x7_healer",
+      "name": "덱스터",
+      "job": "healer",
+      "level": 67,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 5710,
+      "upkeep": 415,
+      "str": 12,
+      "vit": 15,
+      "agi": 14,
+      "int": 16,
+      "wis": 19
+    },
+    {
+      "id": "adv_v6_x8_mage",
+      "name": "하젤",
+      "job": "mage",
+      "level": 68,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 5790,
+      "upkeep": 421,
+      "str": 11,
+      "vit": 13,
+      "agi": 14,
+      "int": 20,
+      "wis": 17
+    },
+    {
+      "id": "adv_v6_x9_dps",
+      "name": "모르드",
+      "job": "dps",
+      "level": 69,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "암살"
+      ],
+      "contract": 5880,
+      "upkeep": 427,
+      "str": 18,
+      "vit": 14,
+      "agi": 19,
+      "int": 12,
+      "wis": 12
+    },
+    {
+      "id": "adv_v6_x10_healer",
+      "name": "클레어",
+      "job": "healer",
+      "level": 70,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "gravehall",
+      "design_village": 6,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 5960,
+      "upkeep": 434,
+      "str": 12,
+      "vit": 15,
+      "agi": 14,
+      "int": 16,
+      "wis": 19
+    },
+    {
+      "id": "adv_v7_x1_tank",
+      "name": "아이언",
+      "job": "tank",
+      "level": 74,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 5080,
+      "upkeep": 370,
+      "str": 17,
+      "vit": 19,
+      "agi": 13,
+      "int": 12,
+      "wis": 13
+    },
+    {
+      "id": "adv_v7_x2_dps",
+      "name": "셀리아",
+      "job": "dps",
+      "level": 74,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 5080,
+      "upkeep": 370,
+      "str": 18,
+      "vit": 14,
+      "agi": 19,
+      "int": 12,
+      "wis": 12
+    },
+    {
+      "id": "adv_v7_x3_healer",
+      "name": "브로크",
+      "job": "healer",
+      "level": 75,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 5150,
+      "upkeep": 375,
+      "str": 12,
+      "vit": 15,
+      "agi": 14,
+      "int": 16,
+      "wis": 19
+    },
+    {
+      "id": "adv_v7_x4_mage",
+      "name": "나디아",
+      "job": "mage",
+      "level": 76,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 6470,
+      "upkeep": 471,
+      "str": 12,
+      "vit": 14,
+      "agi": 15,
+      "int": 22,
+      "wis": 18
+    },
+    {
+      "id": "adv_v7_x5_tank",
+      "name": "쿼터스",
+      "job": "tank",
+      "level": 77,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 6560,
+      "upkeep": 477,
+      "str": 18,
+      "vit": 20,
+      "agi": 14,
+      "int": 13,
+      "wis": 14
+    },
+    {
+      "id": "adv_v7_x6_dps",
+      "name": "엘레느",
+      "job": "dps",
+      "level": 78,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 6640,
+      "upkeep": 483,
+      "str": 19,
+      "vit": 15,
+      "agi": 20,
+      "int": 13,
+      "wis": 13
+    },
+    {
+      "id": "adv_v7_x7_healer",
+      "name": "스톤",
+      "job": "healer",
+      "level": 79,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 6730,
+      "upkeep": 489,
+      "str": 13,
+      "vit": 16,
+      "agi": 15,
+      "int": 17,
+      "wis": 20
+    },
+    {
+      "id": "adv_v7_x8_mage",
+      "name": "미리암",
+      "job": "mage",
+      "level": 80,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 6820,
+      "upkeep": 496,
+      "str": 13,
+      "vit": 15,
+      "agi": 16,
+      "int": 23,
+      "wis": 19
+    },
+    {
+      "id": "adv_v7_x9_healer",
+      "name": "발터",
+      "job": "healer",
+      "level": 81,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은총"
+      ],
+      "contract": 6900,
+      "upkeep": 502,
+      "str": 14,
+      "vit": 17,
+      "agi": 16,
+      "int": 18,
+      "wis": 22
+    },
+    {
+      "id": "adv_v7_x10_mage",
+      "name": "조이",
+      "job": "mage",
+      "level": 82,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "stoneguard",
+      "design_village": 7,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성"
+      ],
+      "contract": 9020,
+      "upkeep": 656,
+      "str": 14,
+      "vit": 16,
+      "agi": 17,
+      "int": 24,
+      "wis": 21
+    },
+    {
+      "id": "adv_v8_x1_tank",
+      "name": "네메시스",
+      "job": "tank",
+      "level": 86,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 5910,
+      "upkeep": 430,
+      "str": 18,
+      "vit": 21,
+      "agi": 14,
+      "int": 13,
+      "wis": 14
+    },
+    {
+      "id": "adv_v8_x2_dps",
+      "name": "카일라",
+      "job": "dps",
+      "level": 86,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 5910,
+      "upkeep": 430,
+      "str": 19,
+      "vit": 15,
+      "agi": 21,
+      "int": 13,
+      "wis": 13
+    },
+    {
+      "id": "adv_v8_x3_healer",
+      "name": "아비스",
+      "job": "healer",
+      "level": 87,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 7410,
+      "upkeep": 539,
+      "str": 14,
+      "vit": 17,
+      "agi": 16,
+      "int": 18,
+      "wis": 22
+    },
+    {
+      "id": "adv_v8_x4_mage",
+      "name": "소라",
+      "job": "mage",
+      "level": 88,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 7500,
+      "upkeep": 545,
+      "str": 14,
+      "vit": 16,
+      "agi": 17,
+      "int": 24,
+      "wis": 20
+    },
+    {
+      "id": "adv_v8_x5_tank",
+      "name": "크롬",
+      "job": "tank",
+      "level": 89,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 7580,
+      "upkeep": 551,
+      "str": 20,
+      "vit": 23,
+      "agi": 16,
+      "int": 15,
+      "wis": 16
+    },
+    {
+      "id": "adv_v8_x6_dps",
+      "name": "리안",
+      "job": "dps",
+      "level": 90,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 7670,
+      "upkeep": 558,
+      "str": 22,
+      "vit": 17,
+      "agi": 23,
+      "int": 15,
+      "wis": 15
+    },
+    {
+      "id": "adv_v8_x7_healer",
+      "name": "팬텀",
+      "job": "healer",
+      "level": 91,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 7750,
+      "upkeep": 564,
+      "str": 15,
+      "vit": 18,
+      "agi": 17,
+      "int": 19,
+      "wis": 23
+    },
+    {
+      "id": "adv_v8_x8_mage",
+      "name": "유니",
+      "job": "mage",
+      "level": 92,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 7840,
+      "upkeep": 570,
+      "str": 14,
+      "vit": 16,
+      "agi": 17,
+      "int": 24,
+      "wis": 20
+    },
+    {
+      "id": "adv_v8_x9_mage",
+      "name": "레비아",
+      "job": "mage",
+      "level": 93,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "연구"
+      ],
+      "contract": 10230,
+      "upkeep": 744,
+      "str": 15,
+      "vit": 17,
+      "agi": 18,
+      "int": 25,
+      "wis": 22
+    },
+    {
+      "id": "adv_v8_x10_tank",
+      "name": "제피르",
+      "job": "tank",
+      "level": 94,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "abyssgate",
+      "design_village": 8,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "대치"
+      ],
+      "contract": 10340,
+      "upkeep": 752,
+      "str": 22,
+      "vit": 24,
+      "agi": 17,
+      "int": 16,
+      "wis": 17
+    },
+    {
+      "id": "adv_v9_x1_tank",
+      "name": "아포칼",
+      "job": "tank",
+      "level": 97,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 6660,
+      "upkeep": 485,
+      "str": 21,
+      "vit": 23,
+      "agi": 16,
+      "int": 15,
+      "wis": 16
+    },
+    {
+      "id": "adv_v9_x2_dps",
+      "name": "루멘",
+      "job": "dps",
+      "level": 97,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 8260,
+      "upkeep": 601,
+      "str": 23,
+      "vit": 18,
+      "agi": 24,
+      "int": 16,
+      "wis": 16
+    },
+    {
+      "id": "adv_v9_x3_healer",
+      "name": "카오스",
+      "job": "healer",
+      "level": 97,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 8260,
+      "upkeep": 601,
+      "str": 16,
+      "vit": 19,
+      "agi": 18,
+      "int": 20,
+      "wis": 24
+    },
+    {
+      "id": "adv_v9_x4_mage",
+      "name": "아스트라",
+      "job": "mage",
+      "level": 98,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 8350,
+      "upkeep": 607,
+      "str": 15,
+      "vit": 17,
+      "agi": 18,
+      "int": 25,
+      "wis": 22
+    },
+    {
+      "id": "adv_v9_x5_tank",
+      "name": "엔드",
+      "job": "tank",
+      "level": 98,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 8350,
+      "upkeep": 607,
+      "str": 22,
+      "vit": 24,
+      "agi": 17,
+      "int": 16,
+      "wis": 17
+    },
+    {
+      "id": "adv_v9_x6_dps",
+      "name": "피오라",
+      "job": "dps",
+      "level": 98,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 8350,
+      "upkeep": 607,
+      "str": 23,
+      "vit": 18,
+      "agi": 24,
+      "int": 16,
+      "wis": 16
+    },
+    {
+      "id": "adv_v9_x7_healer",
+      "name": "오메가",
+      "job": "healer",
+      "level": 99,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 10890,
+      "upkeep": 792,
+      "str": 17,
+      "vit": 21,
+      "agi": 20,
+      "int": 22,
+      "wis": 25
+    },
+    {
+      "id": "adv_v9_x8_mage",
+      "name": "세이라스",
+      "job": "mage",
+      "level": 99,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 10890,
+      "upkeep": 792,
+      "str": 16,
+      "vit": 18,
+      "agi": 20,
+      "int": 27,
+      "wis": 23
+    },
+    {
+      "id": "adv_v9_x9_tank",
+      "name": "파이널",
+      "job": "tank",
+      "level": 99,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 10890,
+      "upkeep": 792,
+      "str": 23,
+      "vit": 25,
+      "agi": 18,
+      "int": 17,
+      "wis": 18
+    },
+    {
+      "id": "adv_v9_x10_dps",
+      "name": "에덴",
+      "job": "dps",
+      "level": 100,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mistfall",
+      "design_village": 9,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 11000,
+      "upkeep": 800,
+      "str": 24,
+      "vit": 20,
+      "agi": 25,
+      "int": 17,
+      "wis": 17
+    }
   ]
 }
