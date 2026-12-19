@@ -435,14 +435,24 @@ func _build_training() -> void:
 	for m in GameState.members:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
+		row.custom_minimum_size = Vector2(0, 58)
 		var need := GameState.exp_to_next_level(int(m.get("level", 1)))
-		var exp_txt := "최대" if need <= 0 else "%d/%d" % [int(m.get("exp", 0)), need]
-		row.add_child(UIStyle.label("%s  %s  Lv.%d  EXP %s  %s" % [
-			m.get("name"), UIStyle.job_name(m.get("job")), m.get("level"), exp_txt,
-			"부상" if m.get("injured") else "훈련 가능"
-		], 14))
+		var exp_txt := "최대" if need <= 0 else "%d / %d" % [int(m.get("exp", 0)), need]
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		info.add_theme_constant_override("separation", 2)
+		var name_l := UIStyle.label("%s  %s  Lv.%d" % [
+			m.get("name"), UIStyle.job_name(m.get("job")), int(m.get("level", 1)),
+		], 22)
+		info.add_child(name_l)
+		var exp_l := UIStyle.label("EXP %s  %s" % [
+			exp_txt, "부상" if m.get("injured") else "훈련 가능",
+		], 20, UIStyle.TEXT_DIM)
+		info.add_child(exp_l)
+		row.add_child(info)
 		var btn := Button.new()
 		btn.text = "훈련"
+		btn.custom_minimum_size = Vector2(88, 40)
 		btn.disabled = m.get("injured", false)
 		UIStyle.apply_button(btn)
 		var mid := str(m.get("id"))
