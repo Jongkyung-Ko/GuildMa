@@ -1,5 +1,5 @@
 {
-  "note": "Inn scouts filtered by village_id. design_village 1~9 match Member_Monster_Stats §4. Each village has base scouts plus +10 extras; later villages keep tank/dps/healer/mage balance.",
+  "note": "Inn scouts filtered by village_id. req_reputation = starting_reputation(10) + one clear of each mission type (q_exterminate/q_herb/q_escort/q_ruins) in that village (base rep × village_band_mult). See Design_Documents/GuildMaster_Inn_Scouts_v1.0.md.",
   "pool": [
     {
       "id": "adv_gray",
@@ -24,7 +24,8 @@
       "vit": 10,
       "agi": 4,
       "int": 2,
-      "wis": 3
+      "wis": 3,
+      "req_reputation": 89
     },
     {
       "id": "adv_mielle",
@@ -49,7 +50,8 @@
       "vit": 4,
       "agi": 5,
       "int": 12,
-      "wis": 8
+      "wis": 8,
+      "req_reputation": 89
     },
     {
       "id": "adv_rohan",
@@ -74,7 +76,8 @@
       "vit": 5,
       "agi": 11,
       "int": 3,
-      "wis": 2
+      "wis": 2,
+      "req_reputation": 89
     },
     {
       "id": "adv_elina",
@@ -99,7 +102,8 @@
       "vit": 6,
       "agi": 5,
       "int": 7,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 89
     },
     {
       "id": "adv_borin",
@@ -124,7 +128,8 @@
       "vit": 14,
       "agi": 3,
       "int": 3,
-      "wis": 4
+      "wis": 4,
+      "req_reputation": 89
     },
     {
       "id": "adv_sena",
@@ -149,7 +154,8 @@
       "vit": 4,
       "agi": 13,
       "int": 4,
-      "wis": 3
+      "wis": 3,
+      "req_reputation": 89
     },
     {
       "id": "adv_v2_drake",
@@ -174,7 +180,8 @@
       "vit": 11,
       "agi": 5,
       "int": 3,
-      "wis": 4
+      "wis": 4,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_silvia",
@@ -199,7 +206,8 @@
       "vit": 6,
       "agi": 12,
       "int": 4,
-      "wis": 3
+      "wis": 3,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_owen",
@@ -224,7 +232,8 @@
       "vit": 7,
       "agi": 6,
       "int": 8,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_bella",
@@ -249,7 +258,8 @@
       "vit": 5,
       "agi": 6,
       "int": 14,
-      "wis": 9
+      "wis": 9,
+      "req_reputation": 109
     },
     {
       "id": "adv_v3_charon",
@@ -274,7 +284,8 @@
       "vit": 13,
       "agi": 5,
       "int": 4,
-      "wis": 5
+      "wis": 5,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_nox",
@@ -299,7 +310,8 @@
       "vit": 7,
       "agi": 13,
       "int": 4,
-      "wis": 3
+      "wis": 3,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_iris",
@@ -324,7 +336,8 @@
       "vit": 8,
       "agi": 7,
       "int": 9,
-      "wis": 14
+      "wis": 14,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_morgan",
@@ -349,7 +362,8 @@
       "vit": 6,
       "agi": 7,
       "int": 16,
-      "wis": 11
+      "wis": 11,
+      "req_reputation": 129
     },
     {
       "id": "adv_v4_ulfric",
@@ -374,7 +388,8 @@
       "vit": 14,
       "agi": 6,
       "int": 4,
-      "wis": 6
+      "wis": 6,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_shar",
@@ -399,7 +414,8 @@
       "vit": 8,
       "agi": 14,
       "int": 5,
-      "wis": 4
+      "wis": 4,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_freyja",
@@ -424,7 +440,8 @@
       "vit": 9,
       "agi": 8,
       "int": 10,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_aster",
@@ -449,7 +466,8 @@
       "vit": 7,
       "agi": 8,
       "int": 15,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 149
     },
     {
       "id": "adv_v5_garon",
@@ -474,7 +492,8 @@
       "vit": 16,
       "agi": 7,
       "int": 5,
-      "wis": 7
+      "wis": 7,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_nikita",
@@ -499,7 +518,8 @@
       "vit": 9,
       "agi": 15,
       "int": 5,
-      "wis": 5
+      "wis": 5,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_selene",
@@ -524,7 +544,8 @@
       "vit": 10,
       "agi": 9,
       "int": 11,
-      "wis": 17
+      "wis": 17,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_obrik",
@@ -549,7 +570,8 @@
       "vit": 8,
       "agi": 9,
       "int": 16,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 168
     },
     {
       "id": "adv_v6_dolgram",
@@ -574,7 +596,8 @@
       "vit": 17,
       "agi": 7,
       "int": 5,
-      "wis": 8
+      "wis": 8,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_raven",
@@ -599,7 +622,8 @@
       "vit": 10,
       "agi": 16,
       "int": 6,
-      "wis": 5
+      "wis": 5,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_miriel",
@@ -624,7 +648,8 @@
       "vit": 11,
       "agi": 9,
       "int": 12,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_zapix",
@@ -649,7 +674,8 @@
       "vit": 9,
       "agi": 10,
       "int": 18,
-      "wis": 14
+      "wis": 14,
+      "req_reputation": 193
     },
     {
       "id": "adv_v7_harkon",
@@ -674,7 +700,8 @@
       "vit": 18,
       "agi": 8,
       "int": 6,
-      "wis": 8
+      "wis": 8,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_zesta",
@@ -699,7 +726,8 @@
       "vit": 11,
       "agi": 18,
       "int": 6,
-      "wis": 6
+      "wis": 6,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_aurel",
@@ -724,7 +752,8 @@
       "vit": 12,
       "agi": 10,
       "int": 13,
-      "wis": 18
+      "wis": 18,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_sirius",
@@ -749,7 +778,8 @@
       "vit": 10,
       "agi": 11,
       "int": 19,
-      "wis": 15
+      "wis": 15,
+      "req_reputation": 222
     },
     {
       "id": "adv_v8_titan",
@@ -774,7 +804,8 @@
       "vit": 20,
       "agi": 9,
       "int": 6,
-      "wis": 9
+      "wis": 9,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_shade",
@@ -799,7 +830,8 @@
       "vit": 12,
       "agi": 19,
       "int": 7,
-      "wis": 6
+      "wis": 6,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_lumina",
@@ -824,7 +856,8 @@
       "vit": 13,
       "agi": 11,
       "int": 14,
-      "wis": 19
+      "wis": 19,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_void",
@@ -849,7 +882,8 @@
       "vit": 11,
       "agi": 12,
       "int": 21,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 255
     },
     {
       "id": "adv_v9_ignis",
@@ -874,7 +908,8 @@
       "vit": 22,
       "agi": 10,
       "int": 7,
-      "wis": 10
+      "wis": 10,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_aether",
@@ -899,7 +934,8 @@
       "vit": 13,
       "agi": 21,
       "int": 8,
-      "wis": 7
+      "wis": 7,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_serena",
@@ -924,7 +960,8 @@
       "vit": 14,
       "agi": 12,
       "int": 15,
-      "wis": 20
+      "wis": 20,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_nova",
@@ -949,7 +986,8 @@
       "vit": 12,
       "agi": 13,
       "int": 22,
-      "wis": 18
+      "wis": 18,
+      "req_reputation": 294
     },
     {
       "id": "adv_v1_x1_tank",
@@ -974,7 +1012,8 @@
       "vit": 10,
       "agi": 4,
       "int": 3,
-      "wis": 4
+      "wis": 4,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x2_dps",
@@ -999,7 +1038,8 @@
       "vit": 5,
       "agi": 10,
       "int": 3,
-      "wis": 3
+      "wis": 3,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x3_healer",
@@ -1024,7 +1064,8 @@
       "vit": 6,
       "agi": 5,
       "int": 7,
-      "wis": 10
+      "wis": 10,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x4_mage",
@@ -1049,7 +1090,8 @@
       "vit": 4,
       "agi": 5,
       "int": 11,
-      "wis": 8
+      "wis": 8,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x5_tank",
@@ -1074,7 +1116,8 @@
       "vit": 10,
       "agi": 4,
       "int": 3,
-      "wis": 4
+      "wis": 4,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x6_dps",
@@ -1099,7 +1142,8 @@
       "vit": 5,
       "agi": 10,
       "int": 3,
-      "wis": 3
+      "wis": 3,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x7_healer",
@@ -1124,7 +1168,8 @@
       "vit": 6,
       "agi": 5,
       "int": 7,
-      "wis": 10
+      "wis": 10,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x8_mage",
@@ -1149,7 +1194,8 @@
       "vit": 5,
       "agi": 6,
       "int": 12,
-      "wis": 9
+      "wis": 9,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x9_tank",
@@ -1174,7 +1220,8 @@
       "vit": 11,
       "agi": 5,
       "int": 4,
-      "wis": 5
+      "wis": 5,
+      "req_reputation": 89
     },
     {
       "id": "adv_v1_x10_dps",
@@ -1199,7 +1246,8 @@
       "vit": 6,
       "agi": 12,
       "int": 4,
-      "wis": 4
+      "wis": 4,
+      "req_reputation": 89
     },
     {
       "id": "adv_v2_x1_tank",
@@ -1224,7 +1272,8 @@
       "vit": 11,
       "agi": 5,
       "int": 4,
-      "wis": 5
+      "wis": 5,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x2_dps",
@@ -1249,7 +1298,8 @@
       "vit": 6,
       "agi": 11,
       "int": 4,
-      "wis": 4
+      "wis": 4,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x3_healer",
@@ -1274,7 +1324,8 @@
       "vit": 7,
       "agi": 6,
       "int": 8,
-      "wis": 11
+      "wis": 11,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x4_mage",
@@ -1299,7 +1350,8 @@
       "vit": 6,
       "agi": 7,
       "int": 13,
-      "wis": 10
+      "wis": 10,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x5_tank",
@@ -1324,7 +1376,8 @@
       "vit": 12,
       "agi": 6,
       "int": 5,
-      "wis": 6
+      "wis": 6,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x6_dps",
@@ -1349,7 +1402,8 @@
       "vit": 7,
       "agi": 12,
       "int": 5,
-      "wis": 5
+      "wis": 5,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x7_healer",
@@ -1374,7 +1428,8 @@
       "vit": 8,
       "agi": 7,
       "int": 9,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x8_mage",
@@ -1399,7 +1454,8 @@
       "vit": 6,
       "agi": 7,
       "int": 13,
-      "wis": 10
+      "wis": 10,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x9_dps",
@@ -1424,7 +1480,8 @@
       "vit": 7,
       "agi": 13,
       "int": 5,
-      "wis": 5
+      "wis": 5,
+      "req_reputation": 109
     },
     {
       "id": "adv_v2_x10_healer",
@@ -1449,7 +1506,8 @@
       "vit": 8,
       "agi": 7,
       "int": 9,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 109
     },
     {
       "id": "adv_v3_x1_tank",
@@ -1474,7 +1532,8 @@
       "vit": 13,
       "agi": 7,
       "int": 6,
-      "wis": 7
+      "wis": 7,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x2_dps",
@@ -1499,7 +1558,8 @@
       "vit": 8,
       "agi": 13,
       "int": 6,
-      "wis": 6
+      "wis": 6,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x3_healer",
@@ -1524,7 +1584,8 @@
       "vit": 9,
       "agi": 8,
       "int": 10,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x4_mage",
@@ -1549,7 +1610,8 @@
       "vit": 7,
       "agi": 8,
       "int": 14,
-      "wis": 11
+      "wis": 11,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x5_tank",
@@ -1574,7 +1636,8 @@
       "vit": 13,
       "agi": 7,
       "int": 6,
-      "wis": 7
+      "wis": 7,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x6_dps",
@@ -1599,7 +1662,8 @@
       "vit": 8,
       "agi": 13,
       "int": 6,
-      "wis": 6
+      "wis": 6,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x7_healer",
@@ -1624,7 +1688,8 @@
       "vit": 9,
       "agi": 8,
       "int": 10,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x8_mage",
@@ -1649,7 +1714,8 @@
       "vit": 8,
       "agi": 9,
       "int": 16,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x9_healer",
@@ -1674,7 +1740,8 @@
       "vit": 11,
       "agi": 9,
       "int": 12,
-      "wis": 15
+      "wis": 15,
+      "req_reputation": 129
     },
     {
       "id": "adv_v3_x10_mage",
@@ -1699,7 +1766,8 @@
       "vit": 8,
       "agi": 9,
       "int": 16,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 129
     },
     {
       "id": "adv_v4_x1_tank",
@@ -1724,7 +1792,8 @@
       "vit": 14,
       "agi": 8,
       "int": 7,
-      "wis": 8
+      "wis": 8,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x2_dps",
@@ -1749,7 +1818,8 @@
       "vit": 9,
       "agi": 14,
       "int": 7,
-      "wis": 7
+      "wis": 7,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x3_healer",
@@ -1774,7 +1844,8 @@
       "vit": 10,
       "agi": 9,
       "int": 11,
-      "wis": 14
+      "wis": 14,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x4_mage",
@@ -1799,7 +1870,8 @@
       "vit": 9,
       "agi": 10,
       "int": 16,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x5_tank",
@@ -1824,7 +1896,8 @@
       "vit": 15,
       "agi": 9,
       "int": 8,
-      "wis": 9
+      "wis": 9,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x6_dps",
@@ -1849,7 +1922,8 @@
       "vit": 10,
       "agi": 15,
       "int": 8,
-      "wis": 8
+      "wis": 8,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x7_healer",
@@ -1874,7 +1948,8 @@
       "vit": 11,
       "agi": 10,
       "int": 12,
-      "wis": 15
+      "wis": 15,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x8_mage",
@@ -1899,7 +1974,8 @@
       "vit": 9,
       "agi": 11,
       "int": 17,
-      "wis": 14
+      "wis": 14,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x9_mage",
@@ -1924,7 +2000,8 @@
       "vit": 9,
       "agi": 11,
       "int": 17,
-      "wis": 14
+      "wis": 14,
+      "req_reputation": 149
     },
     {
       "id": "adv_v4_x10_tank",
@@ -1949,7 +2026,8 @@
       "vit": 16,
       "agi": 9,
       "int": 8,
-      "wis": 9
+      "wis": 9,
+      "req_reputation": 149
     },
     {
       "id": "adv_v5_x1_tank",
@@ -1974,7 +2052,8 @@
       "vit": 16,
       "agi": 10,
       "int": 9,
-      "wis": 10
+      "wis": 10,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x2_dps",
@@ -1999,7 +2078,8 @@
       "vit": 11,
       "agi": 16,
       "int": 9,
-      "wis": 9
+      "wis": 9,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x3_healer",
@@ -2024,7 +2104,8 @@
       "vit": 12,
       "agi": 11,
       "int": 13,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x4_mage",
@@ -2049,7 +2130,8 @@
       "vit": 10,
       "agi": 11,
       "int": 17,
-      "wis": 14
+      "wis": 14,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x5_tank",
@@ -2074,7 +2156,8 @@
       "vit": 16,
       "agi": 10,
       "int": 9,
-      "wis": 10
+      "wis": 10,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x6_dps",
@@ -2099,7 +2182,8 @@
       "vit": 11,
       "agi": 16,
       "int": 9,
-      "wis": 9
+      "wis": 9,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x7_healer",
@@ -2124,7 +2208,8 @@
       "vit": 13,
       "agi": 12,
       "int": 14,
-      "wis": 17
+      "wis": 17,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x8_mage",
@@ -2149,7 +2234,8 @@
       "vit": 12,
       "agi": 13,
       "int": 19,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x9_tank",
@@ -2174,7 +2260,8 @@
       "vit": 18,
       "agi": 12,
       "int": 11,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 168
     },
     {
       "id": "adv_v5_x10_dps",
@@ -2199,7 +2286,8 @@
       "vit": 13,
       "agi": 18,
       "int": 11,
-      "wis": 11
+      "wis": 11,
+      "req_reputation": 168
     },
     {
       "id": "adv_v6_x1_tank",
@@ -2224,7 +2312,8 @@
       "vit": 17,
       "agi": 11,
       "int": 10,
-      "wis": 11
+      "wis": 11,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x2_dps",
@@ -2249,7 +2338,8 @@
       "vit": 12,
       "agi": 17,
       "int": 10,
-      "wis": 10
+      "wis": 10,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x3_healer",
@@ -2274,7 +2364,8 @@
       "vit": 13,
       "agi": 12,
       "int": 14,
-      "wis": 17
+      "wis": 17,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x4_mage",
@@ -2299,7 +2390,8 @@
       "vit": 12,
       "agi": 13,
       "int": 19,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x5_tank",
@@ -2324,7 +2416,8 @@
       "vit": 18,
       "agi": 12,
       "int": 11,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x6_dps",
@@ -2349,7 +2442,8 @@
       "vit": 14,
       "agi": 19,
       "int": 12,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x7_healer",
@@ -2374,7 +2468,8 @@
       "vit": 15,
       "agi": 14,
       "int": 16,
-      "wis": 19
+      "wis": 19,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x8_mage",
@@ -2399,7 +2494,8 @@
       "vit": 13,
       "agi": 14,
       "int": 20,
-      "wis": 17
+      "wis": 17,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x9_dps",
@@ -2424,7 +2520,8 @@
       "vit": 14,
       "agi": 19,
       "int": 12,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 193
     },
     {
       "id": "adv_v6_x10_healer",
@@ -2449,7 +2546,8 @@
       "vit": 15,
       "agi": 14,
       "int": 16,
-      "wis": 19
+      "wis": 19,
+      "req_reputation": 193
     },
     {
       "id": "adv_v7_x1_tank",
@@ -2474,7 +2572,8 @@
       "vit": 19,
       "agi": 13,
       "int": 12,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x2_dps",
@@ -2499,7 +2598,8 @@
       "vit": 14,
       "agi": 19,
       "int": 12,
-      "wis": 12
+      "wis": 12,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x3_healer",
@@ -2524,7 +2624,8 @@
       "vit": 15,
       "agi": 14,
       "int": 16,
-      "wis": 19
+      "wis": 19,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x4_mage",
@@ -2549,7 +2650,8 @@
       "vit": 14,
       "agi": 15,
       "int": 22,
-      "wis": 18
+      "wis": 18,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x5_tank",
@@ -2574,7 +2676,8 @@
       "vit": 20,
       "agi": 14,
       "int": 13,
-      "wis": 14
+      "wis": 14,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x6_dps",
@@ -2599,7 +2702,8 @@
       "vit": 15,
       "agi": 20,
       "int": 13,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x7_healer",
@@ -2624,7 +2728,8 @@
       "vit": 16,
       "agi": 15,
       "int": 17,
-      "wis": 20
+      "wis": 20,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x8_mage",
@@ -2649,7 +2754,8 @@
       "vit": 15,
       "agi": 16,
       "int": 23,
-      "wis": 19
+      "wis": 19,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x9_healer",
@@ -2674,7 +2780,8 @@
       "vit": 17,
       "agi": 16,
       "int": 18,
-      "wis": 22
+      "wis": 22,
+      "req_reputation": 222
     },
     {
       "id": "adv_v7_x10_mage",
@@ -2699,7 +2806,8 @@
       "vit": 16,
       "agi": 17,
       "int": 24,
-      "wis": 21
+      "wis": 21,
+      "req_reputation": 222
     },
     {
       "id": "adv_v8_x1_tank",
@@ -2724,7 +2832,8 @@
       "vit": 21,
       "agi": 14,
       "int": 13,
-      "wis": 14
+      "wis": 14,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x2_dps",
@@ -2749,7 +2858,8 @@
       "vit": 15,
       "agi": 21,
       "int": 13,
-      "wis": 13
+      "wis": 13,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x3_healer",
@@ -2774,7 +2884,8 @@
       "vit": 17,
       "agi": 16,
       "int": 18,
-      "wis": 22
+      "wis": 22,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x4_mage",
@@ -2799,7 +2910,8 @@
       "vit": 16,
       "agi": 17,
       "int": 24,
-      "wis": 20
+      "wis": 20,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x5_tank",
@@ -2824,7 +2936,8 @@
       "vit": 23,
       "agi": 16,
       "int": 15,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x6_dps",
@@ -2849,7 +2962,8 @@
       "vit": 17,
       "agi": 23,
       "int": 15,
-      "wis": 15
+      "wis": 15,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x7_healer",
@@ -2874,7 +2988,8 @@
       "vit": 18,
       "agi": 17,
       "int": 19,
-      "wis": 23
+      "wis": 23,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x8_mage",
@@ -2899,7 +3014,8 @@
       "vit": 16,
       "agi": 17,
       "int": 24,
-      "wis": 20
+      "wis": 20,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x9_mage",
@@ -2924,7 +3040,8 @@
       "vit": 17,
       "agi": 18,
       "int": 25,
-      "wis": 22
+      "wis": 22,
+      "req_reputation": 255
     },
     {
       "id": "adv_v8_x10_tank",
@@ -2949,7 +3066,8 @@
       "vit": 24,
       "agi": 17,
       "int": 16,
-      "wis": 17
+      "wis": 17,
+      "req_reputation": 255
     },
     {
       "id": "adv_v9_x1_tank",
@@ -2974,7 +3092,8 @@
       "vit": 23,
       "agi": 16,
       "int": 15,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x2_dps",
@@ -2999,7 +3118,8 @@
       "vit": 18,
       "agi": 24,
       "int": 16,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x3_healer",
@@ -3024,7 +3144,8 @@
       "vit": 19,
       "agi": 18,
       "int": 20,
-      "wis": 24
+      "wis": 24,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x4_mage",
@@ -3049,7 +3170,8 @@
       "vit": 17,
       "agi": 18,
       "int": 25,
-      "wis": 22
+      "wis": 22,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x5_tank",
@@ -3074,7 +3196,8 @@
       "vit": 24,
       "agi": 17,
       "int": 16,
-      "wis": 17
+      "wis": 17,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x6_dps",
@@ -3099,7 +3222,8 @@
       "vit": 18,
       "agi": 24,
       "int": 16,
-      "wis": 16
+      "wis": 16,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x7_healer",
@@ -3124,7 +3248,8 @@
       "vit": 21,
       "agi": 20,
       "int": 22,
-      "wis": 25
+      "wis": 25,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x8_mage",
@@ -3149,7 +3274,8 @@
       "vit": 18,
       "agi": 20,
       "int": 27,
-      "wis": 23
+      "wis": 23,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x9_tank",
@@ -3174,7 +3300,8 @@
       "vit": 25,
       "agi": 18,
       "int": 17,
-      "wis": 18
+      "wis": 18,
+      "req_reputation": 294
     },
     {
       "id": "adv_v9_x10_dps",
@@ -3199,7 +3326,8 @@
       "vit": 20,
       "agi": 25,
       "int": 17,
-      "wis": 17
+      "wis": 17,
+      "req_reputation": 294
     }
   ]
 }

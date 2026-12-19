@@ -49,6 +49,7 @@ func _run() -> void:
 		print("OK shop purchase / gold")
 
 	var adv: Dictionary = gs.adventurer_pool[0]
+	gs.reputation = maxi(int(gs.reputation), int(adv.get("req_reputation", 0)))
 	var before: int = gs.members.size()
 	if not gs.recruit_adventurer(adv):
 		printerr("FAIL recruit")
