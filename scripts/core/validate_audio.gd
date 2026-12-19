@@ -46,6 +46,7 @@ const MP3_EXPECT := {
 	"hunt": "res://assets/audio/music/hunting_ground_bgm.mp3",
 	"combat": "res://assets/audio/music/tobitate_aoi_sora.mp3",
 	"mission": "res://assets/audio/music/victory_s_sharp_edge.mp3",
+	"mission_boss": "res://assets/audio/music/gloria_nell_arena.mp3",
 	"boss": "res://assets/audio/music/boss_battle_bgm.mp3",
 	"combat_boss": "res://assets/audio/music/boss_battle_bgm.mp3",
 	"credits": "res://assets/audio/music/ending_credits_bgm.mp3",
@@ -750,6 +751,47 @@ func _run() -> void:
 		failed += 1
 	else:
 		_pass("Mission tile hop keeps mission MP3 (%.3f → %.3f)" % [mission_pos, mission_pos_after])
+	# Boss tile switches to the supplied arena MP3.
+	if gs:
+		gs.call("new_game")
+		root.set_meta("village_town_id", "elderwood")
+		if not bool(gs.call("accept_quest", "q_exterminate")):
+			print("FAIL: could not accept q_exterminate for mission boss BGM")
+			failed += 1
+		var started: Dictionary = gs.call("start_mission_combat", "q_exterminate", "elderwood")
+		if not bool(started.get("ok", false)):
+			print("FAIL: start_mission_combat for boss BGM: ", started)
+			failed += 1
+		else:
+			var run: Dictionary = gs.call("get_mission_run", "q_exterminate", "elderwood")
+			run["current_tile"] = int(run.get("tile_count", 7))
+			var boss_tile: Dictionary = gs.call("mission_current_tile_def", "q_exterminate", "elderwood")
+			if str(boss_tile.get("boss_id", "")) == "":
+				print("FAIL: final mission tile has no boss_id")
+				failed += 1
+			audio.call("on_enter_combat", false)
+			await _wait_bgm_ready(audio)
+			var boss_player: AudioStreamPlayer = audio.get("_bgm")
+			print("LOG: mission boss BGM key=%s mode=%s path=%s" % [
+				audio.call("get_current_bgm"), audio.call("get_combat_mode"), paths.get(audio.call("get_current_bgm"), "")
+			])
+			if str(audio.call("get_current_bgm")) != "mission_boss" or str(audio.call("get_combat_mode")) != "mission_boss":
+				print("FAIL: mission boss tile expected mission_boss got %s/%s" % [
+					audio.call("get_current_bgm"), audio.call("get_combat_mode")
+				])
+				failed += 1
+			elif not str(paths.get("mission_boss", "")).ends_with("gloria_nell_arena.mp3"):
+				print("FAIL: mission boss path is not gloria_nell_arena.mp3")
+				failed += 1
+			elif boss_player == null or not (boss_player.stream is AudioStreamMP3):
+				print("FAIL: mission boss stream is not AudioStreamMP3")
+				failed += 1
+			elif not bool((boss_player.stream as AudioStreamMP3).loop):
+				print("FAIL: mission boss MP3 is not looping")
+				failed += 1
+			else:
+				_pass("Mission boss tile → looping gloria_nell_arena.mp3")
+			gs.call("leave_mission_session")
 	root.set_meta("mission_quest_id", "")
 	root.set_meta("dungeon_id", "shadow_crypt")
 	root.set_meta("dungeon_floor", 1)
