@@ -5,7 +5,6 @@ extends Control
 
 signal continued
 
-const EXP_PER_LEVEL := 100
 
 ## Hunt drop ids that are not in the item catalog yet.
 const FALLBACK_NAMES := {
@@ -215,11 +214,14 @@ func _fill_party(members) -> void:
 			text = "%s  Lv.%d→%d  레벨 업" % [str(entry.get("name", "")), lv0, lv1]
 			color = UIStyle.GOLD_BRIGHT
 		else:
-			text = "%s  Lv.%d  %d/%d" % [
+			var need := 100
+			if GameState and GameState.has_method("exp_to_next_level"):
+				need = int(GameState.exp_to_next_level(lv1))
+			var frac := "최대" if need <= 0 else "%d/%d" % [int(entry.get("exp", 0)), need]
+			text = "%s  Lv.%d  %s" % [
 				str(entry.get("name", "")),
 				lv1,
-				int(entry.get("exp", 0)),
-				EXP_PER_LEVEL,
+				frac,
 			]
 		var row := UIStyle.label(text, 13, color)
 		row.autowrap_mode = TextServer.AUTOWRAP_OFF

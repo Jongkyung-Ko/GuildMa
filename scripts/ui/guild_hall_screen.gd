@@ -1502,7 +1502,9 @@ func _refresh_detail() -> void:
 	meta.add_child(UIStyle.label("%s  ·  Lv.%d" % [UIStyle.job_name(str(m.get("job", ""))), int(m.get("level", 1))], 13))
 	var preview := GameState.compute_combat_preview(m)
 	meta.add_child(UIStyle.label("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 14, UIStyle.GOLD_BRIGHT))
-	meta.add_child(UIStyle.label("EXP %d / 100" % int(m.get("exp", 0)), 12, UIStyle.TEXT_DIM))
+	var need := GameState.exp_to_next_level(int(m.get("level", 1)))
+	var exp_txt := "EXP 최대" if need <= 0 else "EXP %d / %d" % [int(m.get("exp", 0)), need]
+	meta.add_child(UIStyle.label(exp_txt, 12, UIStyle.TEXT_DIM))
 	var pk := GameState.member_party_kind(str(m.get("id", "")))
 	var party_txt := GameState.guild_party_label(pk) if pk != "" else "대기"
 	meta.add_child(UIStyle.label("배정: %s" % party_txt, 12, UIStyle.TEXT_DIM))

@@ -46,7 +46,7 @@
       "reward_table": {
         "gold_per_kill_min": 3,
         "gold_per_kill_max": 8,
-        "exp_per_kill": 9,
+        "exp_per_kill": 4,
         "material_chance": 0.18,
         "materials": [
           "leather_scrap",
@@ -124,7 +124,7 @@
       "reward_table": {
         "gold_per_kill_min": 5,
         "gold_per_kill_max": 12,
-        "exp_per_kill": 14,
+        "exp_per_kill": 5,
         "material_chance": 0.2,
         "materials": [
           "hide_boar",
@@ -202,7 +202,7 @@
       "reward_table": {
         "gold_per_kill_min": 8,
         "gold_per_kill_max": 16,
-        "exp_per_kill": 20,
+        "exp_per_kill": 6,
         "material_chance": 0.22,
         "materials": [
           "ore_iron",
@@ -280,7 +280,7 @@
       "reward_table": {
         "gold_per_kill_min": 12,
         "gold_per_kill_max": 22,
-        "exp_per_kill": 28,
+        "exp_per_kill": 7,
         "material_chance": 0.25,
         "materials": [
           "crystal_nature",
@@ -359,7 +359,7 @@
       "reward_table": {
         "gold_per_kill_min": 16,
         "gold_per_kill_max": 30,
-        "exp_per_kill": 40,
+        "exp_per_kill": 8,
         "material_chance": 0.28,
         "materials": [
           "ore_mithril",
@@ -441,7 +441,7 @@
       "reward_table": {
         "gold_per_kill_min": 20,
         "gold_per_kill_max": 38,
-        "exp_per_kill": 52,
+        "exp_per_kill": 9,
         "material_chance": 0.3,
         "materials": [
           "crystal_shadow",
@@ -519,7 +519,7 @@
       "reward_table": {
         "gold_per_kill_min": 26,
         "gold_per_kill_max": 48,
-        "exp_per_kill": 66,
+        "exp_per_kill": 10,
         "material_chance": 0.32,
         "materials": [
           "ore_mithril",
@@ -597,7 +597,7 @@
       "reward_table": {
         "gold_per_kill_min": 32,
         "gold_per_kill_max": 58,
-        "exp_per_kill": 82,
+        "exp_per_kill": 11,
         "material_chance": 0.34,
         "materials": [
           "crystal_fire",
@@ -675,7 +675,7 @@
       "reward_table": {
         "gold_per_kill_min": 40,
         "gold_per_kill_max": 70,
-        "exp_per_kill": 100,
+        "exp_per_kill": 6,
         "material_chance": 0.36,
         "materials": [
           "special_memory_shard",

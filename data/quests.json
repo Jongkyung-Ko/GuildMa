@@ -129,7 +129,7 @@
       "desc": "의무실에 필요한 약초를 모아 오시오. 7칸 약초길을 완주하면 완료.",
       "mission_type": "traverse",
       "background": "res://assets/backgrounds/missions/mission_herb.png",
-      "pool_bias": ["field_rat_pack", "slime", "swamp_wolf"]
+      "pool_bias": []
     },
     {
       "id": "q_escort",
@@ -140,7 +140,7 @@
       "desc": "상단을 안전한 길까지 호위하시오. 7칸 대상길을 돌파하면 완료.",
       "mission_type": "escort",
       "background": "res://assets/backgrounds/missions/mission_escort.png",
-      "pool_bias": ["goblin", "forest_goblin", "shell_warrior"]
+      "pool_bias": []
     },
     {
       "id": "q_ruins",
@@ -151,7 +151,7 @@
       "desc": "고대 폐허의 위험을 파악하시오. 7칸 폐허 통로를 정찰하면 완료. 네 미션 중 최고 난이도.",
       "mission_type": "scout",
       "background": "res://assets/backgrounds/missions/mission_ruins.png",
-      "pool_bias": ["ruin_wraith", "black_iron_orc", "abyss_lurker"]
+      "pool_bias": []
     }
   ]
 }
