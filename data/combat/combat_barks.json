@@ -4,90 +4,136 @@
   "start_delay_sec": 0.55,
   "low_hp_ratio": 0.3,
   "near_death_ratio": 0.25,
+  "pressure_ally_ratio": 0.5,
+  "pressure_wounded_count": 2,
   "kill_cooldown_sec": 7.0,
   "kill_max_per_encounter": 2,
   "sets": {
     "encounter_start": [
-      {
-        "open_job": "tank",
-        "open": "앞은 내가 막을게.",
-        "reply_job": "lord",
-        "reply": "좋아, 진형 유지."
-      },
-      {
-        "open_job": "lord",
-        "open": "전원, 전투 준비.",
-        "reply_job": "healer",
-        "reply": "뒤에서 받칠게요."
-      }
+      {"open_job": "tank", "open": "앞은 내가 막을게.", "reply_job": "lord", "reply": "좋아, 진형 유지."},
+      {"open_job": "lord", "open": "전원, 전투 준비.", "reply_job": "healer", "reply": "뒤에서 받칠게요."},
+      {"open_job": "tank", "open": "앞에 설게.", "reply_job": "lord", "reply": "좋아, 붙어."},
+      {"open_job": "lord", "open": "진형 잡아.", "reply_job": "tank", "reply": "이미 섰어."},
+      {"open_job": "healer", "open": "다친 사람 볼게.", "reply_job": "lord", "reply": "뒤를 부탁해."},
+      {"open_job": "mage", "open": "내가 먼저 연다.", "reply_job": "dps", "reply": "이어서 들어간다."},
+      {"open_job": "dps", "open": "틈이 보인다.", "reply_job": "tank", "reply": "시선은 내가 끈다."},
+      {"open_job": "lord", "open": "쓰러지지 않게.", "reply_job": "healer", "reply": "보고 있을게."},
+      {"open_job": "tank", "open": "많이 맞을 거다.", "reply_job": "healer", "reply": "버틸 만큼은 채울게."},
+      {"open_job": "mage", "open": "아직 거리가 멀어.", "reply_job": "lord", "reply": "조금 더 붙여."},
+      {"open_job": "dps", "open": "먼저 치고 빠질게.", "reply_job": "lord", "reply": "깊이 들어가지 마."},
+      {"open_job": "healer", "open": "앞을 지켜 줘.", "reply_job": "tank", "reply": "걱정 마."},
+      {"open_job": "lord", "open": "큰 주문은 아껴.", "reply_job": "mage", "reply": "작은 것부터 쓸게."},
+      {"open_job": "tank", "open": "놈들이 날 본다.", "reply_job": "dps", "reply": "지금이 기회야."},
+      {"open_job": "mage", "open": "주문 준비할게.", "reply_job": "healer", "reply": "무리하진 마."},
+      {"open_job": "dps", "open": "신호 주면 친다.", "reply_job": "mage", "reply": "지금이야."},
+      {"open_job": "lord", "open": "약한 놈부터.", "reply_job": "dps", "reply": "왼쪽부터 친다."},
+      {"open_job": "healer", "open": "내 뒤에 서.", "reply_job": "mage", "reply": "여기서 지원할게."},
+      {"open_job": "tank", "open": "옆으로 붙어.", "reply_job": "mage", "reply": "시야는 확보됐어."},
+      {"open_job": "lord", "open": "입구를 막아.", "reply_job": "tank", "reply": "막고 있어."}
     ],
     "low_hp": [
-      {
-        "open_job": "dps",
-        "open": "세이라, 나 위험해!",
-        "reply_job": "healer",
-        "reply": "버텨, 지금 갈게."
-      },
-      {
-        "open_job": "healer",
-        "open": "나도 한계야.",
-        "reply_job": "tank",
-        "reply": "뒤로 빠져, 내가 설게."
-      },
-      {
-        "open_job": "tank",
-        "open": "아직 버틸 수 있어!",
-        "reply_job": "healer",
-        "reply": "조금만 더 버텨!"
-      },
-      {
-        "open_job": "mage",
-        "open": "마력이 바닥이야.",
-        "reply_job": "healer",
-        "reply": "지금 회복할게."
-      },
-      {
-        "open_job": "lord",
-        "open": "전열을 다시 잡아!",
-        "reply_job": "tank",
-        "reply": "내가 앞을 막을게."
-      }
+      {"open_job": "dps", "open": "세이라, 나 위험해!", "reply_job": "healer", "reply": "버텨, 지금 갈게."},
+      {"open_job": "healer", "open": "나도 한계야.", "reply_job": "tank", "reply": "뒤로 빠져, 내가 설게."},
+      {"open_job": "tank", "open": "아직 버틸 수 있어!", "reply_job": "healer", "reply": "조금만 더 버텨!"},
+      {"open_job": "mage", "open": "마력이 바닥이야.", "reply_job": "healer", "reply": "지금 회복할게."},
+      {"open_job": "lord", "open": "전열을 다시 잡아!", "reply_job": "tank", "reply": "내가 앞을 막을게."},
+      {"open_job": "dps", "open": "숨이 가빠져.", "reply_job": "healer", "reply": "움직이지 마."},
+      {"open_job": "tank", "open": "무릎이 풀린다.", "reply_job": "healer", "reply": "조금만 참아."},
+      {"open_job": "mage", "open": "손이 떨린다.", "reply_job": "healer", "reply": "지금 붙일게."},
+      {"open_job": "lord", "open": "상처가 깊어.", "reply_job": "healer", "reply": "바로 회복할게."},
+      {"open_job": "healer", "open": "내가 맞았어.", "reply_job": "tank", "reply": "내 뒤로 와."},
+      {"open_job": "healer", "open": "손이 모자라.", "reply_job": "lord", "reply": "잠깐 버텨."},
+      {"open_job": "dps", "open": "나 좀 가려.", "reply_job": "tank", "reply": "이쪽으로 와."},
+      {"open_job": "mage", "open": "주문이 끊긴다.", "reply_job": "tank", "reply": "내가 막아 줄게."},
+      {"open_job": "lord", "open": "앞이 흔들린다.", "reply_job": "tank", "reply": "아직 버틴다."},
+      {"open_job": "tank", "open": "팔이 안 올라.", "reply_job": "lord", "reply": "뒤로 물러나."},
+      {"open_job": "dps", "open": "더 못 버텨.", "reply_job": "lord", "reply": "빠져, 지금."},
+      {"open_job": "mage", "open": "눈앞이 흐려.", "reply_job": "lord", "reply": "주문 멈춰."},
+      {"open_job": "healer", "open": "나도 위험해.", "reply_job": "dps", "reply": "내가 막을게."},
+      {"open_job": "healer", "open": "치유가 바닥나.", "reply_job": "mage", "reply": "잠깐만 버텨."},
+      {"open_job": "tank", "open": "옆이 열렸어.", "reply_job": "dps", "reply": "내가 메울게."},
+      {"open_job": "lord", "open": "후퇴해.", "reply_job": "dps", "reply": "알겠어."},
+      {"open_job": "mage", "open": "엄호해 줘.", "reply_job": "dps", "reply": "붙어서 막을게."},
+      {"open_job": "dps", "open": "마법으로 막아.", "reply_job": "mage", "reply": "지금 걸게."},
+      {"open_job": "tank", "open": "치유가 늦어.", "reply_job": "mage", "reply": "시간을 벌게."},
+      {"open_job": "lord", "open": "숨부터 골라.", "reply_job": "mage", "reply": "주문 멈출게."},
+      {"open_job": "healer", "open": "시선 끌어 줘.", "reply_job": "mage", "reply": "지금 쏠게."},
+      {"open_job": "dps", "open": "한쪽이 저려.", "reply_job": "healer", "reply": "거기부터 볼게."}
     ],
     "near_death": [
-      {
-        "open_job": "mage",
-        "open": "저놈 숨이 짧아졌어.",
-        "reply_job": "dps",
-        "reply": "지금이야, 마무리할게."
-      },
-      {
-        "open_job": "dps",
-        "open": "거의 다 잡았다!",
-        "reply_job": "lord",
-        "reply": "방심하지 마."
-      }
+      {"open_job": "mage", "open": "저놈 숨이 짧아졌어.", "reply_job": "dps", "reply": "지금이야, 마무리할게."},
+      {"open_job": "dps", "open": "거의 다 잡았다!", "reply_job": "lord", "reply": "방심하지 마."},
+      {"open_job": "mage", "open": "발이 느려졌어.", "reply_job": "dps", "reply": "지금 끝낸다."},
+      {"open_job": "dps", "open": "거의 쓰러진다.", "reply_job": "lord", "reply": "방심하지 마."},
+      {"open_job": "lord", "open": "숨이 가빠 보인다.", "reply_job": "dps", "reply": "마무리할게."},
+      {"open_job": "tank", "open": "놈 자세가 무너져.", "reply_job": "dps", "reply": "틈을 친다."},
+      {"open_job": "healer", "open": "더 때리지 말고 끝내.", "reply_job": "dps", "reply": "알겠어."},
+      {"open_job": "mage", "open": "마력이 새고 있어.", "reply_job": "lord", "reply": "추격해."},
+      {"open_job": "dps", "open": "아직 꿈틀거려.", "reply_job": "mage", "reply": "한 방 더 넣을게."},
+      {"open_job": "lord", "open": "도망 못 치게.", "reply_job": "mage", "reply": "발을 묶을게."},
+      {"open_job": "tank", "open": "곧 쓰러진다.", "reply_job": "lord", "reply": "진형은 유지."},
+      {"open_job": "healer", "open": "마무리는 신중히.", "reply_job": "mage", "reply": "한 번만 더."},
+      {"open_job": "mage", "open": "저놈 무릎이 꺾여.", "reply_job": "tank", "reply": "밀어붙일게."},
+      {"open_job": "dps", "open": "끝이 보인다.", "reply_job": "tank", "reply": "등 뒤는 막아."},
+      {"open_job": "lord", "open": "마지막이다.", "reply_job": "tank", "reply": "앞은 내가 막는다."},
+      {"open_job": "tank", "open": "숨통만 남았다.", "reply_job": "mage", "reply": "지금 끝낸다."},
+      {"open_job": "healer", "open": "아직 방심은 일러.", "reply_job": "lord", "reply": "끝까지 본다."},
+      {"open_job": "mage", "open": "곧 끝날 거야.", "reply_job": "healer", "reply": "상처부터 보자."}
     ],
     "enemy_killed": [
-      {
-        "open_job": "dps",
-        "open": "하나 쓰러뜨렸어.",
-        "reply_job": "healer",
-        "reply": "다들 상처는 없어?"
-      },
-      {
-        "open_job": "mage",
-        "open": "주문은 통했어.",
-        "reply_job": "tank",
-        "reply": "좋아, 다음 놈이다."
-      }
+      {"open_job": "dps", "open": "하나 쓰러뜨렸어.", "reply_job": "healer", "reply": "다들 상처는 없어?"},
+      {"open_job": "mage", "open": "주문은 통했어.", "reply_job": "tank", "reply": "좋아, 다음 놈이다."},
+      {"open_job": "dps", "open": "하나 쓰러뜨렸다.", "reply_job": "healer", "reply": "다친 데 없어?"},
+      {"open_job": "mage", "open": "주문이 통했다.", "reply_job": "tank", "reply": "다음 놈 온다."},
+      {"open_job": "lord", "open": "정리됐다.", "reply_job": "healer", "reply": "숨 좀 돌려."},
+      {"open_job": "tank", "open": "앞은 비었다.", "reply_job": "lord", "reply": "좋아, 다음."},
+      {"open_job": "healer", "open": "아직 싸우는 중이야.", "reply_job": "dps", "reply": "알고 있어."},
+      {"open_job": "mage", "open": "방금 건 끝났어.", "reply_job": "healer", "reply": "다들 괜찮아?"},
+      {"open_job": "dps", "open": "하나 줄었다.", "reply_job": "tank", "reply": "빈틈 생기지 마."},
+      {"open_job": "lord", "open": "잘했다.", "reply_job": "dps", "reply": "아직 끝나지 않았어."},
+      {"open_job": "tank", "open": "놈 하나 눕혔다.", "reply_job": "healer", "reply": "네 상처부터."},
+      {"open_job": "healer", "open": "전투는 계속이야.", "reply_job": "mage", "reply": "주문 다시 모을게."},
+      {"open_job": "mage", "open": "쓰러지는 거 봤어?", "reply_job": "dps", "reply": "봤어, 다음이다."},
+      {"open_job": "dps", "open": "처리했어.", "reply_job": "lord", "reply": "대형 유지해."},
+      {"open_job": "lord", "open": "하나 정리.", "reply_job": "tank", "reply": "전열 다시 세운다."},
+      {"open_job": "tank", "open": "내가 눕혔다.", "reply_job": "dps", "reply": "남은 놈 내가 친다."},
+      {"open_job": "healer", "open": "쓰러진 건 확인했어.", "reply_job": "tank", "reply": "앞은 계속 막아."},
+      {"open_job": "mage", "open": "주문은 끝났어.", "reply_job": "lord", "reply": "재정비하자."},
+      {"open_job": "dps", "open": "내가 끝냈다.", "reply_job": "mage", "reply": "남은 건 내가 볼게."},
+      {"open_job": "lord", "open": "하나 줄었다.", "reply_job": "mage", "reply": "마력 아껴."}
     ],
     "victory": [
-      {
-        "open_job": "lord",
-        "open": "수고했어. 다들 무사하지?",
-        "reply_job": "tank",
-        "reply": "문제없어. 다음으로 가자."
-      }
+      {"open_job": "lord", "open": "수고했어. 다들 무사하지?", "reply_job": "tank", "reply": "문제없어. 다음으로 가자."},
+      {"open_job": "lord", "open": "수고했다.", "reply_job": "tank", "reply": "다들 무사해."},
+      {"open_job": "tank", "open": "끝났다.", "reply_job": "lord", "reply": "상처부터 보자."},
+      {"open_job": "healer", "open": "큰 부상은 없어.", "reply_job": "lord", "reply": "다행이다."},
+      {"open_job": "dps", "open": "이겼어.", "reply_job": "healer", "reply": "숨부터 골라."},
+      {"open_job": "mage", "open": "주문은 거둘게.", "reply_job": "lord", "reply": "정리하고 나가자."},
+      {"open_job": "lord", "open": "치료부터 해.", "reply_job": "healer", "reply": "지금 볼게."},
+      {"open_job": "tank", "open": "난 괜찮아.", "reply_job": "healer", "reply": "그래도 볼게."},
+      {"open_job": "dps", "open": "이겼다!", "reply_job": "lord", "reply": "방심은 금물이다."},
+      {"open_job": "mage", "open": "다들 괜찮아?", "reply_job": "healer", "reply": "가벼운 상처뿐이야."},
+      {"open_job": "healer", "open": "이제 쉬어도 돼.", "reply_job": "dps", "reply": "좋아, 앉을게."},
+      {"open_job": "lord", "open": "잘 싸웠다.", "reply_job": "dps", "reply": "다음도 이렇게."},
+      {"open_job": "tank", "open": "끝났어.", "reply_job": "mage", "reply": "마력은 남았어."},
+      {"open_job": "mage", "open": "마지막 주문 거둔다.", "reply_job": "dps", "reply": "무기도 내려."},
+      {"open_job": "lord", "open": "수고했다, 다들.", "reply_job": "mage", "reply": "다음 방으로 가자."}
+    ],
+    "pressure": [
+      {"open_job": "lord", "open": "밀리고 있어.", "reply_job": "tank", "reply": "내가 다시 막는다."},
+      {"open_job": "tank", "open": "수가 너무 많아.", "reply_job": "lord", "reply": "뭉치지 말고 버텨."},
+      {"open_job": "healer", "open": "회복이 못 따라가.", "reply_job": "lord", "reply": "한 놈씩 줄이자."},
+      {"open_job": "mage", "open": "주문이 빗나가.", "reply_job": "dps", "reply": "내가 붙어서 친다."},
+      {"open_job": "dps", "open": "포위됐어.", "reply_job": "tank", "reply": "한쪽으로 뚫는다."},
+      {"open_job": "lord", "open": "부상자가 많다.", "reply_job": "healer", "reply": "급한 사람부터 볼게."}
+    ],
+    "defeat": [
+      {"open_job": "lord", "open": "일단 빠져.", "reply_job": "healer", "reply": "부상자부터 챙길게."},
+      {"open_job": "tank", "open": "더는 못 막아.", "reply_job": "lord", "reply": "후퇴한다."},
+      {"open_job": "healer", "open": "더는 회복이 안 돼.", "reply_job": "tank", "reply": "내가 길을 연다."},
+      {"open_job": "dps", "open": "싸움을 멈출 때야.", "reply_job": "lord", "reply": "살아 나가는 게 먼저다."},
+      {"open_job": "mage", "open": "마력이 없다.", "reply_job": "lord", "reply": "지금은 물러나."},
+      {"open_job": "lord", "open": "전원 이탈.", "reply_job": "tank", "reply": "뒤를 내가 막는다."}
     ]
   }
 }

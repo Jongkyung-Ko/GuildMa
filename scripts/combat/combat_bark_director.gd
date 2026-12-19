@@ -8,11 +8,13 @@ const SpeechBubbleScript := preload("res://scripts/combat/speech_bubble.gd")
 const MAX_VISIBLE := 2
 
 const PRIORITY := {
+	"defeat": 0,
 	"low_hp": 1,
-	"near_death": 2,
-	"enemy_killed": 3,
-	"encounter_start": 4,
-	"victory": 5,
+	"pressure": 2,
+	"near_death": 3,
+	"enemy_killed": 4,
+	"encounter_start": 5,
+	"victory": 6,
 }
 
 var _manager: Node = null
@@ -26,7 +28,9 @@ var _start_delay: float = -1.0
 var _kill_cd: float = 0.0
 var _kill_count: int = 0
 var _near_death_done: bool = false
+var _pressure_done: bool = false
 var _victory_done: bool = false
+var _defeat_done: bool = false
 var _low_hp_spoken: Dictionary = {}
 var _encounter_live: bool = false
 
@@ -41,7 +45,9 @@ func begin_encounter() -> void:
 	clear_all()
 	_low_hp_spoken.clear()
 	_near_death_done = false
+	_pressure_done = false
 	_victory_done = false
+	_defeat_done = false
 	_kill_cd = 0.0
 	_kill_count = 0
 	_encounter_live = true
@@ -59,11 +65,20 @@ func notify_enemy_died(_enemy: Node) -> void:
 
 
 func notify_victory() -> void:
-	if _victory_done:
+	if _victory_done or _defeat_done:
 		return
 	_victory_done = true
 	_encounter_live = false
 	_try_start("victory")
+
+
+func notify_defeat() -> void:
+	## Retreat or a wipe. A full wipe has no living speaker, so the lines stay quiet.
+	if _defeat_done or _victory_done:
+		return
+	_defeat_done = true
+	_encounter_live = false
+	_try_start("defeat")
 
 
 func clear_all() -> void:
@@ -97,6 +112,7 @@ func tick(delta: float, paused: bool) -> void:
 			_start_delay = -1.0
 			_try_start("encounter_start")
 	_scan_low_hp()
+	_scan_pressure()
 	_scan_near_death()
 	if _reply_wait >= 0.0:
 		_reply_wait -= delta
@@ -144,6 +160,21 @@ func _scan_low_hp() -> void:
 		_low_hp_spoken[key] = true
 		if _try_start("low_hp", ally):
 			return
+
+
+func _scan_pressure() -> void:
+	if not _encounter_live or _pressure_done or _manager == null:
+		return
+	var ratio := float(_data.get("pressure_ally_ratio", 0.5))
+	var need := int(_data.get("pressure_wounded_count", 2))
+	var wounded := 0
+	for ally in _living_allies():
+		if float(ally.hp_ratio()) <= ratio:
+			wounded += 1
+	if wounded < need:
+		return
+	_pressure_done = true
+	_try_start("pressure")
 
 
 func _scan_near_death() -> void:

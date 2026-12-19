@@ -32,12 +32,31 @@ func _run() -> void:
 	else:
 		_pass("duration is 3 seconds")
 	var sets: Dictionary = data.get("sets", {})
-	for key in ["encounter_start", "low_hp", "near_death", "enemy_killed", "victory"]:
+	var expected := {
+		"encounter_start": 20,
+		"low_hp": 27,
+		"near_death": 18,
+		"enemy_killed": 20,
+		"victory": 15,
+		"pressure": 6,
+		"defeat": 6,
+	}
+	var total := 0
+	for key in expected.keys():
 		var rows: Array = sets.get(key, [])
-		if rows.is_empty():
-			_fail("missing set %s" % key)
+		total += rows.size()
+		if rows.size() != int(expected[key]):
+			_fail("set %s should have %d exchanges, got %d" % [key, int(expected[key]), rows.size()])
 		else:
 			_pass("set %s has %d exchanges" % [key, rows.size()])
+	if total != 112:
+		_fail("expected 112 exchanges including the original 12, got %d" % total)
+	else:
+		_pass("112 call-and-response exchanges loaded")
+	var dps_low: PackedStringArray = PackedStringArray()
+	for raw in sets.get("low_hp", []):
+		if typeof(raw) == TYPE_DICTIONARY and str(raw.get("open_job", "")) == "dps":
+			dps_low.append(str(raw.get("open", "")))
 
 	var combat: Node = load("res://scenes/combat/combat.tscn").instantiate()
 	root.add_child(combat)
@@ -102,10 +121,58 @@ func _run() -> void:
 			director.call("tick", 0.05, false)
 			await process_frame
 			var lines: PackedStringArray = director.call("active_lines")
-			if lines.is_empty() or not str(lines[0]).contains("위험"):
+			if lines.is_empty() or not dps_low.has(str(lines[0])):
 				_fail("low_hp open line missing, got %s" % str(lines))
 			else:
 				_pass("low_hp open line spoken by wounded ally")
+
+	director.call("clear_all")
+	director.call("begin_encounter")
+	var wounded := 0
+	for a in combat.call("get_allies"):
+		if wounded >= 2:
+			break
+		a.hp = a.hp_max * 0.4
+		wounded += 1
+	director.call("tick", 0.05, false)
+	await process_frame
+	var pressure_lines: PackedStringArray = director.call("active_lines")
+	if pressure_lines.is_empty():
+		_fail("two wounded allies should start a pressure exchange")
+	else:
+		_pass("pressure triggers when two allies are wounded")
+
+	director.call("clear_all")
+	if not bool(director.call("force_situation", "pressure")):
+		_fail("pressure exchange failed")
+	else:
+		director.call("tick", 0.05, false)
+		await process_frame
+		if int(director.call("active_bubble_count")) < 1:
+			_fail("pressure open line missing")
+		else:
+			_pass("pressure exchange starts")
+
+	director.call("clear_all")
+	if not bool(director.call("force_situation", "defeat")):
+		_fail("defeat exchange failed")
+	else:
+		director.call("tick", 1.0, false)
+		await process_frame
+		if int(director.call("active_bubble_count")) < 2:
+			_fail("defeat reply missing, got %s" % str(director.call("active_lines")))
+		else:
+			_pass("defeat exchange shows call and reply")
+
+	director.call("clear_all")
+	director.call("begin_encounter")
+	director.call("notify_defeat")
+	director.call("tick", 1.0, false)
+	await process_frame
+	if int(director.call("active_bubble_count")) < 2:
+		_fail("notify_defeat should start a living-party exchange, got %s" % str(director.call("active_lines")))
+	else:
+		_pass("retreat defeat speaks while the party is alive")
 
 	_finish()
 
