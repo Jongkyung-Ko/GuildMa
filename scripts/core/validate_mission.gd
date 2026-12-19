@@ -69,10 +69,10 @@ func _run() -> void:
 
 	gs.new_game()
 
-	if int(gs.quest_file.get("version", 0)) < 4:
-		_fail("quests.json version should be >= 4")
+	if int(gs.quest_file.get("version", 0)) < 5:
+		_fail("quests.json version should be >= 5")
 	else:
-		_pass("quests.json v4+")
+		_pass("quests.json v5+")
 	if int(gs.quest_file.get("tile_count", 0)) != 7:
 		_fail("tile_count should be 7")
 	else:
@@ -150,18 +150,40 @@ func _run() -> void:
 	else:
 		_pass("elderwood exterminate enemy_level=%d" % lv1)
 	var final_tile: Dictionary = {}
+	var prev_count := 0
+	var ramp_ok := true
 	for t in run.get("tiles", []):
-		if int(t.get("tile", 0)) == 7:
+		var tile_i := int(t.get("tile", 0))
+		var n := (t.get("enemies", []) as Array).size()
+		var want: int = int(gs.mission_enemy_count_for_tile(tile_i, 7, tile_i == 7))
+		if n != want:
+			_fail("tile %d enemy count %d != %d" % [tile_i, n, want])
+			ramp_ok = false
+		if tile_i >= 1 and tile_i <= 6:
+			if tile_i == 1 and n != 3:
+				_fail("first trash tile should start at 3, got %d" % n)
+				ramp_ok = false
+			if tile_i > 1 and n < prev_count:
+				_fail("tile %d count %d dropped below previous %d" % [tile_i, n, prev_count])
+				ramp_ok = false
+			if n > 10:
+				_fail("tile %d count %d exceeds 10" % [tile_i, n])
+				ramp_ok = false
+			prev_count = n
+		if tile_i == 7:
 			final_tile = t
-			break
+	if ramp_ok and prev_count == 10:
+		_pass("trash ramp 3→10 across tiles 1–6 (last=%d)" % prev_count)
+	elif prev_count != 10:
+		_fail("last trash tile should have 10 enemies, got %d" % prev_count)
 	if str(final_tile.get("boss_id", "")) != "fenrir":
 		_fail("elderwood final tile should be fenrir boss, got %s" % str(final_tile.get("boss_id", "")))
 	else:
 		_pass("final tile boss_id=fenrir")
-	if not final_tile.get("enemies", []).is_empty():
-		_fail("boss tile should not have trash mobs")
+	if (final_tile.get("enemies", []) as Array).size() != 3:
+		_fail("boss tile should have 3 minions, got %d" % (final_tile.get("enemies", []) as Array).size())
 	else:
-		_pass("boss tile has no trash roster")
+		_pass("boss tile has 3 minions")
 
 	# Quest difficulty ramp: ruins (diff4) > herb (diff2) > exterminate (diff1) in same village
 	gs.new_game()
@@ -399,10 +421,93 @@ func _run() -> void:
 	else:
 		_pass("missing quest rejected")
 
+	if int(gs.quest_file.get("mission_enemy_count_start", 0)) != 3:
+		_fail("mission_enemy_count_start should be 3")
+	else:
+		_pass("mission_enemy_count_start=3")
+	if int(gs.quest_file.get("mission_enemy_count_max", 0)) != 10:
+		_fail("mission_enemy_count_max should be 10")
+	else:
+		_pass("mission_enemy_count_max=10")
+	if int(gs.quest_file.get("mission_boss_minions", 0)) != 3:
+		_fail("mission_boss_minions should be 3")
+	else:
+		_pass("mission_boss_minions=3")
 	for key in ["village_band_mult", "score_per_kill_by_band", "enemies_per_tile_by_band", "quest_level_t_by_difficulty", "village_exterminate"]:
 		if typeof(gs.quest_file.get(key, null)) != TYPE_DICTIONARY:
 			_fail("missing table " + key)
 		else:
 			_pass("table " + key)
 
+	await _check_mission_combat_spawns()
+
 	_finish()
+
+
+func _check_mission_combat_spawns() -> void:
+	gs.new_game()
+	gs.get_tree().root.set_meta("village_town_id", "elderwood")
+	if not bool(gs.accept_quest(Q_EX)):
+		_fail("accept for combat spawn check")
+		return
+	var gate: Dictionary = gs.start_mission_combat(Q_EX, "elderwood")
+	if not bool(gate.get("ok", false)):
+		_fail("start combat spawn check: %s" % str(gate))
+		return
+	if not await _assert_mission_spawn(1, 3, false):
+		return
+	for _i in range(1, 6):
+		gs.active_mission_quest_id = Q_EX
+		gs.active_mission_village_id = "elderwood"
+		var info: Dictionary = gs.mark_mission_tile_cleared(1)
+		if not bool(info.get("ok", false)) or not bool(gs.advance_mission_tile()):
+			_fail("could not advance to tile 6 for spawn check")
+			return
+	if not await _assert_mission_spawn(6, 10, false):
+		return
+	gs.active_mission_quest_id = Q_EX
+	gs.active_mission_village_id = "elderwood"
+	var boss_clear: Dictionary = gs.mark_mission_tile_cleared(1)
+	if not bool(boss_clear.get("ok", false)) or not bool(gs.advance_mission_tile()):
+		_fail("could not advance to boss tile for spawn check")
+		return
+	await _assert_mission_spawn(7, 4, true)
+
+
+func _assert_mission_spawn(tile: int, expect_count: int, expect_boss: bool) -> bool:
+	var root := gs.get_tree().root
+	root.set_meta("dungeon_id", "")
+	root.set_meta("dungeon_floor", 0)
+	root.set_meta("hunt_id", "")
+	root.set_meta("special_encounter_id", "")
+	root.set_meta("siege_castle_id", "")
+	root.set_meta("siege_boss_id", "")
+	root.set_meta("mission_quest_id", Q_EX)
+	root.set_meta("mission_village_id", "elderwood")
+	root.set_meta("combat_hunt_id", "mission_elderwood_%s" % Q_EX)
+	var combat: Node = load("res://scenes/combat/combat.tscn").instantiate()
+	root.add_child(combat)
+	await process_frame
+	await process_frame
+	await process_frame
+	var enemies: Array = combat.get_enemies() if combat.has_method("get_enemies") else []
+	var boss = combat.get_active_boss() if combat.has_method("get_active_boss") else null
+	var ok := true
+	if enemies.size() != expect_count:
+		_fail("tile %d spawned %d enemies, expected %d" % [tile, enemies.size(), expect_count])
+		ok = false
+	else:
+		_pass("tile %d spawned %d enemies" % [tile, enemies.size()])
+	if expect_boss:
+		if boss == null:
+			_fail("tile %d boss missing" % tile)
+			ok = false
+		else:
+			_pass("tile %d boss present with %d minions" % [tile, maxi(enemies.size() - 1, 0)])
+	elif boss != null:
+		_fail("tile %d should not spawn a boss" % tile)
+		ok = false
+	combat.queue_free()
+	await process_frame
+	root.set_meta("mission_quest_id", "")
+	return ok
