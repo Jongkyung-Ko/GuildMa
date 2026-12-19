@@ -400,7 +400,10 @@ class BlacksmithPanelRoot extends Control:
 		return "소켓 " + " · ".join(parts)
 
 	func _populate_socket_detail() -> void:
-		_detail.add_child(UIStyle.label("특수석 함입", 20, UIStyle.GOLD_BRIGHT))
+		var short_screen := _short_window()
+		## 844×390 scales the 720p canvas down, so keep the socket form short enough for two gem rows.
+		_detail.add_theme_constant_override("separation", 4 if short_screen else 6)
+		_detail.add_child(UIStyle.label("특수석 함입", 18 if short_screen else 20, UIStyle.GOLD_BRIGHT))
 		_add_socket_action_row()
 		if selected_id == "":
 			_detail.add_child(UIStyle.label("오른쪽에서 장비를 선택하세요.", 13, UIStyle.TEXT_DIM))
@@ -413,11 +416,13 @@ class BlacksmithPanelRoot extends Control:
 		selected_sockets = socks
 
 		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 12)
+		head.add_theme_constant_override("separation", 8 if short_screen else 12)
 		_detail.add_child(head)
-		head.add_child(ItemUI.make_icon_frame(item, 80 if not _compact else 64, selected_enhance, true))
+		var icon_px := 44.0 if short_screen else (64.0 if _compact else 56.0)
+		head.add_child(ItemUI.make_icon_frame(item, icon_px, selected_enhance, true))
 		var meta := VBoxContainer.new()
-		meta.add_child(UIStyle.label("%s +%d" % [item.get("name"), selected_enhance], 16, UIStyle.GOLD_BRIGHT))
+		meta.add_theme_constant_override("separation", 1)
+		meta.add_child(UIStyle.label("%s +%d" % [item.get("name"), selected_enhance], 15 if short_screen else 16, UIStyle.GOLD_BRIGHT))
 		meta.add_child(UIStyle.label("%s · %s" % [
 			ItemUI.rarity_label(str(item.get("rarity", "common"))),
 			ItemUI.category_label(str(item.get("category"))),
@@ -429,7 +434,7 @@ class BlacksmithPanelRoot extends Control:
 			_detail.add_child(UIStyle.label("이 장비는 특수석 슬롯이 없습니다.\n고급(uncommon) 이상 장비를 선택하세요.", 13, UIStyle.DANGER))
 			return
 
-		_detail.add_child(UIStyle.label("소켓 선택", 14, UIStyle.TEXT_DIM))
+		_detail.add_child(UIStyle.label("소켓 선택", 13 if short_screen else 14, UIStyle.TEXT_DIM))
 		var slot_row := HBoxContainer.new()
 		slot_row.add_theme_constant_override("separation", 8)
 		_detail.add_child(slot_row)
@@ -440,7 +445,7 @@ class BlacksmithPanelRoot extends Control:
 			if gid != "":
 				gem_name = str(GameState.get_socket_gem(gid).get("name", gid))
 			sb.text = "[%d] %s" % [i + 1, gem_name]
-			sb.custom_minimum_size = Vector2(110, 40)
+			sb.custom_minimum_size = Vector2(110, 32 if short_screen else 36)
 			UIStyle.apply_button(sb)
 			if selected_socket_slot == i:
 				sb.modulate = Color(1.2, 1.05, 0.6)
@@ -452,26 +457,28 @@ class BlacksmithPanelRoot extends Control:
 			slot_row.add_child(sb)
 
 		var equip_slot := str(item.get("slot", "weapon"))
-		_detail.add_child(UIStyle.label("보유 특수석", 14, UIStyle.TEXT_DIM))
+		_detail.add_child(UIStyle.label("보유 특수석", 13 if short_screen else 14, UIStyle.TEXT_DIM))
 		var gem_scroll := ScrollContainer.new()
 		gem_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		gem_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		gem_scroll.custom_minimum_size = Vector2(0, 150 if _compact else 280)
+		## Do not reserve a 280px list; that pushes cards through the panel frame on landscape.
+		gem_scroll.custom_minimum_size = Vector2(0, 228 if short_screen else 206)
 		gem_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_detail.add_child(gem_scroll)
 		var gem_list := VBoxContainer.new()
 		gem_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gem_list.add_theme_constant_override("separation", 8)
+		gem_list.add_theme_constant_override("separation", 6)
 		gem_scroll.add_child(gem_list)
 		## Width comes from the stage column allocation, not from a child that can grow.
 		var row_w := _socket_available_width()
 		_socket_layout_w = row_w
 		gem_list.custom_minimum_size.x = row_w
 		var any_gem := false
-		var gem_px := 56.0 if _compact else 72.0
-		## Keep cards wide enough for the effect line, then stretch them across the row.
-		var tile_w := 118.0 if _compact else 124.0
-		var cols := _gem_columns_for(row_w, tile_w)
+		## Two wide cards per row so the effect line stays readable and the row fills the column.
+		var gem_px := 40.0 if short_screen else 48.0
+		var tile_w := 220.0 if short_screen else 180.0
+		var effect_size := 18 if short_screen else 14
+		var cols := 2 if row_w >= tile_w * 2.0 + 8.0 else 1
 		var row: HBoxContainer = null
 		var col := 0
 		for gem in GameState.list_socket_gems():
@@ -495,6 +502,12 @@ class BlacksmithPanelRoot extends Control:
 				"effect_text": summary,
 				"gem_size": gem_px,
 				"min_w": tile_w,
+				"effect_size": effect_size,
+				"name_size": 16 if short_screen else 14,
+				"meta_size": 13 if short_screen else 12,
+				"row_layout": true,
+				"caption_h": 92.0 if short_screen else 86.0,
+				"effect_h": 44.0 if short_screen else 36.0,
 				"expand": true,
 			})
 			var gid_copy := gid2
@@ -562,7 +575,7 @@ class BlacksmithPanelRoot extends Control:
 		_detail.add_child(row)
 		var btn := Button.new()
 		btn.text = "특수석 함입"
-		btn.custom_minimum_size = Vector2(0, 40 if _compact else 48)
+		btn.custom_minimum_size = Vector2(0, 34 if _short_window() else (40 if _compact else 42))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.disabled = _busy or selected_id == "" or selected_gem_id == ""
 		UIStyle.apply_button(btn)
@@ -571,8 +584,12 @@ class BlacksmithPanelRoot extends Control:
 		if selected_gem_id != "" and selected_id != "":
 			var item := GameState.get_item(selected_id)
 			var preview := GameState.gem_effect_summary(selected_gem_id, str(item.get("slot", "weapon")))
-			_detail.add_child(UIStyle.label("미리보기: %s" % preview, 12 if _compact else 13, UIStyle.OK))
+			_detail.add_child(UIStyle.label("미리보기: %s" % preview, 12 if _short_window() or _compact else 13, UIStyle.OK))
 		_detail.add_child(UIStyle.label("함입 비용 %d G · 기존 석은 파괴됩니다." % GameState.socket_gold_cost, 11 if _compact else 12, UIStyle.TEXT_DIM))
+
+	func _short_window() -> bool:
+		var win := DisplayServer.window_get_size()
+		return win.x <= 960 or win.y <= 480
 
 	func _estimate_socket_width() -> float:
 		if size.x < 80.0:
@@ -600,13 +617,6 @@ class BlacksmithPanelRoot extends Control:
 			if stage.size.x >= 120.0 and stage.size.x <= size.x - 4.0:
 				return maxf(stage.size.x - 24.0, 120.0)
 		return _estimate_socket_width()
-
-	func _gem_columns_for(width: float, min_w: float) -> int:
-		var gap := 8.0
-		var cols := maxi(1, int(floor((width + gap) / (min_w + gap))))
-		while cols > 1 and (float(cols) * min_w + float(cols - 1) * gap) > width + 0.5:
-			cols -= 1
-		return cols
 
 	func _sync_socket_width() -> void:
 		if mode != "socket" or _detail == null or _socket_syncing:
