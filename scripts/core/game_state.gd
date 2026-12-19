@@ -1426,7 +1426,13 @@ func count_other_village_quests(village_id: String = "") -> int:
 func get_mission_run(quest_id: String, village_id: String = "") -> Dictionary:
 	var aq := get_active_quest(quest_id, village_id)
 	var run = aq.get("mission_run", {})
-	return run if typeof(run) == TYPE_DICTIONARY else {}
+	if typeof(run) != TYPE_DICTIONARY:
+		return {}
+	if not run.is_empty() and int(run.get("enemy_count_rules", 0)) < 1:
+		run = _refresh_mission_enemy_depth(run, aq)
+		aq["mission_run"] = run
+		_write_active_quest(aq)
+	return run
 
 
 func mission_tile_count() -> int:
@@ -1446,6 +1452,21 @@ func _band_table_value(table_key: String, band: int, fallback: float) -> float:
 	if table.has(str(band)):
 		return float(table[str(band)])
 	return fallback
+
+
+func mission_enemy_count_for(tile: int, band: int, difficulty: int, tile_count: int = -1) -> int:
+	## Trash stages start at 3 and gain 1 monster per deeper tile. The boss tile has no trash.
+	var tiles := tile_count if tile_count > 0 else mission_tile_count()
+	if tile >= tiles:
+		return 0
+	var start := int(_band_table_value("enemies_per_tile_by_band", band, 3.0))
+	start = maxi(start, int(quest_file.get("mission_enemy_start_min", 3)))
+	var diff := clampi(difficulty, 1, 4)
+	start += int(_band_table_value("quest_enemy_bonus_by_difficulty", diff, 0.0))
+	var step := maxi(0, int(quest_file.get("mission_enemy_per_tile", 1)))
+	var cap := maxi(start, int(quest_file.get("mission_enemy_max", 10)))
+	var depth := maxi(0, tile - 1)
+	return clampi(start + depth * step, start, cap)
 
 
 func mission_enemy_level_for(quest_def: Dictionary, village_id: String = "") -> int:
@@ -1471,9 +1492,6 @@ func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Diction
 	var tiles := mission_tile_count()
 	var pool: Array = _mission_enemy_pool(quest_def, vid)
 	var diff := clampi(int(quest_def.get("difficulty", 1)), 1, 4)
-	var enemies_per := int(_band_table_value("enemies_per_tile_by_band", band, 2.0))
-	enemies_per += int(_band_table_value("quest_enemy_bonus_by_difficulty", diff, 0.0))
-	enemies_per = clampi(enemies_per, 1, 8)
 	var score_kill := int(_band_table_value("score_per_kill_by_band", band, 10.0))
 	var mult := _band_table_value("village_band_mult", band, 1.0)
 	var bonus := level_bonus if level_bonus >= 0 else int(quest_def.get("clear_count", 0))
@@ -1485,11 +1503,8 @@ func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Diction
 		var is_boss_tile := i == tiles and boss_id != ""
 		var enemies: Array = []
 		if not is_boss_tile:
-			for _k in range(enemies_per):
-				if pool.is_empty():
-					enemies.append("slime")
-				else:
-					enemies.append(str(pool[randi() % pool.size()]))
+			var enemies_per := mission_enemy_count_for(i, band, diff, tiles)
+			enemies = _roll_mission_enemies(pool, enemies_per)
 		var row := {
 			"tile": i,
 			"cleared": false,
@@ -1510,6 +1525,7 @@ func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Diction
 		"mission_type": str(quest_def.get("mission_type", "traverse")),
 		"background": str(quest_def.get("background", "")),
 		"difficulty": diff,
+		"enemy_count_rules": 1,
 		"enemy_level": enemy_level,
 		"level_bonus": bonus,
 		"boss_id": boss_id,
@@ -1523,6 +1539,52 @@ func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Diction
 		"tiles": tile_rows,
 		"completed": false,
 	}
+
+
+func _roll_mission_enemies(pool: Array, count: int) -> Array:
+	var enemies: Array = []
+	for _k in range(maxi(0, count)):
+		if pool.is_empty():
+			enemies.append("slime")
+		else:
+			enemies.append(str(pool[randi() % pool.size()]))
+	return enemies
+
+
+func _refresh_mission_enemy_depth(run: Dictionary, quest_def: Dictionary) -> Dictionary:
+	## Older runs used a flat 2-monster roster. Rebuild uncleared trash tiles in place.
+	if int(run.get("enemy_count_rules", 0)) >= 1:
+		return run
+	var vid := str(run.get("village_id", quest_def.get("village_id", current_village_town_id())))
+	var band := int(run.get("design_village", _village_design_band(vid)))
+	var diff := clampi(int(run.get("difficulty", quest_def.get("difficulty", 1))), 1, 4)
+	var tiles_n := int(run.get("tile_count", mission_tile_count()))
+	var pool: Array = _mission_enemy_pool(quest_def, vid)
+	var tiles: Array = run.get("tiles", [])
+	for i in range(tiles.size()):
+		if typeof(tiles[i]) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = tiles[i]
+		if bool(row.get("cleared", false)):
+			continue
+		if str(row.get("boss_id", "")) != "":
+			continue
+		var tile_i := int(row.get("tile", i + 1))
+		var want := mission_enemy_count_for(tile_i, band, diff, tiles_n)
+		var have: Array = row.get("enemies", [])
+		if have.size() == want:
+			continue
+		if have.size() > want:
+			row["enemies"] = have.slice(0, want)
+		else:
+			var grown: Array = have.duplicate()
+			var extra := _roll_mission_enemies(pool, want - have.size())
+			grown.append_array(extra)
+			row["enemies"] = grown
+		tiles[i] = row
+	run["tiles"] = tiles
+	run["enemy_count_rules"] = 1
+	return run
 
 
 func _mission_enemy_pool(quest_def: Dictionary, village_id: String) -> Array:
@@ -1562,6 +1624,10 @@ func ensure_mission_run(quest_id: String, village_id: String = "") -> Dictionary
 	var run = aq.get("mission_run", {})
 	if typeof(run) != TYPE_DICTIONARY or run.is_empty():
 		run = _build_mission_run(aq, int(aq.get("clear_count", 0)))
+		aq["mission_run"] = run
+		_write_active_quest(aq)
+	elif int(run.get("enemy_count_rules", 0)) < 1:
+		run = _refresh_mission_enemy_depth(run, aq)
 		aq["mission_run"] = run
 		_write_active_quest(aq)
 	return run
