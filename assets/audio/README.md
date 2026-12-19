@@ -15,6 +15,8 @@
 | `world_map` | `music/world_map_bgm.mp3` | World map screen |
 | `hunt` | `music/hunting_ground_bgm.mp3` | Hunt exploration and hunt-goal boss bed |
 | `combat` | `music/tobitate_aoi_sora.mp3` | Non-boss fight BGM (restored from pre-#76) |
+| `mission` | `music/victory_s_sharp_edge.mp3` | 미션 수행 — normal mission tiles |
+| `mission_boss` | `music/gloria_nell_arena.mp3` | 미션 수행 — boss tile |
 | `boss` / `combat_boss` | `music/boss_battle_bgm.mp3` | Final boss intensity (unchanged) |
 | `credits` | `music/ending_credits_bgm.mp3` | Hook only — **no credits screen yet** |
 | `combat_epic` … `combat_hunting` | `bgm/03`…`02` OGG | Normal combat shuffle playlist |

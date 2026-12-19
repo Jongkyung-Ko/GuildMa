@@ -23,6 +23,10 @@ const BGM_PATHS := {
 	"hunt": "res://assets/audio/music/hunting_ground_bgm.mp3",
 	## Pre-#76 battle BGM (main 05ea413 / a6bb993). Non-boss fights only.
 	"combat": "res://assets/audio/music/tobitate_aoi_sora.mp3",
+	## Mission combat bed. Recorded MP3 supplied for 미션 수행, not the MIDI/OGG playlist.
+	"mission": "res://assets/audio/music/victory_s_sharp_edge.mp3",
+	## Mission boss tile. Recorded arena track, separate from the normal mission bed.
+	"mission_boss": "res://assets/audio/music/gloria_nell_arena.mp3",
 	## Final-boss / boss-battle MP3 (replaces legacy OGG intensity for `combat_boss`).
 	"boss": "res://assets/audio/music/boss_battle_bgm.mp3",
 	"combat_boss": "res://assets/audio/music/boss_battle_bgm.mp3",
@@ -65,7 +69,7 @@ var _pending_combat_intensity: String = ""
 var _pending_ambience: bool = false
 var _current_bgm: String = ""
 
-## "none" | "hunt" | "battle" | "playlist" | "elite" | "mid" | "final"
+## "none" | "hunt" | "battle" | "mission" | "mission_boss" | "playlist" | "elite" | "mid" | "final"
 var _combat_mode: String = "none"
 var _playlist_queue: Array[String] = []
 var _last_playlist_track: String = ""
@@ -236,6 +240,10 @@ func unlock_audio() -> void:
 			_play_hunt_bgm(true)
 		elif pending == "combat":
 			_play_battle_bgm(true)
+		elif pending == "mission":
+			_play_mission_bgm(true)
+		elif pending == "mission_boss":
+			_play_mission_boss_bgm(true)
 		else:
 			play_bgm(pending, true)
 	if _pending_ambience:
@@ -294,6 +302,10 @@ func ensure_bgm_audible() -> void:
 				_play_hunt_bgm(true)
 			elif pending == "combat":
 				_play_battle_bgm(true)
+			elif pending == "mission":
+				_play_mission_bgm(true)
+			elif pending == "mission_boss":
+				_play_mission_boss_bgm(true)
 			else:
 				play_bgm(pending, true)
 		return
@@ -423,6 +435,10 @@ func resume_bgm() -> void:
 				_play_hunt_bgm(true)
 			elif pending == "combat":
 				_play_battle_bgm(true)
+			elif pending == "mission":
+				_play_mission_bgm(true)
+			elif pending == "mission_boss":
+				_play_mission_boss_bgm(true)
 			else:
 				play_bgm(pending, true)
 
@@ -614,8 +630,16 @@ func on_enter_combat(restart_bgm: bool = false) -> void:
 	## Hunt exploration and hunt-goal bosses stay on hunting_ground MP3.
 	## Uncleared non-boss hunt fights use the pre-#76 battle MP3 (Tobitate).
 	## Dungeon floors keep the OGG shuffle / F5 / F10 boss MP3.
+	## Mission runs use the supplied mission MP3. The boss tile switches to the arena track.
 	if _bgm:
 		_bgm.stream_paused = false
+	if _is_mission_context():
+		if _mission_boss_fight_active():
+			_play_mission_boss_bgm(restart_bgm)
+		else:
+			_play_mission_bgm(restart_bgm)
+		ensure_combat_ambience(restart_bgm)
+		return
 	if _is_hunt_context():
 		if _hunt_nonboss_fight_active():
 			_play_battle_bgm(restart_bgm)
@@ -626,6 +650,23 @@ func on_enter_combat(restart_bgm: bool = false) -> void:
 	var intensity := resolve_combat_intensity()
 	_apply_combat_intensity(intensity, restart_bgm)
 	ensure_combat_ambience(restart_bgm)
+
+
+func _is_mission_context() -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	return str(tree.root.get_meta("mission_quest_id", "")) != ""
+
+
+func _mission_boss_fight_active() -> bool:
+	## Final mission tile carries boss_id. A cleared boss tile is no longer the fight.
+	if GameState == null:
+		return false
+	var tile: Dictionary = GameState.mission_current_tile_def()
+	if tile.is_empty() or bool(tile.get("cleared", false)):
+		return false
+	return str(tile.get("boss_id", "")) != ""
 
 
 func _is_hunt_context() -> bool:
@@ -666,6 +707,38 @@ func _play_hunt_bgm(restart: bool) -> void:
 	_combat_mode = "hunt"
 	_switch_to_track("hunt", true, true, restart)
 	print("AudioManager: hunt BGM key=hunt path=%s restart=%s" % [BGM_PATHS["hunt"], restart])
+
+
+func _play_mission_boss_bgm(restart: bool) -> void:
+	## Boss tile only. Start from the top when arriving from a normal mission tile.
+	if not _unlocked:
+		_pending_combat_intensity = ""
+		_pending_bgm = "mission_boss"
+		_combat_mode = "mission_boss"
+		return
+	if not restart and _combat_mode == "mission_boss" and _current_bgm == "mission_boss" and _bgm and (_bgm.playing or _switching):
+		return
+	var start_over := restart or _current_bgm != "mission_boss"
+	_leave_combat_music_mode()
+	_combat_mode = "mission_boss"
+	_switch_to_track("mission_boss", true, true, start_over)
+	print("AudioManager: mission boss BGM key=mission_boss path=%s restart=%s" % [BGM_PATHS["mission_boss"], start_over])
+
+
+func _play_mission_bgm(restart: bool) -> void:
+	## Looping recorded track for normal mission tiles. Boss tiles use mission_boss.
+	## Tile advances pass restart=false so the song keeps its place.
+	if not _unlocked:
+		_pending_combat_intensity = ""
+		_pending_bgm = "mission"
+		_combat_mode = "mission"
+		return
+	if not restart and _combat_mode == "mission" and _current_bgm == "mission" and _bgm and (_bgm.playing or _switching):
+		return
+	_leave_combat_music_mode()
+	_combat_mode = "mission"
+	_switch_to_track("mission", true, true, restart)
+	print("AudioManager: mission BGM key=mission path=%s restart=%s" % [BGM_PATHS["mission"], restart])
 
 
 func _play_battle_bgm(restart: bool) -> void:
