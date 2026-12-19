@@ -18,6 +18,12 @@ var adventurer_pool: Array = []
 var quest_catalog: Array = []
 ## Full quests.json root (bands, tile_count, score tables).
 var quest_file: Dictionary = {}
+## Level curve and village EXP budgets. See data/design/leveling.json.
+var leveling: Dictionary = {}
+## Which guild party enters the next hunt, mission, or dungeon.
+var expedition_party_kind: String = "hunt"
+## Active fight payout context: kind, design_village, replay.
+var combat_exp_context: Dictionary = {}
 var dungeon_catalog: Dictionary = {}
 var hunt_catalog: Dictionary = {}
 var boss_catalog: Dictionary = {}
@@ -114,6 +120,7 @@ func _load_static_data() -> void:
 	_apply_boss_design_overlay()
 	_combat_balance = _read_json("res://data/combat/balance_combat.json")
 	world_map_data = _read_json("res://data/world/world_map_markers.json")
+	leveling = _read_json("res://data/design/leveling.json")
 
 
 func _merge_official_items() -> void:
@@ -213,6 +220,8 @@ func new_game() -> void:
 	active_hunt_id = ""
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
+	expedition_party_kind = "hunt"
+	combat_exp_context = {}
 	## Keep auto_move_enabled as a player preference across new games.
 	message_log = []
 	members = _create_starting_party()
@@ -1094,11 +1103,7 @@ func train_member(member_id: String) -> bool:
 				emit_message("부상 중인 길드원은 훈련할 수 없습니다.", true)
 				gold += cost
 				return false
-			m["exp"] = int(m.get("exp", 0)) + exp_gain
-			while int(m["exp"]) >= 100:
-				m["exp"] = int(m["exp"]) - 100
-				m["level"] = int(m["level"]) + 1
-				emit_message("%s 레벨 업! (Lv.%d)" % [m["name"], m["level"]])
+			_apply_member_exp(m, exp_gain)
 			emit_message("%s 훈련 완료 (+%d EXP)" % [m["name"], exp_gain])
 			state_changed.emit()
 			save_game()
@@ -1555,12 +1560,10 @@ func _mission_enemy_pool(quest_def: Dictionary, village_id: String) -> Array:
 		return out
 	var link := get_village_boss_link(village_id)
 	var hunt := get_hunt_def(str(link.get("hunt_id", "")))
+	## Village missions stay inside that village hunt pool. Other-village bias
+	## would pay EXP and levels that do not match this band.
 	for mid in hunt.get("monster_pool", []):
 		out.append(str(mid))
-	for mid in quest_def.get("pool_bias", []):
-		var s2 := str(mid)
-		if not out.has(s2):
-			out.append(s2)
 	if out.is_empty():
 		out = ["slime", "wolf", "goblin"]
 	return out
@@ -1766,6 +1769,7 @@ func complete_mission_if_ready() -> Dictionary:
 	var rep_gain := int(round(float(run.get("base_reputation", aq.get("reputation", 0))) * mult))
 	add_gold(gold_gain)
 	reputation += rep_gain
+	var completion_exp := grant_mission_completion(aq, run)
 	var score := int(run.get("score", 0))
 	var qname := str(aq.get("name", active_mission_quest_id))
 	var clears := int(aq.get("clear_count", 0)) + 1
@@ -1801,6 +1805,7 @@ func complete_mission_if_ready() -> Dictionary:
 		"quest_name": qname,
 		"boss_id": boss_id,
 		"enemy_level": int(run.get("enemy_level", 1)),
+		"completion_exp": completion_exp,
 	}
 
 
@@ -1851,6 +1856,7 @@ func save_game() -> void:
 		"active_mission_quest_id": active_mission_quest_id,
 		"active_mission_village_id": active_mission_village_id,
 		"guild_parties": guild_parties,
+		"expedition_party_kind": expedition_party_kind,
 		"selected_guild_member_id": selected_guild_member_id,
 		"auto_move_enabled": auto_move_enabled,
 		"message_log": message_log,
@@ -1941,6 +1947,9 @@ func load_game() -> bool:
 	message_log = data.get("message_log", [])
 	selected_guild_member_id = str(data.get("selected_guild_member_id", ""))
 	_load_guild_parties(data.get("guild_parties", null))
+	expedition_party_kind = str(data.get("expedition_party_kind", "hunt"))
+	if not GUILD_PARTY_KINDS.has(expedition_party_kind):
+		expedition_party_kind = "hunt"
 	is_playing = true
 	emit_message("게임을 불러왔습니다.")
 	state_changed.emit()
@@ -2287,6 +2296,7 @@ func ensure_dungeon_progress(dungeon_id: String) -> Dictionary:
 		"final_boss_defeated": false,
 		"clear_count": 0,
 		"level_bonus": 0,
+		"run_exp": 0,
 	}
 	dungeon_progress[dungeon_id] = fresh
 	return fresh
@@ -2413,6 +2423,9 @@ func mark_dungeon_floor_cleared(dungeon_id: String, floor: int, kills: int = 0) 
 		prog["current_floor"] = 1
 		prog["visited"] = [1]
 		prog["deepest_floor"] = 1
+		var complete_exp := grant_dungeon_completion(dungeon_id)
+		result["completion_exp"] = complete_exp
+		prog["run_exp"] = 0
 		result["final_reset"] = true
 		result["clear_count"] = clears
 		result["level_bonus"] = clears
@@ -2478,6 +2491,8 @@ func start_hunt_run(hunt_id: String, force_new: bool = false, spawn_at_start: bo
 			"level_bonus": kept_bonus,
 			"pending_spawn_at_start": false,
 			"pending_map_reset": false,
+			"run_exp": 0,
+			"exp_paid": 0,
 		}
 		hunt_progress[hunt_id] = prog
 		save_game()
@@ -2494,6 +2509,8 @@ func start_hunt_run(hunt_id: String, force_new: bool = false, spawn_at_start: bo
 		_reset_map_to_start_room(map_resume)
 		prog["map"] = map_resume
 		prog["pending_spawn_at_start"] = false
+		prog["run_exp"] = 0
+		prog["exp_paid"] = 0
 		hunt_progress[hunt_id] = prog
 		save_game()
 		emit_message("%s 입구에서 탐험을 시작합니다." % str(def.get("name", hunt_id)))
@@ -2634,6 +2651,7 @@ func mark_hunt_room_cleared(room_id: String = "") -> Dictionary:
 		result["clear_count"] = clears
 		result["level_bonus"] = clears
 		result["map_reset_pending"] = true
+		result["completion_exp"] = grant_hunt_completion(active_hunt_id)
 		emit_message("%s 클리어 (목표 보스) — 맵 초기화 · 다음 입장 적 Lv +%d" % [
 			str(rooms[rid].get("name", rid)), clears,
 		])
@@ -3018,17 +3036,338 @@ func mark_special_encounter_cleared(encounter_id: String) -> void:
 	state_changed.emit()
 
 
+func max_member_level() -> int:
+	return int(leveling.get("max_level", 100))
+
+
+func exp_to_next_level(level: int) -> int:
+	if level >= max_member_level():
+		return 0
+	var base := int(leveling.get("exp_base", 100))
+	var step := int(leveling.get("exp_per_level", 20))
+	return base + step * (maxi(level, 1) - 1)
+
+
+func _apply_member_exp(m: Dictionary, amount: int) -> void:
+	if amount <= 0 or m.is_empty():
+		return
+	var cap := max_member_level()
+	var level := int(m.get("level", 1))
+	if level >= cap:
+		m["level"] = cap
+		m["exp"] = 0
+		return
+	m["exp"] = int(m.get("exp", 0)) + amount
+	while level < cap:
+		var need := exp_to_next_level(level)
+		if need <= 0 or int(m["exp"]) < need:
+			break
+		m["exp"] = int(m["exp"]) - need
+		level += 1
+		emit_message("%s 레벨 업! (Lv.%d)" % [str(m.get("name", "")), level])
+	m["level"] = level
+	if level >= cap:
+		m["exp"] = 0
+
+
+func leveling_village(design_village: int) -> Dictionary:
+	var villages = leveling.get("villages", {})
+	if typeof(villages) != TYPE_DICTIONARY:
+		return {}
+	var row = villages.get(str(clampi(design_village, 1, 9)), {})
+	return row if typeof(row) == TYPE_DICTIONARY else {}
+
+
+func design_village_for_hunt(hunt_id: String) -> int:
+	for link in list_village_boss_links():
+		if str(link.get("hunt_id", "")) == hunt_id:
+			return clampi(int(link.get("design_village", 1)), 1, 9)
+	return 1
+
+
+func design_village_for_dungeon(dungeon_id: String) -> int:
+	var ddef := get_dungeon_def(dungeon_id)
+	if int(ddef.get("design_village", 0)) > 0:
+		return clampi(int(ddef.get("design_village", 1)), 1, 9)
+	for link in list_village_boss_links():
+		if str(link.get("dungeon_id", "")) == dungeon_id:
+			return clampi(int(link.get("design_village", 1)), 1, 9)
+	return 1
+
+
+func begin_combat_exp_context(kind: String, design_village: int, replay: bool = false) -> void:
+	combat_exp_context = {
+		"kind": kind,
+		"design_village": clampi(design_village, 1, 9),
+		"replay": replay,
+	}
+
+
+func monster_kill_exp(enemy_id: String) -> int:
+	var kind := str(combat_exp_context.get("kind", ""))
+	var design := int(combat_exp_context.get("design_village", 0))
+	var row := leveling_village(design) if design > 0 else {}
+	var elite := enemy_id.begins_with("elite_")
+	if not row.is_empty() and (kind == "mission" or kind == "dungeon"):
+		return int(row.get("elite_exp" if elite else "kill_exp", 4))
+	if not row.is_empty() and kind == "hunt":
+		return int(row.get("hunt_elite_exp" if elite else "hunt_kill_exp", 4))
+	return -1
+
+
+func content_boss_exp() -> int:
+	var kind := str(combat_exp_context.get("kind", ""))
+	var row := leveling_village(int(combat_exp_context.get("design_village", 0)))
+	if row.is_empty():
+		return -1
+	match kind:
+		"mission":
+			return int(row.get("mission_boss_exp", -1))
+		"hunt":
+			return int(row.get("hunt_boss_exp", -1))
+		"dungeon":
+			return int(row.get("dungeon_boss_exp", -1))
+		_:
+			return -1
+
+
+func expedition_member_ids() -> Array:
+	_ensure_guild_parties()
+	var kind := expedition_party_kind
+	var ids: Array = get_guild_party(kind).duplicate()
+	if ids.is_empty() and kind != "hunt":
+		ids = get_guild_party("hunt").duplicate()
+	if ids.is_empty():
+		for m in members:
+			if bool(m.get("in_party", false)):
+				ids.append(str(m.get("id", "")))
+	return ids
+
+
+func expedition_members() -> Array:
+	var out: Array = []
+	for mid in expedition_member_ids():
+		var m := get_member_by_id(str(mid))
+		if not m.is_empty():
+			out.append(m)
+	return out
+
+
+func combat_party_members() -> Array:
+	var kind := str(combat_exp_context.get("kind", ""))
+	if kind == "mission" or kind == "hunt" or kind == "dungeon":
+		var party := expedition_members()
+		if not party.is_empty():
+			return party
+	var fallback: Array = []
+	for m in members:
+		if bool(m.get("in_party", false)):
+			fallback.append(m)
+	return fallback
+
+
+func cycle_expedition_party() -> String:
+	_ensure_guild_parties()
+	var start := GUILD_PARTY_KINDS.find(expedition_party_kind)
+	if start < 0:
+		start = 0
+	for step in range(1, GUILD_PARTY_KINDS.size() + 1):
+		var kind: String = GUILD_PARTY_KINDS[(start + step) % GUILD_PARTY_KINDS.size()]
+		if not get_guild_party(kind).is_empty():
+			expedition_party_kind = kind
+			save_game()
+			state_changed.emit()
+			return kind
+	expedition_party_kind = "hunt"
+	return expedition_party_kind
+
+
+func expedition_party_caption() -> String:
+	var ids := expedition_member_ids()
+	return "출정: %s (%d명)" % [guild_party_label(expedition_party_kind), ids.size()]
+
+
+func guild_level_anchor() -> int:
+	_ensure_guild_parties()
+	var roster := {}
+	for kind in GUILD_PARTY_KINDS:
+		for mid in get_guild_party(kind):
+			roster[str(mid)] = true
+	var levels: Array = []
+	for m in members:
+		var mid := str(m.get("id", ""))
+		if str(m.get("job", "")) == "lord" or roster.has(mid):
+			levels.append(int(m.get("level", 1)))
+	if levels.is_empty():
+		return 1
+	levels.sort()
+	return int(levels[int(levels.size() / 2)])
+
+
+func _member_content_exp(m: Dictionary, amount: int, design_village: int, replay: bool) -> int:
+	var pay := amount
+	if replay:
+		pay = int(round(float(pay) * float(leveling.get("replay_exp_frac", 0.5))))
+	var row := leveling_village(design_village)
+	var band_max := int(row.get("band_max", 100))
+	if int(m.get("level", 1)) >= band_max:
+		pay = int(round(float(pay) * float(leveling.get("band_cap_exp_frac", 0.2))))
+	return maxi(pay, 0)
+
+
+func _hunt_progress_dict(hunt_id: String) -> Dictionary:
+	var prog = hunt_progress.get(hunt_id, {})
+	if typeof(prog) != TYPE_DICTIONARY:
+		prog = {}
+		hunt_progress[hunt_id] = prog
+	return prog
+
+
+func _clamp_hunt_run_exp(hunt_id: String, amount: int) -> int:
+	var design := design_village_for_hunt(hunt_id)
+	var row := leveling_village(design)
+	var target := int(row.get("hunt_path_target", 0))
+	var extra := float(leveling.get("hunt_extra_exp_frac", 0.4))
+	var cap := int(round(float(target) * (1.0 + extra)))
+	var prog := _hunt_progress_dict(hunt_id)
+	var used := int(prog.get("run_exp", 0))
+	var grant := amount
+	if cap > 0:
+		grant = mini(amount, maxi(cap - used, 0))
+	prog["run_exp"] = used + grant
+	hunt_progress[hunt_id] = prog
+	return grant
+
+
+func _note_content_paid(amount: int) -> void:
+	if amount <= 0:
+		return
+	var kind := str(combat_exp_context.get("kind", ""))
+	if kind == "hunt" and active_hunt_id != "":
+		var prog := _hunt_progress_dict(active_hunt_id)
+		prog["exp_paid"] = int(prog.get("exp_paid", 0)) + amount
+		hunt_progress[active_hunt_id] = prog
+	elif kind == "mission" and active_mission_quest_id != "":
+		var vid := _mission_session_village()
+		var aq := get_active_quest(active_mission_quest_id, vid)
+		var run: Dictionary = aq.get("mission_run", {})
+		if typeof(run) == TYPE_DICTIONARY:
+			run["exp_paid"] = int(run.get("exp_paid", 0)) + amount
+			aq["mission_run"] = run
+			_write_active_quest(aq)
+	elif kind == "dungeon":
+		var did := str(combat_exp_context.get("dungeon_id", ""))
+		if did == "":
+			return
+		var prog := ensure_dungeon_progress(did)
+		prog["run_exp"] = int(prog.get("run_exp", 0)) + amount
+
+
+func _grant_content_exp(amount: int, catchup_source: bool) -> int:
+	var kind := str(combat_exp_context.get("kind", ""))
+	var design := int(combat_exp_context.get("design_village", 1))
+	var replay := bool(combat_exp_context.get("replay", false)) and kind == "mission"
+	var base := amount
+	if kind == "hunt" and active_hunt_id != "":
+		base = _clamp_hunt_run_exp(active_hunt_id, base)
+	if base <= 0:
+		return 0
+	if not catchup_source:
+		_note_content_paid(base)
+	var idset := {}
+	for mid in expedition_member_ids():
+		idset[str(mid)] = true
+	for m in members:
+		if not idset.has(str(m.get("id", ""))):
+			continue
+		_apply_member_exp(m, _member_content_exp(m, base, design, replay))
+	return base
+
+
+func _grant_catchup_exp(clear_amount: int, design_village: int) -> void:
+	if clear_amount <= 0:
+		return
+	var anchor := guild_level_anchor()
+	var gap := int(leveling.get("catchup_gap", 3))
+	var frac := float(leveling.get("catchup_exp_frac", 0.4))
+	var pay_base := int(round(float(clear_amount) * frac))
+	if pay_base <= 0:
+		return
+	var idset := {}
+	for mid in expedition_member_ids():
+		idset[str(mid)] = true
+	var paid := 0
+	for m in members:
+		var mid := str(m.get("id", ""))
+		if idset.has(mid):
+			continue
+		if anchor - int(m.get("level", 1)) < gap:
+			continue
+		_apply_member_exp(m, _member_content_exp(m, pay_base, design_village, false))
+		paid += 1
+	if paid > 0:
+		emit_message("뒤처진 길드원 %d명이 따라잡기 경험치를 받았습니다." % paid)
+
+
+func grant_mission_completion(aq: Dictionary, run: Dictionary) -> int:
+	var vid := str(run.get("village_id", aq.get("village_id", "")))
+	var design := _village_design_band(vid)
+	var row := leveling_village(design)
+	var diff := str(int(run.get("difficulty", aq.get("difficulty", 1))))
+	var table = row.get("mission_complete", {})
+	var amount := 0
+	if typeof(table) == TYPE_DICTIONARY:
+		amount = int(table.get(diff, 0))
+	var replay := int(aq.get("clear_count", 0)) > 0
+	begin_combat_exp_context("mission", design, replay)
+	active_mission_quest_id = str(aq.get("id", active_mission_quest_id))
+	active_mission_village_id = vid
+	var granted := _grant_content_exp(amount, false)
+	var paid := int(run.get("exp_paid", 0))
+	## _grant_content_exp wrote exp_paid onto the live quest run, not this local copy.
+	var live := get_mission_run(str(aq.get("id", "")), vid)
+	if not live.is_empty():
+		paid = int(live.get("exp_paid", paid))
+	_grant_catchup_exp(paid, design)
+	state_changed.emit()
+	return granted
+
+
+func grant_hunt_completion(hunt_id: String) -> int:
+	var design := design_village_for_hunt(hunt_id)
+	begin_combat_exp_context("hunt", design, false)
+	active_hunt_id = hunt_id
+	var row := leveling_village(design)
+	var granted := _grant_content_exp(int(row.get("hunt_complete", 0)), false)
+	var prog := _hunt_progress_dict(hunt_id)
+	_grant_catchup_exp(int(prog.get("exp_paid", 0)), design)
+	state_changed.emit()
+	return granted
+
+
+func grant_dungeon_completion(dungeon_id: String) -> int:
+	var design := design_village_for_dungeon(dungeon_id)
+	begin_combat_exp_context("dungeon", design, false)
+	combat_exp_context["dungeon_id"] = dungeon_id
+	var row := leveling_village(design)
+	var granted := _grant_content_exp(int(row.get("dungeon_complete", 0)), false)
+	var prog := ensure_dungeon_progress(dungeon_id)
+	_grant_catchup_exp(int(prog.get("run_exp", 0)), design)
+	state_changed.emit()
+	return granted
+
+
 func grant_party_exp(amount: int) -> void:
 	if amount <= 0:
 		return
-	for m in members:
-		if not bool(m.get("in_party", false)):
-			continue
-		m["exp"] = int(m.get("exp", 0)) + amount
-		while int(m["exp"]) >= 100:
-			m["exp"] = int(m["exp"]) - 100
-			m["level"] = int(m.get("level", 1)) + 1
-			emit_message("%s 레벨 업! (Lv.%d)" % [m.get("name"), m.get("level")])
+	var kind := str(combat_exp_context.get("kind", ""))
+	if kind == "mission" or kind == "hunt" or kind == "dungeon":
+		_grant_content_exp(amount, false)
+	else:
+		for m in members:
+			if not bool(m.get("in_party", false)):
+				continue
+			_apply_member_exp(m, amount)
 	state_changed.emit()
 
 
@@ -3042,6 +3381,9 @@ func grant_boss_rewards(boss_id: String) -> Dictionary:
 	var gmax := int(rewards.get("gold_max", maxi(gmin, 80)))
 	var gold_gain := randi_range(gmin, gmax)
 	var exp_gain := int(rewards.get("exp", 100))
+	var override_exp := content_boss_exp()
+	if override_exp >= 0:
+		exp_gain = override_exp
 	add_gold(gold_gain)
 	grant_party_exp(exp_gain)
 	var items_out := {}

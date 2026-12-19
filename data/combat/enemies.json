@@ -618,7 +618,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 9,
+      "exp": 4,
       "gold_min": 3,
       "gold_max": 6
     },
@@ -639,7 +639,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 12,
+      "exp": 6,
       "gold_min": 3,
       "gold_max": 6
     },
@@ -660,7 +660,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 9,
+      "exp": 4,
       "gold_min": 3,
       "gold_max": 6
     },
@@ -681,7 +681,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 12,
+      "exp": 6,
       "gold_min": 3,
       "gold_max": 6
     },
@@ -702,7 +702,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 37,
+      "exp": 5,
       "gold_min": 9,
       "gold_max": 18
     },
@@ -723,7 +723,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 37,
+      "exp": 7,
       "gold_min": 9,
       "gold_max": 18
     },
@@ -744,7 +744,7 @@
       "aggro_range": 900,
       "attack_range": 56.0,
       "behavior": "chase_melee",
-      "exp": 37,
+      "exp": 5,
       "gold_min": 9,
       "gold_max": 18
     },
@@ -765,7 +765,7 @@
       "aggro_range": 900,
       "attack_range": 56.0,
       "behavior": "chase_melee",
-      "exp": 37,
+      "exp": 7,
       "gold_min": 9,
       "gold_max": 18
     },
@@ -786,7 +786,7 @@
       "aggro_range": 900,
       "attack_range": 220.0,
       "behavior": "chase_melee",
-      "exp": 55,
+      "exp": 6,
       "gold_min": 15,
       "gold_max": 30
     },
@@ -807,7 +807,7 @@
       "aggro_range": 900,
       "attack_range": 220.0,
       "behavior": "chase_melee",
-      "exp": 55,
+      "exp": 8,
       "gold_min": 15,
       "gold_max": 30
     },
@@ -828,7 +828,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 55,
+      "exp": 6,
       "gold_min": 15,
       "gold_max": 30
     },
@@ -849,7 +849,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 55,
+      "exp": 8,
       "gold_min": 15,
       "gold_max": 30
     },
@@ -870,7 +870,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 73,
+      "exp": 7,
       "gold_min": 21,
       "gold_max": 42
     },
@@ -891,7 +891,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 73,
+      "exp": 10,
       "gold_min": 21,
       "gold_max": 42
     },
@@ -912,7 +912,7 @@
       "aggro_range": 900,
       "attack_range": 200.0,
       "behavior": "chase_melee",
-      "exp": 73,
+      "exp": 7,
       "gold_min": 21,
       "gold_max": 42
     },
@@ -933,7 +933,7 @@
       "aggro_range": 900,
       "attack_range": 200.0,
       "behavior": "chase_melee",
-      "exp": 73,
+      "exp": 10,
       "gold_min": 21,
       "gold_max": 42
     },
@@ -954,7 +954,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 91,
+      "exp": 8,
       "gold_min": 27,
       "gold_max": 54
     },
@@ -975,7 +975,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 91,
+      "exp": 11,
       "gold_min": 27,
       "gold_max": 54
     },
@@ -996,7 +996,7 @@
       "aggro_range": 900,
       "attack_range": 220.0,
       "behavior": "chase_melee",
-      "exp": 91,
+      "exp": 8,
       "gold_min": 27,
       "gold_max": 54
     },
@@ -1017,7 +1017,7 @@
       "aggro_range": 900,
       "attack_range": 220.0,
       "behavior": "chase_melee",
-      "exp": 91,
+      "exp": 11,
       "gold_min": 27,
       "gold_max": 54
     },
@@ -1038,7 +1038,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 109,
+      "exp": 9,
       "gold_min": 33,
       "gold_max": 66
     },
@@ -1059,7 +1059,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 109,
+      "exp": 12,
       "gold_min": 33,
       "gold_max": 66
     },
@@ -1080,7 +1080,7 @@
       "aggro_range": 900,
       "attack_range": 200.0,
       "behavior": "chase_melee",
-      "exp": 109,
+      "exp": 9,
       "gold_min": 33,
       "gold_max": 66
     },
@@ -1101,7 +1101,7 @@
       "aggro_range": 900,
       "attack_range": 200.0,
       "behavior": "chase_melee",
-      "exp": 109,
+      "exp": 12,
       "gold_min": 33,
       "gold_max": 66
     },
@@ -1122,7 +1122,7 @@
       "aggro_range": 900,
       "attack_range": 56.0,
       "behavior": "chase_melee",
-      "exp": 127,
+      "exp": 10,
       "gold_min": 39,
       "gold_max": 78
     },
@@ -1143,7 +1143,7 @@
       "aggro_range": 900,
       "attack_range": 56.0,
       "behavior": "chase_melee",
-      "exp": 127,
+      "exp": 14,
       "gold_min": 39,
       "gold_max": 78
     },
@@ -1164,7 +1164,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 127,
+      "exp": 10,
       "gold_min": 39,
       "gold_max": 78
     },
@@ -1185,7 +1185,7 @@
       "aggro_range": 900,
       "attack_range": 52.0,
       "behavior": "chase_melee",
-      "exp": 127,
+      "exp": 14,
       "gold_min": 39,
       "gold_max": 78
     },
@@ -1206,7 +1206,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 145,
+      "exp": 11,
       "gold_min": 45,
       "gold_max": 90
     },
@@ -1227,7 +1227,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 145,
+      "exp": 15,
       "gold_min": 45,
       "gold_max": 90
     },
@@ -1248,7 +1248,7 @@
       "aggro_range": 900,
       "attack_range": 220.0,
       "behavior": "chase_melee",
-      "exp": 145,
+      "exp": 11,
       "gold_min": 45,
       "gold_max": 90
     },
@@ -1269,7 +1269,7 @@
       "aggro_range": 900,
       "attack_range": 220.0,
       "behavior": "chase_melee",
-      "exp": 145,
+      "exp": 15,
       "gold_min": 45,
       "gold_max": 90
     },
@@ -1290,7 +1290,7 @@
       "aggro_range": 900,
       "attack_range": 56.0,
       "behavior": "chase_melee",
-      "exp": 157,
+      "exp": 12,
       "gold_min": 49,
       "gold_max": 98
     },
@@ -1311,7 +1311,7 @@
       "aggro_range": 900,
       "attack_range": 56.0,
       "behavior": "chase_melee",
-      "exp": 157,
+      "exp": 16,
       "gold_min": 49,
       "gold_max": 98
     },
@@ -1332,7 +1332,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 157,
+      "exp": 12,
       "gold_min": 49,
       "gold_max": 98
     },
@@ -1353,7 +1353,7 @@
       "aggro_range": 900,
       "attack_range": 48.0,
       "behavior": "chase_melee",
-      "exp": 157,
+      "exp": 16,
       "gold_min": 49,
       "gold_max": 98
     }

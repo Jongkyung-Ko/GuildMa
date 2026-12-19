@@ -508,7 +508,11 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 	job_lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_vb.add_child(job_lv)
 	job_lv.add_child(_tex(str(JOB_ICON.get(job, "")), Vector2(18, 18)))
-	var job_l := _lbl("%s Lv.%d" % [UIStyle.job_name(job), int(m.get("level", 1))], _fs(16, 13), INK)
+	var need := 0
+	if GameState.has_method("exp_to_next_level"):
+		need = int(GameState.exp_to_next_level(int(m.get("level", 1))))
+	var exp_txt := "최대" if need <= 0 else "%d/%d" % [int(m.get("exp", 0)), need]
+	var job_l := _lbl("%s Lv.%d  EXP %s" % [UIStyle.job_name(job), int(m.get("level", 1)), exp_txt], _fs(16, 13), INK)
 	job_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	job_lv.add_child(job_l)
 

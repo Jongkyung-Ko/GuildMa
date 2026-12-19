@@ -117,6 +117,7 @@ func _ready() -> void:
 		GameState.start_hunt_run(hunt_id, force_new, spawn_at_start)
 		get_tree().root.set_meta("hunt_force_new", false)
 		get_tree().root.set_meta("hunt_spawn_at_start", false)
+	_begin_exp_context()
 	_build_ground()
 	_setup_camera()
 	_spawn_party()
@@ -1113,11 +1114,31 @@ func _build_ground() -> void:
 	_battlefield.move_child(ground, 0)
 
 
+func _begin_exp_context() -> void:
+	if GameState == null:
+		return
+	if is_mission_combat() or mission_quest_id != "":
+		var vid := str(GameState.active_mission_village_id)
+		if vid == "":
+			vid = GameState.current_village_town_id()
+		var aq: Dictionary = GameState.get_active_quest(mission_quest_id, vid)
+		var replay := int(aq.get("clear_count", 0)) > 0
+		GameState.begin_combat_exp_context("mission", GameState._village_design_band(vid), replay)
+	elif is_hunt_combat() or (hunt_id != "" and dungeon_id == "" and special_encounter_id == "" and siege_boss_id == ""):
+		GameState.begin_combat_exp_context("hunt", GameState.design_village_for_hunt(hunt_id), false)
+	elif dungeon_id != "":
+		GameState.begin_combat_exp_context("dungeon", GameState.design_village_for_dungeon(dungeon_id), false)
+		GameState.combat_exp_context["dungeon_id"] = dungeon_id
+	elif is_siege_combat():
+		GameState.begin_combat_exp_context("siege", 1, false)
+	elif special_encounter_id != "":
+		GameState.begin_combat_exp_context("special", 1, false)
+	else:
+		GameState.combat_exp_context = {}
+
+
 func _spawn_party() -> void:
-	var party: Array = []
-	for m in GameState.members:
-		if bool(m.get("in_party", false)):
-			party.append(m)
+	var party: Array = GameState.combat_party_members()
 	if party.is_empty():
 		party = GameState.members.duplicate()
 
@@ -1543,7 +1564,10 @@ func _accumulate_kill_rewards(who: Node) -> void:
 	var gmin := int(data.get("gold_min", 2))
 	var gmax := int(data.get("gold_max", maxi(gmin, 4)))
 	_kill_gold += randi_range(gmin, gmax)
-	_kill_exp += int(data.get("exp", 8))
+	var kill_exp := GameState.monster_kill_exp(eid)
+	if kill_exp < 0:
+		kill_exp = int(data.get("exp", 8))
+	_kill_exp += kill_exp
 	if is_hunt_combat():
 		var hunt := GameState.get_hunt_def(hunt_id)
 		var table: Dictionary = hunt.get("reward_table", {})
@@ -1709,8 +1733,8 @@ func _party_progress_snapshot() -> Dictionary:
 	var out := {}
 	if GameState == null:
 		return out
-	for m in GameState.members:
-		if typeof(m) != TYPE_DICTIONARY or not bool(m.get("in_party", false)):
+	for m in GameState.combat_party_members():
+		if typeof(m) != TYPE_DICTIONARY:
 			continue
 		var mid := str(m.get("id", ""))
 		out[mid] = {"level": int(m.get("level", 1)), "exp": int(m.get("exp", 0))}
@@ -1743,8 +1767,8 @@ func _build_battle_result_payload(
 	extra: Dictionary = {}
 ) -> Dictionary:
 	var members: Array = []
-	for m in GameState.members:
-		if typeof(m) != TYPE_DICTIONARY or not bool(m.get("in_party", false)):
+	for m in GameState.combat_party_members():
+		if typeof(m) != TYPE_DICTIONARY:
 			continue
 		var mid := str(m.get("id", ""))
 		var prev: Dictionary = before.get(mid, {})
@@ -1794,7 +1818,7 @@ func _store_mission_complete_result(done: Dictionary) -> void:
 	_battle_result = _build_battle_result_payload(
 		"victory",
 		total_gold,
-		_last_reward_exp,
+		_last_reward_exp + int(done.get("completion_exp", 0)),
 		_last_reward_items,
 		_last_reward_before,
 		place,
@@ -1823,6 +1847,7 @@ func _on_dungeon_victory() -> void:
 	var info: Dictionary = GameState.mark_dungeon_floor_cleared(dungeon_id, dungeon_floor, kills)
 	var dname := str(GameState.get_dungeon_def(dungeon_id).get("name", dungeon_id))
 	if bool(info.get("final_reset", false)):
+		_last_reward_exp += int(info.get("completion_exp", 0))
 		log_combat("%s 최종 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % [
 			dname, int(info.get("level_bonus", 0)),
 		])
@@ -1841,6 +1866,8 @@ func _on_dungeon_victory() -> void:
 				"최종 보스 격파 · 맵 초기화",
 				{}
 			)
+		else:
+			_battle_result["exp"] = _last_reward_exp
 		_patch_battle_result_clear({
 			"clear_count": int(info.get("clear_count", 0)),
 			"level_bonus": int(info.get("level_bonus", 0)),
@@ -1862,6 +1889,13 @@ func _on_hunt_victory() -> void:
 	## Do NOT flip to exploration BGM here — that restarts battle music on the next room.
 	## Keep the fight bed; the result card ducks volume until dismiss / next encounter.
 	if bool(info.get("goal_boss", false)):
+		_last_reward_exp += int(info.get("completion_exp", 0))
+		if not _battle_result.is_empty():
+			_battle_result["exp"] = _last_reward_exp
+			_battle_result["members"] = _build_battle_result_payload(
+				"victory", _last_reward_gold, _last_reward_exp, _last_reward_items, _last_reward_before,
+				str(_battle_result.get("hunt_name", "")), str(_battle_result.get("room_name", "")), {}
+			).get("members", [])
 		log_combat("목표 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % int(info.get("level_bonus", 0)))
 		_patch_battle_result_clear({
 			"clear_count": int(info.get("clear_count", 0)),

@@ -435,12 +435,24 @@ func _build_training() -> void:
 	for m in GameState.members:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		row.add_child(UIStyle.label("%s  %s  Lv.%d  EXP %d/100  %s" % [
-			m.get("name"), UIStyle.job_name(m.get("job")), m.get("level"), m.get("exp", 0),
-			"부상" if m.get("injured") else "훈련 가능"
-		], 14))
+		row.custom_minimum_size = Vector2(0, 58)
+		var need := GameState.exp_to_next_level(int(m.get("level", 1)))
+		var exp_txt := "최대" if need <= 0 else "%d / %d" % [int(m.get("exp", 0)), need]
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		info.add_theme_constant_override("separation", 2)
+		var name_l := UIStyle.label("%s  %s  Lv.%d" % [
+			m.get("name"), UIStyle.job_name(m.get("job")), int(m.get("level", 1)),
+		], 22)
+		info.add_child(name_l)
+		var exp_l := UIStyle.label("EXP %s  %s" % [
+			exp_txt, "부상" if m.get("injured") else "훈련 가능",
+		], 20, UIStyle.TEXT_DIM)
+		info.add_child(exp_l)
+		row.add_child(info)
 		var btn := Button.new()
 		btn.text = "훈련"
+		btn.custom_minimum_size = Vector2(88, 40)
 		btn.disabled = m.get("injured", false)
 		UIStyle.apply_button(btn)
 		var mid := str(m.get("id"))
@@ -560,6 +572,15 @@ func _build_quest() -> void:
 	var here := GameState.current_village_town_id()
 	var vname := str(GameState.get_village_boss_link(here).get("village_name_ko", here))
 	_content.add_child(UIStyle.label("%s 의뢰 게시판" % vname, 20, UIStyle.GOLD_BRIGHT))
+	var expedition := Button.new()
+	expedition.text = GameState.expedition_party_caption()
+	expedition.custom_minimum_size = Vector2(0, 36)
+	UIStyle.apply_button(expedition)
+	expedition.pressed.connect(func():
+		GameState.cycle_expedition_party()
+		_rebuild_content()
+	)
+	_content.add_child(expedition)
 	var max_clears := GameState.mission_max_clears()
 	_content.add_child(UIStyle.label(
 		"미션은 마을마다 독립입니다. 최종 칸 보스를 처치하면 클리어됩니다. 동일 미션은 마을당 최대 %d회." % max_clears,
@@ -670,6 +691,15 @@ func _build_gate() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_child(hint)
+	var expedition := Button.new()
+	expedition.text = GameState.expedition_party_caption()
+	expedition.custom_minimum_size = Vector2(0, 36)
+	UIStyle.apply_button(expedition)
+	expedition.pressed.connect(func():
+		GameState.cycle_expedition_party()
+		_rebuild_content()
+	)
+	_content.add_child(expedition)
 
 	if bool(summary.get("ok", false)):
 		var castle_name := str(summary.get("castle_name_ko", ""))

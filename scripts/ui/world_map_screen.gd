@@ -22,6 +22,7 @@ var _panel_kind: Label
 var _panel_body: Label
 var _panel_bosses: Label
 var _travel_btn: Button
+var _party_btn: Button
 var _expedition_btn: Button
 var _dungeon_btn: Button
 var _town_btn: Button
@@ -172,6 +173,13 @@ func _build_select_panel() -> void:
 	)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_status_label)
+
+	_party_btn = Button.new()
+	_party_btn.text = "출정 파티"
+	_party_btn.custom_minimum_size = Vector2(0, 36)
+	UIStyle.apply_button(_party_btn)
+	_party_btn.pressed.connect(_cycle_expedition_party)
+	box.add_child(_party_btn)
 
 	_expedition_btn = Button.new()
 	_expedition_btn.text = "사냥터 입장"
@@ -389,6 +397,8 @@ func _select_marker(mid: String) -> void:
 	var is_local := mid == current_vid
 	var has_content := kind == "village" and bool(summary.get("ok", false)) and bool(summary.get("open", false))
 	var can_enter := has_content and is_local
+	_party_btn.visible = kind == "village"
+	_party_btn.text = GameState.expedition_party_caption() if GameState else "출정 파티"
 	_expedition_btn.visible = kind == "village"
 	_dungeon_btn.visible = kind == "village"
 	_town_btn.visible = kind == "village"
@@ -522,6 +532,14 @@ func _castle_village_levels(region: String) -> String:
 			int(summary.get("dungeon_level", 0)),
 		])
 	return "\n".join(lines)
+
+
+func _cycle_expedition_party() -> void:
+	if GameState == null:
+		return
+	GameState.cycle_expedition_party()
+	if _selected_id != "":
+		_select_marker(_selected_id)
 
 
 func _start_hunt() -> void:
