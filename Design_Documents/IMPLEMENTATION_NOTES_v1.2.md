@@ -5,6 +5,7 @@
 - `GuildMaster_Member_Monster_Stats_v1.2.md`
 - `GuildMaster_Item_Design_v1.2.md`
 - `GuildMaster_Mission_Quest_v1.0.md`
+- `GuildMaster_Leveling_Balance_v1.0.md`
 
 ## 반영한 내용
 
