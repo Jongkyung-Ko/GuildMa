@@ -162,6 +162,34 @@ func _run() -> void:
 		_fail("boss tile should not have trash mobs")
 	else:
 		_pass("boss tile has no trash roster")
+	var prev_n := 0
+	for t2 in run.get("tiles", []):
+		var tn := int(t2.get("tile", 0))
+		if tn <= 0 or tn >= 7:
+			continue
+		var n := (t2.get("enemies", []) as Array).size()
+		var want: int = int(gs.mission_mob_count_for_tile(tn, 7, true))
+		if n != want:
+			_fail("tile %d mobs=%d want %d" % [tn, n, want])
+		elif n < 3 or n > 10:
+			_fail("tile %d mobs=%d outside 3–10" % [tn, n])
+		elif prev_n > 0 and n < prev_n:
+			_fail("tile %d mobs %d dropped from %d" % [tn, n, prev_n])
+		else:
+			prev_n = n
+	var first_n := 0
+	var last_mob_n := 0
+	for t3 in run.get("tiles", []):
+		if int(t3.get("tile", 0)) == 1:
+			first_n = (t3.get("enemies", []) as Array).size()
+		if int(t3.get("tile", 0)) == 6:
+			last_mob_n = (t3.get("enemies", []) as Array).size()
+	if first_n != 3:
+		_fail("tile 1 should spawn 3 mobs, got %d" % first_n)
+	elif last_mob_n != 10:
+		_fail("tile 6 should spawn 10 mobs, got %d" % last_mob_n)
+	else:
+		_pass("mission mob ramp 3→10 (tile1=%d tile6=%d)" % [first_n, last_mob_n])
 
 	# Quest difficulty ramp: ruins (diff4) > herb (diff2) > exterminate (diff1) in same village
 	gs.new_game()
