@@ -1463,6 +1463,27 @@ func mission_enemy_level_for(quest_def: Dictionary, village_id: String = "") -> 
 	return clampi(int(round(float(lo) + float(hi - lo) * t)), 1, 100)
 
 
+## Non-boss tiles ramp 3 → 10. Final boss tile stays empty (boss only).
+func mission_mob_count_for_tile(tile: int, tiles: int, has_boss: bool = true) -> int:
+	var last_mob := tiles - 1 if has_boss else tiles
+	last_mob = maxi(last_mob, 1)
+	var t := clampi(tile, 1, last_mob)
+	if last_mob <= 1:
+		return 3
+	var frac := float(t - 1) / float(last_mob - 1)
+	return clampi(int(round(3.0 + 7.0 * frac)), 3, 10)
+
+
+func _fill_mission_tile_enemies(pool: Array, count: int) -> Array:
+	var enemies: Array = []
+	for _k in range(maxi(count, 0)):
+		if pool.is_empty():
+			enemies.append("slime")
+		else:
+			enemies.append(str(pool[randi() % pool.size()]))
+	return enemies
+
+
 func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Dictionary:
 	var vid := str(quest_def.get("village_id", current_village_town_id()))
 	if vid == "":
@@ -1471,9 +1492,6 @@ func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Diction
 	var tiles := mission_tile_count()
 	var pool: Array = _mission_enemy_pool(quest_def, vid)
 	var diff := clampi(int(quest_def.get("difficulty", 1)), 1, 4)
-	var enemies_per := int(_band_table_value("enemies_per_tile_by_band", band, 2.0))
-	enemies_per += int(_band_table_value("quest_enemy_bonus_by_difficulty", diff, 0.0))
-	enemies_per = clampi(enemies_per, 1, 8)
 	var score_kill := int(_band_table_value("score_per_kill_by_band", band, 10.0))
 	var mult := _band_table_value("village_band_mult", band, 1.0)
 	var bonus := level_bonus if level_bonus >= 0 else int(quest_def.get("clear_count", 0))
@@ -1485,11 +1503,7 @@ func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Diction
 		var is_boss_tile := i == tiles and boss_id != ""
 		var enemies: Array = []
 		if not is_boss_tile:
-			for _k in range(enemies_per):
-				if pool.is_empty():
-					enemies.append("slime")
-				else:
-					enemies.append(str(pool[randi() % pool.size()]))
+			enemies = _fill_mission_tile_enemies(pool, mission_mob_count_for_tile(i, tiles, boss_id != ""))
 		var row := {
 			"tile": i,
 			"cleared": false,
@@ -1564,7 +1578,44 @@ func ensure_mission_run(quest_id: String, village_id: String = "") -> Dictionary
 		run = _build_mission_run(aq, int(aq.get("clear_count", 0)))
 		aq["mission_run"] = run
 		_write_active_quest(aq)
+		return run
+	if _sync_mission_run_mob_counts(aq, run):
+		aq["mission_run"] = run
+		_write_active_quest(aq)
 	return run
+
+
+func _sync_mission_run_mob_counts(quest_def: Dictionary, run: Dictionary) -> bool:
+	## Resize uncleared non-boss tiles so in-progress saves pick up the 3→10 ramp.
+	var tiles_n := int(run.get("tile_count", mission_tile_count()))
+	var boss_id := str(run.get("boss_id", ""))
+	var vid := str(run.get("village_id", quest_def.get("village_id", current_village_town_id())))
+	var pool: Array = _mission_enemy_pool(quest_def, vid)
+	var tiles: Array = run.get("tiles", [])
+	var changed := false
+	for i in range(tiles.size()):
+		var row: Dictionary = tiles[i]
+		if bool(row.get("cleared", false)):
+			continue
+		if str(row.get("boss_id", "")) != "":
+			continue
+		var want := mission_mob_count_for_tile(int(row.get("tile", i + 1)), tiles_n, boss_id != "")
+		var enemies: Array = row.get("enemies", [])
+		if enemies.size() == want:
+			continue
+		while enemies.size() > want:
+			enemies.pop_back()
+		while enemies.size() < want:
+			if pool.is_empty():
+				enemies.append("slime")
+			else:
+				enemies.append(str(pool[randi() % pool.size()]))
+		row["enemies"] = enemies
+		tiles[i] = row
+		changed = true
+	if changed:
+		run["tiles"] = tiles
+	return changed
 
 
 func _write_active_quest(updated: Dictionary) -> void:

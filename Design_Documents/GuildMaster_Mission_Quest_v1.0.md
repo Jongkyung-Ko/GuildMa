@@ -86,7 +86,10 @@
 
 ### 4.2 칸당 몬스터 수
 
-`enemies_per_tile = enemies_per_tile_by_band[band] + quest_enemy_bonus_by_difficulty[diff]` (1–8).
+일반 칸은 1칸 **3마리**에서 시작해 뒤 칸으로 갈수록 늘고, 보스 직전 칸에서 **최대 10마리**. 최종 칸은 마을 보스만.
+
+7칸 기준 일반 칸 수: `3, 4, 6, 7, 9, 10`.
+`mission_mob_count_for_tile` = round(3 + 7 × (tile−1) / (last_mob_tile−1)), clamp 3–10.
 
 | design_village | 기본 수/칸 | Score/kill | 보상 배율 |
 |---|---|---|---|
