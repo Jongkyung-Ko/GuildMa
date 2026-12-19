@@ -201,18 +201,20 @@ static func make_gem_tile(item: Dictionary, opts: Dictionary = {}) -> Control:
 	var rarity := str(item.get("rarity", "common"))
 	var border := rarity_color(rarity)
 	## name(~18) + rarity(~16) + effect (1–2 lines) + separations + bottom pad
-	var caption_h := 48.0 if effect_text == "" else (78.0 if gem_size < 64.0 else 92.0)
+	var caption_h := 48.0 if effect_text == "" else (92.0 if gem_size < 64.0 else 106.0)
 
+	var expand: bool = bool(opts.get("expand", false))
+	var hflag := Control.SIZE_EXPAND_FILL if expand else Control.SIZE_SHRINK_BEGIN
 	var wrap := MarginContainer.new()
-	wrap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	wrap.size_flags_horizontal = hflag
 	wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	## Do not clip — effect line must stay fully readable inside the card.
 	wrap.clip_contents = false
 	wrap.custom_minimum_size = Vector2(min_w, gem_size + caption_h + 16.0)
 
 	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	panel.size_flags_horizontal = hflag
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if expand else Control.SIZE_SHRINK_BEGIN
 	panel.clip_contents = false
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.08, 0.07, 0.09, 0.96) if not selected else Color(0.18, 0.14, 0.08, 0.98)
@@ -231,6 +233,7 @@ static func make_gem_tile(item: Dictionary, opts: Dictionary = {}) -> Control:
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.clip_contents = false
+	holder.size_flags_horizontal = hflag
 	holder.custom_minimum_size = Vector2(min_w - 16.0, gem_size + caption_h)
 	panel.add_child(holder)
 
@@ -259,6 +262,7 @@ static func make_gem_tile(item: Dictionary, opts: Dictionary = {}) -> Control:
 	var name_l := UIStyle.label(str(item.get("name", "")), 13, UIStyle.TEXT)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.custom_minimum_size = Vector2(maxf(0.0, min_w - 24.0), 0)
 	vb.add_child(name_l)
 
@@ -275,7 +279,8 @@ static func make_gem_tile(item: Dictionary, opts: Dictionary = {}) -> Control:
 		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		el.clip_text = false
-		el.custom_minimum_size = Vector2(maxf(0.0, min_w - 24.0), 32)
+		el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		el.custom_minimum_size = Vector2(maxf(0.0, min_w - 24.0), 46)
 		vb.add_child(el)
 
 	## Invisible full-rect button for click/hover without stealing layout from the gem.

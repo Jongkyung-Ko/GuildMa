@@ -10,6 +10,7 @@ const SFX := {
 	"hit": "res://assets/audio/sfx/03_combat_hit.wav",
 	"magic": "res://assets/audio/sfx/04_magic_cast.wav",
 	"equip": "res://assets/audio/sfx/05_item_equip.wav",
+	"hammer": "res://assets/audio/sfx/06_blacksmith_hammer.wav",
 }
 
 const BGM_FILES := [

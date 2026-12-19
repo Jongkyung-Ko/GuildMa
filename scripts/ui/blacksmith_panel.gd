@@ -39,6 +39,8 @@ class BlacksmithPanelRoot extends Control:
 	var _glow_tween: Tween
 	var _tab_enhance: Button
 	var _tab_socket: Button
+	var _socket_layout_w: float = 0.0
+	var _socket_syncing: bool = false
 
 	func build() -> void:
 		set_anchors_preset(PRESET_FULL_RECT)
@@ -180,6 +182,7 @@ class BlacksmithPanelRoot extends Control:
 
 		_detail = VBoxContainer.new()
 		_detail.add_theme_constant_override("separation", 8)
+		_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wrap.add_child(_detail)
 		return panel
 
@@ -398,6 +401,7 @@ class BlacksmithPanelRoot extends Control:
 
 	func _populate_socket_detail() -> void:
 		_detail.add_child(UIStyle.label("특수석 함입", 20, UIStyle.GOLD_BRIGHT))
+		_add_socket_action_row()
 		if selected_id == "":
 			_detail.add_child(UIStyle.label("오른쪽에서 장비를 선택하세요.", 13, UIStyle.TEXT_DIM))
 			return
@@ -448,34 +452,26 @@ class BlacksmithPanelRoot extends Control:
 			slot_row.add_child(sb)
 
 		var equip_slot := str(item.get("slot", "weapon"))
-		## Compact: keep preview/CTA above the gem grid so they stay on-screen at 844×390.
-		if selected_gem_id != "" and _compact:
-			var preview_c := GameState.gem_effect_summary(selected_gem_id, equip_slot)
-			_detail.add_child(UIStyle.label("미리보기: %s" % preview_c, 12, UIStyle.OK))
-			_detail.add_child(UIStyle.label("함입 비용 %d G · 기존 석은 파괴됩니다." % GameState.socket_gold_cost, 11, UIStyle.TEXT_DIM))
-			var btn_c := Button.new()
-			btn_c.text = "특수석 함입"
-			btn_c.custom_minimum_size = Vector2(0, 44)
-			btn_c.disabled = _busy
-			UIStyle.apply_button(btn_c)
-			btn_c.pressed.connect(_on_socket_pressed)
-			_detail.add_child(btn_c)
-
 		_detail.add_child(UIStyle.label("보유 특수석", 14, UIStyle.TEXT_DIM))
 		var gem_scroll := ScrollContainer.new()
 		gem_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		gem_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		gem_scroll.custom_minimum_size = Vector2(0, 150 if _compact else 320)
+		gem_scroll.custom_minimum_size = Vector2(0, 150 if _compact else 280)
 		gem_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_detail.add_child(gem_scroll)
 		var gem_list := VBoxContainer.new()
-		gem_list.add_theme_constant_override("separation", 16 if _compact else 20)
+		gem_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gem_list.add_theme_constant_override("separation", 8)
 		gem_scroll.add_child(gem_list)
+		## Width comes from the stage column allocation, not from a child that can grow.
+		var row_w := _socket_available_width()
+		_socket_layout_w = row_w
+		gem_list.custom_minimum_size.x = row_w
 		var any_gem := false
-		## Mockup sizing: mid gem + in-card effect; compact stays shorter so footer fits.
-		var gem_px := 56.0 if _compact else 80.0
-		var tile_w := 140.0 if _compact else 168.0
-		var gap_px := 16.0 if _compact else 20.0
+		var gem_px := 56.0 if _compact else 72.0
+		## Keep cards wide enough for the effect line, then stretch them across the row.
+		var tile_w := 118.0 if _compact else 124.0
+		var cols := _gem_columns_for(row_w, tile_w)
 		var row: HBoxContainer = null
 		var col := 0
 		for gem in GameState.list_socket_gems():
@@ -484,16 +480,12 @@ class BlacksmithPanelRoot extends Control:
 			if have <= 0:
 				continue
 			any_gem = true
-			if row == null or col >= 2:
+			if row == null or col >= cols:
 				row = HBoxContainer.new()
-				row.add_theme_constant_override("separation", 0)
+				row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				row.add_theme_constant_override("separation", 8)
 				gem_list.add_child(row)
 				col = 0
-			elif col == 1:
-				var gap := Control.new()
-				gap.custom_minimum_size = Vector2(gap_px, 1)
-				gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				row.add_child(gap)
 			var gitem := GameState.get_item(gid2)
 			var selected := selected_gem_id == gid2
 			var summary := GameState.gem_effect_summary(gid2, equip_slot)
@@ -503,6 +495,7 @@ class BlacksmithPanelRoot extends Control:
 				"effect_text": summary,
 				"gem_size": gem_px,
 				"min_w": tile_w,
+				"expand": true,
 			})
 			var gid_copy := gid2
 			var hit := ItemUI.gem_tile_button(card)
@@ -515,18 +508,7 @@ class BlacksmithPanelRoot extends Control:
 			col += 1
 		if not any_gem:
 			gem_list.add_child(UIStyle.label("보유한 특수석이 없습니다. 사냥·보스 보상으로 획득하세요.", 12, UIStyle.TEXT_DIM))
-
-		if selected_gem_id != "" and not _compact:
-			var preview := GameState.gem_effect_summary(selected_gem_id, equip_slot)
-			_detail.add_child(UIStyle.label("미리보기: %s" % preview, 13, UIStyle.OK))
-			_detail.add_child(UIStyle.label("함입 비용 %d G · 기존 석은 파괴됩니다." % GameState.socket_gold_cost, 12, UIStyle.TEXT_DIM))
-			var btn := Button.new()
-			btn.text = "특수석 함입"
-			btn.custom_minimum_size = Vector2(0, 54)
-			btn.disabled = _busy
-			UIStyle.apply_button(btn)
-			btn.pressed.connect(_on_socket_pressed)
-			_detail.add_child(btn)
+		call_deferred("_sync_socket_width")
 
 	func _on_enhance_pressed() -> void:
 		if _busy or selected_id == "":
@@ -573,12 +555,79 @@ class BlacksmithPanelRoot extends Control:
 			_feedback.add_theme_color_override("font_color", UIStyle.DANGER)
 		_refresh()
 
+	func _add_socket_action_row() -> void:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_detail.add_child(row)
+		var btn := Button.new()
+		btn.text = "특수석 함입"
+		btn.custom_minimum_size = Vector2(0, 40 if _compact else 48)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.disabled = _busy or selected_id == "" or selected_gem_id == ""
+		UIStyle.apply_button(btn)
+		btn.pressed.connect(_on_socket_pressed)
+		row.add_child(btn)
+		if selected_gem_id != "" and selected_id != "":
+			var item := GameState.get_item(selected_id)
+			var preview := GameState.gem_effect_summary(selected_gem_id, str(item.get("slot", "weapon")))
+			_detail.add_child(UIStyle.label("미리보기: %s" % preview, 12 if _compact else 13, UIStyle.OK))
+		_detail.add_child(UIStyle.label("함입 비용 %d G · 기존 석은 파괴됩니다." % GameState.socket_gold_cost, 11 if _compact else 12, UIStyle.TEXT_DIM))
+
+	func _estimate_socket_width() -> float:
+		if size.x < 80.0:
+			return 320.0
+		if _compact:
+			return maxf(size.x - 28.0, 160.0)
+		## NPC column, inventory column, HBox gaps, and panel padding.
+		return maxf(size.x - 220.0 - 240.0 - 48.0, 180.0)
+
+	func _socket_available_width() -> float:
+		## Prefer the laid-out stage column. Ignore widths that already overflowed the panel.
+		if _detail != null and _detail.get_parent() != null and _detail.get_parent().get_parent() is Control:
+			var stage := _detail.get_parent().get_parent() as Control
+			var body := stage.get_parent() as Control
+			if body is HBoxContainer and body.size.x >= 120.0 and body.size.x <= size.x + 2.0:
+				var others := 0.0
+				for child in body.get_children():
+					if child == stage or not (child is Control):
+						continue
+					others += (child as Control).size.x
+				var sep := float(body.get_theme_constant("separation")) * float(maxi(body.get_child_count() - 1, 0))
+				var inner := body.size.x - others - sep - 24.0
+				if inner >= 120.0 and inner <= size.x:
+					return inner
+			if stage.size.x >= 120.0 and stage.size.x <= size.x - 4.0:
+				return maxf(stage.size.x - 24.0, 120.0)
+		return _estimate_socket_width()
+
+	func _gem_columns_for(width: float, min_w: float) -> int:
+		var gap := 8.0
+		var cols := maxi(1, int(floor((width + gap) / (min_w + gap))))
+		while cols > 1 and (float(cols) * min_w + float(cols - 1) * gap) > width + 0.5:
+			cols -= 1
+		return cols
+
+	func _sync_socket_width() -> void:
+		if mode != "socket" or _detail == null or _socket_syncing:
+			return
+		var w := _socket_available_width()
+		if absf(w - _socket_layout_w) <= 6.0:
+			return
+		_socket_syncing = true
+		_refresh()
+		_socket_syncing = false
+
 	func _play_enhance_vfx() -> void:
 		_hammer.visible = true
 		_hammer.rotation = -0.4
 		var tw := create_tween()
 		tw.tween_property(_furnace_glow, "color:a", 0.55, 0.15)
 		tw.parallel().tween_property(_hammer, "rotation", 0.55, 0.18)
+		tw.tween_callback(func():
+			if AudioManager:
+				AudioManager.play_sfx("hammer", 1.0)
+		)
 		tw.tween_property(_hammer, "rotation", -0.2, 0.12)
 		await tw.finished
 		_spawn_sparks()
