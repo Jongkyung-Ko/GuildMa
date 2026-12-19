@@ -198,21 +198,30 @@ static func make_gem_tile(item: Dictionary, opts: Dictionary = {}) -> Control:
 	var effect_text: String = str(opts.get("effect_text", ""))
 	var gem_size: float = float(opts.get("gem_size", 76))
 	var min_w: float = float(opts.get("min_w", 156.0))
+	var effect_size: int = int(opts.get("effect_size", 11))
+	var row_layout: bool = bool(opts.get("row_layout", false))
 	var rarity := str(item.get("rarity", "common"))
 	var border := rarity_color(rarity)
 	## name(~18) + rarity(~16) + effect (1–2 lines) + separations + bottom pad
-	var caption_h := 48.0 if effect_text == "" else (78.0 if gem_size < 64.0 else 92.0)
+	var caption_h := 48.0 if effect_text == "" else (104.0 if gem_size < 64.0 else 118.0)
+	if opts.has("caption_h"):
+		caption_h = float(opts.get("caption_h"))
+	var tile_h := gem_size + 16.0 if row_layout else gem_size + caption_h + 16.0
+	if row_layout:
+		tile_h = maxf(gem_size + 20.0, caption_h + 16.0)
 
+	var expand: bool = bool(opts.get("expand", false))
+	var hflag := Control.SIZE_EXPAND_FILL if expand else Control.SIZE_SHRINK_BEGIN
 	var wrap := MarginContainer.new()
-	wrap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	wrap.size_flags_horizontal = hflag
 	wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	## Do not clip — effect line must stay fully readable inside the card.
 	wrap.clip_contents = false
-	wrap.custom_minimum_size = Vector2(min_w, gem_size + caption_h + 16.0)
+	wrap.custom_minimum_size = Vector2(min_w, tile_h)
 
 	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	panel.size_flags_horizontal = hflag
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if expand else Control.SIZE_SHRINK_BEGIN
 	panel.clip_contents = false
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.08, 0.07, 0.09, 0.96) if not selected else Color(0.18, 0.14, 0.08, 0.98)
@@ -231,20 +240,23 @@ static func make_gem_tile(item: Dictionary, opts: Dictionary = {}) -> Control:
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.clip_contents = false
-	holder.custom_minimum_size = Vector2(min_w - 16.0, gem_size + caption_h)
+	holder.size_flags_horizontal = hflag
+	var inner_h := tile_h - 20.0
+	holder.custom_minimum_size = Vector2(min_w - 16.0, inner_h)
 	panel.add_child(holder)
 
-	var vb := VBoxContainer.new()
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_theme_constant_override("separation", 4)
-	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.add_child(vb)
+	var body: BoxContainer = HBoxContainer.new() if row_layout else VBoxContainer.new()
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_theme_constant_override("separation", 8 if row_layout else 4)
+	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(body)
 
 	var icon_host := CenterContainer.new()
 	icon_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon_host.custom_minimum_size = Vector2(gem_size, gem_size)
-	icon_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_child(icon_host)
+	icon_host.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if row_layout else Control.SIZE_EXPAND_FILL
+	icon_host.size_flags_vertical = Control.SIZE_SHRINK_CENTER if row_layout else Control.SIZE_FILL
+	body.add_child(icon_host)
 
 	var tex := TextureRect.new()
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -255,28 +267,44 @@ static func make_gem_tile(item: Dictionary, opts: Dictionary = {}) -> Control:
 	tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon_host.add_child(tex)
 
+	var text_col: Control = body
+	if row_layout:
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 2)
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		body.add_child(vb)
+		text_col = vb
+
 	## Mockup tones: name TEXT, rarity·qty in rarity color, effect TEXT (readable white).
-	var name_l := UIStyle.label(str(item.get("name", "")), 13, UIStyle.TEXT)
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var name_size := int(opts.get("name_size", 13))
+	var name_l := UIStyle.label(str(item.get("name", "")), name_size, UIStyle.TEXT)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if row_layout else HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
-	name_l.custom_minimum_size = Vector2(maxf(0.0, min_w - 24.0), 0)
-	vb.add_child(name_l)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.custom_minimum_size = Vector2(0.0 if row_layout else maxf(0.0, min_w - 24.0), 0)
+	text_col.add_child(name_l)
 
 	var meta_txt := rarity_label(rarity)
 	if qty_text != "":
 		meta_txt = "%s %s" % [meta_txt, qty_text]
-	var meta := UIStyle.label(meta_txt, 12, border)
-	meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var meta := UIStyle.label(meta_txt, int(opts.get("meta_size", 12)), border)
+	meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if row_layout else HORIZONTAL_ALIGNMENT_CENTER
 	meta.clip_text = true
-	vb.add_child(meta)
+	text_col.add_child(meta)
 
 	if effect_text != "":
-		var el := UIStyle.label(effect_text, 11, UIStyle.TEXT)
-		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var el := UIStyle.label(effect_text, effect_size, UIStyle.TEXT)
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if row_layout else HORIZONTAL_ALIGNMENT_CENTER
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		el.clip_text = false
-		el.custom_minimum_size = Vector2(maxf(0.0, min_w - 24.0), 32)
-		vb.add_child(el)
+		el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var effect_h := 36.0 + float(effect_size) * 2.0
+		if opts.has("effect_h"):
+			effect_h = float(opts.get("effect_h"))
+		el.custom_minimum_size = Vector2(0.0 if row_layout else maxf(0.0, min_w - 24.0), effect_h)
+		text_col.add_child(el)
 
 	## Invisible full-rect button for click/hover without stealing layout from the gem.
 	var hit := Button.new()

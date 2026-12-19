@@ -3,6 +3,7 @@
 ## Layout
 
 - `sfx/` — WAV one-shots / loops from SFX Pack v1
+- `sfx/06_blacksmith_hammer.wav` — recorded anvil strike for blacksmith enhance and socket (OpenGameArt “Blacksmith's Hammer” by VishwaJai, CC0)
 - `music/` — primary player-facing BGM (MP3)
 - `bgm/` — legacy MIDI/OGG pack (elite/mid + playlist still use OGG)
 
