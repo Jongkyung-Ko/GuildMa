@@ -1,0 +1,93 @@
+{
+  "duration_sec": 3.0,
+  "reply_delay_sec": 0.9,
+  "start_delay_sec": 0.55,
+  "low_hp_ratio": 0.3,
+  "near_death_ratio": 0.25,
+  "kill_cooldown_sec": 7.0,
+  "kill_max_per_encounter": 2,
+  "sets": {
+    "encounter_start": [
+      {
+        "open_job": "tank",
+        "open": "앞은 내가 막을게.",
+        "reply_job": "lord",
+        "reply": "좋아, 진형 유지."
+      },
+      {
+        "open_job": "lord",
+        "open": "전원, 전투 준비.",
+        "reply_job": "healer",
+        "reply": "뒤에서 받칠게요."
+      }
+    ],
+    "low_hp": [
+      {
+        "open_job": "dps",
+        "open": "세이라, 나 위험해!",
+        "reply_job": "healer",
+        "reply": "버텨, 지금 갈게."
+      },
+      {
+        "open_job": "healer",
+        "open": "나도 한계야.",
+        "reply_job": "tank",
+        "reply": "뒤로 빠져, 내가 설게."
+      },
+      {
+        "open_job": "tank",
+        "open": "아직 버틸 수 있어!",
+        "reply_job": "healer",
+        "reply": "조금만 더 버텨!"
+      },
+      {
+        "open_job": "mage",
+        "open": "마력이 바닥이야.",
+        "reply_job": "healer",
+        "reply": "지금 회복할게."
+      },
+      {
+        "open_job": "lord",
+        "open": "전열을 다시 잡아!",
+        "reply_job": "tank",
+        "reply": "내가 앞을 막을게."
+      }
+    ],
+    "near_death": [
+      {
+        "open_job": "mage",
+        "open": "저놈 숨이 짧아졌어.",
+        "reply_job": "dps",
+        "reply": "지금이야, 마무리할게."
+      },
+      {
+        "open_job": "dps",
+        "open": "거의 다 잡았다!",
+        "reply_job": "lord",
+        "reply": "방심하지 마."
+      }
+    ],
+    "enemy_killed": [
+      {
+        "open_job": "dps",
+        "open": "하나 쓰러뜨렸어.",
+        "reply_job": "healer",
+        "reply": "다들 상처는 없어?"
+      },
+      {
+        "open_job": "mage",
+        "open": "주문은 통했어.",
+        "reply_job": "tank",
+        "reply": "좋아, 다음 놈이다."
+      }
+    ],
+    "victory": [
+      {
+        "open_job": "lord",
+        "open": "수고했어. 다들 무사하지?",
+        "reply_job": "tank",
+        "reply": "문제없어. 다음으로 가자."
+      }
+    ]
+  }
+}
