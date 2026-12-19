@@ -118,6 +118,11 @@
 
 전투 스폰 시 `MonsterStatCalculator.build_enemy_def`에 `enemy_level`을 넣어 HP/ATK/DEF 등을 재산출한다 (Stats v1.2).
 
+재수행(`level_bonus` = 이전 클리어 수):
+- 일반 몹 레벨은 기존처럼 +1/회.
+- 마을 보스는 고정 테이블에 같은 레벨 곡선(HP +22%/회, ATK +12%/회, DEF +0.8/회)을 적용한다.
+- 첫 수행은 전부 일반. 재수행부터 뒤쪽 칸에 강화가 섞이고, 3회차 이후 6·7칸 일부는 엘리트가 된다.
+
 ## 5. 약초 / 호위 / 정찰 풀
 
 퇴치 외 미션은 **해당 마을 사냥 `monster_pool`만** 사용한다. 다른 마을 몬스터는 넣지 않는다. 마을이 바뀌면 풀도 바뀐다. 처치 경험치는 `GuildMaster_Leveling_Balance_v1.0.md`를 따른다.

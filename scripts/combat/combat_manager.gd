@@ -1256,6 +1256,9 @@ func _spawn_one_enemy(data: Dictionary, slot_i: int) -> Node:
 		if bdef.is_empty() and scaled.has("id"):
 			bdef = GameState.get_boss_def_by_enemy_id(str(scaled.get("id")))
 		if not bdef.is_empty() and enemy.has_method("setup_from_boss"):
+			if is_mission_combat() and GameState.has_method("scale_mission_boss_def"):
+				var mrun := GameState.get_mission_run(mission_quest_id)
+				bdef = GameState.scale_mission_boss_def(bdef, int(mrun.get("level_bonus", 0)))
 			enemy.setup_from_boss(bdef, scaled)
 		else:
 			enemy.setup_from_enemy(scaled)
@@ -1441,15 +1444,24 @@ func _resolve_enemy_roster() -> Array:
 		var mission_boss_id := str(tile.get("boss_id", ""))
 		var ids: Array = tile.get("enemies", [])
 		var mout: Array = []
+		var replay_bonus := int(run.get("level_bonus", 0))
+		var tile_i := int(tile.get("tile", run.get("current_tile", 1)))
 		if mission_boss_id != "":
 			var mbdef := GameState.get_boss_def(mission_boss_id)
+			if GameState.has_method("scale_mission_boss_def"):
+				mbdef = GameState.scale_mission_boss_def(mbdef, replay_bonus)
 			var mbdata := _boss_enemy_from_def(mbdef, "boss_mission")
 			if not mbdata.is_empty():
 				mout.append(mbdata)
-		for eid in ids:
-			var data := _mission_enemy_def(str(eid), mlevel)
+		var pack_n := ids.size()
+		for slot in range(pack_n):
+			var eid := str(ids[slot])
+			var mtier := "normal"
+			if GameState.has_method("mission_replay_mob_tier"):
+				mtier = str(GameState.mission_replay_mob_tier(replay_bonus, tile_i, slot, pack_n))
+			var data := _mission_enemy_def(eid, mlevel, mtier)
 			if data.is_empty():
-				data = _mission_enemy_def("slime", mlevel)
+				data = _mission_enemy_def("slime", mlevel, mtier)
 			if not data.is_empty():
 				mout.append(data)
 		if mout.is_empty() and mission_boss_id == "" and not list.is_empty():
@@ -1513,7 +1525,7 @@ func _enemy_def_by_id(enemy_id: String) -> Dictionary:
 	return {}
 
 
-func _mission_enemy_def(enemy_id: String, level: int) -> Dictionary:
+func _mission_enemy_def(enemy_id: String, level: int, tier: String = "normal") -> Dictionary:
 	## Rebuild mission mobs at the village/quest enemy_level (design v1.2 formulas).
 	var base := _enemy_def_by_id(enemy_id)
 	if base.is_empty():
@@ -1522,13 +1534,18 @@ func _mission_enemy_def(enemy_id: String, level: int) -> Dictionary:
 	var type_id := str(base.get("design_type", "melee"))
 	if type_id == "":
 		type_id = "melee"
+	var use_tier := tier if tier in ["normal", "enhanced", "elite"] else "normal"
 	var row := {
 		"id": str(base.get("id", enemy_id)),
 		"name": str(base.get("name", enemy_id)),
 		"type": type_id,
 		"sprite": str(base.get("sprite", "wolf")),
 	}
-	var scaled: Dictionary = MonsterStatCalculatorScript.build_enemy_def(row, lvl, "normal")
+	if use_tier == "enhanced":
+		row["name"] = "%s(강화)" % str(row["name"])
+	elif use_tier == "elite":
+		row["name"] = "%s(엘리트)" % str(row["name"])
+	var scaled: Dictionary = MonsterStatCalculatorScript.build_enemy_def(row, lvl, use_tier)
 	if scaled.is_empty():
 		var fallback := base.duplicate(true)
 		fallback["design_level"] = lvl

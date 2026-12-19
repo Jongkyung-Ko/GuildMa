@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "note": "Per-village linear 7-tile missions. Trash fights start at 3 enemies and ramp to 10 on tile 6. Final tile is the village boss plus 3 minions. Clear → summary + map reset; replay raises mob level by 1, max 5 clears per village. See Design_Documents/GuildMaster_Mission_Quest_v1.0.md.",
+  "note": "Per-village linear 7-tile missions. Trash fights start at 3 enemies and ramp to 10 on tile 6. Final tile is the village boss plus 3 minions. Clear → summary + map reset; replay raises mob level by 1, scales the village boss, and mixes enhanced/elite on later tiles. Max 5 clears per village. See Design_Documents/GuildMaster_Mission_Quest_v1.0.md.",
   "mission_enemy_count_start": 3,
   "mission_enemy_count_max": 10,
   "mission_boss_minions": 3,

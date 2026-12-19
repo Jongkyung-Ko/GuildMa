@@ -325,6 +325,26 @@ func _run() -> void:
 		_fail("replay map should be base+1 level (%d vs %d)" % [int(after_run.get("enemy_level", 0)), lv1 + 1])
 	else:
 		_pass("replay enemy_level = base+1 (%d)" % int(after_run.get("enemy_level", 0)))
+	if int(after_run.get("level_bonus", 0)) != 1:
+		_fail("replay level_bonus should be 1")
+	else:
+		_pass("replay level_bonus=1")
+	if str(gs.mission_replay_mob_tier(0, 6, 9, 10)) != "normal":
+		_fail("first run trash should stay normal")
+	elif str(gs.mission_replay_mob_tier(1, 6, 9, 10)) != "enhanced":
+		_fail("first replay last tile-6 mob should be enhanced")
+	elif str(gs.mission_replay_mob_tier(3, 6, 9, 10)) != "elite":
+		_fail("third replay last tile-6 mob should be elite")
+	else:
+		_pass("replay tiers: first normal, later enhanced/elite")
+	var fenrir: Dictionary = gs.get_boss_def("fenrir")
+	var scaled_boss: Dictionary = gs.scale_mission_boss_def(fenrir, 1)
+	if float(scaled_boss.get("hp", 0)) <= float(fenrir.get("hp", 0)):
+		_fail("replay boss HP should rise")
+	elif float(scaled_boss.get("atk", 0)) <= float(fenrir.get("atk", 0)):
+		_fail("replay boss ATK should rise")
+	else:
+		_pass("replay boss scales HP/ATK (hp %.0f → %.0f)" % [float(fenrir.get("hp", 0)), float(scaled_boss.get("hp", 0))])
 	if str(gs.get_active_quest(Q_EX, "elderwood").get("status", "")) != "completed":
 		_fail("quest status should be completed after clear")
 	else:
