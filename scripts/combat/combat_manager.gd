@@ -24,6 +24,7 @@ const ALLY_SCRIPT := preload("res://scripts/combat/party_member_actor.gd")
 const ENEMY_SCRIPT := preload("res://scripts/combat/enemy_base.gd")
 const BOSS_SCRIPT := preload("res://scripts/combat/boss_actor.gd")
 const MonsterStatCalculatorScript = preload("res://scripts/combat/monster_stat_calculator.gd")
+const BarkDirectorScript := preload("res://scripts/combat/combat_bark_director.gd")
 
 var balance: Dictionary = {}
 var enemy_catalog: Dictionary = {}
@@ -88,6 +89,7 @@ const ALLY_PICK_RADIUS := 56.0
 @onready var _ally_root: Node2D = $Battlefield/Allies
 @onready var _enemy_root: Node2D = $Battlefield/Enemies
 @onready var _ui: CanvasLayer = $UILayer
+var _barks: Node = null
 
 
 func _ready() -> void:
@@ -123,6 +125,7 @@ func _ready() -> void:
 	_spawn_party()
 	_spawn_enemies()
 	_ui.setup(self)
+	_setup_barks()
 	if is_siege_combat():
 		var cname := str(GameState.get_castle_marker(siege_castle_id).get("name_ko", siege_castle_id))
 		var bname := str(GameState.get_boss_def(siege_boss_id).get("name", siege_boss_id))
@@ -227,6 +230,7 @@ func _process(delta: float) -> void:
 		_tick_wave_spawns(cd)
 		_tick_retreat(cd)
 		_check_end_conditions()
+	_tick_barks(real_dt)
 	_tick_auto_move(real_dt)
 	_ui.refresh()
 
@@ -879,6 +883,7 @@ func _reload_mission_tile_encounter() -> void:
 	phase = Phase.FIGHTING
 	if AudioManager:
 		AudioManager.on_enter_combat(false)
+	_begin_bark_encounter()
 	_ui.refresh()
 
 
@@ -1023,6 +1028,7 @@ func _reload_room_encounter() -> void:
 	# Intensity refresh only — AudioManager keeps playback position when mode/track unchanged.
 	if AudioManager:
 		AudioManager.on_enter_combat(false)
+	_begin_bark_encounter()
 	_ui.refresh()
 
 
@@ -1050,6 +1056,7 @@ func _reload_dungeon_floor_encounter() -> void:
 	phase = Phase.FIGHTING
 	if AudioManager:
 		AudioManager.on_enter_combat(false)
+	_begin_bark_encounter()
 	_ui.refresh()
 
 
@@ -1548,6 +1555,9 @@ func _on_combatant_died(who: Node) -> void:
 	if who != null and who.has_method("setup_from_enemy"):
 		_accumulate_kill_rewards(who)
 	_check_end_conditions()
+	if who != null and who.has_method("setup_from_enemy") and phase == Phase.FIGHTING:
+		if _barks != null and _barks.has_method("notify_enemy_died"):
+			_barks.notify_enemy_died(who)
 	_ui.refresh()
 
 
@@ -1596,6 +1606,8 @@ func _check_end_conditions() -> void:
 		Engine.time_scale = 1.0
 		_hit_stop_t = 0.0
 		log_combat("승리 — 적 전멸")
+		if _barks != null and _barks.has_method("notify_victory"):
+			_barks.notify_victory()
 		_grant_victory_rewards()
 		_on_dungeon_victory()
 		_on_hunt_victory()
@@ -1970,6 +1982,33 @@ func _on_siege_victory() -> void:
 	if claimed and GameState.get_castle_owner(siege_castle_id) == "player":
 		var cname := str(GameState.get_castle_marker(siege_castle_id).get("name_ko", siege_castle_id))
 		log_combat("성 점령 — %s" % cname)
+
+
+func get_bark_director() -> Node:
+	return _barks
+
+
+func _setup_barks() -> void:
+	if _barks != null and is_instance_valid(_barks):
+		return
+	_barks = BarkDirectorScript.new()
+	_barks.name = "BarkDirector"
+	add_child(_barks)
+	_barks.setup(self)
+	if phase == Phase.FIGHTING:
+		_begin_bark_encounter()
+
+
+func _begin_bark_encounter() -> void:
+	if _barks != null and _barks.has_method("begin_encounter"):
+		_barks.begin_encounter()
+
+
+func _tick_barks(real_dt: float) -> void:
+	if _barks == null or not _barks.has_method("tick"):
+		return
+	var paused := phase == Phase.PAUSED
+	_barks.tick(0.0 if paused else real_dt, paused)
 
 
 func _read_json(path: String) -> Dictionary:
