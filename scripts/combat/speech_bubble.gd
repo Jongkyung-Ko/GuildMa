@@ -11,6 +11,8 @@ const PAD_Y := 5.0
 const TAIL_H := 7.0
 const TAIL_W := 10.0
 const FONT_SIZE := 13
+const FILL_ALPHA := 0.58
+const BORDER_ALPHA := 0.82
 
 const JOB_BORDER := {
 	"lord": Color(0.82, 0.68, 0.32, 1),
@@ -152,10 +154,10 @@ func _draw() -> void:
 	if alpha <= 0.01:
 		return
 	var panel := panel_rect_local()
-	var fill := Color(0.97, 0.94, 0.86, 0.96 * alpha)
+	var fill := Color(0.97, 0.94, 0.86, FILL_ALPHA * alpha)
 	var border: Color = JOB_BORDER.get(job, Color(0.82, 0.68, 0.32, 1))
-	border.a = alpha
-	var shadow := Color(0.05, 0.05, 0.08, 0.28 * alpha)
+	border.a = BORDER_ALPHA * alpha
+	var shadow := Color(0.05, 0.05, 0.08, 0.16 * alpha)
 	draw_rect(Rect2(panel.position + Vector2(1.5, 2.0), panel.size), shadow, true)
 	draw_rect(panel, fill, true)
 	draw_rect(panel, border, false, 1.6)
