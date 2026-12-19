@@ -69,10 +69,10 @@ func _run() -> void:
 
 	gs.new_game()
 
-	if int(gs.quest_file.get("version", 0)) < 4:
-		_fail("quests.json version should be >= 4")
+	if int(gs.quest_file.get("version", 0)) < 5:
+		_fail("quests.json version should be >= 5")
 	else:
-		_pass("quests.json v4+")
+		_pass("quests.json v5+")
 	if int(gs.quest_file.get("tile_count", 0)) != 7:
 		_fail("tile_count should be 7")
 	else:
@@ -162,6 +162,31 @@ func _run() -> void:
 		_fail("boss tile should not have trash mobs")
 	else:
 		_pass("boss tile has no trash roster")
+	var prev_n := 0
+	var depth_ok := true
+	for t in run.get("tiles", []):
+		var tile_i := int(t.get("tile", 0))
+		var n := (t.get("enemies", []) as Array).size()
+		if tile_i == 1 and n != 3:
+			_fail("elderwood tile 1 should spawn 3 monsters, got %d" % n)
+			depth_ok = false
+		elif tile_i > 1 and tile_i < 7 and n <= prev_n:
+			_fail("tile %d monster count %d should exceed previous %d" % [tile_i, n, prev_n])
+			depth_ok = false
+		if tile_i < 7:
+			prev_n = n
+	if depth_ok:
+		_pass("elderwood trash tiles start at 3 and grow with depth (tile6=%d)" % prev_n)
+	if int(gs.mission_enemy_count_for(1, 1, 1, 7)) != 3:
+		_fail("band1 diff1 tile1 count")
+	elif int(gs.mission_enemy_count_for(6, 1, 1, 7)) != 8:
+		_fail("band1 diff1 tile6 should be 8")
+	elif int(gs.mission_enemy_count_for(1, 9, 4, 7)) != 7:
+		_fail("band9 diff4 tile1 should be 7")
+	elif int(gs.mission_enemy_count_for(6, 9, 4, 7)) != 10:
+		_fail("deep late village should cap at 10")
+	else:
+		_pass("enemy count formula: start 3, +1 per tile, cap 10")
 
 	# Quest difficulty ramp: ruins (diff4) > herb (diff2) > exterminate (diff1) in same village
 	gs.new_game()
@@ -399,7 +424,7 @@ func _run() -> void:
 	else:
 		_pass("missing quest rejected")
 
-	for key in ["village_band_mult", "score_per_kill_by_band", "enemies_per_tile_by_band", "quest_level_t_by_difficulty", "village_exterminate"]:
+	for key in ["village_band_mult", "score_per_kill_by_band", "enemies_per_tile_by_band", "quest_level_t_by_difficulty", "quest_enemy_bonus_by_difficulty", "village_exterminate"]:
 		if typeof(gs.quest_file.get(key, null)) != TYPE_DICTIONARY:
 			_fail("missing table " + key)
 		else:
