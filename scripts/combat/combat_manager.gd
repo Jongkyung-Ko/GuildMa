@@ -556,6 +556,8 @@ func _tick_retreat(cd: float) -> void:
 	selected_ally = null
 	focus_enemy = null
 	log_combat("후퇴 완료 — 철수")
+	if _barks != null and _barks.has_method("notify_defeat"):
+		_barks.notify_defeat()
 	_grant_defeat_rewards()
 
 
@@ -1625,6 +1627,8 @@ func _check_end_conditions() -> void:
 		Engine.time_scale = 1.0
 		_hit_stop_t = 0.0
 		log_combat("패배 — 파티 전원 전투불능")
+		if _barks != null and _barks.has_method("notify_defeat"):
+			_barks.notify_defeat()
 		_grant_defeat_rewards()
 
 

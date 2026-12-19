@@ -84,6 +84,20 @@ func _run() -> void:
 		await _shot("near_death_%dx%d" % [size.x, size.y])
 
 		director.call("clear_all")
+		director.call("force_situation", "pressure")
+		director.call("tick", 1.1, false)
+		director.call("tick", 0.2, false)
+		await _settle()
+		await _shot("pressure_%dx%d" % [size.x, size.y])
+
+		director.call("clear_all")
+		director.call("force_situation", "defeat")
+		director.call("tick", 1.1, false)
+		director.call("tick", 0.2, false)
+		await _settle()
+		await _shot("defeat_%dx%d" % [size.x, size.y])
+
+		director.call("clear_all")
 		director.call("force_situation", "victory")
 		director.call("tick", 1.1, false)
 		director.call("tick", 0.2, false)
