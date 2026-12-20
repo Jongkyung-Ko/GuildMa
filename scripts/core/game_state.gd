@@ -2639,6 +2639,83 @@ func ack_party_duty(party_id: String) -> bool:
 	return true
 
 
+func unread_duty_reports() -> Array:
+	var out: Array = []
+	for report in duty_reports:
+		if typeof(report) != TYPE_DICTIONARY:
+			continue
+		if not bool(report.get("seen", false)):
+			out.append(report)
+	return out
+
+
+func latest_duty_report(party_id: String = "") -> Dictionary:
+	var pid := resolve_party_id(party_id) if party_id != "" else ""
+	for report in duty_reports:
+		if typeof(report) != TYPE_DICTIONARY:
+			continue
+		if pid == "" or str(report.get("party_id", "")) == pid:
+			return report
+	return {}
+
+
+func mark_duty_report_seen(report_id: String) -> void:
+	for report in duty_reports:
+		if typeof(report) != TYPE_DICTIONARY:
+			continue
+		if str(report.get("id", "")) != report_id:
+			continue
+		report["seen"] = true
+		save_game()
+		state_changed.emit()
+		return
+
+
+func _grant_duty_items(duty: String, target: String, success: bool) -> Array:
+	var gained: Array = []
+	if not success:
+		return gained
+	var counts := {}
+	if duty == "hunt":
+		var hunt := get_hunt_def(target)
+		var table: Dictionary = hunt.get("reward_table", {}) if typeof(hunt.get("reward_table", {})) == TYPE_DICTIONARY else {}
+		var mats: Array = table.get("materials", []) if typeof(table.get("materials", [])) == TYPE_ARRAY else []
+		var valid: Array = []
+		for raw in mats:
+			var mid := str(raw)
+			if mid != "" and not get_item(mid).is_empty():
+				valid.append(mid)
+		for _i in 2:
+			if valid.is_empty():
+				break
+			var picked := str(valid[randi() % valid.size()])
+			counts[picked] = int(counts.get(picked, 0)) + 1
+	elif duty == "dungeon":
+		var dungeon := get_dungeon_def(target)
+		var boss := get_boss_def(str(dungeon.get("boss_id", "")))
+		var rewards: Dictionary = boss.get("rewards", {}) if typeof(boss.get("rewards", {})) == TYPE_DICTIONARY else {}
+		for entry in rewards.get("materials", []):
+			if typeof(entry) != TYPE_DICTIONARY:
+				continue
+			var mid := str(entry.get("id", ""))
+			var qty := maxi(1, int(int(entry.get("qty", 1)) / 2))
+			if mid == "" or get_item(mid).is_empty():
+				continue
+			counts[mid] = int(counts.get(mid, 0)) + qty
+	for mid in counts.keys():
+		var qty := int(counts[mid])
+		if qty <= 0:
+			continue
+		add_item(str(mid), qty)
+		var item := get_item(str(mid))
+		gained.append({
+			"id": str(mid),
+			"name": str(item.get("name", mid)),
+			"qty": qty,
+		})
+	return gained
+
+
 func advance_game_minutes(amount: int) -> void:
 	for _i in maxi(0, amount):
 		_advance_game_minute()
@@ -2696,7 +2773,7 @@ func duty_target_label(party: Dictionary) -> String:
 func duty_progress_text(party: Dictionary) -> String:
 	var status := str(party.get("duty_status", "idle"))
 	if status == "done":
-		return "완료 · 보고 대기"
+		return "완료 · 결과 보기"
 	if status != "running":
 		return "대기"
 	var total := maxi(1, int(party.get("duty_total_min", 1)))
@@ -2866,22 +2943,46 @@ func _resolve_party_duty(party: Dictionary) -> void:
 		"defend":
 			exp_gain = int(round(float(36 + design * 8) * (1.0 if success else 0.4)))
 	var paid := 0
+	var member_results: Array = []
 	for mid in ids:
 		var m := get_member_by_id(str(mid))
 		if m.is_empty():
 			continue
+		var level_before := int(m.get("level", 1))
+		var exp_before := int(m.get("exp", 0))
 		var pay := _member_content_exp(m, exp_gain, design, false)
 		_apply_member_exp(m, pay)
 		paid += 1
+		var level_after := int(m.get("level", 1))
+		member_results.append({
+			"id": str(mid),
+			"name": str(m.get("name", mid)),
+			"job": str(m.get("job", "")),
+			"portrait": str(m.get("portrait", "")),
+			"level_before": level_before,
+			"level_after": level_after,
+			"exp_before": exp_before,
+			"exp_after": int(m.get("exp", 0)),
+			"exp_gained": pay,
+			"exp_need_before": exp_to_next_level(level_before),
+			"exp_to_next": exp_to_next_level(level_after),
+			"injured": bool(m.get("injured", false)),
+			"status": "부상" if bool(m.get("injured", false)) else "정상",
+		})
 	if gold_gain > 0:
 		add_gold(gold_gain)
 	if rep_gain > 0:
 		reputation += rep_gain
+	var items := _grant_duty_items(duty, str(party.get("duty_target", "")), success)
 	var injured_name := ""
 	if not success and duty != "train" and not ids.is_empty() and randf() < 0.45:
 		var victim := str(ids[randi() % ids.size()])
 		if mark_member_injured(victim, true):
 			injured_name = str(get_member_by_id(victim).get("name", victim))
+			for member_row in member_results:
+				if typeof(member_row) == TYPE_DICTIONARY and str(member_row.get("id", "")) == victim:
+					member_row["injured"] = true
+					member_row["status"] = "부상"
 	party["duty_status"] = "done"
 	party["duty_left_min"] = 0
 	var report := {
@@ -2896,7 +2997,10 @@ func _resolve_party_duty(party: Dictionary) -> void:
 		"reputation": rep_gain,
 		"exp": exp_gain,
 		"members": paid,
+		"member_results": member_results,
+		"items": items,
 		"injured": injured_name,
+		"seen": false,
 		"time": time_text(),
 	}
 	duty_reports.push_front(report)
