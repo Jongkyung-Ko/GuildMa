@@ -3409,6 +3409,6822 @@
           "in_party": false
         }
       ]
+    },
+    {
+      "castle_id": "lunasil",
+      "guild_id": "moonpact",
+      "guild_name": "달빛맹약",
+      "level_min": 233,
+      "level_max": 235,
+      "lord": {
+        "id": "lunasil_lord",
+        "name": "루미엘",
+        "job": "lord",
+        "level": 235,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_lord.png"
+      },
+      "members": [
+        {
+          "id": "lunasil_tank_01",
+          "name": "라엘",
+          "job": "tank",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_01.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_02",
+          "name": "세린",
+          "job": "tank",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_02.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_03",
+          "name": "이올린",
+          "job": "tank",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_03.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_04",
+          "name": "나엘",
+          "job": "tank",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_04.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_05",
+          "name": "피리아",
+          "job": "tank",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_05.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_06",
+          "name": "엘로웬",
+          "job": "tank",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_06.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_07",
+          "name": "미리엘",
+          "job": "tank",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_07.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_08",
+          "name": "별노래",
+          "job": "tank",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_08.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_09",
+          "name": "루엔",
+          "job": "tank",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_09.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_10",
+          "name": "칼리스",
+          "job": "tank",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_10.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_11",
+          "name": "티엘",
+          "job": "tank",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_11.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_tank_12",
+          "name": "오필리아",
+          "job": "tank",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_12.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_01",
+          "name": "다엘",
+          "job": "dps",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_01.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_02",
+          "name": "베리안",
+          "job": "dps",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_02.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_03",
+          "name": "실반",
+          "job": "dps",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_03.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_04",
+          "name": "하엘",
+          "job": "dps",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_04.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_05",
+          "name": "키아라",
+          "job": "dps",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_05.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_06",
+          "name": "레온",
+          "job": "dps",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_06.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_07",
+          "name": "유리엘",
+          "job": "dps",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_07.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_08",
+          "name": "파엘",
+          "job": "dps",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_08.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_09",
+          "name": "세이렌",
+          "job": "dps",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_09.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_10",
+          "name": "이리스",
+          "job": "dps",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_10.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_11",
+          "name": "넬라",
+          "job": "dps",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_11.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_12",
+          "name": "아델",
+          "job": "dps",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_12.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_13",
+          "name": "미라엘",
+          "job": "dps",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_13.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_dps_14",
+          "name": "테온",
+          "job": "dps",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_14.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_01",
+          "name": "라비엔",
+          "job": "healer",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_01.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_02",
+          "name": "소리엘",
+          "job": "healer",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_02.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_03",
+          "name": "유엘",
+          "job": "healer",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_03.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_04",
+          "name": "리안",
+          "job": "healer",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_04.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_05",
+          "name": "에스텔",
+          "job": "healer",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_05.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_06",
+          "name": "노아린",
+          "job": "healer",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_06.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_07",
+          "name": "벨리온",
+          "job": "healer",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_07.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_08",
+          "name": "사엘",
+          "job": "healer",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_08.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_09",
+          "name": "이든",
+          "job": "healer",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_09.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_10",
+          "name": "프레아",
+          "job": "healer",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_10.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_11",
+          "name": "로엔나",
+          "job": "healer",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_11.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_healer_12",
+          "name": "하린",
+          "job": "healer",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_12.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_01",
+          "name": "세오",
+          "job": "mage",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_01.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_02",
+          "name": "아르딘",
+          "job": "mage",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_02.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_03",
+          "name": "미엘",
+          "job": "mage",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_03.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_04",
+          "name": "에일라",
+          "job": "mage",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_04.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_05",
+          "name": "도린",
+          "job": "mage",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_05.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_06",
+          "name": "키엘",
+          "job": "mage",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_06.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_07",
+          "name": "유아",
+          "job": "mage",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_07.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_08",
+          "name": "세리아",
+          "job": "mage",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_08.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_09",
+          "name": "달빛지기",
+          "job": "mage",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_09.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_10",
+          "name": "은잎",
+          "job": "mage",
+          "level": 235,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_10.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_11",
+          "name": "새벽종",
+          "job": "mage",
+          "level": 233,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_11.png",
+          "in_party": false
+        },
+        {
+          "id": "lunasil_mage_12",
+          "name": "이슬나",
+          "job": "mage",
+          "level": 234,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_12.png",
+          "in_party": false
+        }
+      ]
+    },
+    {
+      "castle_id": "arcadia",
+      "guild_id": "silvervow",
+      "guild_name": "은빛성약",
+      "level_min": 269,
+      "level_max": 271,
+      "lord": {
+        "id": "arcadia_lord",
+        "name": "아르웬",
+        "job": "lord",
+        "level": 271,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_lord.png"
+      },
+      "members": [
+        {
+          "id": "arcadia_tank_01",
+          "name": "에이린",
+          "job": "tank",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_01.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_02",
+          "name": "프로아",
+          "job": "tank",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_02.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_03",
+          "name": "니벨",
+          "job": "tank",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_03.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_04",
+          "name": "샤엘",
+          "job": "tank",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_04.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_05",
+          "name": "브리엘",
+          "job": "tank",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_05.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_06",
+          "name": "오르웬",
+          "job": "tank",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_06.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_07",
+          "name": "세라핀",
+          "job": "tank",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_07.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_08",
+          "name": "미드나",
+          "job": "tank",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_08.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_09",
+          "name": "엘시아",
+          "job": "tank",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_09.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_10",
+          "name": "하르딘",
+          "job": "tank",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_10.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_11",
+          "name": "루실",
+          "job": "tank",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_11.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_tank_12",
+          "name": "베른",
+          "job": "tank",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_12.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_01",
+          "name": "아이젤",
+          "job": "dps",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_01.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_02",
+          "name": "코린",
+          "job": "dps",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_02.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_03",
+          "name": "셀마",
+          "job": "dps",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_03.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_04",
+          "name": "리젤",
+          "job": "dps",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_04.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_05",
+          "name": "오데트",
+          "job": "dps",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_05.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_06",
+          "name": "파비안",
+          "job": "dps",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_06.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_07",
+          "name": "이솔",
+          "job": "dps",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_07.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_08",
+          "name": "네리아",
+          "job": "dps",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_08.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_09",
+          "name": "탈린",
+          "job": "dps",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_09.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_10",
+          "name": "메리아",
+          "job": "dps",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_10.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_11",
+          "name": "시엘",
+          "job": "dps",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_11.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_12",
+          "name": "아벨",
+          "job": "dps",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_12.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_13",
+          "name": "유나엘",
+          "job": "dps",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_13.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_dps_14",
+          "name": "케렌",
+          "job": "dps",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_14.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_01",
+          "name": "다리아",
+          "job": "healer",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_01.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_02",
+          "name": "벨렌",
+          "job": "healer",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_02.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_03",
+          "name": "소엘",
+          "job": "healer",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_03.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_04",
+          "name": "하벤",
+          "job": "healer",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_04.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_05",
+          "name": "리오넬",
+          "job": "healer",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_05.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_06",
+          "name": "에린",
+          "job": "healer",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_06.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_07",
+          "name": "마엘",
+          "job": "healer",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_07.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_08",
+          "name": "퀸시",
+          "job": "healer",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_08.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_09",
+          "name": "노렌",
+          "job": "healer",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_09.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_10",
+          "name": "피엘",
+          "job": "healer",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_10.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_11",
+          "name": "로디엔",
+          "job": "healer",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_11.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_healer_12",
+          "name": "이반엘",
+          "job": "healer",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_12.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_01",
+          "name": "카시아",
+          "job": "mage",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_01.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_02",
+          "name": "텔린",
+          "job": "mage",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_02.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_03",
+          "name": "오린엘",
+          "job": "mage",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_03.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_04",
+          "name": "나디아",
+          "job": "mage",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_04.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_05",
+          "name": "시몬엘",
+          "job": "mage",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_05.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_06",
+          "name": "라엘린",
+          "job": "mage",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_06.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_07",
+          "name": "휴온",
+          "job": "mage",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_07.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_08",
+          "name": "미레아",
+          "job": "mage",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_08.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_09",
+          "name": "은고원",
+          "job": "mage",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_09.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_10",
+          "name": "수정샘",
+          "job": "mage",
+          "level": 271,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_10.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_11",
+          "name": "별무리꾼",
+          "job": "mage",
+          "level": 269,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_11.png",
+          "in_party": false
+        },
+        {
+          "id": "arcadia_mage_12",
+          "name": "서리잎지기",
+          "job": "mage",
+          "level": 270,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_12.png",
+          "in_party": false
+        }
+      ]
+    },
+    {
+      "castle_id": "sylphid",
+      "guild_id": "elderguard",
+      "guild_name": "고대수호",
+      "level_min": 298,
+      "level_max": 300,
+      "lord": {
+        "id": "sylphid_lord",
+        "name": "실바나",
+        "job": "lord",
+        "level": 300,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_lord.png"
+      },
+      "members": [
+        {
+          "id": "sylphid_tank_01",
+          "name": "모스",
+          "job": "tank",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_01.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_02",
+          "name": "바인",
+          "job": "tank",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_02.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_03",
+          "name": "던리프",
+          "job": "tank",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_03.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_04",
+          "name": "엘더",
+          "job": "tank",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_04.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_05",
+          "name": "가엘",
+          "job": "tank",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_05.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_06",
+          "name": "소렌나",
+          "job": "tank",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_06.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_07",
+          "name": "탈리아",
+          "job": "tank",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_07.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_08",
+          "name": "루모스",
+          "job": "tank",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_08.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_09",
+          "name": "브란",
+          "job": "tank",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_09.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_10",
+          "name": "이끼온",
+          "job": "tank",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_10.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_11",
+          "name": "넬숲",
+          "job": "tank",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_11.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_tank_12",
+          "name": "하몬",
+          "job": "tank",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_12.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_01",
+          "name": "세이버",
+          "job": "dps",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_01.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_02",
+          "name": "로아",
+          "job": "dps",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_02.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_03",
+          "name": "킨",
+          "job": "dps",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_03.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_04",
+          "name": "마엘라",
+          "job": "dps",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_04.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_05",
+          "name": "피오렌",
+          "job": "dps",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_05.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_06",
+          "name": "달렌",
+          "job": "dps",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_06.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_07",
+          "name": "세라숲",
+          "job": "dps",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_07.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_08",
+          "name": "이본느",
+          "job": "dps",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_08.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_09",
+          "name": "카렌",
+          "job": "dps",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_09.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_10",
+          "name": "로웰",
+          "job": "dps",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_10.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_11",
+          "name": "아샤엘",
+          "job": "dps",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_11.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_12",
+          "name": "미렌",
+          "job": "dps",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_12.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_13",
+          "name": "토비아",
+          "job": "dps",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_13.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_dps_14",
+          "name": "넬린",
+          "job": "dps",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_14.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_01",
+          "name": "사브라",
+          "job": "healer",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_01.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_02",
+          "name": "하딘",
+          "job": "healer",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_02.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_03",
+          "name": "리엘",
+          "job": "healer",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_03.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_04",
+          "name": "베른하",
+          "job": "healer",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_04.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_05",
+          "name": "시드라",
+          "job": "healer",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_05.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_06",
+          "name": "유렌",
+          "job": "healer",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_06.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_07",
+          "name": "카엘라",
+          "job": "healer",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_07.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_08",
+          "name": "페이라",
+          "job": "healer",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_08.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_09",
+          "name": "달린",
+          "job": "healer",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_09.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_10",
+          "name": "모렌",
+          "job": "healer",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_10.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_11",
+          "name": "아벨린",
+          "job": "healer",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_11.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_healer_12",
+          "name": "세드",
+          "job": "healer",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_12.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_01",
+          "name": "리오라",
+          "job": "mage",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_01.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_02",
+          "name": "한엘",
+          "job": "mage",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_02.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_03",
+          "name": "브리사",
+          "job": "mage",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_03.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_04",
+          "name": "코델",
+          "job": "mage",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_04.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_05",
+          "name": "마린엘",
+          "job": "mage",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_05.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_06",
+          "name": "테라",
+          "job": "mage",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_06.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_07",
+          "name": "이실",
+          "job": "mage",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_07.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_08",
+          "name": "갈라드리",
+          "job": "mage",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_08.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_09",
+          "name": "황혼잎지기",
+          "job": "mage",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_09.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_10",
+          "name": "덩굴손",
+          "job": "mage",
+          "level": 300,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_10.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_11",
+          "name": "고목",
+          "job": "mage",
+          "level": 298,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_11.png",
+          "in_party": false
+        },
+        {
+          "id": "sylphid_mage_12",
+          "name": "이파리",
+          "job": "mage",
+          "level": 299,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_12.png",
+          "in_party": false
+        }
+      ]
+    },
+    {
+      "castle_id": "gromgar",
+      "guild_id": "redbanner",
+      "guild_name": "붉은깃발",
+      "level_min": 333,
+      "level_max": 335,
+      "lord": {
+        "id": "gromgar_lord",
+        "name": "그롬",
+        "job": "lord",
+        "level": 335,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_lord.png"
+      },
+      "members": [
+        {
+          "id": "gromgar_tank_01",
+          "name": "가르",
+          "job": "tank",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_01.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_02",
+          "name": "드락",
+          "job": "tank",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_02.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_03",
+          "name": "우르그",
+          "job": "tank",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_03.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_04",
+          "name": "모크",
+          "job": "tank",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_04.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_05",
+          "name": "라즈",
+          "job": "tank",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_05.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_06",
+          "name": "볼그",
+          "job": "tank",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_06.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_07",
+          "name": "스칼",
+          "job": "tank",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_07.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_08",
+          "name": "하르",
+          "job": "tank",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_08.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_09",
+          "name": "코르",
+          "job": "tank",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_09.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_10",
+          "name": "브락",
+          "job": "tank",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_10.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_11",
+          "name": "두르",
+          "job": "tank",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_11.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_tank_12",
+          "name": "나즈",
+          "job": "tank",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_12.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_01",
+          "name": "라크",
+          "job": "dps",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_01.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_02",
+          "name": "보르",
+          "job": "dps",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_02.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_03",
+          "name": "크라",
+          "job": "dps",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_03.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_04",
+          "name": "샤르",
+          "job": "dps",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_04.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_05",
+          "name": "두른",
+          "job": "dps",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_05.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_06",
+          "name": "오르그",
+          "job": "dps",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_06.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_07",
+          "name": "마르",
+          "job": "dps",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_07.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_08",
+          "name": "투르",
+          "job": "dps",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_08.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_09",
+          "name": "가르나",
+          "job": "dps",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_09.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_10",
+          "name": "헬그",
+          "job": "dps",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_10.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_11",
+          "name": "바르",
+          "job": "dps",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_11.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_12",
+          "name": "주르",
+          "job": "dps",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_12.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_13",
+          "name": "카르그",
+          "job": "dps",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_13.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_dps_14",
+          "name": "몰",
+          "job": "dps",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_14.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_01",
+          "name": "스락",
+          "job": "healer",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_01.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_02",
+          "name": "도르",
+          "job": "healer",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_02.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_03",
+          "name": "하르그",
+          "job": "healer",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_03.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_04",
+          "name": "넥",
+          "job": "healer",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_04.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_05",
+          "name": "보르그",
+          "job": "healer",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_05.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_06",
+          "name": "자른",
+          "job": "healer",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_06.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_07",
+          "name": "무라",
+          "job": "healer",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_07.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_08",
+          "name": "코르그",
+          "job": "healer",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_08.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_09",
+          "name": "드라카",
+          "job": "healer",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_09.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_10",
+          "name": "우르",
+          "job": "healer",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_10.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_11",
+          "name": "가르둔",
+          "job": "healer",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_11.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_healer_12",
+          "name": "나락",
+          "job": "healer",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_12.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_01",
+          "name": "볼",
+          "job": "mage",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_01.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_02",
+          "name": "스컬",
+          "job": "mage",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_02.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_03",
+          "name": "하르나",
+          "job": "mage",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_03.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_04",
+          "name": "코른",
+          "job": "mage",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_04.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_05",
+          "name": "브라카",
+          "job": "mage",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_05.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_06",
+          "name": "두락",
+          "job": "mage",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_06.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_07",
+          "name": "붉은창",
+          "job": "mage",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_07.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_08",
+          "name": "깃발전사",
+          "job": "mage",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_08.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_09",
+          "name": "뼈칼",
+          "job": "mage",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_09.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_10",
+          "name": "마른뼈",
+          "job": "mage",
+          "level": 335,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_10.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_11",
+          "name": "잿모래",
+          "job": "mage",
+          "level": 333,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_11.png",
+          "in_party": false
+        },
+        {
+          "id": "gromgar_mage_12",
+          "name": "피의깃발",
+          "job": "mage",
+          "level": 334,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_12.png",
+          "in_party": false
+        }
+      ]
+    },
+    {
+      "castle_id": "kargash",
+      "guild_id": "irontusk",
+      "guild_name": "철엄니",
+      "level_min": 369,
+      "level_max": 371,
+      "lord": {
+        "id": "kargash_lord",
+        "name": "카르갈",
+        "job": "lord",
+        "level": 371,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_lord.png"
+      },
+      "members": [
+        {
+          "id": "kargash_tank_01",
+          "name": "카르가",
+          "job": "tank",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_01.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_02",
+          "name": "사슬",
+          "job": "tank",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_02.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_03",
+          "name": "잿빛",
+          "job": "tank",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_03.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_04",
+          "name": "늑골",
+          "job": "tank",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_04.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_05",
+          "name": "강철",
+          "job": "tank",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_05.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_06",
+          "name": "무쇠",
+          "job": "tank",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_06.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_07",
+          "name": "돌격수",
+          "job": "tank",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_07.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_08",
+          "name": "파쇄자",
+          "job": "tank",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_08.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_09",
+          "name": "검은엄니",
+          "job": "tank",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_09.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_10",
+          "name": "라크샤",
+          "job": "tank",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_10.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_11",
+          "name": "자칼",
+          "job": "tank",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_11.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_tank_12",
+          "name": "브루트",
+          "job": "tank",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_12.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_01",
+          "name": "하켄",
+          "job": "dps",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_01.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_02",
+          "name": "고름",
+          "job": "dps",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_02.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_03",
+          "name": "스컬지",
+          "job": "dps",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_03.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_04",
+          "name": "드레드",
+          "job": "dps",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_04.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_05",
+          "name": "바르칸",
+          "job": "dps",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_05.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_06",
+          "name": "울릭",
+          "job": "dps",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_06.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_07",
+          "name": "크로그",
+          "job": "dps",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_07.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_08",
+          "name": "나즈굴",
+          "job": "dps",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_08.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_09",
+          "name": "토르그",
+          "job": "dps",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_09.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_10",
+          "name": "마크",
+          "job": "dps",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_10.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_11",
+          "name": "볼칸",
+          "job": "dps",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_11.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_12",
+          "name": "샤칸",
+          "job": "dps",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_12.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_13",
+          "name": "두르간",
+          "job": "dps",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_13.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_dps_14",
+          "name": "오르칸",
+          "job": "dps",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_14.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_01",
+          "name": "헬카르",
+          "job": "healer",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_01.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_02",
+          "name": "로그",
+          "job": "healer",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_02.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_03",
+          "name": "주락",
+          "job": "healer",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_03.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_04",
+          "name": "카른",
+          "job": "healer",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_04.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_05",
+          "name": "몰그",
+          "job": "healer",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_05.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_06",
+          "name": "스카르",
+          "job": "healer",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_06.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_07",
+          "name": "도락",
+          "job": "healer",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_07.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_08",
+          "name": "하칸",
+          "job": "healer",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_08.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_09",
+          "name": "네크",
+          "job": "healer",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_09.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_10",
+          "name": "울가르",
+          "job": "healer",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_10.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_11",
+          "name": "라그",
+          "job": "healer",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_11.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_healer_12",
+          "name": "보른",
+          "job": "healer",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_12.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_01",
+          "name": "무르칸",
+          "job": "mage",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_01.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_02",
+          "name": "코락",
+          "job": "mage",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_02.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_03",
+          "name": "드란",
+          "job": "mage",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_03.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_04",
+          "name": "우르칸",
+          "job": "mage",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_04.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_05",
+          "name": "가르칸",
+          "job": "mage",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_05.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_06",
+          "name": "나르",
+          "job": "mage",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_06.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_07",
+          "name": "볼카르",
+          "job": "mage",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_07.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_08",
+          "name": "스컬칸",
+          "job": "mage",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_08.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_09",
+          "name": "이빨귀",
+          "job": "mage",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_09.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_10",
+          "name": "철벽",
+          "job": "mage",
+          "level": 371,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_10.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_11",
+          "name": "고원지기",
+          "job": "mage",
+          "level": 369,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_11.png",
+          "in_party": false
+        },
+        {
+          "id": "kargash_mage_12",
+          "name": "사슬눈",
+          "job": "mage",
+          "level": 370,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_12.png",
+          "in_party": false
+        }
+      ]
+    },
+    {
+      "castle_id": "mordum",
+      "guild_id": "cinderhost",
+      "guild_name": "잿불군단",
+      "level_min": 398,
+      "level_max": 400,
+      "lord": {
+        "id": "mordum_lord",
+        "name": "굴단",
+        "job": "lord",
+        "level": 400,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_lord.png"
+      },
+      "members": [
+        {
+          "id": "mordum_tank_01",
+          "name": "둠",
+          "job": "tank",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_01.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_02",
+          "name": "잿불",
+          "job": "tank",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_02.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_03",
+          "name": "용암",
+          "job": "tank",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_03.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_04",
+          "name": "해골",
+          "job": "tank",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_04.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_05",
+          "name": "검은굴지기",
+          "job": "tank",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_05.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_06",
+          "name": "신더",
+          "job": "tank",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_06.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_07",
+          "name": "마그마",
+          "job": "tank",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_07.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_08",
+          "name": "불꽃",
+          "job": "tank",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_08.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_09",
+          "name": "화산",
+          "job": "tank",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_09.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_10",
+          "name": "라바",
+          "job": "tank",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_10.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_11",
+          "name": "스코치",
+          "job": "tank",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_11.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_tank_12",
+          "name": "브림",
+          "job": "tank",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_12.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_01",
+          "name": "코르락",
+          "job": "dps",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_01.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_02",
+          "name": "두모르",
+          "job": "dps",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_02.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_03",
+          "name": "오그둠",
+          "job": "dps",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_03.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_04",
+          "name": "마르둠",
+          "job": "dps",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_04.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_05",
+          "name": "헬파",
+          "job": "dps",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_05.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_06",
+          "name": "로그둠",
+          "job": "dps",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_06.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_07",
+          "name": "바르둠",
+          "job": "dps",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_07.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_08",
+          "name": "주둠",
+          "job": "dps",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_08.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_09",
+          "name": "카르둠",
+          "job": "dps",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_09.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_10",
+          "name": "몰둠",
+          "job": "dps",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_10.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_11",
+          "name": "스둠",
+          "job": "dps",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_11.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_12",
+          "name": "도둠",
+          "job": "dps",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_12.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_13",
+          "name": "하둠",
+          "job": "dps",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_13.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_dps_14",
+          "name": "네둠",
+          "job": "dps",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_14.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_01",
+          "name": "울둠",
+          "job": "healer",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_01.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_02",
+          "name": "라둠",
+          "job": "healer",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_02.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_03",
+          "name": "보둠",
+          "job": "healer",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_03.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_04",
+          "name": "자둠",
+          "job": "healer",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_04.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_05",
+          "name": "무둠",
+          "job": "healer",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_05.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_06",
+          "name": "코둠",
+          "job": "healer",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_06.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_07",
+          "name": "드둠",
+          "job": "healer",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_07.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_08",
+          "name": "우둠",
+          "job": "healer",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_08.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_09",
+          "name": "가르둠",
+          "job": "healer",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_09.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_10",
+          "name": "나둠",
+          "job": "healer",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_10.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_11",
+          "name": "볼둠",
+          "job": "healer",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_11.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_healer_12",
+          "name": "스컬둠",
+          "job": "healer",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_12.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_01",
+          "name": "하르둠",
+          "job": "mage",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_01.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_02",
+          "name": "코른둠",
+          "job": "mage",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_02.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_03",
+          "name": "브둠",
+          "job": "mage",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_03.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_04",
+          "name": "두르둠",
+          "job": "mage",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_04.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_05",
+          "name": "오둠",
+          "job": "mage",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_05.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_06",
+          "name": "마둠",
+          "job": "mage",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_06.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_07",
+          "name": "헬둠",
+          "job": "mage",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_07.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_08",
+          "name": "로둠",
+          "job": "mage",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_08.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_09",
+          "name": "바둠",
+          "job": "mage",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_09.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_10",
+          "name": "주도",
+          "job": "mage",
+          "level": 400,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_10.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_11",
+          "name": "협곡지기",
+          "job": "mage",
+          "level": 398,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_11.png",
+          "in_party": false
+        },
+        {
+          "id": "mordum_mage_12",
+          "name": "용암창",
+          "job": "mage",
+          "level": 399,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_12.png",
+          "in_party": false
+        }
+      ]
     }
   ]
 }
