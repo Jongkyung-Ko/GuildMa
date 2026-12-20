@@ -100,8 +100,10 @@ func _apply_shell_size(fsize: Vector2) -> void:
 	_pin_root()
 
 
-func setup(kind: String = "hunt") -> void:
-	party_kind = kind if GameState.GUILD_PARTY_KINDS.has(kind) else "hunt"
+func setup(kind: String = "p1") -> void:
+	party_kind = GameState.resolve_party_id(kind)
+	if party_kind == "" or GameState.resolve_party_id(party_kind) == "":
+		party_kind = GameState.expedition_party_id
 	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
 	_focus_id = str(GameState.selected_guild_member_id)
 	if _focus_id == "" and not GameState.members.is_empty():
@@ -241,6 +243,8 @@ func _rebuild() -> void:
 	_pin_root()
 
 	root.add_child(_build_tabs_row())
+	if _dense:
+		root.add_child(_build_duty_row())
 
 	var mid := HBoxContainer.new()
 	mid.name = "FormationMid"
@@ -275,17 +279,18 @@ func _build_tabs_row() -> Control:
 	row.add_child(title)
 	var kind_opt := OptionButton.new()
 	kind_opt.name = "PartyKindOption"
-	kind_opt.custom_minimum_size = Vector2(110 if not _dense else 96, 28)
+	kind_opt.custom_minimum_size = Vector2(120 if not _dense else 100, 28)
 	var idx := 0
-	for kind in GameState.GUILD_PARTY_KINDS:
-		kind_opt.add_item(GameState.guild_party_label(str(kind)), idx)
-		_kind_buttons[str(kind)] = kind_opt
-		if str(kind) == party_kind:
+	for pid in GameState.list_guild_party_ids():
+		kind_opt.add_item(GameState.guild_party_label(str(pid)), idx)
+		_kind_buttons[str(pid)] = kind_opt
+		if str(pid) == party_kind:
 			kind_opt.select(idx)
 		idx += 1
 	kind_opt.item_selected.connect(func(i: int):
-		var k := str(GameState.GUILD_PARTY_KINDS[i])
-		_switch_kind(k)
+		var ids: Array = GameState.list_guild_party_ids()
+		if i >= 0 and i < ids.size():
+			_switch_kind(str(ids[i]))
 	)
 	row.add_child(kind_opt)
 	var close_b := Button.new()
@@ -297,15 +302,179 @@ func _build_tabs_row() -> Control:
 	return row
 
 
+func _build_duty_row() -> Control:
+	var row := HBoxContainer.new()
+	row.name = "DutyRow"
+	row.custom_minimum_size = Vector2(0, 28 if _dense else 32)
+	row.add_theme_constant_override("separation", 6)
+	var cap := _lbl("수행 업무", 12 if not _dense else 10, GOLD_BRIGHT)
+	row.add_child(cap)
+	var duty_opt := OptionButton.new()
+	duty_opt.name = "DutyOption"
+	duty_opt.custom_minimum_size = Vector2(88 if _dense else 100, 26)
+	row.add_child(duty_opt)
+	var target_opt := OptionButton.new()
+	target_opt.name = "DutyTargetOption"
+	target_opt.custom_minimum_size = Vector2(120 if _dense else 160, 26)
+	target_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(target_opt)
+	var start_b := Button.new()
+	start_b.name = "DutyStartButton"
+	start_b.text = "업무 시작"
+	start_b.custom_minimum_size = Vector2(72 if _dense else 84, 26)
+	UIStyle.apply_button(start_b)
+	start_b.pressed.connect(_on_start_duty)
+	row.add_child(start_b)
+	var status := _lbl("", 11 if not _dense else 10, INK_DIM)
+	status.name = "DutyStatusLabel"
+	status.custom_minimum_size = Vector2(108 if _dense else 150, 0)
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.clip_text = true
+	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(status)
+	duty_opt.item_selected.connect(func(_i: int): _on_duty_picked())
+	target_opt.item_selected.connect(func(_i: int): _on_duty_picked())
+	return row
+
+
+func _party_record() -> Dictionary:
+	for entry in GameState.guild_party_list:
+		if typeof(entry) == TYPE_DICTIONARY and str(entry.get("id", "")) == party_kind:
+			return entry
+	return {}
+
+
+func _sync_duty_controls() -> void:
+	var duty_opt := find_child("DutyOption", true, false) as OptionButton
+	var target_opt := find_child("DutyTargetOption", true, false) as OptionButton
+	var start_b := find_child("DutyStartButton", true, false) as Button
+	var status := find_child("DutyStatusLabel", true, false) as Label
+	if duty_opt == null or target_opt == null:
+		return
+	var expedition := party_kind == GameState.expedition_party_id
+	var party := _party_record()
+	var running := str(party.get("duty_status", "")) == "running"
+	duty_opt.clear()
+	target_opt.clear()
+	if expedition:
+		duty_opt.add_item("직접 출정")
+		duty_opt.disabled = true
+		target_opt.add_item("군주 파티")
+		target_opt.disabled = true
+		if start_b:
+			start_b.disabled = true
+			start_b.text = "출정 파티"
+		if status:
+			status.text = "위임 파티를 고른 뒤 업무를 지정합니다."
+		return
+	duty_opt.disabled = running
+	target_opt.disabled = running
+	duty_opt.add_item("대기")
+	duty_opt.set_item_metadata(0, "")
+	var duties := ["hunt", "mission", "dungeon", "train", "defend"]
+	var selected := 0
+	var current_duty := str(party.get("duty", ""))
+	for i in duties.size():
+		duty_opt.add_item(GameState.duty_label(duties[i]))
+		duty_opt.set_item_metadata(i + 1, duties[i])
+		if duties[i] == current_duty:
+			selected = i + 1
+	duty_opt.select(selected)
+	_fill_duty_targets(target_opt, current_duty, str(party.get("duty_target", "")))
+	if start_b:
+		start_b.disabled = running or current_duty == ""
+		start_b.text = "진행 중" if running else "업무 시작"
+	if status:
+		if running:
+			status.text = "%s · %s" % [GameState.duty_progress_text(party), GameState.duty_remaining_text(party).replace("남은 ", "")]
+		elif str(party.get("duty_status", "")) == "done":
+			status.text = "완료 · 보고 대기"
+		else:
+			status.text = GameState.guild_party_purpose(party_kind)
+
+
+func _fill_duty_targets(target_opt: OptionButton, duty: String, current: String) -> void:
+	target_opt.clear()
+	var vid := GameState.current_village_town_id()
+	var link := GameState.get_village_boss_link(vid)
+	var pick := 0
+	match duty:
+		"hunt":
+			var hid := str(link.get("hunt_id", ""))
+			var hunt := GameState.get_hunt_def(hid)
+			target_opt.add_item(str(hunt.get("name", "사냥터")))
+			target_opt.set_item_metadata(0, hid)
+		"dungeon":
+			var did := str(link.get("dungeon_id", ""))
+			var dungeon := GameState.get_dungeon_def(did)
+			target_opt.add_item(str(dungeon.get("name", "던전")))
+			target_opt.set_item_metadata(0, did)
+		"mission":
+			var choices: Array = GameState.mission_duty_choices(vid)
+			if choices.is_empty():
+				target_opt.add_item("수락한 의뢰 없음")
+				target_opt.set_item_metadata(0, "")
+			else:
+				for i in choices.size():
+					var row: Dictionary = choices[i]
+					target_opt.add_item(str(row.get("name", "")))
+					target_opt.set_item_metadata(i, str(row.get("id", "")))
+					if str(row.get("id", "")) == current:
+						pick = i
+		"train":
+			target_opt.add_item("훈련장")
+			target_opt.set_item_metadata(0, "training")
+		"defend":
+			target_opt.add_item("길드 거점")
+			target_opt.set_item_metadata(0, "guild")
+		_:
+			target_opt.add_item("대상 없음")
+			target_opt.set_item_metadata(0, "")
+	if target_opt.item_count > 0:
+		target_opt.select(pick)
+
+
+func _on_duty_picked() -> void:
+	if party_kind == GameState.expedition_party_id:
+		return
+	var duty_opt := find_child("DutyOption", true, false) as OptionButton
+	var target_opt := find_child("DutyTargetOption", true, false) as OptionButton
+	if duty_opt == null or target_opt == null:
+		return
+	var duty := str(duty_opt.get_item_metadata(duty_opt.selected))
+	var party := _party_record()
+	if str(party.get("duty_status", "")) == "running":
+		return
+	## Refresh targets when the duty itself changes.
+	if duty != str(party.get("duty", "")):
+		_fill_duty_targets(target_opt, duty, "")
+	var target := ""
+	if target_opt.item_count > 0:
+		target = str(target_opt.get_item_metadata(target_opt.selected))
+	if duty == "mission" and target == "":
+		GameState.emit_message("이 마을에서 수락한 의뢰가 없습니다.", true)
+		_sync_duty_controls()
+		return
+	GameState.set_party_duty(party_kind, duty, target)
+	_sync_duty_controls()
+
+
+func _on_start_duty() -> void:
+	if GameState.start_party_duty(party_kind):
+		_sync_duty_controls()
+
+
 func _style_kind_buttons() -> void:
 	## Kind control is an OptionButton now — sync selection only.
 	var opt := find_child("PartyKindOption", true, false) as OptionButton
 	if opt == null:
 		return
-	for i in GameState.GUILD_PARTY_KINDS.size():
-		if str(GameState.GUILD_PARTY_KINDS[i]) == party_kind:
+	var ids: Array = GameState.list_guild_party_ids()
+	for i in ids.size():
+		if str(ids[i]) == party_kind:
 			opt.select(i)
 			break
+	_sync_duty_controls()
 
 
 # ---------------------------------------------------------------------------
@@ -316,7 +485,9 @@ func _build_summary_strip() -> Control:
 	var panel := PanelContainer.new()
 	panel.name = "SummaryTiles"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _panel_style(NAVY_SOFT, GOLD, 8 if _dense else 10))
+	panel.custom_minimum_size = Vector2(0, 32 if _dense else 56)
+	panel.clip_contents = true
+	panel.add_theme_stylebox_override("panel", _panel_style(NAVY_SOFT, GOLD, 4 if _dense else 10))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 4)
@@ -388,7 +559,9 @@ func _build_left_stack() -> Control:
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.size_flags_stretch_ratio = maxf(_ratio_list, 0.5)
 	col.add_theme_constant_override("separation", 8)
-	col.add_child(_build_summary_strip())
+	if not _dense:
+		col.add_child(_build_duty_row())
+		col.add_child(_build_summary_strip())
 	col.add_child(_build_member_column())
 	return col
 
@@ -413,7 +586,7 @@ func _build_member_column() -> Control:
 	var stack := Control.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.custom_minimum_size = Vector2(0, 200 if _dense else 280)
+	stack.custom_minimum_size = Vector2(0, 88 if _dense else 280)
 	panel.add_child(stack)
 
 	## Faded crest watermark (mockup) — fills empty area under compact cards.
@@ -481,7 +654,7 @@ func _build_member_column() -> Control:
 	_member_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_member_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_member_scroll.custom_minimum_size = Vector2(0, 148 if _dense else 168)
+	_member_scroll.custom_minimum_size = Vector2(0, 72 if _dense else 168)
 	vb.add_child(_member_scroll)
 	_member_grid = GridContainer.new()
 	_member_grid.name = "MemberCards"
@@ -743,7 +916,7 @@ func _build_placement_column() -> Control:
 	change_b.icon = _tex(ICON_FORM_CHANGE)
 	change_b.expand_icon = true
 	actions.add_child(change_b)
-	var auto_b := _action_btn("자동 편성", false, _on_auto_form)
+	var auto_b := _action_btn("전원 자동 편성", false, _on_auto_form)
 	auto_b.icon = _tex(ICON_AUTO_FORM)
 	auto_b.expand_icon = true
 	actions.add_child(auto_b)
@@ -960,7 +1133,7 @@ func _toggle_draft(member_id: String) -> void:
 	if _draft_ids.has(sid):
 		_draft_ids.erase(sid)
 		return
-	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
+	var max_n: int = GameState.PARTY_SIZE_MAX
 	if _draft_ids.size() >= max_n:
 		GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
 		return
@@ -973,7 +1146,7 @@ func _toggle_draft(member_id: String) -> void:
 func _switch_kind(kind: String) -> void:
 	if kind == party_kind:
 		return
-	party_kind = kind
+	party_kind = GameState.resolve_party_id(kind)
 	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
 	_style_kind_buttons()
 	_refresh_all()
@@ -991,38 +1164,14 @@ func _on_clear_all() -> void:
 
 
 func _on_auto_form() -> void:
-	## Fill up to 5 by CP, preferring front jobs in slots 1–3 and back jobs in 4–5.
-	var members: Array = GameState.members.duplicate()
-	members.sort_custom(func(a, b): return float(GameState.get_member_combat_power_value(a)) > float(GameState.get_member_combat_power_value(b)))
-	var front: Array = []
-	var back: Array = []
-	var rest: Array = []
-	for m in members:
-		var job := str(m.get("job", ""))
-		var mid := str(m.get("id", ""))
-		if mid == "":
-			continue
-		if job in FRONT_JOBS and front.size() < 3:
-			front.append(mid)
-		elif job in BACK_JOBS and back.size() < 2:
-			back.append(mid)
-		else:
-			rest.append(mid)
-	while front.size() < 3 and not rest.is_empty():
-		front.append(rest.pop_front())
-	while back.size() < 2 and not rest.is_empty():
-		back.append(rest.pop_front())
-	_draft_ids = []
-	for mid in front:
-		if _draft_ids.size() >= 5:
-			break
-		_draft_ids.append(mid)
-	for mid in back:
-		if _draft_ids.size() >= 5:
-			break
-		_draft_ids.append(mid)
-	_refresh_all()
-	GameState.emit_message("자동 편성을 적용했습니다.")
+	## Form every healthy member into numbered parties, then reload this party.
+	if not GameState.auto_form_all_parties(true):
+		return
+	party_kind = GameState.resolve_party_id(party_kind)
+	if party_kind == "":
+		party_kind = GameState.expedition_party_id
+	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+	_rebuild()
 
 
 func _on_reorder_formation() -> void:
@@ -1062,7 +1211,7 @@ func _populate_party_strip() -> void:
 
 
 func _update_summary_labels() -> void:
-	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(party_kind, 5))
+	var max_n: int = GameState.PARTY_SIZE_MAX
 	var n := _draft_ids.size()
 	if _lbl_count:
 		_lbl_count.text = "%d / %d" % [n, max_n]
@@ -1118,7 +1267,18 @@ func _party_type_label() -> String:
 		return "지원 편성"
 	if int(jobs.get("dps", 0)) >= 2:
 		return "돌격 편성"
-	return GameState.guild_party_label(party_kind).replace(" 파티", " 편성")
+	var duty := ""
+	var party: Dictionary = {}
+	for entry in GameState.guild_party_list:
+		if typeof(entry) == TYPE_DICTIONARY and str(entry.get("id", "")) == party_kind:
+			party = entry
+			break
+	if party_kind == GameState.expedition_party_id:
+		return "직접 출정"
+	duty = str(party.get("duty", ""))
+	if duty != "":
+		return GameState.duty_label(duty)
+	return GameState.guild_party_label(party_kind)
 
 
 func _refresh_slots() -> void:

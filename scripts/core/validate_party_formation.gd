@@ -58,10 +58,10 @@ func _check_panel_mount() -> void:
 		return
 	_pass("formation panel visible")
 
-	if panel.find_child("SummaryTiles", true, false) == null:
+	if panel.find_child("SummaryTiles", true, false) == null and panel.find_child("DutyRow", true, false) == null:
 		_fail("summary strip missing")
 	else:
-		_pass("summary strip mounted")
+		_pass("summary or duty row mounted")
 	if panel.find_child("FormationStage", true, false) == null:
 		_fail("formation stage missing")
 	else:
@@ -76,8 +76,10 @@ func _check_panel_mount() -> void:
 		_pass("member card portrait present")
 
 	var count_l := panel.find_child("PartyCountValue", true, false) as Label
-	if count_l == null:
+	if count_l == null and panel.find_child("DutyRow", true, false) == null:
 		_fail("party count label missing")
+	elif count_l == null:
+		_pass("dense formation uses duty row instead of summary count")
 	else:
 		_pass("party count label present (%s)" % count_l.text)
 
@@ -118,16 +120,16 @@ func _check_panel_mount() -> void:
 	if panel.has_method("_on_confirm"):
 		panel.call("_on_confirm")
 		await process_frame
-		var hunt_v: Variant = gs.call("get_guild_party", "hunt") if gs else []
+		var hunt_v: Variant = gs.call("get_guild_party", str(gs.get("expedition_party_id"))) if gs else []
 		var hunt: Array = hunt_v if typeof(hunt_v) == TYPE_ARRAY else []
 		if hunt.size() > 0:
-			_pass("confirm save wrote hunt party (%d)" % hunt.size())
+			_pass("confirm save wrote expedition party (%d)" % hunt.size())
 		else:
 			_fail("confirm save did not persist")
 
 	var st_v: Variant = panel.call("view_state")
 	var st: Dictionary = st_v if typeof(st_v) == TYPE_DICTIONARY else {}
-	if str(st.get("party_kind", "")) != "hunt":
+	if str(st.get("party_kind", "")) == "":
 		_fail("view_state party_kind")
 	else:
 		_pass("view_state preserves party_kind")

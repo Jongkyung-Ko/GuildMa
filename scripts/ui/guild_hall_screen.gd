@@ -837,7 +837,7 @@ func _set_mode(mode: String) -> void:
 		_open_facility_panel()
 	elif mode == MENU_PARTY:
 		_hide_member_info()
-		_open_formation("hunt")
+		_open_formation(GameState.expedition_party_id)
 	elif mode == MENU_STATS:
 		_hide_formation()
 		_open_member_info()
@@ -1630,8 +1630,8 @@ func _stat_row(label: String, value: String) -> HBoxContainer:
 func _refresh_party_cards() -> void:
 	for c in _party_host.get_children():
 		c.queue_free()
-	for kind in GameState.GUILD_PARTY_KINDS:
-		_party_host.add_child(_make_party_card(kind))
+	for kind in GameState.list_guild_party_ids():
+		_party_host.add_child(_make_party_card(str(kind)))
 	call_deferred("_equalize_party_card_heights")
 
 
@@ -1688,14 +1688,14 @@ func _make_party_card(kind: String) -> PanelContainer:
 	card.add_child(vb)
 
 	var ids: Array = GameState.get_guild_party(kind)
-	var max_n: int = int(GameState.GUILD_PARTY_MAX.get(kind, 5))
+	var max_n: int = GameState.PARTY_SIZE_MAX
 	var party_pwr: Dictionary = GameState.compute_party_combat_power(ids)
 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	head.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	vb.add_child(head)
-	var header_tex := _load_tex(str(HEADER_PARTY.get(kind, "")))
+	var header_tex: Texture2D = null
 	if header_tex:
 		var ht := TextureRect.new()
 		ht.texture = header_tex
@@ -1707,7 +1707,19 @@ func _make_party_card(kind: String) -> PanelContainer:
 		ht.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head.add_child(ht)
 	else:
-		var title := UIStyle.label(GameState.guild_party_label(kind), 12 if _dense else 13, UIStyle.GOLD_BRIGHT)
+		var duty_txt := GameState.guild_party_purpose(kind)
+		if kind != GameState.expedition_party_id:
+			var party_duty := ""
+			for entry in GameState.guild_party_list:
+				if typeof(entry) == TYPE_DICTIONARY and str(entry.get("id", "")) == kind:
+					party_duty = str(entry.get("duty", ""))
+					break
+			duty_txt = GameState.duty_label(party_duty) if party_duty != "" else "업무 미지정"
+		elif _dense:
+			duty_txt = "직접 출정"
+		var title := UIStyle.label("%s · %s" % [GameState.guild_party_label(kind), duty_txt], 11 if _dense else 13, UIStyle.GOLD_BRIGHT)
+		title.clip_text = true
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(title)
 	var count_lab := UIStyle.label("%d / %d" % [ids.size(), max_n], 10 if _dense else 12, UIStyle.TEXT)

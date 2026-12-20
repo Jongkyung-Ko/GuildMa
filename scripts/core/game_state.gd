@@ -20,8 +20,10 @@ var quest_catalog: Array = []
 var quest_file: Dictionary = {}
 ## Level curve and village EXP budgets. See data/design/leveling.json.
 var leveling: Dictionary = {}
-## Which guild party enters the next hunt, mission, or dungeon.
-var expedition_party_kind: String = "hunt"
+## Which formed party enters the next hunt, mission, or dungeon.
+var expedition_party_kind: String = "p1"
+## Party id the lord leads into live combat. Duties belong to the other parties.
+var expedition_party_id: String = "p1"
 ## Active fight payout context: kind, design_village, replay.
 var combat_exp_context: Dictionary = {}
 var dungeon_catalog: Dictionary = {}
@@ -68,13 +70,22 @@ var dungeon_progress: Dictionary = {}
 var hunt_progress: Dictionary = {}
 ## Active run map snapshot (also mirrored under hunt_progress[hunt_id].map).
 var active_hunt_id: String = ""
-## Guild Hall mission parties — member id lists only (not full copies).
-## hunt syncs to member.in_party for combat spawn (max 5).
-## Exclusive: a member may belong to at most one of hunt / train / defend.
+## Formed parties. Identity is the roster; hunt/train/defend is an assigned duty.
+## Each entry: id, member_ids, duty, duty_target, duty_village, duty_status,
+## duty_total_min, duty_left_min, duty_design, duty_rec_level.
+var guild_party_list: Array = []
+## Legacy mirror (hunt = expedition roster) kept for older readers.
 var guild_parties: Dictionary = {"hunt": [], "train": [], "defend": []}
+var duty_reports: Array = []
 var selected_guild_member_id: String = ""
+## Legacy kind names. New code uses party ids (`p1`, `p2`, …).
 const GUILD_PARTY_KINDS := ["hunt", "train", "defend"]
 const GUILD_PARTY_MAX := {"hunt": 5, "train": 5, "defend": 5}
+const PARTY_SIZE_MAX := 5
+const PARTY_DUTY_MIN := 4
+const PARTY_DUTIES := ["hunt", "mission", "dungeon", "train", "defend"]
+const DUTY_MINUTES := {"hunt": 360, "mission": 480, "dungeon": 480, "train": 240, "defend": 480}
+var duty_force_success: int = -1 ## test hook: 1 success, 0 fail, -1 roll
 var _combat_balance: Dictionary = {}
 var has_save: bool = false
 var is_playing: bool = false
@@ -94,16 +105,7 @@ func _process(delta: float) -> void:
 	_time_accum += delta * rate
 	while _time_accum >= 1.0:
 		_time_accum -= 1.0
-		minute += 1
-		if minute >= 60:
-			minute = 0
-			hour += 1
-			if hour >= 24:
-				hour = 0
-				day += 1
-				if day > 30:
-					day = 1
-					season = _next_season(season)
+		_advance_game_minute()
 		state_changed.emit()
 
 
@@ -223,15 +225,17 @@ func new_game() -> void:
 	active_hunt_id = ""
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
-	expedition_party_kind = "hunt"
+	expedition_party_kind = "p1"
+	expedition_party_id = "p1"
 	combat_exp_context = {}
+	duty_reports = []
+	duty_force_success = -1
 	## Keep auto_move_enabled as a player preference across new games.
 	message_log = []
 	members = _create_starting_party()
+	guild_party_list = []
 	guild_parties = {"hunt": [], "train": [], "defend": []}
-	for m in members:
-		if bool(m.get("in_party", false)):
-			guild_parties["hunt"].append(str(m.get("id")))
+	_seed_starting_parties()
 	selected_guild_member_id = str(members[0].get("id", "")) if not members.is_empty() else ""
 	# Starter smithing kit so blacksmith enhance / socket is usable after buying gear.
 	add_item("enhance_stone", 8)
@@ -1898,7 +1902,10 @@ func save_game() -> void:
 		"active_mission_quest_id": active_mission_quest_id,
 		"active_mission_village_id": active_mission_village_id,
 		"guild_parties": guild_parties,
-		"expedition_party_kind": expedition_party_kind,
+		"guild_party_list": guild_party_list,
+		"expedition_party_kind": expedition_party_id,
+		"expedition_party_id": expedition_party_id,
+		"duty_reports": duty_reports,
 		"selected_guild_member_id": selected_guild_member_id,
 		"auto_move_enabled": auto_move_enabled,
 		"message_log": message_log,
@@ -1988,10 +1995,13 @@ func load_game() -> bool:
 			active_mission_village_id = _quest_village_id(found)
 	message_log = data.get("message_log", [])
 	selected_guild_member_id = str(data.get("selected_guild_member_id", ""))
-	_load_guild_parties(data.get("guild_parties", null))
-	expedition_party_kind = str(data.get("expedition_party_kind", "hunt"))
-	if not GUILD_PARTY_KINDS.has(expedition_party_kind):
-		expedition_party_kind = "hunt"
+	_load_guild_parties(data)
+	expedition_party_id = str(data.get("expedition_party_id", data.get("expedition_party_kind", "p1")))
+	if _party_index(expedition_party_id) < 0:
+		expedition_party_id = str(guild_party_list[0].get("id", "p1")) if not guild_party_list.is_empty() else "p1"
+	expedition_party_kind = expedition_party_id
+	var reports = data.get("duty_reports", [])
+	duty_reports = reports if typeof(reports) == TYPE_ARRAY else []
 	is_playing = true
 	emit_message("게임을 불러왔습니다.")
 	state_changed.emit()
@@ -2009,49 +2019,97 @@ func get_member_by_id(member_id: String) -> Dictionary:
 
 func get_guild_party(kind: String) -> Array:
 	_ensure_guild_parties()
-	var arr = guild_parties.get(kind, [])
-	return arr if typeof(arr) == TYPE_ARRAY else []
+	var party := _party_by_id(resolve_party_id(kind))
+	if party.is_empty():
+		return []
+	var ids = party.get("member_ids", [])
+	return ids.duplicate() if typeof(ids) == TYPE_ARRAY else []
+
+
+func resolve_party_id(kind: String) -> String:
+	_ensure_guild_parties()
+	if kind == "" or kind == "hunt":
+		return expedition_party_id
+	if _party_index(kind) >= 0:
+		return kind
+	if kind == "train":
+		return _party_id_at(1)
+	if kind == "defend":
+		return _party_id_at(2)
+	return kind
+
+
+func list_guild_party_ids() -> Array:
+	_ensure_guild_parties()
+	var out: Array = []
+	for party in guild_party_list:
+		if typeof(party) == TYPE_DICTIONARY:
+			out.append(str(party.get("id", "")))
+	return out
 
 
 func guild_party_label(kind: String) -> String:
-	match kind:
-		"hunt":
-			return "사냥 파티"
-		"train":
-			return "훈련 파티"
-		"defend":
-			return "수비 파티"
-		_:
-			return kind
+	var pid := resolve_party_id(kind)
+	var idx := _party_index(pid)
+	if idx < 0:
+		return "대기"
+	if pid == expedition_party_id:
+		return "출정 파티"
+	return "제%d파티" % (idx + 1)
 
 
 func guild_party_purpose(kind: String) -> String:
-	match kind:
+	var party := _party_by_id(resolve_party_id(kind))
+	if party.is_empty():
+		return ""
+	if str(party.get("id", "")) == expedition_party_id:
+		return "군주가 직접 이끄는 출정"
+	var duty := str(party.get("duty", ""))
+	if duty == "":
+		return "업무 미지정"
+	return "%s · %s" % [duty_label(duty), duty_target_label(party)]
+
+
+func duty_label(duty: String) -> String:
+	match duty:
 		"hunt":
-			return "사냥터 탐험 · 몬스터 토벌 · 재료 · 경험치"
+			return "사냥"
+		"mission":
+			return "미션"
+		"dungeon":
+			return "던전"
 		"train":
-			return "전투 훈련 · 기술 숙련 · 성장 준비"
+			return "훈련"
 		"defend":
-			return "길드 성 · 마을 방어 · 위기 대응"
+			return "수비"
 		_:
-			return ""
+			return "대기"
 
 
 func member_party_kind(member_id: String) -> String:
 	_ensure_guild_parties()
-	for kind in GUILD_PARTY_KINDS:
-		for mid in get_guild_party(kind):
+	for party in guild_party_list:
+		if typeof(party) != TYPE_DICTIONARY:
+			continue
+		for mid in party.get("member_ids", []):
 			if str(mid) == member_id:
-				return kind
+				return str(party.get("id", ""))
 	return ""
 
 
 func set_guild_party(kind: String, ids: Array) -> bool:
-	if not GUILD_PARTY_KINDS.has(kind):
-		emit_message("알 수 없는 파티 유형입니다.", true)
-		return false
 	_ensure_guild_parties()
-	var max_n: int = int(GUILD_PARTY_MAX.get(kind, 5))
+	var pid := resolve_party_id(kind)
+	if pid == "" or _party_index(pid) < 0:
+		if kind == "train" or kind == "defend" or kind.begins_with("p"):
+			pid = _ensure_party_slot(kind)
+		else:
+			emit_message("알 수 없는 파티입니다.", true)
+			return false
+	var party := _party_by_id(pid)
+	if str(party.get("duty_status", "idle")) == "running":
+		emit_message("%s는 업무 중이라 편성을 바꿀 수 없습니다." % guild_party_label(pid), true)
+		return false
 	var cleaned: Array = []
 	var seen := {}
 	for raw in ids:
@@ -2060,44 +2118,49 @@ func set_guild_party(kind: String, ids: Array) -> bool:
 			continue
 		if get_member_by_id(mid).is_empty():
 			continue
+		var other_id := member_party_kind(mid)
+		if other_id != "" and other_id != pid:
+			var other := _party_by_id(other_id)
+			if str(other.get("duty_status", "")) == "running":
+				emit_message("%s은(는) 다른 파티 업무 중입니다." % str(get_member_by_id(mid).get("name", mid)), true)
+				return false
 		seen[mid] = true
 		cleaned.append(mid)
-		if cleaned.size() >= max_n:
+		if cleaned.size() >= PARTY_SIZE_MAX:
 			break
-	# Exclusive: remove these members from other mission parties.
-	for other in GUILD_PARTY_KINDS:
-		if other == kind:
+	for other in guild_party_list:
+		if typeof(other) != TYPE_DICTIONARY:
+			continue
+		if str(other.get("id", "")) == pid:
 			continue
 		var kept: Array = []
-		for mid2 in get_guild_party(other):
+		for mid2 in other.get("member_ids", []):
 			if not cleaned.has(str(mid2)):
 				kept.append(str(mid2))
-		guild_parties[other] = kept
-	guild_parties[kind] = cleaned
+		other["member_ids"] = kept
+	party["member_ids"] = cleaned
 	_sync_hunt_in_party_flags()
 	save_game()
 	state_changed.emit()
-	emit_message("%s 편성을 저장했습니다. (%d명)" % [guild_party_label(kind), cleaned.size()])
+	emit_message("%s 편성을 저장했습니다. (%d명)" % [guild_party_label(pid), cleaned.size()])
 	return true
 
 
 func toggle_member_in_party(kind: String, member_id: String) -> bool:
 	_ensure_guild_parties()
-	if not GUILD_PARTY_KINDS.has(kind):
+	var pid := resolve_party_id(kind)
+	if pid == "" or get_member_by_id(member_id).is_empty():
 		return false
-	if get_member_by_id(member_id).is_empty():
-		return false
-	var current: Array = get_guild_party(kind).duplicate()
+	var current: Array = get_guild_party(pid).duplicate()
 	var sid := str(member_id)
 	if current.has(sid):
 		current.erase(sid)
 	else:
-		var max_n: int = int(GUILD_PARTY_MAX.get(kind, 5))
-		if current.size() >= max_n:
-			emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
+		if current.size() >= PARTY_SIZE_MAX:
+			emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % PARTY_SIZE_MAX, true)
 			return false
 		current.append(sid)
-	return set_guild_party(kind, current)
+	return set_guild_party(pid, current)
 
 
 ## Combat-derived preview — same formulas as CombatCharacter.setup_from_member,
@@ -2264,38 +2327,144 @@ func select_guild_member(member_id: String) -> void:
 
 
 func _ensure_guild_parties() -> void:
-	if typeof(guild_parties) != TYPE_DICTIONARY:
-		guild_parties = {}
-	for kind in GUILD_PARTY_KINDS:
-		if not guild_parties.has(kind) or typeof(guild_parties[kind]) != TYPE_ARRAY:
-			guild_parties[kind] = []
+	if typeof(guild_party_list) != TYPE_ARRAY:
+		guild_party_list = []
+	if guild_party_list.is_empty():
+		guild_party_list.append(_blank_party("p1"))
+	if expedition_party_id == "" or _party_index(expedition_party_id) < 0:
+		expedition_party_id = str(guild_party_list[0].get("id", "p1"))
+	expedition_party_kind = expedition_party_id
+	_refresh_legacy_party_mirror()
+
+
+func _blank_party(pid: String) -> Dictionary:
+	return {
+		"id": pid,
+		"member_ids": [],
+		"duty": "",
+		"duty_target": "",
+		"duty_village": "",
+		"duty_status": "idle",
+		"duty_total_min": 0,
+		"duty_left_min": 0,
+		"duty_design": 1,
+		"duty_rec_level": 1,
+	}
+
+
+func _party_index(pid: String) -> int:
+	for i in guild_party_list.size():
+		var party = guild_party_list[i]
+		if typeof(party) == TYPE_DICTIONARY and str(party.get("id", "")) == pid:
+			return i
+	return -1
+
+
+func _party_by_id(pid: String) -> Dictionary:
+	var idx := _party_index(pid)
+	if idx < 0:
+		return {}
+	var party = guild_party_list[idx]
+	return party if typeof(party) == TYPE_DICTIONARY else {}
+
+
+func _party_id_at(index: int) -> String:
+	if index < 0 or index >= guild_party_list.size():
+		return ""
+	var party = guild_party_list[index]
+	return str(party.get("id", "")) if typeof(party) == TYPE_DICTIONARY else ""
+
+
+func _ensure_party_slot(kind: String) -> String:
+	_ensure_guild_parties()
+	if kind.begins_with("p") and _party_index(kind) < 0:
+		guild_party_list.append(_blank_party(kind))
+		return kind
+	var want := 2 if kind == "train" else 3
+	while guild_party_list.size() < want:
+		guild_party_list.append(_blank_party("p%d" % (guild_party_list.size() + 1)))
+	return _party_id_at(want - 1)
+
+
+func _refresh_legacy_party_mirror() -> void:
+	guild_parties = {"hunt": [], "train": [], "defend": []}
+	var exp := _party_by_id(expedition_party_id)
+	if not exp.is_empty():
+		guild_parties["hunt"] = exp.get("member_ids", []).duplicate()
+	if guild_party_list.size() > 1:
+		guild_parties["train"] = guild_party_list[1].get("member_ids", []).duplicate()
+	if guild_party_list.size() > 2:
+		guild_parties["defend"] = guild_party_list[2].get("member_ids", []).duplicate()
+
+
+func _seed_starting_parties() -> void:
+	guild_party_list = []
+	expedition_party_id = "p1"
+	auto_form_all_parties(false)
 
 
 func _load_guild_parties(raw) -> void:
-	guild_parties = {"hunt": [], "train": [], "defend": []}
-	if typeof(raw) == TYPE_DICTIONARY:
-		for kind in GUILD_PARTY_KINDS:
-			var src = raw.get(kind, [])
-			if typeof(src) != TYPE_ARRAY:
+	guild_party_list = []
+	var data: Dictionary = raw if typeof(raw) == TYPE_DICTIONARY else {}
+	var listed = data.get("guild_party_list", null)
+	if typeof(listed) == TYPE_ARRAY and not listed.is_empty():
+		var claimed := {}
+		for entry in listed:
+			if typeof(entry) != TYPE_DICTIONARY:
 				continue
-			for mid in src:
+			var pid := str(entry.get("id", ""))
+			if pid == "":
+				pid = "p%d" % (guild_party_list.size() + 1)
+			var party := _blank_party(pid)
+			for key in ["duty", "duty_target", "duty_village", "duty_status"]:
+				party[key] = str(entry.get(key, party[key]))
+			for key2 in ["duty_total_min", "duty_left_min", "duty_design", "duty_rec_level"]:
+				party[key2] = int(entry.get(key2, party[key2]))
+			var ids: Array = []
+			for mid in entry.get("member_ids", []):
 				var sid := str(mid)
-				if not get_member_by_id(sid).is_empty() and not guild_parties[kind].has(sid):
-					# Skip if already claimed by earlier kind (exclusive migrate).
-					var claimed := false
+				if sid == "" or claimed.has(sid) or get_member_by_id(sid).is_empty():
+					continue
+				claimed[sid] = true
+				ids.append(sid)
+				if ids.size() >= PARTY_SIZE_MAX:
+					break
+			party["member_ids"] = ids
+			guild_party_list.append(party)
+	else:
+		var legacy = data.get("guild_parties", data if data.has("hunt") else null)
+		var buckets := {"hunt": [], "train": [], "defend": []}
+		if typeof(legacy) == TYPE_DICTIONARY:
+			for kind in GUILD_PARTY_KINDS:
+				var src = legacy.get(kind, [])
+				if typeof(src) != TYPE_ARRAY:
+					continue
+				for mid in src:
+					var sid := str(mid)
+					if get_member_by_id(sid).is_empty():
+						continue
+					var taken := false
 					for other in GUILD_PARTY_KINDS:
-						if other == kind:
+						if buckets[other].has(sid):
+							taken = true
 							break
-						if guild_parties[other].has(sid):
-							claimed = true
-							break
-					if not claimed:
-						guild_parties[kind].append(sid)
-	# Legacy saves: no guild_parties → seed hunt from in_party.
-	if get_guild_party("hunt").is_empty() and get_guild_party("train").is_empty() and get_guild_party("defend").is_empty():
-		for m in members:
-			if bool(m.get("in_party", false)):
-				guild_parties["hunt"].append(str(m.get("id")))
+					if not taken:
+						buckets[kind].append(sid)
+		if buckets["hunt"].is_empty() and buckets["train"].is_empty() and buckets["defend"].is_empty():
+			for m in members:
+				if bool(m.get("in_party", false)):
+					buckets["hunt"].append(str(m.get("id")))
+		var order := ["hunt", "train", "defend"]
+		for i in order.size():
+			var ids2: Array = buckets[order[i]]
+			if i > 0 and ids2.is_empty():
+				continue
+			var party2 := _blank_party("p%d" % (guild_party_list.size() + 1))
+			party2["member_ids"] = ids2
+			guild_party_list.append(party2)
+	if guild_party_list.is_empty():
+		guild_party_list.append(_blank_party("p1"))
+	_ensure_guild_parties()
 	_sync_hunt_in_party_flags()
 	if selected_guild_member_id == "" or get_member_by_id(selected_guild_member_id).is_empty():
 		if not members.is_empty():
@@ -2305,10 +2474,470 @@ func _load_guild_parties(raw) -> void:
 func _sync_hunt_in_party_flags() -> void:
 	_ensure_guild_parties()
 	var hunt_set := {}
-	for mid in get_guild_party("hunt"):
+	for mid in get_guild_party(expedition_party_id):
 		hunt_set[str(mid)] = true
 	for m in members:
 		m["in_party"] = hunt_set.has(str(m.get("id", "")))
+	_refresh_legacy_party_mirror()
+
+
+func auto_form_all_parties(announce: bool = true) -> bool:
+	_ensure_guild_parties()
+	for party in guild_party_list:
+		if typeof(party) == TYPE_DICTIONARY and str(party.get("duty_status", "")) == "running":
+			if announce:
+				emit_message("업무 중인 파티가 있어 전원 자동 편성을 할 수 없습니다.", true)
+			return false
+	var lord_id := ""
+	var pool: Array = []
+	for m in members:
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if bool(m.get("injured", false)):
+			continue
+		if str(m.get("job", "")) == "lord":
+			lord_id = str(m.get("id", ""))
+		else:
+			pool.append(m)
+	pool.sort_custom(func(a, b):
+		var la := int(a.get("level", 1))
+		var lb := int(b.get("level", 1))
+		if la == lb:
+			return get_member_combat_power_value(a) > get_member_combat_power_value(b)
+		return la > lb
+	)
+	var formed: Array = []
+	var first: Array = []
+	if lord_id != "":
+		first.append(lord_id)
+	first.append_array(_pick_balanced_ids(pool, PARTY_SIZE_MAX - first.size()))
+	formed.append(first)
+	while pool.size() >= PARTY_DUTY_MIN:
+		formed.append(_pick_balanced_ids(pool, PARTY_SIZE_MAX))
+	guild_party_list = []
+	for i in formed.size():
+		var party := _blank_party("p%d" % (i + 1))
+		party["member_ids"] = formed[i]
+		guild_party_list.append(party)
+	if guild_party_list.is_empty():
+		guild_party_list.append(_blank_party("p1"))
+	expedition_party_id = "p1"
+	expedition_party_kind = "p1"
+	_sync_hunt_in_party_flags()
+	if announce:
+		save_game()
+		state_changed.emit()
+		emit_message("전원 자동 편성을 마쳤습니다. (%d개 파티)" % guild_party_list.size())
+	return true
+
+
+func _pick_balanced_ids(pool: Array, need: int) -> Array:
+	var picked: Array = []
+	if need <= 0:
+		return picked
+	for job in ["tank", "dps", "healer", "mage"]:
+		if picked.size() >= need:
+			break
+		for i in pool.size():
+			if str(pool[i].get("job", "")) == job:
+				picked.append(str(pool[i].get("id", "")))
+				pool.remove_at(i)
+				break
+	while picked.size() < need and not pool.is_empty():
+		picked.append(str(pool[0].get("id", "")))
+		pool.remove_at(0)
+	return picked
+
+
+func set_party_duty(party_id: String, duty: String, target: String = "", village_id: String = "") -> bool:
+	_ensure_guild_parties()
+	var pid := resolve_party_id(party_id)
+	var party := _party_by_id(pid)
+	if party.is_empty():
+		emit_message("파티를 찾을 수 없습니다.", true)
+		return false
+	if pid == expedition_party_id:
+		emit_message("출정 파티는 군주가 직접 수행합니다. 위임 파티에 업무를 지정하세요.", true)
+		return false
+	if str(party.get("duty_status", "")) == "running":
+		emit_message("업무 중인 파티의 임무는 바꿀 수 없습니다.", true)
+		return false
+	if duty != "" and not PARTY_DUTIES.has(duty):
+		emit_message("알 수 없는 업무입니다.", true)
+		return false
+	var vid := village_id if village_id != "" else current_village_town_id()
+	if duty == "mission":
+		if target == "" or get_active_quest(target, vid).is_empty():
+			emit_message("이 마을에서 수락한 의뢰만 위임할 수 있습니다.", true)
+			return false
+	if duty == "hunt" or duty == "dungeon":
+		var link := get_village_boss_link(vid)
+		var expect := str(link.get("hunt_id" if duty == "hunt" else "dungeon_id", ""))
+		if target == "":
+			target = expect
+		if target == "" or target != expect:
+			emit_message("현재 마을의 사냥터·던전만 위임할 수 있습니다.", true)
+			return false
+	party["duty"] = duty
+	party["duty_target"] = target if duty != "" else ""
+	party["duty_village"] = vid if duty != "" else ""
+	party["duty_status"] = "idle"
+	save_game()
+	state_changed.emit()
+	emit_message("%s 업무: %s" % [guild_party_label(pid), duty_label(duty) if duty != "" else "대기"])
+	return true
+
+
+func start_party_duty(party_id: String) -> bool:
+	_ensure_guild_parties()
+	var pid := resolve_party_id(party_id)
+	var party := _party_by_id(pid)
+	if party.is_empty() or pid == expedition_party_id:
+		emit_message("위임 파티만 업무를 시작할 수 있습니다.", true)
+		return false
+	if str(party.get("duty_status", "")) == "running":
+		emit_message("이미 업무 중입니다.", true)
+		return false
+	var duty := str(party.get("duty", ""))
+	if duty == "":
+		emit_message("먼저 수행 업무를 지정하세요.", true)
+		return false
+	var ids: Array = party.get("member_ids", [])
+	if ids.size() < PARTY_DUTY_MIN:
+		emit_message("위임 업무는 최소 %d명이 필요합니다." % PARTY_DUTY_MIN, true)
+		return false
+	for mid in ids:
+		var m := get_member_by_id(str(mid))
+		if bool(m.get("injured", false)):
+			emit_message("부상자가 있는 파티는 업무를 시작할 수 없습니다.", true)
+			return false
+	if duty == "train":
+		var cost := 25 * ids.size()
+		if not spend_gold(cost):
+			return false
+	var vid := str(party.get("duty_village", current_village_town_id()))
+	var design := _village_design_band(vid)
+	party["duty_design"] = design
+	party["duty_rec_level"] = _duty_rec_level(duty, str(party.get("duty_target", "")), vid)
+	party["duty_status"] = "running"
+	party["duty_total_min"] = int(DUTY_MINUTES.get(duty, 360))
+	party["duty_left_min"] = int(party["duty_total_min"])
+	save_game()
+	state_changed.emit()
+	emit_message("%s이(가) %s 업무를 시작했습니다." % [guild_party_label(pid), duty_label(duty)])
+	return true
+
+
+func ack_party_duty(party_id: String) -> bool:
+	var party := _party_by_id(resolve_party_id(party_id))
+	if party.is_empty() or str(party.get("duty_status", "")) != "done":
+		return false
+	party["duty_status"] = "idle"
+	party["duty_left_min"] = 0
+	save_game()
+	state_changed.emit()
+	return true
+
+
+func advance_game_minutes(amount: int) -> void:
+	for _i in maxi(0, amount):
+		_advance_game_minute()
+	state_changed.emit()
+
+
+func _advance_game_minute() -> void:
+	minute += 1
+	if minute >= 60:
+		minute = 0
+		hour += 1
+		if hour >= 24:
+			hour = 0
+			day += 1
+			if day > 30:
+				day = 1
+				season = _next_season(season)
+	_tick_party_duties()
+
+
+func _tick_party_duties() -> void:
+	_ensure_guild_parties()
+	for party in guild_party_list:
+		if typeof(party) != TYPE_DICTIONARY:
+			continue
+		if str(party.get("duty_status", "")) != "running":
+			continue
+		party["duty_left_min"] = int(party.get("duty_left_min", 0)) - 1
+		if int(party["duty_left_min"]) <= 0:
+			_resolve_party_duty(party)
+
+
+func duty_target_label(party: Dictionary) -> String:
+	var duty := str(party.get("duty", ""))
+	var target := str(party.get("duty_target", ""))
+	var vid := str(party.get("duty_village", ""))
+	match duty:
+		"hunt":
+			var hunt := get_hunt_def(target)
+			return str(hunt.get("name", target if target != "" else "사냥터"))
+		"dungeon":
+			var dungeon := get_dungeon_def(target)
+			return str(dungeon.get("name", target if target != "" else "던전"))
+		"mission":
+			var aq := get_active_quest(target, vid)
+			return str(aq.get("name", target if target != "" else "미션"))
+		"train":
+			return "훈련장"
+		"defend":
+			return "길드 거점"
+		_:
+			return "대기"
+
+
+func duty_progress_text(party: Dictionary) -> String:
+	var status := str(party.get("duty_status", "idle"))
+	if status == "done":
+		return "완료 · 보고 대기"
+	if status != "running":
+		return "대기"
+	var total := maxi(1, int(party.get("duty_total_min", 1)))
+	var left := clampi(int(party.get("duty_left_min", 0)), 0, total)
+	var done_frac := 1.0 - float(left) / float(total)
+	match str(party.get("duty", "")):
+		"mission":
+			var tile := clampi(int(floor(done_frac * 7.0)) + 1, 1, 7)
+			return "%d/7칸" % tile
+		"dungeon":
+			var floor_n := clampi(int(floor(done_frac * 3.0)) + 1, 1, 3)
+			return "%d/3층" % floor_n
+		"hunt":
+			return "사냥 진행 %d%%" % int(round(done_frac * 100.0))
+		"train":
+			return "훈련 중"
+		"defend":
+			return "수비 중"
+		_:
+			return "진행 중"
+
+
+func duty_remaining_text(party: Dictionary) -> String:
+	if str(party.get("duty_status", "")) != "running":
+		return ""
+	return "남은 %s" % _format_game_minutes(int(party.get("duty_left_min", 0)))
+
+
+func _format_game_minutes(mins: int) -> String:
+	var m := maxi(0, mins)
+	var h := int(m / 60)
+	var mm := m % 60
+	if h <= 0:
+		return "%d분" % mm
+	if mm == 0:
+		return "%d시간" % h
+	return "%d시간 %d분" % [h, mm]
+
+
+func party_status_rows() -> Array:
+	_ensure_guild_parties()
+	var rows: Array = []
+	rows.append(_expedition_status_row())
+	for party in guild_party_list:
+		if typeof(party) != TYPE_DICTIONARY:
+			continue
+		var pid := str(party.get("id", ""))
+		if pid == expedition_party_id:
+			continue
+		var ids: Array = party.get("member_ids", [])
+		if ids.is_empty() and str(party.get("duty", "")) == "":
+			continue
+		rows.append({
+			"party_id": pid,
+			"label": guild_party_label(pid),
+			"duty": str(party.get("duty", "")),
+			"duty_label": duty_label(str(party.get("duty", ""))),
+			"target": duty_target_label(party),
+			"progress": duty_progress_text(party),
+			"remaining": duty_remaining_text(party),
+			"status": str(party.get("duty_status", "idle")),
+			"count": ids.size(),
+		})
+	var standby := 0
+	for m in members:
+		if member_party_kind(str(m.get("id", ""))) == "":
+			standby += 1
+	if standby > 0:
+		rows.append({
+			"party_id": "",
+			"label": "대기",
+			"duty": "",
+			"duty_label": "대기",
+			"target": "%d명" % standby,
+			"progress": "미편성",
+			"remaining": "",
+			"status": "standby",
+			"count": standby,
+		})
+	return rows
+
+
+func _expedition_status_row() -> Dictionary:
+	var progress := "마을 대기"
+	var target := "출정 대기"
+	if active_mission_quest_id != "":
+		var run := get_mission_run(active_mission_quest_id, active_mission_village_id)
+		var aq := get_active_quest(active_mission_quest_id, active_mission_village_id)
+		target = str(aq.get("name", "미션"))
+		progress = "%d/%d칸" % [int(run.get("current_tile", 1)), int(run.get("tile_count", 7))]
+	elif active_hunt_id != "":
+		var hunt := get_hunt_def(active_hunt_id)
+		target = str(hunt.get("name", active_hunt_id))
+		progress = "사냥 진행 중"
+	return {
+		"party_id": expedition_party_id,
+		"label": "출정 파티",
+		"duty": "expedition",
+		"duty_label": "직접 출정",
+		"target": target,
+		"progress": progress,
+		"remaining": "",
+		"status": "expedition",
+		"count": get_guild_party(expedition_party_id).size(),
+	}
+
+
+func _duty_rec_level(duty: String, target: String, village_id: String) -> int:
+	var summary := village_content_summary(village_id)
+	if duty == "hunt":
+		return int(summary.get("hunt_level_min", 1))
+	if duty == "dungeon":
+		return int(summary.get("dungeon_level", 1))
+	if duty == "mission":
+		var aq := get_active_quest(target, village_id)
+		var run: Dictionary = aq.get("mission_run", {}) if typeof(aq.get("mission_run", {})) == TYPE_DICTIONARY else {}
+		return int(run.get("enemy_level", 1))
+	return 1
+
+
+func _resolve_party_duty(party: Dictionary) -> void:
+	var duty := str(party.get("duty", ""))
+	var ids: Array = party.get("member_ids", [])
+	var design := int(party.get("duty_design", 1))
+	var rec := int(party.get("duty_rec_level", 1))
+	var avg := _party_avg_level(ids)
+	var chance := 0.62 + (avg - float(rec)) * 0.03
+	if _party_has_job(ids, "healer"):
+		chance += 0.08
+	if _party_has_job(ids, "tank"):
+		chance += 0.05
+	chance = clampf(chance, 0.40, 0.92)
+	if duty == "train":
+		chance = 1.0
+	var success := true
+	if duty_force_success == 0:
+		success = false
+	elif duty_force_success < 0:
+		success = randf() <= chance
+	var frac := 0.60 if success else 0.15
+	var gold_frac := 0.50 if success else 0.12
+	var row := leveling_village(design)
+	var exp_gain := 0
+	var gold_gain := 0
+	var rep_gain := 0
+	match duty:
+		"hunt":
+			exp_gain = int(round(float(row.get("hunt_path_target", 480)) * frac))
+			gold_gain = int(round(float(50 + design * 25) * gold_frac))
+		"mission":
+			var aq := get_active_quest(str(party.get("duty_target", "")), str(party.get("duty_village", "")))
+			var diff := str(int(aq.get("difficulty", 1)))
+			var complete = row.get("mission_complete", {})
+			var mission_exp := int(complete.get(diff, 24)) if typeof(complete) == TYPE_DICTIONARY else 24
+			exp_gain = int(round(float(mission_exp + 80) * frac))
+			var mult := 1.0
+			var bands = quest_file.get("village_band_mult", {})
+			if typeof(bands) == TYPE_DICTIONARY:
+				mult = float(bands.get(str(design), 1.0))
+			gold_gain = int(round(float(aq.get("gold", 400)) * mult * gold_frac))
+			rep_gain = int(round(float(aq.get("reputation", 8)) * mult * gold_frac))
+		"dungeon":
+			exp_gain = int(round(float(row.get("dungeon_complete", 300)) * frac))
+			gold_gain = int(round(float(40 + design * 20) * gold_frac))
+		"train":
+			exp_gain = 28 + design * 6
+		"defend":
+			exp_gain = int(round(float(36 + design * 8) * (1.0 if success else 0.4)))
+	var paid := 0
+	for mid in ids:
+		var m := get_member_by_id(str(mid))
+		if m.is_empty():
+			continue
+		var pay := _member_content_exp(m, exp_gain, design, false)
+		_apply_member_exp(m, pay)
+		paid += 1
+	if gold_gain > 0:
+		add_gold(gold_gain)
+	if rep_gain > 0:
+		reputation += rep_gain
+	var injured_name := ""
+	if not success and duty != "train" and not ids.is_empty() and randf() < 0.45:
+		var victim := str(ids[randi() % ids.size()])
+		if mark_member_injured(victim, true):
+			injured_name = str(get_member_by_id(victim).get("name", victim))
+	party["duty_status"] = "done"
+	party["duty_left_min"] = 0
+	var report := {
+		"id": "r%d_%d" % [Time.get_ticks_msec(), duty_reports.size()],
+		"party_id": str(party.get("id", "")),
+		"party_label": guild_party_label(str(party.get("id", ""))),
+		"duty": duty,
+		"duty_label": duty_label(duty),
+		"target": duty_target_label(party),
+		"success": success,
+		"gold": gold_gain,
+		"reputation": rep_gain,
+		"exp": exp_gain,
+		"members": paid,
+		"injured": injured_name,
+		"time": time_text(),
+	}
+	duty_reports.push_front(report)
+	if duty_reports.size() > 30:
+		duty_reports.resize(30)
+	var outcome := "성공" if success else "실패"
+	emit_message("%s %s %s — EXP %d · %dG · 명성 %d" % [
+		guild_party_label(str(party.get("id", ""))), duty_label(duty), outcome, exp_gain, gold_gain, rep_gain
+	])
+	save_game()
+
+
+func _party_avg_level(ids: Array) -> float:
+	if ids.is_empty():
+		return 1.0
+	var total := 0
+	var n := 0
+	for mid in ids:
+		var m := get_member_by_id(str(mid))
+		if m.is_empty():
+			continue
+		total += int(m.get("level", 1))
+		n += 1
+	return float(total) / float(maxi(1, n))
+
+
+func _party_has_job(ids: Array, job: String) -> bool:
+	for mid in ids:
+		if str(get_member_by_id(str(mid)).get("job", "")) == job:
+			return true
+	return false
+
+
+func mission_duty_choices(village_id: String = "") -> Array:
+	var vid := village_id if village_id != "" else current_village_town_id()
+	var out: Array = []
+	for q in _village_quest_list(vid):
+		if typeof(q) != TYPE_DICTIONARY:
+			continue
+		out.append({"id": str(q.get("id", "")), "name": str(q.get("name", q.get("id", "")))})
+	return out
 
 
 # --- Dungeon vertical progression (separate from hunting-ground exploration) ---
@@ -3217,10 +3846,7 @@ func content_boss_exp() -> int:
 
 func expedition_member_ids() -> Array:
 	_ensure_guild_parties()
-	var kind := expedition_party_kind
-	var ids: Array = get_guild_party(kind).duplicate()
-	if ids.is_empty() and kind != "hunt":
-		ids = get_guild_party("hunt").duplicate()
+	var ids: Array = get_guild_party(expedition_party_id).duplicate()
 	if ids.is_empty():
 		for m in members:
 			if bool(m.get("in_party", false)):
@@ -3252,30 +3878,38 @@ func combat_party_members() -> Array:
 
 func cycle_expedition_party() -> String:
 	_ensure_guild_parties()
-	var start := GUILD_PARTY_KINDS.find(expedition_party_kind)
+	var ids := list_guild_party_ids()
+	if ids.is_empty():
+		return expedition_party_id
+	var start := ids.find(expedition_party_id)
 	if start < 0:
 		start = 0
-	for step in range(1, GUILD_PARTY_KINDS.size() + 1):
-		var kind: String = GUILD_PARTY_KINDS[(start + step) % GUILD_PARTY_KINDS.size()]
-		if not get_guild_party(kind).is_empty():
-			expedition_party_kind = kind
-			save_game()
-			state_changed.emit()
-			return kind
-	expedition_party_kind = "hunt"
-	return expedition_party_kind
+	for step in range(1, ids.size() + 1):
+		var pid: String = str(ids[(start + step) % ids.size()])
+		var party := _party_by_id(pid)
+		if get_guild_party(pid).is_empty():
+			continue
+		if str(party.get("duty_status", "")) == "running":
+			continue
+		expedition_party_id = pid
+		expedition_party_kind = pid
+		_sync_hunt_in_party_flags()
+		save_game()
+		state_changed.emit()
+		return pid
+	return expedition_party_id
 
 
 func expedition_party_caption() -> String:
 	var ids := expedition_member_ids()
-	return "출정: %s (%d명)" % [guild_party_label(expedition_party_kind), ids.size()]
+	return "출정: %s (%d명)" % [guild_party_label(expedition_party_id), ids.size()]
 
 
 func guild_level_anchor() -> int:
 	_ensure_guild_parties()
 	var roster := {}
-	for kind in GUILD_PARTY_KINDS:
-		for mid in get_guild_party(kind):
+	for pid in list_guild_party_ids():
+		for mid in get_guild_party(str(pid)):
 			roster[str(mid)] = true
 	var levels: Array = []
 	for m in members:

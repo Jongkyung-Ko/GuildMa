@@ -25,12 +25,12 @@ func _run() -> void:
 	else:
 		_pass("SceneRouter.GUILD_HALL wired")
 
-	# Default hunt party mirrors starting in_party
+	# Default expedition party mirrors starting combat roster
 	var hunt: Array = gs.call("get_guild_party", "hunt")
 	if hunt.size() != 5:
-		print("FAIL: default hunt party size %d" % hunt.size()); failed += 1
+		print("FAIL: default expedition party size %d" % hunt.size()); failed += 1
 	else:
-		_pass("New game seeds hunt party with 5 starters")
+		_pass("New game seeds expedition party with 5 starters")
 	for mid in hunt:
 		var m: Dictionary = gs.call("get_member_by_id", str(mid))
 		if not bool(m.get("in_party", false)):
@@ -75,10 +75,11 @@ func _run() -> void:
 		print("FAIL: defend party"); failed += 1
 	else:
 		_pass("Defend party saved")
-	if str(gs.call("member_party_kind", "m_tank")) != "defend":
-		print("FAIL: tank party kind"); failed += 1
+	var tank_party := str(gs.call("member_party_kind", "m_tank"))
+	if tank_party == "" or tank_party == str(gs.get("expedition_party_id")):
+		print("FAIL: tank party kind %s" % tank_party); failed += 1
 	else:
-		_pass("member_party_kind(defend) ok")
+		_pass("member_party_kind moved tank off the expedition party")
 
 	# Cap 5
 	var many: Array = ["m_lord", "m_tank", "m_dps", "m_healer", "m_mage"]
@@ -103,6 +104,7 @@ func _run() -> void:
 	gs.call("select_guild_member", "m_healer")
 	gs.call("save_game")
 	# Mutate in-memory only (do not save) then reload from disk.
+	gs.set("guild_party_list", [])
 	gs.set("guild_parties", {"hunt": [], "train": [], "defend": []})
 	gs.set("selected_guild_member_id", "")
 	if not bool(gs.call("load_game")):
