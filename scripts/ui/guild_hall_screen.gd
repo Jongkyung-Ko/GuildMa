@@ -629,7 +629,9 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	_party_wrap.size = Vector2(mid_w + (0.0 if members_full else detail_w + gap), party_h)
 	_party_wrap.custom_minimum_size = Vector2(0, party_h)
 
-	if members_full:
+	# Formation and member info cover the hall. Leaving this panel visible lets
+	# the selected lord name show through the formation header and get clipped.
+	if members_full or panel_open:
 		_detail_wrap.visible = false
 	else:
 		_detail_wrap.visible = true
