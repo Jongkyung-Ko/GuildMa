@@ -1,0 +1,251 @@
+{
+  "version": 2,
+  "world_id": "elf",
+  "background": "res://assets/backgrounds/elf_world_map.jpg",
+  "home_marker_id": "silvaren",
+  "note": "Same 3-castle / 9-village layout as the human world. Level bands are world-specific.",
+  "markers": [
+    {
+      "id": "silvaren",
+      "name": "Silvaren",
+      "name_ko": "실바렌",
+      "kind": "village",
+      "region": "central",
+      "region_name": "Central · Moonwood",
+      "region_name_ko": "중부 · 달빛숲",
+      "pos": [
+        0.23,
+        0.44
+      ],
+      "boss_id": "elf_fenrir",
+      "blurb": "엘프 길드의 출발 마을. 빛나는 고목 아래 달빛 숲 사냥터가 열린다.",
+      "town_bg": "res://assets/backgrounds/villages/elderwood.png",
+      "is_home": true
+    },
+    {
+      "id": "dewmere",
+      "name": "Dewmere",
+      "name_ko": "이슬가",
+      "kind": "village",
+      "region": "central",
+      "region_name": "Central · Moonwood",
+      "region_name_ko": "중부 · 달빛숲",
+      "pos": [
+        0.635,
+        0.365
+      ],
+      "boss_id": "elf_malkav",
+      "blurb": "달빛 호수 기슭의 마을. 수정 물결 너머로 사냥터가 이어진다.",
+      "town_bg": "res://assets/backgrounds/villages/moonshadow.png",
+      "label_offset": [
+        16,
+        -6
+      ]
+    },
+    {
+      "id": "fireflyhollow",
+      "name": "Firefly Hollow",
+      "name_ko": "반딧불골",
+      "kind": "village",
+      "region": "central",
+      "region_name": "Central · Moonwood",
+      "region_name_ko": "중부 · 달빛숲",
+      "pos": [
+        0.82,
+        0.44
+      ],
+      "boss_id": "elf_malachi",
+      "blurb": "분홍 꽃숲의 교역 마을. 황혼 숲길이 던전으로 이어진다.",
+      "town_bg": "res://assets/backgrounds/villages/mistfall.png"
+    },
+    {
+      "id": "frostleaf",
+      "name": "Frostleaf",
+      "name_ko": "서리잎",
+      "kind": "village",
+      "region": "north",
+      "region_name": "North · Silver Highlands",
+      "region_name_ko": "북부 · 은빛고원",
+      "pos": [
+        0.19,
+        0.2
+      ],
+      "boss_id": "elf_gorgon",
+      "blurb": "눈 덮인 은빛 숲의 촌락. 수정 호숫가에서 사냥한다.",
+      "town_bg": "res://assets/backgrounds/villages/frostheim.png"
+    },
+    {
+      "id": "starmoss",
+      "name": "Starmoss",
+      "name_ko": "별무리",
+      "kind": "village",
+      "region": "north",
+      "region_name": "North · Silver Highlands",
+      "region_name_ko": "북부 · 은빛고원",
+      "pos": [
+        0.39,
+        0.22
+      ],
+      "boss_id": "elf_lilith",
+      "blurb": "별빛 이끼가 덮인 고원 마을. 수정 첨탑 아래로 길이 난다.",
+      "town_bg": "res://assets/backgrounds/villages/stoneguard.png"
+    },
+    {
+      "id": "mistwell",
+      "name": "Mistwell",
+      "name_ko": "안개샘",
+      "kind": "village",
+      "region": "north",
+      "region_name": "North · Silver Highlands",
+      "region_name_ko": "북부 · 은빛고원",
+      "pos": [
+        0.76,
+        0.2
+      ],
+      "boss_id": "elf_bone_golem",
+      "blurb": "안개 샘이 솟는 동쪽 마을. 은빛 숲 깊은 곳으로 이어진다.",
+      "town_bg": "res://assets/backgrounds/villages/gravehall.png"
+    },
+    {
+      "id": "mossgate",
+      "name": "Mossgate",
+      "name_ko": "이끼문",
+      "kind": "village",
+      "region": "south",
+      "region_name": "South · Elder Amberwood",
+      "region_name_ko": "남부 · 고대수림",
+      "pos": [
+        0.24,
+        0.74
+      ],
+      "boss_id": "elf_behemoth",
+      "blurb": "이끼 낀 고대 나무 아래 관문 마을.",
+      "town_bg": "res://assets/backgrounds/villages/demonfall.png"
+    },
+    {
+      "id": "vinebridge",
+      "name": "Vinebridge",
+      "name_ko": "덩굴다리",
+      "kind": "village",
+      "region": "south",
+      "region_name": "South · Elder Amberwood",
+      "region_name_ko": "남부 · 고대수림",
+      "pos": [
+        0.44,
+        0.83
+      ],
+      "boss_id": "elf_vorak",
+      "blurb": "덩굴 다리가 강을 건너는 남쪽 마을.",
+      "town_bg": "res://assets/backgrounds/villages/deadcrown.png"
+    },
+    {
+      "id": "duskleaf",
+      "name": "Duskleaf",
+      "name_ko": "황혼잎",
+      "kind": "village",
+      "region": "south",
+      "region_name": "South · Elder Amberwood",
+      "region_name_ko": "남부 · 고대수림",
+      "pos": [
+        0.78,
+        0.73
+      ],
+      "boss_id": "elf_morgana",
+      "blurb": "호박빛 숲의 동쪽 마을. 고대수림 던전이 가깝다.",
+      "town_bg": "res://assets/backgrounds/villages/abyssgate.png"
+    },
+    {
+      "id": "lunasil",
+      "name": "Lunasil",
+      "name_ko": "루나실",
+      "kind": "castle",
+      "region": "central",
+      "region_name": "Central · Moonwood",
+      "region_name_ko": "중부 · 달빛숲",
+      "pos": [
+        0.5,
+        0.4
+      ],
+      "blurb": "중부 세계수 성채. 엘프 세계의 첫 시련을 지킨다.",
+      "bosses": [
+        {
+          "id": "elf_fenrir",
+          "name": "Moonfang Fenrir",
+          "name_ko": "달빛송곳니 펜리르"
+        },
+        {
+          "id": "elf_malkav",
+          "name": "Silverwing Vargas",
+          "name_ko": "은빛날개 바르가스"
+        },
+        {
+          "id": "elf_malachi",
+          "name": "Star Sage Morg",
+          "name_ko": "별빛 대현자 모르그"
+        }
+      ]
+    },
+    {
+      "id": "arcadia",
+      "name": "Arcadia",
+      "name_ko": "아르카디아",
+      "kind": "castle",
+      "region": "north",
+      "region_name": "North · Silver Highlands",
+      "region_name_ko": "북부 · 은빛고원",
+      "pos": [
+        0.53,
+        0.15
+      ],
+      "blurb": "북부 은빛 성. 고원 세 마을의 수호성이다.",
+      "bosses": [
+        {
+          "id": "elf_gorgon",
+          "name": "Worldtree Kiklot",
+          "name_ko": "세계수 키클로트"
+        },
+        {
+          "id": "elf_lilith",
+          "name": "Moon Seraphina",
+          "name_ko": "달의 세라피나"
+        },
+        {
+          "id": "elf_bone_golem",
+          "name": "Crystal Bardum",
+          "name_ko": "수정 거신 바르둠"
+        }
+      ]
+    },
+    {
+      "id": "sylphid",
+      "name": "Sylphid Keep",
+      "name_ko": "실피드",
+      "kind": "castle",
+      "region": "south",
+      "region_name": "South · Elder Amberwood",
+      "region_name_ko": "남부 · 고대수림",
+      "pos": [
+        0.52,
+        0.67
+      ],
+      "blurb": "남부 황혼 성채. 고대수림의 가장 강한 수호가 머문다.",
+      "bosses": [
+        {
+          "id": "elf_behemoth",
+          "name": "Silver Tusk Gramok",
+          "name_ko": "은엄니 그라모크"
+        },
+        {
+          "id": "elf_vorak",
+          "name": "Dusk Lord Azar",
+          "name_ko": "황혼군주 아자르"
+        },
+        {
+          "id": "elf_morgana",
+          "name": "Eternal Nibel",
+          "name_ko": "영원의 빙령 니벨"
+        }
+      ]
+    }
+  ]
+}

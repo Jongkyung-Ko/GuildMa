@@ -41,10 +41,12 @@ func _run() -> void:
 		_fail("level 12 need %s" % str(gs.call("exp_to_next_level", 12)))
 	elif int(gs.call("exp_to_next_level", 99)) != 2060:
 		_fail("level 99 need %s" % str(gs.call("exp_to_next_level", 99)))
-	elif int(gs.call("exp_to_next_level", 100)) != 0:
-		_fail("level 100 should be capped")
+	elif int(gs.call("exp_to_next_level", 399)) != 8060:
+		_fail("level 399 need %s" % str(gs.call("exp_to_next_level", 399)))
+	elif int(gs.call("exp_to_next_level", 400)) != 0:
+		_fail("level 400 should be capped")
 	else:
-		_pass("curve 100 + 20*(L-1), cap 100")
+		_pass("curve 100 + 20*(L-1), cap 400")
 
 	var lord := _member(gs, "m_lord")
 	gs.call("_apply_member_exp", lord, 220)
@@ -99,11 +101,12 @@ func _run() -> void:
 	else:
 		_pass("combat EXP goes to the expedition party")
 
-	## Raise the hunt party, leave a bench member behind, then clear.
+	## Raise every roster member except the lagging bench member, then clear.
 	for m in gs.members:
-		if bool(m.get("in_party", false)) or str(m.get("job", "")) == "lord":
-			m["level"] = 6
-			m["exp"] = 0
+		if str(m.get("id", "")) == bench_id:
+			continue
+		m["level"] = 6
+		m["exp"] = 0
 	bench["level"] = 1
 	bench["exp"] = 0
 	gs.call("_grant_catchup_exp", 200, 1)
@@ -143,13 +146,13 @@ func _run() -> void:
 		_pass("hunt expedition EXP stops at 140% of the path target")
 
 	var top := _member(gs, "m_lord")
-	top["level"] = 99
+	top["level"] = 399
 	top["exp"] = 0
-	gs.call("_apply_member_exp", top, 5000)
-	if int(top.get("level", 0)) != 100 or int(top.get("exp", -1)) != 0:
+	gs.call("_apply_member_exp", top, 20000)
+	if int(top.get("level", 0)) != 400 or int(top.get("exp", -1)) != 0:
 		_fail("level cap failed Lv%s exp %s" % [top.get("level"), top.get("exp")])
 	else:
-		_pass("level stops at 100")
+		_pass("level stops at 400")
 
 	gs.call("new_game")
 	gs.call("accept_quest", "q_exterminate")

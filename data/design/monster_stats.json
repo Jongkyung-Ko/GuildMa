@@ -1,77 +1,668 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "source": "GuildMaster_Member_Monster_Stats_v1.2",
   "types": {
-    "melee": {"hp": 120, "atk": 12, "matk": 0, "def": 4, "mdef": 2, "aspd": 0.85, "move": 3.0, "range": 1.3},
-    "mobile": {"hp": 90, "atk": 10, "matk": 0, "def": 3, "mdef": 2, "aspd": 1.15, "move": 4.2, "range": 1.2},
-    "ranged": {"hp": 85, "atk": 6, "matk": 15, "def": 2, "mdef": 4, "aspd": 0.65, "move": 2.7, "range": 5.0},
-    "magic": {"hp": 80, "atk": 4, "matk": 18, "def": 2, "mdef": 6, "aspd": 0.60, "move": 2.6, "range": 5.5},
-    "guard": {"hp": 190, "atk": 14, "matk": 0, "def": 9, "mdef": 5, "aspd": 0.60, "move": 2.2, "range": 1.4}
+    "melee": {
+      "hp": 120,
+      "atk": 12,
+      "matk": 0,
+      "def": 4,
+      "mdef": 2,
+      "aspd": 0.85,
+      "move": 3.0,
+      "range": 1.3
+    },
+    "mobile": {
+      "hp": 90,
+      "atk": 10,
+      "matk": 0,
+      "def": 3,
+      "mdef": 2,
+      "aspd": 1.15,
+      "move": 4.2,
+      "range": 1.2
+    },
+    "ranged": {
+      "hp": 85,
+      "atk": 6,
+      "matk": 15,
+      "def": 2,
+      "mdef": 4,
+      "aspd": 0.65,
+      "move": 2.7,
+      "range": 5.0
+    },
+    "magic": {
+      "hp": 80,
+      "atk": 4,
+      "matk": 18,
+      "def": 2,
+      "mdef": 6,
+      "aspd": 0.6,
+      "move": 2.6,
+      "range": 5.5
+    },
+    "guard": {
+      "hp": 190,
+      "atk": 14,
+      "matk": 0,
+      "def": 9,
+      "mdef": 5,
+      "aspd": 0.6,
+      "move": 2.2,
+      "range": 1.4
+    }
   },
   "level_scaling": {
-    "hp": {"mult_per_level": 0.22},
-    "atk": {"mult_per_level": 0.12},
-    "matk": {"mult_per_level": 0.12},
-    "def": {"flat_per_level": 0.8},
-    "mdef": {"flat_per_level": 0.8}
+    "hp": {
+      "mult_per_level": 0.22
+    },
+    "atk": {
+      "mult_per_level": 0.12
+    },
+    "matk": {
+      "mult_per_level": 0.12
+    },
+    "def": {
+      "flat_per_level": 0.8
+    },
+    "mdef": {
+      "flat_per_level": 0.8
+    }
   },
   "tiers": {
-    "normal": {"hp": 1.0, "atk": 1.0, "def": 1.0, "cc_duration_mult": 1.0},
-    "enhanced": {"hp": 1.8, "atk": 1.25, "def": 1.15, "cc_duration_mult": 1.0},
-    "elite": {"hp": 4.0, "atk": 1.7, "def": 1.5, "cc_duration_mult": 0.7},
-    "boss": {"note": "use fixed boss table; do not apply type/tier formulas"}
+    "normal": {
+      "hp": 1.0,
+      "atk": 1.0,
+      "def": 1.0,
+      "cc_duration_mult": 1.0
+    },
+    "enhanced": {
+      "hp": 1.8,
+      "atk": 1.25,
+      "def": 1.15,
+      "cc_duration_mult": 1.0
+    },
+    "elite": {
+      "hp": 4.0,
+      "atk": 1.7,
+      "def": 1.5,
+      "cc_duration_mult": 0.7
+    },
+    "boss": {
+      "note": "use fixed boss table; do not apply type/tier formulas"
+    }
   },
   "villages": [
-    {"village": 1, "level_min": 1, "level_max": 12, "monsters": [
-      {"id": "field_rat_pack", "name": "들쥐 무리", "type": "mobile", "sprite": "wolf"},
-      {"id": "forest_goblin", "name": "숲 고블린", "type": "melee", "sprite": "goblin"}
-    ]},
-    {"village": 2, "level_min": 13, "level_max": 24, "monsters": [
-      {"id": "swamp_wolf", "name": "늪지 늑대", "type": "mobile", "sprite": "wolf"},
-      {"id": "shell_warrior", "name": "갑각 전사", "type": "guard", "sprite": "goblin"}
-    ]},
-    {"village": 3, "level_min": 25, "level_max": 36, "monsters": [
-      {"id": "ruin_wraith", "name": "폐허 망령", "type": "magic", "sprite": "slime"},
-      {"id": "black_iron_orc", "name": "흑철 오크", "type": "melee", "sprite": "goblin"}
-    ]},
-    {"village": 4, "level_min": 37, "level_max": 48, "monsters": [
-      {"id": "desert_raider", "name": "사막 약탈자", "type": "melee", "sprite": "goblin"},
-      {"id": "sand_tracker", "name": "모래 추적자", "type": "ranged", "sprite": "wolf"}
-    ]},
-    {"village": 5, "level_min": 49, "level_max": 60, "monsters": [
-      {"id": "flame_lizard", "name": "화염 도마뱀", "type": "mobile", "sprite": "wolf"},
-      {"id": "ember_shaman", "name": "잿불 주술사", "type": "magic", "sprite": "slime"}
-    ]},
-    {"village": 6, "level_min": 61, "level_max": 72, "monsters": [
-      {"id": "abyss_lurker", "name": "심연 잠복자", "type": "mobile", "sprite": "wolf"},
-      {"id": "abyss_priest", "name": "심연 사제", "type": "ranged", "sprite": "goblin"}
-    ]},
-    {"village": 7, "level_min": 73, "level_max": 84, "monsters": [
-      {"id": "ancient_war_golem", "name": "고대 전쟁 골렘", "type": "guard", "sprite": "goblin"},
-      {"id": "cursed_knight", "name": "저주받은 기사", "type": "melee", "sprite": "goblin"}
-    ]},
-    {"village": 8, "level_min": 85, "level_max": 96, "monsters": [
-      {"id": "storm_wyvern", "name": "폭풍 비룡", "type": "mobile", "sprite": "wolf"},
-      {"id": "chaos_sorcerer", "name": "혼돈 술사", "type": "magic", "sprite": "slime"}
-    ]},
-    {"village": 9, "level_min": 97, "level_max": 100, "monsters": [
-      {"id": "end_sentinel", "name": "종말의 파수병", "type": "guard", "sprite": "goblin"},
-      {"id": "void_hunter", "name": "공허 사냥꾼", "type": "mobile", "sprite": "wolf"}
-    ]}
+    {
+      "village": 1,
+      "level_min": 1,
+      "level_max": 12,
+      "monsters": [
+        {
+          "id": "field_rat_pack",
+          "name": "들쥐 무리",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "forest_goblin",
+          "name": "숲 고블린",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 2,
+      "level_min": 13,
+      "level_max": 24,
+      "monsters": [
+        {
+          "id": "swamp_wolf",
+          "name": "늪지 늑대",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "shell_warrior",
+          "name": "갑각 전사",
+          "type": "guard",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 3,
+      "level_min": 25,
+      "level_max": 36,
+      "monsters": [
+        {
+          "id": "ruin_wraith",
+          "name": "폐허 망령",
+          "type": "magic",
+          "sprite": "slime"
+        },
+        {
+          "id": "black_iron_orc",
+          "name": "흑철 오크",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 4,
+      "level_min": 37,
+      "level_max": 48,
+      "monsters": [
+        {
+          "id": "desert_raider",
+          "name": "사막 약탈자",
+          "type": "melee",
+          "sprite": "goblin"
+        },
+        {
+          "id": "sand_tracker",
+          "name": "모래 추적자",
+          "type": "ranged",
+          "sprite": "wolf"
+        }
+      ]
+    },
+    {
+      "village": 5,
+      "level_min": 49,
+      "level_max": 60,
+      "monsters": [
+        {
+          "id": "flame_lizard",
+          "name": "화염 도마뱀",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "ember_shaman",
+          "name": "잿불 주술사",
+          "type": "magic",
+          "sprite": "slime"
+        }
+      ]
+    },
+    {
+      "village": 6,
+      "level_min": 61,
+      "level_max": 72,
+      "monsters": [
+        {
+          "id": "abyss_lurker",
+          "name": "심연 잠복자",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "abyss_priest",
+          "name": "심연 사제",
+          "type": "ranged",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 7,
+      "level_min": 73,
+      "level_max": 84,
+      "monsters": [
+        {
+          "id": "ancient_war_golem",
+          "name": "고대 전쟁 골렘",
+          "type": "guard",
+          "sprite": "goblin"
+        },
+        {
+          "id": "cursed_knight",
+          "name": "저주받은 기사",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 8,
+      "level_min": 85,
+      "level_max": 96,
+      "monsters": [
+        {
+          "id": "storm_wyvern",
+          "name": "폭풍 비룡",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "chaos_sorcerer",
+          "name": "혼돈 술사",
+          "type": "magic",
+          "sprite": "slime"
+        }
+      ]
+    },
+    {
+      "village": 9,
+      "level_min": 97,
+      "level_max": 100,
+      "monsters": [
+        {
+          "id": "end_sentinel",
+          "name": "종말의 파수병",
+          "type": "guard",
+          "sprite": "goblin"
+        },
+        {
+          "id": "void_hunter",
+          "name": "공허 사냥꾼",
+          "type": "mobile",
+          "sprite": "wolf"
+        }
+      ]
+    },
+    {
+      "village": 10,
+      "level_min": 200,
+      "level_max": 211,
+      "monsters": [
+        {
+          "id": "elf_field_rat_pack",
+          "name": "달빛 여우",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "elf_forest_goblin",
+          "name": "숲 정령",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 11,
+      "level_min": 212,
+      "level_max": 223,
+      "monsters": [
+        {
+          "id": "elf_swamp_wolf",
+          "name": "이슬 늑대",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "elf_shell_warrior",
+          "name": "나무껍질 수호자",
+          "type": "guard",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 12,
+      "level_min": 224,
+      "level_max": 235,
+      "monsters": [
+        {
+          "id": "elf_ruin_wraith",
+          "name": "안개 망령",
+          "type": "magic",
+          "sprite": "slime"
+        },
+        {
+          "id": "elf_black_iron_orc",
+          "name": "은빛 창병",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 13,
+      "level_min": 236,
+      "level_max": 247,
+      "monsters": [
+        {
+          "id": "elf_desert_raider",
+          "name": "서리잎 약탈자",
+          "type": "melee",
+          "sprite": "goblin"
+        },
+        {
+          "id": "elf_sand_tracker",
+          "name": "수정 궁수",
+          "type": "ranged",
+          "sprite": "wolf"
+        }
+      ]
+    },
+    {
+      "village": 14,
+      "level_min": 248,
+      "level_max": 259,
+      "monsters": [
+        {
+          "id": "elf_flame_lizard",
+          "name": "별불 도마뱀",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "elf_ember_shaman",
+          "name": "달빛 주술사",
+          "type": "magic",
+          "sprite": "slime"
+        }
+      ]
+    },
+    {
+      "village": 15,
+      "level_min": 260,
+      "level_max": 271,
+      "monsters": [
+        {
+          "id": "elf_abyss_lurker",
+          "name": "고목 잠복자",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "elf_abyss_priest",
+          "name": "세계수 사제",
+          "type": "ranged",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 16,
+      "level_min": 272,
+      "level_max": 283,
+      "monsters": [
+        {
+          "id": "elf_ancient_war_golem",
+          "name": "호박 골렘",
+          "type": "guard",
+          "sprite": "goblin"
+        },
+        {
+          "id": "elf_cursed_knight",
+          "name": "덩굴 기사",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 17,
+      "level_min": 284,
+      "level_max": 295,
+      "monsters": [
+        {
+          "id": "elf_storm_wyvern",
+          "name": "폭풍 그리핀",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "elf_chaos_sorcerer",
+          "name": "황혼 술사",
+          "type": "magic",
+          "sprite": "slime"
+        }
+      ]
+    },
+    {
+      "village": 18,
+      "level_min": 296,
+      "level_max": 300,
+      "monsters": [
+        {
+          "id": "elf_end_sentinel",
+          "name": "영원의 파수",
+          "type": "guard",
+          "sprite": "goblin"
+        },
+        {
+          "id": "elf_void_hunter",
+          "name": "달그림자 사냥꾼",
+          "type": "mobile",
+          "sprite": "wolf"
+        }
+      ]
+    },
+    {
+      "village": 19,
+      "level_min": 300,
+      "level_max": 311,
+      "monsters": [
+        {
+          "id": "orc_field_rat_pack",
+          "name": "전쟁 멧돼지",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "orc_forest_goblin",
+          "name": "오크 정찰병",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 20,
+      "level_min": 312,
+      "level_max": 323,
+      "monsters": [
+        {
+          "id": "orc_swamp_wolf",
+          "name": "잿빛 늑대",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "orc_shell_warrior",
+          "name": "뼈갑 전사",
+          "type": "guard",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 21,
+      "level_min": 324,
+      "level_max": 335,
+      "monsters": [
+        {
+          "id": "orc_ruin_wraith",
+          "name": "연기 망령",
+          "type": "magic",
+          "sprite": "slime"
+        },
+        {
+          "id": "orc_black_iron_orc",
+          "name": "철퇴 오크",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 22,
+      "level_min": 336,
+      "level_max": 347,
+      "monsters": [
+        {
+          "id": "orc_desert_raider",
+          "name": "약탈 오크",
+          "type": "melee",
+          "sprite": "goblin"
+        },
+        {
+          "id": "orc_sand_tracker",
+          "name": "뼈 투창병",
+          "type": "ranged",
+          "sprite": "wolf"
+        }
+      ]
+    },
+    {
+      "village": 23,
+      "level_min": 348,
+      "level_max": 359,
+      "monsters": [
+        {
+          "id": "orc_flame_lizard",
+          "name": "용암 도마뱀",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "orc_ember_shaman",
+          "name": "잿불 주술사",
+          "type": "magic",
+          "sprite": "slime"
+        }
+      ]
+    },
+    {
+      "village": 24,
+      "level_min": 360,
+      "level_max": 371,
+      "monsters": [
+        {
+          "id": "orc_abyss_lurker",
+          "name": "협곡 잠복자",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "orc_abyss_priest",
+          "name": "해골 사제",
+          "type": "ranged",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 25,
+      "level_min": 372,
+      "level_max": 383,
+      "monsters": [
+        {
+          "id": "orc_ancient_war_golem",
+          "name": "전쟁 거신",
+          "type": "guard",
+          "sprite": "goblin"
+        },
+        {
+          "id": "orc_cursed_knight",
+          "name": "피의 기사",
+          "type": "melee",
+          "sprite": "goblin"
+        }
+      ]
+    },
+    {
+      "village": 26,
+      "level_min": 384,
+      "level_max": 395,
+      "monsters": [
+        {
+          "id": "orc_storm_wyvern",
+          "name": "폭풍 와이번",
+          "type": "mobile",
+          "sprite": "wolf"
+        },
+        {
+          "id": "orc_chaos_sorcerer",
+          "name": "혼돈 주술사",
+          "type": "magic",
+          "sprite": "slime"
+        }
+      ]
+    },
+    {
+      "village": 27,
+      "level_min": 396,
+      "level_max": 400,
+      "monsters": [
+        {
+          "id": "orc_end_sentinel",
+          "name": "잿불 파수",
+          "type": "guard",
+          "sprite": "goblin"
+        },
+        {
+          "id": "orc_void_hunter",
+          "name": "잿불 사냥꾼",
+          "type": "mobile",
+          "sprite": "wolf"
+        }
+      ]
+    }
   ],
-  "boss_phase_thresholds": [0.7, 0.4],
-  "boss_phase3": {"atk_mult": 1.2, "skill_cd_mult": 0.85},
+  "boss_phase_thresholds": [
+    0.7,
+    0.4
+  ],
+  "boss_phase3": {
+    "atk_mult": 1.2,
+    "skill_cd_mult": 0.85
+  },
   "bosses": [
     {
       "id": "fenrir",
       "village": 1,
       "name": "서리송곳니 펜리르",
       "level": 12,
-      "hp": 1800, "atk": 38, "matk": 12, "def": 12, "mdef": 8, "aspd": 1.0, "move": 4.0, "range": 1.6,
+      "hp": 1800,
+      "atk": 38,
+      "matk": 12,
+      "def": 12,
+      "mdef": 8,
+      "aspd": 1.0,
+      "move": 4.0,
+      "range": 1.6,
       "skills": [
-        {"skill_id": "SK_BOS_V01_01", "name": "서리 돌진", "stat": "atk", "damage_mult": 1.8, "kind": "dash", "cooldown": 12.0, "slow_mult": 0.7, "slow_duration": 3.0, "telegraph": 0.55},
-        {"skill_id": "SK_BOS_V01_02", "name": "얼음 발톱", "stat": "atk", "damage_mult": 1.4, "kind": "melee", "cooldown": 9.0, "telegraph": 0.45},
-        {"skill_id": "SK_BOS_V01_03", "name": "혹한의 포효", "stat": "matk", "damage_mult": 1.2, "kind": "aoe_near", "cooldown": 22.0, "radius": 160, "aspd_debuff": 0.2, "duration": 4.0, "telegraph": 0.6}
+        {
+          "skill_id": "SK_BOS_V01_01",
+          "name": "서리 돌진",
+          "stat": "atk",
+          "damage_mult": 1.8,
+          "kind": "dash",
+          "cooldown": 12.0,
+          "slow_mult": 0.7,
+          "slow_duration": 3.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_V01_02",
+          "name": "얼음 발톱",
+          "stat": "atk",
+          "damage_mult": 1.4,
+          "kind": "melee",
+          "cooldown": 9.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_V01_03",
+          "name": "혹한의 포효",
+          "stat": "matk",
+          "damage_mult": 1.2,
+          "kind": "aoe_near",
+          "cooldown": 22.0,
+          "radius": 160,
+          "aspd_debuff": 0.2,
+          "duration": 4.0,
+          "telegraph": 0.6
+        }
       ]
     },
     {
@@ -79,11 +670,45 @@
       "village": 2,
       "name": "홍염의 바르가스",
       "level": 24,
-      "hp": 4200, "atk": 65, "matk": 42, "def": 25, "mdef": 18, "aspd": 0.85, "move": 3.8, "range": 2.0,
+      "hp": 4200,
+      "atk": 65,
+      "matk": 42,
+      "def": 25,
+      "mdef": 18,
+      "aspd": 0.85,
+      "move": 3.8,
+      "range": 2.0,
       "skills": [
-        {"skill_id": "SK_BOS_V02_01", "name": "화염 낙하", "stat": "matk", "damage_mult": 1.7, "kind": "ranged", "cooldown": 14.0, "telegraph": 0.55},
-        {"skill_id": "SK_BOS_V02_02", "name": "불타는 날개", "stat": "matk", "damage_mult": 1.5, "kind": "aoe_near", "cooldown": 11.0, "radius": 150, "telegraph": 0.5},
-        {"skill_id": "SK_BOS_V02_03", "name": "홍염 폭풍", "stat": "matk", "damage_mult": 0.45, "kind": "aoe_near", "cooldown": 28.0, "radius": 180, "duration": 5.0, "telegraph": 0.7}
+        {
+          "skill_id": "SK_BOS_V02_01",
+          "name": "화염 낙하",
+          "stat": "matk",
+          "damage_mult": 1.7,
+          "kind": "ranged",
+          "cooldown": 14.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_V02_02",
+          "name": "불타는 날개",
+          "stat": "matk",
+          "damage_mult": 1.5,
+          "kind": "aoe_near",
+          "cooldown": 11.0,
+          "radius": 150,
+          "telegraph": 0.5
+        },
+        {
+          "skill_id": "SK_BOS_V02_03",
+          "name": "홍염 폭풍",
+          "stat": "matk",
+          "damage_mult": 0.45,
+          "kind": "aoe_near",
+          "cooldown": 28.0,
+          "radius": 180,
+          "duration": 5.0,
+          "telegraph": 0.7
+        }
       ]
     },
     {
@@ -91,11 +716,44 @@
       "village": 3,
       "name": "망자의 대현자 모르그",
       "level": 36,
-      "hp": 8500, "atk": 48, "matk": 92, "def": 38, "mdef": 42, "aspd": 0.65, "move": 2.6, "range": 6.0,
+      "hp": 8500,
+      "atk": 48,
+      "matk": 92,
+      "def": 38,
+      "mdef": 42,
+      "aspd": 0.65,
+      "move": 2.6,
+      "range": 6.0,
       "skills": [
-        {"skill_id": "SK_BOS_V03_01", "name": "망자의 창", "stat": "matk", "damage_mult": 1.9, "kind": "ranged", "cooldown": 10.0, "telegraph": 0.45},
-        {"skill_id": "SK_BOS_V03_02", "name": "해골 병사 소환", "stat": "atk", "damage_mult": 0.35, "kind": "self_buff", "cooldown": 25.0, "telegraph": 0.6},
-        {"skill_id": "SK_BOS_V03_03", "name": "생명력 흡수", "stat": "matk", "damage_mult": 0.5, "kind": "ranged", "cooldown": 30.0, "lifesteal": 0.5, "duration": 4.0, "telegraph": 0.55}
+        {
+          "skill_id": "SK_BOS_V03_01",
+          "name": "망자의 창",
+          "stat": "matk",
+          "damage_mult": 1.9,
+          "kind": "ranged",
+          "cooldown": 10.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_V03_02",
+          "name": "해골 병사 소환",
+          "stat": "atk",
+          "damage_mult": 0.35,
+          "kind": "self_buff",
+          "cooldown": 25.0,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_V03_03",
+          "name": "생명력 흡수",
+          "stat": "matk",
+          "damage_mult": 0.5,
+          "kind": "ranged",
+          "cooldown": 30.0,
+          "lifesteal": 0.5,
+          "duration": 4.0,
+          "telegraph": 0.55
+        }
       ]
     },
     {
@@ -103,11 +761,45 @@
       "village": 4,
       "name": "고대수 키클로트",
       "level": 48,
-      "hp": 17000, "atk": 105, "matk": 55, "def": 72, "mdef": 48, "aspd": 0.55, "move": 1.8, "range": 2.2,
+      "hp": 17000,
+      "atk": 105,
+      "matk": 55,
+      "def": 72,
+      "mdef": 48,
+      "aspd": 0.55,
+      "move": 1.8,
+      "range": 2.2,
       "skills": [
-        {"skill_id": "SK_BOS_V04_01", "name": "뿌리 감옥", "stat": "atk", "damage_mult": 1.0, "kind": "ranged", "cooldown": 16.0, "slow_mult": 0.0, "slow_duration": 2.0, "telegraph": 0.55},
-        {"skill_id": "SK_BOS_V04_02", "name": "거목 내려찍기", "stat": "atk", "damage_mult": 2.2, "kind": "melee", "cooldown": 13.0, "telegraph": 0.6},
-        {"skill_id": "SK_BOS_V04_03", "name": "포자 폭발", "stat": "matk", "damage_mult": 1.3, "kind": "aoe_near", "cooldown": 26.0, "radius": 170, "telegraph": 0.65}
+        {
+          "skill_id": "SK_BOS_V04_01",
+          "name": "뿌리 감옥",
+          "stat": "atk",
+          "damage_mult": 1.0,
+          "kind": "ranged",
+          "cooldown": 16.0,
+          "slow_mult": 0.0,
+          "slow_duration": 2.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_V04_02",
+          "name": "거목 내려찍기",
+          "stat": "atk",
+          "damage_mult": 2.2,
+          "kind": "melee",
+          "cooldown": 13.0,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_V04_03",
+          "name": "포자 폭발",
+          "stat": "matk",
+          "damage_mult": 1.3,
+          "kind": "aoe_near",
+          "cooldown": 26.0,
+          "radius": 170,
+          "telegraph": 0.65
+        }
       ]
     },
     {
@@ -115,11 +807,43 @@
       "village": 5,
       "name": "유혹의 세라피나",
       "level": 60,
-      "hp": 30000, "atk": 95, "matk": 155, "def": 68, "mdef": 82, "aspd": 0.9, "move": 3.5, "range": 5.0,
+      "hp": 30000,
+      "atk": 95,
+      "matk": 155,
+      "def": 68,
+      "mdef": 82,
+      "aspd": 0.9,
+      "move": 3.5,
+      "range": 5.0,
       "skills": [
-        {"skill_id": "SK_BOS_V05_01", "name": "매혹의 시선", "stat": "matk", "damage_mult": 0.0, "kind": "ranged", "cooldown": 24.0, "telegraph": 0.5},
-        {"skill_id": "SK_BOS_V05_02", "name": "혈월 탄환", "stat": "matk", "damage_mult": 1.8, "kind": "ranged", "cooldown": 12.0, "lifesteal": 0.35, "telegraph": 0.45},
-        {"skill_id": "SK_BOS_V05_03", "name": "악마의 춤", "stat": "atk", "damage_mult": 0.65, "kind": "dash", "cooldown": 18.0, "telegraph": 0.4}
+        {
+          "skill_id": "SK_BOS_V05_01",
+          "name": "매혹의 시선",
+          "stat": "matk",
+          "damage_mult": 0.0,
+          "kind": "ranged",
+          "cooldown": 24.0,
+          "telegraph": 0.5
+        },
+        {
+          "skill_id": "SK_BOS_V05_02",
+          "name": "혈월 탄환",
+          "stat": "matk",
+          "damage_mult": 1.8,
+          "kind": "ranged",
+          "cooldown": 12.0,
+          "lifesteal": 0.35,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_V05_03",
+          "name": "악마의 춤",
+          "stat": "atk",
+          "damage_mult": 0.65,
+          "kind": "dash",
+          "cooldown": 18.0,
+          "telegraph": 0.4
+        }
       ]
     },
     {
@@ -127,11 +851,45 @@
       "village": 6,
       "name": "묘지의 거신 바르둠",
       "level": 72,
-      "hp": 52000, "atk": 210, "matk": 85, "def": 112, "mdef": 75, "aspd": 0.55, "move": 2.0, "range": 2.4,
+      "hp": 52000,
+      "atk": 210,
+      "matk": 85,
+      "def": 112,
+      "mdef": 75,
+      "aspd": 0.55,
+      "move": 2.0,
+      "range": 2.4,
       "skills": [
-        {"skill_id": "SK_BOS_V06_01", "name": "묘비 강타", "stat": "atk", "damage_mult": 2.0, "kind": "melee", "cooldown": 14.0, "telegraph": 0.55},
-        {"skill_id": "SK_BOS_V06_02", "name": "뼈 파편 사출", "stat": "atk", "damage_mult": 1.5, "kind": "aoe_near", "cooldown": 10.0, "radius": 140, "telegraph": 0.45},
-        {"skill_id": "SK_BOS_V06_03", "name": "망자의 갑주", "stat": "atk", "damage_mult": 0.25, "kind": "self_buff", "cooldown": 32.0, "duration": 8.0, "damage_taken_mult": 0.65, "telegraph": 0.5}
+        {
+          "skill_id": "SK_BOS_V06_01",
+          "name": "묘비 강타",
+          "stat": "atk",
+          "damage_mult": 2.0,
+          "kind": "melee",
+          "cooldown": 14.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_V06_02",
+          "name": "뼈 파편 사출",
+          "stat": "atk",
+          "damage_mult": 1.5,
+          "kind": "aoe_near",
+          "cooldown": 10.0,
+          "radius": 140,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_V06_03",
+          "name": "망자의 갑주",
+          "stat": "atk",
+          "damage_mult": 0.25,
+          "kind": "self_buff",
+          "cooldown": 32.0,
+          "duration": 8.0,
+          "damage_taken_mult": 0.65,
+          "telegraph": 0.5
+        }
       ]
     },
     {
@@ -139,11 +897,45 @@
       "village": 7,
       "name": "강철엄니 그라모크",
       "level": 84,
-      "hp": 78000, "atk": 265, "matk": 70, "def": 128, "mdef": 90, "aspd": 0.75, "move": 4.3, "range": 1.8,
+      "hp": 78000,
+      "atk": 265,
+      "matk": 70,
+      "def": 128,
+      "mdef": 90,
+      "aspd": 0.75,
+      "move": 4.3,
+      "range": 1.8,
       "skills": [
-        {"skill_id": "SK_BOS_V07_01", "name": "철갑 돌파", "stat": "atk", "damage_mult": 2.1, "kind": "dash", "cooldown": 13.0, "telegraph": 0.55},
-        {"skill_id": "SK_BOS_V07_02", "name": "대지 뒤집기", "stat": "atk", "damage_mult": 1.6, "kind": "aoe_near", "cooldown": 16.0, "radius": 150, "telegraph": 0.55},
-        {"skill_id": "SK_BOS_V07_03", "name": "광폭 질주", "stat": "atk", "damage_mult": 1.2, "kind": "self_buff", "cooldown": 35.0, "duration": 6.0, "self_buff_aspd": 0.25, "telegraph": 0.5}
+        {
+          "skill_id": "SK_BOS_V07_01",
+          "name": "철갑 돌파",
+          "stat": "atk",
+          "damage_mult": 2.1,
+          "kind": "dash",
+          "cooldown": 13.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_V07_02",
+          "name": "대지 뒤집기",
+          "stat": "atk",
+          "damage_mult": 1.6,
+          "kind": "aoe_near",
+          "cooldown": 16.0,
+          "radius": 150,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_V07_03",
+          "name": "광폭 질주",
+          "stat": "atk",
+          "damage_mult": 1.2,
+          "kind": "self_buff",
+          "cooldown": 35.0,
+          "duration": 6.0,
+          "self_buff_aspd": 0.25,
+          "telegraph": 0.5
+        }
       ]
     },
     {
@@ -151,11 +943,47 @@
       "village": 8,
       "name": "칠흑군주 아자르",
       "level": 96,
-      "hp": 115000, "atk": 330, "matk": 220, "def": 155, "mdef": 135, "aspd": 0.95, "move": 3.4, "range": 2.0,
+      "hp": 115000,
+      "atk": 330,
+      "matk": 220,
+      "def": 155,
+      "mdef": 135,
+      "aspd": 0.95,
+      "move": 3.4,
+      "range": 2.0,
       "skills": [
-        {"skill_id": "SK_BOS_V08_01", "name": "암흑 참격", "stat": "atk", "damage_mult": 2.0, "matk_mult": 0.6, "kind": "melee", "cooldown": 10.0, "telegraph": 0.45},
-        {"skill_id": "SK_BOS_V08_02", "name": "검은 반격", "stat": "atk", "damage_mult": 1.4, "kind": "self_buff", "cooldown": 22.0, "duration": 3.0, "telegraph": 0.4},
-        {"skill_id": "SK_BOS_V08_03", "name": "심연의 사슬", "stat": "matk", "damage_mult": 1.1, "kind": "aoe_near", "cooldown": 27.0, "radius": 180, "slow_mult": 0.6, "slow_duration": 3.0, "telegraph": 0.55}
+        {
+          "skill_id": "SK_BOS_V08_01",
+          "name": "암흑 참격",
+          "stat": "atk",
+          "damage_mult": 2.0,
+          "matk_mult": 0.6,
+          "kind": "melee",
+          "cooldown": 10.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_V08_02",
+          "name": "검은 반격",
+          "stat": "atk",
+          "damage_mult": 1.4,
+          "kind": "self_buff",
+          "cooldown": 22.0,
+          "duration": 3.0,
+          "telegraph": 0.4
+        },
+        {
+          "skill_id": "SK_BOS_V08_03",
+          "name": "심연의 사슬",
+          "stat": "matk",
+          "damage_mult": 1.1,
+          "kind": "aoe_near",
+          "cooldown": 27.0,
+          "radius": 180,
+          "slow_mult": 0.6,
+          "slow_duration": 3.0,
+          "telegraph": 0.55
+        }
       ]
     },
     {
@@ -163,12 +991,897 @@
       "village": 9,
       "name": "영겁의 빙령 니벨",
       "level": 100,
-      "hp": 160000, "atk": 250, "matk": 360, "def": 145, "mdef": 190, "aspd": 0.75, "move": 3.0, "range": 6.5,
+      "hp": 160000,
+      "atk": 250,
+      "matk": 360,
+      "def": 145,
+      "mdef": 190,
+      "aspd": 0.75,
+      "move": 3.0,
+      "range": 6.5,
       "skills": [
-        {"skill_id": "SK_BOS_V09_01", "name": "영겁의 빙하", "stat": "matk", "damage_mult": 2.0, "kind": "aoe_near", "cooldown": 16.0, "radius": 200, "telegraph": 0.6},
-        {"skill_id": "SK_BOS_V09_02", "name": "절대영도", "stat": "matk", "damage_mult": 0.35, "kind": "aoe_near", "cooldown": 24.0, "radius": 220, "slow_mult": 0.65, "slow_duration": 4.0, "telegraph": 0.65},
-        {"skill_id": "SK_BOS_V09_03", "name": "빙령 분신", "stat": "matk", "damage_mult": 0.4, "kind": "self_buff", "cooldown": 38.0, "telegraph": 0.7}
+        {
+          "skill_id": "SK_BOS_V09_01",
+          "name": "영겁의 빙하",
+          "stat": "matk",
+          "damage_mult": 2.0,
+          "kind": "aoe_near",
+          "cooldown": 16.0,
+          "radius": 200,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_V09_02",
+          "name": "절대영도",
+          "stat": "matk",
+          "damage_mult": 0.35,
+          "kind": "aoe_near",
+          "cooldown": 24.0,
+          "radius": 220,
+          "slow_mult": 0.65,
+          "slow_duration": 4.0,
+          "telegraph": 0.65
+        },
+        {
+          "skill_id": "SK_BOS_V09_03",
+          "name": "빙령 분신",
+          "stat": "matk",
+          "damage_mult": 0.4,
+          "kind": "self_buff",
+          "cooldown": 38.0,
+          "telegraph": 0.7
+        }
       ]
+    },
+    {
+      "id": "elf_fenrir",
+      "village": 10,
+      "name": "달빛송곳니 펜리르",
+      "level": 211,
+      "hp": 24842,
+      "atk": 429,
+      "matk": 136,
+      "def": 171,
+      "mdef": 167,
+      "aspd": 1.0,
+      "move": 4.0,
+      "range": 1.6,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V01_01",
+          "name": "서리 돌진",
+          "stat": "atk",
+          "damage_mult": 1.8,
+          "kind": "dash",
+          "cooldown": 12.0,
+          "slow_mult": 0.7,
+          "slow_duration": 3.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V01_02",
+          "name": "얼음 발톱",
+          "stat": "atk",
+          "damage_mult": 1.4,
+          "kind": "melee",
+          "cooldown": 9.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V01_03",
+          "name": "혹한의 포효",
+          "stat": "matk",
+          "damage_mult": 1.2,
+          "kind": "aoe_near",
+          "cooldown": 22.0,
+          "radius": 160,
+          "aspd_debuff": 0.2,
+          "duration": 4.0,
+          "telegraph": 0.6
+        }
+      ],
+      "sprite_id": "fenrir"
+    },
+    {
+      "id": "elf_malkav",
+      "village": 11,
+      "name": "은빛날개 바르가스",
+      "level": 223,
+      "hp": 34543,
+      "atk": 478,
+      "matk": 309,
+      "def": 184,
+      "mdef": 177,
+      "aspd": 0.85,
+      "move": 3.8,
+      "range": 2.0,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V02_01",
+          "name": "화염 낙하",
+          "stat": "matk",
+          "damage_mult": 1.7,
+          "kind": "ranged",
+          "cooldown": 14.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V02_02",
+          "name": "불타는 날개",
+          "stat": "matk",
+          "damage_mult": 1.5,
+          "kind": "aoe_near",
+          "cooldown": 11.0,
+          "radius": 150,
+          "telegraph": 0.5
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V02_03",
+          "name": "홍염 폭풍",
+          "stat": "matk",
+          "damage_mult": 0.45,
+          "kind": "aoe_near",
+          "cooldown": 28.0,
+          "radius": 180,
+          "duration": 5.0,
+          "telegraph": 0.7
+        }
+      ],
+      "sprite_id": "malkav"
+    },
+    {
+      "id": "elf_malachi",
+      "village": 12,
+      "name": "별빛 대현자 모르그",
+      "level": 235,
+      "hp": 51274,
+      "atk": 268,
+      "matk": 514,
+      "def": 197,
+      "mdef": 201,
+      "aspd": 0.65,
+      "move": 2.6,
+      "range": 6.0,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V03_01",
+          "name": "망자의 창",
+          "stat": "matk",
+          "damage_mult": 1.9,
+          "kind": "ranged",
+          "cooldown": 10.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V03_02",
+          "name": "해골 병사 소환",
+          "stat": "atk",
+          "damage_mult": 0.35,
+          "kind": "self_buff",
+          "cooldown": 25.0,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V03_03",
+          "name": "생명력 흡수",
+          "stat": "matk",
+          "damage_mult": 0.5,
+          "kind": "ranged",
+          "cooldown": 30.0,
+          "lifesteal": 0.5,
+          "duration": 4.0,
+          "telegraph": 0.55
+        }
+      ],
+      "sprite_id": "malachi"
+    },
+    {
+      "id": "elf_gorgon",
+      "village": 13,
+      "name": "세계수 키클로트",
+      "level": 247,
+      "hp": 82631,
+      "atk": 483,
+      "matk": 253,
+      "def": 231,
+      "mdef": 207,
+      "aspd": 0.55,
+      "move": 1.8,
+      "range": 2.2,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V04_01",
+          "name": "뿌리 감옥",
+          "stat": "atk",
+          "damage_mult": 1.0,
+          "kind": "ranged",
+          "cooldown": 16.0,
+          "slow_mult": 0.0,
+          "slow_duration": 2.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V04_02",
+          "name": "거목 내려찍기",
+          "stat": "atk",
+          "damage_mult": 2.2,
+          "kind": "melee",
+          "cooldown": 13.0,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V04_03",
+          "name": "포자 폭발",
+          "stat": "matk",
+          "damage_mult": 1.3,
+          "kind": "aoe_near",
+          "cooldown": 26.0,
+          "radius": 170,
+          "telegraph": 0.65
+        }
+      ],
+      "sprite_id": "gorgon"
+    },
+    {
+      "id": "elf_lilith",
+      "village": 14,
+      "name": "달의 세라피나",
+      "level": 259,
+      "hp": 123948,
+      "atk": 376,
+      "matk": 613,
+      "def": 227,
+      "mdef": 241,
+      "aspd": 0.9,
+      "move": 3.5,
+      "range": 5.0,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V05_01",
+          "name": "매혹의 시선",
+          "stat": "matk",
+          "damage_mult": 0.0,
+          "kind": "ranged",
+          "cooldown": 24.0,
+          "telegraph": 0.5
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V05_02",
+          "name": "혈월 탄환",
+          "stat": "matk",
+          "damage_mult": 1.8,
+          "kind": "ranged",
+          "cooldown": 12.0,
+          "lifesteal": 0.35,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V05_03",
+          "name": "악마의 춤",
+          "stat": "atk",
+          "damage_mult": 0.65,
+          "kind": "dash",
+          "cooldown": 18.0,
+          "telegraph": 0.4
+        }
+      ],
+      "sprite_id": "lilith"
+    },
+    {
+      "id": "elf_bone_golem",
+      "village": 15,
+      "name": "수정 거신 바르둠",
+      "level": 271,
+      "hp": 188977,
+      "atk": 737,
+      "matk": 298,
+      "def": 271,
+      "mdef": 234,
+      "aspd": 0.55,
+      "move": 2.0,
+      "range": 2.4,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V06_01",
+          "name": "묘비 강타",
+          "stat": "atk",
+          "damage_mult": 2.0,
+          "kind": "melee",
+          "cooldown": 14.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V06_02",
+          "name": "뼈 파편 사출",
+          "stat": "atk",
+          "damage_mult": 1.5,
+          "kind": "aoe_near",
+          "cooldown": 10.0,
+          "radius": 140,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V06_03",
+          "name": "망자의 갑주",
+          "stat": "atk",
+          "damage_mult": 0.25,
+          "kind": "self_buff",
+          "cooldown": 32.0,
+          "duration": 8.0,
+          "damage_taken_mult": 0.65,
+          "telegraph": 0.5
+        }
+      ],
+      "sprite_id": "bone_golem"
+    },
+    {
+      "id": "elf_behemoth",
+      "village": 16,
+      "name": "은엄니 그라모크",
+      "level": 283,
+      "hp": 255302,
+      "atk": 842,
+      "matk": 223,
+      "def": 287,
+      "mdef": 249,
+      "aspd": 0.75,
+      "move": 4.3,
+      "range": 1.8,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V07_01",
+          "name": "철갑 돌파",
+          "stat": "atk",
+          "damage_mult": 2.1,
+          "kind": "dash",
+          "cooldown": 13.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V07_02",
+          "name": "대지 뒤집기",
+          "stat": "atk",
+          "damage_mult": 1.6,
+          "kind": "aoe_near",
+          "cooldown": 16.0,
+          "radius": 150,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V07_03",
+          "name": "광폭 질주",
+          "stat": "atk",
+          "damage_mult": 1.2,
+          "kind": "self_buff",
+          "cooldown": 35.0,
+          "duration": 6.0,
+          "self_buff_aspd": 0.25,
+          "telegraph": 0.5
+        }
+      ],
+      "sprite_id": "behemoth"
+    },
+    {
+      "id": "elf_vorak",
+      "village": 17,
+      "name": "황혼군주 아자르",
+      "level": 295,
+      "hp": 344895,
+      "atk": 966,
+      "matk": 644,
+      "def": 314,
+      "mdef": 294,
+      "aspd": 0.95,
+      "move": 3.4,
+      "range": 2.0,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V08_01",
+          "name": "암흑 참격",
+          "stat": "atk",
+          "damage_mult": 2.0,
+          "matk_mult": 0.6,
+          "kind": "melee",
+          "cooldown": 10.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V08_02",
+          "name": "검은 반격",
+          "stat": "atk",
+          "damage_mult": 1.4,
+          "kind": "self_buff",
+          "cooldown": 22.0,
+          "duration": 3.0,
+          "telegraph": 0.4
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V08_03",
+          "name": "심연의 사슬",
+          "stat": "matk",
+          "damage_mult": 1.1,
+          "kind": "aoe_near",
+          "cooldown": 27.0,
+          "radius": 180,
+          "slow_mult": 0.6,
+          "slow_duration": 3.0,
+          "telegraph": 0.55
+        }
+      ],
+      "sprite_id": "vorak"
+    },
+    {
+      "id": "elf_morgana",
+      "village": 18,
+      "name": "영원의 빙령 니벨",
+      "level": 300,
+      "hp": 469043,
+      "atk": 716,
+      "matk": 1031,
+      "def": 305,
+      "mdef": 350,
+      "aspd": 0.75,
+      "move": 3.0,
+      "range": 6.5,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ELF_V09_01",
+          "name": "영겁의 빙하",
+          "stat": "matk",
+          "damage_mult": 2.0,
+          "kind": "aoe_near",
+          "cooldown": 16.0,
+          "radius": 200,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V09_02",
+          "name": "절대영도",
+          "stat": "matk",
+          "damage_mult": 0.35,
+          "kind": "aoe_near",
+          "cooldown": 24.0,
+          "radius": 220,
+          "slow_mult": 0.65,
+          "slow_duration": 4.0,
+          "telegraph": 0.65
+        },
+        {
+          "skill_id": "SK_BOS_ELF_V09_03",
+          "name": "빙령 분신",
+          "stat": "matk",
+          "damage_mult": 0.4,
+          "kind": "self_buff",
+          "cooldown": 38.0,
+          "telegraph": 0.7
+        }
+      ],
+      "sprite_id": "morgana"
+    },
+    {
+      "id": "orc_fenrir",
+      "village": 19,
+      "name": "피의송곳니 펜리르",
+      "level": 311,
+      "hp": 36421,
+      "atk": 626,
+      "matk": 198,
+      "def": 251,
+      "mdef": 247,
+      "aspd": 1.0,
+      "move": 4.0,
+      "range": 1.6,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V01_01",
+          "name": "서리 돌진",
+          "stat": "atk",
+          "damage_mult": 1.8,
+          "kind": "dash",
+          "cooldown": 12.0,
+          "slow_mult": 0.7,
+          "slow_duration": 3.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V01_02",
+          "name": "얼음 발톱",
+          "stat": "atk",
+          "damage_mult": 1.4,
+          "kind": "melee",
+          "cooldown": 9.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V01_03",
+          "name": "혹한의 포효",
+          "stat": "matk",
+          "damage_mult": 1.2,
+          "kind": "aoe_near",
+          "cooldown": 22.0,
+          "radius": 160,
+          "aspd_debuff": 0.2,
+          "duration": 4.0,
+          "telegraph": 0.6
+        }
+      ],
+      "sprite_id": "fenrir"
+    },
+    {
+      "id": "orc_malkav",
+      "village": 20,
+      "name": "잿불날개 바르가스",
+      "level": 323,
+      "hp": 49790,
+      "atk": 685,
+      "matk": 443,
+      "def": 264,
+      "mdef": 257,
+      "aspd": 0.85,
+      "move": 3.8,
+      "range": 2.0,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V02_01",
+          "name": "화염 낙하",
+          "stat": "matk",
+          "damage_mult": 1.7,
+          "kind": "ranged",
+          "cooldown": 14.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V02_02",
+          "name": "불타는 날개",
+          "stat": "matk",
+          "damage_mult": 1.5,
+          "kind": "aoe_near",
+          "cooldown": 11.0,
+          "radius": 150,
+          "telegraph": 0.5
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V02_03",
+          "name": "홍염 폭풍",
+          "stat": "matk",
+          "damage_mult": 0.45,
+          "kind": "aoe_near",
+          "cooldown": 28.0,
+          "radius": 180,
+          "duration": 5.0,
+          "telegraph": 0.7
+        }
+      ],
+      "sprite_id": "malkav"
+    },
+    {
+      "id": "orc_malachi",
+      "village": 21,
+      "name": "해골 대현자 모르그",
+      "level": 335,
+      "hp": 72768,
+      "atk": 379,
+      "matk": 727,
+      "def": 277,
+      "mdef": 281,
+      "aspd": 0.65,
+      "move": 2.6,
+      "range": 6.0,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V03_01",
+          "name": "망자의 창",
+          "stat": "matk",
+          "damage_mult": 1.9,
+          "kind": "ranged",
+          "cooldown": 10.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V03_02",
+          "name": "해골 병사 소환",
+          "stat": "atk",
+          "damage_mult": 0.35,
+          "kind": "self_buff",
+          "cooldown": 25.0,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V03_03",
+          "name": "생명력 흡수",
+          "stat": "matk",
+          "damage_mult": 0.5,
+          "kind": "ranged",
+          "cooldown": 30.0,
+          "lifesteal": 0.5,
+          "duration": 4.0,
+          "telegraph": 0.55
+        }
+      ],
+      "sprite_id": "malachi"
+    },
+    {
+      "id": "orc_gorgon",
+      "village": 22,
+      "name": "전쟁목 키클로트",
+      "level": 347,
+      "hp": 115612,
+      "atk": 672,
+      "matk": 352,
+      "def": 311,
+      "mdef": 287,
+      "aspd": 0.55,
+      "move": 1.8,
+      "range": 2.2,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V04_01",
+          "name": "뿌리 감옥",
+          "stat": "atk",
+          "damage_mult": 1.0,
+          "kind": "ranged",
+          "cooldown": 16.0,
+          "slow_mult": 0.0,
+          "slow_duration": 2.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V04_02",
+          "name": "거목 내려찍기",
+          "stat": "atk",
+          "damage_mult": 2.2,
+          "kind": "melee",
+          "cooldown": 13.0,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V04_03",
+          "name": "포자 폭발",
+          "stat": "matk",
+          "damage_mult": 1.3,
+          "kind": "aoe_near",
+          "cooldown": 26.0,
+          "radius": 170,
+          "telegraph": 0.65
+        }
+      ],
+      "sprite_id": "gorgon"
+    },
+    {
+      "id": "orc_lilith",
+      "village": 23,
+      "name": "피의 세라피나",
+      "level": 359,
+      "hp": 171159,
+      "atk": 517,
+      "matk": 843,
+      "def": 307,
+      "mdef": 321,
+      "aspd": 0.9,
+      "move": 3.5,
+      "range": 5.0,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V05_01",
+          "name": "매혹의 시선",
+          "stat": "matk",
+          "damage_mult": 0.0,
+          "kind": "ranged",
+          "cooldown": 24.0,
+          "telegraph": 0.5
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V05_02",
+          "name": "혈월 탄환",
+          "stat": "matk",
+          "damage_mult": 1.8,
+          "kind": "ranged",
+          "cooldown": 12.0,
+          "lifesteal": 0.35,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V05_03",
+          "name": "악마의 춤",
+          "stat": "atk",
+          "damage_mult": 0.65,
+          "kind": "dash",
+          "cooldown": 18.0,
+          "telegraph": 0.4
+        }
+      ],
+      "sprite_id": "lilith"
+    },
+    {
+      "id": "orc_bone_golem",
+      "village": 24,
+      "name": "뼈 거신 바르둠",
+      "level": 371,
+      "hp": 257810,
+      "atk": 1001,
+      "matk": 405,
+      "def": 351,
+      "mdef": 314,
+      "aspd": 0.55,
+      "move": 2.0,
+      "range": 2.4,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V06_01",
+          "name": "묘비 강타",
+          "stat": "atk",
+          "damage_mult": 2.0,
+          "kind": "melee",
+          "cooldown": 14.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V06_02",
+          "name": "뼈 파편 사출",
+          "stat": "atk",
+          "damage_mult": 1.5,
+          "kind": "aoe_near",
+          "cooldown": 10.0,
+          "radius": 140,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V06_03",
+          "name": "망자의 갑주",
+          "stat": "atk",
+          "damage_mult": 0.25,
+          "kind": "self_buff",
+          "cooldown": 32.0,
+          "duration": 8.0,
+          "damage_taken_mult": 0.65,
+          "telegraph": 0.5
+        }
+      ],
+      "sprite_id": "bone_golem"
+    },
+    {
+      "id": "orc_behemoth",
+      "village": 25,
+      "name": "철엄니 그라모크",
+      "level": 383,
+      "hp": 344399,
+      "atk": 1133,
+      "matk": 299,
+      "def": 367,
+      "mdef": 329,
+      "aspd": 0.75,
+      "move": 4.3,
+      "range": 1.8,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V07_01",
+          "name": "철갑 돌파",
+          "stat": "atk",
+          "damage_mult": 2.1,
+          "kind": "dash",
+          "cooldown": 13.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V07_02",
+          "name": "대지 뒤집기",
+          "stat": "atk",
+          "damage_mult": 1.6,
+          "kind": "aoe_near",
+          "cooldown": 16.0,
+          "radius": 150,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V07_03",
+          "name": "광폭 질주",
+          "stat": "atk",
+          "damage_mult": 1.2,
+          "kind": "self_buff",
+          "cooldown": 35.0,
+          "duration": 6.0,
+          "self_buff_aspd": 0.25,
+          "telegraph": 0.5
+        }
+      ],
+      "sprite_id": "behemoth"
+    },
+    {
+      "id": "orc_vorak",
+      "village": 26,
+      "name": "잿불군주 아자르",
+      "level": 395,
+      "hp": 460420,
+      "atk": 1285,
+      "matk": 857,
+      "def": 394,
+      "mdef": 374,
+      "aspd": 0.95,
+      "move": 3.4,
+      "range": 2.0,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V08_01",
+          "name": "암흑 참격",
+          "stat": "atk",
+          "damage_mult": 2.0,
+          "matk_mult": 0.6,
+          "kind": "melee",
+          "cooldown": 10.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V08_02",
+          "name": "검은 반격",
+          "stat": "atk",
+          "damage_mult": 1.4,
+          "kind": "self_buff",
+          "cooldown": 22.0,
+          "duration": 3.0,
+          "telegraph": 0.4
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V08_03",
+          "name": "심연의 사슬",
+          "stat": "matk",
+          "damage_mult": 1.1,
+          "kind": "aoe_near",
+          "cooldown": 27.0,
+          "radius": 180,
+          "slow_mult": 0.6,
+          "slow_duration": 3.0,
+          "telegraph": 0.55
+        }
+      ],
+      "sprite_id": "vorak"
+    },
+    {
+      "id": "orc_morgana",
+      "village": 27,
+      "name": "용암 빙령 니벨",
+      "level": 400,
+      "hp": 623565,
+      "atk": 949,
+      "matk": 1366,
+      "def": 385,
+      "mdef": 430,
+      "aspd": 0.75,
+      "move": 3.0,
+      "range": 6.5,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_ORC_V09_01",
+          "name": "영겁의 빙하",
+          "stat": "matk",
+          "damage_mult": 2.0,
+          "kind": "aoe_near",
+          "cooldown": 16.0,
+          "radius": 200,
+          "telegraph": 0.6
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V09_02",
+          "name": "절대영도",
+          "stat": "matk",
+          "damage_mult": 0.35,
+          "kind": "aoe_near",
+          "cooldown": 24.0,
+          "radius": 220,
+          "slow_mult": 0.65,
+          "slow_duration": 4.0,
+          "telegraph": 0.65
+        },
+        {
+          "skill_id": "SK_BOS_ORC_V09_03",
+          "name": "빙령 분신",
+          "stat": "matk",
+          "damage_mult": 0.4,
+          "kind": "self_buff",
+          "cooldown": 38.0,
+          "telegraph": 0.7
+        }
+      ],
+      "sprite_id": "morgana"
     }
   ]
 }

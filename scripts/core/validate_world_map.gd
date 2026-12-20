@@ -212,5 +212,74 @@ func _run() -> void:
 		print("PASS: castle_siege.tscn present")
 		passed += 1
 
+	for world_path in [
+		"res://data/world/elf_world_map_markers.json",
+		"res://data/world/orc_world_map_markers.json",
+	]:
+		var wf := FileAccess.open(world_path, FileAccess.READ)
+		if wf == null:
+			print("FAIL: cannot open ", world_path)
+			failed += 1
+			continue
+		var wdata = JSON.parse_string(wf.get_as_text())
+		var wmarkers = wdata.get("markers", []) if typeof(wdata) == TYPE_DICTIONARY else []
+		var wv := 0
+		var wc := 0
+		for wm in wmarkers:
+			if typeof(wm) != TYPE_DICTIONARY:
+				continue
+			if str(wm.get("kind", "")) == "village":
+				wv += 1
+			elif str(wm.get("kind", "")) == "castle":
+				wc += 1
+		if wv != 9 or wc != 3:
+			print("FAIL: %s villages=%d castles=%d" % [world_path, wv, wc])
+			failed += 1
+		else:
+			print("PASS: %s has 9 villages and 3 castles" % world_path)
+			passed += 1
+		var bg := str(wdata.get("background", "")) if typeof(wdata) == TYPE_DICTIONARY else ""
+		if bg == "" or not (ResourceLoader.exists(bg) or FileAccess.file_exists(bg)):
+			print("FAIL: missing background ", bg)
+			failed += 1
+		else:
+			print("PASS: background ", bg)
+			passed += 1
+
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null:
+		print("FAIL: GameState missing")
+		failed += 1
+	else:
+		var packed: PackedScene = load("res://scenes/world_map/world_map.tscn")
+		if packed == null:
+			print("FAIL: cannot load world map scene for switch check")
+			failed += 1
+		else:
+			var map: Node = packed.instantiate()
+			root.add_child(map)
+			await process_frame
+			await process_frame
+			if map.has_method("_switch_world"):
+				map.call("_switch_world", "elf")
+				await process_frame
+				map.call("_switch_world", "orc")
+				await process_frame
+				map.call("_switch_world", "human")
+				await process_frame
+			var human_n: int = gs.world_map_for("human").get("markers", []).size()
+			var elf_n: int = gs.world_map_for("elf").get("markers", []).size()
+			var orc_n: int = gs.world_map_for("orc").get("markers", []).size()
+			var scene_n := 0
+			if map.get("_markers") is Array:
+				scene_n = (map.get("_markers") as Array).size()
+			if human_n != 12 or elf_n != 12 or orc_n != 12 or scene_n != 12:
+				print("FAIL: world switch emptied markers human=%d elf=%d orc=%d scene=%d" % [human_n, elf_n, orc_n, scene_n])
+				failed += 1
+			else:
+				print("PASS: world switch keeps 12 markers in every world")
+				passed += 1
+			map.queue_free()
+
 	print("=== validate_world_map: %d pass / %d fail ===" % [passed, failed])
 	quit(0 if failed == 0 else 1)
