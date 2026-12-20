@@ -1007,6 +1007,8 @@ func _formation_menu_button_style(selected: bool, dense: bool) -> StyleBoxFlat:
 	s.content_margin_right = 6 if dense else 10
 	s.content_margin_top = 2
 	s.content_margin_bottom = 2
+	## 844 scales the viewport down, so a 2px border reads thinner than the approved frame.
+	s.set_border_width_all(4 if dense else 2)
 	return s
 
 
@@ -1024,6 +1026,7 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 	panel_sb.content_margin_right = pad
 	panel_sb.content_margin_top = 8 if _dense else 10
 	panel_sb.content_margin_bottom = 8 if _dense else 10
+	panel_sb.set_border_width_all(3 if _dense else 2)
 	_formation_menu.add_theme_stylebox_override("panel", panel_sb)
 	var inset := 2.0
 	var menu_size := Vector2(maxf(nav_w - inset * 2.0, 72.0), rail_h)
@@ -1036,14 +1039,14 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 	var title := _formation_menu.find_child("FormationMenuTitle", true, false) as Label
 	if title:
 		## 844 window is scaled down from a 720-tall viewport, so dense sizes stay large in viewport pixels.
-		var title_px := 18 if _dense else 16
+		var title_px := 22 if _dense else 16
 		title.add_theme_font_size_override("font_size", title_px)
 		var ui := get_node_or_null("/root/UIStyle")
 		if ui and ui.has_method("apply_font"):
 			ui.call("apply_font", title, title_px)
-	var btn_h := 60.0 if _dense else 54.0
-	var icon_px := 32 if _dense else 32
-	var font_px := 18 if _dense else 16
+	var btn_h := 64.0 if _dense else 54.0
+	var icon_px := 38 if _dense else 32
+	var font_px := 22 if _dense else 16
 	var gap := 10 if _dense else 12
 	var label_col := _formation_menu_label_column(font_px)
 	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
