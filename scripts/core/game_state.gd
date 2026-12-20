@@ -1492,6 +1492,45 @@ func _mission_roll_enemies(pool: Array, count: int) -> Array:
 	return enemies
 
 
+## First clear stays normal. Later replays mix enhanced, then elite, on later tiles.
+func mission_replay_mob_tier(level_bonus: int, tile: int, slot: int, pack_size: int) -> String:
+	var bonus := clampi(level_bonus, 0, 8)
+	if bonus <= 0 or pack_size <= 0:
+		return "normal"
+	var from_end := pack_size - 1 - clampi(slot, 0, pack_size - 1)
+	if bonus >= 4 and tile >= 5 and from_end < 2:
+		return "elite"
+	if bonus >= 3 and tile >= 6 and from_end < 1:
+		return "elite"
+	if bonus >= 4 and tile >= 2:
+		return "enhanced"
+	if bonus >= 3 and tile >= 3 and (slot % 2 == 0):
+		return "enhanced"
+	if bonus >= 2 and tile >= 4 and (slot % 3 == 0):
+		return "enhanced"
+	if bonus >= 1 and tile >= 5 and from_end == 0:
+		return "enhanced"
+	return "normal"
+
+
+## Mission boss tables are fixed. Replay clears raise HP/ATK/DEF with the same per-level curve as trash.
+func scale_mission_boss_def(bdef: Dictionary, level_bonus: int) -> Dictionary:
+	var out := bdef.duplicate(true)
+	var bonus := maxi(0, level_bonus)
+	if bonus <= 0 or out.is_empty():
+		return out
+	var b := float(bonus)
+	out["hp"] = float(out.get("hp", 1000)) * (1.0 + 0.22 * b)
+	out["atk"] = float(out.get("atk", 20)) * (1.0 + 0.12 * b)
+	if out.has("matk"):
+		out["matk"] = float(out.get("matk", 0)) * (1.0 + 0.12 * b)
+	out["def"] = float(out.get("def", 8)) + 0.8 * b
+	if out.has("mdef"):
+		out["mdef"] = float(out.get("mdef", 0)) + 0.8 * b
+	out["mission_replay_bonus"] = bonus
+	return out
+
+
 func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Dictionary:
 	var vid := str(quest_def.get("village_id", current_village_town_id()))
 	if vid == "":

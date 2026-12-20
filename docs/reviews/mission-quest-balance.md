@@ -16,6 +16,7 @@ This review file mirrors the live tables in `data/quests.json` (v5).
 - Trash fights ramp from **3** enemies on tile 1 to **10** on tile 6. Counts follow the tile, not village band or quest difficulty.
 - Final tile is the village boss (`village_boss_links.boss_id`) plus **3** minions. Boss clear completes the mission, shows a battle summary, and resets the map.
 - Replay bumps mob level by +1 per prior clear; max **5** clears per quest per village (`max_clears_per_village`).
+- Replay also scales the village boss with the same per-clear curve, and mixes **enhanced** (then **elite**) trash on later tiles. First run stays all normal.
 
 ## Rewards (base → × band mult)
 
