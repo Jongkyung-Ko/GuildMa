@@ -52,6 +52,13 @@ func _run() -> void:
 		if seen_lords.has(lname):
 			_fail("duplicate lord %s" % lname)
 		seen_lords[lname] = true
+		var lord_portrait := str(lord.get("portrait", ""))
+		if lord_portrait == "" or not FileAccess.file_exists(lord_portrait):
+			_fail("%s lord portrait missing %s" % [castle_id, lord_portrait])
+		elif lord_portrait.ends_with("portrait_lord.png"):
+			_fail("%s lord still uses the shared lord portrait" % castle_id)
+		else:
+			_pass("%s lord portrait" % castle_id)
 		var members: Array = gs.call("get_occupying_members", castle_id)
 		if members.size() != 50:
 			_fail("%s members %d" % [castle_id, members.size()])
@@ -59,6 +66,14 @@ func _run() -> void:
 			_pass("%s has 50 members" % castle_id)
 		var jobs := {"tank": 0, "dps": 0, "healer": 0, "mage": 0}
 		var ids: Dictionary = {}
+		var portraits: Dictionary = {}
+		var shared_portraits := {
+			"res://assets/sprites/characters/portrait_tank.png": true,
+			"res://assets/sprites/characters/portrait_dps.png": true,
+			"res://assets/sprites/characters/portrait_healer.png": true,
+			"res://assets/sprites/characters/portrait_mage.png": true,
+			"res://assets/sprites/characters/portrait_lord.png": true,
+		}
 		for raw in members:
 			if typeof(raw) != TYPE_DICTIONARY:
 				_fail("%s bad member row" % castle_id)
@@ -75,6 +90,15 @@ func _run() -> void:
 			ids[mid] = true
 			if job == "lord":
 				_fail("%s lord listed as member" % castle_id)
+			var portrait := str(raw.get("portrait", ""))
+			if portrait == "" or shared_portraits.has(portrait) or not FileAccess.file_exists(portrait):
+				_fail("%s member %s portrait %s" % [castle_id, mid, portrait])
+			elif portraits.has(portrait):
+				_fail("%s duplicate portrait %s" % [castle_id, portrait])
+			else:
+				portraits[portrait] = mid
+		if portraits.size() == members.size():
+			_pass("%s unique member portraits %d" % [castle_id, portraits.size()])
 		if int(jobs["tank"]) != 12 or int(jobs["dps"]) != 14 or int(jobs["healer"]) != 12 or int(jobs["mage"]) != 12:
 			_fail("%s job mix %s" % [castle_id, str(jobs)])
 		else:

@@ -51,12 +51,31 @@ func _run() -> void:
 			wm.call("_open_guild_info")
 			await _settle()
 			await _shot("guild_info_%s_%s.png" % [castle_id, spec["tag"]], store)
+			_scroll_guild_to_member(wm, "%s_dps_01" % castle_id)
+			await _settle()
+			await _shot("guild_info_%s_roster_%s.png" % [castle_id, spec["tag"]], store)
 			wm.call("_close_guild_info")
 			await _settle()
 			await _shot("guild_info_closed_%s_%s.png" % [castle_id, spec["tag"]], store)
 
 	print("=== OCCUPYING GUILD CAPTURE DONE ===")
 	quit(0)
+
+
+func _scroll_guild_to_member(wm: Node, member_id: String) -> void:
+	var info: Node = wm.get("_guild_info")
+	if info == null:
+		return
+	var buttons = info.get("_card_buttons")
+	if typeof(buttons) != TYPE_DICTIONARY or not buttons.has(member_id):
+		return
+	var card := buttons[member_id] as Control
+	var cards := info.find_child("MemberCards", true, false)
+	if card == null or cards == null:
+		return
+	var scroll := cards.get_parent() as ScrollContainer
+	if scroll:
+		scroll.scroll_vertical = int(card.position.y)
 
 
 func _find_world_map() -> Node:
