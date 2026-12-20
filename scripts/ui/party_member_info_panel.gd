@@ -83,6 +83,11 @@ const MEMBER_CARDS_PER_ROW := 5
 var _focus_id: String = ""
 var _selected_skill: String = ""
 var _dense: bool = false
+## When set, cards/detail read this roster instead of GameState.members.
+var _roster_override: Array = []
+var _view_only: bool = false
+var _members_only: bool = false
+var _list_title: String = "파티원 목록"
 
 var _root: HBoxContainer
 var _list_host: VBoxContainer
@@ -100,8 +105,12 @@ var _equip_picker: Node = null
 
 
 func setup(member_id: String = "") -> void:
-	_dense = size.x > 0.0 and size.x < 1100.0
-	if member_id != "" and not GameState.get_member_by_id(member_id).is_empty():
+	_roster_override = []
+	_view_only = false
+	_members_only = false
+	_list_title = "파티원 목록"
+	_refresh_dense()
+	if member_id != "" and not _lookup_member(member_id).is_empty():
 		_focus_id = member_id
 	elif not GameState.get_member_by_id(GameState.selected_guild_member_id).is_empty():
 		_focus_id = GameState.selected_guild_member_id
@@ -111,17 +120,76 @@ func setup(member_id: String = "") -> void:
 	_rebuild()
 
 
+func setup_external(members: Array, member_id: String = "", view_only: bool = true, members_only: bool = true, list_title: String = "길드원 목록") -> void:
+	## Browse another guild's roster. Does not change the player's selected member.
+	_roster_override = members.duplicate(true)
+	_view_only = view_only
+	_members_only = members_only
+	_list_title = list_title if list_title != "" else "길드원 목록"
+	_refresh_dense()
+	if member_id != "" and not _lookup_member(member_id).is_empty():
+		_focus_id = member_id
+	else:
+		_focus_id = _first_member_id()
+	_selected_skill = ""
+	_rebuild()
+
+
+func _roster() -> Array:
+	if not _roster_override.is_empty():
+		return _roster_override
+	return GameState.members
+
+
+func _lookup_member(member_id: String) -> Dictionary:
+	if member_id == "":
+		return {}
+	if not _roster_override.is_empty():
+		for m in _roster_override:
+			if typeof(m) == TYPE_DICTIONARY and str(m.get("id", "")) == member_id:
+				return m
+		return {}
+	return GameState.get_member_by_id(member_id)
+
+
 func _first_member_id() -> String:
-	for m in GameState.members:
-		if typeof(m) == TYPE_DICTIONARY and str(m.get("id", "")) != "":
+	for m in _roster():
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if _members_only and str(m.get("job", "")) == "lord":
+			continue
+		if str(m.get("id", "")) != "":
 			return str(m.get("id", ""))
 	return ""
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
-		_dense = size.x > 0.0 and size.x < 1100.0
-		call_deferred("_apply_size_targets")
+		var was_dense := _dense
+		_refresh_dense()
+		if _view_only and was_dense != _dense:
+			call_deferred("_rebuild")
+		else:
+			call_deferred("_apply_size_targets")
+
+
+func _refresh_dense() -> void:
+	## canvas_items + expand keeps a tall logical viewport, so short windows
+	## (844×390) must be judged from the physical window, not control size.
+	if _view_only:
+		var win := get_window()
+		if win != null:
+			var wsz: Vector2i = win.size
+			if wsz.x >= 8 and wsz.y >= 8 and wsz.y <= wsz.x:
+				_dense = wsz.y <= 420 or float(wsz.x) / float(wsz.y) >= 2.0
+				return
+	var w := size.x
+	var h := size.y
+	if w <= 1.0 or h <= 1.0:
+		var vp := get_viewport_rect().size
+		w = vp.x
+		h = vp.y
+	_dense = w < 1100.0 or h < 520.0
 
 
 func _fs(pc: float, mobile: float) -> int:
@@ -163,7 +231,7 @@ func _rebuild() -> void:
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 6)
 	list_vb.add_child(title_row)
-	title_row.add_child(_lbl("파티원 목록", 17 if not _dense else 14, GOLD_BRIGHT))
+	title_row.add_child(_lbl(_list_title, 17 if not _dense else 14, GOLD_BRIGHT))
 
 	## Five cards per row, starting at the top. Further members use the next row.
 	var cards_scroll := ScrollContainer.new()
@@ -171,6 +239,7 @@ func _rebuild() -> void:
 	cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cards_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	cards_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	cards_scroll.clip_contents = true
 	list_vb.add_child(cards_scroll)
 	_cards_row = GridContainer.new()
 	_cards_row.name = "MemberCards"
@@ -183,7 +252,8 @@ func _rebuild() -> void:
 	cards_scroll.add_child(_cards_row)
 	_populate_cards()
 
-	var hint := _lbl("ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다.", 11, INK_DIM)
+	var hint_txt := "ⓘ 길드원을 선택하면 상세 정보를 확인할 수 있습니다." if _view_only else "ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다."
+	var hint := _lbl(hint_txt, 11, INK_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list_vb.add_child(hint)
 
@@ -227,18 +297,22 @@ func _rebuild() -> void:
 	_detail_scroll.add_child(scroll_body)
 
 	_populate_detail(scroll_body)
-	_build_demo_section(detail_outer)
+	## Short landscape overlays cannot fit the skill demo and the close button together.
+	if not (_view_only and _dense):
+		_build_demo_section(detail_outer)
 	_build_footer_into(detail_outer)
 	call_deferred("_apply_size_targets")
 
 
 func _apply_size_targets() -> void:
 	_fit_member_card_grid()
+	call_deferred("_snap_view_only_card_rows")
 	if not is_instance_valid(_demo_host) or not is_instance_valid(_detail_panel):
 		return
 	## Skill animation ≈ 35% of detail panel height; width 92–94%.
 	var dh := maxf(_detail_panel.size.y, 200.0)
-	var demo_h := clampf(dh * 0.35, 140.0, 320.0)
+	var demo_floor := 96.0 if _dense else 140.0
+	var demo_h := clampf(dh * 0.35, demo_floor, 320.0)
 	_demo_host.custom_minimum_size = Vector2(0, demo_h)
 	_demo_host.size.y = demo_h
 	_refit_demo_sprites()
@@ -266,6 +340,41 @@ func _fit_member_card_grid() -> void:
 		var portrait := card.find_child("CardPortrait", true, false) as TextureRect
 		if portrait:
 			portrait.custom_minimum_size = Vector2(portrait_side, portrait_side)
+
+
+func _snap_view_only_card_rows() -> void:
+	## Keep whole member cards visible; leftover height stays above the hint.
+	if not _view_only or not is_instance_valid(_cards_row):
+		return
+	var scroll := _cards_row.get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var avail := scroll.size.y
+	if scroll.has_meta("row_budget"):
+		avail = float(scroll.get_meta("row_budget"))
+	elif avail >= 40.0:
+		scroll.set_meta("row_budget", avail)
+	if avail < 40.0:
+		return
+	var card_h := 0.0
+	for card in _cards_row.get_children():
+		if card is Control:
+			card_h = maxf(card_h, (card as Control).size.y)
+	if card_h < 24.0:
+		var tries := int(scroll.get_meta("row_snap_tries", 0))
+		if tries < 4:
+			scroll.set_meta("row_snap_tries", tries + 1)
+			call_deferred("_snap_view_only_card_rows")
+		return
+	var sep := float(10 if _dense else 14)
+	var row_h := card_h + sep
+	var rows := int(floor((avail + sep) / row_h))
+	if rows < 1:
+		return
+	var fitted := float(rows) * row_h - sep
+	if fitted + 1.0 < avail:
+		scroll.custom_minimum_size.y = fitted
+		scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 
 func _framed_panel(use_kit: bool) -> PanelContainer:
@@ -341,12 +450,14 @@ func _populate_cards() -> void:
 	for c in _cards_row.get_children():
 		c.queue_free()
 	_card_buttons.clear()
-	var members: Array = GameState.members
+	var members: Array = _roster()
 	if members.is_empty():
-		_cards_row.add_child(_lbl("파티원이 없습니다.", 13, INK_DIM))
+		_cards_row.add_child(_lbl("길드원이 없습니다." if _view_only else "파티원이 없습니다.", 13, INK_DIM))
 		return
 	for m in members:
 		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if _members_only and str(m.get("job", "")) == "lord":
 			continue
 		var mid := str(m.get("id", ""))
 		if mid == "":
@@ -435,7 +546,8 @@ func _select_member(member_id: String) -> void:
 	if member_id == "" or member_id == _focus_id:
 		return
 	_focus_id = member_id
-	GameState.select_guild_member(member_id)
+	if not _view_only:
+		GameState.select_guild_member(member_id)
 	_selected_skill = ""
 	_rebuild()
 
@@ -472,15 +584,16 @@ func _portrait_frame(tex: Texture2D, port_w: float, port_h: float) -> Control:
 
 
 func _populate_detail(scroll_body: VBoxContainer) -> void:
-	var m := GameState.get_member_by_id(_focus_id)
+	var m := _lookup_member(_focus_id)
 	if m.is_empty():
-		scroll_body.add_child(_lbl("선택된 파티원이 없습니다.", 13, INK_DIM))
+		scroll_body.add_child(_lbl("선택된 길드원이 없습니다." if _view_only else "선택된 파티원이 없습니다.", 13, INK_DIM))
 		return
 	var job := str(m.get("job", ""))
 	var preview := GameState.compute_combat_preview(m)
 	var compact := _dense
 
-	scroll_body.add_child(_lbl("파티원 상세 정보", _fs(18, 14), GOLD_BRIGHT))
+	var detail_title := "길드원 상세 정보" if _view_only else "파티원 상세 정보"
+	scroll_body.add_child(_lbl(detail_title, _fs(18, 14), GOLD_BRIGHT))
 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14 if not compact else 10)
@@ -649,7 +762,8 @@ func _equip_grid(m: Dictionary, compact: bool = false) -> Control:
 	for slot in slots:
 		grid.add_child(_equip_cell(slot, eq, compact))
 	wrap.add_child(grid)
-	wrap.add_child(_lbl("슬롯을 눌러 장착 가능한 장비를 고르세요.", 10 if compact else 11, INK_DIM))
+	var equip_hint := "열람 전용입니다. 장비는 바꿀 수 없습니다." if _view_only else "슬롯을 눌러 장착 가능한 장비를 고르세요."
+	wrap.add_child(_lbl(equip_hint, 10 if compact else 11, INK_DIM))
 	return wrap
 
 
@@ -675,7 +789,7 @@ func _equip_cell(slot: String, eq: Dictionary, compact: bool = false) -> Control
 		tip = str(item.get("name", tip))
 		if enh > 0:
 			tip = "%s +%d" % [tip, enh]
-	cell.tooltip_text = "%s 장착 변경" % tip
+	cell.tooltip_text = tip if _view_only else ("%s 장착 변경" % tip)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.20, 0.12, 0.30, 0.92)
 	sb.border_color = Color(0.72, 0.42, 0.85)
@@ -703,16 +817,22 @@ func _equip_cell(slot: String, eq: Dictionary, compact: bool = false) -> Control
 		btn.texture_pressed = tex
 		btn.texture_hover = tex
 	var slot_copy := slot
-	btn.pressed.connect(func(): _open_equip_picker(slot_copy))
+	if _view_only:
+		btn.disabled = true
+		btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	else:
+		btn.pressed.connect(func(): _open_equip_picker(slot_copy))
 	cell.add_child(btn)
 	return cell
 
 
 func _open_equip_picker(slot: String) -> void:
+	if _view_only:
+		return
 	_close_equip_picker()
 	if _focus_id == "":
 		return
-	var member: Dictionary = GameState.get_member_by_id(_focus_id)
+	var member: Dictionary = _lookup_member(_focus_id)
 	if member.is_empty():
 		return
 	## CanvasLayer + explicit viewport rect so hall clipping / bad anchors can't shove it off-screen.
@@ -1024,7 +1144,7 @@ func _play_skill_demo() -> void:
 			c.queue_free()
 	_demo_sprite = null
 	_demo_fx = null
-	var m := GameState.get_member_by_id(_focus_id)
+	var m := _lookup_member(_focus_id)
 	if m.is_empty():
 		return
 	var job := str(m.get("job", "dps"))
@@ -1111,15 +1231,16 @@ func _build_footer_into(host: VBoxContainer) -> void:
 	foot.add_theme_constant_override("separation", 10)
 	host.add_child(foot)
 
-	var equip_btn := Button.new()
-	equip_btn.text = "장비 관리"
-	equip_btn.custom_minimum_size = Vector2(110 if _dense else 120, 34 if _dense else 38)
-	UIStyle.apply_button(equip_btn)
-	if ResourceLoader.exists(ACTION_HOME):
-		equip_btn.icon = load(ACTION_HOME) as Texture2D
-		equip_btn.expand_icon = true
-	equip_btn.pressed.connect(func(): SceneRouter.go_facility("blacksmith"))
-	foot.add_child(equip_btn)
+	if not _view_only:
+		var equip_btn := Button.new()
+		equip_btn.text = "장비 관리"
+		equip_btn.custom_minimum_size = Vector2(110 if _dense else 120, 34 if _dense else 38)
+		UIStyle.apply_button(equip_btn)
+		if ResourceLoader.exists(ACTION_HOME):
+			equip_btn.icon = load(ACTION_HOME) as Texture2D
+			equip_btn.expand_icon = true
+		equip_btn.pressed.connect(func(): SceneRouter.go_facility("blacksmith"))
+		foot.add_child(equip_btn)
 
 	var close_btn := Button.new()
 	close_btn.text = "닫기"

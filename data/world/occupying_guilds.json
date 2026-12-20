@@ -1,0 +1,3414 @@
+{
+  "version": 1,
+  "note": "Castle occupying AI guilds. Lord is separate from the 50 members.",
+  "guilds": [
+    {
+      "castle_id": "eldria",
+      "guild_id": "ironwall",
+      "guild_name": "아이언월",
+      "level_min": 34,
+      "level_max": 36,
+      "lord": {
+        "id": "eldria_lord",
+        "name": "카론",
+        "job": "lord",
+        "level": 36,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/portrait_lord.png"
+      },
+      "members": [
+        {
+          "id": "eldria_tank_01",
+          "name": "드반",
+          "job": "tank",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_02",
+          "name": "하르크",
+          "job": "tank",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_03",
+          "name": "볼트",
+          "job": "tank",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_04",
+          "name": "그레인",
+          "job": "tank",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_05",
+          "name": "무르",
+          "job": "tank",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_06",
+          "name": "카도",
+          "job": "tank",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_07",
+          "name": "로크",
+          "job": "tank",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_08",
+          "name": "바르그",
+          "job": "tank",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_09",
+          "name": "헬름",
+          "job": "tank",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_10",
+          "name": "토르덴",
+          "job": "tank",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_11",
+          "name": "가릭",
+          "job": "tank",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_tank_12",
+          "name": "울프단",
+          "job": "tank",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_01",
+          "name": "샤렌",
+          "job": "dps",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_02",
+          "name": "키르",
+          "job": "dps",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_03",
+          "name": "벡스",
+          "job": "dps",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_04",
+          "name": "라온",
+          "job": "dps",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_05",
+          "name": "피른",
+          "job": "dps",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_06",
+          "name": "제드",
+          "job": "dps",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_07",
+          "name": "하울",
+          "job": "dps",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_08",
+          "name": "린드",
+          "job": "dps",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_09",
+          "name": "카르멘",
+          "job": "dps",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_10",
+          "name": "듀란",
+          "job": "dps",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_11",
+          "name": "세인",
+          "job": "dps",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_12",
+          "name": "로웬",
+          "job": "dps",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_13",
+          "name": "아샤",
+          "job": "dps",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_dps_14",
+          "name": "브렉",
+          "job": "dps",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_01",
+          "name": "미엘라",
+          "job": "healer",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_02",
+          "name": "소린",
+          "job": "healer",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_03",
+          "name": "엘베",
+          "job": "healer",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_04",
+          "name": "하니",
+          "job": "healer",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_05",
+          "name": "유라",
+          "job": "healer",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_06",
+          "name": "펠",
+          "job": "healer",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_07",
+          "name": "다인",
+          "job": "healer",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_08",
+          "name": "세라프",
+          "job": "healer",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_09",
+          "name": "로엔",
+          "job": "healer",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_10",
+          "name": "키라",
+          "job": "healer",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_11",
+          "name": "벨",
+          "job": "healer",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_healer_12",
+          "name": "아르민",
+          "job": "healer",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_01",
+          "name": "오르덴",
+          "job": "mage",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_02",
+          "name": "실바",
+          "job": "mage",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_03",
+          "name": "네르",
+          "job": "mage",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_04",
+          "name": "카엘",
+          "job": "mage",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_05",
+          "name": "루멘",
+          "job": "mage",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_06",
+          "name": "이스",
+          "job": "mage",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_07",
+          "name": "모르",
+          "job": "mage",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_08",
+          "name": "벨라",
+          "job": "mage",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_09",
+          "name": "자인",
+          "job": "mage",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_10",
+          "name": "휴른",
+          "job": "mage",
+          "level": 36,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_11",
+          "name": "아르카",
+          "job": "mage",
+          "level": 34,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "eldria_mage_12",
+          "name": "노엘",
+          "job": "mage",
+          "level": 35,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        }
+      ]
+    },
+    {
+      "castle_id": "icecrown",
+      "guild_id": "frostwall",
+      "guild_name": "프로스트월",
+      "level_min": 70,
+      "level_max": 72,
+      "lord": {
+        "id": "icecrown_lord",
+        "name": "에이라",
+        "job": "lord",
+        "level": 72,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/portrait_lord.png"
+      },
+      "members": [
+        {
+          "id": "icecrown_tank_01",
+          "name": "스벤",
+          "job": "tank",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_02",
+          "name": "흐로드",
+          "job": "tank",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_03",
+          "name": "에길",
+          "job": "tank",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_04",
+          "name": "비요른",
+          "job": "tank",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_05",
+          "name": "군나르",
+          "job": "tank",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_06",
+          "name": "할바르",
+          "job": "tank",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_07",
+          "name": "시그",
+          "job": "tank",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_08",
+          "name": "토르빈",
+          "job": "tank",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_09",
+          "name": "라그나",
+          "job": "tank",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_10",
+          "name": "울프",
+          "job": "tank",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_11",
+          "name": "프레이",
+          "job": "tank",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_tank_12",
+          "name": "이스렌",
+          "job": "tank",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_01",
+          "name": "스칼디",
+          "job": "dps",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_02",
+          "name": "에이릭",
+          "job": "dps",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_03",
+          "name": "잉그리드",
+          "job": "dps",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_04",
+          "name": "흐레프",
+          "job": "dps",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_05",
+          "name": "솔베이",
+          "job": "dps",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_06",
+          "name": "카르",
+          "job": "dps",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_07",
+          "name": "니다",
+          "job": "dps",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_08",
+          "name": "브린",
+          "job": "dps",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_09",
+          "name": "아스트",
+          "job": "dps",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_10",
+          "name": "로키",
+          "job": "dps",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_11",
+          "name": "헤딘",
+          "job": "dps",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_12",
+          "name": "시프",
+          "job": "dps",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_13",
+          "name": "프레이아",
+          "job": "dps",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_dps_14",
+          "name": "발드",
+          "job": "dps",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_01",
+          "name": "에일린",
+          "job": "healer",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_02",
+          "name": "시그리드",
+          "job": "healer",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_03",
+          "name": "힐드",
+          "job": "healer",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_04",
+          "name": "라그나힐",
+          "job": "healer",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_05",
+          "name": "잉가",
+          "job": "healer",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_06",
+          "name": "솔",
+          "job": "healer",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_07",
+          "name": "비르",
+          "job": "healer",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_08",
+          "name": "아스타",
+          "job": "healer",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_09",
+          "name": "군힐",
+          "job": "healer",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_10",
+          "name": "토라",
+          "job": "healer",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_11",
+          "name": "헬가",
+          "job": "healer",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_healer_12",
+          "name": "이드",
+          "job": "healer",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_01",
+          "name": "에이빈",
+          "job": "mage",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_02",
+          "name": "프리그",
+          "job": "mage",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_03",
+          "name": "노른",
+          "job": "mage",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_04",
+          "name": "스카디",
+          "job": "mage",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_05",
+          "name": "이미르",
+          "job": "mage",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_06",
+          "name": "흐림",
+          "job": "mage",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_07",
+          "name": "요툰",
+          "job": "mage",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_08",
+          "name": "비프",
+          "job": "mage",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_09",
+          "name": "갈",
+          "job": "mage",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_10",
+          "name": "룬",
+          "job": "mage",
+          "level": 72,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_11",
+          "name": "시그룬",
+          "job": "mage",
+          "level": 70,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "icecrown_mage_12",
+          "name": "에다",
+          "job": "mage",
+          "level": 71,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        }
+      ]
+    },
+    {
+      "castle_id": "abysscal",
+      "guild_id": "abyssguard",
+      "guild_name": "어비스가드",
+      "level_min": 98,
+      "level_max": 100,
+      "lord": {
+        "id": "abysscal_lord",
+        "name": "네르갈",
+        "job": "lord",
+        "level": 100,
+        "exp": 0,
+        "grade": "C",
+        "stats": {
+          "str": 10,
+          "vit": 10,
+          "agi": 10,
+          "int": 10,
+          "wis": 10
+        },
+        "skills": [
+          "지휘",
+          "수비",
+          "돌격"
+        ],
+        "traits": [],
+        "equipment": {
+          "weapon": "",
+          "armor": "",
+          "accessory": ""
+        },
+        "portrait": "res://assets/sprites/characters/portrait_lord.png"
+      },
+      "members": [
+        {
+          "id": "abysscal_tank_01",
+          "name": "말록",
+          "job": "tank",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_02",
+          "name": "드레이크",
+          "job": "tank",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_03",
+          "name": "고르",
+          "job": "tank",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_04",
+          "name": "바알",
+          "job": "tank",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_05",
+          "name": "모르그",
+          "job": "tank",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_06",
+          "name": "자그",
+          "job": "tank",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_07",
+          "name": "카르노",
+          "job": "tank",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_08",
+          "name": "벨리알",
+          "job": "tank",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_09",
+          "name": "아몬",
+          "job": "tank",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_10",
+          "name": "하자르",
+          "job": "tank",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_11",
+          "name": "오르쿠스",
+          "job": "tank",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_tank_12",
+          "name": "그림",
+          "job": "tank",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "방패 막기",
+            "도발",
+            "견고함"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_01",
+          "name": "나이라",
+          "job": "dps",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_02",
+          "name": "벡사",
+          "job": "dps",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_03",
+          "name": "키로스",
+          "job": "dps",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_04",
+          "name": "라자",
+          "job": "dps",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_05",
+          "name": "세이블",
+          "job": "dps",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_06",
+          "name": "모르웬",
+          "job": "dps",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_07",
+          "name": "아자",
+          "job": "dps",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_08",
+          "name": "헬리",
+          "job": "dps",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_09",
+          "name": "보락스",
+          "job": "dps",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_10",
+          "name": "네메",
+          "job": "dps",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_11",
+          "name": "자르",
+          "job": "dps",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_12",
+          "name": "리리스",
+          "job": "dps",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_13",
+          "name": "오닉스",
+          "job": "dps",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_dps_14",
+          "name": "카르시",
+          "job": "dps",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "연속 베기",
+            "급습",
+            "일섬"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_01",
+          "name": "세레나",
+          "job": "healer",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_02",
+          "name": "이브",
+          "job": "healer",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_03",
+          "name": "모르나",
+          "job": "healer",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_04",
+          "name": "벨라돈",
+          "job": "healer",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_05",
+          "name": "아스트라",
+          "job": "healer",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_06",
+          "name": "녹스",
+          "job": "healer",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_07",
+          "name": "이시스",
+          "job": "healer",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_08",
+          "name": "라일라",
+          "job": "healer",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_09",
+          "name": "오필",
+          "job": "healer",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_10",
+          "name": "네뷸",
+          "job": "healer",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_11",
+          "name": "사빈",
+          "job": "healer",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_healer_12",
+          "name": "미라주",
+          "job": "healer",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "치유",
+            "축복",
+            "보호막"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_01",
+          "name": "아자젤",
+          "job": "mage",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_02",
+          "name": "벨페",
+          "job": "mage",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_03",
+          "name": "메피",
+          "job": "mage",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_04",
+          "name": "오르부스",
+          "job": "mage",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_05",
+          "name": "카오스",
+          "job": "mage",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_06",
+          "name": "닉스",
+          "job": "mage",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_07",
+          "name": "에레",
+          "job": "mage",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_08",
+          "name": "타르타",
+          "job": "mage",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_09",
+          "name": "심연",
+          "job": "mage",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_10",
+          "name": "모르페",
+          "job": "mage",
+          "level": 100,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_11",
+          "name": "하데스",
+          "job": "mage",
+          "level": 98,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        },
+        {
+          "id": "abysscal_mage_12",
+          "name": "레테",
+          "job": "mage",
+          "level": 99,
+          "exp": 0,
+          "grade": "C",
+          "stats": {},
+          "skills": [
+            "마력탄",
+            "화염구",
+            "냉기탄"
+          ],
+          "traits": [],
+          "equipment": {
+            "weapon": "",
+            "armor": "",
+            "accessory": ""
+          },
+          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "in_party": false
+        }
+      ]
+    }
+  ]
+}

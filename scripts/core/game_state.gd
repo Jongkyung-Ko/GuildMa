@@ -39,6 +39,8 @@ var special_encounters_cleared: Dictionary = {}
 var castle_owners: Dictionary = {}
 ## Cached world_map_markers.json root (castles + villages).
 var world_map_data: Dictionary = {}
+## Castle occupying AI guilds keyed by castle_id.
+var occupying_guilds: Dictionary = {}
 
 var gold: int = 0
 var reputation: int = 0
@@ -120,6 +122,7 @@ func _load_static_data() -> void:
 	_apply_boss_design_overlay()
 	_combat_balance = _read_json("res://data/combat/balance_combat.json")
 	world_map_data = _read_json("res://data/world/world_map_markers.json")
+	_load_occupying_guilds()
 	leveling = _read_json("res://data/design/leveling.json")
 
 
@@ -2955,6 +2958,48 @@ func get_boss_for_special_encounter(encounter_id: String) -> Dictionary:
 
 func is_boss_cleared(boss_id: String) -> bool:
 	return bool(bosses_cleared.get(boss_id, false))
+
+
+func _load_occupying_guilds() -> void:
+	occupying_guilds.clear()
+	var root := _read_json("res://data/world/occupying_guilds.json")
+	for raw in root.get("guilds", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var castle_id := str(raw.get("castle_id", ""))
+		if castle_id == "":
+			continue
+		occupying_guilds[castle_id] = raw
+
+
+func get_occupying_guild(castle_id: String) -> Dictionary:
+	if occupying_guilds.is_empty():
+		_load_occupying_guilds()
+	var guild = occupying_guilds.get(castle_id, {})
+	return guild if typeof(guild) == TYPE_DICTIONARY else {}
+
+
+func get_occupying_guild_name(castle_id: String) -> String:
+	return str(get_occupying_guild(castle_id).get("guild_name", ""))
+
+
+func get_occupying_lord(castle_id: String) -> Dictionary:
+	var lord = get_occupying_guild(castle_id).get("lord", {})
+	return lord if typeof(lord) == TYPE_DICTIONARY else {}
+
+
+func get_occupying_members(castle_id: String) -> Array:
+	var members_raw = get_occupying_guild(castle_id).get("members", [])
+	if typeof(members_raw) != TYPE_ARRAY:
+		return []
+	var out: Array = []
+	for raw in members_raw:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		if str(raw.get("job", "")) == "lord":
+			continue
+		out.append(raw)
+	return out
 
 
 func get_castle_marker(castle_id: String) -> Dictionary:
