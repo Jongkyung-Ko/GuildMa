@@ -100,6 +100,13 @@ const MI_NAV_BAR := {
 	MENU_FACILITY: "res://assets/ui/guild/menu/bars/bar_town_%s.png",
 }
 const MI_NAV_BAR_ASPECT := 3.55
+## Clean icon crops for the formation menu. Source glyphs bake the label into the art.
+const FORMATION_MENU_ICON := {
+	MENU_MEMBERS: "res://assets/ui/guild/menu/icons/icon_member_%s.png",
+	MENU_PARTY: "res://assets/ui/guild/menu/icons/icon_party_%s.png",
+	MENU_STATS: "res://assets/ui/guild/menu/icons/icon_member_%s.png",
+	MENU_FACILITY: "res://assets/ui/guild/menu/icons/icon_town_%s.png",
+}
 
 var _mode: String = MENU_MEMBERS
 var _assign_kind: String = ""
@@ -128,6 +135,8 @@ var _footer: HBoxContainer
 var _overlay: ColorRect
 var _overlay_panel: PanelContainer
 var _nav_buttons: Dictionary = {}
+var _formation_menu: PanelContainer
+var _formation_menu_buttons: Dictionary = {}
 var _layout_built: bool = false
 var _formation: Control = null
 var _duty_result: ColorRect = null
@@ -932,8 +941,176 @@ func _nav_rail_width(content_w: float) -> float:
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 	if _nav_box == null:
 		return
+	## Party formation uses the facility-style icon+label menu. Other guild pages keep painted bars.
+	if _formation != null and is_instance_valid(_formation) and _formation.visible:
+		_fit_formation_menu_nav(nav_w, rail_h)
+		return
+	_show_painted_nav()
 	## Every guild page uses the same painted bars (native aspect, no redraw).
 	_fit_member_info_nav(nav_w, rail_h)
+
+
+func _ensure_formation_menu() -> void:
+	if _formation_menu != null and is_instance_valid(_formation_menu):
+		return
+	var host := _ensure_nav_host()
+	_formation_menu = PanelContainer.new()
+	_formation_menu.name = "FormationMenu"
+	_formation_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+	_formation_menu.z_index = 7
+	_formation_menu.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	host.add_child(_formation_menu)
+	var box := VBoxContainer.new()
+	box.name = "FormationMenuBox"
+	box.add_theme_constant_override("separation", 6)
+	_formation_menu.add_child(box)
+	var title := UIStyle.label("길드 메뉴", 14, UIStyle.TEXT_DIM)
+	title.name = "FormationMenuTitle"
+	box.add_child(title)
+	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+		var b := Button.new()
+		b.name = "FormationMenuBtn_%s" % mid
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = ""
+		b.clip_contents = true
+		UIStyle.apply_button(b)
+		b.pressed.connect(_make_mode_cb(mid))
+		var row := HBoxContainer.new()
+		row.name = "Row"
+		row.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(row)
+		var icon := TextureRect.new()
+		icon.name = "Icon"
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		var lab := UIStyle.label(str(MI_NAV_LABEL.get(mid, "")), 14, UIStyle.TEXT)
+		lab.name = "Caption"
+		lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(lab)
+		box.add_child(b)
+		_formation_menu_buttons[mid] = b
+
+
+func _formation_menu_button_style(selected: bool, dense: bool) -> StyleBoxFlat:
+	var s := UIStyle.button_pressed() if selected else UIStyle.button_normal()
+	s.content_margin_left = 6 if dense else 10
+	s.content_margin_right = 6 if dense else 10
+	s.content_margin_top = 2
+	s.content_margin_bottom = 2
+	return s
+
+
+func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
+	_ensure_formation_menu()
+	_nav_box.visible = false
+	var nav_scroll := _nav_box.get_parent() as Control
+	if nav_scroll:
+		nav_scroll.visible = false
+		nav_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_formation_menu.visible = true
+	var panel_sb := UIStyle.panel_style()
+	var pad := 8 if _dense else 12
+	panel_sb.content_margin_left = pad
+	panel_sb.content_margin_right = pad
+	panel_sb.content_margin_top = 8 if _dense else 10
+	panel_sb.content_margin_bottom = 8 if _dense else 10
+	_formation_menu.add_theme_stylebox_override("panel", panel_sb)
+	var inset := 2.0
+	var menu_size := Vector2(maxf(nav_w - inset * 2.0, 72.0), rail_h)
+	_formation_menu.position = Vector2(inset, 0)
+	_formation_menu.size = menu_size
+	_formation_menu.custom_minimum_size = menu_size
+	var box := _formation_menu.get_node_or_null("FormationMenuBox") as VBoxContainer
+	if box:
+		box.add_theme_constant_override("separation", 5 if _dense else 6)
+	var title := _formation_menu.find_child("FormationMenuTitle", true, false) as Label
+	if title:
+		var title_px := 13 if _dense else 16
+		title.add_theme_font_size_override("font_size", title_px)
+		var ui := get_node_or_null("/root/UIStyle")
+		if ui and ui.has_method("apply_font"):
+			ui.call("apply_font", title, title_px)
+	var btn_h := 44.0 if _dense else 54.0
+	var icon_px := 22 if _dense else 32
+	var font_px := 13 if _dense else 16
+	var gap := 8 if _dense else 12
+	var label_col := _formation_menu_label_column(font_px)
+	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+		var b: Button = _formation_menu_buttons.get(mid)
+		if b == null or not is_instance_valid(b):
+			continue
+		## Formation always highlights 파티 편성.
+		var selected := str(mid) == MENU_PARTY
+		var icon_path := str(FORMATION_MENU_ICON.get(mid, "")) % ("on" if selected else "off")
+		b.text = ""
+		b.icon = null
+		b.custom_minimum_size = Vector2(0, btn_h)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var normal := _formation_menu_button_style(selected, _dense)
+		var hover := normal.duplicate() as StyleBoxFlat
+		hover.bg_color = Color(0.32, 0.26, 0.14, 1)
+		hover.border_color = UIStyle.GOLD_BRIGHT
+		b.add_theme_stylebox_override("normal", normal)
+		b.add_theme_stylebox_override("hover", hover)
+		b.add_theme_stylebox_override("pressed", normal)
+		b.add_theme_stylebox_override("focus", normal)
+		var row := b.get_node_or_null("Row") as HBoxContainer
+		if row:
+			row.add_theme_constant_override("separation", gap)
+			var icon := row.get_node_or_null("Icon") as TextureRect
+			if icon:
+				icon.texture = _load_tex(icon_path)
+				icon.custom_minimum_size = Vector2(icon_px, icon_px)
+			var lab := row.get_node_or_null("Caption") as Label
+			if lab:
+				lab.text = str(MI_NAV_LABEL.get(mid, ""))
+				lab.custom_minimum_size = Vector2(label_col, 0)
+				lab.add_theme_font_size_override("font_size", font_px)
+				lab.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT if selected else UIStyle.TEXT)
+				var ui2 := get_node_or_null("/root/UIStyle")
+				if ui2 and ui2.has_method("apply_font"):
+					ui2.call("apply_font", lab, font_px)
+
+
+func _formation_menu_label_column(font_px: int) -> float:
+	## Longest caption keeps every label on one shared start x.
+	var widest := 0.0
+	var probe: Label = null
+	for b in _formation_menu_buttons.values():
+		if b is Button:
+			probe = (b as Button).get_node_or_null("Row/Caption") as Label
+			if probe:
+				break
+	var font: Font = null
+	if probe:
+		font = probe.get_theme_font("font")
+	if font == null:
+		return float(font_px) * 4.2
+	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+		var text := str(MI_NAV_LABEL.get(mid, ""))
+		widest = maxf(widest, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x)
+	return ceilf(widest)
+
+
+func _show_painted_nav() -> void:
+	if _formation_menu and is_instance_valid(_formation_menu):
+		_formation_menu.visible = false
+	if _nav_box:
+		_nav_box.visible = true
+		var nav_scroll := _nav_box.get_parent() as Control
+		if nav_scroll:
+			nav_scroll.visible = true
+			nav_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 
 
 func _fit_member_info_nav(nav_w: float, rail_h: float) -> void:
@@ -1138,7 +1315,7 @@ func _refresh_nav() -> void:
 	if scroll:
 		scroll.custom_minimum_size = Vector2(rail_w, 0)
 		scroll.size = Vector2(rail_w, rail_h)
-	_fit_member_info_nav(rail_w, rail_h)
+	_fit_nav_rail(rail_w, rail_h)
 
 
 func _refresh_hall() -> void:
