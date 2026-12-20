@@ -23,3 +23,5 @@ World-map castle markers open a siege hub. Players challenge that castle’s thr
 
 ## Out of scope (later)
 Full AI guild warfare, gate/facility stages, online PvP sieges, castle economy perks.
+
+성마다 다른 점령 길드 이름, 군주, 길드원 50명, 수성 시 성문당 10명 배치는 `GuildMaster_Castle_Occupying_Guilds_v1.0.md`에 정의한다. 현재 런타임은 이 MVP와 공성 전장 코드를 유지한다.

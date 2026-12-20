@@ -6,7 +6,12 @@ class_name SiegeBattle
 
 const GATES := ["서문", "중문", "동문"]
 const MAX_PER_GATE := 10
-const ENEMY_GUILD := "아이언월"
+## Fallback when a castle has no occupying-guild row.
+const ENEMY_GUILD_FALLBACK := "아이언월"
+var ENEMY_GUILD: String = ENEMY_GUILD_FALLBACK
+var castle_id: String = ""
+## Gate job mix from occupying-guild design: tank 2 / healer 2 / mage 2 / dps 4.
+const GATE_JOB_QUOTA := {"tank": 2, "healer": 2, "mage": 2, "dps": 4}
 ## ~100s under ~10 early DPS/mage swingers (atk floor after GATE_DEF).
 const GATE_HP_MAX := 800.0
 const GATE_DEF := 10.0
@@ -54,6 +59,7 @@ func setup() -> void:
 	outcome = ""
 	outcome_reason = ""
 	_load_roster()
+	_bind_occupying_guild()
 	_spawn_defenders()
 	_spawn_def_lord()
 	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명 + 군주 · 제한 %d분" % [
@@ -140,7 +146,75 @@ func _fallback_members() -> Array:
 	return out
 
 
+func _bind_occupying_guild() -> void:
+	castle_id = ""
+	ENEMY_GUILD = ENEMY_GUILD_FALLBACK
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		castle_id = str(tree.root.get_meta("siege_castle_id", ""))
+	var gs := _game_state()
+	if gs != null and castle_id != "" and gs.has_method("get_occupying_guild_name"):
+		var gname := str(gs.call("get_occupying_guild_name", castle_id))
+		if gname != "":
+			ENEMY_GUILD = gname
+
+
+func _occupying_members() -> Array:
+	var gs := _game_state()
+	if gs == null or castle_id == "" or not gs.has_method("get_occupying_members"):
+		return []
+	var rows = gs.call("get_occupying_members", castle_id)
+	return rows if typeof(rows) == TYPE_ARRAY else []
+
+
 func _spawn_defenders() -> void:
+	var occupying := _occupying_members()
+	if occupying.size() >= MAX_PER_GATE * GATES.size():
+		_spawn_occupying_defenders(occupying)
+	else:
+		_spawn_mirrored_defenders()
+	var archer_lv := _defender_archer_level()
+	for gate in GATES:
+		for a in range(DEF_ARCHERS_PER_GATE):
+			var archer := _make_unit(_unnamed_archer(a, archer_lv), "def_%s_archer_%d" % [gate, a], "def")
+			defenders[gate].append(archer)
+
+
+func _spawn_occupying_defenders(members: Array) -> void:
+	## 50-member guild: each member stands on at most one gate. 10 per gate by job quota.
+	var pools := {"tank": [], "healer": [], "mage": [], "dps": []}
+	for raw in members:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var job := str(raw.get("job", "dps"))
+		if not pools.has(job):
+			job = "dps"
+		pools[job].append(raw)
+	for gate in GATES:
+		var slot := 0
+		for job in ["tank", "healer", "mage", "dps"]:
+			var need := int(GATE_JOB_QUOTA.get(job, 0))
+			for _i in range(need):
+				if pools[job].is_empty():
+					break
+				var src: Dictionary = pools[job].pop_front()
+				defenders[gate].append(_make_unit(src, "def_%s_%d" % [gate, slot], "def"))
+				slot += 1
+		while slot < MAX_PER_GATE:
+			var filled := false
+			for job in ["dps", "tank", "healer", "mage"]:
+				if pools[job].is_empty():
+					continue
+				var extra: Dictionary = pools[job].pop_front()
+				defenders[gate].append(_make_unit(extra, "def_%s_%d" % [gate, slot], "def"))
+				slot += 1
+				filled = true
+				break
+			if not filled:
+				break
+
+
+func _spawn_mirrored_defenders() -> void:
 	if roster.is_empty():
 		return
 	var n := 0
@@ -150,9 +224,16 @@ func _spawn_defenders() -> void:
 			n += 1
 			var unit := _make_unit(src, "def_%s_%d" % [gate, i], "def")
 			defenders[gate].append(unit)
-		for a in range(DEF_ARCHERS_PER_GATE):
-			var archer := _make_unit(_unnamed_archer(a), "def_%s_archer_%d" % [gate, a], "def")
-			defenders[gate].append(archer)
+
+
+func _defender_archer_level() -> int:
+	var gs := _game_state()
+	if gs != null and castle_id != "" and gs.has_method("get_occupying_guild"):
+		var guild: Dictionary = gs.call("get_occupying_guild", castle_id)
+		var lv := int(guild.get("level_min", 0))
+		if lv > 0:
+			return lv
+	return 3
 
 
 func _spawn_def_lord() -> void:
@@ -165,6 +246,11 @@ func _spawn_def_lord() -> void:
 		"level": 7,
 		"portrait": "res://assets/sprites/characters/portrait_lord.png",
 	}
+	var gs := _game_state()
+	if gs != null and castle_id != "" and gs.has_method("get_occupying_lord"):
+		var lord: Dictionary = gs.call("get_occupying_lord", castle_id)
+		if not lord.is_empty():
+			src = lord.duplicate(true)
 	def_lord = _make_unit(src, "def_lord", "def")
 	## Tougher than a normal mirror unit so the lord can hold a lane.
 	var hp := float(def_lord.get("hp", 200.0)) * 1.85
@@ -185,13 +271,13 @@ func mark_def_lord_defeated() -> void:
 	log_line = "%s 군주가 쓰러졌습니다" % ENEMY_GUILD
 
 
-func _unnamed_archer(index: int) -> Dictionary:
+func _unnamed_archer(index: int, level: int = 3) -> Dictionary:
 	return {
 		"id": "def_archer_%d" % index,
 		"name": "무명 궁수",
 		"job": "dps",
 		"sub_job": "archer",
-		"level": 3,
+		"level": maxi(1, level),
 		"sprite_dir": "res://assets/sprites/characters/motion_drafts/dps_soren",
 		"portrait": "res://assets/sprites/characters/portrait_drafts/portrait_dps_soren.png",
 	}

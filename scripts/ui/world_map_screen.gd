@@ -7,6 +7,7 @@ extends Control
 
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BG_PATH := "res://assets/backgrounds/world_map_background.jpg"
+const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 ## Design plate matches map art aspect (1024×576) scaled into 1280×720 shell.
 const MAP_DESIGN := Vector2(1280, 720)
 
@@ -27,8 +28,12 @@ var _expedition_btn: Button
 var _dungeon_btn: Button
 var _town_btn: Button
 var _siege_btn: Button
+var _guild_btn: Button
 var _status_label: Label
 var _marker_buttons: Dictionary = {}
+var _guild_overlay: Control
+var _guild_info: Control
+var _guild_castle_id: String = ""
 
 
 func _ready() -> void:
@@ -146,10 +151,12 @@ func _build_select_panel() -> void:
 
 	box.add_child(UIStyle.label("선택 정보", 14, UIStyle.TEXT_DIM))
 	_panel_title = UIStyle.label("—", 22, UIStyle.GOLD_BRIGHT)
+	_panel_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_panel_title)
 	_panel_region = UIStyle.label("", 14, UIStyle.TEXT)
 	box.add_child(_panel_region)
 	_panel_kind = UIStyle.label("", 13, UIStyle.TEXT_DIM)
+	_panel_kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_panel_kind)
 
 	var sep := ColorRect.new()
@@ -157,14 +164,27 @@ func _build_select_panel() -> void:
 	sep.custom_minimum_size = Vector2(0, 2)
 	box.add_child(sep)
 
+	var info_scroll := ScrollContainer.new()
+	info_scroll.name = "SelectInfoScroll"
+	info_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	info_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	box.add_child(info_scroll)
+
+	var info_box := VBoxContainer.new()
+	info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_box.add_theme_constant_override("separation", 8)
+	info_scroll.add_child(info_box)
+
 	_panel_body = UIStyle.label("", 14, UIStyle.TEXT)
 	_panel_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_panel_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(_panel_body)
+	_panel_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_box.add_child(_panel_body)
 
 	_panel_bosses = UIStyle.label("", 14, UIStyle.GOLD_BRIGHT)
 	_panel_bosses.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_panel_bosses)
+	_panel_bosses.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_box.add_child(_panel_bosses)
 
 	_status_label = UIStyle.label(
 		"마을 마커를 클릭하면 그 마을로 이동합니다. 사냥터·던전은 현재 머물고 있는 마을의 것만 입장할 수 있습니다.",
@@ -172,6 +192,8 @@ func _build_select_panel() -> void:
 		UIStyle.TEXT_DIM
 	)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	## Keep the action hint outside the scroll so short landscape windows do not clip it.
 	box.add_child(_status_label)
 
 	_party_btn = Button.new()
@@ -208,6 +230,14 @@ func _build_select_panel() -> void:
 	UIStyle.apply_button(_siege_btn)
 	_siege_btn.pressed.connect(_enter_siege)
 	box.add_child(_siege_btn)
+
+	_guild_btn = Button.new()
+	_guild_btn.name = "GuildInfoBtn"
+	_guild_btn.text = "길드 정보"
+	_guild_btn.custom_minimum_size = Vector2(0, 42)
+	UIStyle.apply_button(_guild_btn)
+	_guild_btn.pressed.connect(_open_guild_info)
+	box.add_child(_guild_btn)
 
 	_travel_btn = Button.new()
 	_travel_btn.text = "출발 마을로 돌아가기"
@@ -304,9 +334,43 @@ func _norm_pos(raw) -> Vector2:
 	return Vector2(0.5, 0.5)
 
 
+func _short_landscape() -> bool:
+	var win := get_window()
+	if win == null:
+		return false
+	var wsz: Vector2i = win.size
+	if wsz.x < 8 or wsz.y < 8 or wsz.y > wsz.x:
+		return false
+	return wsz.y <= 420
+
+
+func _apply_short_chrome() -> void:
+	var short := _short_landscape()
+	var action_h := 32.0 if short else 42.0
+	var village_h := 30.0 if short else 36.0
+	if _siege_btn:
+		_siege_btn.custom_minimum_size = Vector2(0, action_h)
+	if _guild_btn:
+		_guild_btn.custom_minimum_size = Vector2(0, action_h)
+	if _travel_btn:
+		_travel_btn.custom_minimum_size = Vector2(0, action_h)
+	if _party_btn:
+		_party_btn.custom_minimum_size = Vector2(0, village_h)
+	if _expedition_btn:
+		_expedition_btn.custom_minimum_size = Vector2(0, village_h)
+	if _dungeon_btn:
+		_dungeon_btn.custom_minimum_size = Vector2(0, village_h)
+	if _town_btn:
+		_town_btn.custom_minimum_size = Vector2(0, village_h)
+	if _panel:
+		_panel.offset_top = 68.0 if short else 76.0
+		_panel.offset_bottom = -8.0 if short else -16.0
+
+
 func _layout_map() -> void:
 	if _map_host == null:
 		return
+	_apply_short_chrome()
 	var view := size
 	if view.x < 32.0 or view.y < 32.0:
 		view = MAP_DESIGN
@@ -353,7 +417,12 @@ func _select_marker(mid: String) -> void:
 	var kind := str(m.get("kind", "village"))
 	var is_home := bool(m.get("is_home", false)) or mid == _home_id
 	if kind == "castle":
-		_panel_kind.text = "성채 · Castle"
+		var gname := GameState.get_occupying_guild_name(mid) if GameState else ""
+		var lord: Dictionary = GameState.get_occupying_lord(mid) if GameState else {}
+		if gname != "":
+			_panel_kind.text = "성채 · 점령 길드 %s · 군주 %s" % [gname, str(lord.get("name", "—"))]
+		else:
+			_panel_kind.text = "성채 · Castle"
 	elif is_home:
 		_panel_kind.text = "출발 마을 · Home Town"
 	else:
@@ -409,6 +478,8 @@ func _select_marker(mid: String) -> void:
 	var can_siege := kind == "castle" and mid == home_castle_id
 	_siege_btn.visible = kind == "castle"
 	_siege_btn.disabled = not can_siege
+	_guild_btn.visible = kind == "castle"
+	_guild_btn.disabled = kind != "castle"
 	if can_siege:
 		_siege_btn.text = "공성전 입장"
 	elif kind == "castle":
@@ -429,9 +500,9 @@ func _select_marker(mid: String) -> void:
 		_dungeon_btn.text = "던전 없음"
 		_status_label.text = "이 마을의 사냥터·던전 데이터가 없습니다."
 	elif kind == "castle" and can_siege:
-		_status_label.text = "소속 마을의 성입니다. 공성전 화면에 입장할 수 있습니다."
+		_status_label.text = "공성전을 하거나 점령 길드 정보를 볼 수 있습니다."
 	elif kind == "castle":
-		_status_label.text = "공성전은 현재 소속 마을(%s)의 성에서만 진행합니다." % _find_marker(current_vid).get("name_ko", current_vid)
+		_status_label.text = "길드 정보는 볼 수 있습니다. 공성전은 소속 성만 가능합니다."
 	else:
 		_status_label.text = "마을을 선택하세요."
 
@@ -454,13 +525,8 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 		SceneRouter.go_village_town(mid)
 		return
 	if kind == "castle":
-		# Affiliated castle → new siege battlefield GUI.
-		# Other castles keep the older castle-hub overview.
-		var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
-		if mid == _affiliated_castle_id(current_vid):
-			_enter_siege()
-		else:
-			SceneRouter.go_castle(mid)
+		## Stay on the map and open the castle action menu.
+		_select_marker(mid)
 		return
 	_select_marker(mid)
 
@@ -484,13 +550,74 @@ func _enter_siege() -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
 	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
-	var castle_id := _affiliated_castle_id(current_vid)
-	if castle_id == "":
-		_status_label.text = "소속 마을의 성을 찾을 수 없습니다."
+	var castle_id := _selected_id if str(_find_marker(_selected_id).get("kind", "")) == "castle" else _affiliated_castle_id(current_vid)
+	if castle_id == "" or castle_id != _affiliated_castle_id(current_vid):
+		_status_label.text = "공성전은 현재 소속 마을의 성에서만 진행합니다."
 		if GameState:
-			GameState.emit_message("소속 마을의 성을 찾을 수 없습니다.", true)
+			GameState.emit_message("공성전은 현재 소속 마을의 성에서만 진행합니다.", true)
 		return
 	SceneRouter.go_siege(castle_id, current_vid)
+
+
+func _open_guild_info() -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	var marker := _find_marker(_selected_id)
+	if str(marker.get("kind", "")) != "castle":
+		return
+	_guild_castle_id = _selected_id
+	_ensure_guild_overlay()
+	_guild_overlay.visible = true
+	_guild_overlay.move_to_front()
+	var members: Array = GameState.get_occupying_members(_guild_castle_id) if GameState else []
+	var gname := GameState.get_occupying_guild_name(_guild_castle_id) if GameState else "길드"
+	_guild_info.call("setup_external", members, "", true, true, "%s 길드원" % gname)
+	call_deferred("_fit_guild_info")
+
+
+func _ensure_guild_overlay() -> void:
+	if _guild_overlay != null and is_instance_valid(_guild_overlay):
+		return
+	_guild_overlay = Control.new()
+	_guild_overlay.name = "GuildInfoOverlay"
+	_guild_overlay.set_anchors_preset(PRESET_FULL_RECT)
+	_guild_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_guild_overlay.visible = false
+	_guild_overlay.z_index = 40
+	add_child(_guild_overlay)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.04, 0.07, 0.94)
+	dim.set_anchors_preset(PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_guild_overlay.add_child(dim)
+
+	_guild_info = PartyMemberInfoPanelScript.new()
+	_guild_info.name = "OccupyingGuildInfo"
+	_guild_info.set_anchors_preset(PRESET_FULL_RECT)
+	_guild_info.offset_left = 12
+	_guild_info.offset_right = -12
+	_guild_info.offset_top = 10
+	_guild_info.offset_bottom = -10
+	_guild_overlay.add_child(_guild_info)
+	_guild_info.closed.connect(_close_guild_info)
+
+
+func _fit_guild_info() -> void:
+	if _guild_info == null or not is_instance_valid(_guild_info):
+		return
+	if _guild_info.has_method("_apply_size_targets"):
+		_guild_info.call("_apply_size_targets")
+
+
+func _close_guild_info() -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	if _guild_overlay != null and is_instance_valid(_guild_overlay):
+		_guild_overlay.visible = false
+	_guild_castle_id = ""
+	if _selected_id != "":
+		_select_marker(_selected_id)
 
 
 func _return_home() -> void:
@@ -568,5 +695,8 @@ func _enter_selected(kind: String) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_return_home()
+		if _guild_overlay != null and is_instance_valid(_guild_overlay) and _guild_overlay.visible:
+			_close_guild_info()
+		else:
+			_return_home()
 		get_viewport().set_input_as_handled()

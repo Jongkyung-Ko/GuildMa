@@ -107,7 +107,12 @@ func _refresh() -> void:
 		_owner_l.text = "소유: 플레이어 길드"
 		_owner_l.add_theme_color_override("font_color", UIStyle.OK)
 	else:
-		_owner_l.text = "소유: AI 수비 길드"
+		var gname := GameState.get_occupying_guild_name(castle_id) if GameState else ""
+		var lord: Dictionary = GameState.get_occupying_lord(castle_id) if GameState else {}
+		if gname != "":
+			_owner_l.text = "소유: %s · 군주 %s" % [gname, str(lord.get("name", "—"))]
+		else:
+			_owner_l.text = "소유: AI 수비 길드"
 		_owner_l.add_theme_color_override("font_color", UIStyle.TEXT)
 	_body.text = str(marker.get("blurb", "이 성의 수비 보스를 차례로 쓰러뜨리면 공성전에 승리합니다."))
 
