@@ -4,6 +4,7 @@ extends Control
 ## Portrait stacked-scroll layout is disabled (game is landscape-only).
 
 const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_panel.gd")
+const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 
 const HALL_BG := "res://assets/backgrounds/guild_hall_members.png"
@@ -129,6 +130,7 @@ var _overlay_panel: PanelContainer
 var _nav_buttons: Dictionary = {}
 var _layout_built: bool = false
 var _formation: Control = null
+var _duty_result: ColorRect = null
 var _formation_state: Dictionary = {}
 var _member_info: Control = null
 ## When true, left rail uses horizontal icon+label bars (member-info 시안).
@@ -156,6 +158,7 @@ func _first_layout() -> void:
 	await get_tree().process_frame
 	_fit_interior()
 	_refresh_all()
+	_open_unread_duty_result()
 
 
 func _on_window_resized() -> void:
@@ -881,6 +884,7 @@ func _fit_overlay() -> void:
 
 func _on_state() -> void:
 	_refresh_all()
+	_open_unread_duty_result()
 
 
 func _on_message(text: String, is_error: bool) -> void:
@@ -1885,6 +1889,36 @@ func _open_assign(kind: String) -> void:
 	_open_formation(kind)
 
 
+func _ensure_duty_result() -> void:
+	if _duty_result != null:
+		return
+	_duty_result = PartyDutyResultPanelScript.new()
+	_duty_result.name = "DutyResultOverlay"
+	add_child(_duty_result)
+	_duty_result.closed.connect(_open_unread_duty_result)
+
+
+func _open_party_duty_result(party_id: String) -> void:
+	_ensure_duty_result()
+	var report: Dictionary = GameState.latest_duty_report(party_id)
+	if report.is_empty():
+		return
+	_duty_result.call("show_report", report)
+
+
+func _open_unread_duty_result() -> void:
+	_ensure_duty_result()
+	if _duty_result.visible:
+		return
+	var unread: Array = GameState.unread_duty_reports()
+	if unread.is_empty():
+		return
+	var report = unread[0]
+	if typeof(report) != TYPE_DICTIONARY:
+		return
+	_duty_result.call("show_report", report)
+
+
 func _open_formation(kind: String) -> void:
 	_assign_kind = kind
 	_mode = MENU_PARTY
@@ -1903,6 +1937,7 @@ func _open_formation(kind: String) -> void:
 		_body_host.add_child(_formation)
 		_formation.closed.connect(_on_formation_closed)
 		_formation.saved.connect(func(_k): _refresh_party_cards())
+		_formation.result_requested.connect(_open_party_duty_result)
 	_formation.visible = true
 	# Avoid duplicate bottom chrome while formation shows its own party strip + actions.
 	if _footer:

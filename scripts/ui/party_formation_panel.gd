@@ -7,6 +7,7 @@ class_name PartyFormationPanel
 
 signal closed
 signal saved(kind: String)
+signal result_requested(party_id: String)
 
 const SORT_CP_DESC := "cp_desc"
 const SORT_LEVEL_DESC := "level_desc"
@@ -381,14 +382,20 @@ func _sync_duty_controls() -> void:
 			selected = i + 1
 	duty_opt.select(selected)
 	_fill_duty_targets(target_opt, current_duty, str(party.get("duty_target", "")))
+	var done := str(party.get("duty_status", "")) == "done"
 	if start_b:
-		start_b.disabled = running or current_duty == ""
-		start_b.text = "진행 중" if running else "업무 시작"
+		start_b.disabled = running or (current_duty == "" and not done)
+		if running:
+			start_b.text = "진행 중"
+		elif done:
+			start_b.text = "결과 보기"
+		else:
+			start_b.text = "업무 시작"
 	if status:
 		if running:
 			status.text = "%s · %s" % [GameState.duty_progress_text(party), GameState.duty_remaining_text(party).replace("남은 ", "")]
-		elif str(party.get("duty_status", "")) == "done":
-			status.text = "완료 · 보고 대기"
+		elif done:
+			status.text = "완료 · 결과 보기"
 		else:
 			status.text = GameState.guild_party_purpose(party_kind)
 
@@ -460,6 +467,10 @@ func _on_duty_picked() -> void:
 
 
 func _on_start_duty() -> void:
+	var party := _party_record()
+	if str(party.get("duty_status", "")) == "done":
+		result_requested.emit(party_kind)
+		return
 	if GameState.start_party_duty(party_kind):
 		_sync_duty_controls()
 

@@ -15,9 +15,13 @@ const BUILDINGS := [
 	{"id": "gate", "tex": "res://assets/sprites/buildings/gate.png", "pos": Vector2(1020, 520), "hit": Vector2(150, 140)},
 ]
 
+const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
+
 var _toast: Label
 var _party_status: Label
 var _party_status_panel: PanelContainer
+var _party_result_btn: Button
+var _duty_result: ColorRect
 var _hud_gold: Label
 var _hud_rep: Label
 var _hud_time: Label
@@ -32,6 +36,7 @@ func _ready() -> void:
 	GameState.state_changed.connect(_refresh_hud)
 	GameState.message_emitted.connect(_on_message)
 	_refresh_hud()
+	call_deferred("_open_unread_duty_result")
 
 
 func _build_world() -> void:
@@ -249,6 +254,7 @@ func _refresh_hud() -> void:
 	_hud_members.text = "길드원 %s" % GameState.member_count_text()
 	_hud_time.text = GameState.time_text()
 	_refresh_party_status()
+	_open_unread_duty_result()
 
 
 func _build_party_status() -> void:
@@ -256,14 +262,28 @@ func _build_party_status() -> void:
 	panel.name = "PartyStatusPanel"
 	_party_status_panel = panel
 	_layout_party_status()
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	panel.add_child(box)
 	_party_status = UIStyle.label("", 13, UIStyle.TEXT)
 	_layout_party_status()
 	_party_status.name = "PartyStatusText"
 	_party_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_party_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(_party_status)
+	box.add_child(_party_status)
+	_party_result_btn = Button.new()
+	_party_result_btn.name = "DutyResultButton"
+	_party_result_btn.text = "결과 보기"
+	_party_result_btn.visible = false
+	UIStyle.apply_button(_party_result_btn)
+	_party_result_btn.pressed.connect(_open_latest_duty_result)
+	box.add_child(_party_result_btn)
+	_duty_result = PartyDutyResultPanelScript.new()
+	_duty_result.name = "DutyResultOverlay"
+	add_child(_duty_result)
+	_duty_result.closed.connect(_open_unread_duty_result)
 
 
 func _layout_party_status() -> void:
@@ -276,14 +296,14 @@ func _layout_party_status() -> void:
 		panel.set_anchors_preset(PRESET_BOTTOM_WIDE)
 		panel.offset_left = 12
 		panel.offset_right = -12
-		panel.offset_top = -132
+		panel.offset_top = -168
 		panel.offset_bottom = -48
 	else:
 		panel.set_anchors_preset(PRESET_TOP_RIGHT)
 		panel.offset_left = -380
 		panel.offset_right = -12
 		panel.offset_top = 78
-		panel.offset_bottom = 248
+		panel.offset_bottom = 286
 	if _party_status:
 		_party_status.add_theme_font_size_override("font_size", 11 if short else 13)
 
@@ -301,6 +321,27 @@ func _refresh_party_status() -> void:
 			line += "  " + remain
 		lines.append(line)
 	_party_status.text = "\n".join(lines)
+	if _party_result_btn:
+		_party_result_btn.visible = not GameState.latest_duty_report().is_empty()
+
+
+func _open_latest_duty_result() -> void:
+	var report: Dictionary = GameState.latest_duty_report()
+	if report.is_empty() or _duty_result == null:
+		return
+	_duty_result.call("show_report", report)
+
+
+func _open_unread_duty_result() -> void:
+	if _duty_result == null or _duty_result.visible:
+		return
+	var unread: Array = GameState.unread_duty_reports()
+	if unread.is_empty():
+		return
+	var report = unread[0]
+	if typeof(report) != TYPE_DICTIONARY:
+		return
+	_duty_result.call("show_report", report)
 
 
 func _on_message(text: String, is_error: bool) -> void:

@@ -139,5 +139,40 @@ func _run() -> void:
 		_fail("no duty report after completion")
 	else:
 		_pass("duty reports recorded (%d)" % reports.size())
+		var hunt_report: Dictionary = {}
+		var mission_report: Dictionary = {}
+		for report in reports:
+			if typeof(report) != TYPE_DICTIONARY:
+				continue
+			if str(report.get("duty", "")) == "hunt":
+				hunt_report = report
+			elif str(report.get("duty", "")) == "mission":
+				mission_report = report
+		if mission_report.is_empty() or hunt_report.is_empty():
+			_fail("completed duties missing from reports")
+		else:
+			var members: Array = mission_report.get("member_results", [])
+			if members.is_empty():
+				_fail("mission report missing member results")
+			else:
+				var row: Dictionary = members[0]
+				if int(row.get("exp_gained", -1)) < 0 or str(row.get("status", "")) == "":
+					_fail("member result missing exp or status")
+				else:
+					_pass("member result records exp and status")
+			if int(mission_report.get("gold", 0)) <= 0 or int(mission_report.get("reputation", -1)) < 0:
+				_fail("mission report missing gold or reputation")
+			else:
+				_pass("mission report records gold and reputation")
+			var items: Array = hunt_report.get("items", [])
+			if typeof(items) != TYPE_ARRAY or items.is_empty():
+				_fail("successful hunt report missing items")
+			else:
+				_pass("hunt report records items")
+			var unread: Array = gs.call("unread_duty_reports")
+			if unread.size() < 2:
+				_fail("completed reports should stay unread until viewed")
+			else:
+				_pass("unread duty reports available")
 
 	_finish()
