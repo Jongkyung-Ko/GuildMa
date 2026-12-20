@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "default_world_id": "human",
+  "worlds": [
+    {
+      "id": "human",
+      "name_ko": "인간의 세계",
+      "short_ko": "인간",
+      "markers": "res://data/world/world_map_markers.json",
+      "background": "res://assets/backgrounds/world_map_background.jpg",
+      "home_marker_id": "elderwood",
+      "level_min": 1,
+      "level_max": 100
+    },
+    {
+      "id": "elf",
+      "name_ko": "엘프의 세계",
+      "short_ko": "엘프",
+      "markers": "res://data/world/elf_world_map_markers.json",
+      "background": "res://assets/backgrounds/elf_world_map.jpg",
+      "home_marker_id": "silvaren",
+      "level_min": 200,
+      "level_max": 300
+    },
+    {
+      "id": "orc",
+      "name_ko": "오크의 세계",
+      "short_ko": "오크",
+      "markers": "res://data/world/orc_world_map_markers.json",
+      "background": "res://assets/backgrounds/orc_world_map.jpg",
+      "home_marker_id": "bloodbanner",
+      "level_min": 300,
+      "level_max": 400
+    }
+  ]
+}

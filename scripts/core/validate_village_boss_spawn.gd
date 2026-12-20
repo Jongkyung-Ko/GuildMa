@@ -48,10 +48,10 @@ func _run() -> void:
 
 func _check_links_table(gs: Node) -> void:
 	var links: Array = gs.list_village_boss_links()
-	if links.size() != 9:
-		_fail("expected 9 village links, got %d" % links.size())
+	if links.size() != 27:
+		_fail("expected 27 village links, got %d" % links.size())
 	else:
-		_pass("village_boss_links count=9")
+		_pass("village_boss_links count=27")
 	## Geographic order: Central 1–3 → North 4–6 → South 7–9
 	var need := [
 		{"v": "elderwood", "b": "fenrir"},
@@ -92,12 +92,15 @@ func _check_links_table(gs: Node) -> void:
 
 func _check_nine_bosses(gs: Node) -> void:
 	var bosses: Array = gs.list_bosses()
-	if bosses.size() != 9:
-		_fail("boss catalog %d != 9" % bosses.size())
+	if bosses.size() != 27:
+		_fail("boss catalog %d != 27" % bosses.size())
 	else:
-		_pass("boss catalog=9")
+		_pass("boss catalog=27")
 	for bid in ["fenrir", "malkav", "malachi", "gorgon", "lilith", "bone_golem", "behemoth", "vorak", "morgana"]:
-		var path := "res://assets/sprites/monsters/bosses/%s/idle.png" % bid
+		var art: String = bid
+		if art.begins_with("elf_") or art.begins_with("orc_"):
+			art = art.substr(4)
+		var path := "res://assets/sprites/monsters/bosses/%s/idle.png" % art
 		if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
 			_fail("missing idle %s" % path)
 		else:

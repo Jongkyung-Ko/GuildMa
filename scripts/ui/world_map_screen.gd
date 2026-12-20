@@ -34,6 +34,9 @@ var _marker_buttons: Dictionary = {}
 var _guild_overlay: Control
 var _guild_info: Control
 var _guild_castle_id: String = ""
+var _world_id: String = "human"
+var _world_title: Label
+var _bg_path: String = BG_PATH
 
 
 func _ready() -> void:
@@ -45,21 +48,38 @@ func _ready() -> void:
 
 
 func _load_markers() -> void:
-	_markers.clear()
-	if not ResourceLoader.exists(MARKERS_PATH) and not FileAccess.file_exists(MARKERS_PATH):
-		push_warning("WorldMap: missing markers JSON")
-		return
-	var f := FileAccess.open(MARKERS_PATH, FileAccess.READ)
-	if f == null:
-		push_warning("WorldMap: cannot open markers JSON")
-		return
-	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
-		return
+	## Drop the local list first. `_markers` used to alias GameState's cached
+	## array, so clear() erased that world's markers after a world switch.
+	_markers = []
+	var here := "elderwood"
+	if get_tree() != null:
+		here = str(get_tree().root.get_meta("village_town_id", "elderwood"))
+	if GameState:
+		_world_id = GameState.world_id_for_village(here)
+		var view := str(get_tree().root.get_meta("world_map_view_id", _world_id)) if get_tree() != null else _world_id
+		if GameState.world_def(view).is_empty():
+			view = _world_id
+		_world_id = view
+	var data: Dictionary = {}
+	if GameState:
+		data = GameState.world_map_for(_world_id)
+	if data.is_empty():
+		if not FileAccess.file_exists(MARKERS_PATH):
+			push_warning("WorldMap: missing markers JSON")
+			return
+		var f := FileAccess.open(MARKERS_PATH, FileAccess.READ)
+		if f == null:
+			push_warning("WorldMap: cannot open markers JSON")
+			return
+		var parsed = JSON.parse_string(f.get_as_text())
+		if typeof(parsed) != TYPE_DICTIONARY:
+			return
+		data = parsed
 	_home_id = str(data.get("home_marker_id", "elderwood"))
+	_bg_path = str(data.get("background", BG_PATH))
 	var list = data.get("markers", [])
 	if typeof(list) == TYPE_ARRAY:
-		_markers = list
+		_markers = list.duplicate(true)
 
 
 func _build_ui() -> void:
@@ -81,8 +101,8 @@ func _build_ui() -> void:
 	_bg.set_anchors_preset(PRESET_FULL_RECT)
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var map_tex: Texture2D = null
-	if ResourceLoader.exists(BG_PATH):
-		map_tex = load(BG_PATH) as Texture2D
+	if ResourceLoader.exists(_bg_path) or FileAccess.file_exists(_bg_path):
+		map_tex = load(_bg_path) as Texture2D
 	UIStyle.apply_cover_texture(_bg, map_tex)
 	_map_host.add_child(_bg)
 
@@ -99,6 +119,61 @@ func _build_ui() -> void:
 	_select_marker(here)
 
 
+func _refresh_world_title() -> void:
+	if _world_title == null:
+		return
+	var world_name := "인간의 세계"
+	if GameState:
+		world_name = str(GameState.world_def(_world_id).get("name_ko", world_name))
+	_world_title.text = world_name
+
+
+func _switch_world(world_id: String) -> void:
+	if world_id == "" or world_id == _world_id:
+		_refresh_world_buttons()
+		return
+	if AudioManager:
+		AudioManager.play_ui_click()
+	_world_id = world_id
+	if get_tree() != null:
+		get_tree().root.set_meta("world_map_view_id", world_id)
+	_load_markers()
+	_rebuild_map_markers()
+	_refresh_world_title()
+	_refresh_world_buttons()
+	_select_marker(_home_id)
+	call_deferred("_layout_map")
+
+
+func _refresh_world_buttons() -> void:
+	for child in get_children():
+		_mark_world_buttons(child)
+
+
+func _mark_world_buttons(node: Node) -> void:
+	if node is Button and str(node.name).begins_with("WorldBtn_"):
+		var wid := str(node.name).substr(9)
+		(node as Button).button_pressed = wid == _world_id
+	for child in node.get_children():
+		_mark_world_buttons(child)
+
+
+func _rebuild_map_markers() -> void:
+	if _map_host == null:
+		return
+	for mid in _marker_buttons.keys():
+		var root: Control = _marker_buttons[mid]
+		if root != null and is_instance_valid(root):
+			root.queue_free()
+	_marker_buttons.clear()
+	if _bg != null and (ResourceLoader.exists(_bg_path) or FileAccess.file_exists(_bg_path)):
+		UIStyle.apply_cover_texture(_bg, load(_bg_path) as Texture2D)
+	for m in _markers:
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		_add_marker(_map_host, m)
+
+
 func _build_top_bar() -> void:
 	var top := UIStyle.make_panel()
 	top.set_anchors_preset(PRESET_TOP_WIDE)
@@ -112,12 +187,30 @@ func _build_top_bar() -> void:
 	row.add_theme_constant_override("separation", 14)
 	top.add_child(row)
 
-	row.add_child(UIStyle.label("세계 지도", 20, UIStyle.GOLD_BRIGHT))
-	row.add_child(UIStyle.label("마을을 클릭하면 들어갑니다", 14, UIStyle.TEXT_DIM))
+	_world_title = UIStyle.label("세계 지도", 20, UIStyle.GOLD_BRIGHT)
+	row.add_child(_world_title)
+	row.add_child(UIStyle.label("마을 클릭 시 입장", 13, UIStyle.TEXT_DIM))
+	if GameState:
+		for world in GameState.list_worlds():
+			if typeof(world) != TYPE_DICTIONARY:
+				continue
+			var wid := str(world.get("id", ""))
+			var btn := Button.new()
+			btn.name = "WorldBtn_%s" % wid
+			btn.text = str(world.get("short_ko", wid))
+			btn.toggle_mode = true
+			btn.button_pressed = wid == _world_id
+			UIStyle.apply_button(btn)
+			var world_copy := wid
+			btn.pressed.connect(func():
+				_switch_world(world_copy)
+			)
+			row.add_child(btn)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
+	_refresh_world_title()
 
 	var home_btn := Button.new()
 	home_btn.text = "출발 마을로"
@@ -293,7 +386,11 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 
 	var name_ko := str(m.get("name_ko", m.get("name", mid)))
 	var tag := UIStyle.label(name_ko, 12, UIStyle.GOLD_BRIGHT)
-	tag.position = Vector2(-10, -18)
+	var label_off := Vector2(-10, -18)
+	var raw_off = m.get("label_offset", [])
+	if typeof(raw_off) == TYPE_ARRAY and raw_off.size() >= 2:
+		label_off = Vector2(float(raw_off[0]), float(raw_off[1]))
+	tag.position = label_off
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(tag)
 
@@ -503,6 +600,8 @@ func _select_marker(mid: String) -> void:
 		_status_label.text = "공성전을 하거나 점령 길드 정보를 볼 수 있습니다."
 	elif kind == "castle":
 		_status_label.text = "길드 정보는 볼 수 있습니다. 공성전은 소속 성만 가능합니다."
+		if _short_landscape():
+			_status_label.text = "길드 정보 가능 · 공성전은 소속 성만"
 	else:
 		_status_label.text = "마을을 선택하세요."
 

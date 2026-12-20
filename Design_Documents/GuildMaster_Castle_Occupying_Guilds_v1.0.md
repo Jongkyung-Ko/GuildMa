@@ -77,7 +77,7 @@
 - 사냥: `data/combat/hunts.json`의 `rec_level`–`rec_level_max`
 - 던전: `data/combat/dungeons.json`의 같은 밴드
 - 마을 종료·공성 기준: `GuildMaster_Leveling_Balance_v1.0.md` §2, §6.3 및 `data/design/leveling.json`
-- 레벨 상한: 100
+- 레벨 상한: 400. 아래 표는 인간 세계 성 3곳의 수성 밴드이다.
 
 | 성 | 지역 마을 | 코딩된 지역 레벨 범위 | 수성 명단 레벨 | 군주 레벨 | 수비 보스 레벨 |
 |---|---|---|---|---:|---|

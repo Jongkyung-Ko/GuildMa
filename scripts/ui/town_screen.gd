@@ -224,21 +224,14 @@ func _current_village_plate() -> Dictionary:
 		bg = fallback
 	var name_ko := "엘더우드"
 	var region := ""
-	var path := "res://data/world/world_map_markers.json"
-	if FileAccess.file_exists(path):
-		var f := FileAccess.open(path, FileAccess.READ)
-		if f != null:
-			var data = JSON.parse_string(f.get_as_text())
-			if typeof(data) == TYPE_DICTIONARY:
-				for m in data.get("markers", []):
-					if typeof(m) != TYPE_DICTIONARY or str(m.get("id", "")) != vid:
-						continue
-					name_ko = str(m.get("name_ko", name_ko))
-					region = str(m.get("region_name_ko", ""))
-					var listed := str(m.get("town_bg", ""))
-					if listed != "" and ResourceLoader.exists(listed):
-						bg = listed
-					break
+	if GameState:
+		var marker: Dictionary = GameState.find_world_marker(vid)
+		if not marker.is_empty():
+			name_ko = str(marker.get("name_ko", name_ko))
+			region = str(marker.get("region_name_ko", ""))
+			var listed := str(marker.get("town_bg", ""))
+			if listed != "" and ResourceLoader.exists(listed):
+				bg = listed
 	return {"id": vid, "name_ko": name_ko, "region": region, "town_bg": bg}
 
 

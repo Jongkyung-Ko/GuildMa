@@ -75,12 +75,25 @@ static func _build_enemy_frames(kind: String) -> SpriteFrames:
 	return sf
 
 
+static func boss_art_id(kind: String) -> String:
+	## elf_fenrir / orc_fenrir / boss_elf_fenrir reuse the human boss art folder.
+	var k := kind.strip_edges()
+	if k.begins_with("bosses/"):
+		k = k.substr(7)
+	if k.begins_with("boss_"):
+		k = k.substr(5)
+	if k.begins_with("elf_") or k.begins_with("orc_"):
+		k = k.substr(4)
+	return k
+
+
 static func boss_root_path(kind: String) -> String:
 	## Directory res://assets/sprites/monsters/bosses/<id> when it exists.
 	var idle := boss_idle_path(kind)
 	if idle != "":
 		return idle.get_base_dir()
 	var k := kind.strip_edges()
+	var art := boss_art_id(k)
 	var candidates: Array = []
 	if k.begins_with("bosses/"):
 		candidates.append("res://assets/sprites/monsters/%s" % k)
@@ -88,6 +101,8 @@ static func boss_root_path(kind: String) -> String:
 		candidates.append("res://assets/sprites/monsters/bosses/%s" % k)
 		if k.begins_with("boss_"):
 			candidates.append("res://assets/sprites/monsters/bosses/%s" % k.substr(5))
+	if art != "":
+		candidates.append("res://assets/sprites/monsters/bosses/%s" % art)
 	for c in candidates:
 		var path := str(c)
 		if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(path)) or DirAccess.open(path) != null:
@@ -133,12 +148,15 @@ static func boss_idle_path(kind: String) -> String:
 	## Resolve bosses/<id>/idle.png from sprite kind / boss id / boss_* enemy id.
 	var candidates: Array = []
 	var k := kind.strip_edges()
+	var art := boss_art_id(k)
 	if k.begins_with("bosses/"):
 		candidates.append("res://assets/sprites/monsters/%s/idle.png" % k)
 	else:
 		candidates.append("res://assets/sprites/monsters/bosses/%s/idle.png" % k)
 		if k.begins_with("boss_"):
 			candidates.append("res://assets/sprites/monsters/bosses/%s/idle.png" % k.substr(5))
+	if art != "":
+		candidates.append("res://assets/sprites/monsters/bosses/%s/idle.png" % art)
 	for p in candidates:
 		var path := str(p)
 		if ResourceLoader.exists(path):

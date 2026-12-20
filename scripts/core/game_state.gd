@@ -39,8 +39,12 @@ var bosses_cleared: Dictionary = {}
 var special_encounters_cleared: Dictionary = {}
 ## Castle ownership: castle_id → "ai" | "player". Missing key means AI-held.
 var castle_owners: Dictionary = {}
-## Cached world_map_markers.json root (castles + villages).
+## Cached human world_map_markers.json root (castles + villages).
 var world_map_data: Dictionary = {}
+## worlds.json catalog plus loaded marker files keyed by world id.
+var worlds_catalog: Dictionary = {}
+var world_maps: Dictionary = {}
+const DESIGN_VILLAGE_MAX := 27
 ## Castle occupying AI guilds keyed by castle_id.
 var occupying_guilds: Dictionary = {}
 
@@ -124,6 +128,7 @@ func _load_static_data() -> void:
 	_apply_boss_design_overlay()
 	_combat_balance = _read_json("res://data/combat/balance_combat.json")
 	world_map_data = _read_json("res://data/world/world_map_markers.json")
+	_load_world_maps()
 	_load_occupying_guilds()
 	leveling = _read_json("res://data/design/leveling.json")
 
@@ -360,9 +365,9 @@ func shop_region_for_village(village_id: String = "") -> String:
 	var vid := village_id if village_id != "" else current_village_town_id()
 	var castle := str(get_village_boss_link(vid).get("castle_id", "eldria"))
 	match castle:
-		"icecrown":
+		"icecrown", "arcadia", "kargash":
 			return "north"
-		"abysscal":
+		"abysscal", "sylphid", "mordum":
 			return "south"
 		_:
 			return "central"
@@ -1448,7 +1453,7 @@ func mission_tile_count() -> int:
 func _village_design_band(village_id: String = "") -> int:
 	var vid := village_id if village_id != "" else current_village_town_id()
 	var link := get_village_boss_link(vid)
-	return clampi(int(link.get("design_village", 1)), 1, 9)
+	return clampi(int(link.get("design_village", 1)), 1, DESIGN_VILLAGE_MAX)
 
 
 func _band_table_value(table_key: String, band: int, fallback: float) -> float:
@@ -1472,7 +1477,7 @@ func mission_enemy_level_for(quest_def: Dictionary, village_id: String = "") -> 
 	var diff := clampi(int(quest_def.get("difficulty", 1)), 1, 4)
 	var t := _band_table_value("quest_level_t_by_difficulty", diff, float(diff - 1) / 3.0)
 	t = clampf(t, 0.0, 1.0)
-	return clampi(int(round(float(lo) + float(hi - lo) * t)), 1, 100)
+	return clampi(int(round(float(lo) + float(hi - lo) * t)), 1, max_member_level())
 
 
 ## Trash fights start at 3 and rise to 10 on the last trash tile. Boss tile uses minions.
@@ -1549,7 +1554,7 @@ func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Diction
 	var score_kill := int(_band_table_value("score_per_kill_by_band", band, 10.0))
 	var mult := _band_table_value("village_band_mult", band, 1.0)
 	var bonus := level_bonus if level_bonus >= 0 else int(quest_def.get("clear_count", 0))
-	var enemy_level := clampi(mission_enemy_level_for(quest_def, vid) + bonus, 1, 100)
+	var enemy_level := clampi(mission_enemy_level_for(quest_def, vid) + bonus, 1, max_member_level())
 	var link := get_village_boss_link(vid)
 	var boss_id := str(link.get("boss_id", ""))
 	var tile_rows: Array = []
@@ -3735,16 +3740,73 @@ func get_occupying_members(castle_id: String) -> Array:
 	return out
 
 
+func _load_world_maps() -> void:
+	worlds_catalog = _read_json("res://data/world/worlds.json")
+	world_maps.clear()
+	world_maps["human"] = world_map_data if not world_map_data.is_empty() else _read_json("res://data/world/world_map_markers.json")
+	for world in worlds_catalog.get("worlds", []):
+		if typeof(world) != TYPE_DICTIONARY:
+			continue
+		var wid := str(world.get("id", ""))
+		var path := str(world.get("markers", ""))
+		if wid == "" or path == "":
+			continue
+		world_maps[wid] = _read_json(path)
+
+
+func list_worlds() -> Array:
+	if world_maps.is_empty():
+		_load_world_maps()
+	var worlds = worlds_catalog.get("worlds", [])
+	return worlds if typeof(worlds) == TYPE_ARRAY else []
+
+
+func world_def(world_id: String) -> Dictionary:
+	for world in list_worlds():
+		if typeof(world) == TYPE_DICTIONARY and str(world.get("id", "")) == world_id:
+			return world
+	return {}
+
+
+func world_map_for(world_id: String) -> Dictionary:
+	if world_maps.is_empty():
+		_load_world_maps()
+	var data = world_maps.get(world_id, {})
+	return data if typeof(data) == TYPE_DICTIONARY else {}
+
+
+func find_world_marker(marker_id: String) -> Dictionary:
+	if world_maps.is_empty():
+		_load_world_maps()
+	for wid in world_maps.keys():
+		var data: Dictionary = world_map_for(str(wid))
+		for m in data.get("markers", []):
+			if typeof(m) == TYPE_DICTIONARY and str(m.get("id", "")) == marker_id:
+				var out: Dictionary = m.duplicate(true)
+				out["world_id"] = str(wid)
+				return out
+	return {}
+
+
+func world_id_for_village(village_id: String) -> String:
+	var marker := find_world_marker(village_id)
+	var wid := str(marker.get("world_id", ""))
+	return wid if wid != "" else "human"
+
+
+func home_village_for_world(world_id: String) -> String:
+	var data := world_map_for(world_id)
+	var home := str(data.get("home_marker_id", ""))
+	if home != "":
+		return home
+	var world := world_def(world_id)
+	return str(world.get("home_marker_id", "elderwood"))
+
+
 func get_castle_marker(castle_id: String) -> Dictionary:
-	if world_map_data.is_empty():
-		world_map_data = _read_json("res://data/world/world_map_markers.json")
-	for m in world_map_data.get("markers", []):
-		if typeof(m) != TYPE_DICTIONARY:
-			continue
-		if str(m.get("kind", "")) != "castle":
-			continue
-		if str(m.get("id", "")) == castle_id:
-			return m
+	var marker := find_world_marker(castle_id)
+	if str(marker.get("kind", "")) == "castle":
+		return marker
 	return {}
 
 
@@ -3891,31 +3953,31 @@ func leveling_village(design_village: int) -> Dictionary:
 	var villages = leveling.get("villages", {})
 	if typeof(villages) != TYPE_DICTIONARY:
 		return {}
-	var row = villages.get(str(clampi(design_village, 1, 9)), {})
+	var row = villages.get(str(clampi(design_village, 1, DESIGN_VILLAGE_MAX)), {})
 	return row if typeof(row) == TYPE_DICTIONARY else {}
 
 
 func design_village_for_hunt(hunt_id: String) -> int:
 	for link in list_village_boss_links():
 		if str(link.get("hunt_id", "")) == hunt_id:
-			return clampi(int(link.get("design_village", 1)), 1, 9)
+			return clampi(int(link.get("design_village", 1)), 1, DESIGN_VILLAGE_MAX)
 	return 1
 
 
 func design_village_for_dungeon(dungeon_id: String) -> int:
 	var ddef := get_dungeon_def(dungeon_id)
 	if int(ddef.get("design_village", 0)) > 0:
-		return clampi(int(ddef.get("design_village", 1)), 1, 9)
+		return clampi(int(ddef.get("design_village", 1)), 1, DESIGN_VILLAGE_MAX)
 	for link in list_village_boss_links():
 		if str(link.get("dungeon_id", "")) == dungeon_id:
-			return clampi(int(link.get("design_village", 1)), 1, 9)
+			return clampi(int(link.get("design_village", 1)), 1, DESIGN_VILLAGE_MAX)
 	return 1
 
 
 func begin_combat_exp_context(kind: String, design_village: int, replay: bool = false) -> void:
 	combat_exp_context = {
 		"kind": kind,
-		"design_village": clampi(design_village, 1, 9),
+		"design_village": clampi(design_village, 1, DESIGN_VILLAGE_MAX),
 		"replay": replay,
 	}
 

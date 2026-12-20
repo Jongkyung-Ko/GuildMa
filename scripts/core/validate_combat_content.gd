@@ -110,10 +110,10 @@ func _run() -> void:
 
 	# --- Nine bosses ---
 	var bosses: Array = gs.list_bosses()
-	if bosses.size() != 9:
-		_fail("expected 9 bosses, got %d" % bosses.size())
+	if bosses.size() != 27:
+		_fail("expected 27 bosses, got %d" % bosses.size())
 	else:
-		_pass("boss catalog count=9")
+		_pass("boss catalog count=27")
 	var need := ["fenrir", "malkav", "malachi", "gorgon", "lilith", "bone_golem", "behemoth", "vorak", "morgana"]
 	var b_by := {}
 	for b in bosses:
@@ -147,10 +147,10 @@ func _run() -> void:
 				dungeon_n += 1
 			"special_encounter":
 				special_n += 1
-	if hunt_goal_n != 5 or dungeon_n != 2 or special_n != 2:
+	if hunt_goal_n != 15 or dungeon_n != 6 or special_n != 6:
 		_fail("spawn split hunt=%d dungeon=%d special=%d" % [hunt_goal_n, dungeon_n, special_n])
 	else:
-		_pass("spawn conditions split 5 hunt / 2 dungeon / 2 special")
+		_pass("spawn conditions split 15 hunt / 6 dungeon / 6 special")
 
 	# Fenrir end-to-end data wiring
 	var fenrir: Dictionary = b_by.get("fenrir", {})
@@ -198,7 +198,10 @@ func _run() -> void:
 	var painted_ok := 0
 	for b in bosses:
 		var bid := str(b.get("id", ""))
-		var path := "res://assets/sprites/monsters/bosses/%s/idle.png" % bid
+		var art: String = bid
+		if art.begins_with("elf_") or art.begins_with("orc_"):
+			art = art.substr(4)
+		var path := "res://assets/sprites/monsters/bosses/%s/idle.png" % art
 		if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
 			_fail("missing painted idle for %s -> %s" % [bid, path])
 			continue
@@ -206,8 +209,8 @@ func _run() -> void:
 			_fail("%s still marked placeholder_art" % bid)
 			continue
 		painted_ok += 1
-	if painted_ok == 9:
-		_pass("all 9 bosses have painted idle.png wired")
+	if painted_ok == 27:
+		_pass("all 27 bosses have painted idle.png wired")
 
 	# Save/load preserves boss clears
 	gs.save_game()

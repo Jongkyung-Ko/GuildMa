@@ -705,6 +705,1416 @@
         ],
         "boss": "영겁의 공허"
       }
+    },
+    {
+      "id": "elf_beginner_forest",
+      "name": "실바렌 사냥터",
+      "region": "푸른 숲길",
+      "blurb": "갈림길이 많은 초보 사냥터. 연결된 통로로만 이동한다.",
+      "tier": 1,
+      "rec_level": 200,
+      "rec_level_max": 211,
+      "grid": [
+        5,
+        5
+      ],
+      "room_count": 14,
+      "loop_edges": 3,
+      "example_seed": 42,
+      "concurrent_min": 4,
+      "concurrent_max": 6,
+      "difficulty": {
+        "hp_mult": 1.0,
+        "atk_mult": 1.0,
+        "def_mult": 1.0,
+        "aspd_mult": 1.0,
+        "aggro_mult": 1.0,
+        "elite_chance": 0.08,
+        "reward_gold_mult": 1.0,
+        "reward_exp_mult": 1.0
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 4.0,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_field_rat_pack",
+        "elf_forest_goblin"
+      ],
+      "elite_pool": [
+        "elite_elf_field_rat_pack",
+        "elite_elf_forest_goblin"
+      ],
+      "boss_id": "elf_fenrir",
+      "boss_enemy": "boss_elf_fenrir",
+      "reward_table": {
+        "gold_per_kill_min": 3,
+        "gold_per_kill_max": 8,
+        "exp_per_kill": 4,
+        "material_chance": 0.18,
+        "materials": [
+          "leather_scrap",
+          "hide_wolf",
+          "wood_oak"
+        ]
+      },
+      "room_names": {
+        "start": "숲 입구",
+        "normal": [
+          "동쪽 숲길",
+          "서쪽 덤불",
+          "이끼 계곡",
+          "고목 광장",
+          "개울가",
+          "안개 오솔길",
+          "버섯 군락",
+          "쓰러진 다리"
+        ],
+        "elite": [
+          "포식자의 굴",
+          "가시 덤불"
+        ],
+        "treasure": [
+          "숨겨진 공터",
+          "낡은 보물 상자터"
+        ],
+        "boss": "펜리르의 둥지"
+      },
+      "village_id": "silvaren",
+      "design_village": 10
+    },
+    {
+      "id": "elf_blue_meadow",
+      "name": "이슬가 사냥터",
+      "region": "초원 지대",
+      "blurb": "넓은 초원 미로. 막다른 길과 합류 지점이 섞여 있다.",
+      "tier": 2,
+      "rec_level": 212,
+      "rec_level_max": 223,
+      "grid": [
+        5,
+        5
+      ],
+      "room_count": 15,
+      "loop_edges": 4,
+      "example_seed": 77,
+      "concurrent_min": 12,
+      "concurrent_max": 16,
+      "difficulty": {
+        "hp_mult": 1.25,
+        "atk_mult": 1.15,
+        "def_mult": 1.1,
+        "aspd_mult": 1.05,
+        "aggro_mult": 1.1,
+        "elite_chance": 0.12,
+        "reward_gold_mult": 1.25,
+        "reward_exp_mult": 1.2
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 3.5,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_swamp_wolf",
+        "elf_shell_warrior"
+      ],
+      "elite_pool": [
+        "elite_elf_swamp_wolf",
+        "elite_elf_shell_warrior"
+      ],
+      "boss_id": "elf_malkav",
+      "boss_enemy": "boss_elf_malkav",
+      "reward_table": {
+        "gold_per_kill_min": 5,
+        "gold_per_kill_max": 12,
+        "exp_per_kill": 5,
+        "material_chance": 0.2,
+        "materials": [
+          "hide_boar",
+          "cloth_linen",
+          "ore_copper"
+        ]
+      },
+      "room_names": {
+        "start": "초원 입구",
+        "normal": [
+          "바람 언덕",
+          "꽃밭 오솔길",
+          "돌담 길",
+          "연못가",
+          "건초 언덕",
+          "울타리 안",
+          "개척로",
+          "목초지"
+        ],
+        "elite": [
+          "늑대 무리 터",
+          "도적 야영지"
+        ],
+        "treasure": [
+          "버려진 마차",
+          "비밀 오아시스"
+        ],
+        "boss": "말카브의 야영지"
+      },
+      "village_id": "dewmere",
+      "design_village": 11
+    },
+    {
+      "id": "elf_twilight_ruins",
+      "name": "반딧불골 사냥터",
+      "region": "잊힌 성채",
+      "blurb": "무너진 성벽 사이로 정예 기사가 순찰한다. 동시 출현이 늘어난다.",
+      "tier": 3,
+      "rec_level": 224,
+      "rec_level_max": 235,
+      "grid": [
+        6,
+        5
+      ],
+      "room_count": 16,
+      "loop_edges": 5,
+      "example_seed": 113,
+      "concurrent_min": 14,
+      "concurrent_max": 20,
+      "difficulty": {
+        "hp_mult": 1.55,
+        "atk_mult": 1.35,
+        "def_mult": 1.25,
+        "aspd_mult": 1.1,
+        "aggro_mult": 1.2,
+        "elite_chance": 0.18,
+        "reward_gold_mult": 1.55,
+        "reward_exp_mult": 1.45
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 3.0,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_ruin_wraith",
+        "elf_black_iron_orc"
+      ],
+      "elite_pool": [
+        "elite_elf_ruin_wraith",
+        "elite_elf_black_iron_orc"
+      ],
+      "boss_id": "elf_malachi",
+      "boss_enemy": "boss_elf_malachi",
+      "reward_table": {
+        "gold_per_kill_min": 8,
+        "gold_per_kill_max": 16,
+        "exp_per_kill": 6,
+        "material_chance": 0.22,
+        "materials": [
+          "ore_iron",
+          "part_nail",
+          "crystal_light"
+        ]
+      },
+      "room_names": {
+        "start": "무너진 정문",
+        "normal": [
+          "돌계단 회랑",
+          "낡은 병영",
+          "성벽 틈",
+          "우물 광장",
+          "기도실 잔해",
+          "무기고 터",
+          "안뜰",
+          "망루 밑"
+        ],
+        "elite": [
+          "기사단 훈련장",
+          "저주받은 예배당"
+        ],
+        "treasure": [
+          "봉인된 금고",
+          "숨겨진 납골당"
+        ],
+        "boss": "말라키의 제단"
+      },
+      "village_id": "fireflyhollow",
+      "design_village": 12
+    },
+    {
+      "id": "elf_cursed_marsh",
+      "name": "서리잎 사냥터",
+      "region": "독안개 늪",
+      "blurb": "시야가 짧은 습지. 독과 속박이 섞인 고급 사냥터.",
+      "tier": 4,
+      "rec_level": 236,
+      "rec_level_max": 247,
+      "grid": [
+        6,
+        6
+      ],
+      "room_count": 18,
+      "loop_edges": 6,
+      "example_seed": 209,
+      "concurrent_min": 18,
+      "concurrent_max": 24,
+      "difficulty": {
+        "hp_mult": 1.9,
+        "atk_mult": 1.55,
+        "def_mult": 1.4,
+        "aspd_mult": 1.15,
+        "aggro_mult": 1.3,
+        "elite_chance": 0.24,
+        "reward_gold_mult": 1.9,
+        "reward_exp_mult": 1.75
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 2.6,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_desert_raider",
+        "elf_sand_tracker"
+      ],
+      "elite_pool": [
+        "elite_elf_desert_raider",
+        "elite_elf_sand_tracker"
+      ],
+      "boss_id": "elf_gorgon",
+      "boss_enemy": "boss_elf_gorgon",
+      "reward_table": {
+        "gold_per_kill_min": 12,
+        "gold_per_kill_max": 22,
+        "exp_per_kill": 7,
+        "material_chance": 0.25,
+        "materials": [
+          "crystal_nature",
+          "crystal_shadow",
+          "powder_grind",
+          "thread_sinew"
+        ]
+      },
+      "room_names": {
+        "start": "습지 가장자리",
+        "normal": [
+          "독안개 길",
+          "썩은 다리",
+          "이끼 수렁",
+          "버드나무 군락",
+          "가시 늪",
+          "검은 연못",
+          "뼈무더기 둔덕",
+          "안개 협로"
+        ],
+        "elite": [
+          "석화 둥지",
+          "원령의 제단"
+        ],
+        "treasure": [
+          "가라앉은 궤짝",
+          "이교도 보관소"
+        ],
+        "boss": "고르곤의 눈"
+      },
+      "village_id": "frostleaf",
+      "design_village": 13
+    },
+    {
+      "id": "elf_abyss_border",
+      "name": "별무리 사냥터",
+      "region": "심층 균열",
+      "blurb": "가장 깊은 사냥터. 동시 스폰이 최대치에 달하며 정예가 흔하다.",
+      "tier": 5,
+      "rec_level": 248,
+      "rec_level_max": 259,
+      "grid": [
+        7,
+        6
+      ],
+      "room_count": 20,
+      "loop_edges": 7,
+      "example_seed": 333,
+      "concurrent_min": 24,
+      "concurrent_max": 30,
+      "difficulty": {
+        "hp_mult": 2.4,
+        "atk_mult": 1.85,
+        "def_mult": 1.65,
+        "aspd_mult": 1.2,
+        "aggro_mult": 1.45,
+        "elite_chance": 0.32,
+        "reward_gold_mult": 2.4,
+        "reward_exp_mult": 2.2
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 2.2,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_flame_lizard",
+        "elf_ember_shaman"
+      ],
+      "elite_pool": [
+        "elite_elf_flame_lizard",
+        "elite_elf_ember_shaman"
+      ],
+      "boss_id": "elf_lilith",
+      "boss_enemy": "boss_elf_lilith",
+      "reward_table": {
+        "gold_per_kill_min": 16,
+        "gold_per_kill_max": 30,
+        "exp_per_kill": 8,
+        "material_chance": 0.28,
+        "materials": [
+          "ore_mithril",
+          "crystal_fire",
+          "crystal_shadow",
+          "part_core",
+          "special_memory_shard"
+        ]
+      },
+      "room_names": {
+        "start": "균열 입구",
+        "normal": [
+          "흑요석 통로",
+          "심층 교량",
+          "공허 회랑",
+          "핏빛 석실",
+          "균열 가장자리",
+          "메아리 동굴",
+          "그림자 계단",
+          "봉인 잔해"
+        ],
+        "elite": [
+          "악마의 전초",
+          "공허 감시탑"
+        ],
+        "treasure": [
+          "심층 금고",
+          "별빛 제단"
+        ],
+        "boss": "릴리스의 옥좌"
+      },
+      "village_id": "starmoss",
+      "design_village": 14
+    },
+    {
+      "id": "elf_abyss_shrine",
+      "name": "안개샘 사냥터",
+      "region": "심연 제단",
+      "blurb": "독과 약화가 깔린 심연 제단. 마을 6 사냥터.",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "tier": 6,
+      "rec_level": 260,
+      "rec_level_max": 271,
+      "grid": [
+        7,
+        6
+      ],
+      "room_count": 22,
+      "loop_edges": 7,
+      "example_seed": 401,
+      "concurrent_min": 26,
+      "concurrent_max": 32,
+      "difficulty": {
+        "hp_mult": 2.9,
+        "atk_mult": 2.15,
+        "def_mult": 1.9,
+        "aspd_mult": 1.22,
+        "aggro_mult": 1.5,
+        "elite_chance": 0.36,
+        "reward_gold_mult": 2.9,
+        "reward_exp_mult": 2.6
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 2.0,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_abyss_lurker",
+        "elf_abyss_priest"
+      ],
+      "elite_pool": [
+        "elite_elf_abyss_lurker",
+        "elite_elf_abyss_priest"
+      ],
+      "boss_id": "elf_bone_golem",
+      "boss_enemy": "boss_elf_bone_golem",
+      "reward_table": {
+        "gold_per_kill_min": 20,
+        "gold_per_kill_max": 38,
+        "exp_per_kill": 9,
+        "material_chance": 0.3,
+        "materials": [
+          "crystal_shadow",
+          "ore_mithril",
+          "part_core"
+        ]
+      },
+      "room_names": {
+        "start": "제단 입구",
+        "normal": [
+          "독안개 회랑",
+          "사제의 통로",
+          "잠복 웅덩이",
+          "검은 계단",
+          "의식 잔해",
+          "균열 복도",
+          "이끼 석실",
+          "심연 다리"
+        ],
+        "elite": [
+          "사제 성소",
+          "잠복자의 굴"
+        ],
+        "treasure": [
+          "봉인 궤짝",
+          "숨은 납골 틈"
+        ],
+        "boss": "거신의 제단"
+      }
+    },
+    {
+      "id": "elf_ancient_battlefield",
+      "name": "이끼문 사냥터",
+      "region": "고대 전장",
+      "blurb": "골렘과 저주받은 기사가 지키는 옛 전쟁터. 마을 7 사냥터.",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "tier": 7,
+      "rec_level": 272,
+      "rec_level_max": 283,
+      "grid": [
+        7,
+        6
+      ],
+      "room_count": 22,
+      "loop_edges": 8,
+      "example_seed": 507,
+      "concurrent_min": 28,
+      "concurrent_max": 34,
+      "difficulty": {
+        "hp_mult": 3.4,
+        "atk_mult": 2.45,
+        "def_mult": 2.15,
+        "aspd_mult": 1.24,
+        "aggro_mult": 1.55,
+        "elite_chance": 0.4,
+        "reward_gold_mult": 3.4,
+        "reward_exp_mult": 3.0
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.9,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_ancient_war_golem",
+        "elf_cursed_knight"
+      ],
+      "elite_pool": [
+        "elite_elf_ancient_war_golem",
+        "elite_elf_cursed_knight"
+      ],
+      "boss_id": "elf_behemoth",
+      "boss_enemy": "boss_elf_behemoth",
+      "reward_table": {
+        "gold_per_kill_min": 26,
+        "gold_per_kill_max": 48,
+        "exp_per_kill": 10,
+        "material_chance": 0.32,
+        "materials": [
+          "ore_mithril",
+          "part_core",
+          "crystal_light"
+        ]
+      },
+      "room_names": {
+        "start": "전장 입구",
+        "normal": [
+          "부서진 방벽",
+          "기사 진영",
+          "골렘 잔해",
+          "참호 길",
+          "녹슨 병영",
+          "돌진 평원",
+          "무너진 망루",
+          "깃발 광장"
+        ],
+        "elite": [
+          "전쟁 골렘 터",
+          "저주 기사단"
+        ],
+        "treasure": [
+          "군수 창고",
+          "묻힌 금고"
+        ],
+        "boss": "강철엄니의 전장"
+      }
+    },
+    {
+      "id": "elf_storm_ridge",
+      "name": "덩굴다리 사냥터",
+      "region": "폭풍 능선",
+      "blurb": "비룡과 혼돈 술사가 몰아치는 능선. 마을 8 사냥터.",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "tier": 8,
+      "rec_level": 284,
+      "rec_level_max": 295,
+      "grid": [
+        7,
+        7
+      ],
+      "room_count": 24,
+      "loop_edges": 8,
+      "example_seed": 808,
+      "concurrent_min": 30,
+      "concurrent_max": 36,
+      "difficulty": {
+        "hp_mult": 3.9,
+        "atk_mult": 2.75,
+        "def_mult": 2.4,
+        "aspd_mult": 1.26,
+        "aggro_mult": 1.6,
+        "elite_chance": 0.44,
+        "reward_gold_mult": 3.9,
+        "reward_exp_mult": 3.4
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.8,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_storm_wyvern",
+        "elf_chaos_sorcerer"
+      ],
+      "elite_pool": [
+        "elite_elf_storm_wyvern",
+        "elite_elf_chaos_sorcerer"
+      ],
+      "boss_id": "elf_vorak",
+      "boss_enemy": "boss_elf_vorak",
+      "reward_table": {
+        "gold_per_kill_min": 32,
+        "gold_per_kill_max": 58,
+        "exp_per_kill": 11,
+        "material_chance": 0.34,
+        "materials": [
+          "crystal_fire",
+          "crystal_shadow",
+          "special_memory_shard"
+        ]
+      },
+      "room_names": {
+        "start": "능선 입구",
+        "normal": [
+          "벼랑 길",
+          "번개 바위",
+          "술사 원",
+          "바람 협곡",
+          "비룡 둥지 턱",
+          "혼돈 균열",
+          "구름 다리",
+          "벼락 평원"
+        ],
+        "elite": [
+          "폭풍 둥지",
+          "혼돈 제단"
+        ],
+        "treasure": [
+          "벼랑 금고",
+          "숨은 수정 틈"
+        ],
+        "boss": "칠흑의 능선"
+      }
+    },
+    {
+      "id": "elf_doom_void",
+      "name": "황혼잎 사냥터",
+      "region": "종말의 공허",
+      "blurb": "파수병과 공허 사냥꾼이 지키는 끝자락. 마을 9 사냥터.",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "tier": 9,
+      "rec_level": 296,
+      "rec_level_max": 300,
+      "grid": [
+        7,
+        7
+      ],
+      "room_count": 24,
+      "loop_edges": 8,
+      "example_seed": 909,
+      "concurrent_min": 32,
+      "concurrent_max": 38,
+      "difficulty": {
+        "hp_mult": 4.4,
+        "atk_mult": 3.05,
+        "def_mult": 2.65,
+        "aspd_mult": 1.28,
+        "aggro_mult": 1.65,
+        "elite_chance": 0.48,
+        "reward_gold_mult": 4.4,
+        "reward_exp_mult": 3.8
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.7,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "elf_end_sentinel",
+        "elf_void_hunter"
+      ],
+      "elite_pool": [
+        "elite_elf_end_sentinel",
+        "elite_elf_void_hunter"
+      ],
+      "boss_id": "elf_morgana",
+      "boss_enemy": "boss_elf_morgana",
+      "reward_table": {
+        "gold_per_kill_min": 40,
+        "gold_per_kill_max": 70,
+        "exp_per_kill": 6,
+        "material_chance": 0.36,
+        "materials": [
+          "special_memory_shard",
+          "part_core",
+          "crystal_shadow"
+        ]
+      },
+      "room_names": {
+        "start": "공허 입구",
+        "normal": [
+          "종말 회랑",
+          "파수 광장",
+          "공허 틈",
+          "얼어붙은 허공",
+          "마지막 다리",
+          "침묵 석실",
+          "끝의 계단",
+          "붕괴 가장자리"
+        ],
+        "elite": [
+          "파수병 진",
+          "공허 사냥터"
+        ],
+        "treasure": [
+          "종말의 금고",
+          "잊힌 제단"
+        ],
+        "boss": "영겁의 공허"
+      }
+    },
+    {
+      "id": "orc_beginner_forest",
+      "name": "피의깃발 사냥터",
+      "region": "푸른 숲길",
+      "blurb": "갈림길이 많은 초보 사냥터. 연결된 통로로만 이동한다.",
+      "tier": 1,
+      "rec_level": 300,
+      "rec_level_max": 311,
+      "grid": [
+        5,
+        5
+      ],
+      "room_count": 14,
+      "loop_edges": 3,
+      "example_seed": 42,
+      "concurrent_min": 4,
+      "concurrent_max": 6,
+      "difficulty": {
+        "hp_mult": 1.0,
+        "atk_mult": 1.0,
+        "def_mult": 1.0,
+        "aspd_mult": 1.0,
+        "aggro_mult": 1.0,
+        "elite_chance": 0.08,
+        "reward_gold_mult": 1.0,
+        "reward_exp_mult": 1.0
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 4.0,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_field_rat_pack",
+        "orc_forest_goblin"
+      ],
+      "elite_pool": [
+        "elite_orc_field_rat_pack",
+        "elite_orc_forest_goblin"
+      ],
+      "boss_id": "orc_fenrir",
+      "boss_enemy": "boss_orc_fenrir",
+      "reward_table": {
+        "gold_per_kill_min": 3,
+        "gold_per_kill_max": 8,
+        "exp_per_kill": 4,
+        "material_chance": 0.18,
+        "materials": [
+          "leather_scrap",
+          "hide_wolf",
+          "wood_oak"
+        ]
+      },
+      "room_names": {
+        "start": "숲 입구",
+        "normal": [
+          "동쪽 숲길",
+          "서쪽 덤불",
+          "이끼 계곡",
+          "고목 광장",
+          "개울가",
+          "안개 오솔길",
+          "버섯 군락",
+          "쓰러진 다리"
+        ],
+        "elite": [
+          "포식자의 굴",
+          "가시 덤불"
+        ],
+        "treasure": [
+          "숨겨진 공터",
+          "낡은 보물 상자터"
+        ],
+        "boss": "펜리르의 둥지"
+      },
+      "village_id": "bloodbanner",
+      "design_village": 19
+    },
+    {
+      "id": "orc_blue_meadow",
+      "name": "뼈문 사냥터",
+      "region": "초원 지대",
+      "blurb": "넓은 초원 미로. 막다른 길과 합류 지점이 섞여 있다.",
+      "tier": 2,
+      "rec_level": 312,
+      "rec_level_max": 323,
+      "grid": [
+        5,
+        5
+      ],
+      "room_count": 15,
+      "loop_edges": 4,
+      "example_seed": 77,
+      "concurrent_min": 12,
+      "concurrent_max": 16,
+      "difficulty": {
+        "hp_mult": 1.25,
+        "atk_mult": 1.15,
+        "def_mult": 1.1,
+        "aspd_mult": 1.05,
+        "aggro_mult": 1.1,
+        "elite_chance": 0.12,
+        "reward_gold_mult": 1.25,
+        "reward_exp_mult": 1.2
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 3.5,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_swamp_wolf",
+        "orc_shell_warrior"
+      ],
+      "elite_pool": [
+        "elite_orc_swamp_wolf",
+        "elite_orc_shell_warrior"
+      ],
+      "boss_id": "orc_malkav",
+      "boss_enemy": "boss_orc_malkav",
+      "reward_table": {
+        "gold_per_kill_min": 5,
+        "gold_per_kill_max": 12,
+        "exp_per_kill": 5,
+        "material_chance": 0.2,
+        "materials": [
+          "hide_boar",
+          "cloth_linen",
+          "ore_copper"
+        ]
+      },
+      "room_names": {
+        "start": "초원 입구",
+        "normal": [
+          "바람 언덕",
+          "꽃밭 오솔길",
+          "돌담 길",
+          "연못가",
+          "건초 언덕",
+          "울타리 안",
+          "개척로",
+          "목초지"
+        ],
+        "elite": [
+          "늑대 무리 터",
+          "도적 야영지"
+        ],
+        "treasure": [
+          "버려진 마차",
+          "비밀 오아시스"
+        ],
+        "boss": "말카브의 야영지"
+      },
+      "village_id": "bonegate",
+      "design_village": 20
+    },
+    {
+      "id": "orc_twilight_ruins",
+      "name": "북소리골 사냥터",
+      "region": "잊힌 성채",
+      "blurb": "무너진 성벽 사이로 정예 기사가 순찰한다. 동시 출현이 늘어난다.",
+      "tier": 3,
+      "rec_level": 324,
+      "rec_level_max": 335,
+      "grid": [
+        6,
+        5
+      ],
+      "room_count": 16,
+      "loop_edges": 5,
+      "example_seed": 113,
+      "concurrent_min": 14,
+      "concurrent_max": 20,
+      "difficulty": {
+        "hp_mult": 1.55,
+        "atk_mult": 1.35,
+        "def_mult": 1.25,
+        "aspd_mult": 1.1,
+        "aggro_mult": 1.2,
+        "elite_chance": 0.18,
+        "reward_gold_mult": 1.55,
+        "reward_exp_mult": 1.45
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 3.0,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_ruin_wraith",
+        "orc_black_iron_orc"
+      ],
+      "elite_pool": [
+        "elite_orc_ruin_wraith",
+        "elite_orc_black_iron_orc"
+      ],
+      "boss_id": "orc_malachi",
+      "boss_enemy": "boss_orc_malachi",
+      "reward_table": {
+        "gold_per_kill_min": 8,
+        "gold_per_kill_max": 16,
+        "exp_per_kill": 6,
+        "material_chance": 0.22,
+        "materials": [
+          "ore_iron",
+          "part_nail",
+          "crystal_light"
+        ]
+      },
+      "room_names": {
+        "start": "무너진 정문",
+        "normal": [
+          "돌계단 회랑",
+          "낡은 병영",
+          "성벽 틈",
+          "우물 광장",
+          "기도실 잔해",
+          "무기고 터",
+          "안뜰",
+          "망루 밑"
+        ],
+        "elite": [
+          "기사단 훈련장",
+          "저주받은 예배당"
+        ],
+        "treasure": [
+          "봉인된 금고",
+          "숨겨진 납골당"
+        ],
+        "boss": "말라키의 제단"
+      },
+      "village_id": "drumhollow",
+      "design_village": 21
+    },
+    {
+      "id": "orc_cursed_marsh",
+      "name": "잿가루 사냥터",
+      "region": "독안개 늪",
+      "blurb": "시야가 짧은 습지. 독과 속박이 섞인 고급 사냥터.",
+      "tier": 4,
+      "rec_level": 336,
+      "rec_level_max": 347,
+      "grid": [
+        6,
+        6
+      ],
+      "room_count": 18,
+      "loop_edges": 6,
+      "example_seed": 209,
+      "concurrent_min": 18,
+      "concurrent_max": 24,
+      "difficulty": {
+        "hp_mult": 1.9,
+        "atk_mult": 1.55,
+        "def_mult": 1.4,
+        "aspd_mult": 1.15,
+        "aggro_mult": 1.3,
+        "elite_chance": 0.24,
+        "reward_gold_mult": 1.9,
+        "reward_exp_mult": 1.75
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 2.6,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_desert_raider",
+        "orc_sand_tracker"
+      ],
+      "elite_pool": [
+        "elite_orc_desert_raider",
+        "elite_orc_sand_tracker"
+      ],
+      "boss_id": "orc_gorgon",
+      "boss_enemy": "boss_orc_gorgon",
+      "reward_table": {
+        "gold_per_kill_min": 12,
+        "gold_per_kill_max": 22,
+        "exp_per_kill": 7,
+        "material_chance": 0.25,
+        "materials": [
+          "crystal_nature",
+          "crystal_shadow",
+          "powder_grind",
+          "thread_sinew"
+        ]
+      },
+      "room_names": {
+        "start": "습지 가장자리",
+        "normal": [
+          "독안개 길",
+          "썩은 다리",
+          "이끼 수렁",
+          "버드나무 군락",
+          "가시 늪",
+          "검은 연못",
+          "뼈무더기 둔덕",
+          "안개 협로"
+        ],
+        "elite": [
+          "석화 둥지",
+          "원령의 제단"
+        ],
+        "treasure": [
+          "가라앉은 궤짝",
+          "이교도 보관소"
+        ],
+        "boss": "고르곤의 눈"
+      },
+      "village_id": "ashdust",
+      "design_village": 22
+    },
+    {
+      "id": "orc_abyss_border",
+      "name": "쇠사슬 사냥터",
+      "region": "심층 균열",
+      "blurb": "가장 깊은 사냥터. 동시 스폰이 최대치에 달하며 정예가 흔하다.",
+      "tier": 5,
+      "rec_level": 348,
+      "rec_level_max": 359,
+      "grid": [
+        7,
+        6
+      ],
+      "room_count": 20,
+      "loop_edges": 7,
+      "example_seed": 333,
+      "concurrent_min": 24,
+      "concurrent_max": 30,
+      "difficulty": {
+        "hp_mult": 2.4,
+        "atk_mult": 1.85,
+        "def_mult": 1.65,
+        "aspd_mult": 1.2,
+        "aggro_mult": 1.45,
+        "elite_chance": 0.32,
+        "reward_gold_mult": 2.4,
+        "reward_exp_mult": 2.2
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 2.2,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_flame_lizard",
+        "orc_ember_shaman"
+      ],
+      "elite_pool": [
+        "elite_orc_flame_lizard",
+        "elite_orc_ember_shaman"
+      ],
+      "boss_id": "orc_lilith",
+      "boss_enemy": "boss_orc_lilith",
+      "reward_table": {
+        "gold_per_kill_min": 16,
+        "gold_per_kill_max": 30,
+        "exp_per_kill": 8,
+        "material_chance": 0.28,
+        "materials": [
+          "ore_mithril",
+          "crystal_fire",
+          "crystal_shadow",
+          "part_core",
+          "special_memory_shard"
+        ]
+      },
+      "room_names": {
+        "start": "균열 입구",
+        "normal": [
+          "흑요석 통로",
+          "심층 교량",
+          "공허 회랑",
+          "핏빛 석실",
+          "균열 가장자리",
+          "메아리 동굴",
+          "그림자 계단",
+          "봉인 잔해"
+        ],
+        "elite": [
+          "악마의 전초",
+          "공허 감시탑"
+        ],
+        "treasure": [
+          "심층 금고",
+          "별빛 제단"
+        ],
+        "boss": "릴리스의 옥좌"
+      },
+      "village_id": "chaincamp",
+      "design_village": 23
+    },
+    {
+      "id": "orc_abyss_shrine",
+      "name": "늑대이빨 사냥터",
+      "region": "심연 제단",
+      "blurb": "독과 약화가 깔린 심연 제단. 마을 6 사냥터.",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "tier": 6,
+      "rec_level": 360,
+      "rec_level_max": 371,
+      "grid": [
+        7,
+        6
+      ],
+      "room_count": 22,
+      "loop_edges": 7,
+      "example_seed": 401,
+      "concurrent_min": 26,
+      "concurrent_max": 32,
+      "difficulty": {
+        "hp_mult": 2.9,
+        "atk_mult": 2.15,
+        "def_mult": 1.9,
+        "aspd_mult": 1.22,
+        "aggro_mult": 1.5,
+        "elite_chance": 0.36,
+        "reward_gold_mult": 2.9,
+        "reward_exp_mult": 2.6
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 2.0,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_abyss_lurker",
+        "orc_abyss_priest"
+      ],
+      "elite_pool": [
+        "elite_orc_abyss_lurker",
+        "elite_orc_abyss_priest"
+      ],
+      "boss_id": "orc_bone_golem",
+      "boss_enemy": "boss_orc_bone_golem",
+      "reward_table": {
+        "gold_per_kill_min": 20,
+        "gold_per_kill_max": 38,
+        "exp_per_kill": 9,
+        "material_chance": 0.3,
+        "materials": [
+          "crystal_shadow",
+          "ore_mithril",
+          "part_core"
+        ]
+      },
+      "room_names": {
+        "start": "제단 입구",
+        "normal": [
+          "독안개 회랑",
+          "사제의 통로",
+          "잠복 웅덩이",
+          "검은 계단",
+          "의식 잔해",
+          "균열 복도",
+          "이끼 석실",
+          "심연 다리"
+        ],
+        "elite": [
+          "사제 성소",
+          "잠복자의 굴"
+        ],
+        "treasure": [
+          "봉인 궤짝",
+          "숨은 납골 틈"
+        ],
+        "boss": "거신의 제단"
+      }
+    },
+    {
+      "id": "orc_ancient_battlefield",
+      "name": "용암목 사냥터",
+      "region": "고대 전장",
+      "blurb": "골렘과 저주받은 기사가 지키는 옛 전쟁터. 마을 7 사냥터.",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "tier": 7,
+      "rec_level": 372,
+      "rec_level_max": 383,
+      "grid": [
+        7,
+        6
+      ],
+      "room_count": 22,
+      "loop_edges": 8,
+      "example_seed": 507,
+      "concurrent_min": 28,
+      "concurrent_max": 34,
+      "difficulty": {
+        "hp_mult": 3.4,
+        "atk_mult": 2.45,
+        "def_mult": 2.15,
+        "aspd_mult": 1.24,
+        "aggro_mult": 1.55,
+        "elite_chance": 0.4,
+        "reward_gold_mult": 3.4,
+        "reward_exp_mult": 3.0
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.9,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_ancient_war_golem",
+        "orc_cursed_knight"
+      ],
+      "elite_pool": [
+        "elite_orc_ancient_war_golem",
+        "elite_orc_cursed_knight"
+      ],
+      "boss_id": "orc_behemoth",
+      "boss_enemy": "boss_orc_behemoth",
+      "reward_table": {
+        "gold_per_kill_min": 26,
+        "gold_per_kill_max": 48,
+        "exp_per_kill": 10,
+        "material_chance": 0.32,
+        "materials": [
+          "ore_mithril",
+          "part_core",
+          "crystal_light"
+        ]
+      },
+      "room_names": {
+        "start": "전장 입구",
+        "normal": [
+          "부서진 방벽",
+          "기사 진영",
+          "골렘 잔해",
+          "참호 길",
+          "녹슨 병영",
+          "돌진 평원",
+          "무너진 망루",
+          "깃발 광장"
+        ],
+        "elite": [
+          "전쟁 골렘 터",
+          "저주 기사단"
+        ],
+        "treasure": [
+          "군수 창고",
+          "묻힌 금고"
+        ],
+        "boss": "강철엄니의 전장"
+      }
+    },
+    {
+      "id": "orc_storm_ridge",
+      "name": "해골능 사냥터",
+      "region": "폭풍 능선",
+      "blurb": "비룡과 혼돈 술사가 몰아치는 능선. 마을 8 사냥터.",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "tier": 8,
+      "rec_level": 384,
+      "rec_level_max": 395,
+      "grid": [
+        7,
+        7
+      ],
+      "room_count": 24,
+      "loop_edges": 8,
+      "example_seed": 808,
+      "concurrent_min": 30,
+      "concurrent_max": 36,
+      "difficulty": {
+        "hp_mult": 3.9,
+        "atk_mult": 2.75,
+        "def_mult": 2.4,
+        "aspd_mult": 1.26,
+        "aggro_mult": 1.6,
+        "elite_chance": 0.44,
+        "reward_gold_mult": 3.9,
+        "reward_exp_mult": 3.4
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.8,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_storm_wyvern",
+        "orc_chaos_sorcerer"
+      ],
+      "elite_pool": [
+        "elite_orc_storm_wyvern",
+        "elite_orc_chaos_sorcerer"
+      ],
+      "boss_id": "orc_vorak",
+      "boss_enemy": "boss_orc_vorak",
+      "reward_table": {
+        "gold_per_kill_min": 32,
+        "gold_per_kill_max": 58,
+        "exp_per_kill": 11,
+        "material_chance": 0.34,
+        "materials": [
+          "crystal_fire",
+          "crystal_shadow",
+          "special_memory_shard"
+        ]
+      },
+      "room_names": {
+        "start": "능선 입구",
+        "normal": [
+          "벼랑 길",
+          "번개 바위",
+          "술사 원",
+          "바람 협곡",
+          "비룡 둥지 턱",
+          "혼돈 균열",
+          "구름 다리",
+          "벼락 평원"
+        ],
+        "elite": [
+          "폭풍 둥지",
+          "혼돈 제단"
+        ],
+        "treasure": [
+          "벼랑 금고",
+          "숨은 수정 틈"
+        ],
+        "boss": "칠흑의 능선"
+      }
+    },
+    {
+      "id": "orc_doom_void",
+      "name": "검은굴 사냥터",
+      "region": "종말의 공허",
+      "blurb": "파수병과 공허 사냥꾼이 지키는 끝자락. 마을 9 사냥터.",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "tier": 9,
+      "rec_level": 396,
+      "rec_level_max": 400,
+      "grid": [
+        7,
+        7
+      ],
+      "room_count": 24,
+      "loop_edges": 8,
+      "example_seed": 909,
+      "concurrent_min": 32,
+      "concurrent_max": 38,
+      "difficulty": {
+        "hp_mult": 4.4,
+        "atk_mult": 3.05,
+        "def_mult": 2.65,
+        "aspd_mult": 1.28,
+        "aggro_mult": 1.65,
+        "elite_chance": 0.48,
+        "reward_gold_mult": 4.4,
+        "reward_exp_mult": 3.8
+      },
+      "respawn": {
+        "enabled": true,
+        "delay_sec": 1.7,
+        "wave_fill": true
+      },
+      "monster_pool": [
+        "orc_end_sentinel",
+        "orc_void_hunter"
+      ],
+      "elite_pool": [
+        "elite_orc_end_sentinel",
+        "elite_orc_void_hunter"
+      ],
+      "boss_id": "orc_morgana",
+      "boss_enemy": "boss_orc_morgana",
+      "reward_table": {
+        "gold_per_kill_min": 40,
+        "gold_per_kill_max": 70,
+        "exp_per_kill": 6,
+        "material_chance": 0.36,
+        "materials": [
+          "special_memory_shard",
+          "part_core",
+          "crystal_shadow"
+        ]
+      },
+      "room_names": {
+        "start": "공허 입구",
+        "normal": [
+          "종말 회랑",
+          "파수 광장",
+          "공허 틈",
+          "얼어붙은 허공",
+          "마지막 다리",
+          "침묵 석실",
+          "끝의 계단",
+          "붕괴 가장자리"
+        ],
+        "elite": [
+          "파수병 진",
+          "공허 사냥터"
+        ],
+        "treasure": [
+          "종말의 금고",
+          "잊힌 제단"
+        ],
+        "boss": "영겁의 공허"
+      }
     }
   ]
 }

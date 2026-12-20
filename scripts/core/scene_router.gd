@@ -60,6 +60,9 @@ func go_world_map() -> void:
 	current_facility = ""
 	if GameState and GameState.active_hunt_id != "":
 		GameState.leave_hunt_session()
+	if GameState:
+		var vid := str(get_tree().root.get_meta("village_town_id", "elderwood"))
+		get_tree().root.set_meta("world_map_view_id", GameState.world_id_for_village(vid))
 	if AudioManager:
 		AudioManager.on_enter_world_map()
 	get_tree().change_scene_to_file(WORLD_MAP)
@@ -81,24 +84,14 @@ func go_siege(castle_id: String = "", village_id: String = "") -> void:
 
 
 func _castle_id_for_village(village_id: String) -> String:
-	var path := "res://data/world/world_map_markers.json"
-	if not FileAccess.file_exists(path):
+	if GameState == null:
 		return ""
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return ""
-	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
-		return ""
-	var region := ""
-	for m in data.get("markers", []):
-		if typeof(m) != TYPE_DICTIONARY:
-			continue
-		if str(m.get("id", "")) == village_id:
-			region = str(m.get("region", ""))
-			break
+	var village: Dictionary = GameState.find_world_marker(village_id)
+	var region := str(village.get("region", ""))
+	var world_id := str(village.get("world_id", "human"))
 	if region == "":
 		return ""
+	var data: Dictionary = GameState.world_map_for(world_id)
 	for m in data.get("markers", []):
 		if typeof(m) != TYPE_DICTIONARY:
 			continue

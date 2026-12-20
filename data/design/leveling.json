@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "note": "GuildMaster_Leveling_Balance_v1.0. Next level EXP = 100 + 20*(level-1). Cap 100.",
-  "max_level": 100,
+  "note": "GuildMaster_Leveling_Balance_v1.0. Next level EXP = 100 + 20*(level-1). Cap 400.",
+  "max_level": 400,
   "exp_base": 100,
   "exp_per_level": 20,
   "replay_exp_frac": 0.5,
@@ -181,6 +181,348 @@
       "dungeon_complete": 749,
       "hunt_path_target": 1220,
       "band_max": 100
+    },
+    "10": {
+      "kill_exp": 137,
+      "elite_exp": 206,
+      "hunt_kill_exp": 137,
+      "hunt_elite_exp": 206,
+      "mission_boss_exp": 1373,
+      "hunt_boss_exp": 2953,
+      "dungeon_boss_exp": 1373,
+      "mission_complete": {
+        "1": 824,
+        "2": 6146,
+        "3": 6146,
+        "4": 6146
+      },
+      "hunt_complete": 10369,
+      "dungeon_complete": 10815,
+      "hunt_path_target": 16480,
+      "band_max": 211
+    },
+    "11": {
+      "kill_exp": 61,
+      "elite_exp": 85,
+      "hunt_kill_exp": 61,
+      "hunt_elite_exp": 85,
+      "mission_boss_exp": 1526,
+      "hunt_boss_exp": 2616,
+      "dungeon_boss_exp": 1526,
+      "mission_complete": {
+        "1": 4590,
+        "2": 5014,
+        "3": 5014,
+        "4": 5014
+      },
+      "hunt_complete": 8042,
+      "dungeon_complete": 7085,
+      "hunt_path_target": 14533,
+      "band_max": 223
+    },
+    "12": {
+      "kill_exp": 46,
+      "elite_exp": 61,
+      "hunt_kill_exp": 46,
+      "hunt_elite_exp": 61,
+      "mission_boss_exp": 1625,
+      "hunt_boss_exp": 2653,
+      "dungeon_boss_exp": 1625,
+      "mission_complete": {
+        "1": 5627,
+        "2": 4976,
+        "3": 4976,
+        "4": 4976
+      },
+      "hunt_complete": 8418,
+      "dungeon_complete": 6555,
+      "hunt_path_target": 14720,
+      "band_max": 235
+    },
+    "13": {
+      "kill_exp": 40,
+      "elite_exp": 58,
+      "hunt_kill_exp": 40,
+      "hunt_elite_exp": 58,
+      "mission_boss_exp": 1723,
+      "hunt_boss_exp": 2737,
+      "dungeon_boss_exp": 1723,
+      "mission_complete": {
+        "1": 6269,
+        "2": 5088,
+        "3": 5088,
+        "4": 5088
+      },
+      "hunt_complete": 8176,
+      "dungeon_complete": 6465,
+      "hunt_path_target": 15211,
+      "band_max": 247
+    },
+    "14": {
+      "kill_exp": 38,
+      "elite_exp": 52,
+      "hunt_kill_exp": 38,
+      "hunt_elite_exp": 52,
+      "mission_boss_exp": 1811,
+      "hunt_boss_exp": 2846,
+      "dungeon_boss_exp": 1811,
+      "mission_complete": {
+        "1": 6787,
+        "2": 5259,
+        "3": 5259,
+        "4": 5259
+      },
+      "hunt_complete": 8010,
+      "dungeon_complete": 6548,
+      "hunt_path_target": 15804,
+      "band_max": 259
+    },
+    "15": {
+      "kill_exp": 36,
+      "elite_exp": 48,
+      "hunt_kill_exp": 36,
+      "hunt_elite_exp": 48,
+      "mission_boss_exp": 1902,
+      "hunt_boss_exp": 2958,
+      "dungeon_boss_exp": 1902,
+      "mission_complete": {
+        "1": 7242,
+        "2": 5449,
+        "3": 5449,
+        "4": 5449
+      },
+      "hunt_complete": 8371,
+      "dungeon_complete": 6694,
+      "hunt_path_target": 16444,
+      "band_max": 271
+    },
+    "16": {
+      "kill_exp": 36,
+      "elite_exp": 50,
+      "hunt_kill_exp": 36,
+      "hunt_elite_exp": 50,
+      "mission_boss_exp": 1989,
+      "hunt_boss_exp": 3079,
+      "dungeon_boss_exp": 1989,
+      "mission_complete": {
+        "1": 7670,
+        "2": 5656,
+        "3": 5656,
+        "4": 5656
+      },
+      "hunt_complete": 9035,
+      "dungeon_complete": 6875,
+      "hunt_path_target": 17108,
+      "band_max": 283
+    },
+    "17": {
+      "kill_exp": 35,
+      "elite_exp": 48,
+      "hunt_kill_exp": 35,
+      "hunt_elite_exp": 48,
+      "mission_boss_exp": 2075,
+      "hunt_boss_exp": 3203,
+      "dungeon_boss_exp": 2075,
+      "mission_complete": {
+        "1": 8078,
+        "2": 5871,
+        "3": 5871,
+        "4": 5871
+      },
+      "hunt_complete": 9216,
+      "dungeon_complete": 7086,
+      "hunt_path_target": 17787,
+      "band_max": 295
+    },
+    "18": {
+      "kill_exp": 36,
+      "elite_exp": 49,
+      "hunt_kill_exp": 18,
+      "hunt_elite_exp": 24,
+      "mission_boss_exp": 438,
+      "hunt_boss_exp": 669,
+      "dungeon_boss_exp": 669,
+      "mission_complete": {
+        "1": 572,
+        "2": 1256,
+        "3": 1256,
+        "4": 1256
+      },
+      "hunt_complete": 268,
+      "dungeon_complete": 2278,
+      "hunt_path_target": 3710,
+      "band_max": 300
+    },
+    "19": {
+      "kill_exp": 204,
+      "elite_exp": 306,
+      "hunt_kill_exp": 204,
+      "hunt_elite_exp": 306,
+      "mission_boss_exp": 2040,
+      "hunt_boss_exp": 4386,
+      "dungeon_boss_exp": 2040,
+      "mission_complete": {
+        "1": 1224,
+        "2": 9129,
+        "3": 9129,
+        "4": 9129
+      },
+      "hunt_complete": 15402,
+      "dungeon_complete": 16065,
+      "hunt_path_target": 24480,
+      "band_max": 311
+    },
+    "20": {
+      "kill_exp": 88,
+      "elite_exp": 124,
+      "hunt_kill_exp": 88,
+      "hunt_elite_exp": 124,
+      "mission_boss_exp": 2226,
+      "hunt_boss_exp": 3816,
+      "dungeon_boss_exp": 2226,
+      "mission_complete": {
+        "1": 6696,
+        "2": 7314,
+        "3": 7314,
+        "4": 7314
+      },
+      "hunt_complete": 11731,
+      "dungeon_complete": 10335,
+      "hunt_path_target": 21200,
+      "band_max": 323
+    },
+    "21": {
+      "kill_exp": 66,
+      "elite_exp": 88,
+      "hunt_kill_exp": 66,
+      "hunt_elite_exp": 88,
+      "mission_boss_exp": 2332,
+      "hunt_boss_exp": 3806,
+      "dungeon_boss_exp": 2332,
+      "mission_complete": {
+        "1": 8074,
+        "2": 7139,
+        "3": 7139,
+        "4": 7139
+      },
+      "hunt_complete": 12078,
+      "dungeon_complete": 9405,
+      "hunt_path_target": 21120,
+      "band_max": 335
+    },
+    "22": {
+      "kill_exp": 57,
+      "elite_exp": 81,
+      "hunt_kill_exp": 57,
+      "hunt_elite_exp": 81,
+      "mission_boss_exp": 2435,
+      "hunt_boss_exp": 3868,
+      "dungeon_boss_exp": 2435,
+      "mission_complete": {
+        "1": 8859,
+        "2": 7190,
+        "3": 7190,
+        "4": 7190
+      },
+      "hunt_complete": 11555,
+      "dungeon_complete": 9136,
+      "hunt_path_target": 21497,
+      "band_max": 347
+    },
+    "23": {
+      "kill_exp": 52,
+      "elite_exp": 72,
+      "hunt_kill_exp": 52,
+      "hunt_elite_exp": 72,
+      "mission_boss_exp": 2524,
+      "hunt_boss_exp": 3966,
+      "dungeon_boss_exp": 2524,
+      "mission_complete": {
+        "1": 9460,
+        "2": 7329,
+        "3": 7329,
+        "4": 7329
+      },
+      "hunt_complete": 11164,
+      "dungeon_complete": 9125,
+      "hunt_path_target": 22027,
+      "band_max": 359
+    },
+    "24": {
+      "kill_exp": 50,
+      "elite_exp": 67,
+      "hunt_kill_exp": 50,
+      "hunt_elite_exp": 67,
+      "mission_boss_exp": 2617,
+      "hunt_boss_exp": 4070,
+      "dungeon_boss_exp": 2617,
+      "mission_complete": {
+        "1": 9965,
+        "2": 7497,
+        "3": 7497,
+        "4": 7497
+      },
+      "hunt_complete": 11518,
+      "dungeon_complete": 9211,
+      "hunt_path_target": 22625,
+      "band_max": 371
+    },
+    "25": {
+      "kill_exp": 48,
+      "elite_exp": 68,
+      "hunt_kill_exp": 48,
+      "hunt_elite_exp": 68,
+      "mission_boss_exp": 2704,
+      "hunt_boss_exp": 4187,
+      "dungeon_boss_exp": 2704,
+      "mission_complete": {
+        "1": 10429,
+        "2": 7691,
+        "3": 7691,
+        "4": 7691
+      },
+      "hunt_complete": 12285,
+      "dungeon_complete": 9348,
+      "hunt_path_target": 23262,
+      "band_max": 383
+    },
+    "26": {
+      "kill_exp": 48,
+      "elite_exp": 65,
+      "hunt_kill_exp": 48,
+      "hunt_elite_exp": 65,
+      "mission_boss_exp": 2791,
+      "hunt_boss_exp": 4307,
+      "dungeon_boss_exp": 2791,
+      "mission_complete": {
+        "1": 10864,
+        "2": 7895,
+        "3": 7895,
+        "4": 7895
+      },
+      "hunt_complete": 12393,
+      "dungeon_complete": 9529,
+      "hunt_path_target": 23920,
+      "band_max": 395
+    },
+    "27": {
+      "kill_exp": 49,
+      "elite_exp": 65,
+      "hunt_kill_exp": 24,
+      "hunt_elite_exp": 32,
+      "mission_boss_exp": 585,
+      "hunt_boss_exp": 893,
+      "dungeon_boss_exp": 893,
+      "mission_complete": {
+        "1": 764,
+        "2": 1677,
+        "3": 1677,
+        "4": 1677
+      },
+      "hunt_complete": 357,
+      "dungeon_complete": 3042,
+      "hunt_path_target": 4955,
+      "band_max": 400
     }
   }
 }

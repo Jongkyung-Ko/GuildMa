@@ -94,38 +94,22 @@ func _read_context() -> void:
 
 
 func _load_marker(mid: String) -> Dictionary:
-	if mid == "" or not FileAccess.file_exists(MARKERS_PATH):
+	if mid == "":
 		return {}
-	var f := FileAccess.open(MARKERS_PATH, FileAccess.READ)
-	if f == null:
-		return {}
-	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
-		return {}
-	for m in data.get("markers", []):
-		if typeof(m) == TYPE_DICTIONARY and str(m.get("id", "")) == mid:
-			return m
+	if GameState:
+		return GameState.find_world_marker(mid)
 	return {}
 
 
 func _castle_for_village(village_id: String) -> Dictionary:
-	if not FileAccess.file_exists(MARKERS_PATH):
+	if GameState == null:
 		return {}
-	var f := FileAccess.open(MARKERS_PATH, FileAccess.READ)
-	if f == null:
+	var village: Dictionary = GameState.find_world_marker(village_id)
+	var region := str(village.get("region", ""))
+	var world_id := str(village.get("world_id", ""))
+	if region == "" or world_id == "":
 		return {}
-	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
-		return {}
-	var region := ""
-	for m in data.get("markers", []):
-		if typeof(m) != TYPE_DICTIONARY:
-			continue
-		if str(m.get("id", "")) == village_id:
-			region = str(m.get("region", ""))
-			break
-	if region == "":
-		return {}
+	var data: Dictionary = GameState.world_map_for(world_id)
 	for m in data.get("markers", []):
 		if typeof(m) != TYPE_DICTIONARY:
 			continue

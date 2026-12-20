@@ -15,7 +15,25 @@
     "6": 2.3,
     "7": 2.7,
     "8": 3.1,
-    "9": 3.6
+    "9": 3.6,
+    "10": 1.0,
+    "11": 1.25,
+    "12": 1.5,
+    "13": 1.75,
+    "14": 2.0,
+    "15": 2.3,
+    "16": 2.7,
+    "17": 3.1,
+    "18": 3.6,
+    "19": 1.0,
+    "20": 1.25,
+    "21": 1.5,
+    "22": 1.75,
+    "23": 2.0,
+    "24": 2.3,
+    "25": 2.7,
+    "26": 3.1,
+    "27": 3.6
   },
   "score_per_kill_by_band": {
     "1": 12,
@@ -26,7 +44,25 @@
     "6": 44,
     "7": 54,
     "8": 66,
-    "9": 80
+    "9": 80,
+    "10": 12,
+    "11": 16,
+    "12": 22,
+    "13": 28,
+    "14": 36,
+    "15": 44,
+    "16": 54,
+    "17": 66,
+    "18": 80,
+    "19": 12,
+    "20": 16,
+    "21": 22,
+    "22": 28,
+    "23": 36,
+    "24": 44,
+    "25": 54,
+    "26": 66,
+    "27": 80
   },
   "enemies_per_tile_by_band": {
     "1": 2,
@@ -37,7 +73,25 @@
     "6": 4,
     "7": 4,
     "8": 4,
-    "9": 5
+    "9": 5,
+    "10": 2,
+    "11": 2,
+    "12": 3,
+    "13": 3,
+    "14": 3,
+    "15": 4,
+    "16": 4,
+    "17": 4,
+    "18": 5,
+    "19": 2,
+    "20": 2,
+    "21": 3,
+    "22": 3,
+    "23": 3,
+    "24": 4,
+    "25": 4,
+    "26": 4,
+    "27": 5
   },
   "quest_level_t_by_difficulty": {
     "1": 0.15,
@@ -56,55 +110,244 @@
       "region": "central",
       "name": "숲 고블린 퇴치",
       "desc": "엘더우드 숲길을 위협하는 고블린과 들쥐를 물리치시오.",
-      "primary": ["forest_goblin", "field_rat_pack"]
+      "primary": [
+        "forest_goblin",
+        "field_rat_pack"
+      ]
     },
     "moonshadow": {
       "region": "central",
       "name": "늪늑대 퇴치",
       "desc": "문섀도우 습지의 늪지 늑대와 갑각 전사를 물리치시오.",
-      "primary": ["swamp_wolf", "shell_warrior"]
+      "primary": [
+        "swamp_wolf",
+        "shell_warrior"
+      ]
     },
     "mistfall": {
       "region": "central",
       "name": "폐허 망령 퇴치",
       "desc": "미스트폴 황혼 폐허의 망령과 흑철 오크를 물리치시오.",
-      "primary": ["ruin_wraith", "black_iron_orc"]
+      "primary": [
+        "ruin_wraith",
+        "black_iron_orc"
+      ]
     },
     "frostheim": {
       "region": "north",
       "name": "사막 약탈자 퇴치",
       "desc": "프로스트하임 인근 약탈자와 모래 추적자를 물리치시오.",
-      "primary": ["desert_raider", "sand_tracker"]
+      "primary": [
+        "desert_raider",
+        "sand_tracker"
+      ]
     },
     "stoneguard": {
       "region": "north",
       "name": "화염 도마뱀 퇴치",
       "desc": "스톤가드 경계의 화염 도마뱀과 잿불 주술사를 물리치시오.",
-      "primary": ["flame_lizard", "ember_shaman"]
+      "primary": [
+        "flame_lizard",
+        "ember_shaman"
+      ]
     },
     "gravehall": {
       "region": "north",
       "name": "심연 잠복자 퇴치",
       "desc": "그레이브홀 제단 주변의 심연 잠복자와 사제를 물리치시오.",
-      "primary": ["abyss_lurker", "abyss_priest"]
+      "primary": [
+        "abyss_lurker",
+        "abyss_priest"
+      ]
     },
     "demonfall": {
       "region": "south",
       "name": "전쟁 골렘 퇴치",
       "desc": "데몬폴 고대 전장의 전쟁 골렘과 저주받은 기사를 물리치시오.",
-      "primary": ["ancient_war_golem", "cursed_knight"]
+      "primary": [
+        "ancient_war_golem",
+        "cursed_knight"
+      ]
     },
     "deadcrown": {
       "region": "south",
       "name": "폭풍 비룡 퇴치",
       "desc": "데드크라운 능선의 폭풍 비룡과 혼돈 술사를 물리치시오.",
-      "primary": ["storm_wyvern", "chaos_sorcerer"]
+      "primary": [
+        "storm_wyvern",
+        "chaos_sorcerer"
+      ]
     },
     "abyssgate": {
       "region": "south",
       "name": "공허 파수 퇴치",
       "desc": "어비스게이트의 종말 파수병과 공허 사냥꾼을 물리치시오.",
-      "primary": ["end_sentinel", "void_hunter"]
+      "primary": [
+        "end_sentinel",
+        "void_hunter"
+      ]
+    },
+    "silvaren": {
+      "region": "central",
+      "name": "숲 정령 퇴치",
+      "desc": "실바렌 주변을 위협하는 달빛 여우와 숲 정령을 물리치시오.",
+      "primary": [
+        "elf_forest_goblin",
+        "elf_field_rat_pack"
+      ]
+    },
+    "dewmere": {
+      "region": "central",
+      "name": "나무껍질 수호자 퇴치",
+      "desc": "이슬가 주변을 위협하는 이슬 늑대와 나무껍질 수호자을 물리치시오.",
+      "primary": [
+        "elf_shell_warrior",
+        "elf_swamp_wolf"
+      ]
+    },
+    "fireflyhollow": {
+      "region": "central",
+      "name": "은빛 창병 퇴치",
+      "desc": "반딧불골 주변을 위협하는 안개 망령와 은빛 창병을 물리치시오.",
+      "primary": [
+        "elf_black_iron_orc",
+        "elf_ruin_wraith"
+      ]
+    },
+    "frostleaf": {
+      "region": "north",
+      "name": "수정 궁수 퇴치",
+      "desc": "서리잎 주변을 위협하는 서리잎 약탈자와 수정 궁수을 물리치시오.",
+      "primary": [
+        "elf_sand_tracker",
+        "elf_desert_raider"
+      ]
+    },
+    "starmoss": {
+      "region": "north",
+      "name": "달빛 주술사 퇴치",
+      "desc": "별무리 주변을 위협하는 별불 도마뱀와 달빛 주술사을 물리치시오.",
+      "primary": [
+        "elf_ember_shaman",
+        "elf_flame_lizard"
+      ]
+    },
+    "mistwell": {
+      "region": "north",
+      "name": "세계수 사제 퇴치",
+      "desc": "안개샘 주변을 위협하는 고목 잠복자와 세계수 사제을 물리치시오.",
+      "primary": [
+        "elf_abyss_priest",
+        "elf_abyss_lurker"
+      ]
+    },
+    "mossgate": {
+      "region": "south",
+      "name": "덩굴 기사 퇴치",
+      "desc": "이끼문 주변을 위협하는 호박 골렘와 덩굴 기사을 물리치시오.",
+      "primary": [
+        "elf_cursed_knight",
+        "elf_ancient_war_golem"
+      ]
+    },
+    "vinebridge": {
+      "region": "south",
+      "name": "황혼 술사 퇴치",
+      "desc": "덩굴다리 주변을 위협하는 폭풍 그리핀와 황혼 술사을 물리치시오.",
+      "primary": [
+        "elf_chaos_sorcerer",
+        "elf_storm_wyvern"
+      ]
+    },
+    "duskleaf": {
+      "region": "south",
+      "name": "달그림자 사냥꾼 퇴치",
+      "desc": "황혼잎 주변을 위협하는 영원의 파수와 달그림자 사냥꾼을 물리치시오.",
+      "primary": [
+        "elf_void_hunter",
+        "elf_end_sentinel"
+      ]
+    },
+    "bloodbanner": {
+      "region": "central",
+      "name": "오크 정찰병 퇴치",
+      "desc": "피의깃발 주변을 위협하는 전쟁 멧돼지와 오크 정찰병을 물리치시오.",
+      "primary": [
+        "orc_forest_goblin",
+        "orc_field_rat_pack"
+      ]
+    },
+    "bonegate": {
+      "region": "central",
+      "name": "뼈갑 전사 퇴치",
+      "desc": "뼈문 주변을 위협하는 잿빛 늑대와 뼈갑 전사을 물리치시오.",
+      "primary": [
+        "orc_shell_warrior",
+        "orc_swamp_wolf"
+      ]
+    },
+    "drumhollow": {
+      "region": "central",
+      "name": "철퇴 오크 퇴치",
+      "desc": "북소리골 주변을 위협하는 연기 망령와 철퇴 오크을 물리치시오.",
+      "primary": [
+        "orc_black_iron_orc",
+        "orc_ruin_wraith"
+      ]
+    },
+    "ashdust": {
+      "region": "north",
+      "name": "뼈 투창병 퇴치",
+      "desc": "잿가루 주변을 위협하는 약탈 오크와 뼈 투창병을 물리치시오.",
+      "primary": [
+        "orc_sand_tracker",
+        "orc_desert_raider"
+      ]
+    },
+    "chaincamp": {
+      "region": "north",
+      "name": "잿불 주술사 퇴치",
+      "desc": "쇠사슬 주변을 위협하는 용암 도마뱀와 잿불 주술사을 물리치시오.",
+      "primary": [
+        "orc_ember_shaman",
+        "orc_flame_lizard"
+      ]
+    },
+    "wolffang": {
+      "region": "north",
+      "name": "해골 사제 퇴치",
+      "desc": "늑대이빨 주변을 위협하는 협곡 잠복자와 해골 사제을 물리치시오.",
+      "primary": [
+        "orc_abyss_priest",
+        "orc_abyss_lurker"
+      ]
+    },
+    "lavawood": {
+      "region": "south",
+      "name": "피의 기사 퇴치",
+      "desc": "용암목 주변을 위협하는 전쟁 거신와 피의 기사을 물리치시오.",
+      "primary": [
+        "orc_cursed_knight",
+        "orc_ancient_war_golem"
+      ]
+    },
+    "skullridge": {
+      "region": "south",
+      "name": "혼돈 주술사 퇴치",
+      "desc": "해골능 주변을 위협하는 폭풍 와이번와 혼돈 주술사을 물리치시오.",
+      "primary": [
+        "orc_chaos_sorcerer",
+        "orc_storm_wyvern"
+      ]
+    },
+    "blackmaw": {
+      "region": "south",
+      "name": "잿불 사냥꾼 퇴치",
+      "desc": "검은굴 주변을 위협하는 잿불 파수와 잿불 사냥꾼을 물리치시오.",
+      "primary": [
+        "orc_void_hunter",
+        "orc_end_sentinel"
+      ]
     }
   },
   "quests": [
