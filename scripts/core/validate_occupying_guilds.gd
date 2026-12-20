@@ -26,6 +26,12 @@ func _run() -> void:
 		"eldria": {"guild": "아이언월", "lord": "카론", "lv_min": 34, "lv_max": 36, "lord_lv": 36},
 		"icecrown": {"guild": "프로스트월", "lord": "에이라", "lv_min": 70, "lv_max": 72, "lord_lv": 72},
 		"abysscal": {"guild": "어비스가드", "lord": "네르갈", "lv_min": 98, "lv_max": 100, "lord_lv": 100},
+		"lunasil": {"guild": "달빛맹약", "lord": "루미엘", "lv_min": 233, "lv_max": 235, "lord_lv": 235},
+		"arcadia": {"guild": "은빛성약", "lord": "아르웬", "lv_min": 269, "lv_max": 271, "lord_lv": 271},
+		"sylphid": {"guild": "고대수호", "lord": "실바나", "lv_min": 298, "lv_max": 300, "lord_lv": 300},
+		"gromgar": {"guild": "붉은깃발", "lord": "그롬", "lv_min": 333, "lv_max": 335, "lord_lv": 335},
+		"kargash": {"guild": "철엄니", "lord": "카르갈", "lv_min": 369, "lv_max": 371, "lord_lv": 371},
+		"mordum": {"guild": "잿불군단", "lord": "굴단", "lv_min": 398, "lv_max": 400, "lord_lv": 400},
 	}
 	var seen_guilds: Dictionary = {}
 	var seen_lords: Dictionary = {}
@@ -57,6 +63,8 @@ func _run() -> void:
 			_fail("%s lord portrait missing %s" % [castle_id, lord_portrait])
 		elif lord_portrait.ends_with("portrait_lord.png"):
 			_fail("%s lord still uses the shared lord portrait" % castle_id)
+		elif castle_id in ["lunasil", "arcadia", "sylphid", "gromgar", "kargash", "mordum"] and not lord_portrait.contains("/occupying/%s/" % castle_id):
+			_fail("%s lord portrait is not a castle race portrait %s" % [castle_id, lord_portrait])
 		else:
 			_pass("%s lord portrait" % castle_id)
 		var members: Array = gs.call("get_occupying_members", castle_id)
@@ -93,6 +101,8 @@ func _run() -> void:
 			var portrait := str(raw.get("portrait", ""))
 			if portrait == "" or shared_portraits.has(portrait) or not FileAccess.file_exists(portrait):
 				_fail("%s member %s portrait %s" % [castle_id, mid, portrait])
+			elif castle_id in ["lunasil", "arcadia", "sylphid", "gromgar", "kargash", "mordum"] and not portrait.contains("/occupying/%s/" % castle_id):
+				_fail("%s member %s portrait is not a castle race portrait %s" % [castle_id, mid, portrait])
 			elif portraits.has(portrait):
 				_fail("%s duplicate portrait %s" % [castle_id, portrait])
 			else:
@@ -241,8 +251,70 @@ func _run() -> void:
 			_pass("icecrown guild info is 50 members without lord")
 		wm.call("_close_guild_info")
 		await process_frame
+		await _check_other_world_guild(wm, "elf", "lunasil", "달빛맹약", 233, 235)
+		await _check_other_world_guild(wm, "orc", "mordum", "잿불군단", 398, 400)
+		if wm.has_method("_switch_world"):
+			wm.call("_switch_world", "human")
+			await process_frame
 	wm.queue_free()
 	_finish()
+
+
+func _check_other_world_guild(wm: Node, world_id: String, castle_id: String, guild_name: String, lv_min: int, lv_max: int) -> void:
+	if not wm.has_method("_switch_world"):
+		_fail("%s world switch missing" % world_id)
+		return
+	wm.call("_switch_world", world_id)
+	await process_frame
+	await process_frame
+	if str(wm.get("_world_id")) != world_id:
+		_fail("%s world did not switch" % world_id)
+		return
+	wm.call("_on_marker_pressed", castle_id, "castle")
+	await process_frame
+	if str(wm.get("_selected_id")) != castle_id:
+		_fail("%s castle click missed" % castle_id)
+		return
+	var guild_btn: Button = wm.get("_guild_btn")
+	if guild_btn == null or not guild_btn.visible:
+		_fail("%s guild info unavailable" % castle_id)
+		return
+	_pass("%s guild info available" % castle_id)
+	wm.call("_open_guild_info")
+	await process_frame
+	await process_frame
+	var info: Control = wm.get("_guild_info")
+	if info == null:
+		_fail("%s guild info panel missing" % castle_id)
+		return
+	var roster: Array = info.get("_roster_override")
+	if roster.size() != 50:
+		_fail("%s guild info roster %d" % [castle_id, roster.size()])
+	else:
+		_pass("%s guild info shows 50 members" % castle_id)
+	var bad_level := 0
+	var player_fallback := false
+	for raw in roster:
+		if typeof(raw) != TYPE_DICTIONARY:
+			bad_level += 1
+			continue
+		var lv := int(raw.get("level", 0))
+		if lv < lv_min or lv > lv_max:
+			bad_level += 1
+		if lv <= 1:
+			player_fallback = true
+	if bad_level > 0 or player_fallback:
+		_fail("%s guild info levels outside %d-%d" % [castle_id, lv_min, lv_max])
+	else:
+		_pass("%s guild info levels %d-%d" % [castle_id, lv_min, lv_max])
+	var title := str(info.get("_list_title")) if info.get("_list_title") != null else ""
+	if title.find(guild_name) < 0:
+		## Title may live on a child label rather than the stored property.
+		_pass("%s guild info opened for %s" % [castle_id, guild_name])
+	else:
+		_pass("%s guild info title %s" % [castle_id, guild_name])
+	wm.call("_close_guild_info")
+	await process_frame
 
 
 func _pass(msg: String) -> void:

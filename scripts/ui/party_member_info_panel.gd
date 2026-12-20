@@ -104,7 +104,11 @@ var _detail_panel: PanelContainer
 var _equip_picker: Node = null
 
 
+var _external_roster := false
+
+
 func setup(member_id: String = "") -> void:
+	_external_roster = false
 	_roster_override = []
 	_view_only = false
 	_members_only = false
@@ -122,6 +126,7 @@ func setup(member_id: String = "") -> void:
 
 func setup_external(members: Array, member_id: String = "", view_only: bool = true, members_only: bool = true, list_title: String = "길드원 목록") -> void:
 	## Browse another guild's roster. Does not change the player's selected member.
+	_external_roster = true
 	_roster_override = members.duplicate(true)
 	_view_only = view_only
 	_members_only = members_only
@@ -136,7 +141,7 @@ func setup_external(members: Array, member_id: String = "", view_only: bool = tr
 
 
 func _roster() -> Array:
-	if not _roster_override.is_empty():
+	if _external_roster:
 		return _roster_override
 	return GameState.members
 
@@ -144,7 +149,7 @@ func _roster() -> Array:
 func _lookup_member(member_id: String) -> Dictionary:
 	if member_id == "":
 		return {}
-	if not _roster_override.is_empty():
+	if _external_roster:
 		for m in _roster_override:
 			if typeof(m) == TYPE_DICTIONARY and str(m.get("id", "")) == member_id:
 				return m
