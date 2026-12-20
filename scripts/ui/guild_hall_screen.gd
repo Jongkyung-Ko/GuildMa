@@ -588,7 +588,7 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var members_full := (_mode == MENU_MEMBERS and not panel_open)
 	## Leave room for full nav tile + selected rim so left edge is not clipped.
 	## Wide enough for full menu icon border + glow without hall-panel clip.
-	## Same menu rail on every guild page so the painted bars keep one aspect and size.
+	## Same menu rail on every guild page.
 	var nav_w := _nav_rail_width(content_w)
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
@@ -600,32 +600,15 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var hall_h := maxf(hall_floor, content_h - party_h - gap)
 	party_h = maxf(96.0, content_h - hall_h - gap)
 
-	var nav_host := _body_host.get_node_or_null("NavHost") as Control
-	var nav_scroll := _body_host.get_node_or_null("NavScroll") as ScrollContainer
-	if nav_host == null and nav_scroll == null:
-		var maybe_host := _body_host.get_node_or_null("NavHost")
-		if maybe_host:
-			nav_scroll = maybe_host.get_node_or_null("NavScroll") as ScrollContainer
-	if panel_open:
-		nav_host = _ensure_nav_host()
-		nav_host.position = Vector2(0, 0)
-		nav_host.size = Vector2(nav_w, content_h)
-		nav_host.custom_minimum_size = Vector2(nav_w, content_h)
-		nav_host.clip_contents = true
-		nav_scroll = nav_host.get_node_or_null("NavScroll") as ScrollContainer
-		if nav_scroll:
-			nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	elif nav_scroll:
-		nav_scroll.position = Vector2(0, 0)
-		nav_scroll.size = Vector2(nav_w, content_h)
-		nav_scroll.custom_minimum_size = Vector2(nav_w, content_h)
-		nav_scroll.clip_contents = false
-	elif nav_host:
-		nav_host.position = Vector2(0, 0)
-		nav_host.size = Vector2(nav_w, content_h)
-		nav_host.custom_minimum_size = Vector2(nav_w, content_h)
-		## Members page: let selected glow breathe past the rail edge.
-		nav_host.clip_contents = false
+	## Every guild page uses the same facility-style menu rail.
+	var nav_host := _ensure_nav_host()
+	nav_host.position = Vector2(0, 0)
+	nav_host.size = Vector2(nav_w, content_h)
+	nav_host.custom_minimum_size = Vector2(nav_w, content_h)
+	nav_host.clip_contents = true
+	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll:
+		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	## Explicit sizes — ScrollContainer will not expand children by size_flags alone.
 	_fit_nav_rail(nav_w, content_h)
 
@@ -838,7 +821,7 @@ func _make_mode_cb(mode: String) -> Callable:
 
 
 func _set_mode(mode: String) -> void:
-	## Painted bar art labels the 4th item 마을로 on every guild page.
+	## The guild menu labels the 4th item 마을로 on every guild page.
 	if mode == MENU_FACILITY:
 		SceneRouter.go_town()
 		return
@@ -941,13 +924,8 @@ func _nav_rail_width(content_w: float) -> float:
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
 	if _nav_box == null:
 		return
-	## Party formation uses the facility-style icon+label menu. Other guild pages keep painted bars.
-	if _formation != null and is_instance_valid(_formation) and _formation.visible:
-		_fit_formation_menu_nav(nav_w, rail_h)
-		return
-	_show_painted_nav()
-	## Every guild page uses the same painted bars (native aspect, no redraw).
-	_fit_member_info_nav(nav_w, rail_h)
+	## Every guild page uses the facility-style icon+label menu.
+	_fit_formation_menu_nav(nav_w, rail_h)
 
 
 func _ensure_formation_menu() -> void:
@@ -1053,8 +1031,12 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 		var b: Button = _formation_menu_buttons.get(mid)
 		if b == null or not is_instance_valid(b):
 			continue
-		## Formation always highlights 파티 편성.
-		var selected := str(mid) == MENU_PARTY
+		var active := _mode
+		if _formation != null and is_instance_valid(_formation) and _formation.visible:
+			active = MENU_PARTY
+		elif _member_info != null and is_instance_valid(_member_info) and _member_info.visible:
+			active = MENU_STATS
+		var selected := str(mid) == active
 		var icon_path := str(FORMATION_MENU_ICON.get(mid, "")) % ("on" if selected else "off")
 		b.text = ""
 		b.icon = null
@@ -2267,7 +2249,7 @@ func _fit_member_info() -> void:
 	nav_host.position = Vector2(0, 0)
 	nav_host.size = Vector2(nav_w, area.y)
 	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
-	nav_host.clip_contents = false
+	nav_host.clip_contents = true
 	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
 	if nav_scroll == null:
 		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
