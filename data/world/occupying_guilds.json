@@ -33,7 +33,7 @@
           "armor": "",
           "accessory": ""
         },
-        "portrait": "res://assets/sprites/characters/portrait_lord.png"
+        "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_lord.png"
       },
       "members": [
         {
@@ -55,7 +55,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_01.png",
           "in_party": false
         },
         {
@@ -77,7 +77,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_02.png",
           "in_party": false
         },
         {
@@ -99,7 +99,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_03.png",
           "in_party": false
         },
         {
@@ -121,7 +121,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_04.png",
           "in_party": false
         },
         {
@@ -143,7 +143,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_05.png",
           "in_party": false
         },
         {
@@ -165,7 +165,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_06.png",
           "in_party": false
         },
         {
@@ -187,7 +187,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_07.png",
           "in_party": false
         },
         {
@@ -209,7 +209,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_08.png",
           "in_party": false
         },
         {
@@ -231,7 +231,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_09.png",
           "in_party": false
         },
         {
@@ -253,7 +253,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_10.png",
           "in_party": false
         },
         {
@@ -275,7 +275,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_11.png",
           "in_party": false
         },
         {
@@ -297,7 +297,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_tank_12.png",
           "in_party": false
         },
         {
@@ -319,7 +319,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_01.png",
           "in_party": false
         },
         {
@@ -341,7 +341,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_02.png",
           "in_party": false
         },
         {
@@ -363,7 +363,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_03.png",
           "in_party": false
         },
         {
@@ -385,7 +385,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_04.png",
           "in_party": false
         },
         {
@@ -407,7 +407,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_05.png",
           "in_party": false
         },
         {
@@ -429,7 +429,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_06.png",
           "in_party": false
         },
         {
@@ -451,7 +451,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_07.png",
           "in_party": false
         },
         {
@@ -473,7 +473,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_08.png",
           "in_party": false
         },
         {
@@ -495,7 +495,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_09.png",
           "in_party": false
         },
         {
@@ -517,7 +517,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_10.png",
           "in_party": false
         },
         {
@@ -539,7 +539,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_11.png",
           "in_party": false
         },
         {
@@ -561,7 +561,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_12.png",
           "in_party": false
         },
         {
@@ -583,7 +583,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_13.png",
           "in_party": false
         },
         {
@@ -605,7 +605,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_dps_14.png",
           "in_party": false
         },
         {
@@ -627,7 +627,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_01.png",
           "in_party": false
         },
         {
@@ -649,7 +649,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_02.png",
           "in_party": false
         },
         {
@@ -671,7 +671,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_03.png",
           "in_party": false
         },
         {
@@ -693,7 +693,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_04.png",
           "in_party": false
         },
         {
@@ -715,7 +715,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_05.png",
           "in_party": false
         },
         {
@@ -737,7 +737,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_06.png",
           "in_party": false
         },
         {
@@ -759,7 +759,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_07.png",
           "in_party": false
         },
         {
@@ -781,7 +781,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_08.png",
           "in_party": false
         },
         {
@@ -803,7 +803,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_09.png",
           "in_party": false
         },
         {
@@ -825,7 +825,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_10.png",
           "in_party": false
         },
         {
@@ -847,7 +847,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_11.png",
           "in_party": false
         },
         {
@@ -869,7 +869,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_healer_12.png",
           "in_party": false
         },
         {
@@ -891,7 +891,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_01.png",
           "in_party": false
         },
         {
@@ -913,7 +913,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_02.png",
           "in_party": false
         },
         {
@@ -935,7 +935,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_03.png",
           "in_party": false
         },
         {
@@ -957,7 +957,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_04.png",
           "in_party": false
         },
         {
@@ -979,7 +979,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_05.png",
           "in_party": false
         },
         {
@@ -1001,7 +1001,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_06.png",
           "in_party": false
         },
         {
@@ -1023,7 +1023,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_07.png",
           "in_party": false
         },
         {
@@ -1045,7 +1045,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_08.png",
           "in_party": false
         },
         {
@@ -1067,7 +1067,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_09.png",
           "in_party": false
         },
         {
@@ -1089,7 +1089,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_10.png",
           "in_party": false
         },
         {
@@ -1111,7 +1111,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_11.png",
           "in_party": false
         },
         {
@@ -1133,7 +1133,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/eldria/eldria_mage_12.png",
           "in_party": false
         }
       ]
@@ -1169,7 +1169,7 @@
           "armor": "",
           "accessory": ""
         },
-        "portrait": "res://assets/sprites/characters/portrait_lord.png"
+        "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_lord.png"
       },
       "members": [
         {
@@ -1191,7 +1191,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_01.png",
           "in_party": false
         },
         {
@@ -1213,7 +1213,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_02.png",
           "in_party": false
         },
         {
@@ -1235,7 +1235,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_03.png",
           "in_party": false
         },
         {
@@ -1257,7 +1257,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_04.png",
           "in_party": false
         },
         {
@@ -1279,7 +1279,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_05.png",
           "in_party": false
         },
         {
@@ -1301,7 +1301,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_06.png",
           "in_party": false
         },
         {
@@ -1323,7 +1323,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_07.png",
           "in_party": false
         },
         {
@@ -1345,7 +1345,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_08.png",
           "in_party": false
         },
         {
@@ -1367,7 +1367,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_09.png",
           "in_party": false
         },
         {
@@ -1389,7 +1389,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_10.png",
           "in_party": false
         },
         {
@@ -1411,7 +1411,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_11.png",
           "in_party": false
         },
         {
@@ -1433,7 +1433,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_tank_12.png",
           "in_party": false
         },
         {
@@ -1455,7 +1455,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_01.png",
           "in_party": false
         },
         {
@@ -1477,7 +1477,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_02.png",
           "in_party": false
         },
         {
@@ -1499,7 +1499,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_03.png",
           "in_party": false
         },
         {
@@ -1521,7 +1521,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_04.png",
           "in_party": false
         },
         {
@@ -1543,7 +1543,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_05.png",
           "in_party": false
         },
         {
@@ -1565,7 +1565,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_06.png",
           "in_party": false
         },
         {
@@ -1587,7 +1587,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_07.png",
           "in_party": false
         },
         {
@@ -1609,7 +1609,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_08.png",
           "in_party": false
         },
         {
@@ -1631,7 +1631,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_09.png",
           "in_party": false
         },
         {
@@ -1653,7 +1653,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_10.png",
           "in_party": false
         },
         {
@@ -1675,7 +1675,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_11.png",
           "in_party": false
         },
         {
@@ -1697,7 +1697,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_12.png",
           "in_party": false
         },
         {
@@ -1719,7 +1719,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_13.png",
           "in_party": false
         },
         {
@@ -1741,7 +1741,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_dps_14.png",
           "in_party": false
         },
         {
@@ -1763,7 +1763,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_01.png",
           "in_party": false
         },
         {
@@ -1785,7 +1785,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_02.png",
           "in_party": false
         },
         {
@@ -1807,7 +1807,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_03.png",
           "in_party": false
         },
         {
@@ -1829,7 +1829,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_04.png",
           "in_party": false
         },
         {
@@ -1851,7 +1851,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_05.png",
           "in_party": false
         },
         {
@@ -1873,7 +1873,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_06.png",
           "in_party": false
         },
         {
@@ -1895,7 +1895,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_07.png",
           "in_party": false
         },
         {
@@ -1917,7 +1917,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_08.png",
           "in_party": false
         },
         {
@@ -1939,7 +1939,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_09.png",
           "in_party": false
         },
         {
@@ -1961,7 +1961,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_10.png",
           "in_party": false
         },
         {
@@ -1983,7 +1983,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_11.png",
           "in_party": false
         },
         {
@@ -2005,7 +2005,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_healer_12.png",
           "in_party": false
         },
         {
@@ -2027,7 +2027,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_01.png",
           "in_party": false
         },
         {
@@ -2049,7 +2049,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_02.png",
           "in_party": false
         },
         {
@@ -2071,7 +2071,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_03.png",
           "in_party": false
         },
         {
@@ -2093,7 +2093,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_04.png",
           "in_party": false
         },
         {
@@ -2115,7 +2115,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_05.png",
           "in_party": false
         },
         {
@@ -2137,7 +2137,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_06.png",
           "in_party": false
         },
         {
@@ -2159,7 +2159,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_07.png",
           "in_party": false
         },
         {
@@ -2181,7 +2181,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_08.png",
           "in_party": false
         },
         {
@@ -2203,7 +2203,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_09.png",
           "in_party": false
         },
         {
@@ -2225,7 +2225,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_10.png",
           "in_party": false
         },
         {
@@ -2247,7 +2247,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_11.png",
           "in_party": false
         },
         {
@@ -2269,7 +2269,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/icecrown/icecrown_mage_12.png",
           "in_party": false
         }
       ]
@@ -2305,7 +2305,7 @@
           "armor": "",
           "accessory": ""
         },
-        "portrait": "res://assets/sprites/characters/portrait_lord.png"
+        "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_lord.png"
       },
       "members": [
         {
@@ -2327,7 +2327,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_01.png",
           "in_party": false
         },
         {
@@ -2349,7 +2349,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_02.png",
           "in_party": false
         },
         {
@@ -2371,7 +2371,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_03.png",
           "in_party": false
         },
         {
@@ -2393,7 +2393,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_04.png",
           "in_party": false
         },
         {
@@ -2415,7 +2415,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_05.png",
           "in_party": false
         },
         {
@@ -2437,7 +2437,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_06.png",
           "in_party": false
         },
         {
@@ -2459,7 +2459,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_07.png",
           "in_party": false
         },
         {
@@ -2481,7 +2481,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_08.png",
           "in_party": false
         },
         {
@@ -2503,7 +2503,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_09.png",
           "in_party": false
         },
         {
@@ -2525,7 +2525,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_10.png",
           "in_party": false
         },
         {
@@ -2547,7 +2547,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_11.png",
           "in_party": false
         },
         {
@@ -2569,7 +2569,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_tank.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_tank_12.png",
           "in_party": false
         },
         {
@@ -2591,7 +2591,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_01.png",
           "in_party": false
         },
         {
@@ -2613,7 +2613,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_02.png",
           "in_party": false
         },
         {
@@ -2635,7 +2635,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_03.png",
           "in_party": false
         },
         {
@@ -2657,7 +2657,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_04.png",
           "in_party": false
         },
         {
@@ -2679,7 +2679,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_05.png",
           "in_party": false
         },
         {
@@ -2701,7 +2701,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_06.png",
           "in_party": false
         },
         {
@@ -2723,7 +2723,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_07.png",
           "in_party": false
         },
         {
@@ -2745,7 +2745,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_08.png",
           "in_party": false
         },
         {
@@ -2767,7 +2767,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_09.png",
           "in_party": false
         },
         {
@@ -2789,7 +2789,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_10.png",
           "in_party": false
         },
         {
@@ -2811,7 +2811,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_11.png",
           "in_party": false
         },
         {
@@ -2833,7 +2833,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_12.png",
           "in_party": false
         },
         {
@@ -2855,7 +2855,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_13.png",
           "in_party": false
         },
         {
@@ -2877,7 +2877,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_dps.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_dps_14.png",
           "in_party": false
         },
         {
@@ -2899,7 +2899,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_01.png",
           "in_party": false
         },
         {
@@ -2921,7 +2921,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_02.png",
           "in_party": false
         },
         {
@@ -2943,7 +2943,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_03.png",
           "in_party": false
         },
         {
@@ -2965,7 +2965,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_04.png",
           "in_party": false
         },
         {
@@ -2987,7 +2987,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_05.png",
           "in_party": false
         },
         {
@@ -3009,7 +3009,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_06.png",
           "in_party": false
         },
         {
@@ -3031,7 +3031,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_07.png",
           "in_party": false
         },
         {
@@ -3053,7 +3053,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_08.png",
           "in_party": false
         },
         {
@@ -3075,7 +3075,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_09.png",
           "in_party": false
         },
         {
@@ -3097,7 +3097,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_10.png",
           "in_party": false
         },
         {
@@ -3119,7 +3119,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_11.png",
           "in_party": false
         },
         {
@@ -3141,7 +3141,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_healer.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_healer_12.png",
           "in_party": false
         },
         {
@@ -3163,7 +3163,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_01.png",
           "in_party": false
         },
         {
@@ -3185,7 +3185,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_02.png",
           "in_party": false
         },
         {
@@ -3207,7 +3207,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_03.png",
           "in_party": false
         },
         {
@@ -3229,7 +3229,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_04.png",
           "in_party": false
         },
         {
@@ -3251,7 +3251,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_05.png",
           "in_party": false
         },
         {
@@ -3273,7 +3273,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_06.png",
           "in_party": false
         },
         {
@@ -3295,7 +3295,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_07.png",
           "in_party": false
         },
         {
@@ -3317,7 +3317,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_08.png",
           "in_party": false
         },
         {
@@ -3339,7 +3339,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_09.png",
           "in_party": false
         },
         {
@@ -3361,7 +3361,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_10.png",
           "in_party": false
         },
         {
@@ -3383,7 +3383,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_11.png",
           "in_party": false
         },
         {
@@ -3405,7 +3405,7 @@
             "armor": "",
             "accessory": ""
           },
-          "portrait": "res://assets/sprites/characters/portrait_mage.png",
+          "portrait": "res://assets/sprites/characters/occupying/abysscal/abysscal_mage_12.png",
           "in_party": false
         }
       ]
