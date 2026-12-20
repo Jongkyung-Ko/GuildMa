@@ -53,11 +53,11 @@ func _fit_panel() -> void:
 	var view := size
 	if view.x < 8.0 or view.y < 8.0:
 		view = get_viewport_rect().size
-	var margin := 24.0 if _dense else 40.0
-	var panel_w := minf(view.x * (0.72 if _dense else 0.52), view.x - margin * 2.0)
-	var panel_h := minf(view.y * (0.86 if _dense else 0.72), view.y - margin * 2.0)
-	panel_w = maxf(panel_w, minf(480.0, view.x - margin * 2.0))
-	panel_h = maxf(panel_h, minf(280.0, view.y - margin * 2.0))
+	var margin := 20.0 if _dense else 36.0
+	var panel_w := minf(view.x * (0.56 if _dense else 0.38), view.x - margin * 2.0)
+	var panel_h := minf(view.y * (0.74 if _dense else 0.64), view.y - margin * 2.0)
+	panel_w = maxf(panel_w, minf(420.0, view.x - margin * 2.0))
+	panel_h = maxf(panel_h, minf(240.0, view.y - margin * 2.0))
 	panel.set_anchors_preset(PRESET_TOP_LEFT)
 	panel.position = Vector2((view.x - panel_w) * 0.5, (view.y - panel_h) * 0.5)
 	panel.size = Vector2(panel_w, panel_h)
@@ -81,14 +81,14 @@ func _rebuild() -> void:
 
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	root.offset_left = 12
-	root.offset_top = 8
-	root.offset_right = -12
-	root.offset_bottom = -8
-	root.add_theme_constant_override("separation", 6 if _dense else 8)
+	root.offset_left = 8
+	root.offset_top = 6
+	root.offset_right = -8
+	root.offset_bottom = -6
+	root.add_theme_constant_override("separation", 4 if _dense else 6)
 	panel.add_child(root)
 
-	var title := UIStyle.label("%s 업무 결과" % str(_report.get("party_label", "파티")), 16 if _dense else 22, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label("%s 업무 결과" % str(_report.get("party_label", "파티")), 14 if _dense else 18, UIStyle.GOLD_BRIGHT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(title)
 
@@ -98,7 +98,7 @@ func _rebuild() -> void:
 		str(_report.get("target", "")),
 		outcome,
 		str(_report.get("time", "")),
-	], 12 if _dense else 15, UIStyle.OK if bool(_report.get("success", false)) else UIStyle.DANGER)
+	], 11 if _dense else 13, UIStyle.OK if bool(_report.get("success", false)) else UIStyle.DANGER)
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(summary)
@@ -110,12 +110,12 @@ func _rebuild() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, 88 if _dense else 160)
+	scroll.custom_minimum_size = Vector2(0, 72 if _dense else 120)
 	root.add_child(scroll)
 
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 4 if _dense else 6)
+	list.add_theme_constant_override("separation", 3 if _dense else 4)
 	scroll.add_child(list)
 
 	var rows: Array = _report.get("member_results", [])
@@ -130,11 +130,11 @@ func _rebuild() -> void:
 	var close_b := Button.new()
 	close_b.name = "DutyResultClose"
 	close_b.text = "확인"
-	close_b.custom_minimum_size = Vector2(120, 28 if _dense else 36)
+	close_b.custom_minimum_size = Vector2(96, 24 if _dense else 30)
 	close_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	UIStyle.apply_button(close_b)
-	close_b.custom_minimum_size = Vector2(120, 28 if _dense else 36)
+	close_b.custom_minimum_size = Vector2(96, 24 if _dense else 30)
 	close_b.pressed.connect(_on_close)
 	root.add_child(close_b)
 
@@ -162,8 +162,8 @@ func _reward_row() -> Control:
 func _reward_chip(icon_path: String, text: String) -> Control:
 	var chip := HBoxContainer.new()
 	chip.add_theme_constant_override("separation", 4)
-	chip.add_child(_icon(icon_path, 22 if _dense else 28))
-	chip.add_child(UIStyle.label(text, 12 if _dense else 15, UIStyle.GOLD_BRIGHT))
+	chip.add_child(_icon(icon_path, 18 if _dense else 22))
+	chip.add_child(UIStyle.label(text, 11 if _dense else 13, UIStyle.GOLD_BRIGHT))
 	return chip
 
 
@@ -177,13 +177,13 @@ func _item_chip(entry: Dictionary) -> Control:
 	var tex: Texture2D = ItemUIScript.load_icon(item)
 	var icon := TextureRect.new()
 	icon.texture = tex
-	icon.custom_minimum_size = Vector2(26 if _dense else 32, 26 if _dense else 32)
+	icon.custom_minimum_size = Vector2(22 if _dense else 26, 22 if _dense else 26)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	chip.add_child(icon)
 	var label := "%s ×%d" % [str(entry.get("name", item.get("name", item_id))), int(entry.get("qty", 0))]
-	chip.add_child(UIStyle.label(label, 12 if _dense else 14, UIStyle.TEXT))
+	chip.add_child(UIStyle.label(label, 11 if _dense else 13, UIStyle.TEXT))
 	return chip
 
 
@@ -197,7 +197,7 @@ func _member_row(row: Dictionary) -> Control:
 	var face := TextureRect.new()
 	face.name = "DutyResultPortrait"
 	face.texture = _portrait_for(row)
-	var face_size := 40.0 if _dense else 56.0
+	var face_size := 32.0 if _dense else 42.0
 	face.custom_minimum_size = Vector2(face_size, face_size)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -213,7 +213,7 @@ func _member_row(row: Dictionary) -> Control:
 	head.add_theme_constant_override("separation", 8)
 	meta.add_child(head)
 	var injured := bool(row.get("injured", false))
-	head.add_child(UIStyle.label(str(row.get("name", "")), 13 if _dense else 16, UIStyle.DANGER if injured else UIStyle.GOLD_BRIGHT))
+	head.add_child(UIStyle.label(str(row.get("name", "")), 12 if _dense else 14, UIStyle.DANGER if injured else UIStyle.GOLD_BRIGHT))
 	head.add_child(UIStyle.label(UIStyle.job_name(str(row.get("job", ""))), 11 if _dense else 13, UIStyle.TEXT_DIM))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -248,7 +248,7 @@ func _member_row(row: Dictionary) -> Control:
 func _exp_gauge(row: Dictionary) -> Control:
 	var gauge := ExpGauge.new()
 	gauge.name = "DutyResultExpGauge"
-	gauge.custom_minimum_size = Vector2(0, 10 if _dense else 14)
+	gauge.custom_minimum_size = Vector2(0, 8 if _dense else 10)
 	gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var level_before := int(row.get("level_before", 1))
 	var level_after := int(row.get("level_after", level_before))
