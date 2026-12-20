@@ -1032,18 +1032,19 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 	_formation_menu.custom_minimum_size = menu_size
 	var box := _formation_menu.get_node_or_null("FormationMenuBox") as VBoxContainer
 	if box:
-		box.add_theme_constant_override("separation", 5 if _dense else 6)
+		box.add_theme_constant_override("separation", 8 if _dense else 6)
 	var title := _formation_menu.find_child("FormationMenuTitle", true, false) as Label
 	if title:
-		var title_px := 13 if _dense else 16
+		## 844 window is scaled down from a 720-tall viewport, so dense sizes stay large in viewport pixels.
+		var title_px := 18 if _dense else 16
 		title.add_theme_font_size_override("font_size", title_px)
 		var ui := get_node_or_null("/root/UIStyle")
 		if ui and ui.has_method("apply_font"):
 			ui.call("apply_font", title, title_px)
-	var btn_h := 44.0 if _dense else 54.0
-	var icon_px := 22 if _dense else 32
-	var font_px := 13 if _dense else 16
-	var gap := 8 if _dense else 12
+	var btn_h := 60.0 if _dense else 54.0
+	var icon_px := 32 if _dense else 32
+	var font_px := 18 if _dense else 16
+	var gap := 10 if _dense else 12
 	var label_col := _formation_menu_label_column(font_px)
 	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
 		var b: Button = _formation_menu_buttons.get(mid)
