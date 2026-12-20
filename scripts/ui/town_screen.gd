@@ -18,9 +18,9 @@ const BUILDINGS := [
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 
 var _toast: Label
-var _party_status: Label
 var _party_status_panel: PanelContainer
-var _party_result_btn: Button
+var _party_status_list: VBoxContainer
+var _party_status_sig: String = ""
 var _duty_result: ColorRect
 var _hud_gold: Label
 var _hud_rep: Label
@@ -36,7 +36,6 @@ func _ready() -> void:
 	GameState.state_changed.connect(_refresh_hud)
 	GameState.message_emitted.connect(_on_message)
 	_refresh_hud()
-	call_deferred("_open_unread_duty_result")
 
 
 func _build_world() -> void:
@@ -254,7 +253,6 @@ func _refresh_hud() -> void:
 	_hud_members.text = "길드원 %s" % GameState.member_count_text()
 	_hud_time.text = GameState.time_text()
 	_refresh_party_status()
-	_open_unread_duty_result()
 
 
 func _build_party_status() -> void:
@@ -265,25 +263,21 @@ func _build_party_status() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", 3)
 	panel.add_child(box)
-	_party_status = UIStyle.label("", 13, UIStyle.TEXT)
+	var title := UIStyle.label("파티 현황", 13, UIStyle.GOLD_BRIGHT)
+	title.name = "PartyStatusTitle"
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(title)
+	_party_status_list = VBoxContainer.new()
+	_party_status_list.name = "PartyStatusList"
+	_party_status_list.add_theme_constant_override("separation", 2)
+	box.add_child(_party_status_list)
 	_layout_party_status()
-	_party_status.name = "PartyStatusText"
-	_party_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_party_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(_party_status)
-	_party_result_btn = Button.new()
-	_party_result_btn.name = "DutyResultButton"
-	_party_result_btn.text = "결과 보기"
-	_party_result_btn.visible = false
-	UIStyle.apply_button(_party_result_btn)
-	_party_result_btn.pressed.connect(_open_latest_duty_result)
-	box.add_child(_party_result_btn)
 	_duty_result = PartyDutyResultPanelScript.new()
 	_duty_result.name = "DutyResultOverlay"
 	add_child(_duty_result)
-	_duty_result.closed.connect(_open_unread_duty_result)
+	_duty_result.closed.connect(_refresh_party_status)
 
 
 func _layout_party_status() -> void:
@@ -296,50 +290,79 @@ func _layout_party_status() -> void:
 		panel.set_anchors_preset(PRESET_BOTTOM_WIDE)
 		panel.offset_left = 12
 		panel.offset_right = -12
-		panel.offset_top = -168
-		panel.offset_bottom = -48
+		panel.offset_top = -196
+		panel.offset_bottom = -42
 	else:
 		panel.set_anchors_preset(PRESET_TOP_RIGHT)
-		panel.offset_left = -380
+		panel.offset_left = -400
 		panel.offset_right = -12
 		panel.offset_top = 78
-		panel.offset_bottom = 286
-	if _party_status:
-		_party_status.add_theme_font_size_override("font_size", 11 if short else 13)
+		panel.offset_bottom = 300
+	var title := panel.find_child("PartyStatusTitle", true, false) as Label
+	if title:
+		title.add_theme_font_size_override("font_size", 11 if short else 13)
+	_party_status_sig = ""
+	_refresh_party_status()
 
 
 func _refresh_party_status() -> void:
-	if _party_status == null:
+	if _party_status_list == null:
 		return
-	var lines: PackedStringArray = ["파티 현황"]
-	for row in GameState.party_status_rows():
+	var win := get_window()
+	var short := (win != null and win.size.y <= 420) or (size.y > 0.0 and size.y <= 420.0)
+	var rows: Array = GameState.party_status_rows()
+	var sig_bits: PackedStringArray = ["short" if short else "wide"]
+	for row in rows:
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		sig_bits.append("%s|%s|%s|%s|%s" % [
+			str(row.get("party_id", "")),
+			str(row.get("label", "")),
+			str(row.get("target", "")),
+			str(row.get("progress", "")),
+			str(row.get("remaining", "")),
+		])
+	var sig := "\n".join(sig_bits)
+	if sig == _party_status_sig and _party_status_list.get_child_count() > 0:
+		return
+	_party_status_sig = sig
+	for child in _party_status_list.get_children():
+		child.free()
+	for row in rows:
 		if typeof(row) != TYPE_DICTIONARY:
 			continue
 		var line := "%s  %s  %s" % [str(row.get("label", "")), str(row.get("target", "")), str(row.get("progress", ""))]
 		var remain := str(row.get("remaining", ""))
 		if remain != "":
 			line += "  " + remain
-		lines.append(line)
-	_party_status.text = "\n".join(lines)
-	if _party_result_btn:
-		_party_result_btn.visible = not GameState.latest_duty_report().is_empty()
+		var party_id := str(row.get("party_id", ""))
+		var can_open := party_id != "" and str(row.get("status", "")) == "done" and not GameState.latest_duty_report(party_id).is_empty()
+		if can_open:
+			var btn := Button.new()
+			btn.name = "PartyStatus_%s" % party_id
+			btn.text = line
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.clip_text = true
+			btn.custom_minimum_size = Vector2(0, 20 if short else 24)
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			btn.tooltip_text = "클릭해서 업무 결과 보기"
+			UIStyle.apply_button(btn)
+			btn.custom_minimum_size = Vector2(0, 20 if short else 24)
+			btn.add_theme_font_size_override("font_size", 11 if short else 13)
+			btn.pressed.connect(_open_party_duty_result.bind(party_id))
+			_party_status_list.add_child(btn)
+		else:
+			var label := UIStyle.label(line, 11 if short else 13, UIStyle.TEXT)
+			label.autowrap_mode = TextServer.AUTOWRAP_OFF
+			label.clip_text = true
+			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_party_status_list.add_child(label)
 
 
-func _open_latest_duty_result() -> void:
-	var report: Dictionary = GameState.latest_duty_report()
+func _open_party_duty_result(party_id: String) -> void:
+	var report: Dictionary = GameState.latest_duty_report(party_id)
 	if report.is_empty() or _duty_result == null:
-		return
-	_duty_result.call("show_report", report)
-
-
-func _open_unread_duty_result() -> void:
-	if _duty_result == null or _duty_result.visible:
-		return
-	var unread: Array = GameState.unread_duty_reports()
-	if unread.is_empty():
-		return
-	var report = unread[0]
-	if typeof(report) != TYPE_DICTIONARY:
 		return
 	_duty_result.call("show_report", report)
 

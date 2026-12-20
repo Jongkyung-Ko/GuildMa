@@ -158,7 +158,6 @@ func _first_layout() -> void:
 	await get_tree().process_frame
 	_fit_interior()
 	_refresh_all()
-	_open_unread_duty_result()
 
 
 func _on_window_resized() -> void:
@@ -884,7 +883,6 @@ func _fit_overlay() -> void:
 
 func _on_state() -> void:
 	_refresh_all()
-	_open_unread_duty_result()
 
 
 func _on_message(text: String, is_error: bool) -> void:
@@ -1895,26 +1893,13 @@ func _ensure_duty_result() -> void:
 	_duty_result = PartyDutyResultPanelScript.new()
 	_duty_result.name = "DutyResultOverlay"
 	add_child(_duty_result)
-	_duty_result.closed.connect(_open_unread_duty_result)
+	_duty_result.closed.connect(_refresh_all)
 
 
 func _open_party_duty_result(party_id: String) -> void:
 	_ensure_duty_result()
 	var report: Dictionary = GameState.latest_duty_report(party_id)
 	if report.is_empty():
-		return
-	_duty_result.call("show_report", report)
-
-
-func _open_unread_duty_result() -> void:
-	_ensure_duty_result()
-	if _duty_result.visible:
-		return
-	var unread: Array = GameState.unread_duty_reports()
-	if unread.is_empty():
-		return
-	var report = unread[0]
-	if typeof(report) != TYPE_DICTIONARY:
 		return
 	_duty_result.call("show_report", report)
 

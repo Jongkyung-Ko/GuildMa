@@ -47,9 +47,19 @@ func _run() -> void:
 		for _t in 16:
 			await process_frame
 		await create_timer(0.25).timeout
-		await _shot("town_duty_result_%s" % tag)
+		await _shot("town_duty_done_%s" % tag)
 
 		var town := current_scene
+		var status_btn := town.find_child("PartyStatus_%s" % dispatch, true, false) as Button if town else null
+		if status_btn == null:
+			printerr("missing party status result button ", tag)
+		else:
+			status_btn.emit_signal("pressed")
+		for _o in 8:
+			await process_frame
+		await create_timer(0.15).timeout
+		await _shot("town_duty_result_%s" % tag)
+
 		if town:
 			var overlay := town.get_node_or_null("DutyResultOverlay")
 			if overlay and overlay.has_method("_on_close"):
@@ -76,7 +86,27 @@ func _run() -> void:
 			win.size = sz
 		for _h in 16:
 			await process_frame
-		await create_timer(0.25).timeout
+		await create_timer(0.2).timeout
+		await _shot("hall_duty_done_%s" % tag)
+
+		var hall := _find_hall(root)
+		if hall == null:
+			printerr("hall missing ", tag)
+			continue
+		hall.call("_open_formation", dispatch)
+		for _f in 12:
+			await process_frame
+		var panel = hall.get("_formation")
+		if panel and panel.has_method("_sync_duty_controls"):
+			panel.call("_sync_duty_controls")
+		var start_b := hall.find_child("DutyStartButton", true, false) as Button
+		if start_b == null:
+			printerr("missing formation result button ", tag)
+		else:
+			start_b.emit_signal("pressed")
+		for _r in 8:
+			await process_frame
+		await create_timer(0.15).timeout
 		await _shot("hall_duty_result_%s" % tag)
 
 	print("CAPTURE duty results done")
@@ -92,3 +122,13 @@ func _shot(name: String) -> void:
 	var path := "%s/%s.png" % [ART, name]
 	img.save_png(path)
 	print("WROTE ", path, " ", img.get_width(), "x", img.get_height())
+
+
+func _find_hall(n: Node) -> Node:
+	if n.has_method("_open_formation") and n.has_method("_open_party_duty_result"):
+		return n
+	for c in n.get_children():
+		var f := _find_hall(c)
+		if f:
+			return f
+	return null

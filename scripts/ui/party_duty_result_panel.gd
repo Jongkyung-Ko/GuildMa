@@ -1,7 +1,7 @@
 extends ColorRect
 class_name PartyDutyResultPanel
 
-## Full-screen duty result. Shows each member's status and EXP, plus gold, reputation, and items.
+## Centered duty-result popup. Shows each member's status and EXP, plus gold, reputation, and items.
 
 signal closed
 
@@ -10,7 +10,7 @@ var _dense: bool = false
 
 
 func _ready() -> void:
-	color = Color(0.02, 0.03, 0.06, 0.72)
+	color = Color(0.02, 0.03, 0.06, 0.38)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 90
@@ -20,8 +20,10 @@ func _ready() -> void:
 
 func show_report(report: Dictionary) -> void:
 	_report = report.duplicate(true)
-	var view := get_viewport_rect().size
-	_dense = view.y <= 420.0 or (view.x > 0.0 and view.x / maxf(view.y, 1.0) >= 2.0)
+	var win := Vector2(DisplayServer.window_get_size())
+	if win.x < 8.0 or win.y < 8.0:
+		win = get_viewport_rect().size
+	_dense = win.y <= 420.0 or (win.x > 0.0 and win.x / maxf(win.y, 1.0) >= 2.0)
 	_rebuild()
 	visible = true
 	move_to_front()
@@ -33,17 +35,16 @@ func _fit_panel() -> void:
 	var panel := get_node_or_null("DutyResultPanel") as Control
 	if panel == null:
 		return
-	var view := Vector2(DisplayServer.window_get_size())
+	# Overlay is laid out in viewport pixels. Window pixels diverge under stretch,
+	# which pushed the popup off-center on short landscape.
+	var view := size
 	if view.x < 8.0 or view.y < 8.0:
 		view = get_viewport_rect().size
-	if view.x < 8.0 or view.y < 8.0:
-		view = size
-	var margin := 8.0 if _dense else 36.0
-	var panel_w := view.x - margin * 2.0
-	var panel_h := view.y - margin * 2.0
-	if not _dense:
-		panel_w = minf(760.0, panel_w)
-		panel_h = minf(620.0, panel_h)
+	var margin := 28.0 if _dense else 48.0
+	var panel_w := minf(view.x * (0.58 if _dense else 0.46), view.x - margin * 2.0)
+	var panel_h := minf(view.y * (0.78 if _dense else 0.62), view.y - margin * 2.0)
+	panel_w = maxf(panel_w, minf(420.0, view.x - margin * 2.0))
+	panel_h = maxf(panel_h, minf(240.0, view.y - margin * 2.0))
 	panel.set_anchors_preset(PRESET_TOP_LEFT)
 	panel.position = Vector2((view.x - panel_w) * 0.5, (view.y - panel_h) * 0.5)
 	panel.size = Vector2(panel_w, panel_h)
