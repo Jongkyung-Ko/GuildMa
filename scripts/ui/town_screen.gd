@@ -364,7 +364,24 @@ func _open_party_duty_result(party_id: String) -> void:
 	var report: Dictionary = GameState.latest_duty_report(party_id)
 	if report.is_empty() or _duty_result == null:
 		return
+	_hide_facility_hover_labels()
 	_duty_result.call("show_report", report)
+
+
+func _hide_facility_hover_labels() -> void:
+	var world := get_node_or_null("TownWorld")
+	if world == null:
+		return
+	for child in world.get_children():
+		if not str(child.name).begins_with("Hotspot_"):
+			continue
+		for nested in child.get_children():
+			if nested is Label:
+				(nested as Label).visible = false
+			elif nested is ColorRect:
+				(nested as ColorRect).color = Color(0.05, 0.07, 0.12, 0.0)
+			elif nested is TextureRect:
+				(nested as TextureRect).modulate = Color(1, 1, 1, 0.15)
 
 
 func _on_message(text: String, is_error: bool) -> void:

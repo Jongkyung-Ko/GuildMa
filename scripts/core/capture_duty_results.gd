@@ -55,6 +55,9 @@ func _run() -> void:
 			printerr("missing party status result button ", tag)
 		else:
 			status_btn.emit_signal("pressed")
+		if town and town.has_method("_hide_facility_hover_labels"):
+			town.call("_hide_facility_hover_labels")
+		Input.warp_mouse(Vector2(4, 4))
 		for _o in 8:
 			await process_frame
 		await create_timer(0.15).timeout
