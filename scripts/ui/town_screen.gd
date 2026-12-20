@@ -16,6 +16,8 @@ const BUILDINGS := [
 ]
 
 var _toast: Label
+var _party_status: Label
+var _party_status_panel: PanelContainer
 var _hud_gold: Label
 var _hud_rep: Label
 var _hud_time: Label
@@ -26,6 +28,7 @@ var _hud_guild: Label
 func _ready() -> void:
 	_build_world()
 	_build_hud()
+	resized.connect(_layout_party_status)
 	GameState.state_changed.connect(_refresh_hud)
 	GameState.message_emitted.connect(_on_message)
 	_refresh_hud()
@@ -199,12 +202,13 @@ func _build_hud() -> void:
 	)
 	row.add_child(title_btn)
 
+	_build_party_status()
 	_toast = UIStyle.label("건물을 클릭해 시설로 이동하세요.", 15, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_BOTTOM_WIDE)
 	_toast.offset_left = 20
 	_toast.offset_right = -20
-	_toast.offset_top = -40
-	_toast.offset_bottom = -12
+	_toast.offset_top = -36
+	_toast.offset_bottom = -8
 	add_child(_toast)
 
 
@@ -244,6 +248,59 @@ func _refresh_hud() -> void:
 	_hud_gold.text = "골드 %s G" % _format_num(GameState.gold)
 	_hud_members.text = "길드원 %s" % GameState.member_count_text()
 	_hud_time.text = GameState.time_text()
+	_refresh_party_status()
+
+
+func _build_party_status() -> void:
+	var panel := UIStyle.make_panel()
+	panel.name = "PartyStatusPanel"
+	_party_status_panel = panel
+	_layout_party_status()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(panel)
+	_party_status = UIStyle.label("", 13, UIStyle.TEXT)
+	_layout_party_status()
+	_party_status.name = "PartyStatusText"
+	_party_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_party_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(_party_status)
+
+
+func _layout_party_status() -> void:
+	var panel := _party_status_panel
+	if panel == null:
+		return
+	var win := get_window()
+	var short := (win != null and win.size.y <= 420) or (size.y > 0.0 and size.y <= 420.0)
+	if short:
+		panel.set_anchors_preset(PRESET_BOTTOM_WIDE)
+		panel.offset_left = 12
+		panel.offset_right = -12
+		panel.offset_top = -132
+		panel.offset_bottom = -48
+	else:
+		panel.set_anchors_preset(PRESET_TOP_RIGHT)
+		panel.offset_left = -380
+		panel.offset_right = -12
+		panel.offset_top = 78
+		panel.offset_bottom = 248
+	if _party_status:
+		_party_status.add_theme_font_size_override("font_size", 11 if short else 13)
+
+
+func _refresh_party_status() -> void:
+	if _party_status == null:
+		return
+	var lines: PackedStringArray = ["파티 현황"]
+	for row in GameState.party_status_rows():
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		var line := "%s  %s  %s" % [str(row.get("label", "")), str(row.get("target", "")), str(row.get("progress", ""))]
+		var remain := str(row.get("remaining", ""))
+		if remain != "":
+			line += "  " + remain
+		lines.append(line)
+	_party_status.text = "\n".join(lines)
 
 
 func _on_message(text: String, is_error: bool) -> void:
