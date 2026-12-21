@@ -102,6 +102,7 @@ func _apply_shell_size(fsize: Vector2) -> void:
 
 
 func setup(kind: String = "p1") -> void:
+	GameState.ensure_open_party_slot()
 	party_kind = GameState.resolve_party_id(kind)
 	if party_kind == "" or GameState.resolve_party_id(party_kind) == "":
 		party_kind = GameState.expedition_party_id
@@ -284,14 +285,20 @@ func _build_tabs_row() -> Control:
 	var idx := 0
 	for pid in GameState.list_guild_party_ids():
 		kind_opt.add_item(GameState.guild_party_label(str(pid)), idx)
+		kind_opt.set_item_metadata(idx, str(pid))
 		_kind_buttons[str(pid)] = kind_opt
 		if str(pid) == party_kind:
 			kind_opt.select(idx)
 		idx += 1
+	kind_opt.add_item("새 파티", idx)
+	kind_opt.set_item_metadata(idx, "new")
 	kind_opt.item_selected.connect(func(i: int):
-		var ids: Array = GameState.list_guild_party_ids()
-		if i >= 0 and i < ids.size():
-			_switch_kind(str(ids[i]))
+		var picked := str(kind_opt.get_item_metadata(i))
+		if picked == "new":
+			_on_new_party()
+			return
+		if picked != "":
+			_switch_kind(picked)
 	)
 	row.add_child(kind_opt)
 	var close_b := Button.new()
@@ -304,6 +311,9 @@ func _build_tabs_row() -> Control:
 
 
 func _build_duty_row() -> Control:
+	var wrap := VBoxContainer.new()
+	wrap.name = "DutyBlock"
+	wrap.add_theme_constant_override("separation", 4)
 	var row := HBoxContainer.new()
 	row.name = "DutyRow"
 	row.custom_minimum_size = Vector2(0, 28 if _dense else 32)
@@ -335,7 +345,35 @@ func _build_duty_row() -> Control:
 	row.add_child(status)
 	duty_opt.item_selected.connect(func(_i: int): _on_duty_picked())
 	target_opt.item_selected.connect(func(_i: int): _on_duty_picked())
-	return row
+	wrap.add_child(row)
+
+	var repeat_row := HBoxContainer.new()
+	repeat_row.name = "DutyRepeatRow"
+	repeat_row.add_theme_constant_override("separation", 6)
+	var repeat_b := Button.new()
+	repeat_b.name = "DutyRepeatButton"
+	repeat_b.text = "무한 반복"
+	repeat_b.toggle_mode = true
+	repeat_b.focus_mode = Control.FOCUS_NONE
+	repeat_b.custom_minimum_size = Vector2(84 if _dense else 96, 26)
+	UIStyle.apply_button(repeat_b)
+	repeat_b.toggled.connect(_on_repeat_toggled)
+	repeat_row.add_child(repeat_b)
+	var even_b := Button.new()
+	even_b.name = "DutyEvenButton"
+	even_b.text = "균등 배분"
+	even_b.focus_mode = Control.FOCUS_NONE
+	even_b.custom_minimum_size = Vector2(84 if _dense else 96, 26)
+	UIStyle.apply_button(even_b)
+	even_b.pressed.connect(_on_even_distribute)
+	repeat_row.add_child(even_b)
+	var even_hint := _lbl("훈련·사냥·미션·던전을 나눠 무한 반복", 10 if not _dense else 9, INK_DIM)
+	even_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	even_hint.clip_text = true
+	even_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	repeat_row.add_child(even_hint)
+	wrap.add_child(repeat_row)
+	return wrap
 
 
 func _party_record() -> Dictionary:
@@ -350,6 +388,7 @@ func _sync_duty_controls() -> void:
 	var target_opt := find_child("DutyTargetOption", true, false) as OptionButton
 	var start_b := find_child("DutyStartButton", true, false) as Button
 	var status := find_child("DutyStatusLabel", true, false) as Label
+	var repeat_b := find_child("DutyRepeatButton", true, false) as Button
 	if duty_opt == null or target_opt == null:
 		return
 	var expedition := party_kind == GameState.expedition_party_id
@@ -365,11 +404,17 @@ func _sync_duty_controls() -> void:
 		if start_b:
 			start_b.disabled = true
 			start_b.text = "출정 파티"
+		if repeat_b:
+			repeat_b.set_pressed_no_signal(false)
+			repeat_b.disabled = true
 		if status:
 			status.text = "위임 파티를 고른 뒤 업무를 지정합니다."
 		return
 	duty_opt.disabled = running
 	target_opt.disabled = running
+	if repeat_b:
+		repeat_b.disabled = str(party.get("duty", "")) == "" and not bool(party.get("duty_repeat", false))
+		repeat_b.set_pressed_no_signal(bool(party.get("duty_repeat", false)))
 	duty_opt.add_item("대기")
 	duty_opt.set_item_metadata(0, "")
 	var duties := ["hunt", "mission", "dungeon", "train", "defend"]
@@ -393,7 +438,8 @@ func _sync_duty_controls() -> void:
 			start_b.text = "업무 시작"
 	if status:
 		if running:
-			status.text = "%s · %s" % [GameState.duty_progress_text(party), GameState.duty_remaining_text(party).replace("남은 ", "")]
+			var repeat_txt := " · 반복" if bool(party.get("duty_repeat", false)) else ""
+			status.text = "%s · %s%s" % [GameState.duty_progress_text(party), GameState.duty_remaining_text(party).replace("남은 ", ""), repeat_txt]
 		elif done:
 			status.text = "완료 · 결과 보기"
 		else:
@@ -475,14 +521,37 @@ func _on_start_duty() -> void:
 		_sync_duty_controls()
 
 
+func _on_repeat_toggled(pressed: bool) -> void:
+	if party_kind == GameState.expedition_party_id:
+		_sync_duty_controls()
+		return
+	var party := _party_record()
+	if bool(party.get("duty_repeat", false)) == pressed:
+		return
+	GameState.set_party_duty_repeat(party_kind, pressed)
+	_sync_duty_controls()
+
+
+func _on_even_distribute() -> void:
+	if GameState.distribute_party_duties_evenly():
+		_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+		_refresh_all()
+
+
+func _on_new_party() -> void:
+	var pid := GameState.create_guild_party(true)
+	party_kind = pid
+	_draft_ids = []
+	_rebuild()
+
+
 func _style_kind_buttons() -> void:
 	## Kind control is an OptionButton now — sync selection only.
 	var opt := find_child("PartyKindOption", true, false) as OptionButton
 	if opt == null:
 		return
-	var ids: Array = GameState.list_guild_party_ids()
-	for i in ids.size():
-		if str(ids[i]) == party_kind:
+	for i in opt.item_count:
+		if str(opt.get_item_metadata(i)) == party_kind:
 			opt.select(i)
 			break
 	_sync_duty_controls()
@@ -840,7 +909,11 @@ func _slot_portrait_tex(job: String, member: Dictionary = {}) -> Texture2D:
 func _on_card_pressed(member_id: String) -> void:
 	_focus_id = member_id
 	GameState.select_guild_member(member_id)
+	var before := party_kind
 	_toggle_draft(member_id)
+	if party_kind != before:
+		_rebuild()
+		return
 	_refresh_all()
 
 
@@ -1139,6 +1212,16 @@ func _on_slot_pressed(index: int) -> void:
 # Actions / refresh
 # ---------------------------------------------------------------------------
 
+func _draft_matches_saved() -> bool:
+	var saved: Array = GameState.get_guild_party(party_kind)
+	if saved.size() != _draft_ids.size():
+		return false
+	for i in saved.size():
+		if str(saved[i]) != str(_draft_ids[i]):
+			return false
+	return true
+
+
 func _toggle_draft(member_id: String) -> void:
 	var sid := str(member_id)
 	if _draft_ids.has(sid):
@@ -1146,11 +1229,26 @@ func _toggle_draft(member_id: String) -> void:
 		return
 	var max_n: int = GameState.PARTY_SIZE_MAX
 	if _draft_ids.size() >= max_n:
-		GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
-		return
+		## Full party: move the recruit onto a party that still has a seat.
+		if not _draft_matches_saved():
+			GameState.emit_message("현재 편성을 저장한 뒤 다른 파티에 추가하세요.", true)
+			return
+		GameState.ensure_open_party_slot()
+		var dest := GameState.party_id_with_open_slot(party_kind)
+		if dest == "":
+			dest = GameState.create_guild_party(false)
+		if dest == "":
+			GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
+			return
+		party_kind = dest
+		_draft_ids = GameState.get_guild_party(dest).duplicate()
+		GameState.emit_message("파티가 가득 차 %s에 추가합니다." % GameState.guild_party_label(dest))
 	var other := GameState.member_party_kind(sid)
 	if other != "" and other != party_kind:
 		GameState.emit_message("저장 시 다른 파티(%s)에서 해제됩니다." % GameState.guild_party_label(other))
+	if _draft_ids.size() >= max_n:
+		GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
+		return
 	_draft_ids.append(sid)
 
 

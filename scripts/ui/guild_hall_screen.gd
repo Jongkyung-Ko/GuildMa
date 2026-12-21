@@ -365,7 +365,7 @@ func _build_shell() -> void:
 	party_vb.offset_left = 0
 	party_vb.offset_right = 0
 	party_vb.offset_top = 0
-	party_vb.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	party_vb.grow_horizontal = Control.GROW_DIRECTION_END
 	party_vb.add_theme_constant_override("separation", 2)
 	party_vb.alignment = BoxContainer.ALIGNMENT_BEGIN
 	party_root.add_child(party_vb)
@@ -552,6 +552,7 @@ func _fit_party_strip() -> void:
 		return
 	if _is_side_panel_open():
 		return
+	_fit_party_card_slots()
 	var gap := 6.0 if _dense else 8.0
 	var body_h := _body_host.size.y
 	if body_h < 32.0:
@@ -1797,7 +1798,7 @@ func _stat_row(label: String, value: String) -> HBoxContainer:
 func _refresh_party_cards() -> void:
 	for c in _party_host.get_children():
 		c.queue_free()
-	for kind in GameState.list_guild_party_ids():
+	for kind in GameState.list_hall_party_ids():
 		_party_host.add_child(_make_party_card(str(kind)))
 	call_deferred("_equalize_party_card_heights")
 
@@ -1816,7 +1817,39 @@ func _equalize_party_card_heights() -> void:
 	for c2 in _party_host.get_children():
 		if c2 is Control:
 			(c2 as Control).custom_minimum_size.y = max_h
+	call_deferred("_fit_party_card_slots")
 	call_deferred("_fit_party_strip")
+
+
+func _fit_party_card_slots() -> void:
+	## Four hall cards are narrower than three. Shrink faces so every portrait stays inside.
+	if _party_host == null or not is_instance_valid(_party_host):
+		return
+	var n := _party_host.get_child_count()
+	if n <= 0:
+		return
+	var sep := float(_party_host.get_theme_constant("separation"))
+	## Host width follows card minimums, so fit against the visible strip instead.
+	var avail := 0.0
+	if _party_wrap:
+		avail = _party_wrap.size.x - 20.0
+	if avail < 32.0:
+		avail = _party_host.size.x
+	if avail < 32.0:
+		return
+	var each := (avail - sep * float(maxi(0, n - 1))) / float(n)
+	var inner := maxf(80.0, each - 14.0)
+	var gap := 3.0 if _dense else 4.0
+	var slot := clampf(floor((inner - gap * 4.0) / 5.0), 26.0, 36.0 if _dense else 46.0)
+	for card in _party_host.get_children():
+		if not (card is Control):
+			continue
+		for row in card.find_children("PartyFaces", "HBoxContainer", true, false):
+			(row as HBoxContainer).add_theme_constant_override("separation", int(gap))
+		for face in card.find_children("PartyFace", "PanelContainer", true, false):
+			(face as Control).custom_minimum_size = Vector2(slot, slot)
+		for plate in card.find_children("PartyNameplate", "PanelContainer", true, false):
+			(plate as Control).custom_minimum_size = Vector2(slot, 0)
 
 
 func _make_party_card(kind: String) -> PanelContainer:
@@ -1837,6 +1870,9 @@ func _make_party_card(kind: String) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	card.clip_contents = true
+	## Share the strip evenly. Portrait/name minimums must not push edge cards out.
+	card.custom_minimum_size = Vector2(0, 0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = Color(0.82, 0.66, 0.28, 0.98)
@@ -1875,20 +1911,39 @@ func _make_party_card(kind: String) -> PanelContainer:
 		head.add_child(ht)
 	else:
 		var duty_txt := GameState.guild_party_purpose(kind)
+		var repeating := false
 		if kind != GameState.expedition_party_id:
 			var party_duty := ""
 			for entry in GameState.guild_party_list:
 				if typeof(entry) == TYPE_DICTIONARY and str(entry.get("id", "")) == kind:
 					party_duty = str(entry.get("duty", ""))
+					repeating = bool(entry.get("duty_repeat", false))
 					break
 			duty_txt = GameState.duty_label(party_duty) if party_duty != "" else "업무 미지정"
-		elif _dense:
+			if repeating and party_duty != "":
+				duty_txt += " · 반복"
+		elif _dense or GameState.list_hall_party_ids().size() >= 4:
 			duty_txt = "직접 출정"
-		var title := UIStyle.label("%s · %s" % [GameState.guild_party_label(kind), duty_txt], 11 if _dense else 13, UIStyle.GOLD_BRIGHT)
-		title.clip_text = true
-		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(title)
+		if _dense:
+			## Four cards share the strip; stack the name so it stays readable.
+			var title_col := VBoxContainer.new()
+			title_col.add_theme_constant_override("separation", 0)
+			title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var name_lab := UIStyle.label(GameState.guild_party_label(kind), 11, UIStyle.GOLD_BRIGHT)
+			name_lab.clip_text = true
+			name_lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			title_col.add_child(name_lab)
+			var duty_lab := UIStyle.label(duty_txt, 9, UIStyle.TEXT)
+			duty_lab.clip_text = true
+			duty_lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			title_col.add_child(duty_lab)
+			head.add_child(title_col)
+		else:
+			var title := UIStyle.label("%s · %s" % [GameState.guild_party_label(kind), duty_txt], 13, UIStyle.GOLD_BRIGHT)
+			title.clip_text = true
+			title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			head.add_child(title)
 	var count_lab := UIStyle.label("%d / %d" % [ids.size(), max_n], 10 if _dense else 12, UIStyle.TEXT)
 	count_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	head.add_child(count_lab)
@@ -1905,7 +1960,8 @@ func _make_party_card(kind: String) -> PanelContainer:
 
 	## Column per slot: face square + name pill overlapping bottom (시안).
 	var portraits := HBoxContainer.new()
-	portraits.add_theme_constant_override("separation", 4 if _dense else 6)
+	portraits.name = "PartyFaces"
+	portraits.add_theme_constant_override("separation", 3 if _dense else 4)
 	portraits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	portraits.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	portraits.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1924,6 +1980,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 		portraits.add_child(col)
 
 		var slot := PanelContainer.new()
+		slot.name = "PartyFace"
 		var ssb := StyleBoxFlat.new()
 		ssb.bg_color = Color(0.05, 0.06, 0.1, 0.95)
 		ssb.border_color = Color(0.9, 0.74, 0.28, 0.98)
@@ -1965,7 +2022,9 @@ func _make_party_card(kind: String) -> PanelContainer:
 			name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			col.add_child(name_row)
 			var nameplate := PanelContainer.new()
+			nameplate.name = "PartyNameplate"
 			nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			nameplate.clip_contents = true
 			var nsb := StyleBoxFlat.new()
 			nsb.bg_color = Color(0.02, 0.02, 0.04, 0.92)
 			nsb.border_color = Color(0.88, 0.72, 0.3, 0.98)
@@ -1980,6 +2039,9 @@ func _make_party_card(kind: String) -> PanelContainer:
 			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			nm.clip_text = true
+			nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			nm.custom_minimum_size = Vector2(0, 0)
 			nameplate.add_child(nm)
 			name_row.add_child(nameplate)
 		else:
