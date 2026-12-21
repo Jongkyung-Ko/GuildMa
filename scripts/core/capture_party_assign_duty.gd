@@ -147,13 +147,27 @@ func _run() -> void:
 		if combat_err != OK:
 			_fail("combat scene %s" % tag)
 		else:
-			for _c in 16:
-				await process_frame
-			await create_timer(0.25).timeout
+			await process_frame
+			var combat := current_scene
+			if combat == null or not combat.has_method("get_allies"):
+				combat = _find_combat(root)
+			if combat:
+				combat.process_mode = Node.PROCESS_MODE_DISABLED
+			await process_frame
 			await _capture("combat_formation_%s" % tag)
 
 	print("=== capture_party_assign_duty done fails=%d ===" % _failed)
 	quit(0 if _failed == 0 else 1)
+
+
+func _find_combat(n: Node) -> Node:
+	if n.has_method("get_allies") and n.has_method("get_stance_for"):
+		return n
+	for c in n.get_children():
+		var f := _find_combat(c)
+		if f:
+			return f
+	return null
 
 
 func _find_hall(n: Node) -> Node:

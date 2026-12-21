@@ -958,7 +958,7 @@ func _build_placement_column() -> Control:
 	var stage := Control.new()
 	stage.name = "FormationStage"
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.custom_minimum_size = Vector2(0, 128 if _dense else 210)
+	stage.custom_minimum_size = Vector2(0, 156 if _dense else 210)
 	stage.clip_contents = true
 	vb.add_child(stage)
 
@@ -988,21 +988,23 @@ func _build_placement_column() -> Control:
 
 	board.add_child(_floating_banner("전열 (3명)", Vector2(0.5, 0.04)))
 	## Relative centers (x, y) for pads/slots on the stage.
+	var front_y := 0.20 if _dense else 0.28
+	var back_y := 0.74 if _dense else 0.62
 	var front_pos := [
-		Vector2(0.22, 0.28), Vector2(0.50, 0.28), Vector2(0.78, 0.28),
+		Vector2(0.22, front_y), Vector2(0.50, front_y), Vector2(0.78, front_y),
 	]
-	var back_pos := [Vector2(0.34, 0.62), Vector2(0.66, 0.62)]
+	var back_pos := [Vector2(0.34, back_y), Vector2(0.66, back_y)]
 	for i in 3:
 		var slot := _make_slot(i, true)
 		_slot_hosts.append(slot)
 		board.add_child(slot)
-		_anchor_slot(slot, front_pos[i], 0.86 if _dense else 1.0)
+		_anchor_slot(slot, front_pos[i], 0.52 if _dense else 1.0)
 	board.add_child(_floating_banner("후열 (2명)", Vector2(0.5, 0.48)))
 	for j in 2:
 		var slot2 := _make_slot(3 + j, false)
 		_slot_hosts.append(slot2)
 		board.add_child(slot2)
-		_anchor_slot(slot2, back_pos[j], 1.0 if _dense else 1.08)
+		_anchor_slot(slot2, back_pos[j], 0.56 if _dense else 1.08)
 
 	vb.add_child(_build_policy_block())
 
@@ -1060,22 +1062,21 @@ func _refresh_policies() -> void:
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 4)
 		var slot := "전" if i < 3 else "후"
-		var name_text := str(m.get("name", mid)) if _dense else "%s · %s" % [("전열" if i < 3 else "후열"), str(m.get("name", mid))]
-		if _dense:
-			name_text = "%s %s" % [slot, name_text]
-		var name_l := _lbl(name_text, 11 if not _dense else 9, INK)
+		var name_text := "%s · %s" % [("전열" if i < 3 else "후열"), str(m.get("name", mid))]
+		var name_l := _lbl(str(m.get("name", mid)) if _dense else name_text, 11 if not _dense else 9, INK)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_l.custom_minimum_size = Vector2(28, 0)
+		name_l.custom_minimum_size = Vector2(36 if _dense else 28, 0)
 		name_l.clip_text = true
 		name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.add_child(name_l)
 		var opt := OptionButton.new()
 		opt.name = "CombatPolicyOption"
 		opt.focus_mode = Control.FOCUS_NONE
-		opt.custom_minimum_size = Vector2(86 if _dense else 104, 22 if _dense else 26)
+		opt.tooltip_text = name_text
+		opt.custom_minimum_size = Vector2(108 if _dense else 104, 22 if _dense else 26)
 		opt.size_flags_horizontal = Control.SIZE_SHRINK_END
 		opt.fit_to_longest_item = false
-		opt.clip_text = true
+		opt.clip_text = false
 		var current := str(GameState.member_combat_stance(mid))
 		var pick := 0
 		for s_i in GameState.COMBAT_STANCES.size():
@@ -1171,7 +1172,7 @@ func _action_btn(text: String, primary: bool, cb: Callable) -> Button:
 
 func _make_slot(index: int, is_front: bool) -> Control:
 	## Portrait + nameplate stacked above a perspective floor-pad texture (mockup).
-	var face := 64.0 if _dense else 78.0
+	var face := 52.0 if _dense else 78.0
 	var glow := SLOT_FRONT if is_front else SLOT_BACK
 	var pad_h := 36.0 if _dense else 44.0
 	var pad_w := face + 36.0
