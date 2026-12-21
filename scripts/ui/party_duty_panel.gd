@@ -59,13 +59,16 @@ func _party_signature() -> String:
 	var parts: PackedStringArray = []
 	for pid in GameState.list_guild_party_ids():
 		var party := _party(str(pid))
-		parts.append("%s:%s:%s:%s:%s:%s" % [
+		var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
+		var cp := int(GameState.compute_party_combat_power(ids).get("party_cp", 0))
+		parts.append("%s:%s:%s:%s:%s:%s:%s" % [
 			pid,
 			str(party.get("duty", "")),
 			str(party.get("duty_status", "")),
 			str(party.get("duty_target", "")),
 			str(party.get("duty_repeat", false)),
-			str((party.get("member_ids", []) as Array).size()),
+			str(ids.size()),
+			str(cp),
 		])
 	return "|".join(parts)
 
@@ -140,17 +143,25 @@ func _party_card(pid: String) -> Control:
 
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
+	var party_cp := int(GameState.compute_party_combat_power(ids).get("party_cp", 0))
 	var name_l := _lbl("%s · %d명" % [GameState.guild_party_label(pid), ids.size()], 13 if not _dense else 11, GOLD_BRIGHT)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.custom_minimum_size = Vector2(48, 0)
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(name_l)
+	var cp_l := _lbl("CP %s" % GameState.format_combat_power(party_cp), 13 if not _dense else 11, GOLD_BRIGHT)
+	cp_l.name = "PartyCpLabel"
+	cp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(cp_l)
+	vb.add_child(top)
 	var live := _lbl(_status_text(pid, party), 11 if not _dense else 9, INK)
 	live.name = "LiveStatus"
 	live.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	live.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	live.clip_text = true
 	live.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(live)
-	vb.add_child(top)
+	vb.add_child(live)
 
 	if expedition:
 		vb.add_child(_lbl("군주가 직접 이끄는 출정 파티입니다. 위임 업무는 다른 파티에 할당합니다.", 10 if not _dense else 9, INK_DIM))

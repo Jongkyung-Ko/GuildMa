@@ -5,11 +5,11 @@ extends SceneTree
 
 const HUNT_MP3 := "res://assets/audio/music/hunting_ground_bgm.mp3"
 const ALLY_SLOTS := [
-	Vector2(220, 280),
-	Vector2(180, 360),
-	Vector2(260, 420),
-	Vector2(160, 220),
-	Vector2(300, 340),
+	Vector2(400, 250),
+	Vector2(430, 360),
+	Vector2(400, 470),
+	Vector2(320, 290),
+	Vector2(320, 430),
 ]
 
 

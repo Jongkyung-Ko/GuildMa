@@ -161,8 +161,36 @@ func _run() -> void:
 		_fail("outside-party filter button missing")
 	elif panel.find_child("FillPartyButton", true, false) == null:
 		_fail("per-party auto fill button missing")
+	elif panel.find_child("DutyRepeatButton", true, false) != null or panel.find_child("DutyEvenButton", true, false) != null:
+		_fail("formation still shows repeat or even-assign controls")
+	elif panel.find_child("CombatPolicyList", true, false) != null:
+		_fail("combat policy list still sits under the placement board")
+	elif panel.find_child("CombatPolicyOption", true, false) == null:
+		_fail("placement card combat policy missing")
 	else:
-		_pass("formation filter and auto fill buttons present")
+		_pass("formation filter, auto fill, and card combat policies present; repeat/even removed")
+		var healer_opt: OptionButton = null
+		var draft_ids: Array = panel.get("_draft_ids")
+		for slot_i in draft_ids.size():
+			var mid := str(draft_ids[slot_i])
+			var member: Dictionary = gs.call("get_member_by_id", mid)
+			if str(member.get("job", "")) != "healer":
+				continue
+			var slot := panel.find_child("PartySlot%d" % (slot_i + 1), true, false)
+			if slot:
+				healer_opt = slot.get_node_or_null("CombatPolicyOption") as OptionButton
+			break
+		if healer_opt == null or not healer_opt.visible:
+			_fail("healer policy control missing under the placement card")
+		elif str(healer_opt.get_item_metadata(healer_opt.selected)) != "heal_focus":
+			_fail("healer default policy is not heal priority")
+		else:
+			var healer_slot := healer_opt.get_parent() as Control
+			var plate := healer_slot.find_child("NamePlate", true, false) as Control if healer_slot else null
+			if plate == null or healer_opt.get_global_rect().position.y + 0.5 < plate.get_global_rect().end.y:
+				_fail("combat policy is not directly under the placement card")
+			else:
+				_pass("healer defaults to heal priority under the placement card")
 		panel.set("_filter_outside_party", true)
 		panel.call("_populate_members")
 		var grid := panel.find_child("MemberCards", true, false)
@@ -189,8 +217,23 @@ func _run() -> void:
 		_fail("duty party list missing")
 	elif hall.find_child("FormationMenuBtn_duty", true, false) == null:
 		_fail("파티 업무 menu button missing")
+	elif duty_panel.find_child("PartyCpLabel", true, false) == null:
+		_fail("party CP label missing on duty page")
 	else:
-		_pass("party duty page and menu button present")
+		var cp_lab := duty_panel.find_child("PartyCpLabel", true, false) as Label
+		if cp_lab == null or cp_lab.text.find("CP") < 0:
+			_fail("duty page party CP text missing")
+		else:
+			_pass("party duty page, menu button, and party CP present (%s)" % cp_lab.text)
+		var menu_btn := hall.find_child("FormationMenuBtn_duty", true, false)
+		var icon := menu_btn.find_child("Icon", true, false) as TextureRect if menu_btn else null
+		var tex_path := ""
+		if icon and icon.texture:
+			tex_path = str(icon.texture.resource_path)
+		if tex_path.find("icon_duty_") < 0:
+			_fail("duty menu icon is not the framed duty icon (%s)" % tex_path)
+		else:
+			_pass("duty menu uses framed duty icon")
 
 	_finish()
 

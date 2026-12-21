@@ -8,7 +8,7 @@ const SIZES := [
 	{"tag": "1366x768", "size": Vector2i(1366, 768)},
 ]
 
-var _out_dir: String = "/opt/cursor/artifacts/party-assign-duty"
+var _out_dir: String = "/opt/cursor/artifacts/party-duty-cp-tactics"
 var _failed := 0
 
 
@@ -137,8 +137,37 @@ func _run() -> void:
 		await create_timer(0.2).timeout
 		await _capture("duty_page_%s" % tag)
 
+		root.set_meta("hunt_id", "beginner_forest")
+		root.set_meta("dungeon_id", "")
+		root.set_meta("dungeon_floor", 0)
+		root.set_meta("mission_quest_id", "")
+		root.set_meta("hunt_spawn_at_start", true)
+		root.set_meta("hunt_force_new", true)
+		var combat_err := change_scene_to_file("res://scenes/combat/combat.tscn")
+		if combat_err != OK:
+			_fail("combat scene %s" % tag)
+		else:
+			await process_frame
+			var combat := current_scene
+			if combat == null or not combat.has_method("get_allies"):
+				combat = _find_combat(root)
+			if combat:
+				combat.process_mode = Node.PROCESS_MODE_DISABLED
+			await process_frame
+			await _capture("combat_formation_%s" % tag)
+
 	print("=== capture_party_assign_duty done fails=%d ===" % _failed)
 	quit(0 if _failed == 0 else 1)
+
+
+func _find_combat(n: Node) -> Node:
+	if n.has_method("get_allies") and n.has_method("get_stance_for"):
+		return n
+	for c in n.get_children():
+		var f := _find_combat(c)
+		if f:
+			return f
+	return null
 
 
 func _find_hall(n: Node) -> Node:
