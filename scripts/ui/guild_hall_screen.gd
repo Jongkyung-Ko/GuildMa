@@ -4,6 +4,7 @@ extends Control
 ## Portrait stacked-scroll layout is disabled (game is landscape-only).
 
 const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_panel.gd")
+const PartyDutyPanelScript = preload("res://scripts/ui/party_duty_panel.gd")
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 
@@ -44,18 +45,22 @@ const EDGE_SPRITE_PAD := 20.0
 const NAV_GLOW_INSET := 12.0
 const MENU_MEMBERS := "members"
 const MENU_PARTY := "party"
+const MENU_DUTY := "duty"
 const MENU_STATS := "stats"
 const MENU_FACILITY := "facility"
+const MENU_IDS := [MENU_MEMBERS, MENU_PARTY, MENU_DUTY, MENU_STATS, MENU_FACILITY]
 ## Left guild menu — Side Menu Icons v1.0 (assets/ui/guild/menu).
 const NAV_TEX := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/menu_member_off.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/menu_party_off.png",
+	MENU_DUTY: "res://assets/ui/guild/menu/menu_ability_off.png",
 	MENU_STATS: "res://assets/ui/guild/menu/menu_ability_off.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/menu_facility_off.png",
 }
 const NAV_TEX_SELECTED := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/menu_member_on.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/menu_party_on.png",
+	MENU_DUTY: "res://assets/ui/guild/menu/menu_ability_on.png",
 	MENU_STATS: "res://assets/ui/guild/menu/menu_ability_on.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/menu_facility_on.png",
 }
@@ -82,12 +87,14 @@ const MI_RATIO_DETAIL := 0.312
 const MI_NAV_LABEL := {
 	MENU_MEMBERS: "길드원",
 	MENU_PARTY: "파티 편성",
+	MENU_DUTY: "파티 업무",
 	MENU_STATS: "길드원",
 	MENU_FACILITY: "마을로",
 }
 const MI_NAV_GLYPH := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/glyphs/glyph_party_%s.png",
+	MENU_DUTY: "res://assets/ui/guild/menu/glyphs/glyph_ability_%s.png",
 	## 시안 uses the people glyph for the selected third item as well.
 	MENU_STATS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/glyphs/glyph_facility_%s.png",
@@ -96,6 +103,7 @@ const MI_NAV_GLYPH := {
 const MI_NAV_BAR := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/bars/bar_members_%s.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
+	MENU_DUTY: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
 	MENU_STATS: "res://assets/ui/guild/menu/bars/bar_roster_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/bars/bar_town_%s.png",
 }
@@ -104,6 +112,7 @@ const MI_NAV_BAR_ASPECT := 3.55
 const FORMATION_MENU_ICON := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/icons/icon_member_%s.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/icons/icon_party_%s.png",
+	MENU_DUTY: "res://assets/ui/guild/menu/glyphs/glyph_ability_%s.png",
 	MENU_STATS: "res://assets/ui/guild/menu/icons/icon_member_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/icons/icon_town_%s.png",
 }
@@ -139,6 +148,7 @@ var _formation_menu: PanelContainer
 var _formation_menu_buttons: Dictionary = {}
 var _layout_built: bool = false
 var _formation: Control = null
+var _duty_panel: Control = null
 var _duty_result: ColorRect = null
 var _formation_state: Dictionary = {}
 var _member_info: Control = null
@@ -253,7 +263,7 @@ func _build_shell() -> void:
 	_nav_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_nav_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	nav_scroll.add_child(_nav_box)
-	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+	for mid in MENU_IDS:
 		var wrap := PanelContainer.new()
 		wrap.name = "NavWrap_%s" % mid
 		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -543,7 +553,8 @@ func _party_strip_height(content_h: float, gap: float) -> float:
 func _is_side_panel_open() -> bool:
 	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
 	var info_open := _member_info != null and is_instance_valid(_member_info) and _member_info.visible
-	return formation_open or info_open
+	var duty_open := _duty_panel != null and is_instance_valid(_duty_panel) and _duty_panel.visible
+	return formation_open or info_open or duty_open
 
 
 func _fit_party_strip() -> void:
@@ -829,16 +840,24 @@ func _set_mode(mode: String) -> void:
 	_mode = mode
 	_close_overlay()
 	if mode == MENU_FACILITY:
+		_hide_duty_panel()
 		_hide_formation()
 		_hide_member_info()
 		_open_facility_panel()
 	elif mode == MENU_PARTY:
+		_hide_duty_panel()
 		_hide_member_info()
 		_open_formation(GameState.expedition_party_id)
+	elif mode == MENU_DUTY:
+		_hide_formation()
+		_hide_member_info()
+		_open_duty_panel()
 	elif mode == MENU_STATS:
+		_hide_duty_panel()
 		_hide_formation()
 		_open_member_info()
 	else:
+		_hide_duty_panel()
 		_hide_formation()
 		_hide_member_info()
 	_refresh_all()
@@ -896,6 +915,11 @@ func _refresh_all() -> void:
 	if _formation and _formation.visible:
 		_fit_formation()
 		return
+	if _duty_panel and _duty_panel.visible:
+		_fit_duty_panel()
+		if _duty_panel.has_method("refresh"):
+			_duty_panel.call("refresh")
+		return
 	if _member_info and _member_info.visible:
 		_fit_member_info()
 		return
@@ -946,7 +970,7 @@ func _ensure_formation_menu() -> void:
 	var title := UIStyle.label("길드 메뉴", 14, UIStyle.TEXT_DIM)
 	title.name = "FormationMenuTitle"
 	box.add_child(title)
-	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+	for mid in MENU_IDS:
 		var b := Button.new()
 		b.name = "FormationMenuBtn_%s" % mid
 		b.focus_mode = Control.FOCUS_NONE
@@ -1026,15 +1050,27 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 	var btn_h := 64.0 if _dense else 54.0
 	var icon_px := 38 if _dense else 32
 	var font_px := 22 if _dense else 16
+	var menu_count := MENU_IDS.size()
+	var title_h := 30.0 if _dense else 24.0
+	var sep := 8.0 if _dense else 6.0
+	var chrome := (16.0 if _dense else 20.0) + title_h + sep * float(menu_count)
+	var fit_h := (rail_h - chrome) / float(maxi(menu_count, 1))
+	if fit_h > 28.0:
+		btn_h = minf(btn_h, fit_h)
+	if btn_h < 48.0:
+		icon_px = 28 if _dense else 26
+		font_px = 18 if _dense else 15
 	var gap := 10 if _dense else 12
 	var label_col := _formation_menu_label_column(font_px)
-	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+	for mid in MENU_IDS:
 		var b: Button = _formation_menu_buttons.get(mid)
 		if b == null or not is_instance_valid(b):
 			continue
 		var active := _mode
 		if _formation != null and is_instance_valid(_formation) and _formation.visible:
 			active = MENU_PARTY
+		elif _duty_panel != null and is_instance_valid(_duty_panel) and _duty_panel.visible:
+			active = MENU_DUTY
 		elif _member_info != null and is_instance_valid(_member_info) and _member_info.visible:
 			active = MENU_STATS
 		var selected := str(mid) == active
@@ -1083,7 +1119,7 @@ func _formation_menu_label_column(font_px: int) -> float:
 		font = probe.get_theme_font("font")
 	if font == null:
 		return float(font_px) * 4.2
-	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+	for mid in MENU_IDS:
 		var text := str(MI_NAV_LABEL.get(mid, ""))
 		widest = maxf(widest, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x)
 	return ceilf(widest)
@@ -1127,7 +1163,7 @@ func _fit_member_info_nav(nav_w: float, rail_h: float) -> void:
 		if nav_host and str(nav_host.name) == "NavHost":
 			nav_host.clip_contents = false
 			nav_host.z_index = 6
-	for mid in [MENU_MEMBERS, MENU_PARTY, MENU_STATS, MENU_FACILITY]:
+	for mid in MENU_IDS:
 		var b: TextureButton = _nav_buttons.get(mid)
 		if b == null or not is_instance_valid(b):
 			continue
@@ -2136,6 +2172,7 @@ func _open_formation(kind: String) -> void:
 	_mode = MENU_PARTY
 	_refresh_nav()
 	_close_overlay()
+	_hide_duty_panel()
 	_hide_member_info()
 	if _hall_wrap:
 		_hall_wrap.visible = false
@@ -2236,14 +2273,15 @@ func _hide_formation() -> void:
 		if typeof(st) == TYPE_DICTIONARY:
 			_formation_state = st
 		_formation.visible = false
+	var covered := _duty_panel_open()
 	if _footer:
-		_footer.visible = true
+		_footer.visible = not covered
 	if _hall_wrap:
-		_hall_wrap.visible = true
+		_hall_wrap.visible = not covered
 	if _detail_wrap:
-		_detail_wrap.visible = true
+		_detail_wrap.visible = not covered
 	if _party_wrap:
-		_party_wrap.visible = true
+		_party_wrap.visible = not covered
 	_apply_responsive_layout()
 
 
@@ -2269,6 +2307,7 @@ func _open_member_info() -> void:
 	_set_member_info_nav_mode(true)
 	_refresh_nav()
 	_close_overlay()
+	_hide_duty_panel()
 	_hide_formation()
 	if _hall_wrap:
 		_hall_wrap.visible = false
@@ -2326,17 +2365,98 @@ func _fit_member_info() -> void:
 		_member_info.call("_apply_size_targets")
 
 
+func _duty_panel_open() -> bool:
+	return _duty_panel != null and is_instance_valid(_duty_panel) and _duty_panel.visible
+
+
+func _open_duty_panel() -> void:
+	_mode = MENU_DUTY
+	_refresh_nav()
+	_close_overlay()
+	_hide_formation()
+	_hide_member_info()
+	if _hall_wrap:
+		_hall_wrap.visible = false
+	if _detail_wrap:
+		_detail_wrap.visible = false
+	if _party_wrap:
+		_party_wrap.visible = false
+	if _duty_panel == null:
+		_duty_panel = PartyDutyPanelScript.new()
+		_duty_panel.name = "PartyDutyPanel"
+		_body_host.add_child(_duty_panel)
+		_duty_panel.closed.connect(_on_duty_panel_closed)
+		_duty_panel.result_requested.connect(_open_party_duty_result)
+	_duty_panel.visible = true
+	if _footer:
+		_footer.visible = false
+	_apply_responsive_layout()
+	_fit_duty_panel()
+	_duty_panel.call("setup")
+	_fit_duty_panel()
+
+
+func _fit_duty_panel() -> void:
+	if _duty_panel == null or not is_instance_valid(_duty_panel):
+		return
+	var area := _body_host.size
+	if area.x < 8.0 or area.y < 8.0:
+		area = Vector2(maxf(size.x - 16.0, 640.0), maxf(size.y - 120.0, 280.0))
+	var gap := clampf(size.x * 0.007, 6.0, 14.0)
+	var right_pad := clampf(size.x * 0.006, 6.0, 12.0)
+	var usable := maxf(area.x - gap - right_pad, 400.0)
+	var nav_w := _nav_rail_width(usable)
+	var panel_w := maxf(200.0, usable - nav_w)
+	var nav_host := _ensure_nav_host()
+	nav_host.position = Vector2(0, 0)
+	nav_host.size = Vector2(nav_w, area.y)
+	nav_host.custom_minimum_size = Vector2(nav_w, area.y)
+	nav_host.clip_contents = true
+	var nav_scroll := nav_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll == null:
+		nav_scroll = _body_host.get_node_or_null("NavScroll") as ScrollContainer
+	if nav_scroll:
+		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		nav_scroll.clip_contents = false
+	_fit_nav_rail(nav_w, area.y)
+	_pin_panel_beside_nav(_duty_panel, Vector2(nav_w + gap, 0), Vector2(panel_w, maxf(200.0, area.y)))
+	_duty_panel.clip_contents = true
+	if _duty_panel.has_method("_apply_shell_size"):
+		_duty_panel.call("_apply_shell_size", Vector2(panel_w, maxf(200.0, area.y)))
+
+
+func _hide_duty_panel() -> void:
+	if _duty_panel and is_instance_valid(_duty_panel):
+		_duty_panel.visible = false
+	if _footer and not (_formation and _formation.visible) and not (_member_info and _member_info.visible):
+		_footer.visible = true
+	if _hall_wrap and not (_formation and _formation.visible) and not (_member_info and _member_info.visible):
+		_hall_wrap.visible = true
+	if _detail_wrap and not (_formation and _formation.visible) and not (_member_info and _member_info.visible):
+		_detail_wrap.visible = true
+	if _party_wrap and not (_formation and _formation.visible) and not (_member_info and _member_info.visible):
+		_party_wrap.visible = true
+	_apply_responsive_layout()
+
+
+func _on_duty_panel_closed() -> void:
+	_mode = MENU_MEMBERS
+	_hide_duty_panel()
+	_refresh_all()
+
+
 func _hide_member_info() -> void:
 	_set_member_info_nav_mode(false)
 	if _member_info and is_instance_valid(_member_info):
 		_member_info.visible = false
-	if _footer and not (_formation and _formation.visible):
+	var covered := (_formation and _formation.visible) or _duty_panel_open()
+	if _footer and not covered:
 		_footer.visible = true
-	if _hall_wrap and not (_formation and _formation.visible):
+	if _hall_wrap and not covered:
 		_hall_wrap.visible = true
-	if _detail_wrap and not (_formation and _formation.visible):
+	if _detail_wrap and not covered:
 		_detail_wrap.visible = true
-	if _party_wrap and not (_formation and _formation.visible):
+	if _party_wrap and not covered:
 		_party_wrap.visible = true
 	_apply_responsive_layout()
 

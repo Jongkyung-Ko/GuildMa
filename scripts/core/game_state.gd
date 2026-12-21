@@ -2093,6 +2093,118 @@ func unassigned_member_count() -> int:
 	return n
 
 
+func list_unassigned_members() -> Array:
+	var out: Array = []
+	for m in members:
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if member_party_kind(str(m.get("id", ""))) == "":
+			out.append(m)
+	return out
+
+
+func _sorted_unassigned_pool() -> Array:
+	var pool: Array = list_unassigned_members()
+	pool.sort_custom(func(a, b):
+		var la := int(a.get("level", 1))
+		var lb := int(b.get("level", 1))
+		if la == lb:
+			return get_member_combat_power_value(a) > get_member_combat_power_value(b)
+		return la > lb
+	)
+	return pool
+
+
+## Fill open seats on one party with members who are not in any party.
+func fill_party_from_unassigned(party_id: String, announce: bool = true) -> bool:
+	_ensure_guild_parties()
+	var pid := resolve_party_id(party_id)
+	var party := _party_by_id(pid)
+	if party.is_empty():
+		if announce:
+			emit_message("파티를 찾을 수 없습니다.", true)
+		return false
+	if str(party.get("duty_status", "")) == "running":
+		if announce:
+			emit_message("%s는 업무 중이라 편성을 바꿀 수 없습니다." % guild_party_label(pid), true)
+		return false
+	var ids: Array = []
+	var raw_ids = party.get("member_ids", [])
+	if typeof(raw_ids) == TYPE_ARRAY:
+		ids = raw_ids.duplicate()
+	if ids.size() >= PARTY_SIZE_MAX:
+		if announce:
+			emit_message("%s 인원이 가득 찼습니다." % guild_party_label(pid), true)
+		return false
+	var pool := _sorted_unassigned_pool()
+	if pool.is_empty():
+		if announce:
+			emit_message("미배정 길드원이 없습니다.", true)
+		return false
+	var picked := _pick_balanced_ids(pool, PARTY_SIZE_MAX - ids.size())
+	if picked.is_empty():
+		if announce:
+			emit_message("미배정 길드원이 없습니다.", true)
+		return false
+	ids.append_array(picked)
+	if not set_guild_party(pid, ids):
+		return false
+	if announce:
+		emit_message("%s에 미배정 길드원 %d명을 배정했습니다." % [guild_party_label(pid), picked.size()])
+	return true
+
+
+## Leave existing parties as they are and place unassigned members into new parties.
+func assign_unassigned_to_new_parties(announce: bool = true) -> bool:
+	_ensure_guild_parties()
+	var pool := _sorted_unassigned_pool()
+	if pool.is_empty():
+		if announce:
+			emit_message("미배정 길드원이 없습니다.", true)
+		return false
+	var created := 0
+	var placed := 0
+	while not pool.is_empty():
+		var pid := create_guild_party(false)
+		var picked := _pick_balanced_ids(pool, PARTY_SIZE_MAX)
+		if picked.is_empty():
+			break
+		var party := _party_by_id(pid)
+		party["member_ids"] = picked
+		created += 1
+		placed += picked.size()
+	_sync_hunt_in_party_flags()
+	ensure_open_party_slot()
+	save_game()
+	state_changed.emit()
+	if announce:
+		emit_message("미배정 길드원 %d명을 신규 파티 %d개에 배치했습니다." % [placed, created])
+	return created > 0
+
+
+## Stop a running delegated duty. Repeat stops with it. Assigned duty stays so it can start again.
+func stop_party_duty(party_id: String) -> bool:
+	_ensure_guild_parties()
+	var pid := resolve_party_id(party_id)
+	var party := _party_by_id(pid)
+	if party.is_empty():
+		emit_message("파티를 찾을 수 없습니다.", true)
+		return false
+	if pid == expedition_party_id:
+		emit_message("출정 파티 업무는 여기서 중단할 수 없습니다.", true)
+		return false
+	if str(party.get("duty_status", "")) != "running":
+		emit_message("진행 중인 업무가 없습니다.", true)
+		return false
+	party["duty_status"] = "idle"
+	party["duty_left_min"] = 0
+	party["duty_repeat"] = false
+	save_game()
+	state_changed.emit()
+	emit_message("%s 업무를 중단했습니다." % guild_party_label(pid))
+	return true
+
+
 func party_id_with_open_slot(exclude_id: String = "") -> String:
 	_ensure_guild_parties()
 	for party in guild_party_list:
