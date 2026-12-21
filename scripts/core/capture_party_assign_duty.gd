@@ -113,7 +113,7 @@ func _run() -> void:
 			panel.call("_on_fill_party")
 			for _m in 8:
 				await process_frame
-			await _capture("formation_fill_%s" % tag)
+			await _capture("formation_auto_all_%s" % tag)
 
 		## Start one delegated duty so the duty page shows a running row.
 		for pid in gs.call("list_guild_party_ids"):

@@ -5,6 +5,7 @@ extends SceneTree
 
 var _failed := 0
 var _passed := 0
+var _recruit_seq := 0
 
 
 func _init() -> void:
@@ -32,9 +33,10 @@ func _add_recruits(gs: Node, count: int) -> void:
 	gs.set("gold", 999999)
 	gs.set("reputation", 999999)
 	for n in count:
+		_recruit_seq += 1
 		var adv := {
-			"id": "adv_assign_%d" % n,
-			"name": "대기%d" % n,
+			"id": "adv_assign_%d" % _recruit_seq,
+			"name": "대기%d" % _recruit_seq,
 			"job": ["tank", "dps", "healer", "mage"][n % 4],
 			"level": 2,
 			"str": 5, "vit": 5, "agi": 5, "int": 5, "wis": 5,
@@ -88,6 +90,33 @@ func _run() -> void:
 	var party_n := (gs.call("list_guild_party_ids") as Array).size()
 	if waiting2 < 1:
 		_fail("second recruit wave left nobody unassigned")
+	elif not bool(gs.call("assign_unassigned_members_to_parties", false)):
+		_fail("assign_unassigned_members_to_parties failed")
+	else:
+		var kept_fill := true
+		for pid_fill in snap.keys():
+			var now_fill: Array = gs.call("get_guild_party", str(pid_fill))
+			var old_fill: Array = snap[pid_fill]
+			if now_fill.size() < old_fill.size():
+				kept_fill = false
+				break
+			for i_fill in old_fill.size():
+				if str(now_fill[i_fill]) != str(old_fill[i_fill]):
+					kept_fill = false
+					break
+		if not kept_fill:
+			_fail("existing party members moved during unassigned auto form")
+		elif int(gs.call("unassigned_member_count")) != 0:
+			_fail("unassigned members remain after forming parties from them")
+		else:
+			_pass("unassigned members formed into parties without moving assigned members")
+
+	_add_recruits(gs, 6)
+	snap = _party_snapshot(gs)
+	waiting2 = int(gs.call("unassigned_member_count"))
+	party_n = (gs.call("list_guild_party_ids") as Array).size()
+	if waiting2 < 1:
+		_fail("third recruit wave left nobody unassigned")
 	elif not bool(gs.call("assign_unassigned_to_new_parties", false)):
 		_fail("assign_unassigned_to_new_parties failed")
 	else:
@@ -141,6 +170,12 @@ func _run() -> void:
 		else:
 			_pass("stop halted %s duty" % duty_id)
 
+	_add_recruits(gs, 4)
+	if int(gs.call("unassigned_member_count")) < 1:
+		_fail("expected unassigned members before the formation filter check")
+		_finish()
+		return
+
 	var err := change_scene_to_file("res://scenes/facilities/guild_hall.tscn")
 	if err != OK:
 		_fail("load guild hall")
@@ -160,7 +195,9 @@ func _run() -> void:
 	if panel == null or panel.find_child("OutsidePartyButton", true, false) == null:
 		_fail("outside-party filter button missing")
 	elif panel.find_child("FillPartyButton", true, false) == null:
-		_fail("per-party auto fill button missing")
+		_fail("unassigned auto-form button missing")
+	elif str((panel.find_child("FillPartyButton", true, false) as Button).text) != "전원자동편성":
+		_fail("auto-form button is not named 전원자동편성")
 	elif panel.find_child("DutyRepeatButton", true, false) != null or panel.find_child("DutyEvenButton", true, false) != null:
 		_fail("formation still shows repeat or even-assign controls")
 	elif panel.find_child("CombatPolicyList", true, false) != null:
@@ -194,18 +231,44 @@ func _run() -> void:
 		panel.set("_filter_outside_party", true)
 		panel.call("_populate_members")
 		var grid := panel.find_child("MemberCards", true, false)
-		var draft: Array = panel.get("_draft_ids")
+		var shown := 0
 		var leaked := false
+		var assigned_shown := ""
 		if grid:
 			for card in grid.get_children():
-				pass
-		## Filter hides current-party members: visible cards cannot exceed roster minus draft.
-		if grid and grid.get_child_count() > int(gs.get("members").size()) - draft.size():
-			leaked = true
+				shown += 1
+				var mid := str(card.get_meta("member_id", ""))
+				if str(gs.call("member_party_kind", mid)) != "":
+					leaked = true
+					assigned_shown = mid
+		var waiting_now := int(gs.call("unassigned_member_count"))
 		if leaked:
-			_fail("outside filter still shows current party members")
+			_fail("unassigned filter still shows party member %s" % assigned_shown)
+		elif shown != waiting_now:
+			_fail("unassigned filter showed %d cards, expected %d unassigned" % [shown, waiting_now])
 		else:
-			_pass("outside filter hides current party members (%d cards)" % (grid.get_child_count() if grid else 0))
+			_pass("unassigned filter shows only members with no party (%d cards)" % shown)
+		var before_auto := _party_snapshot(gs)
+		panel.call("_on_fill_party")
+		for _auto in 4:
+			await process_frame
+		var moved := false
+		for pid_keep in before_auto.keys():
+			var kept_ids: Array = before_auto[pid_keep]
+			var now_ids: Array = gs.call("get_guild_party", str(pid_keep))
+			if now_ids.size() < kept_ids.size():
+				moved = true
+				break
+			for keep_i in kept_ids.size():
+				if str(now_ids[keep_i]) != str(kept_ids[keep_i]):
+					moved = true
+					break
+		if moved:
+			_fail("전원자동편성 moved members who already belonged to a party")
+		elif int(gs.call("unassigned_member_count")) != 0:
+			_fail("전원자동편성 left unassigned members")
+		else:
+			_pass("전원자동편성 placed only unassigned members")
 
 	hall.call("_set_mode", "duty")
 	for _k in 12:

@@ -2199,6 +2199,54 @@ func fill_party_from_unassigned(party_id: String, announce: bool = true) -> bool
 	return true
 
 
+## Keep current assignments. Fill open seats, then form new parties from anyone still unassigned.
+func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
+	_ensure_guild_parties()
+	var pool := _sorted_unassigned_pool()
+	if pool.is_empty():
+		if announce:
+			emit_message("미배정 길드원이 없습니다.", true)
+		return false
+	var placed := 0
+	for party in guild_party_list:
+		if typeof(party) != TYPE_DICTIONARY:
+			continue
+		if str(party.get("duty_status", "")) == "running":
+			continue
+		var ids: Array = []
+		var raw_ids = party.get("member_ids", [])
+		if typeof(raw_ids) == TYPE_ARRAY:
+			ids = raw_ids.duplicate()
+		if ids.size() >= PARTY_SIZE_MAX or pool.is_empty():
+			continue
+		var picked := _pick_balanced_ids(pool, PARTY_SIZE_MAX - ids.size())
+		if picked.is_empty():
+			continue
+		ids.append_array(picked)
+		party["member_ids"] = ids
+		placed += picked.size()
+	var created := 0
+	while not pool.is_empty():
+		var pid := create_guild_party(false)
+		var picked_new := _pick_balanced_ids(pool, PARTY_SIZE_MAX)
+		if picked_new.is_empty():
+			break
+		var party_new := _party_by_id(pid)
+		party_new["member_ids"] = picked_new
+		created += 1
+		placed += picked_new.size()
+	_sync_hunt_in_party_flags()
+	ensure_open_party_slot()
+	save_game()
+	state_changed.emit()
+	if announce:
+		if created > 0:
+			emit_message("미배정 %d명을 배치하고 파티 %d개를 만들었습니다." % [placed, created])
+		else:
+			emit_message("미배정 %d명을 빈 자리에 배치했습니다." % placed)
+	return placed > 0
+
+
 ## Leave existing parties as they are and place unassigned members into new parties.
 func assign_unassigned_to_new_parties(announce: bool = true) -> bool:
 	_ensure_guild_parties()
