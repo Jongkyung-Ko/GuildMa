@@ -112,7 +112,7 @@ const MI_NAV_BAR_ASPECT := 3.55
 const FORMATION_MENU_ICON := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/icons/icon_member_%s.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/icons/icon_party_%s.png",
-	MENU_DUTY: "res://assets/ui/guild/menu/glyphs/glyph_ability_%s.png",
+	MENU_DUTY: "res://assets/ui/guild/menu/icons/icon_duty_%s.png",
 	MENU_STATS: "res://assets/ui/guild/menu/icons/icon_member_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/icons/icon_town_%s.png",
 }

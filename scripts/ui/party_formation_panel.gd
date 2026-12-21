@@ -349,33 +349,6 @@ func _build_duty_row() -> Control:
 	duty_opt.item_selected.connect(func(_i: int): _on_duty_picked())
 	target_opt.item_selected.connect(func(_i: int): _on_duty_picked())
 	wrap.add_child(row)
-
-	var repeat_row := HBoxContainer.new()
-	repeat_row.name = "DutyRepeatRow"
-	repeat_row.add_theme_constant_override("separation", 6)
-	var repeat_b := Button.new()
-	repeat_b.name = "DutyRepeatButton"
-	repeat_b.text = "무한 반복"
-	repeat_b.toggle_mode = true
-	repeat_b.focus_mode = Control.FOCUS_NONE
-	repeat_b.custom_minimum_size = Vector2(84 if _dense else 96, 26)
-	UIStyle.apply_button(repeat_b)
-	repeat_b.toggled.connect(_on_repeat_toggled)
-	repeat_row.add_child(repeat_b)
-	var even_b := Button.new()
-	even_b.name = "DutyEvenButton"
-	even_b.text = "균등 배분"
-	even_b.focus_mode = Control.FOCUS_NONE
-	even_b.custom_minimum_size = Vector2(84 if _dense else 96, 26)
-	UIStyle.apply_button(even_b)
-	even_b.pressed.connect(_on_even_distribute)
-	repeat_row.add_child(even_b)
-	var even_hint := _lbl("훈련·사냥·미션·던전을 나눠 무한 반복", 10 if not _dense else 9, INK_DIM)
-	even_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	even_hint.clip_text = true
-	even_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	repeat_row.add_child(even_hint)
-	wrap.add_child(repeat_row)
 	return wrap
 
 
@@ -391,7 +364,6 @@ func _sync_duty_controls() -> void:
 	var target_opt := find_child("DutyTargetOption", true, false) as OptionButton
 	var start_b := find_child("DutyStartButton", true, false) as Button
 	var status := find_child("DutyStatusLabel", true, false) as Label
-	var repeat_b := find_child("DutyRepeatButton", true, false) as Button
 	if duty_opt == null or target_opt == null:
 		return
 	var expedition := party_kind == GameState.expedition_party_id
@@ -407,17 +379,11 @@ func _sync_duty_controls() -> void:
 		if start_b:
 			start_b.disabled = true
 			start_b.text = "출정 파티"
-		if repeat_b:
-			repeat_b.set_pressed_no_signal(false)
-			repeat_b.disabled = true
 		if status:
 			status.text = "위임 파티를 고른 뒤 업무를 지정합니다."
 		return
 	duty_opt.disabled = running
 	target_opt.disabled = running
-	if repeat_b:
-		repeat_b.disabled = str(party.get("duty", "")) == "" and not bool(party.get("duty_repeat", false))
-		repeat_b.set_pressed_no_signal(bool(party.get("duty_repeat", false)))
 	duty_opt.add_item("대기")
 	duty_opt.set_item_metadata(0, "")
 	var duties := ["hunt", "mission", "dungeon", "train", "defend"]
@@ -522,23 +488,6 @@ func _on_start_duty() -> void:
 		return
 	if GameState.start_party_duty(party_kind):
 		_sync_duty_controls()
-
-
-func _on_repeat_toggled(pressed: bool) -> void:
-	if party_kind == GameState.expedition_party_id:
-		_sync_duty_controls()
-		return
-	var party := _party_record()
-	if bool(party.get("duty_repeat", false)) == pressed:
-		return
-	GameState.set_party_duty_repeat(party_kind, pressed)
-	_sync_duty_controls()
-
-
-func _on_even_distribute() -> void:
-	if GameState.distribute_party_duties_evenly():
-		_draft_ids = GameState.get_guild_party(party_kind).duplicate()
-		_refresh_all()
 
 
 func _on_new_party() -> void:
@@ -993,7 +942,8 @@ func _build_placement_column() -> Control:
 
 	var panel := PanelContainer.new()
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _panel_style(NAVY, GOLD, 10 if not _dense else 8))
+	panel.clip_contents = true
+	panel.add_theme_stylebox_override("panel", _panel_style(NAVY, GOLD, 10 if not _dense else 6))
 	col.add_child(panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -1008,7 +958,7 @@ func _build_placement_column() -> Control:
 	var stage := Control.new()
 	stage.name = "FormationStage"
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.custom_minimum_size = Vector2(0, 200 if _dense else 280)
+	stage.custom_minimum_size = Vector2(0, 128 if _dense else 210)
 	stage.clip_contents = true
 	vb.add_child(stage)
 
@@ -1054,6 +1004,8 @@ func _build_placement_column() -> Control:
 		board.add_child(slot2)
 		_anchor_slot(slot2, back_pos[j], 1.0 if _dense else 1.08)
 
+	vb.add_child(_build_policy_block())
+
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 8)
@@ -1072,6 +1024,72 @@ func _build_placement_column() -> Control:
 		done.expand_icon = true
 	actions.add_child(done)
 	return col
+
+
+func _build_policy_block() -> Control:
+	var box := VBoxContainer.new()
+	box.name = "CombatPolicyBlock"
+	box.add_theme_constant_override("separation", 2 if _dense else 4)
+	box.add_child(_lbl("기본 전투방침", 12 if not _dense else 10, GOLD_BRIGHT))
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_right", 4 if _dense else 2)
+	var list := VBoxContainer.new()
+	list.name = "CombatPolicyList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 2)
+	pad.add_child(list)
+	box.add_child(pad)
+	return box
+
+
+func _refresh_policies() -> void:
+	var list := find_child("CombatPolicyList", true, false) as VBoxContainer
+	if list == null:
+		return
+	for c in list.get_children():
+		list.remove_child(c)
+		c.free()
+	if _draft_ids.is_empty():
+		list.add_child(_lbl("배치된 멤버가 없습니다.", 10 if not _dense else 9, INK_DIM))
+		return
+	for i in _draft_ids.size():
+		var mid := str(_draft_ids[i])
+		var m: Dictionary = GameState.get_member_by_id(mid)
+		var row := HBoxContainer.new()
+		row.name = "CombatPolicy_%s" % mid
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_theme_constant_override("separation", 4)
+		var slot := "전" if i < 3 else "후"
+		var name_text := str(m.get("name", mid)) if _dense else "%s · %s" % [("전열" if i < 3 else "후열"), str(m.get("name", mid))]
+		if _dense:
+			name_text = "%s %s" % [slot, name_text]
+		var name_l := _lbl(name_text, 11 if not _dense else 9, INK)
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_l.custom_minimum_size = Vector2(28, 0)
+		name_l.clip_text = true
+		name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row.add_child(name_l)
+		var opt := OptionButton.new()
+		opt.name = "CombatPolicyOption"
+		opt.focus_mode = Control.FOCUS_NONE
+		opt.custom_minimum_size = Vector2(86 if _dense else 104, 22 if _dense else 26)
+		opt.size_flags_horizontal = Control.SIZE_SHRINK_END
+		opt.fit_to_longest_item = false
+		opt.clip_text = true
+		var current := str(GameState.member_combat_stance(mid))
+		var pick := 0
+		for s_i in GameState.COMBAT_STANCES.size():
+			var stance := str(GameState.COMBAT_STANCES[s_i])
+			opt.add_item(GameState.combat_stance_label(stance))
+			opt.set_item_metadata(s_i, stance)
+			if stance == current:
+				pick = s_i
+		opt.select(pick)
+		opt.item_selected.connect(func(idx: int):
+			GameState.set_member_combat_stance(mid, str(opt.get_item_metadata(idx)))
+		)
+		row.add_child(opt)
+		list.add_child(row)
 
 
 func _floating_banner(text: String, rel: Vector2) -> Control:
@@ -1509,6 +1527,7 @@ func _refresh_all() -> void:
 	_update_summary_labels()
 	_populate_members()
 	_refresh_slots()
+	_refresh_policies()
 
 
 func _refresh_lists_only() -> void:

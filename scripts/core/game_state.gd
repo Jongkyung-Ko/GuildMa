@@ -2020,6 +2020,51 @@ func load_game() -> bool:
 
 # --- Guild Hall parties (id references only) ---
 
+const COMBAT_STANCES := ["aggressive", "defensive", "heal_focus", "retreat"]
+
+
+func combat_stance_label(stance: String) -> String:
+	match stance:
+		"defensive":
+			return "방어"
+		"heal_focus":
+			return "치유우선"
+		"retreat":
+			return "후퇴"
+		_:
+			return "공격"
+
+
+func default_combat_stance(member: Dictionary) -> String:
+	## Healers open a fight on heal priority unless the player chose otherwise.
+	if str(member.get("job", "")) == "healer":
+		return "heal_focus"
+	return "aggressive"
+
+
+func member_combat_stance(member_id: String) -> String:
+	var m := get_member_by_id(member_id)
+	if m.is_empty():
+		return "aggressive"
+	var saved := str(m.get("combat_stance", ""))
+	if COMBAT_STANCES.has(saved):
+		return saved
+	return default_combat_stance(m)
+
+
+func set_member_combat_stance(member_id: String, stance: String) -> bool:
+	var m := get_member_by_id(member_id)
+	if m.is_empty():
+		return false
+	var next := stance if COMBAT_STANCES.has(stance) else default_combat_stance(m)
+	if str(m.get("combat_stance", "")) == next:
+		return true
+	m["combat_stance"] = next
+	save_game()
+	state_changed.emit()
+	return true
+
+
 func get_member_by_id(member_id: String) -> Dictionary:
 	for m in members:
 		if str(m.get("id", "")) == member_id:

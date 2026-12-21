@@ -1146,18 +1146,49 @@ func _begin_exp_context() -> void:
 		GameState.combat_exp_context = {}
 
 
+## Front slots 1–3 stand toward the enemy; back slots 4–5 stay behind them.
+const FORMATION_COMBAT_SLOTS := [
+	Vector2(400, 250),
+	Vector2(430, 360),
+	Vector2(400, 470),
+	Vector2(320, 290),
+	Vector2(320, 430),
+]
+const LEGACY_COMBAT_SLOTS := [
+	Vector2(220, 280),
+	Vector2(180, 360),
+	Vector2(260, 420),
+	Vector2(160, 220),
+	Vector2(300, 340),
+]
+
+
+func _combat_spawn_slots() -> Array:
+	## Hunt, mission, and dungeon start in the saved party-formation rows.
+	if is_hunt_combat() or is_mission_combat() or is_dungeon_combat():
+		return FORMATION_COMBAT_SLOTS
+	return LEGACY_COMBAT_SLOTS
+
+
+func _apply_saved_combat_stances() -> void:
+	ally_stances.clear()
+	for actor in _allies:
+		if actor == null or not is_instance_valid(actor):
+			continue
+		var mid := str(actor.get("member_id"))
+		if mid == "":
+			continue
+		var stance := str(GameState.member_combat_stance(mid))
+		if stance != party_stance:
+			ally_stances[mid] = stance
+
+
 func _spawn_party() -> void:
 	var party: Array = GameState.combat_party_members()
 	if party.is_empty():
 		party = GameState.members.duplicate()
 
-	var slots := [
-		Vector2(220, 280),
-		Vector2(180, 360),
-		Vector2(260, 420),
-		Vector2(160, 220),
-		Vector2(300, 340),
-	]
+	var slots: Array = _combat_spawn_slots()
 	var i := 0
 	for m in party:
 		if i >= 5:
@@ -1194,6 +1225,7 @@ func _spawn_party() -> void:
 		actor.hp_changed.connect(func(_c, _m): _ui.refresh())
 		_allies.append(actor)
 		i += 1
+	_apply_saved_combat_stances()
 
 
 func _spawn_enemies() -> void:

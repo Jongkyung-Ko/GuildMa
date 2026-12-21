@@ -161,8 +161,27 @@ func _run() -> void:
 		_fail("outside-party filter button missing")
 	elif panel.find_child("FillPartyButton", true, false) == null:
 		_fail("per-party auto fill button missing")
+	elif panel.find_child("DutyRepeatButton", true, false) != null or panel.find_child("DutyEvenButton", true, false) != null:
+		_fail("formation still shows repeat or even-assign controls")
+	elif panel.find_child("CombatPolicyList", true, false) == null:
+		_fail("default combat policy list missing")
 	else:
-		_pass("formation filter and auto fill buttons present")
+		_pass("formation filter, auto fill, and combat policies present; repeat/even removed")
+		var healer_opt: OptionButton = null
+		var policy_list: Node = panel.find_child("CombatPolicyList", true, false)
+		if policy_list:
+			for row in policy_list.get_children():
+				var mid := str(row.name).trim_prefix("CombatPolicy_")
+				var member: Dictionary = gs.call("get_member_by_id", mid)
+				if str(member.get("job", "")) == "healer":
+					healer_opt = row.find_child("CombatPolicyOption", true, false) as OptionButton
+					break
+		if healer_opt == null:
+			_fail("healer policy row missing")
+		elif str(healer_opt.get_item_metadata(healer_opt.selected)) != "heal_focus":
+			_fail("healer default policy is not heal priority")
+		else:
+			_pass("healer defaults to heal priority")
 		panel.set("_filter_outside_party", true)
 		panel.call("_populate_members")
 		var grid := panel.find_child("MemberCards", true, false)
@@ -189,8 +208,23 @@ func _run() -> void:
 		_fail("duty party list missing")
 	elif hall.find_child("FormationMenuBtn_duty", true, false) == null:
 		_fail("파티 업무 menu button missing")
+	elif duty_panel.find_child("PartyCpLabel", true, false) == null:
+		_fail("party CP label missing on duty page")
 	else:
-		_pass("party duty page and menu button present")
+		var cp_lab := duty_panel.find_child("PartyCpLabel", true, false) as Label
+		if cp_lab == null or cp_lab.text.find("CP") < 0:
+			_fail("duty page party CP text missing")
+		else:
+			_pass("party duty page, menu button, and party CP present (%s)" % cp_lab.text)
+		var menu_btn := hall.find_child("FormationMenuBtn_duty", true, false)
+		var icon := menu_btn.find_child("Icon", true, false) as TextureRect if menu_btn else null
+		var tex_path := ""
+		if icon and icon.texture:
+			tex_path = str(icon.texture.resource_path)
+		if tex_path.find("icon_duty_") < 0:
+			_fail("duty menu icon is not the framed duty icon (%s)" % tex_path)
+		else:
+			_pass("duty menu uses framed duty icon")
 
 	_finish()
 
