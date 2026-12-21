@@ -76,7 +76,7 @@ var hunt_progress: Dictionary = {}
 var active_hunt_id: String = ""
 ## Formed parties. Identity is the roster; hunt/train/defend is an assigned duty.
 ## Each entry: id, member_ids, duty, duty_target, duty_village, duty_status,
-## duty_total_min, duty_left_min, duty_design, duty_rec_level.
+## duty_total_min, duty_left_min, duty_design, duty_rec_level, duty_repeat.
 var guild_party_list: Array = []
 ## Legacy mirror (hunt = expedition roster) kept for older readers.
 var guild_parties: Dictionary = {"hunt": [], "train": [], "defend": []}
@@ -88,6 +88,9 @@ const GUILD_PARTY_MAX := {"hunt": 5, "train": 5, "defend": 5}
 const PARTY_SIZE_MAX := 5
 const PARTY_DUTY_MIN := 4
 const PARTY_DUTIES := ["hunt", "mission", "dungeon", "train", "defend"]
+## Guild-wide even split. Defend stays a manual assignment.
+const EVEN_DUTY_CYCLE := ["train", "hunt", "mission", "dungeon"]
+const HALL_PARTY_STRIP_MAX := 4
 const DUTY_MINUTES := {"hunt": 360, "mission": 480, "dungeon": 480, "train": 240, "defend": 480}
 var duty_force_success: int = -1 ## test hook: 1 success, 0 fail, -1 roll
 var _combat_balance: Dictionary = {}
@@ -1043,8 +1046,10 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 	m["grade"] = grade
 	members.append(m)
 	recruited_ids.append(adv_id)
+	ensure_open_party_slot()
 	emit_message("%s 을(를) 길드에 영입했습니다." % m["name"])
 	save_game()
+	state_changed.emit()
 	return true
 
 
@@ -2053,6 +2058,85 @@ func list_guild_party_ids() -> Array:
 	return out
 
 
+## Hall background strip: strongest parties only, even when the roster forms many.
+func list_hall_party_ids(limit: int = HALL_PARTY_STRIP_MAX) -> Array:
+	_ensure_guild_parties()
+	var rows: Array = []
+	for i in guild_party_list.size():
+		var party = guild_party_list[i]
+		if typeof(party) != TYPE_DICTIONARY:
+			continue
+		var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
+		var cp := int(compute_party_combat_power(ids).get("party_cp", 0))
+		rows.append({"id": str(party.get("id", "")), "cp": cp, "index": i})
+	rows.sort_custom(func(a, b):
+		if int(a.get("cp", 0)) == int(b.get("cp", 0)):
+			return int(a.get("index", 0)) < int(b.get("index", 0))
+		return int(a.get("cp", 0)) > int(b.get("cp", 0))
+	)
+	var out: Array = []
+	var cap := maxi(0, limit)
+	for row in rows:
+		if out.size() >= cap:
+			break
+		out.append(str(row.get("id", "")))
+	return out
+
+
+func unassigned_member_count() -> int:
+	var n := 0
+	for m in members:
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		if member_party_kind(str(m.get("id", ""))) == "":
+			n += 1
+	return n
+
+
+func party_id_with_open_slot(exclude_id: String = "") -> String:
+	_ensure_guild_parties()
+	for party in guild_party_list:
+		if typeof(party) != TYPE_DICTIONARY:
+			continue
+		var pid := str(party.get("id", ""))
+		if pid == "" or pid == exclude_id:
+			continue
+		var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
+		if ids.size() < PARTY_SIZE_MAX:
+			return pid
+	return ""
+
+
+func _next_party_id() -> String:
+	var n := 1
+	while _party_index("p%d" % n) >= 0:
+		n += 1
+	return "p%d" % n
+
+
+func create_guild_party(announce: bool = true) -> String:
+	_ensure_guild_parties()
+	var pid := _next_party_id()
+	guild_party_list.append(_blank_party(pid))
+	_refresh_legacy_party_mirror()
+	save_game()
+	state_changed.emit()
+	if announce:
+		emit_message("%s를 만들었습니다." % guild_party_label(pid))
+	return pid
+
+
+## When every party is full and recruits are still waiting, open the next party.
+func ensure_open_party_slot() -> String:
+	_ensure_guild_parties()
+	if unassigned_member_count() <= 0:
+		return ""
+	var open_id := party_id_with_open_slot()
+	if open_id != "":
+		return open_id
+	return create_guild_party(false)
+
+
 func guild_party_label(kind: String) -> String:
 	var pid := resolve_party_id(kind)
 	var idx := _party_index(pid)
@@ -2072,7 +2156,10 @@ func guild_party_purpose(kind: String) -> String:
 	var duty := str(party.get("duty", ""))
 	if duty == "":
 		return "업무 미지정"
-	return "%s · %s" % [duty_label(duty), duty_target_label(party)]
+	var text := "%s · %s" % [duty_label(duty), duty_target_label(party)]
+	if bool(party.get("duty_repeat", false)):
+		text += " · 반복"
+	return text
 
 
 func duty_label(duty: String) -> String:
@@ -2145,6 +2232,7 @@ func set_guild_party(kind: String, ids: Array) -> bool:
 		other["member_ids"] = kept
 	party["member_ids"] = cleaned
 	_sync_hunt_in_party_flags()
+	ensure_open_party_slot()
 	save_game()
 	state_changed.emit()
 	emit_message("%s 편성을 저장했습니다. (%d명)" % [guild_party_label(pid), cleaned.size()])
@@ -2354,6 +2442,7 @@ func _blank_party(pid: String) -> Dictionary:
 		"duty_left_min": 0,
 		"duty_design": 1,
 		"duty_rec_level": 1,
+		"duty_repeat": false,
 	}
 
 
@@ -2425,6 +2514,7 @@ func _load_guild_parties(raw) -> void:
 				party[key] = str(entry.get(key, party[key]))
 			for key2 in ["duty_total_min", "duty_left_min", "duty_design", "duty_rec_level"]:
 				party[key2] = int(entry.get(key2, party[key2]))
+			party["duty_repeat"] = bool(entry.get("duty_repeat", false))
 			var ids: Array = []
 			for mid in entry.get("member_ids", []):
 				var sid := str(mid)
@@ -2471,6 +2561,7 @@ func _load_guild_parties(raw) -> void:
 		guild_party_list.append(_blank_party("p1"))
 	_ensure_guild_parties()
 	_sync_hunt_in_party_flags()
+	ensure_open_party_slot()
 	if selected_guild_member_id == "" or get_member_by_id(selected_guild_member_id).is_empty():
 		if not members.is_empty():
 			selected_guild_member_id = str(members[0].get("id", ""))
@@ -2529,6 +2620,7 @@ func auto_form_all_parties(announce: bool = true) -> bool:
 	expedition_party_id = "p1"
 	expedition_party_kind = "p1"
 	_sync_hunt_in_party_flags()
+	ensure_open_party_slot()
 	if announce:
 		save_game()
 		state_changed.emit()
@@ -2587,9 +2679,144 @@ func set_party_duty(party_id: String, duty: String, target: String = "", village
 	party["duty_target"] = target if duty != "" else ""
 	party["duty_village"] = vid if duty != "" else ""
 	party["duty_status"] = "idle"
+	if duty == "":
+		party["duty_repeat"] = false
 	save_game()
 	state_changed.emit()
 	emit_message("%s 업무: %s" % [guild_party_label(pid), duty_label(duty) if duty != "" else "대기"])
+	return true
+
+
+func set_party_duty_repeat(party_id: String, enabled: bool) -> bool:
+	_ensure_guild_parties()
+	var pid := resolve_party_id(party_id)
+	var party := _party_by_id(pid)
+	if party.is_empty():
+		emit_message("파티를 찾을 수 없습니다.", true)
+		return false
+	if pid == expedition_party_id:
+		emit_message("출정 파티는 반복 업무를 맡길 수 없습니다.", true)
+		return false
+	if enabled and str(party.get("duty", "")) == "":
+		emit_message("먼저 수행 업무를 지정하세요.", true)
+		return false
+	party["duty_repeat"] = enabled
+	save_game()
+	state_changed.emit()
+	if enabled:
+		emit_message("%s이(가) 업무를 반복합니다." % guild_party_label(pid))
+		var status := str(party.get("duty_status", ""))
+		if status == "idle" or status == "done":
+			if status == "done":
+				party["duty_status"] = "idle"
+			if not start_party_duty(pid):
+				party["duty_repeat"] = false
+				save_game()
+				state_changed.emit()
+				return false
+	else:
+		emit_message("%s 반복 업무를 해제했습니다." % guild_party_label(pid))
+	return true
+
+
+func _party_has_injured(ids: Array) -> bool:
+	for mid in ids:
+		if bool(get_member_by_id(str(mid)).get("injured", false)):
+			return true
+	return false
+
+
+func _stop_party_duty_repeat(party: Dictionary, reason: String) -> void:
+	party["duty_repeat"] = false
+	emit_message("%s 반복 업무를 멈췄습니다. %s" % [
+		guild_party_label(str(party.get("id", ""))), reason
+	], true)
+
+
+func _continue_party_duty_if_repeating(party: Dictionary) -> void:
+	if not bool(party.get("duty_repeat", false)):
+		return
+	var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
+	if _party_has_injured(ids):
+		_stop_party_duty_repeat(party, "부상자는 병원에서 치료해야 합니다.")
+		save_game()
+		return
+	party["duty_status"] = "idle"
+	party["duty_left_min"] = 0
+	if start_party_duty(str(party.get("id", ""))):
+		return
+	party["duty_status"] = "done"
+	_stop_party_duty_repeat(party, "다음 업무를 시작할 수 없습니다.")
+	save_game()
+
+
+func distribute_party_duties_evenly() -> bool:
+	_ensure_guild_parties()
+	var vid := current_village_town_id()
+	var link := get_village_boss_link(vid)
+	var hunt_id := str(link.get("hunt_id", ""))
+	var dungeon_id := str(link.get("dungeon_id", ""))
+	var missions: Array = mission_duty_choices(vid)
+	var duties: Array = []
+	for duty in EVEN_DUTY_CYCLE:
+		if duty == "hunt" and hunt_id == "":
+			continue
+		if duty == "dungeon" and dungeon_id == "":
+			continue
+		if duty == "mission" and missions.is_empty():
+			continue
+		duties.append(duty)
+	if duties.is_empty():
+		emit_message("배분할 업무가 없습니다. 사냥터·던전·수락한 의뢰를 확인하세요.", true)
+		return false
+	if missions.is_empty() and EVEN_DUTY_CYCLE.has("mission"):
+		emit_message("수락한 의뢰가 없어 미션은 빼고 훈련·사냥·던전을 나눕니다.")
+	var eligible: Array = []
+	for party in guild_party_list:
+		if typeof(party) != TYPE_DICTIONARY:
+			continue
+		var pid := str(party.get("id", ""))
+		if pid == "" or pid == expedition_party_id:
+			continue
+		if str(party.get("duty_status", "")) == "running":
+			continue
+		var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
+		if ids.size() < PARTY_DUTY_MIN or _party_has_injured(ids):
+			continue
+		eligible.append(pid)
+	if eligible.is_empty():
+		emit_message("균등 배분할 위임 파티가 없습니다. 4명 이상이고 부상자가 없어야 합니다.", true)
+		return false
+	var started := 0
+	for i in eligible.size():
+		var pid := str(eligible[i])
+		var duty := str(duties[i % duties.size()])
+		var target := ""
+		match duty:
+			"hunt":
+				target = hunt_id
+			"dungeon":
+				target = dungeon_id
+			"mission":
+				var choice: Dictionary = missions[i % missions.size()]
+				target = str(choice.get("id", ""))
+			"train":
+				target = "training"
+		var party := _party_by_id(pid)
+		if str(party.get("duty_status", "")) == "done":
+			party["duty_status"] = "idle"
+		if not set_party_duty(pid, duty, target, vid):
+			continue
+		party = _party_by_id(pid)
+		party["duty_repeat"] = true
+		if start_party_duty(pid):
+			started += 1
+		else:
+			party["duty_repeat"] = false
+	if started <= 0:
+		emit_message("균등 배분을 시작하지 못했습니다.", true)
+		return false
+	emit_message("훈련·사냥·미션·던전을 균등 배분해 무한 반복합니다. (%d개 파티)" % started)
 	return true
 
 
@@ -3016,6 +3243,7 @@ func _resolve_party_duty(party: Dictionary) -> void:
 		guild_party_label(str(party.get("id", ""))), duty_label(duty), outcome, exp_gain, gold_gain, rep_gain
 	])
 	save_game()
+	_continue_party_duty_if_repeating(party)
 
 
 func _party_avg_level(ids: Array) -> float:
