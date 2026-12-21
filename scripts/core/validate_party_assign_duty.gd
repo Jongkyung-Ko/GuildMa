@@ -1,0 +1,205 @@
+extends SceneTree
+
+## Unassigned filter actions, new-party assign, and duty stop.
+## godot4 --headless --path . -s res://scripts/core/validate_party_assign_duty.gd
+
+var _failed := 0
+var _passed := 0
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _fail(msg: String) -> void:
+	printerr("FAIL: ", msg)
+	_failed += 1
+
+
+func _pass(msg: String) -> void:
+	print("PASS: ", msg)
+	_passed += 1
+
+
+func _finish() -> void:
+	print("=== PARTY ASSIGN DUTY RESULT: %s (%d pass / %d fail) ===" % [
+		"PASS" if _failed == 0 else "FAIL", _passed, _failed
+	])
+	quit(1 if _failed > 0 else 0)
+
+
+func _add_recruits(gs: Node, count: int) -> void:
+	gs.set("gold", 999999)
+	gs.set("reputation", 999999)
+	for n in count:
+		var adv := {
+			"id": "adv_assign_%d" % n,
+			"name": "대기%d" % n,
+			"job": ["tank", "dps", "healer", "mage"][n % 4],
+			"level": 2,
+			"str": 5, "vit": 5, "agi": 5, "int": 5, "wis": 5,
+			"skills": [],
+			"contract": 0,
+			"req_reputation": 0,
+			"grade": "C",
+		}
+		gs.call("recruit_adventurer", adv)
+
+
+func _party_snapshot(gs: Node) -> Dictionary:
+	var snap := {}
+	for pid in gs.call("list_guild_party_ids"):
+		snap[str(pid)] = (gs.call("get_guild_party", str(pid)) as Array).duplicate()
+	return snap
+
+
+func _run() -> void:
+	print("=== PARTY ASSIGN DUTY VALIDATION ===")
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null:
+		_fail("GameState missing")
+		_finish()
+		return
+	gs.call("new_game")
+	_add_recruits(gs, 8)
+	var waiting := int(gs.call("unassigned_member_count"))
+	if waiting < 1:
+		_fail("expected unassigned recruits, got %d" % waiting)
+		_finish()
+		return
+	_pass("recruits left %d unassigned" % waiting)
+
+	var open_id := str(gs.call("ensure_open_party_slot"))
+	if open_id == "":
+		open_id = str(gs.call("party_id_with_open_slot"))
+	var before_fill: Array = gs.call("get_guild_party", open_id)
+	if not bool(gs.call("fill_party_from_unassigned", open_id, false)):
+		_fail("fill_party_from_unassigned failed for %s" % open_id)
+	else:
+		var after_fill: Array = gs.call("get_guild_party", open_id)
+		if after_fill.size() <= before_fill.size():
+			_fail("fill did not add members to %s" % open_id)
+		else:
+			_pass("auto fill added members to %s (%d → %d)" % [open_id, before_fill.size(), after_fill.size()])
+
+	_add_recruits(gs, 6)
+	var snap := _party_snapshot(gs)
+	var waiting2 := int(gs.call("unassigned_member_count"))
+	var party_n := (gs.call("list_guild_party_ids") as Array).size()
+	if waiting2 < 1:
+		_fail("second recruit wave left nobody unassigned")
+	elif not bool(gs.call("assign_unassigned_to_new_parties", false)):
+		_fail("assign_unassigned_to_new_parties failed")
+	else:
+		var kept := true
+		for pid in snap.keys():
+			var now: Array = gs.call("get_guild_party", str(pid))
+			var old: Array = snap[pid]
+			if now.size() != old.size():
+				kept = false
+				break
+			for i in old.size():
+				if str(now[i]) != str(old[i]):
+					kept = false
+					break
+		var party_n2 := (gs.call("list_guild_party_ids") as Array).size()
+		if not kept:
+			_fail("existing parties changed during new-party assign")
+		elif party_n2 <= party_n:
+			_fail("new parties were not created")
+		elif int(gs.call("unassigned_member_count")) != 0:
+			_fail("unassigned members remain after new-party assign")
+		else:
+			_pass("unassigned members moved into new parties (%d → %d)" % [party_n, party_n2])
+
+	var duty_id := ""
+	for pid in gs.call("list_guild_party_ids"):
+		if str(pid) == str(gs.get("expedition_party_id")):
+			continue
+		var ids: Array = gs.call("get_guild_party", str(pid))
+		if ids.size() >= 4:
+			duty_id = str(pid)
+			break
+	if duty_id == "":
+		_fail("no delegated party with 4 members")
+	elif not bool(gs.call("set_party_duty", duty_id, "train", "training")):
+		_fail("could not assign train duty")
+	elif not bool(gs.call("start_party_duty", duty_id)):
+		_fail("could not start train duty")
+	elif not bool(gs.call("stop_party_duty", duty_id)):
+		_fail("stop_party_duty failed")
+	else:
+		var party: Dictionary = {}
+		for entry in gs.get("guild_party_list"):
+			if typeof(entry) == TYPE_DICTIONARY and str(entry.get("id", "")) == duty_id:
+				party = entry
+				break
+		if str(party.get("duty_status", "")) == "running":
+			_fail("duty still running after stop")
+		elif bool(party.get("duty_repeat", false)):
+			_fail("repeat stayed on after stop")
+		else:
+			_pass("stop halted %s duty" % duty_id)
+
+	var err := change_scene_to_file("res://scenes/facilities/guild_hall.tscn")
+	if err != OK:
+		_fail("load guild hall")
+		_finish()
+		return
+	for _i in 12:
+		await process_frame
+	var hall := _find_hall(root)
+	if hall == null:
+		_fail("guild hall missing")
+		_finish()
+		return
+	hall.call("_open_formation", str(gs.get("expedition_party_id")))
+	for _j in 12:
+		await process_frame
+	var panel: Node = hall.get("_formation") as Node
+	if panel == null or panel.find_child("OutsidePartyButton", true, false) == null:
+		_fail("outside-party filter button missing")
+	elif panel.find_child("FillPartyButton", true, false) == null:
+		_fail("per-party auto fill button missing")
+	else:
+		_pass("formation filter and auto fill buttons present")
+		panel.set("_filter_outside_party", true)
+		panel.call("_populate_members")
+		var grid := panel.find_child("MemberCards", true, false)
+		var draft: Array = panel.get("_draft_ids")
+		var leaked := false
+		if grid:
+			for card in grid.get_children():
+				pass
+		## Filter hides current-party members: visible cards cannot exceed roster minus draft.
+		if grid and grid.get_child_count() > int(gs.get("members").size()) - draft.size():
+			leaked = true
+		if leaked:
+			_fail("outside filter still shows current party members")
+		else:
+			_pass("outside filter hides current party members (%d cards)" % (grid.get_child_count() if grid else 0))
+
+	hall.call("_set_mode", "duty")
+	for _k in 12:
+		await process_frame
+	var duty_panel: Node = hall.get("_duty_panel") as Node
+	if duty_panel == null or not bool(duty_panel.get("visible")):
+		_fail("party duty panel not visible")
+	elif duty_panel.find_child("DutyPartyList", true, false) == null:
+		_fail("duty party list missing")
+	elif hall.find_child("FormationMenuBtn_duty", true, false) == null:
+		_fail("파티 업무 menu button missing")
+	else:
+		_pass("party duty page and menu button present")
+
+	_finish()
+
+
+func _find_hall(n: Node) -> Node:
+	if n.has_method("_open_formation") and n.has_method("_open_duty_panel"):
+		return n
+	for c in n.get_children():
+		var f := _find_hall(c)
+		if f:
+			return f
+	return null

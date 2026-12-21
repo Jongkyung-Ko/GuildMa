@@ -66,6 +66,7 @@ var party_kind: String = "hunt"
 var _draft_ids: Array = []
 var _sort_mode: String = SORT_CP_DESC
 var _filter_job: String = "all"
+var _filter_outside_party: bool = false
 var _focus_id: String = ""
 var _dense: bool = false
 var _shell_lock: Vector2 = Vector2.ZERO
@@ -119,6 +120,7 @@ func setup(kind: String = "p1") -> void:
 func restore_view_state(state: Dictionary) -> void:
 	_sort_mode = str(state.get("sort_mode", _sort_mode))
 	_filter_job = str(state.get("filter_job", _filter_job))
+	_filter_outside_party = bool(state.get("filter_outside_party", _filter_outside_party))
 	_focus_id = str(state.get("focus_id", _focus_id))
 	party_kind = str(state.get("party_kind", party_kind))
 	var draft = state.get("draft_ids", _draft_ids)
@@ -134,6 +136,7 @@ func view_state() -> Dictionary:
 		"party_kind": party_kind,
 		"draft_ids": _draft_ids.duplicate(),
 		"filter_job": _filter_job,
+		"filter_outside_party": _filter_outside_party,
 		"selected_skill": "",
 		"scroll_y": 0.0,
 	}
@@ -706,6 +709,34 @@ func _build_member_column() -> Control:
 	head.add_child(sort_b)
 	vb.add_child(head)
 
+	var assign_row := HBoxContainer.new()
+	assign_row.name = "AssignFilterRow"
+	assign_row.add_theme_constant_override("separation", 6)
+	var outside_b := Button.new()
+	outside_b.name = "OutsidePartyButton"
+	outside_b.text = "현재 파티 외"
+	outside_b.toggle_mode = true
+	outside_b.focus_mode = Control.FOCUS_NONE
+	outside_b.button_pressed = _filter_outside_party
+	outside_b.custom_minimum_size = Vector2(108 if _dense else 124, 28)
+	UIStyle.apply_button(outside_b)
+	outside_b.pressed.connect(_on_outside_party_toggled)
+	assign_row.add_child(outside_b)
+	var fill_b := Button.new()
+	fill_b.name = "FillPartyButton"
+	fill_b.text = "자동 편성"
+	fill_b.focus_mode = Control.FOCUS_NONE
+	fill_b.custom_minimum_size = Vector2(84 if _dense else 96, 28)
+	UIStyle.apply_button(fill_b)
+	fill_b.pressed.connect(_on_fill_party)
+	assign_row.add_child(fill_b)
+	var assign_hint := _lbl("미배정 길드원을 이 파티에 채웁니다.", 10 if not _dense else 9, INK_DIM)
+	assign_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	assign_hint.clip_text = true
+	assign_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	assign_row.add_child(assign_hint)
+	vb.add_child(assign_row)
+
 	## Job filter chip row (all + each job).
 	var filter_row := HBoxContainer.new()
 	filter_row.name = "JobFilterRow"
@@ -769,6 +800,29 @@ func _set_job_filter(job_id: String) -> void:
 	_populate_members()
 
 
+func _on_outside_party_toggled() -> void:
+	var b := find_child("OutsidePartyButton", true, false) as Button
+	_filter_outside_party = b.button_pressed if b else not _filter_outside_party
+	_populate_members()
+
+
+func _style_outside_button() -> void:
+	var b := find_child("OutsidePartyButton", true, false) as Button
+	if b == null:
+		return
+	b.set_pressed_no_signal(_filter_outside_party)
+	var on := _filter_outside_party
+	var s := _panel_style(
+		Color(0.40, 0.26, 0.08, 1) if on else Color(0.12, 0.12, 0.18, 1),
+		GOLD_BRIGHT if on else GOLD,
+		4
+	)
+	b.add_theme_stylebox_override("normal", s)
+	b.add_theme_stylebox_override("pressed", s)
+	b.add_theme_stylebox_override("hover", s)
+	b.add_theme_color_override("font_color", GOLD_BRIGHT if on else INK)
+
+
 func _style_filter_buttons() -> void:
 	for job_id in _filter_buttons.keys():
 		var b: Button = _filter_buttons[job_id]
@@ -795,14 +849,22 @@ func _populate_members() -> void:
 			continue
 		if _filter_job != "all" and str(m.get("job", "")) != _filter_job:
 			continue
+		if _filter_outside_party and _draft_ids.has(str(m.get("id", ""))):
+			continue
 		list.append(m)
 	if _sort_mode == SORT_NAME:
 		list.sort_custom(func(a, b): return str(a.get("name", "")) < str(b.get("name", "")))
 	else:
 		list.sort_custom(func(a, b): return _member_sort_key(a) > _member_sort_key(b))
 	var total := GameState.members.size()
-	_lbl_member_title.text = "보유 길드원 목록 (%d명)" % (list.size() if _filter_job == "all" else list.size())
-	if _filter_job != "all":
+	_style_outside_button()
+	if _filter_outside_party and _filter_job != "all":
+		_lbl_member_title.text = "현재 파티 외 (%d/%d명 · %s)" % [
+			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
+		]
+	elif _filter_outside_party:
+		_lbl_member_title.text = "현재 파티 외 (%d/%d명)" % [list.size(), total]
+	elif _filter_job != "all":
 		_lbl_member_title.text = "보유 길드원 목록 (%d/%d명 · %s)" % [
 			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
 		]
@@ -1000,7 +1062,7 @@ func _build_placement_column() -> Control:
 	change_b.icon = _tex(ICON_FORM_CHANGE)
 	change_b.expand_icon = true
 	actions.add_child(change_b)
-	var auto_b := _action_btn("전원 자동 편성", false, _on_auto_form)
+	var auto_b := _action_btn("전원 자동 배정", false, _on_auto_form)
 	auto_b.icon = _tex(ICON_AUTO_FORM)
 	auto_b.expand_icon = true
 	actions.add_child(auto_b)
@@ -1272,9 +1334,29 @@ func _on_clear_all() -> void:
 	_refresh_all()
 
 
+func _commit_draft_if_needed() -> bool:
+	if _draft_matches_saved():
+		return true
+	return GameState.set_guild_party(party_kind, _draft_ids)
+
+
+func _on_fill_party() -> void:
+	## Assign unassigned members into the party currently being formed.
+	if not _commit_draft_if_needed():
+		return
+	if not GameState.fill_party_from_unassigned(party_kind, true):
+		_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+		_refresh_all()
+		return
+	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+	_refresh_all()
+
+
 func _on_auto_form() -> void:
-	## Form every healthy member into numbered parties, then reload this party.
-	if not GameState.auto_form_all_parties(true):
+	## Place unassigned members into new parties. Existing parties stay as they are.
+	if not _commit_draft_if_needed():
+		return
+	if not GameState.assign_unassigned_to_new_parties(true):
 		return
 	party_kind = GameState.resolve_party_id(party_kind)
 	if party_kind == "":
