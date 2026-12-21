@@ -163,25 +163,34 @@ func _run() -> void:
 		_fail("per-party auto fill button missing")
 	elif panel.find_child("DutyRepeatButton", true, false) != null or panel.find_child("DutyEvenButton", true, false) != null:
 		_fail("formation still shows repeat or even-assign controls")
-	elif panel.find_child("CombatPolicyList", true, false) == null:
-		_fail("default combat policy list missing")
+	elif panel.find_child("CombatPolicyList", true, false) != null:
+		_fail("combat policy list still sits under the placement board")
+	elif panel.find_child("CombatPolicyOption", true, false) == null:
+		_fail("placement card combat policy missing")
 	else:
-		_pass("formation filter, auto fill, and combat policies present; repeat/even removed")
+		_pass("formation filter, auto fill, and card combat policies present; repeat/even removed")
 		var healer_opt: OptionButton = null
-		var policy_list: Node = panel.find_child("CombatPolicyList", true, false)
-		if policy_list:
-			for row in policy_list.get_children():
-				var mid := str(row.name).trim_prefix("CombatPolicy_")
-				var member: Dictionary = gs.call("get_member_by_id", mid)
-				if str(member.get("job", "")) == "healer":
-					healer_opt = row.find_child("CombatPolicyOption", true, false) as OptionButton
-					break
-		if healer_opt == null:
-			_fail("healer policy row missing")
+		var draft_ids: Array = panel.get("_draft_ids")
+		for slot_i in draft_ids.size():
+			var mid := str(draft_ids[slot_i])
+			var member: Dictionary = gs.call("get_member_by_id", mid)
+			if str(member.get("job", "")) != "healer":
+				continue
+			var slot := panel.find_child("PartySlot%d" % (slot_i + 1), true, false)
+			if slot:
+				healer_opt = slot.get_node_or_null("CombatPolicyOption") as OptionButton
+			break
+		if healer_opt == null or not healer_opt.visible:
+			_fail("healer policy control missing under the placement card")
 		elif str(healer_opt.get_item_metadata(healer_opt.selected)) != "heal_focus":
 			_fail("healer default policy is not heal priority")
 		else:
-			_pass("healer defaults to heal priority")
+			var healer_slot := healer_opt.get_parent() as Control
+			var plate := healer_slot.find_child("NamePlate", true, false) as Control if healer_slot else null
+			if plate == null or healer_opt.get_global_rect().position.y + 0.5 < plate.get_global_rect().end.y:
+				_fail("combat policy is not directly under the placement card")
+			else:
+				_pass("healer defaults to heal priority under the placement card")
 		panel.set("_filter_outside_party", true)
 		panel.call("_populate_members")
 		var grid := panel.find_child("MemberCards", true, false)

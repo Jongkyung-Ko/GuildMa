@@ -69,6 +69,7 @@ var _filter_job: String = "all"
 var _filter_outside_party: bool = false
 var _focus_id: String = ""
 var _dense: bool = false
+var _layouting_board: bool = false
 var _shell_lock: Vector2 = Vector2.ZERO
 var _ratio_list: float = 0.58
 var _ratio_detail: float = 0.42
@@ -874,18 +875,18 @@ func _make_member_card(m: Dictionary) -> Control:
 	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_host.add_child(port)
 
-	vb.add_child(_lbl(str(m.get("name", "?")), 11 if not _dense else 9, INK))
+	vb.add_child(_lbl(str(m.get("name", "?")), 11 if not _dense else 12, INK))
 	var job_row := HBoxContainer.new()
 	job_row.add_theme_constant_override("separation", 3)
 	job_row.add_child(_icon(str(JOB_ICON.get(job, "")), 12))
-	job_row.add_child(_lbl(str(JOB_KO.get(job, job)), 8, INK_DIM))
+	job_row.add_child(_lbl(str(JOB_KO.get(job, job)), 10 if _dense else 8, INK if _dense else INK_DIM))
 	vb.add_child(job_row)
-	vb.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 8, INK_DIM))
+	vb.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 10 if _dense else 8, INK if _dense else INK_DIM))
 	var cp := GameState.get_member_combat_power_value(m)
 	var cp_row := HBoxContainer.new()
 	cp_row.add_theme_constant_override("separation", 2)
 	cp_row.add_child(_icon(ICON_COMBAT, 11))
-	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(cp), 9 if not _dense else 8, GOLD_BRIGHT))
+	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(cp), 10 if _dense else 9, GOLD_BRIGHT))
 	vb.add_child(cp_row)
 
 	var btn := Button.new()
@@ -958,8 +959,9 @@ func _build_placement_column() -> Control:
 	var stage := Control.new()
 	stage.name = "FormationStage"
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.custom_minimum_size = Vector2(0, 156 if _dense else 210)
-	stage.clip_contents = true
+	stage.custom_minimum_size = Vector2(0, 200 if _dense else 280)
+	stage.clip_contents = false
+	stage.resized.connect(_layout_formation_board)
 	vb.add_child(stage)
 
 	var bg := TextureRect.new()
@@ -986,27 +988,21 @@ func _build_placement_column() -> Control:
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(board)
 
-	board.add_child(_floating_banner("전열 (3명)", Vector2(0.5, 0.04)))
-	## Relative centers (x, y) for pads/slots on the stage.
-	var front_y := 0.20 if _dense else 0.28
-	var back_y := 0.74 if _dense else 0.62
-	var front_pos := [
-		Vector2(0.22, front_y), Vector2(0.50, front_y), Vector2(0.78, front_y),
-	]
-	var back_pos := [Vector2(0.34, back_y), Vector2(0.66, back_y)]
+	var front_banner := _floating_banner("전열 (3명)", Vector2(0.5, 0.04))
+	front_banner.name = "FrontBanner"
+	board.add_child(front_banner)
 	for i in 3:
 		var slot := _make_slot(i, true)
 		_slot_hosts.append(slot)
 		board.add_child(slot)
-		_anchor_slot(slot, front_pos[i], 0.52 if _dense else 1.0)
-	board.add_child(_floating_banner("후열 (2명)", Vector2(0.5, 0.48)))
+	var back_banner := _floating_banner("후열 (2명)", Vector2(0.5, 0.48))
+	back_banner.name = "BackBanner"
+	board.add_child(back_banner)
 	for j in 2:
 		var slot2 := _make_slot(3 + j, false)
 		_slot_hosts.append(slot2)
 		board.add_child(slot2)
-		_anchor_slot(slot2, back_pos[j], 0.56 if _dense else 1.08)
-
-	vb.add_child(_build_policy_block())
+	call_deferred("_layout_formation_board")
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1028,69 +1024,29 @@ func _build_placement_column() -> Control:
 	return col
 
 
-func _build_policy_block() -> Control:
-	var box := VBoxContainer.new()
-	box.name = "CombatPolicyBlock"
-	box.add_theme_constant_override("separation", 2 if _dense else 4)
-	box.add_child(_lbl("기본 전투방침", 12 if not _dense else 10, GOLD_BRIGHT))
-	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_right", 4 if _dense else 2)
-	var list := VBoxContainer.new()
-	list.name = "CombatPolicyList"
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 2)
-	pad.add_child(list)
-	box.add_child(pad)
-	return box
-
-
 func _refresh_policies() -> void:
-	var list := find_child("CombatPolicyList", true, false) as VBoxContainer
-	if list == null:
-		return
-	for c in list.get_children():
-		list.remove_child(c)
-		c.free()
-	if _draft_ids.is_empty():
-		list.add_child(_lbl("배치된 멤버가 없습니다.", 10 if not _dense else 9, INK_DIM))
-		return
-	for i in _draft_ids.size():
+	for i in _slot_hosts.size():
+		var host: Control = _slot_hosts[i]
+		if host == null or not is_instance_valid(host):
+			continue
+		var opt := host.get_node_or_null("CombatPolicyOption") as OptionButton
+		if opt == null:
+			continue
+		if i >= _draft_ids.size():
+			opt.visible = false
+			continue
 		var mid := str(_draft_ids[i])
 		var m: Dictionary = GameState.get_member_by_id(mid)
-		var row := HBoxContainer.new()
-		row.name = "CombatPolicy_%s" % mid
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_theme_constant_override("separation", 4)
-		var slot := "전" if i < 3 else "후"
-		var name_text := "%s · %s" % [("전열" if i < 3 else "후열"), str(m.get("name", mid))]
-		var name_l := _lbl(str(m.get("name", mid)) if _dense else name_text, 11 if not _dense else 9, INK)
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_l.custom_minimum_size = Vector2(36 if _dense else 28, 0)
-		name_l.clip_text = true
-		name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		row.add_child(name_l)
-		var opt := OptionButton.new()
-		opt.name = "CombatPolicyOption"
-		opt.focus_mode = Control.FOCUS_NONE
-		opt.tooltip_text = name_text
-		opt.custom_minimum_size = Vector2(108 if _dense else 104, 22 if _dense else 26)
-		opt.size_flags_horizontal = Control.SIZE_SHRINK_END
-		opt.fit_to_longest_item = false
-		opt.clip_text = false
+		opt.visible = true
+		opt.tooltip_text = "%s 전투방침" % str(m.get("name", mid))
+		opt.set_meta("member_id", mid)
 		var current := str(GameState.member_combat_stance(mid))
 		var pick := 0
-		for s_i in GameState.COMBAT_STANCES.size():
-			var stance := str(GameState.COMBAT_STANCES[s_i])
-			opt.add_item(GameState.combat_stance_label(stance))
-			opt.set_item_metadata(s_i, stance)
-			if stance == current:
+		for s_i in opt.item_count:
+			if str(opt.get_item_metadata(s_i)) == current:
 				pick = s_i
+				break
 		opt.select(pick)
-		opt.item_selected.connect(func(idx: int):
-			GameState.set_member_combat_stance(mid, str(opt.get_item_metadata(idx)))
-		)
-		row.add_child(opt)
-		list.add_child(row)
 
 
 func _floating_banner(text: String, rel: Vector2) -> Control:
@@ -1108,22 +1064,135 @@ func _floating_banner(text: String, rel: Vector2) -> Control:
 	return wrap
 
 
-func _anchor_slot(slot: Control, rel: Vector2, scale: float) -> void:
-	## Anchor at relative stage point; offsets size the slot around the floor pad.
-	var min_sz: Vector2 = slot.custom_minimum_size
-	if min_sz == Vector2.ZERO:
-		min_sz = Vector2(100, 140)
-	min_sz *= scale
-	slot.anchor_left = rel.x
-	slot.anchor_right = rel.x
-	slot.anchor_top = rel.y
-	slot.anchor_bottom = rel.y
-	slot.offset_left = -min_sz.x * 0.5
-	slot.offset_right = min_sz.x * 0.5
-	slot.offset_top = -min_sz.y * 0.82
-	slot.offset_bottom = min_sz.y * 0.18
-	## Keep intrinsic content size; offsets define the hit area on stage.
-	slot.custom_minimum_size = Vector2.ZERO
+func _slot_metrics() -> Dictionary:
+	## Pixel stack: portrait, name, combat policy, floor pad.
+	var face := 64.0 if _dense else 72.0
+	var name_h := 18.0 if _dense else 20.0
+	var policy_h := 28.0 if _dense else 30.0
+	var policy_w := 92.0 if _dense else 100.0
+	var pad_h := 20.0 if _dense else 26.0
+	var width := maxf(face + 12.0, policy_w)
+	var height := (face + 4.0) + 2.0 + name_h + 3.0 + policy_h + 3.0 + pad_h
+	return {
+		"face": face,
+		"name_h": name_h,
+		"policy_h": policy_h,
+		"policy_w": policy_w,
+		"pad_h": pad_h,
+		"width": width,
+		"height": height,
+	}
+
+
+func _layout_formation_board() -> void:
+	if _layouting_board:
+		return
+	var board := find_child("PerspectiveBoard", true, false) as Control
+	var stage := find_child("FormationStage", true, false) as Control
+	if board == null or stage == null or _slot_hosts.size() < 5:
+		return
+	_layouting_board = true
+	var board_w := board.size.x if board.size.x >= 40.0 else stage.size.x
+	var board_h := board.size.y if board.size.y >= 40.0 else stage.size.y
+	if board_w < 40.0 or board_h < 40.0:
+		_layouting_board = false
+		return
+	var m := _slot_metrics()
+	var slot_w: float = m["width"]
+	var slot_h: float = m["height"]
+	for host in _slot_hosts:
+		slot_h = maxf(slot_h, _restack_slot(host as Control))
+	var banner_h := 24.0
+	var gap := 6.0 if _dense else 8.0
+	var front_y := banner_h + 2.0
+	var back_banner_y := front_y + slot_h + gap
+	var back_y := back_banner_y + banner_h + 2.0
+	var overflow := (back_y + slot_h) - (board_h - 4.0)
+	if overflow > 0.0:
+		## Tighten the gap between rows, but keep each banner above its row.
+		gap = maxf(2.0, gap - overflow)
+		back_banner_y = front_y + slot_h + gap
+		back_y = back_banner_y + banner_h + 2.0
+	_place_banner(board.get_node_or_null("FrontBanner") as Control, board_w * 0.5, 2.0, banner_h)
+	_place_banner(board.get_node_or_null("BackBanner") as Control, board_w * 0.5, back_banner_y, banner_h)
+	var margin := 8.0
+	var usable := maxf(board_w - margin * 2.0, slot_w * 3.0)
+	for i in 3:
+		var cx := margin + usable * (float(i) + 0.5) / 3.0
+		_place_slot(_slot_hosts[i], cx, front_y, slot_w, slot_h)
+	var back_cx := [board_w * 0.34, board_w * 0.66]
+	for j in 2:
+		var cx2: float = back_cx[j]
+		cx2 = clampf(cx2, margin + slot_w * 0.5, board_w - margin - slot_w * 0.5)
+		_place_slot(_slot_hosts[3 + j], cx2, back_y, slot_w, slot_h)
+	_layouting_board = false
+
+
+func _restack_slot(host: Control) -> float:
+	## Keep the policy directly under the nameplate even if a theme grows either control.
+	if host == null:
+		return 0.0
+	var m := _slot_metrics()
+	var plate := host.get_node_or_null("NamePlate") as Control
+	var policy := host.get_node_or_null("CombatPolicyOption") as Control
+	var pad := host.get_node_or_null("FloorPad") as Control
+	var face: float = m["face"]
+	var slot_w: float = m["width"]
+	var plate_h: float = m["name_h"]
+	if plate:
+		plate_h = maxf(plate_h, plate.get_combined_minimum_size().y)
+		plate_h = maxf(plate_h, plate.size.y)
+		plate.size = Vector2(plate.size.x, plate_h)
+		plate.position.y = face + 6.0
+	var policy_h: float = m["policy_h"]
+	var policy_w: float = m["policy_w"]
+	if policy:
+		policy_h = maxf(policy_h, policy.get_combined_minimum_size().y)
+		policy_w = maxf(policy_w, policy.get_combined_minimum_size().x)
+		policy_w = minf(policy_w, slot_w)
+		policy.custom_minimum_size = Vector2(policy_w, policy_h)
+		policy.size = Vector2(policy_w, policy_h)
+		policy.position = Vector2((slot_w - policy_w) * 0.5, face + 6.0 + plate_h + 3.0)
+	var pad_h: float = m["pad_h"]
+	var pad_y := face + 6.0 + plate_h + 3.0 + policy_h + 3.0
+	if pad:
+		pad.position = Vector2(0, pad_y)
+		pad.size = Vector2(slot_w, pad_h)
+	var hit := host.get_node_or_null("SlotHit") as Control
+	if hit:
+		hit.size = Vector2(slot_w, face + 6.0 + plate_h)
+	var slot_h := pad_y + pad_h
+	host.custom_minimum_size = Vector2(slot_w, slot_h)
+	host.size = Vector2(slot_w, slot_h)
+	return slot_h
+
+
+func _place_banner(banner: Control, cx: float, y: float, h: float) -> void:
+	if banner == null:
+		return
+	banner.anchor_left = 0.0
+	banner.anchor_right = 0.0
+	banner.anchor_top = 0.0
+	banner.anchor_bottom = 0.0
+	banner.offset_left = cx - 90.0
+	banner.offset_right = cx + 90.0
+	banner.offset_top = y
+	banner.offset_bottom = y + h
+
+
+func _place_slot(slot: Control, cx: float, y: float, slot_w: float, slot_h: float) -> void:
+	if slot == null:
+		return
+	slot.anchor_left = 0.0
+	slot.anchor_right = 0.0
+	slot.anchor_top = 0.0
+	slot.anchor_bottom = 0.0
+	slot.offset_left = cx - slot_w * 0.5
+	slot.offset_right = cx + slot_w * 0.5
+	slot.offset_top = y
+	slot.offset_bottom = y + slot_h
+	slot.custom_minimum_size = Vector2(slot_w, slot_h)
+	slot.size = Vector2(slot_w, slot_h)
 
 
 func _row_banner(text: String) -> Control:
@@ -1171,18 +1240,27 @@ func _action_btn(text: String, primary: bool, cb: Callable) -> Button:
 
 
 func _make_slot(index: int, is_front: bool) -> Control:
-	## Portrait + nameplate stacked above a perspective floor-pad texture (mockup).
-	var face := 52.0 if _dense else 78.0
+	## Portrait, name, combat policy, then the floor pad.
+	var m := _slot_metrics()
+	var face: float = m["face"]
+	var name_h: float = m["name_h"]
+	var policy_h: float = m["policy_h"]
+	var policy_w: float = m["policy_w"]
+	var pad_h: float = m["pad_h"]
+	var pad_w: float = m["width"]
 	var glow := SLOT_FRONT if is_front else SLOT_BACK
-	var pad_h := 36.0 if _dense else 44.0
-	var pad_w := face + 36.0
+	var name_y := face + 6.0
+	var policy_y := name_y + name_h + 3.0
+	var pad_y := policy_y + policy_h + 3.0
 
 	var host := Control.new()
 	host.name = "PartySlot%d" % (index + 1)
-	host.custom_minimum_size = Vector2(pad_w, face + 28.0 + pad_h)
+	host.custom_minimum_size = Vector2(pad_w, m["height"])
+	host.size = Vector2(pad_w, m["height"])
 	host.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	host.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	host.mouse_filter = Control.MOUSE_FILTER_STOP
+	host.clip_contents = false
 
 	## Perspective floor pad (drawn first / behind).
 	var pad := TextureRect.new()
@@ -1192,11 +1270,12 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	pad.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pad.custom_minimum_size = Vector2(pad_w, pad_h)
 	pad.size = Vector2(pad_w, pad_h)
-	pad.position = Vector2(0, face + 22.0)
+	pad.position = Vector2(0, pad_y)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(pad)
 
 	var frame_wrap := Control.new()
+	frame_wrap.name = "PortraitWrap"
 	frame_wrap.custom_minimum_size = Vector2(face + 4, face + 4)
 	frame_wrap.size = Vector2(face + 4, face + 4)
 	frame_wrap.position = Vector2((pad_w - face - 4) * 0.5, 0)
@@ -1252,9 +1331,9 @@ func _make_slot(index: int, is_front: bool) -> Control:
 
 	var nameplate := PanelContainer.new()
 	nameplate.name = "NamePlate"
-	nameplate.custom_minimum_size = Vector2(face, 18 if _dense else 20)
-	nameplate.size = Vector2(face, 18 if _dense else 20)
-	nameplate.position = Vector2((pad_w - face) * 0.5, face + 2)
+	nameplate.custom_minimum_size = Vector2(face + 8.0, name_h)
+	nameplate.size = Vector2(face + 8.0, name_h)
+	nameplate.position = Vector2((pad_w - face - 8.0) * 0.5, name_y)
 	var ns := StyleBoxFlat.new()
 	ns.bg_color = Color(0.05, 0.05, 0.07, 0.92)
 	ns.border_color = glow
@@ -1263,20 +1342,88 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	ns.content_margin_left = 2
 	ns.content_margin_right = 2
 	nameplate.add_theme_stylebox_override("panel", ns)
-	var nl := _lbl("", 9 if not _dense else 8, INK)
+	var nl := _lbl("", 11 if _dense else 12, INK)
 	nl.name = "NameLabel"
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nameplate.add_child(nl)
 	host.add_child(nameplate)
 
 	var hit := Button.new()
+	hit.name = "SlotHit"
 	hit.flat = true
 	hit.focus_mode = Control.FOCUS_NONE
-	hit.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	hit.position = Vector2.ZERO
+	hit.size = Vector2(pad_w, name_y + name_h)
 	hit.pressed.connect(func(): _on_slot_pressed(index))
 	host.add_child(hit)
+
+	var policy := OptionButton.new()
+	policy.name = "CombatPolicyOption"
+	policy.focus_mode = Control.FOCUS_NONE
+	policy.visible = false
+	policy.fit_to_longest_item = false
+	policy.clip_text = false
+	policy.custom_minimum_size = Vector2(policy_w, policy_h)
+	policy.size = Vector2(policy_w, policy_h)
+	policy.position = Vector2((pad_w - policy_w) * 0.5, policy_y)
+	policy.mouse_filter = Control.MOUSE_FILTER_STOP
+	_style_policy_option(policy)
+	for s_i in GameState.COMBAT_STANCES.size():
+		var stance := str(GameState.COMBAT_STANCES[s_i])
+		policy.add_item(GameState.combat_stance_label(stance))
+		policy.set_item_metadata(s_i, stance)
+	policy.item_selected.connect(func(idx: int):
+		var mid := str(policy.get_meta("member_id", ""))
+		if mid != "":
+			GameState.set_member_combat_stance(mid, str(policy.get_item_metadata(idx)))
+	)
+	host.add_child(policy)
 	return host
+
+
+func _style_policy_option(policy: OptionButton) -> void:
+	var font_px := 12 if _dense else 13
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.07, 0.10, 0.96)
+	sb.border_color = GOLD
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 18
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	policy.add_theme_stylebox_override("normal", sb)
+	var hover := sb.duplicate() as StyleBoxFlat
+	hover.border_color = GOLD_BRIGHT
+	hover.bg_color = Color(0.14, 0.12, 0.10, 0.98)
+	policy.add_theme_stylebox_override("hover", hover)
+	policy.add_theme_stylebox_override("pressed", hover)
+	policy.add_theme_stylebox_override("focus", sb)
+	policy.add_theme_color_override("font_color", INK)
+	policy.add_theme_color_override("font_hover_color", GOLD_BRIGHT)
+	policy.add_theme_color_override("font_pressed_color", GOLD_BRIGHT)
+	policy.add_theme_font_size_override("font_size", font_px)
+	UIStyle.apply_font(policy, font_px)
+	var popup := policy.get_popup()
+	if popup:
+		popup.add_theme_color_override("font_color", INK)
+		popup.add_theme_color_override("font_hover_color", GOLD_BRIGHT)
+		popup.add_theme_color_override("font_accelerator_color", INK_DIM)
+		popup.add_theme_font_size_override("font_size", font_px)
+		if UIStyle.ui_font:
+			popup.add_theme_font_override("font", UIStyle.ui_font)
+		var panel := StyleBoxFlat.new()
+		panel.bg_color = Color(0.07, 0.06, 0.09, 0.98)
+		panel.border_color = GOLD
+		panel.set_border_width_all(1)
+		panel.set_corner_radius_all(4)
+		panel.content_margin_left = 8
+		panel.content_margin_right = 8
+		panel.content_margin_top = 4
+		panel.content_margin_bottom = 4
+		popup.add_theme_stylebox_override("panel", panel)
 
 
 func _on_slot_pressed(index: int) -> void:
@@ -1496,9 +1643,9 @@ func _refresh_slots() -> void:
 		var host: Control = _slot_hosts[i]
 		if host == null or not is_instance_valid(host):
 			continue
-		var frame := host.get_node_or_null("PortraitFrame") as Control
+		var frame := host.find_child("PortraitFrame", true, false) as Control
 		var port := host.find_child("Portrait", true, false) as TextureRect
-		var empty := host.get_node_or_null("EmptyMark") as Label
+		var empty := host.find_child("EmptyMark", true, false) as Label
 		var name_l := host.find_child("NameLabel", true, false) as Label
 		if i < _draft_ids.size():
 			var m: Dictionary = GameState.get_member_by_id(str(_draft_ids[i]))
@@ -1529,6 +1676,7 @@ func _refresh_all() -> void:
 	_populate_members()
 	_refresh_slots()
 	_refresh_policies()
+	_layout_formation_board()
 
 
 func _refresh_lists_only() -> void:
