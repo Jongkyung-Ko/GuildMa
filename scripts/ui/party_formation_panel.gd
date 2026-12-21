@@ -674,16 +674,17 @@ func _build_member_column() -> Control:
 	assign_row.add_child(outside_b)
 	var fill_b := Button.new()
 	fill_b.name = "FillPartyButton"
-	fill_b.text = "자동 편성"
+	fill_b.text = "전원자동편성"
 	fill_b.focus_mode = Control.FOCUS_NONE
-	fill_b.custom_minimum_size = Vector2(84 if _dense else 96, 28)
+	fill_b.clip_text = false
+	fill_b.custom_minimum_size = Vector2(112 if _dense else 124, 28)
 	UIStyle.apply_button(fill_b)
 	fill_b.pressed.connect(_on_fill_party)
 	assign_row.add_child(fill_b)
-	var assign_hint := _lbl("미배정 길드원을 이 파티에 채웁니다.", 10 if not _dense else 9, INK_DIM)
+	var hint_text := "미배정만 배치" if _dense else "미배정 길드원으로 모든 파티를 구성합니다."
+	var assign_hint := _lbl(hint_text, 11 if not _dense else 10, INK)
 	assign_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	assign_hint.clip_text = true
-	assign_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	assign_hint.clip_text = false
 	assign_row.add_child(assign_hint)
 	vb.add_child(assign_row)
 
@@ -799,7 +800,7 @@ func _populate_members() -> void:
 			continue
 		if _filter_job != "all" and str(m.get("job", "")) != _filter_job:
 			continue
-		if _filter_outside_party and _draft_ids.has(str(m.get("id", ""))):
+		if _filter_outside_party and not _member_has_no_party(str(m.get("id", ""))):
 			continue
 		list.append(m)
 	if _sort_mode == SORT_NAME:
@@ -824,6 +825,14 @@ func _populate_members() -> void:
 		_member_grid.add_child(_make_member_card(m))
 
 
+func _member_has_no_party(member_id: String) -> bool:
+	## Working formation: current draft counts as this party, other parties stay saved.
+	if _draft_ids.has(member_id):
+		return false
+	var assigned := str(GameState.member_party_kind(member_id))
+	return assigned == "" or assigned == party_kind
+
+
 func _member_sort_key(m: Dictionary) -> float:
 	if _sort_mode == SORT_LEVEL_DESC:
 		return float(m.get("level", 0))
@@ -837,9 +846,13 @@ func _make_member_card(m: Dictionary) -> Control:
 	var in_party := _draft_ids.has(mid)
 
 	var card := PanelContainer.new()
+	card.name = "MemberCard"
+	card.set_meta("member_id", mid)
 	## Tight mockup card — portrait + 4 text rows, no empty body stretch.
-	var port_side := 84 if _dense else 96
-	card.custom_minimum_size = Vector2(port_side + 12, port_side + 58)
+	## PC roster must show two full card rows, including name, job, level, and CP.
+	var port_side := 84 if _dense else 72
+	var text_h := 58 if _dense else 52
+	card.custom_minimum_size = Vector2(port_side + 12, port_side + text_h)
 	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var border := ORANGE if selected else (GOLD_BRIGHT if in_party else GOLD)
@@ -879,9 +892,12 @@ func _make_member_card(m: Dictionary) -> Control:
 	var job_row := HBoxContainer.new()
 	job_row.add_theme_constant_override("separation", 3)
 	job_row.add_child(_icon(str(JOB_ICON.get(job, "")), 12))
-	job_row.add_child(_lbl(str(JOB_KO.get(job, job)), 10 if _dense else 8, INK if _dense else INK_DIM))
+	job_row.add_child(_lbl(str(JOB_KO.get(job, job)), 10 if _dense else 9, INK if _dense else INK_DIM))
+	if not _dense:
+		job_row.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 9, INK_DIM))
 	vb.add_child(job_row)
-	vb.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 10 if _dense else 8, INK if _dense else INK_DIM))
+	if _dense:
+		vb.add_child(_lbl("Lv.%d" % int(m.get("level", 1)), 10, INK))
 	var cp := GameState.get_member_combat_power_value(m)
 	var cp_row := HBoxContainer.new()
 	cp_row.add_theme_constant_override("separation", 2)
@@ -1507,15 +1523,18 @@ func _commit_draft_if_needed() -> bool:
 
 
 func _on_fill_party() -> void:
-	## Assign unassigned members into the party currently being formed.
+	## Form parties from members who belong to no party. Existing assignments stay.
 	if not _commit_draft_if_needed():
 		return
-	if not GameState.fill_party_from_unassigned(party_kind, true):
+	if not GameState.assign_unassigned_members_to_parties(true):
 		_draft_ids = GameState.get_guild_party(party_kind).duplicate()
 		_refresh_all()
 		return
+	party_kind = GameState.resolve_party_id(party_kind)
+	if party_kind == "":
+		party_kind = GameState.expedition_party_id
 	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
-	_refresh_all()
+	_rebuild()
 
 
 func _on_auto_form() -> void:

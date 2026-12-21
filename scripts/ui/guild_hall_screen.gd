@@ -85,7 +85,7 @@ const MI_RATIO_NAV := 0.125
 const MI_RATIO_LIST := 0.528
 const MI_RATIO_DETAIL := 0.312
 const MI_NAV_LABEL := {
-	MENU_MEMBERS: "길드원",
+	MENU_MEMBERS: "길드홈",
 	MENU_PARTY: "파티 편성",
 	MENU_DUTY: "파티 업무",
 	MENU_STATS: "길드원",
