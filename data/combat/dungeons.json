@@ -552,7 +552,7 @@
     {
       "id": "den_south_volcano",
       "name": "남부화산 지하",
-      "blurb": "남부화산 아래 7층 던전. 4층 수문장, 7층 마왕.",
+      "blurb": "남부화산 아래 7층 던전. 4층 수문장, 7층 마왕과 친위대.",
       "design_village": 9,
       "rec_level": 97,
       "rec_level_max": 100,
@@ -574,7 +574,7 @@
           "type": "final",
           "enemy_id": "boss_demon_king",
           "boss_id": "demon_king",
-          "label": "최종 보스 · 마왕"
+          "label": "최종 보스 · 마왕과 친위대"
         }
       },
       "floors": {
@@ -631,7 +631,10 @@
           "name": "마왕의 옥좌",
           "difficulty": 100,
           "enemies": [
-            "boss_demon_king"
+            "boss_demon_king",
+            "dk_retainer_tank",
+            "dk_retainer_dps",
+            "dk_retainer_healer"
           ],
           "boss": "final",
           "boss_id": "demon_king"

@@ -340,6 +340,17 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 				_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
 			_atk_timer = 0.4
 			return
+		"rally":
+			_rally_escorts(skill)
+			if _manager != null and _manager.has_method("log_combat"):
+				_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
+			_atk_timer = 0.45
+			_set_anim_state(AnimState.ATTACK_START)
+			_play_anim("attack", true)
+			_attack_elapsed = 0.0
+			_pending_damage = 0.0
+			_damage_applied = true
+			return
 		"aoe_near":
 			var radius := float(skill.get("radius", 150))
 			_hit_allies_in_radius(dmg, radius, skill)
@@ -365,6 +376,23 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 	_pending_target = target
 	_pending_damage = 0.0  # damage already applied for skills
 	_damage_applied = true
+
+
+func _rally_escorts(skill: Dictionary) -> void:
+	## Mend living escorts and the king. Does not touch the player party.
+	if _manager == null or not _manager.has_method("get_enemies"):
+		return
+	var heal_amt := float(skill.get("heal", 0.0))
+	if heal_amt <= 0.0:
+		heal_amt = maxf(20.0, float(boss_def.get("matk", atk)) * float(skill.get("heal_mult", 0.35)))
+	var radius := float(skill.get("radius", 260.0))
+	for e in _manager.get_enemies():
+		if e == null or not is_instance_valid(e) or e.is_dead:
+			continue
+		if global_position.distance_to(e.global_position) > radius:
+			continue
+		if e.has_method("receive_heal"):
+			e.receive_heal(heal_amt, self)
 
 
 func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void:

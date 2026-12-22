@@ -203,7 +203,23 @@ func _run() -> void:
 	elif str(gs.get_dungeon_floor_def("den_south_volcano", 7).get("boss_id", "")) != "demon_king":
 		_fail("volcano floor 7 is not demon_king")
 	else:
-		_pass("south volcano dungeon floors 1-7 with warden and demon king")
+		var throne: Array = gs.get_dungeon_floor_def("den_south_volcano", 7).get("enemies", [])
+		var need_escort := ["boss_demon_king", "dk_retainer_tank", "dk_retainer_dps", "dk_retainer_healer"]
+		var escort_ok := throne.size() == need_escort.size()
+		for eid in need_escort:
+			if not throne.has(eid):
+				escort_ok = false
+		if not escort_ok:
+			_fail("volcano floor 7 missing demon king escorts: %s" % str(throne))
+		else:
+			_pass("south volcano dungeon floors 1-7 with warden, demon king, and escorts")
+	var dk: Dictionary = b_by.get("demon_king", {})
+	var dk_skills: Dictionary = dk.get("skills", {})
+	for sid in ["SK_BOS_DK_01", "SK_BOS_DK_02", "SK_BOS_DK_03", "SK_BOS_DK_04", "SK_BOS_DK_05", "SK_BOS_DK_06", "SK_BOS_DK_07", "SK_BOS_DK_08"]:
+		if not dk_skills.has(sid):
+			_fail("demon king missing skill %s" % sid)
+	if dk_skills.size() >= 8:
+		_pass("demon king skill kit=%d" % dk_skills.size())
 	var lair_gate: Dictionary = gs.can_enter_lair("south_volcano")
 	if bool(lair_gate.get("ok", false)):
 		_fail("south volcano should be gated on a fresh guild")

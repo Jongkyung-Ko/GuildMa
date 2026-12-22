@@ -3295,7 +3295,7 @@
         {
           "id": "p1",
           "hp_ratio_min": 0.7,
-          "label": "경계",
+          "label": "군림",
           "skills": [
             "demon_slash",
             "demon_meteor"
@@ -3304,21 +3304,25 @@
         {
           "id": "p2",
           "hp_ratio_min": 0.3,
-          "label": "분출",
+          "label": "심연",
           "skills": [
             "demon_slash",
             "demon_meteor",
-            "demon_wave"
+            "demon_wave",
+            "demon_brand",
+            "demon_drain"
           ]
         },
         {
           "id": "p3",
           "hp_ratio_min": 0.0,
-          "label": "격노",
+          "label": "종언",
           "skills": [
-            "demon_meteor",
             "demon_wave",
             "demon_rage",
+            "demon_pact",
+            "demon_command",
+            "demon_drain",
             "demon_slash"
           ]
         }
@@ -3336,6 +3340,7 @@
           "cooldown": 8.5,
           "damage_mult": 1.55,
           "kind": "ranged",
+          "stat": "matk",
           "telegraph": 0.55
         },
         "demon_wave": {
@@ -3343,14 +3348,53 @@
           "cooldown": 10.0,
           "damage_mult": 1.7,
           "kind": "aoe_near",
+          "stat": "matk",
           "radius": 200,
           "telegraph": 0.7
+        },
+        "demon_brand": {
+          "name": "심연의 낙인",
+          "cooldown": 9.0,
+          "damage_mult": 1.35,
+          "kind": "ranged",
+          "stat": "matk",
+          "slow_mult": 0.65,
+          "slow_duration": 3.5,
+          "telegraph": 0.5
+        },
+        "demon_drain": {
+          "name": "흡혈의 일격",
+          "cooldown": 7.5,
+          "damage_mult": 1.4,
+          "kind": "melee",
+          "lifesteal": 0.35,
+          "telegraph": 0.4
+        },
+        "demon_pact": {
+          "name": "피의 계약",
+          "cooldown": 16.0,
+          "damage_mult": 0.0,
+          "kind": "self_buff",
+          "self_buff_aspd": 0.25,
+          "shield_frac": 0.12,
+          "duration": 6.0,
+          "telegraph": 0.45
+        },
+        "demon_command": {
+          "name": "권좌의 명령",
+          "cooldown": 14.0,
+          "damage_mult": 0.0,
+          "kind": "rally",
+          "heal": 90,
+          "radius": 280,
+          "telegraph": 0.55
         },
         "demon_rage": {
           "name": "마왕의 격노",
           "cooldown": 15.0,
           "damage_mult": 2.15,
           "kind": "aoe_near",
+          "stat": "matk",
           "radius": 230,
           "telegraph": 0.85
         }

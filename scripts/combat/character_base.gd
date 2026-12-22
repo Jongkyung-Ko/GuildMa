@@ -210,7 +210,11 @@ func setup_from_enemy(data: Dictionary) -> void:
 	team = Team.ENEMY
 	member_id = str(data.get("id", "enemy"))
 	display_name = str(data.get("name", "적"))
-	job = "enemy"
+	job = str(data.get("job", "enemy"))
+	if job == "":
+		job = "enemy"
+	sub_job = str(data.get("sub_job", ""))
+	sprite_dir = str(data.get("sprite_dir", ""))
 	enemy_kind = str(data.get("sprite", data.get("id", "wolf")))
 	enemy_tier = str(data.get("tier", "normal"))
 	hp_max = float(data.get("hp", 60))
@@ -239,10 +243,18 @@ func setup_from_enemy(data: Dictionary) -> void:
 	if typeof(c) == TYPE_ARRAY and c.size() >= 3:
 		var a := float(c[3]) if c.size() > 3 else 1.0
 		_enemy_tint = Color(float(c[0]), float(c[1]), float(c[2]), a)
+	heal_power = atk
+	if job == "healer":
+		var heal_src := matk if matk > 0.0 else atk
+		heal_power = heal_src * float(_balance.get("heal_atk_mult", 1.35))
 	commit_base_stats()
 	_apply_role_offsets()
 	if is_inside_tree():
 		_refresh_visuals()
+
+
+func _uses_character_art() -> bool:
+	return sprite_dir != "" and ResourceLoader.exists(sprite_dir + "/combat_00.png")
 
 
 func apply_move_slow(mult: float, duration: float) -> void:
@@ -407,7 +419,13 @@ func _layout_overhead_ui() -> void:
 	var x_bias := float(formation_slot - 2) * 10.0 * rs
 	var y_bias := (-96.0 - absf(float(formation_slot - 2)) * 6.0) * rs
 	if _name_label:
-		_name_label.position = Vector2(-50.0 * rs + x_bias, y_bias)
+		if team == Team.ENEMY and _uses_character_art():
+			# Sit under the feet so speech bubbles and damage numbers stay off the role name.
+			_name_label.size = Vector2(110.0 * rs, 16)
+			var side := float((formation_slot % 3) - 1) * 18.0 * rs
+			_name_label.position = Vector2(-55.0 * rs + side, 10.0 * rs)
+		else:
+			_name_label.position = Vector2(-50.0 * rs + x_bias, y_bias)
 	if _hp_bar:
 		_hp_bar.position = Vector2(-22.0 * rs + x_bias * 0.35, y_bias + 16.0 * rs)
 
@@ -417,6 +435,9 @@ func _refresh_visuals() -> void:
 		_name_label.text = display_name
 		if team == Team.ENEMY:
 			_name_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.62))
+			if _uses_character_art():
+				_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+				_name_label.add_theme_constant_override("outline_size", 4)
 		else:
 			_name_label.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
 	if _hp_bar:
@@ -428,13 +449,19 @@ func _refresh_visuals() -> void:
 		_hp_bar.add_theme_stylebox_override("fill", hp_fill)
 	if _sprite == null:
 		return
-	if team == Team.ALLY:
-		var j := job if job != "" else "dps"
+	if team == Team.ALLY or _uses_character_art():
+		var j := job if job != "" and job != "enemy" else "dps"
 		_sprite.sprite_frames = SpriteFactory.ally_frames(j, sprite_dir)
 		_attack_active_idx = SpriteFactory.attack_active_frame(j)
 		_sprite_pivot = SpriteFactory.ally_pivot(j, sprite_dir)
 		_sprite_scale = BASE_SPRITE_SCALE * SpriteFactory.ally_scale(sprite_dir)
-		_face_right = true
+		_face_right = team == Team.ALLY
+		if team == Team.ENEMY:
+			_sprite.modulate = _enemy_tint
+			if _name_label:
+				_name_label.visible = true
+				_name_label.size = Vector2(148, 16)
+				_name_label.position = Vector2(-74, _name_label.position.y)
 	else:
 		_sprite.sprite_frames = SpriteFactory.enemy_frames(enemy_kind)
 		_attack_active_idx = SpriteFactory.attack_active_frame_for_enemy(enemy_kind)
@@ -464,7 +491,7 @@ func _enemy_center_pivot() -> Vector2:
 func _apply_sprite_pivot() -> void:
 	if _sprite == null:
 		return
-	if team == Team.ALLY:
+	if team == Team.ALLY or _uses_character_art():
 		# Texture top-left so foot pixel lands on VisualPivot origin (actor feet).
 		_sprite.centered = false
 		_sprite.flip_h = false
@@ -480,7 +507,7 @@ func _apply_facing() -> void:
 	## Mirror around foot pivot via visual_root scale — flip_h would shift uncentered art.
 	if _visual_root == null or _sprite == null:
 		return
-	if team == Team.ALLY:
+	if team == Team.ALLY or _uses_character_art():
 		var sx := _sprite_scale if _face_right else -_sprite_scale
 		_visual_root.scale = Vector2(sx, _sprite_scale)
 		_sprite.flip_h = false
@@ -493,7 +520,7 @@ func _attack_sheet_frame() -> int:
 	## Current attack SpriteFrames index → sheet combat_XX index, or -1.
 	if _sprite == null or _sprite.animation != "attack":
 		return -1
-	var idxs: Array = SpriteFactory.attack_sheet_indices(job if team == Team.ALLY else "enemy")
+	var idxs: Array = SpriteFactory.attack_sheet_indices(job if team == Team.ALLY or _uses_character_art() else "enemy")
 	var fr := _sprite.frame
 	if fr < 0 or fr >= idxs.size():
 		return -1
@@ -502,7 +529,7 @@ func _attack_sheet_frame() -> int:
 
 func muzzle_global() -> Vector2:
 	## World-space cast / staff tip. Snapshot at call time — bolt ignores later caster motion.
-	if team == Team.ALLY and job != "":
+	if (team == Team.ALLY or _uses_character_art()) and job != "":
 		var sheet := _attack_sheet_frame()
 		# Idle / non-attack: use sheet 0 tip when per-frame data exists (mage).
 		if sheet < 0 and job == "mage":
@@ -540,7 +567,7 @@ func _on_frame_changed() -> void:
 	if is_dead or _sprite == null:
 		return
 	# Re-pin foot pivot every frame so shake / texture swaps never teleport the actor.
-	if team == Team.ALLY:
+	if team == Team.ALLY or _uses_character_art():
 		_apply_sprite_pivot()
 	if not _is_attacking():
 		return
@@ -788,7 +815,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Healer: a ready core skill, then the basic heal.
-	if job == "healer" and team == Team.ALLY and _can_start_attack():
+	if job == "healer" and _can_start_attack():
 		if _try_cast_ready_skill(_find_target()):
 			return
 		var hurt := _find_heal_target()
@@ -815,7 +842,7 @@ func _physics_process(delta: float) -> void:
 	var in_attack_range := dist_to_target <= attack_range
 	var prefer_r := _effective_preferred_radius()
 	# Backline: keep preferred distance; never rush into melee.
-	if team == Team.ALLY and job in ["mage", "healer"]:
+	if job in ["mage", "healer"] and (team == Team.ALLY or _uses_character_art()):
 		if dist_to_target < prefer_r * 0.72:
 			var kite := (global_position - target.global_position).normalized()
 			var before := global_position
@@ -1068,14 +1095,24 @@ func _should_honor_focus() -> bool:
 
 
 func _find_heal_target() -> CombatCharacter:
-	if _manager == null or not _manager.has_method("get_allies"):
+	if _manager == null:
+		return null
+	var pool: Array = []
+	if team == Team.ENEMY and _manager.has_method("get_enemies"):
+		pool = _manager.get_enemies()
+	elif _manager.has_method("get_allies"):
+		pool = _manager.get_allies()
+	else:
 		return null
 	var thresh := _heal_threshold_for_stance()
 	var best: CombatCharacter = null
 	var best_ratio := 2.0
-	for a in _manager.get_allies():
+	for a in pool:
 		var c := a as CombatCharacter
-		if c == null or c.is_dead or c == self:
+		if c == null or c.is_dead:
+			continue
+		# Enemy healers may mend themselves; ally healers keep the old skip.
+		if c == self and team != Team.ENEMY:
 			continue
 		var r := c.hp_ratio()
 		if r <= thresh and r < best_ratio:
