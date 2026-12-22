@@ -3354,6 +3354,60 @@
       "placeholder_art": false,
       "texture": "res://assets/sprites/monsters/bosses/morgana/idle.png",
       "painted_idle": true
+    },
+    {
+      "id": "boss_volcano_warden",
+      "sprite": "bosses/volcano_warden",
+      "name": "화산 수문장",
+      "tier": "boss_special",
+      "boss_id": "volcano_warden",
+      "hp": 1450,
+      "atk": 32,
+      "def": 11,
+      "move": 110,
+      "aspd": 1.1,
+      "aggro_range": 1500,
+      "attack_range": 72,
+      "behavior": "boss",
+      "exp": 80,
+      "gold_min": 180,
+      "gold_max": 260,
+      "color": [
+        0.75,
+        0.2,
+        0.12,
+        1.0
+      ],
+      "placeholder_art": false,
+      "texture": "res://assets/sprites/monsters/bosses/volcano_warden/idle.png",
+      "painted_idle": true
+    },
+    {
+      "id": "boss_demon_king",
+      "sprite": "bosses/demon_king",
+      "name": "마왕",
+      "tier": "boss_special",
+      "boss_id": "demon_king",
+      "hp": 2400,
+      "atk": 48,
+      "def": 16,
+      "move": 105,
+      "aspd": 1.05,
+      "aggro_range": 1500,
+      "attack_range": 72,
+      "behavior": "boss",
+      "exp": 120,
+      "gold_min": 600,
+      "gold_max": 900,
+      "color": [
+        0.75,
+        0.2,
+        0.12,
+        1.0
+      ],
+      "placeholder_art": false,
+      "texture": "res://assets/sprites/monsters/bosses/demon_king/idle.png",
+      "painted_idle": true
     }
   ]
 }

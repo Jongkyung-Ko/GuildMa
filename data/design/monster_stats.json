@@ -1034,6 +1034,94 @@
       ]
     },
     {
+      "id": "volcano_warden",
+      "village": 9,
+      "name": "화산 수문장",
+      "level": 99,
+      "hp": 190000,
+      "atk": 290,
+      "matk": 380,
+      "def": 165,
+      "mdef": 200,
+      "aspd": 0.85,
+      "move": 3.2,
+      "range": 2.2,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_VOL_01",
+          "name": "용암 강타",
+          "stat": "atk",
+          "damage_mult": 1.8,
+          "kind": "melee",
+          "cooldown": 9.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_VOL_02",
+          "name": "분화 돌진",
+          "stat": "atk",
+          "damage_mult": 2.0,
+          "kind": "dash",
+          "cooldown": 13.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_VOL_03",
+          "name": "화산재 폭발",
+          "stat": "matk",
+          "damage_mult": 1.5,
+          "kind": "aoe_near",
+          "cooldown": 22.0,
+          "radius": 190,
+          "telegraph": 0.65
+        }
+      ]
+    },
+    {
+      "id": "demon_king",
+      "village": 9,
+      "name": "마왕",
+      "level": 100,
+      "hp": 240000,
+      "atk": 320,
+      "matk": 420,
+      "def": 180,
+      "mdef": 210,
+      "aspd": 0.8,
+      "move": 3.1,
+      "range": 2.4,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_DK_01",
+          "name": "마왕의 참격",
+          "stat": "atk",
+          "damage_mult": 2.1,
+          "kind": "melee",
+          "cooldown": 10.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_DK_02",
+          "name": "지옥 운석",
+          "stat": "matk",
+          "damage_mult": 1.9,
+          "kind": "ranged",
+          "cooldown": 14.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_DK_03",
+          "name": "화염 파동",
+          "stat": "matk",
+          "damage_mult": 1.6,
+          "kind": "aoe_near",
+          "cooldown": 18.0,
+          "radius": 210,
+          "telegraph": 0.65
+        }
+      ]
+    },
+    {
       "id": "elf_fenrir",
       "village": 10,
       "name": "달빛송곳니 펜리르",

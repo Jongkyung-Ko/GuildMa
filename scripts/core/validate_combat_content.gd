@@ -110,11 +110,11 @@ func _run() -> void:
 
 	# --- Nine bosses ---
 	var bosses: Array = gs.list_bosses()
-	if bosses.size() != 27:
-		_fail("expected 27 bosses, got %d" % bosses.size())
+	if bosses.size() != 29:
+		_fail("expected 29 bosses, got %d" % bosses.size())
 	else:
-		_pass("boss catalog count=27")
-	var need := ["fenrir", "malkav", "malachi", "gorgon", "lilith", "bone_golem", "behemoth", "vorak", "morgana"]
+		_pass("boss catalog count=29")
+	var need := ["fenrir", "malkav", "malachi", "gorgon", "lilith", "bone_golem", "behemoth", "vorak", "morgana", "volcano_warden", "demon_king"]
 	var b_by := {}
 	for b in bosses:
 		b_by[str(b.get("id"))] = b
@@ -194,6 +194,45 @@ func _run() -> void:
 	else:
 		_pass("dungeon F10 = behemoth")
 
+	# South volcano lair: 7 floors, mid boss, demon king, entry gates.
+	var volcano: Dictionary = gs.get_dungeon_def("den_south_volcano")
+	if int(volcano.get("max_floor", 0)) != 7 or str(volcano.get("boss_id", "")) != "demon_king":
+		_fail("den_south_volcano missing 7-floor demon king")
+	elif str(gs.get_dungeon_floor_def("den_south_volcano", 4).get("boss_id", "")) != "volcano_warden":
+		_fail("volcano floor 4 is not volcano_warden")
+	elif str(gs.get_dungeon_floor_def("den_south_volcano", 7).get("boss_id", "")) != "demon_king":
+		_fail("volcano floor 7 is not demon_king")
+	else:
+		_pass("south volcano dungeon floors 1-7 with warden and demon king")
+	var lair_gate: Dictionary = gs.can_enter_lair("south_volcano")
+	if bool(lair_gate.get("ok", false)):
+		_fail("south volcano should be gated on a fresh guild")
+	else:
+		_pass("south volcano gated: %s" % str(lair_gate.get("reason")))
+	for m in gs.members:
+		m["level"] = 100
+	gs.castle_owners["abysscal"] = "player"
+	lair_gate = gs.can_enter_lair("south_volcano")
+	if not bool(lair_gate.get("ok", false)):
+		_fail("south volcano should open at guild level 100 after abysscal: %s" % str(lair_gate.get("reason")))
+	else:
+		_pass("south volcano opens at level 100 after abysscal capture")
+	var first_gold_before := int(gs.gold)
+	var first: Dictionary = gs.grant_boss_rewards("demon_king")
+	var repeat: Dictionary = gs.grant_boss_rewards("demon_king")
+	if int(first.get("gold", 0)) < 8000 or not bool(first.get("first_clear", false)):
+		_fail("demon king first clear gold too small: %s" % str(first))
+	elif int(repeat.get("gold", 0)) >= int(first.get("gold", 0)) or bool(repeat.get("first_clear", true)):
+		_fail("demon king repeat reward should be smaller: first=%s repeat=%s" % [str(first), str(repeat)])
+	elif int(gs.gold) <= first_gold_before:
+		_fail("demon king rewards did not add gold")
+	else:
+		_pass("demon king first clear gold=%d repeat gold=%d" % [int(first.get("gold")), int(repeat.get("gold"))])
+	if gs.get_item("blade_demonking").is_empty() or gs.get_item("demon_sigil").is_empty():
+		_fail("demon king loot items missing from catalog")
+	else:
+		_pass("demon king loot items in catalog")
+
 	# Painted idle art: each boss must resolve bosses/<id>/idle.png
 	var painted_ok := 0
 	for b in bosses:
@@ -209,8 +248,8 @@ func _run() -> void:
 			_fail("%s still marked placeholder_art" % bid)
 			continue
 		painted_ok += 1
-	if painted_ok == 27:
-		_pass("all 27 bosses have painted idle.png wired")
+	if painted_ok == 29:
+		_pass("all 29 bosses have painted idle.png wired")
 
 	# Save/load preserves boss clears
 	gs.save_game()

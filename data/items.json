@@ -993,6 +993,30 @@
         "res://assets/sprites/siege/ballista/projectile_01.png",
         "res://assets/sprites/siege/ballista/projectile_02.png"
       ]
+    },
+    {
+      "id": "demon_sigil",
+      "name": "마왕 증표",
+      "category": "material",
+      "rarity": "epic",
+      "price": 4000,
+      "desc": "남부화산 마왕을 처음 쓰러뜨린 증표. 인간 세계 최강의 전리품.",
+      "slot": "",
+      "icon": "res://assets/items/memory_shard.png"
+    },
+    {
+      "id": "blade_demonking",
+      "name": "마왕의 검",
+      "category": "weapon",
+      "rarity": "epic",
+      "price": 12000,
+      "desc": "남부화산 7층에서 거둔 검. 레벨 100 파티만 다룰 수 있다.",
+      "atk": 62,
+      "matk": 18,
+      "crit": 8,
+      "req_level": 100,
+      "slot": "weapon",
+      "icon": "res://assets/items/blade_abyss.png"
     }
   ]
 }

@@ -760,8 +760,13 @@ func return_to_town() -> void:
 		GameState.leave_hunt_session(hunt_id)
 	if GameState and mission_quest_id != "":
 		GameState.leave_mission_session()
+	var dungeon_return := str(get_tree().root.get_meta("dungeon_return", ""))
+	get_tree().root.set_meta("dungeon_return", "")
+	get_tree().root.set_meta("lair_id", "")
 	if return_castle != "":
 		SceneRouter.go_castle(return_castle)
+	elif dungeon_return == "world_map":
+		SceneRouter.go_world_map()
 	else:
 		SceneRouter.go_town()
 

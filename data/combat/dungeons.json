@@ -550,6 +550,95 @@
       }
     },
     {
+      "id": "den_south_volcano",
+      "name": "남부화산 지하",
+      "blurb": "남부화산 아래 7층 던전. 4층 수문장, 7층 마왕.",
+      "design_village": 9,
+      "rec_level": 97,
+      "rec_level_max": 100,
+      "boss_level": 100,
+      "boss_id": "demon_king",
+      "mid_boss_id": "volcano_warden",
+      "max_floor": 7,
+      "lair": true,
+      "entry_level": 100,
+      "requires_castle": "abysscal",
+      "boss_floors": {
+        "4": {
+          "type": "mid",
+          "enemy_id": "boss_volcano_warden",
+          "boss_id": "volcano_warden",
+          "label": "중층 보스 · 화산 수문장"
+        },
+        "7": {
+          "type": "final",
+          "enemy_id": "boss_demon_king",
+          "boss_id": "demon_king",
+          "label": "최종 보스 · 마왕"
+        }
+      },
+      "floors": {
+        "1": {
+          "name": "화산 입구",
+          "difficulty": 97,
+          "enemies": [
+            "end_sentinel",
+            "void_hunter"
+          ]
+        },
+        "2": {
+          "name": "용암 회랑",
+          "difficulty": 98,
+          "enemies": [
+            "elite_end_sentinel",
+            "void_hunter"
+          ]
+        },
+        "3": {
+          "name": "잿불 갱도",
+          "difficulty": 98,
+          "enemies": [
+            "elite_end_sentinel",
+            "elite_void_hunter"
+          ]
+        },
+        "4": {
+          "name": "수문장의 문",
+          "difficulty": 99,
+          "enemies": [
+            "boss_volcano_warden"
+          ],
+          "boss": "mid",
+          "boss_id": "volcano_warden"
+        },
+        "5": {
+          "name": "마왕의 계단",
+          "difficulty": 99,
+          "enemies": [
+            "elite_end_sentinel",
+            "elite_void_hunter"
+          ]
+        },
+        "6": {
+          "name": "왕좌 앞뜰",
+          "difficulty": 100,
+          "enemies": [
+            "elite_end_sentinel",
+            "elite_void_hunter"
+          ]
+        },
+        "7": {
+          "name": "마왕의 옥좌",
+          "difficulty": 100,
+          "enemies": [
+            "boss_demon_king"
+          ],
+          "boss": "final",
+          "boss_id": "demon_king"
+        }
+      }
+    },
+    {
       "id": "elf_den_frost_fang",
       "name": "실바렌 던전",
       "blurb": "서리 송곳니가 숨은 얕은 굴. 마을 1 던전.",
