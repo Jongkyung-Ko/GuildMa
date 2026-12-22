@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "note": "GuildMaster_Leveling_Balance_v1.0. Next level EXP = 100 + 20*(level-1). Cap 400.",
-  "max_level": 400,
+  "note": "GuildMaster_Leveling_Balance_v1.0. Next level EXP = 100 + 20*(level-1). Cap 1000.",
+  "max_level": 1000,
   "exp_base": 100,
   "exp_per_level": 20,
   "replay_exp_frac": 0.5,

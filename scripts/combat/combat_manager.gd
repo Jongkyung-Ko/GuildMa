@@ -1294,10 +1294,11 @@ func _enemy_slot(i: int) -> Vector2:
 
 
 func _spawn_one_enemy(data: Dictionary, slot_i: int) -> Node:
-	var scaled := _apply_hunt_difficulty(data)
-	var is_boss := _is_boss_def(scaled)
+	var is_boss := _is_boss_def(data)
+	var scaled := data
 	if not is_boss:
 		scaled = _apply_content_level_bonus(scaled)
+	scaled = _apply_hunt_difficulty(scaled)
 	var enemy: Node
 	if is_boss:
 		enemy = BOSS_SCRIPT.new()
@@ -1359,33 +1360,44 @@ func _apply_hunt_difficulty(data: Dictionary) -> Dictionary:
 	return out
 
 
-## After each hunt/dungeon boss clear, non-boss mobs gain +1 effective level per clear.
+## Hunt and dungeon trash use the village design level. Each boss clear adds +1.
 func _apply_content_level_bonus(data: Dictionary) -> Dictionary:
+	if not is_hunt_combat() and not is_dungeon_combat():
+		return data
 	var bonus := 0
 	if is_hunt_combat():
 		bonus = GameState.hunt_level_bonus(hunt_id)
 	elif is_dungeon_combat():
 		bonus = GameState.dungeon_level_bonus(dungeon_id)
-	if bonus <= 0:
-		return data
 	var type_id := str(data.get("design_type", ""))
 	var base_lv := int(data.get("design_level", 0))
 	if type_id != "" and base_lv > 0:
+		var tier := "normal"
+		var raw_tier := str(data.get("tier", "normal"))
+		if raw_tier == "elite" or str(data.get("id", "")).begins_with("elite_"):
+			tier = "elite"
+		elif raw_tier == "enhanced":
+			tier = "enhanced"
+		var cap := GameState.max_member_level() if GameState and GameState.has_method("max_member_level") else 1000
+		var level := clampi(base_lv + bonus, 1, cap)
 		var row := {
 			"id": str(data.get("id", "")),
 			"name": str(data.get("name", "")),
 			"type": type_id,
 			"sprite": str(data.get("sprite", "wolf")),
 		}
-		var rebuilt: Dictionary = MonsterStatCalculatorScript.build_enemy_def(row, base_lv + bonus, "normal")
+		var rebuilt: Dictionary = MonsterStatCalculatorScript.build_enemy_def(row, level, tier)
 		if not rebuilt.is_empty():
-			rebuilt["exp"] = int(data.get("exp", rebuilt.get("exp", maxi(5, base_lv + bonus))))
+			rebuilt["exp"] = int(data.get("exp", rebuilt.get("exp", maxi(5, level))))
 			rebuilt["gold_min"] = int(data.get("gold_min", 3))
 			rebuilt["gold_max"] = int(data.get("gold_max", 8))
 			rebuilt["aggro_range"] = float(data.get("aggro_range", 900))
+			rebuilt["content_level_bonus"] = bonus
 			if data.has("boss_id"):
 				rebuilt["boss_id"] = data.get("boss_id")
 			return rebuilt
+	if bonus <= 0:
+		return data
 	## Fallback for catalog rows without design_type: apply design per-level deltas.
 	var out := data.duplicate(true)
 	var b := float(bonus)

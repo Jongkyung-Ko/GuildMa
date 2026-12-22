@@ -38,6 +38,24 @@
 | 남부 (South) | 데몬폴 | 7 | 73–84 |
 | 남부 | 데드크라운 | 8 | 85–96 |
 | 남부 | 어비스게이트 | 9 | 97–100 |
+| 엘프 · 달빛숲 | 실바렌 | 10 | 200–211 |
+| 엘프 · 달빛숲 | 이슬가 | 11 | 212–223 |
+| 엘프 · 달빛숲 | 반딧불골 | 12 | 224–235 |
+| 엘프 · 은빛고원 | 서리잎 | 13 | 236–247 |
+| 엘프 · 은빛고원 | 별무리 | 14 | 248–259 |
+| 엘프 · 은빛고원 | 안개샘 | 15 | 260–271 |
+| 엘프 · 고대수림 | 이끼문 | 16 | 272–283 |
+| 엘프 · 고대수림 | 덩굴다리 | 17 | 284–295 |
+| 엘프 · 고대수림 | 황혼잎 | 18 | 296–300 |
+| 오크 · 붉은초원 | 피의깃발 | 19 | 300–311 |
+| 오크 · 붉은초원 | 뼈문 | 20 | 312–323 |
+| 오크 · 붉은초원 | 북소리골 | 21 | 324–335 |
+| 오크 · 철엄니 고원 | 잿가루 | 22 | 336–347 |
+| 오크 · 철엄니 고원 | 쇠사슬 | 23 | 348–359 |
+| 오크 · 철엄니 고원 | 늑대이빨 | 24 | 360–371 |
+| 오크 · 잿불협곡 | 용암목 | 25 | 372–383 |
+| 오크 · 잿불협곡 | 해골능 | 26 | 384–395 |
+| 오크 · 잿불협곡 | 검은굴 | 27 | 396–400 |
 
 ## 3. 퇴치 미션 — 마을별 몬스터
 
@@ -55,6 +73,24 @@
 | 남부 | demonfall | 전쟁 골렘 퇴치 | ancient_war_golem, cursed_knight |
 | 남부 | deadcrown | 폭풍 비룡 퇴치 | storm_wyvern, chaos_sorcerer |
 | 남부 | abyssgate | 공허 파수 퇴치 | end_sentinel, void_hunter |
+| 엘프 | silvaren | 숲 정령 퇴치 | elf_forest_goblin, elf_field_rat_pack |
+| 엘프 | dewmere | 나무껍질 수호자 퇴치 | elf_shell_warrior, elf_swamp_wolf |
+| 엘프 | fireflyhollow | 은빛 창병 퇴치 | elf_black_iron_orc, elf_ruin_wraith |
+| 엘프 | frostleaf | 수정 궁수 퇴치 | elf_sand_tracker, elf_desert_raider |
+| 엘프 | starmoss | 달빛 주술사 퇴치 | elf_ember_shaman, elf_flame_lizard |
+| 엘프 | mistwell | 세계수 사제 퇴치 | elf_abyss_priest, elf_abyss_lurker |
+| 엘프 | mossgate | 덩굴 기사 퇴치 | elf_cursed_knight, elf_ancient_war_golem |
+| 엘프 | vinebridge | 황혼 술사 퇴치 | elf_chaos_sorcerer, elf_storm_wyvern |
+| 엘프 | duskleaf | 달그림자 사냥꾼 퇴치 | elf_void_hunter, elf_end_sentinel |
+| 오크 | bloodbanner | 오크 정찰병 퇴치 | orc_forest_goblin, orc_field_rat_pack |
+| 오크 | bonegate | 뼈갑 전사 퇴치 | orc_shell_warrior, orc_swamp_wolf |
+| 오크 | drumhollow | 철퇴 오크 퇴치 | orc_black_iron_orc, orc_ruin_wraith |
+| 오크 | ashdust | 뼈 투창병 퇴치 | orc_sand_tracker, orc_desert_raider |
+| 오크 | chaincamp | 잿불 주술사 퇴치 | orc_ember_shaman, orc_flame_lizard |
+| 오크 | wolffang | 해골 사제 퇴치 | orc_abyss_priest, orc_abyss_lurker |
+| 오크 | lavawood | 피의 기사 퇴치 | orc_cursed_knight, orc_ancient_war_golem |
+| 오크 | skullridge | 혼돈 주술사 퇴치 | orc_chaos_sorcerer, orc_storm_wyvern |
+| 오크 | blackmaw | 잿불 사냥꾼 퇴치 | orc_void_hunter, orc_end_sentinel |
 
 퇴치 미션은 **primary 풀만** 사용한다(사냥 풀 혼합 없음).
 
@@ -80,7 +116,7 @@
 | 3 | 0.70 | |
 | 4 | 0.95 | 밴드 상단 (가장 강함) |
 
-`enemy_level = round(rec_min + (rec_max − rec_min) × t)` (1–100 clamp).
+`enemy_level = round(rec_min + (rec_max − rec_min) × t)` (1–레벨 상한 clamp. 상한은 1000).
 
 같은 마을에서: 퇴치 < 약초 < 호위 < 폐허 정찰 레벨.
 
