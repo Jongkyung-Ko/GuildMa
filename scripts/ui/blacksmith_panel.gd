@@ -210,7 +210,7 @@ class BlacksmithPanelRoot extends Control:
 		return panel
 
 	func _refresh() -> void:
-		if _equip_grid == null:
+		if _equip_grid == null or _busy:
 			return
 		_ensure_selection()
 		_populate_inventory()
@@ -600,23 +600,27 @@ class BlacksmithPanelRoot extends Control:
 		return maxf(size.x - 220.0 - 240.0 - 48.0, 180.0)
 
 	func _socket_available_width() -> float:
-		## Prefer the laid-out stage column. Ignore widths that already overflowed the panel.
+		## Cap the gem list to the space left beside the NPC and inventory columns.
+		## Measuring the stage after the list has grown feeds that growth back in and
+		## shoves the right-hand item panel off the frame on every socket refresh.
+		var cap := _estimate_socket_width()
 		if _detail != null and _detail.get_parent() != null and _detail.get_parent().get_parent() is Control:
 			var stage := _detail.get_parent().get_parent() as Control
 			var body := stage.get_parent() as Control
-			if body is HBoxContainer and body.size.x >= 120.0 and body.size.x <= size.x + 2.0:
+			if body is HBoxContainer and body.size.x >= 120.0:
 				var others := 0.0
 				for child in body.get_children():
 					if child == stage or not (child is Control):
 						continue
-					others += (child as Control).size.x
+					var col := child as Control
+					others += maxf(col.custom_minimum_size.x, 0.0)
 				var sep := float(body.get_theme_constant("separation")) * float(maxi(body.get_child_count() - 1, 0))
-				var inner := body.size.x - others - sep - 24.0
-				if inner >= 120.0 and inner <= size.x:
-					return inner
-			if stage.size.x >= 120.0 and stage.size.x <= size.x - 4.0:
-				return maxf(stage.size.x - 24.0, 120.0)
-		return _estimate_socket_width()
+				var inner := size.x - others - sep - 24.0
+				if inner >= 120.0:
+					return minf(inner, cap) if cap >= 120.0 else inner
+			if stage.size.x >= 120.0 and stage.size.x <= cap + 8.0:
+				return minf(maxf(stage.size.x - 24.0, 120.0), cap)
+		return cap
 
 	func _sync_socket_width() -> void:
 		if mode != "socket" or _detail == null or _socket_syncing:
