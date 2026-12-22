@@ -1,0 +1,40 @@
+{
+  "boss_id": "demon_king",
+  "canvas": "512x512 RGBA PNG",
+  "animations": {
+    "walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "files": [
+        "walk/walk_00.png",
+        "walk/walk_01.png",
+        "walk/walk_02.png",
+        "walk/walk_03.png"
+      ]
+    },
+    "attack": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "files": [
+        "attack/attack_00.png",
+        "attack/attack_01.png",
+        "attack/attack_02.png",
+        "attack/attack_03.png"
+      ]
+    },
+    "skill": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "files": [
+        "skill/skill_00.png",
+        "skill/skill_01.png",
+        "skill/skill_02.png",
+        "skill/skill_03.png"
+      ]
+    }
+  },
+  "note": "Walk, strike, and skill sequences for the south-volcano demon king. Hit and death still reuse idle until those packs exist."
+}

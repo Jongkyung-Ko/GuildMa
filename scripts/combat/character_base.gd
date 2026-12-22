@@ -802,7 +802,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				anim_dead = (
 					_sprite == null
-					or _sprite.animation != "attack"
+					or (_sprite.animation != "attack" and _sprite.animation != "skill")
 					or not _sprite.is_playing()
 				)
 		if anim_dead or _attack_elapsed >= _attack_timeout:
