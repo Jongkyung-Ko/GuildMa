@@ -284,6 +284,22 @@ func go_village_hunt(village_id: String, force_new: bool = true) -> Dictionary:
 	return plan
 
 
+## World-map lair: enter the volcano dungeon without visiting a village town.
+func go_lair_dungeon(lair_id: String) -> Dictionary:
+	if GameState == null:
+		return {"ok": false, "reason": "GameState 없음"}
+	var gate: Dictionary = GameState.can_enter_lair(lair_id)
+	if not bool(gate.get("ok", false)):
+		return gate
+	var dungeon_id := str(gate.get("dungeon_id", ""))
+	get_tree().root.set_meta("lair_id", lair_id)
+	get_tree().root.set_meta("dungeon_return", "world_map")
+	get_tree().root.set_meta("village_boss_id", str(gate.get("boss_id", "")))
+	go_dungeon(dungeon_id)
+	gate["spawn"] = "lair"
+	return gate
+
+
 func go_village_dungeon(village_id: String) -> Dictionary:
 	if GameState == null:
 		return {"ok": false, "reason": "GameState 없음"}
@@ -295,6 +311,8 @@ func go_village_dungeon(village_id: String) -> Dictionary:
 		return plan
 	get_tree().root.set_meta("village_id", village_id)
 	get_tree().root.set_meta("village_boss_id", str(plan.get("boss_id", "")))
+	get_tree().root.set_meta("dungeon_return", "")
+	get_tree().root.set_meta("lair_id", "")
 	go_dungeon(str(plan.get("dungeon_id", "")))
 	plan["spawn"] = "dungeon"
 	return plan

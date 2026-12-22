@@ -169,7 +169,7 @@ static func apply_boss_design_to_def(boss_runtime: Dictionary) -> Dictionary:
 			"telegraph": float(sk.get("telegraph", 0.45)),
 			"stat": str(sk.get("stat", "atk")),
 		}
-		for opt in ["radius", "slow_mult", "slow_duration", "lifesteal", "duration", "self_buff_aspd", "matk_mult", "aspd_debuff", "damage_taken_mult"]:
+		for opt in ["radius", "slow_mult", "slow_duration", "lifesteal", "duration", "self_buff_aspd", "matk_mult", "aspd_debuff", "damage_taken_mult", "shield_frac", "heal", "heal_mult"]:
 			if sk.has(opt):
 				entry[opt] = sk[opt]
 		skills_out[sid] = entry
@@ -185,10 +185,14 @@ static func apply_boss_design_to_def(boss_runtime: Dictionary) -> Dictionary:
 			phase2.append(sid)
 			phase3.append(sid)
 	out["skills"] = skills_out
-	out["phases"] = [
-		{"id": "p1", "hp_ratio_min": 0.7, "label": "1페이즈", "skills": phase1},
-		{"id": "p2", "hp_ratio_min": 0.4, "label": "2페이즈", "skills": phase2},
-		{"id": "p3", "hp_ratio_min": 0.0, "label": "3페이즈", "skills": phase3},
-	]
+	var design_phases: Array = design_row.get("phases", [])
+	if design_phases.size() >= 3:
+		out["phases"] = design_phases.duplicate(true)
+	else:
+		out["phases"] = [
+			{"id": "p1", "hp_ratio_min": 0.7, "label": "1페이즈", "skills": phase1},
+			{"id": "p2", "hp_ratio_min": 0.4, "label": "2페이즈", "skills": phase2},
+			{"id": "p3", "hp_ratio_min": 0.0, "label": "3페이즈", "skills": phase3},
+		]
 	out["design_village"] = int(design_row.get("village", 0))
 	return out

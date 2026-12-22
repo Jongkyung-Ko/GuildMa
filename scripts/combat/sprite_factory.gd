@@ -122,26 +122,51 @@ static func has_boss_anim_pack_at(root: String) -> bool:
 
 
 static func boss_anim_frames(root: String) -> SpriteFrames:
-	## Idle loops existing idle.png; attack 8fps / hit 10fps / death 6fps non-loop.
+	## Idle loops idle.png. Walk/skill load when those sequences exist.
+	## Attack 8fps; hit 10fps; death 6fps; all non-loop except idle/walk.
+	## Missing hit/death fall back to idle so a partial pack never blanks the boss.
 	var sf := SpriteFrames.new()
 	var idle_path := "%s/idle.png" % root
 	var idle_tex: Texture2D = _load_tex(idle_path)
-	for anim in ["idle", "walk"]:
-		if sf.has_animation(anim):
-			sf.remove_animation(anim)
-		sf.add_animation(anim)
-		sf.set_animation_speed(anim, 4.0)
-		sf.set_animation_loop(anim, true)
-		if idle_tex:
-			sf.add_frame(anim, idle_tex)
-		else:
-			var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
-			img.fill(Color(0, 0, 0, 0))
-			sf.add_frame(anim, ImageTexture.create_from_image(img))
+	_add_idle_frame(sf, "idle", idle_tex, 4.0, true)
+	if _dir_seq_present("%s/walk" % root, "walk_%02d.png", 4):
+		_add_dir_seq(sf, "walk", "%s/walk" % root, "walk_%02d.png", 4, 8.0, true)
+	else:
+		_add_idle_frame(sf, "walk", idle_tex, 4.0, true)
 	_add_dir_seq(sf, "attack", "%s/attack" % root, "attack_%02d.png", 4, 8.0, false)
-	_add_dir_seq(sf, "hit", "%s/hit" % root, "hit_%02d.png", 4, 10.0, false)
-	_add_dir_seq(sf, "death", "%s/death" % root, "death_%02d.png", 4, 6.0, false)
+	if _dir_seq_present("%s/skill" % root, "skill_%02d.png", 4):
+		_add_dir_seq(sf, "skill", "%s/skill" % root, "skill_%02d.png", 4, 8.0, false)
+	if _dir_seq_present("%s/hit" % root, "hit_%02d.png", 4):
+		_add_dir_seq(sf, "hit", "%s/hit" % root, "hit_%02d.png", 4, 10.0, false)
+	else:
+		_add_idle_frame(sf, "hit", idle_tex, 10.0, false)
+	if _dir_seq_present("%s/death" % root, "death_%02d.png", 4):
+		_add_dir_seq(sf, "death", "%s/death" % root, "death_%02d.png", 4, 6.0, false)
+	else:
+		_add_idle_frame(sf, "death", idle_tex, 6.0, false)
 	return sf
+
+
+static func _add_idle_frame(sf: SpriteFrames, anim: String, idle_tex: Texture2D, fps: float, loop: bool) -> void:
+	if sf.has_animation(anim):
+		sf.remove_animation(anim)
+	sf.add_animation(anim)
+	sf.set_animation_speed(anim, fps)
+	sf.set_animation_loop(anim, loop)
+	if idle_tex:
+		sf.add_frame(anim, idle_tex)
+	else:
+		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		sf.add_frame(anim, ImageTexture.create_from_image(img))
+
+
+static func _dir_seq_present(dir: String, pattern: String, count: int) -> bool:
+	for i in range(count):
+		var path := "%s/%s" % [dir, pattern % i]
+		if ResourceLoader.exists(path) or FileAccess.file_exists(path):
+			return true
+	return false
 
 
 static func boss_idle_path(kind: String) -> String:

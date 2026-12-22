@@ -109,6 +109,25 @@ func _run() -> void:
 			failed += 1
 		else:
 			passed += 1
+	var lair: Dictionary = by_id.get("south_volcano", {})
+	if str(lair.get("kind", "")) != "lair" or str(lair.get("dungeon_id", "")) != "den_south_volcano":
+		print("FAIL: south_volcano lair marker missing")
+		failed += 1
+	else:
+		var pos = lair.get("pos", [])
+		if typeof(pos) != TYPE_ARRAY or pos.size() < 2 or float(pos[0]) < 0.84 or float(pos[1]) < 0.6:
+			print("FAIL: south_volcano pos not on the southeast volcano ", pos)
+			failed += 1
+		else:
+			print("PASS: south_volcano lair on southeast volcano")
+			passed += 1
+	var dead: Dictionary = by_id.get("deadcrown", {})
+	if str(dead.get("blurb", "")).find("화산 기슭") < 0:
+		print("FAIL: deadcrown should stay the volcano foothill village")
+		failed += 1
+	else:
+		print("PASS: deadcrown remains volcano foothill")
+		passed += 1
 
 	# Region → castle boss sets (Central 1–3 / North 4–6 / South 7–9)
 	var expect_boss := {
@@ -273,11 +292,11 @@ func _run() -> void:
 			var scene_n := 0
 			if map.get("_markers") is Array:
 				scene_n = (map.get("_markers") as Array).size()
-			if human_n != 12 or elf_n != 12 or orc_n != 12 or scene_n != 12:
+			if human_n != 13 or elf_n != 12 or orc_n != 12 or scene_n != 13:
 				print("FAIL: world switch emptied markers human=%d elf=%d orc=%d scene=%d" % [human_n, elf_n, orc_n, scene_n])
 				failed += 1
 			else:
-				print("PASS: world switch keeps 12 markers in every world")
+				print("PASS: world switch keeps human 13 and elf/orc 12 markers")
 				passed += 1
 			map.queue_free()
 

@@ -3139,6 +3139,331 @@
       },
       "texture": "res://assets/sprites/monsters/bosses/morgana/idle.png",
       "painted_idle": true
+    },
+    {
+      "id": "volcano_warden",
+      "enemy_id": "boss_volcano_warden",
+      "name": "화산 수문장",
+      "name_en": "Volcano Warden",
+      "sprite": "bosses/volcano_warden",
+      "placeholder_art": false,
+      "scale": 1.65,
+      "hp": 1450,
+      "atk": 32,
+      "def": 11,
+      "move": 110,
+      "aspd": 1.1,
+      "aggro_range": 1500,
+      "attack_range": 72,
+      "color": [
+        0.85,
+        0.32,
+        0.12,
+        1.0
+      ],
+      "spawn": {
+        "kind": "lair",
+        "dungeon_id": "den_south_volcano",
+        "exclusive": true
+      },
+      "phases": [
+        {
+          "id": "p1",
+          "hp_ratio_min": 0.7,
+          "label": "경계",
+          "skills": [
+            "warden_slam",
+            "warden_charge"
+          ]
+        },
+        {
+          "id": "p2",
+          "hp_ratio_min": 0.3,
+          "label": "분출",
+          "skills": [
+            "warden_slam",
+            "warden_charge",
+            "warden_burst"
+          ]
+        },
+        {
+          "id": "p3",
+          "hp_ratio_min": 0.0,
+          "label": "격노",
+          "skills": [
+            "warden_charge",
+            "warden_burst",
+            "warden_slam"
+          ]
+        }
+      ],
+      "skills": {
+        "warden_slam": {
+          "name": "용암 강타",
+          "cooldown": 2.2,
+          "damage_mult": 1.15,
+          "kind": "melee",
+          "telegraph": 0.35
+        },
+        "warden_charge": {
+          "name": "분화 돌진",
+          "cooldown": 8.0,
+          "damage_mult": 1.35,
+          "kind": "dash",
+          "telegraph": 0.45
+        },
+        "warden_burst": {
+          "name": "화산재 폭발",
+          "cooldown": 11.0,
+          "damage_mult": 1.55,
+          "kind": "aoe_near",
+          "radius": 180,
+          "telegraph": 0.6
+        }
+      },
+      "rewards": {
+        "gold_min": 180,
+        "gold_max": 260,
+        "exp": 80,
+        "materials": [
+          {
+            "id": "crystal_fire",
+            "qty": 1
+          }
+        ],
+        "first_clear": {
+          "gold_min": 900,
+          "gold_max": 1200,
+          "exp": 80,
+          "materials": [
+            {
+              "id": "crystal_fire",
+              "qty": 3
+            },
+            {
+              "id": "ore_mithril",
+              "qty": 2
+            },
+            {
+              "id": "enhance_stone",
+              "qty": 2
+            }
+          ]
+        },
+        "repeat": {
+          "gold_min": 180,
+          "gold_max": 260,
+          "exp": 40,
+          "materials": [
+            {
+              "id": "crystal_fire",
+              "qty": 1
+            }
+          ]
+        }
+      },
+      "texture": "res://assets/sprites/monsters/bosses/volcano_warden/idle.png",
+      "painted_idle": true
+    },
+    {
+      "id": "demon_king",
+      "enemy_id": "boss_demon_king",
+      "name": "마왕",
+      "name_en": "Demon King",
+      "sprite": "bosses/demon_king",
+      "placeholder_art": false,
+      "scale": 1.9,
+      "hp": 2400,
+      "atk": 48,
+      "def": 16,
+      "move": 105,
+      "aspd": 1.05,
+      "aggro_range": 1500,
+      "attack_range": 72,
+      "color": [
+        0.72,
+        0.12,
+        0.1,
+        1.0
+      ],
+      "spawn": {
+        "kind": "lair",
+        "dungeon_id": "den_south_volcano",
+        "exclusive": true
+      },
+      "phases": [
+        {
+          "id": "p1",
+          "hp_ratio_min": 0.7,
+          "label": "군림",
+          "skills": [
+            "demon_slash",
+            "demon_meteor"
+          ]
+        },
+        {
+          "id": "p2",
+          "hp_ratio_min": 0.3,
+          "label": "심연",
+          "skills": [
+            "demon_slash",
+            "demon_meteor",
+            "demon_wave",
+            "demon_brand",
+            "demon_drain"
+          ]
+        },
+        {
+          "id": "p3",
+          "hp_ratio_min": 0.0,
+          "label": "종언",
+          "skills": [
+            "demon_wave",
+            "demon_rage",
+            "demon_pact",
+            "demon_command",
+            "demon_drain",
+            "demon_slash"
+          ]
+        }
+      ],
+      "skills": {
+        "demon_slash": {
+          "name": "마왕의 참격",
+          "cooldown": 2.0,
+          "damage_mult": 1.25,
+          "kind": "melee",
+          "telegraph": 0.3
+        },
+        "demon_meteor": {
+          "name": "지옥 운석",
+          "cooldown": 8.5,
+          "damage_mult": 1.55,
+          "kind": "ranged",
+          "stat": "matk",
+          "telegraph": 0.55
+        },
+        "demon_wave": {
+          "name": "화염 파동",
+          "cooldown": 10.0,
+          "damage_mult": 1.7,
+          "kind": "aoe_near",
+          "stat": "matk",
+          "radius": 200,
+          "telegraph": 0.7
+        },
+        "demon_brand": {
+          "name": "심연의 낙인",
+          "cooldown": 9.0,
+          "damage_mult": 1.35,
+          "kind": "ranged",
+          "stat": "matk",
+          "slow_mult": 0.65,
+          "slow_duration": 3.5,
+          "telegraph": 0.5
+        },
+        "demon_drain": {
+          "name": "흡혈의 일격",
+          "cooldown": 7.5,
+          "damage_mult": 1.4,
+          "kind": "melee",
+          "lifesteal": 0.35,
+          "telegraph": 0.4
+        },
+        "demon_pact": {
+          "name": "피의 계약",
+          "cooldown": 16.0,
+          "damage_mult": 0.0,
+          "kind": "self_buff",
+          "self_buff_aspd": 0.25,
+          "shield_frac": 0.12,
+          "duration": 6.0,
+          "telegraph": 0.45
+        },
+        "demon_command": {
+          "name": "권좌의 명령",
+          "cooldown": 14.0,
+          "damage_mult": 0.0,
+          "kind": "rally",
+          "heal": 90,
+          "radius": 280,
+          "telegraph": 0.55
+        },
+        "demon_rage": {
+          "name": "마왕의 격노",
+          "cooldown": 15.0,
+          "damage_mult": 2.15,
+          "kind": "aoe_near",
+          "stat": "matk",
+          "radius": 230,
+          "telegraph": 0.85
+        }
+      },
+      "rewards": {
+        "gold_min": 600,
+        "gold_max": 900,
+        "exp": 120,
+        "materials": [
+          {
+            "id": "crystal_fire",
+            "qty": 2
+          },
+          {
+            "id": "enhance_stone",
+            "qty": 1
+          }
+        ],
+        "first_clear": {
+          "gold_min": 8000,
+          "gold_max": 10000,
+          "exp": 120,
+          "materials": [
+            {
+              "id": "crystal_fire",
+              "qty": 8
+            },
+            {
+              "id": "ore_mithril",
+              "qty": 6
+            },
+            {
+              "id": "enhance_stone",
+              "qty": 8
+            },
+            {
+              "id": "special_blessing",
+              "qty": 3
+            },
+            {
+              "id": "demon_sigil",
+              "qty": 1
+            }
+          ],
+          "items": [
+            {
+              "id": "blade_demonking",
+              "qty": 1
+            }
+          ]
+        },
+        "repeat": {
+          "gold_min": 600,
+          "gold_max": 900,
+          "exp": 60,
+          "materials": [
+            {
+              "id": "crystal_fire",
+              "qty": 2
+            },
+            {
+              "id": "enhance_stone",
+              "qty": 1
+            }
+          ]
+        }
+      },
+      "texture": "res://assets/sprites/monsters/bosses/demon_king/idle.png",
+      "painted_idle": true
     }
   ]
 }

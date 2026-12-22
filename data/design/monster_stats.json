@@ -1034,6 +1034,222 @@
       ]
     },
     {
+      "id": "volcano_warden",
+      "village": 9,
+      "name": "화산 수문장",
+      "level": 99,
+      "hp": 190000,
+      "atk": 290,
+      "matk": 380,
+      "def": 165,
+      "mdef": 200,
+      "aspd": 0.85,
+      "move": 3.2,
+      "range": 2.2,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_VOL_01",
+          "name": "용암 강타",
+          "stat": "atk",
+          "damage_mult": 1.8,
+          "kind": "melee",
+          "cooldown": 9.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_VOL_02",
+          "name": "분화 돌진",
+          "stat": "atk",
+          "damage_mult": 2.0,
+          "kind": "dash",
+          "cooldown": 13.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_VOL_03",
+          "name": "화산재 폭발",
+          "stat": "matk",
+          "damage_mult": 1.5,
+          "kind": "aoe_near",
+          "cooldown": 22.0,
+          "radius": 190,
+          "telegraph": 0.65
+        }
+      ]
+    },
+    {
+      "id": "demon_king",
+      "village": 9,
+      "name": "마왕",
+      "level": 100,
+      "hp": 240000,
+      "atk": 320,
+      "matk": 420,
+      "def": 180,
+      "mdef": 210,
+      "aspd": 0.8,
+      "move": 3.1,
+      "range": 2.4,
+      "skills": [
+        {
+          "skill_id": "SK_BOS_DK_01",
+          "name": "마왕의 참격",
+          "stat": "atk",
+          "damage_mult": 2.1,
+          "kind": "melee",
+          "cooldown": 10.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_DK_02",
+          "name": "지옥 운석",
+          "stat": "matk",
+          "damage_mult": 1.9,
+          "kind": "ranged",
+          "cooldown": 14.0,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_DK_03",
+          "name": "화염 파동",
+          "stat": "matk",
+          "damage_mult": 1.6,
+          "kind": "aoe_near",
+          "cooldown": 18.0,
+          "radius": 210,
+          "telegraph": 0.65
+        },
+        {
+          "skill_id": "SK_BOS_DK_04",
+          "name": "심연의 낙인",
+          "stat": "matk",
+          "damage_mult": 1.5,
+          "kind": "ranged",
+          "cooldown": 16.0,
+          "slow_mult": 0.65,
+          "slow_duration": 3.5,
+          "telegraph": 0.5
+        },
+        {
+          "skill_id": "SK_BOS_DK_05",
+          "name": "흡혈의 일격",
+          "stat": "atk",
+          "damage_mult": 1.7,
+          "kind": "melee",
+          "cooldown": 15.0,
+          "lifesteal": 0.35,
+          "telegraph": 0.4
+        },
+        {
+          "skill_id": "SK_BOS_DK_06",
+          "name": "피의 계약",
+          "stat": "matk",
+          "damage_mult": 0.0,
+          "kind": "self_buff",
+          "cooldown": 28.0,
+          "self_buff_aspd": 0.25,
+          "shield_frac": 0.12,
+          "duration": 6.0,
+          "telegraph": 0.45
+        },
+        {
+          "skill_id": "SK_BOS_DK_07",
+          "name": "권좌의 명령",
+          "stat": "matk",
+          "damage_mult": 0.0,
+          "kind": "rally",
+          "cooldown": 24.0,
+          "heal_mult": 0.45,
+          "radius": 280,
+          "telegraph": 0.55
+        },
+        {
+          "skill_id": "SK_BOS_DK_08",
+          "name": "마왕의 격노",
+          "stat": "matk",
+          "damage_mult": 2.2,
+          "kind": "aoe_near",
+          "cooldown": 26.0,
+          "radius": 240,
+          "telegraph": 0.85
+        }
+      ],
+      "escorts": [
+        {
+          "id": "dk_retainer_tank",
+          "name": "친위 탱커",
+          "role": "tank",
+          "level": 100,
+          "hp": 160000,
+          "atk": 240,
+          "matk": 40,
+          "def": 200,
+          "mdef": 170,
+          "sprite": "characters/motion_drafts/tank_orin"
+        },
+        {
+          "id": "dk_retainer_dps",
+          "name": "친위 딜러",
+          "role": "dps",
+          "level": 100,
+          "hp": 110000,
+          "atk": 300,
+          "matk": 50,
+          "def": 140,
+          "mdef": 130,
+          "sprite": "characters/motion_drafts/dps_voss"
+        },
+        {
+          "id": "dk_retainer_healer",
+          "name": "친위 힐러",
+          "role": "healer",
+          "level": 100,
+          "hp": 98000,
+          "atk": 80,
+          "matk": 280,
+          "def": 120,
+          "mdef": 180,
+          "sprite": "characters/motion_drafts/healer_theo"
+        }
+      ],
+      "phases": [
+        {
+          "id": "p1",
+          "hp_ratio_min": 0.7,
+          "label": "군림",
+          "skills": [
+            "SK_BOS_DK_01",
+            "SK_BOS_DK_02"
+          ]
+        },
+        {
+          "id": "p2",
+          "hp_ratio_min": 0.4,
+          "label": "심연",
+          "skills": [
+            "SK_BOS_DK_01",
+            "SK_BOS_DK_02",
+            "SK_BOS_DK_03",
+            "SK_BOS_DK_04",
+            "SK_BOS_DK_05"
+          ]
+        },
+        {
+          "id": "p3",
+          "hp_ratio_min": 0.0,
+          "label": "종언",
+          "skills": [
+            "SK_BOS_DK_03",
+            "SK_BOS_DK_05",
+            "SK_BOS_DK_06",
+            "SK_BOS_DK_07",
+            "SK_BOS_DK_08",
+            "SK_BOS_DK_01"
+          ]
+        }
+      ]
+    },
+    {
       "id": "elf_fenrir",
       "village": 10,
       "name": "달빛송곳니 펜리르",

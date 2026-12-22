@@ -760,8 +760,13 @@ func return_to_town() -> void:
 		GameState.leave_hunt_session(hunt_id)
 	if GameState and mission_quest_id != "":
 		GameState.leave_mission_session()
+	var dungeon_return := str(get_tree().root.get_meta("dungeon_return", ""))
+	get_tree().root.set_meta("dungeon_return", "")
+	get_tree().root.set_meta("lair_id", "")
 	if return_castle != "":
 		SceneRouter.go_castle(return_castle)
+	elif dungeon_return == "world_map":
+		SceneRouter.go_world_map()
 	else:
 		SceneRouter.go_town()
 
@@ -1250,6 +1255,22 @@ func _max_live_enemies() -> int:
 	return clampi(int(hc.get("max_live_enemies", 12)), 3, 16)
 
 
+func _spawn_point_for(data: Dictionary, slot_i: int) -> Vector2:
+	## Throne escorts keep a readable triangle around the demon king.
+	var eid := str(data.get("id", ""))
+	match eid:
+		"boss_demon_king":
+			return Vector2(930, 250)
+		"dk_retainer_tank":
+			return Vector2(820, 330)
+		"dk_retainer_dps":
+			return Vector2(900, 420)
+		"dk_retainer_healer":
+			return Vector2(1000, 310)
+		_:
+			return _enemy_slot(slot_i)
+
+
 func _enemy_slot(i: int) -> Vector2:
 	# Keep enemies left of the right HUD (~268px) so sprites are not clipped.
 	var slots := [
@@ -1303,7 +1324,7 @@ func _spawn_one_enemy(data: Dictionary, slot_i: int) -> Node:
 		enemy.setup_from_enemy(scaled)
 	if enemy.has_method("assign_formation"):
 		enemy.assign_formation(slot_i % 8)
-	enemy.global_position = CombatFieldBounds.clamp_point(_enemy_slot(slot_i), enemy)
+	enemy.global_position = CombatFieldBounds.clamp_point(_spawn_point_for(scaled, slot_i), enemy)
 	enemy.died.connect(_on_combatant_died)
 	enemy.hp_changed.connect(func(_c, _m): _ui.refresh())
 	_enemies.append(enemy)
@@ -1509,8 +1530,11 @@ func _resolve_enemy_roster() -> Array:
 		for eid in ids:
 			var data := _enemy_def_by_id(str(eid))
 			if not data.is_empty():
-				if str(fdef.get("boss_id", "")) != "":
-					data["boss_id"] = str(fdef.get("boss_id"))
+				var floor_boss := str(fdef.get("boss_id", ""))
+				var is_boss_body := str(data.get("tier", "")).begins_with("boss") or str(data.get("behavior", "")) == "boss" or str(eid).begins_with("boss_")
+				# Escorts on a boss floor stay normal enemies.
+				if floor_boss != "" and is_boss_body:
+					data["boss_id"] = floor_boss
 				out.append(data)
 		if out.is_empty() and not list.is_empty():
 			out.append(list[0])

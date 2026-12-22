@@ -2,7 +2,7 @@
   "version": 2,
   "background": "res://assets/backgrounds/world_map_background.jpg",
   "home_marker_id": "elderwood",
-  "note": "Village boss_id must match data/world/village_boss_links.json. Difficulty order by region: Central → North → South.",
+  "note": "Village boss_id must match data/world/village_boss_links.json. Difficulty order by region: Central → North → South. south_volcano is the human-world apex lair, not a village.",
   "markers": [
     {
       "id": "frostheim",
@@ -188,8 +188,12 @@
       "region_name": "South · Abyss Peaks",
       "region_name_ko": "남부 · 어비스 픽스",
       "pos": [
-        0.7,
-        0.68
+        0.818,
+        0.758
+      ],
+      "label_offset": [
+        -18,
+        -20
       ],
       "boss_id": "vorak",
       "blurb": "화산 기슭의 잿빛 마을. 폭풍 능선으로 이어진다.",
@@ -241,6 +245,29 @@
           "name_ko": "모르가나"
         }
       ]
+    },
+    {
+      "id": "south_volcano",
+      "name": "South Volcano",
+      "name_ko": "남부화산",
+      "kind": "lair",
+      "region": "south",
+      "region_name": "South · Abyss Peaks",
+      "region_name_ko": "남부 · 어비스 픽스",
+      "pos": [
+        0.9,
+        0.645
+      ],
+      "label_offset": [
+        -86,
+        18
+      ],
+      "dungeon_id": "den_south_volcano",
+      "boss_id": "demon_king",
+      "mid_boss_id": "volcano_warden",
+      "entry_level": 100,
+      "requires_castle": "abysscal",
+      "blurb": "남부 끝에 솟은 화산. 지하 7층에 마왕이 잠들어 있다. 데드크라운은 이 화산 기슭의 마을이다."
     }
   ]
 }

@@ -1,6 +1,6 @@
 extends Control
 
-## World map: painted continent + data-driven village/castle markers.
+## World map: painted continent + data-driven village/castle/lair markers.
 ## Each village enters one hunt and one dungeon (data/world/village_boss_links.json).
 ## Geographic difficulty: Central → North → South (design villages 1–3 / 4–6 / 7–9).
 ## Levels follow GuildMaster_Member_Monster_Stats_v1.2.md §4 (hunt) and §5.2 (dungeon boss).
@@ -346,8 +346,9 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 		return
 	var kind := str(m.get("kind", "village"))
 	var is_castle := kind == "castle"
+	var is_lair := kind == "lair"
 	var is_home := bool(m.get("is_home", false)) or mid == _home_id
-	var hit := Vector2(56, 56) if is_castle else Vector2(44, 44)
+	var hit := Vector2(56, 56) if (is_castle or is_lair) else Vector2(44, 44)
 
 	var root := Control.new()
 	root.name = "Marker_%s" % mid
@@ -363,6 +364,9 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	if is_castle:
 		style.bg_color = Color(0.55, 0.18, 0.16, 0.88)
 		style.border_color = Color(1.0, 0.72, 0.35)
+	elif is_lair:
+		style.bg_color = Color(0.62, 0.22, 0.08, 0.92)
+		style.border_color = Color(1.0, 0.55, 0.18)
 	elif is_home:
 		style.bg_color = Color(0.18, 0.42, 0.28, 0.9)
 		style.border_color = UIStyle.GOLD_BRIGHT
@@ -370,7 +374,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 		style.bg_color = Color(0.14, 0.18, 0.28, 0.88)
 		style.border_color = UIStyle.GOLD
 	style.set_border_width_all(2)
-	style.set_corner_radius_all(hit.x * 0.5 if not is_castle else 8)
+	style.set_corner_radius_all(8 if (is_castle or is_lair) else hit.x * 0.5)
 	plate.add_theme_stylebox_override("panel", style)
 	root.add_child(plate)
 
@@ -378,28 +382,51 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	glyph.set_anchors_preset(PRESET_FULL_RECT)
-	glyph.text = "성" if is_castle else ("홈" if is_home else "촌")
+	glyph.text = "성" if is_castle else ("화" if is_lair else ("홈" if is_home else "촌"))
 	glyph.add_theme_color_override("font_color", Color(1, 0.96, 0.88))
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIStyle.apply_font(glyph, 13 if is_castle else 12)
+	UIStyle.apply_font(glyph, 13 if (is_castle or is_lair) else 12)
 	root.add_child(glyph)
 
 	var name_ko := str(m.get("name_ko", m.get("name", mid)))
-	var tag := UIStyle.label(name_ko, 12, UIStyle.GOLD_BRIGHT)
+	var tag := UIStyle.label(name_ko, 14 if is_lair else 12, UIStyle.GOLD_BRIGHT)
 	var label_off := Vector2(-10, -18)
 	var raw_off = m.get("label_offset", [])
 	if typeof(raw_off) == TYPE_ARRAY and raw_off.size() >= 2:
 		label_off = Vector2(float(raw_off[0]), float(raw_off[1]))
 	tag.position = label_off
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_lair:
+		var backing := ColorRect.new()
+		backing.name = "NameBacking"
+		backing.color = Color(0.05, 0.04, 0.03, 0.78)
+		backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		backing.position = label_off + Vector2(-4, -2)
+		backing.size = Vector2(76, 22)
+		root.add_child(backing)
 	root.add_child(tag)
+
+	var ring := Panel.new()
+	ring.name = "SelectRing"
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.visible = false
+	ring.position = Vector2(-4, -4)
+	ring.size = hit + Vector2(8, 8)
+	var ring_style := StyleBoxFlat.new()
+	ring_style.bg_color = Color(0, 0, 0, 0)
+	ring_style.border_color = Color(1.0, 0.92, 0.45, 1)
+	ring_style.set_border_width_all(3)
+	ring_style.set_corner_radius_all(10 if (is_castle or is_lair) else int(hit.x * 0.5) + 4)
+	ring.add_theme_stylebox_override("panel", ring_style)
+	root.add_child(ring)
+	root.move_child(ring, 0)
 
 	var btn := Button.new()
 	btn.flat = true
 	btn.set_anchors_preset(PRESET_FULL_RECT)
 	btn.modulate = Color(1, 1, 1, 0)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	if is_castle:
+	if is_castle or is_lair:
 		btn.tooltip_text = name_ko
 	else:
 		btn.tooltip_text = "%s — 클릭하면 들어갑니다" % name_ko
@@ -414,7 +441,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 		plate.modulate = Color(1.15, 1.1, 0.95, 1)
 	)
 	btn.mouse_exited.connect(func():
-		plate.modulate = Color(1, 1, 1, 1)
+		plate.modulate = Color(1.25, 1.15, 0.85, 1) if _selected_id == id_copy else Color(1, 1, 1, 1)
 	)
 
 	_marker_buttons[mid] = root
@@ -475,8 +502,10 @@ func _layout_map() -> void:
 	var usable := Vector2(maxf(200.0, view.x - 340.0), maxf(160.0, view.y - 88.0))
 	var scale := minf(usable.x / MAP_DESIGN.x, usable.y / MAP_DESIGN.y)
 	var plate := MAP_DESIGN * scale
-	_map_host.size = plate
+	# Minimum must drop before size, or the host stays 1280×720 while markers
+	# are placed on the smaller fitted plate and drift off the painted landmarks.
 	_map_host.custom_minimum_size = plate
+	_map_host.size = plate
 	_map_host.position = Vector2(
 		maxf(8.0, (usable.x - plate.x) * 0.5 + 8.0),
 		76.0 + maxf(0.0, (usable.y - plate.y) * 0.5)
@@ -520,6 +549,8 @@ func _select_marker(mid: String) -> void:
 			_panel_kind.text = "성채 · 점령 길드 %s · 군주 %s" % [gname, str(lord.get("name", "—"))]
 		else:
 			_panel_kind.text = "성채 · Castle"
+	elif kind == "lair":
+		_panel_kind.text = "둥지 · 지하 7층"
 	elif is_home:
 		_panel_kind.text = "출발 마을 · Home Town"
 	else:
@@ -540,6 +571,19 @@ func _select_marker(mid: String) -> void:
 		lines.append("")
 		lines.append(_castle_village_levels(str(m.get("region", ""))))
 		_panel_bosses.text = "\n".join(lines)
+	elif kind == "lair":
+		var bid := str(m.get("boss_id", ""))
+		var mid_id := str(m.get("mid_boss_id", ""))
+		var bdef: Dictionary = GameState.get_boss_def(bid) if GameState else {}
+		var mdef: Dictionary = GameState.get_boss_def(mid_id) if GameState and mid_id != "" else {}
+		var ddef: Dictionary = GameState.get_dungeon_def(str(m.get("dungeon_id", ""))) if GameState else {}
+		_panel_bosses.text = "%s\n4층 %s  Lv.99\n7층 %s  Lv.100\n권장 레벨 %d–%d" % [
+			str(ddef.get("name", "남부화산 지하")),
+			str(mdef.get("name", mid_id)),
+			str(bdef.get("name", bid)),
+			int(ddef.get("rec_level", 97)),
+			int(ddef.get("rec_level_max", 100)),
+		]
 	elif bool(summary.get("ok", false)):
 		var bid := str(summary.get("boss_id", ""))
 		var bdef: Dictionary = GameState.get_boss_def(bid) if GameState else {}
@@ -563,14 +607,19 @@ func _select_marker(mid: String) -> void:
 	var is_local := mid == current_vid
 	var has_content := kind == "village" and bool(summary.get("ok", false)) and bool(summary.get("open", false))
 	var can_enter := has_content and is_local
-	_party_btn.visible = kind == "village"
+	var lair_gate: Dictionary = {}
+	var can_lair := false
+	if kind == "lair" and GameState:
+		lair_gate = GameState.can_enter_lair(mid)
+		can_lair = bool(lair_gate.get("ok", false))
+	_party_btn.visible = kind == "village" or kind == "lair"
 	_party_btn.text = GameState.expedition_party_caption() if GameState else "출정 파티"
 	_expedition_btn.visible = kind == "village"
-	_dungeon_btn.visible = kind == "village"
+	_dungeon_btn.visible = kind == "village" or kind == "lair"
 	_town_btn.visible = kind == "village"
 	_town_btn.disabled = kind != "village"
 	_expedition_btn.disabled = not can_enter
-	_dungeon_btn.disabled = not can_enter
+	_dungeon_btn.disabled = not (can_enter or can_lair)
 	var home_castle_id := _affiliated_castle_id(current_vid)
 	var can_siege := kind == "castle" and mid == home_castle_id
 	_siege_btn.visible = kind == "castle"
@@ -602,17 +651,32 @@ func _select_marker(mid: String) -> void:
 		_status_label.text = "길드 정보는 볼 수 있습니다. 공성전은 소속 성만 가능합니다."
 		if _short_landscape():
 			_status_label.text = "길드 정보 가능 · 공성전은 소속 성만"
+	elif kind == "lair" and can_lair:
+		_dungeon_btn.text = "던전 입장  마왕 Lv.100"
+		_status_label.text = "남부화산 지하 7층으로 들어갑니다. 최초 격파 보상이 큽니다."
+		if _short_landscape():
+			_status_label.text = "지하 7층 · 최초 격파 보상"
+	elif kind == "lair":
+		_dungeon_btn.text = "던전 입장 불가"
+		_status_label.text = str(lair_gate.get("reason", "아직 입장할 수 없습니다."))
 	else:
 		_status_label.text = "마을을 선택하세요."
 
 	# Selection chrome on markers.
 	for idk in _marker_buttons.keys():
 		var root: Control = _marker_buttons[idk]
-		var plate := root.get_child(0) as Panel
+		var ring := root.get_node_or_null("SelectRing") as Panel
+		var plate: Panel = null
+		for child in root.get_children():
+			if child is Panel and str(child.name) != "SelectRing":
+				plate = child
+				break
+		if ring:
+			ring.visible = idk == mid
 		if plate == null:
 			continue
 		if idk == mid:
-			plate.modulate = Color(1.25, 1.15, 0.85, 1)
+			plate.modulate = Color(1.35, 1.22, 0.9, 1)
 		else:
 			plate.modulate = Color(1, 1, 1, 1)
 
@@ -623,8 +687,8 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 	if kind == "village":
 		SceneRouter.go_village_town(mid)
 		return
-	if kind == "castle":
-		## Stay on the map and open the castle action menu.
+	if kind == "castle" or kind == "lair":
+		## Stay on the map. Castle opens siege actions; lair opens the dungeon button.
 		_select_marker(mid)
 		return
 	_select_marker(mid)
@@ -783,7 +847,11 @@ func _enter_selected(kind: String) -> void:
 		return
 	var result: Dictionary = {}
 	if kind == "dungeon":
-		result = SceneRouter.go_village_dungeon(_selected_id)
+		var marker := _find_marker(_selected_id)
+		if str(marker.get("kind", "")) == "lair":
+			result = SceneRouter.go_lair_dungeon(_selected_id)
+		else:
+			result = SceneRouter.go_village_dungeon(_selected_id)
 	else:
 		result = SceneRouter.go_village_hunt(_selected_id, true)
 	if not bool(result.get("ok", false)):

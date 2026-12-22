@@ -92,10 +92,10 @@ func _check_links_table(gs: Node) -> void:
 
 func _check_nine_bosses(gs: Node) -> void:
 	var bosses: Array = gs.list_bosses()
-	if bosses.size() != 27:
-		_fail("boss catalog %d != 27" % bosses.size())
+	if bosses.size() != 29:
+		_fail("boss catalog %d != 29" % bosses.size())
 	else:
-		_pass("boss catalog=27")
+		_pass("boss catalog=29")
 	for bid in ["fenrir", "malkav", "malachi", "gorgon", "lilith", "bone_golem", "behemoth", "vorak", "morgana"]:
 		var art: String = bid
 		if art.begins_with("elf_") or art.begins_with("orc_"):

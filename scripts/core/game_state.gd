@@ -4688,12 +4688,40 @@ func grant_party_exp(amount: int) -> void:
 	state_changed.emit()
 
 
+func can_enter_lair(lair_id: String) -> Dictionary:
+	var marker := find_world_marker(lair_id)
+	if marker.is_empty() or str(marker.get("kind", "")) != "lair":
+		return {"ok": false, "reason": "둥지 데이터가 없습니다."}
+	var need_lv := int(marker.get("entry_level", 100))
+	var anchor := guild_level_anchor()
+	if anchor < need_lv:
+		return {"ok": false, "reason": "입장 레벨 %d 필요 · 현재 %d" % [need_lv, anchor]}
+	var castle_id := str(marker.get("requires_castle", ""))
+	if castle_id != "" and get_castle_owner(castle_id) != "player":
+		return {"ok": false, "reason": "어비스칼 점령 후 입장"}
+	var dungeon_id := str(marker.get("dungeon_id", ""))
+	if dungeon_id == "" or get_dungeon_def(dungeon_id).is_empty():
+		return {"ok": false, "reason": "남부화산 던전 데이터가 없습니다."}
+	return {"ok": true, "dungeon_id": dungeon_id, "boss_id": str(marker.get("boss_id", "")), "lair_id": lair_id}
+
+
+func _boss_reward_block(bdef: Dictionary, boss_id: String) -> Dictionary:
+	var rewards: Dictionary = bdef.get("rewards", {})
+	var already := is_boss_cleared(boss_id)
+	if already and typeof(rewards.get("repeat", null)) == TYPE_DICTIONARY:
+		return rewards.get("repeat", {})
+	if (not already) and typeof(rewards.get("first_clear", null)) == TYPE_DICTIONARY:
+		return rewards.get("first_clear", {})
+	return rewards
+
+
 func grant_boss_rewards(boss_id: String) -> Dictionary:
 	var bdef := get_boss_def(boss_id)
-	var summary := {"gold": 0, "exp": 0, "items": {}}
+	var summary := {"gold": 0, "exp": 0, "items": {}, "first_clear": false}
 	if bdef.is_empty():
 		return summary
-	var rewards: Dictionary = bdef.get("rewards", {})
+	var first := not is_boss_cleared(boss_id)
+	var rewards: Dictionary = _boss_reward_block(bdef, boss_id)
 	var gmin := int(rewards.get("gold_min", 50))
 	var gmax := int(rewards.get("gold_max", maxi(gmin, 80)))
 	var gold_gain := randi_range(gmin, gmax)
@@ -4704,14 +4732,19 @@ func grant_boss_rewards(boss_id: String) -> Dictionary:
 	add_gold(gold_gain)
 	grant_party_exp(exp_gain)
 	var items_out := {}
+	var grant_rows: Array = []
 	for entry in rewards.get("materials", []):
+		grant_rows.append(entry)
+	for entry in rewards.get("items", []):
+		grant_rows.append(entry)
+	for entry in grant_rows:
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
 		var mid := str(entry.get("id", ""))
 		var qty := int(entry.get("qty", 1))
 		if mid == "" or qty <= 0:
 			continue
-		# Only grant catalog materials — never invent craft recipes / overwrite smith.
+		# Only grant catalog items — never invent craft recipes / overwrite smith.
 		if get_item(mid).is_empty():
 			continue
 		add_item(mid, qty)
@@ -4720,7 +4753,9 @@ func grant_boss_rewards(boss_id: String) -> Dictionary:
 	summary["gold"] = gold_gain
 	summary["exp"] = exp_gain
 	summary["items"] = items_out
-	emit_message("%s 처치 보상 — %d G" % [str(bdef.get("name", boss_id)), gold_gain])
+	summary["first_clear"] = first
+	var tag := "최초 격파" if first and typeof(bdef.get("rewards", {}).get("first_clear", null)) == TYPE_DICTIONARY else "처치"
+	emit_message("%s %s 보상 — %d G" % [str(bdef.get("name", boss_id)), tag, gold_gain])
 	save_game()
 	state_changed.emit()
 	return summary

@@ -156,6 +156,23 @@ func _refresh_visuals() -> void:
 	if _name_label:
 		_name_label.visible = true
 		_name_label.text = display_name
+		_place_demon_king_nameplate()
+
+
+func _layout_overhead_ui() -> void:
+	super._layout_overhead_ui()
+	_place_demon_king_nameplate()
+
+
+func _place_demon_king_nameplate() -> void:
+	## Keep the name under the boots so the walk stride stays visible.
+	if boss_id != "demon_king" or _name_label == null:
+		return
+	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE
+	_name_label.size = Vector2(120.0 * rs, 16)
+	_name_label.position = Vector2(-60.0 * rs, 16.0 * rs)
+	_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	_name_label.add_theme_constant_override("outline_size", 4)
 
 
 func current_phase() -> Dictionary:
@@ -301,6 +318,8 @@ func _try_start_skill() -> bool:
 		_manager.log_combat("%s 준비 — %s" % [display_name, str(skill.get("name", pick))])
 	if _sprite:
 		_sprite.modulate = Color(1.35, 1.15, 0.7, 1.0)
+	# Wind up the skill pose during the telegraph so the cast reads before the hit.
+	_play_skill_action(false)
 	return true
 
 
@@ -339,6 +358,14 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 			if _manager != null and _manager.has_method("log_combat"):
 				_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
 			_atk_timer = 0.4
+			_play_skill_action(true)
+			return
+		"rally":
+			_rally_escorts(skill)
+			if _manager != null and _manager.has_method("log_combat"):
+				_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
+			_atk_timer = 0.45
+			_play_skill_action(true)
 			return
 		"aoe_near":
 			var radius := float(skill.get("radius", 150))
@@ -359,12 +386,45 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 	if _manager != null and _manager.has_method("log_combat"):
 		_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
 	_atk_timer = 0.55
-	_set_anim_state(AnimState.ATTACK_START)
-	_play_anim("attack", true)
-	_attack_elapsed = 0.0
 	_pending_target = target
 	_pending_damage = 0.0  # damage already applied for skills
-	_damage_applied = true
+	_play_skill_action(true)
+
+
+func _has_skill_anim() -> bool:
+	return (
+		_sprite != null
+		and _sprite.sprite_frames != null
+		and _sprite.sprite_frames.has_animation("skill")
+		and _sprite.sprite_frames.get_frame_count("skill") > 1
+	)
+
+
+func _play_skill_action(begin_attack: bool) -> void:
+	## Skill frames when the boss pack has them; otherwise the strike animation.
+	var anim := "skill" if _has_skill_anim() else "attack"
+	if begin_attack:
+		_set_anim_state(AnimState.ATTACK_START)
+		_attack_elapsed = 0.0
+		_damage_applied = true
+	_play_anim(anim, true)
+
+
+func _rally_escorts(skill: Dictionary) -> void:
+	## Mend living escorts and the king. Does not touch the player party.
+	if _manager == null or not _manager.has_method("get_enemies"):
+		return
+	var heal_amt := float(skill.get("heal", 0.0))
+	if heal_amt <= 0.0:
+		heal_amt = maxf(20.0, float(boss_def.get("matk", atk)) * float(skill.get("heal_mult", 0.35)))
+	var radius := float(skill.get("radius", 260.0))
+	for e in _manager.get_enemies():
+		if e == null or not is_instance_valid(e) or e.is_dead:
+			continue
+		if global_position.distance_to(e.global_position) > radius:
+			continue
+		if e.has_method("receive_heal"):
+			e.receive_heal(heal_amt, self)
 
 
 func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void:
