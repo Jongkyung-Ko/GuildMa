@@ -43,16 +43,30 @@ class InnPanelRoot extends Control:
 		_rebuild()
 
 	func _rebuild() -> void:
+		var keep_scroll := 0
+		var previous := get_node_or_null("InnScroll") as ScrollContainer
+		if previous:
+			keep_scroll = previous.scroll_vertical
 		for c in get_children():
 			c.free()
+		clip_contents = true
+		var scroll := ScrollContainer.new()
+		scroll.name = "InnScroll"
+		scroll.set_anchors_preset(PRESET_FULL_RECT)
+		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.follow_focus = true
+		add_child(scroll)
 		var grid := GridContainer.new()
+		grid.name = "InnGrid"
 		grid.columns = 4
 		grid.add_theme_constant_override("h_separation", 8)
 		grid.add_theme_constant_override("v_separation", 6)
-		grid.set_anchors_preset(PRESET_FULL_RECT)
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		add_child(grid)
+		grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		scroll.add_child(grid)
 		var row_h := 148.0
 		grid.add_child(_intro_image(row_h))
 		var visitors: Array = GameState.inn_adventurers_for_current_village()
@@ -74,6 +88,13 @@ class InnPanelRoot extends Control:
 		while filled % 4 != 0 or filled < 8:
 			grid.add_child(_empty_slot(row_h))
 			filled += 1
+		if keep_scroll > 0:
+			_restore_scroll(scroll, keep_scroll)
+
+	func _restore_scroll(scroll: ScrollContainer, value: int) -> void:
+		await get_tree().process_frame
+		if is_instance_valid(scroll):
+			scroll.scroll_vertical = value
 
 	func _decorate(adv: Dictionary) -> Dictionary:
 		var made: Dictionary = adv.duplicate(true)
@@ -179,7 +200,7 @@ class InnPanelRoot extends Control:
 		info.add_child(job_l)
 		var grade2 := MemberStatCalculator.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
 		var cp := GameState.get_member_combat_power_value(adv)
-		var need_rep := int(adv.get("req_reputation", 0))
+		var need_rep := GameState.adventurer_req_reputation(adv)
 		var power_l := UIStyle.label("CP %s   등급 %s   명성 %d" % [GameState.format_combat_power(cp), grade2, need_rep], 11, UIStyle.GOLD_BRIGHT)
 		power_l.clip_text = true
 		info.add_child(power_l)

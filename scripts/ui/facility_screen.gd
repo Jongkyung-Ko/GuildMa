@@ -390,9 +390,9 @@ func _build_inn() -> void:
 		vb.add_child(UIStyle.label("%s  (%s / 등급 %s / Lv.%d)" % [adv.get("name"), UIStyle.job_name(adv.get("job")), grade, adv.get("level")], 16, UIStyle.GOLD_BRIGHT))
 		vb.add_child(UIStyle.label("능력 STR%d VIT%d AGI%d INT%d WIS%d" % [adv.get("str"), adv.get("vit"), adv.get("agi"), adv.get("int"), adv.get("wis")], 13))
 		vb.add_child(UIStyle.label("스킬: %s   특성: %s" % [", ".join(adv.get("skills", [])), ", ".join(adv.get("traits", []))], 13, UIStyle.TEXT_DIM))
-		vb.add_child(UIStyle.label("계약금 %d G  /  유지비 %d G  /  필요 명성 %d" % [adv.get("contract"), adv.get("upkeep"), adv.get("req_reputation", 0)], 13))
+		var need_rep := GameState.adventurer_req_reputation(adv)
+		vb.add_child(UIStyle.label("계약금 %d G  /  유지비 %d G  /  필요 명성 %d" % [adv.get("contract"), adv.get("upkeep"), need_rep], 13))
 		var btn := Button.new()
-		var need_rep := int(adv.get("req_reputation", 0))
 		var low_rep := GameState.reputation < need_rep
 		if already:
 			btn.text = "이미 영입됨"

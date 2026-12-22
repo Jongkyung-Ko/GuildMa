@@ -12,7 +12,8 @@
 - 실제 지급 = `round(기본 × village_band_mult[design_village])`
 - `design_village`는 `village_boss_links.json`의 마을 밴드와 같다. 여관 `req_reputation`도 그 밴드의 미션 명성을 쓴다.
 - 스카우트 레벨은 해당 마을 사냥 `rec_level`–`rec_level_max` 안에 둔다.
-- 명성은 길드 전역 합산이다. 해당 마을 4종을 1회씩만 깨도 그 마을 후보를 영입할 수 있는 수치로 맞춰 두었다.
+- 명성은 길드 전역 합산이다. 해당 마을 4종을 1회씩만 깨도 그 마을에서 CP가 가장 높은 후보를 영입할 수 있는 수치로 맞춰 두었다.
+- 표의 최소 명성은 그 마을 상한이다. 실제 영입 명성은 같은 마을 후보의 CP에 따라 내려간다. 첫 마을에서 CP가 가장 낮으면 시작 명성(10), 이후 마을에서 CP가 가장 낮으면 이전 마을 상한, CP가 가장 높으면 그 마을 상한이고, 그 사이는 비례한다.
 
 | design_village | 지역 | 마을 | 사냥 권장 | 배율 | 4종 명성(1회씩) | 최소 명성(시작+합) |
 |---:|---|---|---|---:|---:|---:|
@@ -206,6 +207,8 @@
 ## 3. 구현 메모
 
 - 필드: `village_id`, `design_village`, `req_reputation` on each `data/adventurers.json` entry
-- 영입 시 `GameState.reputation < req_reputation`이면 거부
-- 여관 UI에 필요 명성 표시
+- `req_reputation`은 마을 상한이다. 영입 판정과 여관 UI는 `GameState.adventurer_req_reputation`을 쓰며, 낮은 CP일수록 필요 명성이 내려간다.
+- 영입 시 `GameState.reputation`이 그 실효 명성보다 낮으면 거부
+- 여관 UI에 실효 필요 명성 표시
+- 방문자가 화면보다 많으면 여관 목록을 세로로 스크롤한다
 - 시작 마을 엘더우드 여관이 가장 낮은 레벨·명성 후보를 보여 준다
