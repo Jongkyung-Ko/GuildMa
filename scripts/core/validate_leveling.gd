@@ -43,10 +43,12 @@ func _run() -> void:
 		_fail("level 99 need %s" % str(gs.call("exp_to_next_level", 99)))
 	elif int(gs.call("exp_to_next_level", 399)) != 8060:
 		_fail("level 399 need %s" % str(gs.call("exp_to_next_level", 399)))
-	elif int(gs.call("exp_to_next_level", 400)) != 0:
-		_fail("level 400 should be capped")
+	elif int(gs.call("exp_to_next_level", 999)) != 20060:
+		_fail("level 999 need %s" % str(gs.call("exp_to_next_level", 999)))
+	elif int(gs.call("exp_to_next_level", 1000)) != 0:
+		_fail("level 1000 should be capped")
 	else:
-		_pass("curve 100 + 20*(L-1), cap 400")
+		_pass("curve 100 + 20*(L-1), cap 1000")
 
 	var lord := _member(gs, "m_lord")
 	gs.call("_apply_member_exp", lord, 220)
@@ -146,13 +148,32 @@ func _run() -> void:
 		_pass("hunt expedition EXP stops at 140% of the path target")
 
 	var top := _member(gs, "m_lord")
-	top["level"] = 399
+	top["level"] = 999
 	top["exp"] = 0
-	gs.call("_apply_member_exp", top, 20000)
-	if int(top.get("level", 0)) != 400 or int(top.get("exp", -1)) != 0:
+	gs.call("_apply_member_exp", top, 40000)
+	if int(top.get("level", 0)) != 1000 or int(top.get("exp", -1)) != 0:
 		_fail("level cap failed Lv%s exp %s" % [top.get("level"), top.get("exp")])
 	else:
-		_pass("level stops at 400")
+		_pass("level stops at 1000")
+
+	var orc_scout := {}
+	var catalog_file := FileAccess.open("res://data/combat/enemies.json", FileAccess.READ)
+	var catalog: Variant = JSON.parse_string(catalog_file.get_as_text()) if catalog_file else {}
+	if typeof(catalog) == TYPE_DICTIONARY:
+		for enemy in catalog.get("enemies", []):
+			if str(enemy.get("id", "")) == "orc_forest_goblin":
+				orc_scout = enemy
+				break
+	if absf(float(orc_scout.get("hp", 0)) - 8172.0) > 0.1 or int(orc_scout.get("design_level", 0)) != 306:
+		_fail("orc scout catalog HP %s level %s" % [orc_scout.get("hp"), orc_scout.get("design_level")])
+	else:
+		_pass("orc scout catalog matches design level 306")
+
+	var orc_boss: Dictionary = gs.call("get_boss_def", "orc_fenrir")
+	if absf(float(orc_boss.get("hp", 0)) - 36421.0) > 0.1 or int(orc_boss.get("level", 0)) != 311:
+		_fail("orc fenrir runtime HP %s level %s" % [orc_boss.get("hp"), orc_boss.get("level")])
+	else:
+		_pass("orc fenrir runtime stats match design level 311")
 
 	gs.call("new_game")
 	gs.call("accept_quest", "q_exterminate")

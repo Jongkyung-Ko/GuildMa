@@ -4349,7 +4349,7 @@ func mark_special_encounter_cleared(encounter_id: String) -> void:
 
 
 func max_member_level() -> int:
-	return int(leveling.get("max_level", 100))
+	return int(leveling.get("max_level", 1000))
 
 
 func exp_to_next_level(level: int) -> int:
