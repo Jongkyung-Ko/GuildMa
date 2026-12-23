@@ -6,6 +6,7 @@
 - `GuildMaster_Item_Design_v1.2.md`
 - `GuildMaster_Mission_Quest_v1.0.md`
 - `GuildMaster_Leveling_Balance_v1.0.md`
+- `GuildMaster_Inn_Scouts_v1.0.md`
 
 ## 반영한 내용
 
@@ -18,6 +19,7 @@
 - 세계 지도 마을↔사냥터/던전 연결은 **중부 → 북부 → 남부** 난이도 순 (`data/world/village_boss_links.json`). 설계 마을 1~9 능력치 표는 유지하고, 지리 배선만 재연결한다.
 - 미션 의뢰(7칸 일직선): 마을 독립 밸런스, 퀘스트 1→4 레벨 상승, 지역 내 마을별 퇴치 몬스터 분리 (`data/quests.json` v3, `GuildMaster_Mission_Quest_v1.0.md`)
 - 레벨·경험치: 다음 레벨 요구량 `100 + 20×(L−1)`, 상한 1000, 마을별 처치·보스·완료 경험치, 출정 파티 지급, 따라잡기 (`data/design/leveling.json`, `GuildMaster_Leveling_Balance_v1.0.md`)
+- 여관 스카우트: 마을별 방문 명단, 목록 세로 스크롤, `req_reputation`은 마을 상한. 실효 영입 명성은 같은 마을 CP에 따라 내려간다 (`data/adventurers.json`, `GuildMaster_Inn_Scouts_v1.0.md`)
 
 ## 설계서상 미확정이라 임의 추가하지 않은 항목
 

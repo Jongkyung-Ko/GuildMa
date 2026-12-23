@@ -105,6 +105,8 @@
 
 실제 지급 = `round(base × village_band_mult[design_village])`.
 
+이 미션 명성은 여관 영입에도 쓰인다. 마을 4종을 1회씩 클리어한 명성 합 + 시작 명성 10이 그 마을 여관 상한이다. 실제 영입 명성은 후보 CP에 따라 그 상한보다 낮아질 수 있다. 규칙은 `GuildMaster_Inn_Scouts_v1.0.md`를 따른다.
+
 ### 4.1 퀘스트 난이도 → 적 레벨
 
 마을 사냥 `rec_level`~`rec_level_max` 구간에서 `quest_level_t_by_difficulty`로 보간한다.

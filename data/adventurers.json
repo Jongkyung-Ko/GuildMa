@@ -1,5 +1,5 @@
 {
-  "note": "Inn scouts filtered by village_id. village_id and design_village follow village_boss_links (Central elderwood/moonshadow/mistfall = 1–3, North frostheim/stoneguard/gravehall = 4–6, South demonfall/deadcrown/abyssgate = 7–9). req_reputation = starting_reputation(10) + one clear of each mission type (q_exterminate/q_herb/q_escort/q_ruins) in that village (base rep × village_band_mult). Scout levels sit inside that village hunt rec_level range. See Design_Documents/GuildMaster_Inn_Scouts_v1.0.md.",
+  "note": "Inn scouts filtered by village_id. village_id and design_village follow village_boss_links (Central elderwood/moonshadow/mistfall = 1–3, North frostheim/stoneguard/gravehall = 4–6, South demonfall/deadcrown/abyssgate = 7–9). req_reputation = village ceiling: starting_reputation(10) + one clear of each mission type (q_exterminate/q_herb/q_escort/q_ruins) in that village (base rep × village_band_mult). Runtime recruit fame scales by CP: first village lowest CP needs starting reputation, later villages lowest CP need the previous village ceiling, and the highest CP still needs this village ceiling. Scout levels sit inside that village hunt rec_level range. See Design_Documents/GuildMaster_Inn_Scouts_v1.0.md.",
   "pool": [
     {
       "id": "adv_gray",

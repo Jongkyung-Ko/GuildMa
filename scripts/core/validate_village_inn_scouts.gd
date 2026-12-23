@@ -106,19 +106,78 @@ func _run() -> void:
 		push_error("FAIL current village filter %s" % str(cur))
 		quit(1)
 		return
-	# Reputation gate: starting village scouts need 89 (start 10 + 4 mission types once).
-	var elder_req := int(cur[0].get("req_reputation", 0))
+	# JSON ceiling stays the village fame gate. Runtime need scales down with CP.
+	var start_rep := int(gs.get("balance").get("starting_reputation", 10))
+	for vid in expected_req.keys():
+		var list: Array = gs.inn_adventurers_for_village(str(vid))
+		var ceiling := int(expected_req[vid])
+		var low_adv: Dictionary = {}
+		var high_adv: Dictionary = {}
+		var low_cp := 0
+		var high_cp := 0
+		for adv in list:
+			if int(adv.get("req_reputation", 0)) != ceiling:
+				push_error("FAIL %s ceiling req_reputation changed %s" % [vid, str(adv.get("id", ""))])
+				quit(1)
+				return
+			var cp := int(gs.get_member_combat_power_value(adv))
+			var need := int(gs.adventurer_req_reputation(adv))
+			if need < start_rep or need > ceiling:
+				push_error("FAIL %s effective req %d outside %d..%d for %s" % [vid, need, start_rep, ceiling, str(adv.get("id", ""))])
+				quit(1)
+				return
+			if low_adv.is_empty() or cp < low_cp:
+				low_adv = adv
+				low_cp = cp
+			if high_adv.is_empty() or cp > high_cp:
+				high_adv = adv
+				high_cp = cp
+		var low_need := int(gs.adventurer_req_reputation(low_adv))
+		var high_need := int(gs.adventurer_req_reputation(high_adv))
+		var floor_need := start_rep
+		for other_vid in expected_req.keys():
+			var other_ceiling := int(expected_req[other_vid])
+			if other_ceiling < ceiling and other_ceiling > floor_need:
+				floor_need = other_ceiling
+		if low_need != floor_need:
+			push_error("FAIL %s lowest CP req %d != floor %d" % [vid, low_need, floor_need])
+			quit(1)
+			return
+		if high_need != ceiling:
+			push_error("FAIL %s highest CP req %d != ceiling %d" % [vid, high_need, ceiling])
+			quit(1)
+			return
+		if low_need >= high_need:
+			push_error("FAIL %s low CP req %d did not drop below high CP req %d" % [vid, low_need, high_need])
+			quit(1)
+			return
+		for a in list:
+			for b in list:
+				var cpa := int(gs.get_member_combat_power_value(a))
+				var cpb := int(gs.get_member_combat_power_value(b))
+				if cpa < cpb and int(gs.adventurer_req_reputation(a)) > int(gs.adventurer_req_reputation(b)):
+					push_error("FAIL %s lower CP %s needs more fame than %s" % [vid, str(a.get("id", "")), str(b.get("id", ""))])
+					quit(1)
+					return
+	var elder_high: Dictionary = {}
+	var elder_high_cp := -1
+	for adv in cur:
+		var cp := int(gs.get_member_combat_power_value(adv))
+		if cp > elder_high_cp:
+			elder_high = adv
+			elder_high_cp = cp
+	var elder_req := int(gs.adventurer_req_reputation(elder_high))
 	if elder_req != 89:
-		push_error("FAIL elderwood req_reputation %d != 89" % elder_req)
+		push_error("FAIL elderwood highest CP req %d != 89" % elder_req)
 		quit(1)
 		return
 	gs.reputation = elder_req - 1
-	if gs.can_recruit(str(cur[0].get("id", ""))):
+	if gs.can_recruit(str(elder_high.get("id", ""))):
 		push_error("FAIL can_recruit true below req")
 		quit(1)
 		return
 	gs.reputation = elder_req
-	if not gs.can_recruit(str(cur[0].get("id", ""))):
+	if not gs.can_recruit(str(elder_high.get("id", ""))):
 		push_error("FAIL can_recruit false at req")
 		quit(1)
 		return

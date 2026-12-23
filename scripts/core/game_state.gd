@@ -1001,9 +1001,57 @@ func get_adventurer_by_id(adv_id: String) -> Dictionary:
 	return {}
 
 
-## Min reputation to recruit: starting + one clear of each mission type in that village.
+## Village ceiling is `req_reputation` (starting fame + one clear of each mission type).
+## Lower-CP scouts need less fame: down to starting reputation in the first village,
+## and down to the previous village ceiling later, so later towns stay gated.
 func adventurer_req_reputation(adv: Dictionary) -> int:
-	return int(adv.get("req_reputation", 0))
+	var base := int(adv.get("req_reputation", 0))
+	if base <= 0 or adv.is_empty():
+		return base
+	var floor_rep := _village_reputation_floor(base)
+	var bounds := _village_scout_cp_bounds(str(adv.get("village_id", "")))
+	var lo := int(bounds.get("min", 0))
+	var hi := int(bounds.get("max", 0))
+	if hi <= lo:
+		return base
+	var cp := get_member_combat_power_value(adv)
+	var t := clampf(float(cp - lo) / float(hi - lo), 0.0, 1.0)
+	return int(round(float(floor_rep) + t * float(base - floor_rep)))
+
+
+func _village_reputation_floor(ceiling: int) -> int:
+	var floor_rep := int(balance.get("starting_reputation", 10))
+	for other in adventurer_pool:
+		if typeof(other) != TYPE_DICTIONARY:
+			continue
+		var req := int(other.get("req_reputation", 0))
+		if req > floor_rep and req < ceiling:
+			floor_rep = req
+	return mini(ceiling, floor_rep)
+
+
+func _village_scout_cp_bounds(village_id: String) -> Dictionary:
+	var vid := village_id if village_id != "" else "elderwood"
+	var lo := 0
+	var hi := 0
+	var found := false
+	for other in adventurer_pool:
+		if typeof(other) != TYPE_DICTIONARY:
+			continue
+		var other_vid := str(other.get("village_id", ""))
+		if other_vid == "":
+			other_vid = "elderwood"
+		if other_vid != vid:
+			continue
+		var cp := get_member_combat_power_value(other)
+		if not found:
+			lo = cp
+			hi = cp
+			found = true
+		else:
+			lo = mini(lo, cp)
+			hi = maxi(hi, cp)
+	return {"min": lo, "max": hi}
 
 
 func recruit_adventurer(adv: Dictionary) -> bool:
