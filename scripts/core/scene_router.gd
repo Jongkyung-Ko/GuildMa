@@ -257,6 +257,8 @@ func _village_local_entry_gate(village_id: String) -> Dictionary:
 	## Hunt/dungeon for a village may only start while visiting that village.
 	if GameState == null:
 		return {"ok": false, "reason": "GameState 없음"}
+	if GameState.is_debug_mode():
+		return {"ok": true}
 	var here := GameState.current_village_town_id()
 	if village_id == here:
 		return {"ok": true}
@@ -322,7 +324,7 @@ func _go_village_special(village_id: String) -> Dictionary:
 	var link: Dictionary = GameState.get_village_boss_link(village_id)
 	if link.is_empty():
 		return {"ok": false, "reason": "마을 연계 데이터 없음"}
-	if not bool(link.get("open", false)):
+	if not GameState.is_debug_mode() and not bool(link.get("open", false)):
 		return {"ok": false, "reason": "아직 개방되지 않은 거점입니다."}
 	var eid := str(link.get("encounter_id", ""))
 	if eid == "":

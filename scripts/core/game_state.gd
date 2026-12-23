@@ -50,6 +50,11 @@ var occupying_guilds: Dictionary = {}
 
 var gold: int = 0
 var reputation: int = 0
+## Session debug toggle from Settings. Not written to the save file.
+## Enabling raises gold/reputation to debug caps and unlocks travel/combat checks.
+var debug_mode: bool = false
+const DEBUG_GOLD := 9999999
+const DEBUG_REPUTATION := 999999
 ## Combat auto-advance: after victory, countdown then move to the next fight.
 ## Persists across hunt / mission / dungeon until toggled off.
 var auto_move_enabled: bool = false
@@ -260,6 +265,8 @@ func new_game() -> void:
 	is_playing = true
 	if is_inside_tree():
 		get_tree().root.set_meta("village_town_id", "elderwood")
+	if debug_mode:
+		_apply_debug_resources()
 	save_game()
 	emit_message("새 게임을 시작합니다. 마을에 오신 것을 환영합니다.")
 	state_changed.emit()
@@ -2061,6 +2068,8 @@ func load_game() -> bool:
 	var reports = data.get("duty_reports", [])
 	duty_reports = reports if typeof(reports) == TYPE_ARRAY else []
 	is_playing = true
+	if debug_mode:
+		_apply_debug_resources()
 	emit_message("게임을 불러왔습니다.")
 	state_changed.emit()
 	return true
@@ -3596,6 +3605,10 @@ func dungeon_is_floor_cleared(dungeon_id: String, floor: int) -> bool:
 
 
 func dungeon_is_floor_unlocked(dungeon_id: String, floor: int) -> bool:
+	if debug_mode:
+		var def := get_dungeon_def(dungeon_id)
+		var max_f := int(def.get("max_floor", 1))
+		return floor >= 1 and floor <= maxi(max_f, 1)
 	if floor <= 1:
 		return true
 	# Next floor unlocks only after previous is cleared.
@@ -3609,6 +3622,8 @@ func dungeon_can_go_next(dungeon_id: String) -> bool:
 	var max_f := int(def.get("max_floor", 1))
 	if cur >= max_f:
 		return false
+	if debug_mode:
+		return true
 	if not dungeon_is_floor_cleared(dungeon_id, cur):
 		return false
 	return dungeon_is_floor_unlocked(dungeon_id, cur + 1)
@@ -4125,7 +4140,7 @@ func plan_village_entry(village_id: String, kind: String) -> Dictionary:
 	var summary := village_content_summary(village_id)
 	if summary.get("link", {}).is_empty():
 		return {"ok": false, "reason": "마을 연계 데이터 없음"}
-	if not bool(summary.get("open", false)):
+	if not debug_mode and not bool(summary.get("open", false)):
 		return {"ok": false, "reason": "아직 개방되지 않은 거점입니다."}
 	if kind == "hunt":
 		if str(summary.get("hunt_id", "")) == "":
@@ -4362,6 +4377,8 @@ func can_start_special_encounter(encounter_id: String) -> Dictionary:
 	var bdef := get_boss_for_special_encounter(encounter_id)
 	if bdef.is_empty():
 		return {"ok": false, "reason": "조우 정보 없음", "boss": {}}
+	if debug_mode:
+		return {"ok": true, "reason": "", "boss": bdef}
 	var spawn: Dictionary = bdef.get("spawn", {})
 	var need_tier := int(spawn.get("requires_hunt_tier_min", 0))
 	if need_tier > 0:
@@ -4736,17 +4753,36 @@ func grant_party_exp(amount: int) -> void:
 	state_changed.emit()
 
 
+func is_debug_mode() -> bool:
+	return debug_mode
+
+
+func set_debug_mode(enabled: bool) -> void:
+	debug_mode = enabled
+	if debug_mode:
+		_apply_debug_resources()
+		if is_playing:
+			save_game()
+	state_changed.emit()
+
+
+func _apply_debug_resources() -> void:
+	gold = maxi(gold, DEBUG_GOLD)
+	reputation = maxi(reputation, DEBUG_REPUTATION)
+
+
 func can_enter_lair(lair_id: String) -> Dictionary:
 	var marker := find_world_marker(lair_id)
 	if marker.is_empty() or str(marker.get("kind", "")) != "lair":
 		return {"ok": false, "reason": "둥지 데이터가 없습니다."}
-	var need_lv := int(marker.get("entry_level", 100))
-	var anchor := guild_level_anchor()
-	if anchor < need_lv:
-		return {"ok": false, "reason": "입장 레벨 %d 필요 · 현재 %d" % [need_lv, anchor]}
-	var castle_id := str(marker.get("requires_castle", ""))
-	if castle_id != "" and get_castle_owner(castle_id) != "player":
-		return {"ok": false, "reason": "어비스칼 점령 후 입장"}
+	if not debug_mode:
+		var need_lv := int(marker.get("entry_level", 100))
+		var anchor := guild_level_anchor()
+		if anchor < need_lv:
+			return {"ok": false, "reason": "입장 레벨 %d 필요 · 현재 %d" % [need_lv, anchor]}
+		var castle_id := str(marker.get("requires_castle", ""))
+		if castle_id != "" and get_castle_owner(castle_id) != "player":
+			return {"ok": false, "reason": "어비스칼 점령 후 입장"}
 	var dungeon_id := str(marker.get("dungeon_id", ""))
 	if dungeon_id == "" or get_dungeon_def(dungeon_id).is_empty():
 		return {"ok": false, "reason": "남부화산 던전 데이터가 없습니다."}

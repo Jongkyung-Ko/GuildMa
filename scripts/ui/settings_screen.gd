@@ -4,11 +4,16 @@ var _from_title: bool = true
 var _window_option: OptionButton
 var _bgm_volume: HSlider
 var _sfx_volume: HSlider
+var _debug_check: CheckBox
+var _debug_hint: Label
+var _help_title: Label
+var _help: Label
 var _info: Label
 var _panel: PanelContainer
+var _box: VBoxContainer
 
 const PANEL_W := 600.0
-const PANEL_H := 520.0
+const PANEL_H := 560.0
 const PANEL_MARGIN := 16.0
 
 
@@ -40,19 +45,19 @@ func _build() -> void:
 	_apply_center_offsets(PANEL_W, PANEL_H)
 	add_child(_panel)
 
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	_panel.add_child(box)
+	_box = VBoxContainer.new()
+	_box.add_theme_constant_override("separation", 12)
+	_panel.add_child(_box)
 
-	box.add_child(UIStyle.label("설정", 28, UIStyle.GOLD_BRIGHT))
+	_box.add_child(UIStyle.label("설정", 28, UIStyle.GOLD_BRIGHT))
 
-	box.add_child(UIStyle.label("화면 모드", 16, UIStyle.TEXT_DIM))
+	_box.add_child(UIStyle.label("화면 모드", 16, UIStyle.TEXT_DIM))
 	_window_option = OptionButton.new()
 	_window_option.add_item("창 모드", 0)
 	_window_option.add_item("전체 화면", 1)
 	_window_option.selected = 1 if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else 0
 	_window_option.item_selected.connect(_on_window_mode)
-	box.add_child(_window_option)
+	_box.add_child(_window_option)
 
 	var bgm_v := 72.0
 	var sfx_v := 85.0
@@ -60,35 +65,46 @@ func _build() -> void:
 		bgm_v = AudioManager.bgm_linear * 100.0
 		sfx_v = AudioManager.sfx_linear * 100.0
 
-	box.add_child(UIStyle.label("BGM 볼륨", 16, UIStyle.TEXT_DIM))
+	_box.add_child(UIStyle.label("BGM 볼륨", 16, UIStyle.TEXT_DIM))
 	_bgm_volume = HSlider.new()
 	_bgm_volume.min_value = 0
 	_bgm_volume.max_value = 100
 	_bgm_volume.value = bgm_v
 	_bgm_volume.value_changed.connect(_on_bgm_volume)
-	box.add_child(_bgm_volume)
+	_box.add_child(_bgm_volume)
 
-	box.add_child(UIStyle.label("SFX 볼륨", 16, UIStyle.TEXT_DIM))
+	_box.add_child(UIStyle.label("SFX 볼륨", 16, UIStyle.TEXT_DIM))
 	_sfx_volume = HSlider.new()
 	_sfx_volume.min_value = 0
 	_sfx_volume.max_value = 100
 	_sfx_volume.value = sfx_v
 	_sfx_volume.value_changed.connect(_on_sfx_volume)
-	box.add_child(_sfx_volume)
+	_box.add_child(_sfx_volume)
 
-	box.add_child(UIStyle.label("조작 안내", 16, UIStyle.TEXT_DIM))
-	var help := UIStyle.label("마우스: 건물/버튼 클릭, 호버로 강조\nEsc / 취소: 일부 화면에서 뒤로 가기\n키보드: UI 포커스 이동 가능\n웹: 첫 클릭 이후 BGM이 시작됩니다.", 15, UIStyle.TEXT)
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(help)
+	_box.add_child(UIStyle.label("디버그", 16, UIStyle.TEXT_DIM))
+	_debug_check = CheckBox.new()
+	_debug_check.toggled.connect(_on_debug_toggled)
+	_box.add_child(_debug_check)
+	_sync_debug_check()
+	_debug_hint = UIStyle.label("켜면 모든 장소 입장, 아군 즉시 부활, 금화·명성 최대. 끄면 금화·명성은 유지됩니다.", 13, UIStyle.TEXT_DIM)
+	_debug_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_box.add_child(_debug_hint)
+
+	_help_title = UIStyle.label("조작 안내", 16, UIStyle.TEXT_DIM)
+	_box.add_child(_help_title)
+	_help = UIStyle.label("마우스: 건물/버튼 클릭, 호버로 강조\nEsc / 취소: 일부 화면에서 뒤로 가기\n키보드: UI 포커스 이동 가능\n웹: 첫 클릭 이후 BGM이 시작됩니다.", 15, UIStyle.TEXT)
+	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_box.add_child(_help)
 
 	_info = UIStyle.label("BGM / SFX 볼륨이 즉시 적용됩니다.", 14, UIStyle.OK)
-	box.add_child(_info)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_box.add_child(_info)
 
 	var back := Button.new()
 	back.text = "뒤로 가기"
 	UIStyle.apply_button(back)
 	back.pressed.connect(_on_back)
-	box.add_child(back)
+	_box.add_child(back)
 
 
 func _apply_center_offsets(w: float, h: float) -> void:
@@ -103,12 +119,12 @@ func _apply_center_offsets(w: float, h: float) -> void:
 
 
 func _fit_panel_center() -> void:
-	## Keep 600×520 on 1280×720; shrink on short windows so the panel stays on-screen and centered.
+	## Keep 600×560 on 1280×720; shrink on short windows so the panel stays on-screen and centered.
 	if _panel == null or not is_instance_valid(_panel):
 		return
 	var avail := size
+	var win := get_window()
 	if avail.x < 8.0 or avail.y < 8.0:
-		var win := get_window()
 		if win != null:
 			avail = Vector2(win.size)
 	var w := minf(PANEL_W, maxf(280.0, avail.x - PANEL_MARGIN * 2.0))
@@ -119,6 +135,23 @@ func _fit_panel_center() -> void:
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_apply_center_offsets(w, h)
+	## Short landscape (844×390): hide the long help block so debug + back stay visible.
+	var win_h := avail.y
+	if win != null and win.size.y > 0:
+		win_h = float(win.size.y)
+	var compact := win_h < 500.0
+	if compact:
+		h = minf(h, 292.0)
+		_panel.custom_minimum_size = Vector2(w, h)
+		_apply_center_offsets(w, h)
+	if _help_title:
+		_help_title.visible = not compact
+	if _help:
+		_help.visible = not compact
+	if _box:
+		_box.add_theme_constant_override("separation", 8 if compact else 12)
+	if _debug_hint:
+		_debug_hint.visible = true
 
 
 func _on_window_mode(idx: int) -> void:
@@ -143,6 +176,26 @@ func _on_sfx_volume(v: float) -> void:
 		AudioManager.set_sfx_volume(v / 100.0)
 		AudioManager.play_ui_click()
 	_info.text = "SFX 볼륨: %d%%" % int(v)
+
+
+func _sync_debug_check() -> void:
+	if _debug_check == null:
+		return
+	var on := GameState != null and GameState.is_debug_mode()
+	_debug_check.set_pressed_no_signal(on)
+	_debug_check.text = "디버그 모드 켜짐" if on else "디버그 모드 꺼짐"
+
+
+func _on_debug_toggled(on: bool) -> void:
+	if GameState:
+		GameState.set_debug_mode(on)
+	_sync_debug_check()
+	if on:
+		_info.text = "디버그 모드: 모든 장소 입장, 아군 부활, 금화·명성 최대."
+	else:
+		_info.text = "디버그 모드를 껐습니다. 금화·명성은 그대로입니다."
+	if AudioManager:
+		AudioManager.play_ui_click()
 
 
 func _on_back() -> void:
