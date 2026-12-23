@@ -53,6 +53,25 @@ func _run() -> void:
 		_fail("expected 112 exchanges including the original 12, got %d" % total)
 	else:
 		_pass("112 call-and-response exchanges loaded")
+	var shouts: Dictionary = data.get("skill_shouts", {})
+	var skill_ids := [
+		"SK_LRD_001", "SK_LRD_002", "SK_LRD_003",
+		"SK_TNK_001", "SK_TNK_002", "SK_TNK_003",
+		"SK_DPS_001", "SK_DPS_002", "SK_DPS_003",
+		"SK_HLR_001", "SK_HLR_002", "SK_HLR_003",
+		"SK_MAG_001", "SK_MAG_002", "SK_MAG_003",
+	]
+	var shout_lines: Dictionary = {}
+	var shouts_ok := true
+	for sid in skill_ids:
+		var rows: Array = shouts.get(sid, [])
+		if rows.size() < 2:
+			_fail("skill %s needs at least 2 shouts, got %d" % [sid, rows.size()])
+			shouts_ok = false
+		for line in rows:
+			shout_lines[str(line)] = true
+	if shouts_ok:
+		_pass("every core skill has shout lines")
 	var dps_low: PackedStringArray = PackedStringArray()
 	for raw in sets.get("low_hp", []):
 		if typeof(raw) == TYPE_DICTIONARY and str(raw.get("open_job", "")) == "dps":
@@ -173,6 +192,75 @@ func _run() -> void:
 		_fail("notify_defeat should start a living-party exchange, got %s" % str(director.call("active_lines")))
 	else:
 		_pass("retreat defeat speaks while the party is alive")
+
+	director.call("clear_all")
+	director.call("begin_encounter")
+	for a in combat.call("get_allies"):
+		a.hp = a.hp_max
+	var mage: Node = null
+	var tank: Node = null
+	for a in combat.call("get_allies"):
+		if str(a.job) == "mage":
+			mage = a
+		elif str(a.job) == "tank":
+			tank = a
+	var foe: Node = null
+	for e in combat.call("get_enemies"):
+		if e != null and is_instance_valid(e) and not bool(e.is_dead):
+			foe = e
+			break
+	if mage == null or foe == null:
+		_fail("mage or enemy missing for skill shout")
+	else:
+		mage.mp = mage.mp_max
+		mage.clear_skill_cooldowns()
+		mage.global_position = foe.global_position + Vector2(-40, 0)
+		if not bool(mage.call("cast_skill_now", "SK_MAG_001", foe)):
+			_fail("mage could not cast bolt for shout")
+		else:
+			director.call("tick", 0.05, false)
+			await process_frame
+			var shout_now: PackedStringArray = director.call("active_lines")
+			if shout_now.size() != 1 or not shout_lines.has(str(shout_now[0])):
+				_fail("skill cast should shout one line, got %s" % str(shout_now))
+			else:
+				_pass("skill cast shouts one line from the caster")
+			if bool(director.call("notify_skill_used", mage, "SK_MAG_002")):
+				_fail("same caster should stay quiet during shout cooldown")
+			else:
+				_pass("skill shout respects caster cooldown")
+
+	director.call("clear_all")
+	director.call("begin_encounter")
+	if tank != null and bool(director.call("force_situation", "low_hp", tank)):
+		director.call("tick", 0.05, false)
+		await process_frame
+		var before: PackedStringArray = director.call("active_lines")
+		if mage != null:
+			director.call("notify_skill_used", mage, "SK_MAG_001")
+		var after: PackedStringArray = director.call("active_lines")
+		if before.is_empty() or str(after) != str(before):
+			_fail("urgent talk should block a skill shout, before=%s after=%s" % [str(before), str(after)])
+		else:
+			_pass("urgent talk blocks skill shouts")
+	else:
+		_fail("could not start low_hp talk before skill shout block")
+
+	director.call("clear_all")
+	director.call("begin_encounter")
+	if mage != null and bool(director.call("force_skill_shout", mage, "SK_MAG_002")):
+		if not bool(director.call("force_situation", "low_hp", tank)):
+			_fail("low_hp should interrupt a skill shout")
+		else:
+			director.call("tick", 0.05, false)
+			await process_frame
+			var interrupted: PackedStringArray = director.call("active_lines")
+			if interrupted.is_empty() or shout_lines.has(str(interrupted[0])):
+				_fail("skill shout should yield to low_hp, got %s" % str(interrupted))
+			else:
+				_pass("low_hp talk replaces a skill shout")
+	else:
+		_fail("could not force a skill shout")
 
 	_finish()
 

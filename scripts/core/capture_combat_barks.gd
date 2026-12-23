@@ -108,6 +108,18 @@ func _run() -> void:
 		await _settle()
 		await _shot("expired_%dx%d" % [size.x, size.y])
 
+		director.call("clear_all")
+		var tank: Node = _ally_by_job(combat, "tank")
+		director.call("force_skill_shout", tank, "SK_TNK_002")
+		director.call("tick", 0.25, false)
+		await _settle()
+		print("skill shout ", size, " ", director.call("active_lines"))
+		await _shot("skill_shout_%dx%d" % [size.x, size.y])
+
+		director.call("tick", 2.4, false)
+		await _settle()
+		await _shot("skill_expired_%dx%d" % [size.x, size.y])
+
 	print("=== COMBAT BARK CAPTURE DONE → %s ===" % OUT)
 	quit(0)
 

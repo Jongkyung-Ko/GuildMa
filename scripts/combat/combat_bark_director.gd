@@ -15,6 +15,7 @@ const PRIORITY := {
 	"enemy_killed": 4,
 	"encounter_start": 5,
 	"victory": 6,
+	"skill_shout": 20,
 }
 
 var _manager: Node = null
@@ -33,6 +34,9 @@ var _victory_done: bool = false
 var _defeat_done: bool = false
 var _low_hp_spoken: Dictionary = {}
 var _encounter_live: bool = false
+var _skill_cd: Dictionary = {}
+var _skill_global_cd: float = 0.0
+var _last_skill_line: Dictionary = {}
 
 
 func setup(manager: Node) -> void:
@@ -50,6 +54,9 @@ func begin_encounter() -> void:
 	_defeat_done = false
 	_kill_cd = 0.0
 	_kill_count = 0
+	_skill_cd.clear()
+	_skill_global_cd = 0.0
+	_last_skill_line.clear()
 	_encounter_live = true
 	_start_delay = float(_data.get("start_delay_sec", 0.55))
 
@@ -70,6 +77,17 @@ func notify_victory() -> void:
 	_victory_done = true
 	_encounter_live = false
 	_try_start("victory")
+
+
+func notify_skill_used(caster: Node, skill_id: String) -> bool:
+	## One short shout from the caster. Situation talk keeps the floor.
+	return _try_skill_shout(caster, skill_id, false)
+
+
+func force_skill_shout(caster: Node, skill_id: String) -> bool:
+	## Capture / validate helper. Ignores shout cooldowns.
+	_start_delay = -1.0
+	return _try_skill_shout(caster, skill_id, true)
 
 
 func notify_defeat() -> void:
@@ -106,6 +124,10 @@ func tick(delta: float, paused: bool) -> void:
 	_prune_bubbles()
 	if _kill_cd > 0.0:
 		_kill_cd = maxf(0.0, _kill_cd - delta)
+	if _skill_global_cd > 0.0:
+		_skill_global_cd = maxf(0.0, _skill_global_cd - delta)
+	for key in _skill_cd.keys():
+		_skill_cd[key] = maxf(0.0, float(_skill_cd[key]) - delta)
 	if _start_delay >= 0.0:
 		_start_delay -= delta
 		if _start_delay <= 0.0:
@@ -214,6 +236,8 @@ func _try_start(situation: String, preferred_open: Node = null, force: bool = fa
 		return false
 	if _conversation_busy() and priority < _active_priority:
 		_cancel_pending_reply()
+		if _active_situation == "skill_shout":
+			_clear_bubbles()
 	_active_situation = situation
 	_active_priority = priority
 	if situation == "enemy_killed":
@@ -293,7 +317,69 @@ func _speak_pending_reply() -> void:
 	_show_line(speaker, text)
 
 
-func _show_line(speaker: Node, text: String) -> void:
+func _try_skill_shout(caster: Node, skill_id: String, force: bool) -> bool:
+	if not _encounter_live and not force:
+		return false
+	if not _is_living_ally(caster):
+		return false
+	var key := _ally_key(caster)
+	if not force:
+		if _skill_global_cd > 0.0 or float(_skill_cd.get(key, 0.0)) > 0.0:
+			return false
+		if _conversation_busy() and _active_situation != "skill_shout":
+			return false
+	var line := _pick_skill_line(skill_id)
+	if line == "":
+		return false
+	if _active_situation == "skill_shout" or force:
+		_cancel_pending_reply()
+		_clear_bubbles()
+	_active_situation = "skill_shout"
+	_active_priority = int(PRIORITY["skill_shout"])
+	_show_line(caster, line, skill_shout_duration_sec())
+	_last_skill_line[skill_id] = line
+	if not force:
+		_skill_cd[key] = float(_data.get("skill_shout_cooldown_sec", 7.0))
+		_skill_global_cd = float(_data.get("skill_shout_global_cooldown_sec", 2.4))
+	return true
+
+
+func _pick_skill_line(skill_id: String) -> String:
+	var shouts: Dictionary = _data.get("skill_shouts", {})
+	var raw = shouts.get(skill_id, [])
+	if typeof(raw) != TYPE_ARRAY or raw.is_empty():
+		return ""
+	var lines: Array = []
+	for item in raw:
+		var text := str(item).strip_edges()
+		if text != "":
+			lines.append(text)
+	if lines.is_empty():
+		return ""
+	var previous := str(_last_skill_line.get(skill_id, ""))
+	if lines.size() > 1 and previous != "":
+		var fresh: Array = []
+		for line in lines:
+			if str(line) != previous:
+				fresh.append(line)
+		if not fresh.is_empty():
+			lines = fresh
+	lines.shuffle()
+	return str(lines[0])
+
+
+func skill_shout_duration_sec() -> float:
+	return float(_data.get("skill_shout_duration_sec", 2.2))
+
+
+func _clear_bubbles() -> void:
+	for bubble in _bubbles:
+		if bubble != null and is_instance_valid(bubble):
+			bubble.queue_free()
+	_bubbles.clear()
+
+
+func _show_line(speaker: Node, text: String, duration: float = -1.0) -> void:
 	if speaker == null or not is_instance_valid(speaker) or text == "":
 		return
 	_prune_bubbles()
@@ -307,7 +393,8 @@ func _show_line(speaker: Node, text: String) -> void:
 	if parent == null:
 		parent = _manager
 	parent.add_child(bubble)
-	bubble.setup(speaker, text, str(speaker.get("job")), duration_sec())
+	var life := duration_sec() if duration < 0.0 else duration
+	bubble.setup(speaker, text, str(speaker.get("job")), life)
 	_bubbles.append(bubble)
 	_separate_bubbles()
 
