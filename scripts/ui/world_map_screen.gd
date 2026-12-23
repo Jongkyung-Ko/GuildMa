@@ -604,8 +604,9 @@ func _select_marker(mid: String) -> void:
 	_travel_btn.disabled = false
 
 	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
-	var is_local := mid == current_vid
-	var has_content := kind == "village" and bool(summary.get("ok", false)) and bool(summary.get("open", false))
+	var debug_on := GameState != null and GameState.is_debug_mode()
+	var is_local := mid == current_vid or debug_on
+	var has_content := kind == "village" and bool(summary.get("ok", false)) and (bool(summary.get("open", false)) or debug_on)
 	var can_enter := has_content and is_local
 	var lair_gate: Dictionary = {}
 	var can_lair := false
@@ -621,7 +622,7 @@ func _select_marker(mid: String) -> void:
 	_expedition_btn.disabled = not can_enter
 	_dungeon_btn.disabled = not (can_enter or can_lair)
 	var home_castle_id := _affiliated_castle_id(current_vid)
-	var can_siege := kind == "castle" and mid == home_castle_id
+	var can_siege := kind == "castle" and (mid == home_castle_id or debug_on)
 	_siege_btn.visible = kind == "castle"
 	_siege_btn.disabled = not can_siege
 	_guild_btn.visible = kind == "castle"
@@ -636,7 +637,10 @@ func _select_marker(mid: String) -> void:
 			int(summary.get("hunt_level_max", 0)),
 		]
 		_dungeon_btn.text = "던전 입장  보스 Lv.%d" % int(summary.get("dungeon_level", 0))
-		_status_label.text = "지금 이 마을에 있으므로 사냥터·던전에 입장할 수 있습니다."
+		if mid == current_vid:
+			_status_label.text = "지금 이 마을에 있으므로 사냥터·던전에 입장할 수 있습니다."
+		else:
+			_status_label.text = "디버그 모드 — 이동 없이 이 마을 사냥터·던전에 입장할 수 있습니다."
 	elif kind == "village" and has_content and not is_local:
 		_expedition_btn.text = "사냥터 (마을 이동 필요)"
 		_dungeon_btn.text = "던전 (마을 이동 필요)"
@@ -646,7 +650,10 @@ func _select_marker(mid: String) -> void:
 		_dungeon_btn.text = "던전 없음"
 		_status_label.text = "이 마을의 사냥터·던전 데이터가 없습니다."
 	elif kind == "castle" and can_siege:
-		_status_label.text = "공성전을 하거나 점령 길드 정보를 볼 수 있습니다."
+		if mid == home_castle_id:
+			_status_label.text = "공성전을 하거나 점령 길드 정보를 볼 수 있습니다."
+		else:
+			_status_label.text = "디버그 모드 — 이 성에서도 공성전을 진행할 수 있습니다."
 	elif kind == "castle":
 		_status_label.text = "길드 정보는 볼 수 있습니다. 공성전은 소속 성만 가능합니다."
 		if _short_landscape():
@@ -714,7 +721,8 @@ func _enter_siege() -> void:
 		AudioManager.play_ui_click()
 	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
 	var castle_id := _selected_id if str(_find_marker(_selected_id).get("kind", "")) == "castle" else _affiliated_castle_id(current_vid)
-	if castle_id == "" or castle_id != _affiliated_castle_id(current_vid):
+	var debug_on := GameState != null and GameState.is_debug_mode()
+	if castle_id == "" or (not debug_on and castle_id != _affiliated_castle_id(current_vid)):
 		_status_label.text = "공성전은 현재 소속 마을의 성에서만 진행합니다."
 		if GameState:
 			GameState.emit_message("공성전은 현재 소속 마을의 성에서만 진행합니다.", true)

@@ -505,6 +505,12 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 			position = Zones.clamp_point(position + away.normalized() * kb, _allowed())
 			## Field separation runs once after every fighter has moved this tick.
 	if hp <= 0.0:
+		if _try_debug_revive():
+			_death_fx_playing = false
+			if _sprite:
+				_sprite.material = null
+				_sprite.modulate = _tint
+			return
 		_die()
 		return
 	if not _attack_blocks_hit_reaction():

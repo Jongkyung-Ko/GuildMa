@@ -1223,6 +1223,53 @@ func _perform_heal(ally: CombatCharacter) -> void:
 	_set_anim_state(AnimState.ATTACK_WINDUP)
 
 
+func _debug_protects_this_member() -> bool:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null or not gs.has_method("is_debug_mode") or not bool(gs.is_debug_mode()):
+		return false
+	## Siege defenders also use member setup (team ALLY), so side decides protection.
+	if "siege_side" in self:
+		return str(get("siege_side")) != "def"
+	return team == Team.ALLY
+
+
+func _try_debug_revive() -> bool:
+	if not _debug_protects_this_member():
+		return false
+	is_dead = false
+	_died_emitted = false
+	_death_timeout_armed = false
+	hp = hp_max
+	if mp_max > 0.0:
+		mp = mp_max
+	if _hp_bar:
+		_hp_bar.visible = true
+		_hp_bar.max_value = hp_max
+		_hp_bar.value = hp
+	hp_changed.emit(hp, hp_max)
+	_pending_target = null
+	_pending_damage = 0.0
+	_pending_heal = false
+	_damage_applied = false
+	_hit_lock_t = 0.0
+	_flash_t = 0.18
+	_set_anim_state(AnimState.IDLE)
+	if _sprite:
+		_sprite.modulate = Color(0.75, 1.25, 0.85, 1)
+		_play_anim("idle", true)
+	if _name_label:
+		_name_label.modulate = Color(1, 1, 1, 1)
+	var cs := _collision_shape()
+	if cs:
+		cs.disabled = false
+	set_physics_process(true)
+	visible = true
+	modulate = Color(1, 1, 1, 1)
+	if _manager != null and _manager.has_method("log_combat"):
+		_manager.log_combat("%s 디버그 부활" % display_name)
+	return true
+
+
 func reset_for_next_encounter() -> void:
 	## Used after hunt room travel — revive + clear attack soft-locks.
 	is_dead = false
@@ -1410,6 +1457,8 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 			)
 
 	if hp <= 0.0:
+		if _try_debug_revive():
+			return
 		_die()
 		return
 	# No hit while dying. Committed swing (windup/active) keeps attack; recovery may flinch.
