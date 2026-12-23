@@ -1830,6 +1830,10 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 			_cast_strike(skill, target)
 	if _manager != null and _manager.has_method("log_combat"):
 		_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
+	if team == Team.ALLY and _manager != null and _manager.has_method("get_bark_director"):
+		var director: Node = _manager.get_bark_director()
+		if director != null and director.has_method("notify_skill_used"):
+			director.notify_skill_used(self, skill_id)
 	if not _begin_skill_cast(skill_id):
 		_begin_skill_swing()
 	_skill_cast_skip_fx = false
