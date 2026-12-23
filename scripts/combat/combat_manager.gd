@@ -159,7 +159,8 @@ func _ready() -> void:
 			phase = Phase.VICTORY
 			_clear_living_enemies_quiet()
 			_floor_cleared_reported = true
-			log_combat("이미 클리어한 층 — 위/아래 층으로 이동하세요")
+			var climb := GameState.has_method("dungeon_ascends") and bool(GameState.dungeon_ascends(dungeon_id))
+			log_combat("이미 클리어한 층 — %s" % ("위층으로 올라가세요" if climb else "위/아래 층으로 이동하세요"))
 	elif is_hunt_combat():
 		var room := GameState.get_current_hunt_room()
 		log_combat("사냥 시작 — %s / %s (room=%s type=%s)" % [
@@ -903,7 +904,9 @@ func travel_dungeon_floor(delta: int) -> void:
 		return
 	var target := dungeon_floor + delta
 	if delta > 0 and not GameState.dungeon_can_go_next(dungeon_id):
-		GameState.emit_message("이 층의 적을 모두 처치해야 아래층으로 갈 수 있습니다.", true)
+		var climb := GameState.has_method("dungeon_ascends") and bool(GameState.dungeon_ascends(dungeon_id))
+		var blocked := "이 층의 적을 모두 처치해야 위층으로 갈 수 있습니다." if climb else "이 층의 적을 모두 처치해야 아래층으로 갈 수 있습니다."
+		GameState.emit_message(blocked, true)
 		return
 	if not GameState.dungeon_set_floor(dungeon_id, target):
 		return
@@ -996,7 +999,8 @@ func _perform_auto_move() -> void:
 		travel_mission_forward()
 		return
 	if is_dungeon_combat():
-		log_combat("자동 이동 — 다음 층")
+		var climb := GameState.has_method("dungeon_ascends") and bool(GameState.dungeon_ascends(dungeon_id))
+		log_combat("자동 이동 — %s" % ("위층" if climb else "다음 층"))
 		travel_dungeon_floor(1)
 		return
 	if is_hunt_combat():

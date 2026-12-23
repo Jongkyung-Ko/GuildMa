@@ -198,6 +198,12 @@ func _run() -> void:
 	var volcano: Dictionary = gs.get_dungeon_def("den_south_volcano")
 	if int(volcano.get("max_floor", 0)) != 7 or str(volcano.get("boss_id", "")) != "demon_king":
 		_fail("den_south_volcano missing 7-floor demon king")
+	elif not bool(volcano.get("ascend", false)):
+		_fail("den_south_volcano should climb upward")
+	elif not gs.has_method("dungeon_ascends") or not bool(gs.dungeon_ascends("den_south_volcano")):
+		_fail("dungeon_ascends missing for south volcano")
+	elif bool(gs.dungeon_ascends("shadow_crypt")):
+		_fail("shadow_crypt should stay a downward dungeon")
 	elif str(gs.get_dungeon_floor_def("den_south_volcano", 4).get("boss_id", "")) != "volcano_warden":
 		_fail("volcano floor 4 is not volcano_warden")
 	elif str(gs.get_dungeon_floor_def("den_south_volcano", 7).get("boss_id", "")) != "demon_king":
@@ -213,7 +219,28 @@ func _run() -> void:
 			_fail("volcano floor 7 missing demon king escorts: %s" % str(throne))
 		else:
 			_pass("south volcano dungeon floors 1-7 with warden, demon king, and escorts")
+		var escort_hp_ok := true
+		var enemy_file := FileAccess.open("res://data/combat/enemies.json", FileAccess.READ)
+		var enemy_root: Variant = JSON.parse_string(enemy_file.get_as_text()) if enemy_file else {}
+		var enemy_rows: Array = enemy_root.get("enemies", []) if typeof(enemy_root) == TYPE_DICTIONARY else []
+		for eid in ["dk_retainer_tank", "dk_retainer_dps", "dk_retainer_healer"]:
+			var edef := {}
+			for row in enemy_rows:
+				if typeof(row) == TYPE_DICTIONARY and str(row.get("id", "")) == eid:
+					edef = row
+					break
+			if edef.is_empty() or float(edef.get("hp", 0)) > 40000.0 or float(edef.get("hp", 0)) < 10000.0:
+				escort_hp_ok = false
+		if escort_hp_ok:
+			_pass("demon king retainers use the shortened fight hp")
+		else:
+			_fail("demon king retainer hp is outside the level-100 fight window")
+	var warden: Dictionary = b_by.get("volcano_warden", {})
 	var dk: Dictionary = b_by.get("demon_king", {})
+	if float(warden.get("hp", 0)) < 100000.0 or float(dk.get("hp", 0)) <= float(warden.get("hp", 0)) * 0.5:
+		_fail("volcano boss hp out of tuned range warden=%s king=%s" % [warden.get("hp"), dk.get("hp")])
+	else:
+		_pass("volcano boss hp warden=%.0f king=%.0f" % [float(warden.get("hp", 0)), float(dk.get("hp", 0))])
 	var dk_skills: Dictionary = dk.get("skills", {})
 	for sid in ["SK_BOS_DK_01", "SK_BOS_DK_02", "SK_BOS_DK_03", "SK_BOS_DK_04", "SK_BOS_DK_05", "SK_BOS_DK_06", "SK_BOS_DK_07", "SK_BOS_DK_08"]:
 		if not dk_skills.has(sid):

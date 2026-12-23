@@ -91,7 +91,7 @@ func _build() -> void:
 	box.add_child(row)
 
 	_prev_btn = Button.new()
-	_prev_btn.text = "이전 층"
+	_prev_btn.text = "아래층" if _ascends() else "이전 층"
 	UIStyle.apply_button(_prev_btn)
 	_prev_btn.pressed.connect(_on_prev)
 	row.add_child(_prev_btn)
@@ -104,7 +104,7 @@ func _build() -> void:
 	row.add_child(_enter_btn)
 
 	_next_btn = Button.new()
-	_next_btn.text = "다음 층"
+	_next_btn.text = "위층" if _ascends() else "다음 층"
 	UIStyle.apply_button(_next_btn)
 	_next_btn.pressed.connect(_on_next)
 	row.add_child(_next_btn)
@@ -138,7 +138,8 @@ func _refresh() -> void:
 		status += " · 최종 보스"
 	_status_l.text = "상태: %s" % status
 	_status_l.add_theme_color_override("font_color", UIStyle.OK if cleared else UIStyle.DANGER)
-	_diff_l.text = "난이도: %s / 최심부 %d층" % [str(fdef.get("difficulty", "?")), int(prog.get("deepest_floor", 1))]
+	var reach := "최고층" if _ascends() else "최심부"
+	_diff_l.text = "난이도: %s / %s %d층" % [str(fdef.get("difficulty", "?")), reach, int(prog.get("deepest_floor", 1))]
 	_blurb_l.text = str(def.get("blurb", ""))
 
 	_prev_btn.disabled = floor <= 1
@@ -159,7 +160,7 @@ func _on_enter() -> void:
 
 func _on_next() -> void:
 	if not GameState.dungeon_can_go_next(dungeon_id):
-		_toast.text = "이 층의 적을 모두 처치해야 다음 층으로 갈 수 있습니다."
+		_toast.text = "이 층의 적을 모두 처치해야 위층으로 갈 수 있습니다." if _ascends() else "이 층의 적을 모두 처치해야 다음 층으로 갈 수 있습니다."
 		_toast.add_theme_color_override("font_color", UIStyle.DANGER)
 		return
 	var cur := GameState.dungeon_current_floor(dungeon_id)
@@ -173,6 +174,10 @@ func _on_prev() -> void:
 		return
 	if GameState.dungeon_set_floor(dungeon_id, cur - 1):
 		_refresh()
+
+
+func _ascends() -> bool:
+	return GameState != null and GameState.has_method("dungeon_ascends") and bool(GameState.dungeon_ascends(dungeon_id))
 
 
 func _on_message(text: String, is_error: bool) -> void:
