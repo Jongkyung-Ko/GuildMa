@@ -1,6 +1,6 @@
 # Cursor 구현 프롬프트 — 길드원/파티원 상세 정보 화면 v1.0
 
-목표: `references/party_member_info_mockup.png`를 시각 기준으로 삼아 길드 메뉴의 파티원 정보 화면을 구현한다. 공식 기준 문서는 `docs/GuildMaster_Guild_Party_Formation_UI_Spec_v1.0.pdf`이다.
+목표: `references/party_member_info_mockup.png`를 시각 기준으로 삼아 길드 메뉴의 파티원 정보 화면을 구현한다. 공식 기준 문서는 `docs/GuildMaster_Guild_Party_Formation_UI_Spec_v1.1.pdf`이다.
 
 ## 먼저 지킬 사항
 1. 기존 프로젝트 구조, 씬, 스크립트, 데이터 모델, UI 테마를 먼저 조사한다. 현재 동작 중인 기능을 삭제하거나 임의로 리팩터링하지 않는다.

@@ -10,7 +10,7 @@
 - `assets/icons/stats/`: 마법력/속도 아이콘 2종
 - `assets/sprites/characters/party_detail/`: 아렌/가렌/리사/세이라/카이 초상화 5종(512×512)
 - `assets/frames/`: 프레임 참고 자산
-- `docs/GuildMaster_Guild_Party_Formation_UI_Spec_v1.0.pdf`: 기준 사양서
+- `docs/GuildMaster_Guild_Party_Formation_UI_Spec_v1.1.pdf`: 기준 사양서
 - `docs/Cursor_Prompt_PartyMember_Info_v1.0.txt`: Cursor 구현 프롬프트
 - `ASSET_MANIFEST.csv`: PNG 크기/형식 목록
 
