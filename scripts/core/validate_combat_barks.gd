@@ -63,15 +63,27 @@ func _run() -> void:
 	]
 	var shout_lines: Dictionary = {}
 	var shouts_ok := true
+	var skill_names := {
+		"SK_LRD_001": "지휘", "SK_LRD_002": "수비", "SK_LRD_003": "돌격",
+		"SK_TNK_001": "방패 막기", "SK_TNK_002": "도발", "SK_TNK_003": "견고함",
+		"SK_DPS_001": "연속 베기", "SK_DPS_002": "급습", "SK_DPS_003": "일섬",
+		"SK_HLR_001": "치유", "SK_HLR_002": "축복", "SK_HLR_003": "보호막",
+		"SK_MAG_001": "마력탄", "SK_MAG_002": "화염구", "SK_MAG_003": "냉기탄",
+	}
 	for sid in skill_ids:
 		var rows: Array = shouts.get(sid, [])
+		var skill_name := str(skill_names.get(sid, ""))
 		if rows.size() < 2:
 			_fail("skill %s needs at least 2 shouts, got %d" % [sid, rows.size()])
 			shouts_ok = false
 		for line in rows:
-			shout_lines[str(line)] = true
+			var text := str(line)
+			shout_lines[text] = true
+			if skill_name == "" or not text.contains(skill_name):
+				_fail("skill %s shout must include its name, got %s" % [sid, text])
+				shouts_ok = false
 	if shouts_ok:
-		_pass("every core skill has shout lines")
+		_pass("every core skill shout includes the skill name")
 	var dps_low: PackedStringArray = PackedStringArray()
 	for raw in sets.get("low_hp", []):
 		if typeof(raw) == TYPE_DICTIONARY and str(raw.get("open_job", "")) == "dps":

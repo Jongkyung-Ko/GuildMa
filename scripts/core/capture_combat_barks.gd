@@ -116,6 +116,28 @@ func _run() -> void:
 		print("skill shout ", size, " ", director.call("active_lines"))
 		await _shot("skill_shout_%dx%d" % [size.x, size.y])
 
+		director.call("clear_all")
+		for _try in 12:
+			director.call("force_skill_shout", tank, "SK_TNK_001")
+			var guard_lines: PackedStringArray = director.call("active_lines")
+			if not guard_lines.is_empty() and str(guard_lines[0]) != "방패 막기!":
+				break
+		director.call("tick", 0.25, false)
+		await _settle()
+		print("skill phrase ", size, " ", director.call("active_lines"))
+		await _shot("skill_phrase_%dx%d" % [size.x, size.y])
+
+		director.call("clear_all")
+		for _try in 12:
+			director.call("force_skill_shout", tank, "SK_TNK_001")
+			var guard_lines: PackedStringArray = director.call("active_lines")
+			if not guard_lines.is_empty() and str(guard_lines[0]) != "방패 막기!":
+				break
+		director.call("tick", 0.25, false)
+		await _settle()
+		print("skill phrase ", size, " ", director.call("active_lines"))
+		await _shot("skill_phrase_%dx%d" % [size.x, size.y])
+
 		director.call("tick", 2.4, false)
 		await _settle()
 		await _shot("skill_expired_%dx%d" % [size.x, size.y])
