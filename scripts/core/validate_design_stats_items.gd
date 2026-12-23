@@ -66,6 +66,26 @@ func _run() -> void:
 		_fail("lord base hp/atk want 220/20 got %s/%s" % [lord.get("hp"), lord.get("atk")])
 	else:
 		_pass("lord base HP=220 ATK=20")
+	if int(round(float(lord.get("mp", 0)))) != 220:
+		_fail("lord base MP want 220 got %s" % lord.get("mp"))
+	else:
+		_pass("lord base MP=220")
+	var lord_vit: Dictionary = MemberStatCalculator.compute_member({
+		"job": "lord", "level": 1,
+		"stats": {"str": 10, "int": 10, "vit": 12, "agi": 10, "wis": 10},
+	})
+	if float(lord_vit.get("mp", 0)) + 0.01 < float(lord_vit.get("hp", 0)):
+		_fail("lord VIT spend left MP %s below HP %s" % [lord_vit.get("mp"), lord_vit.get("hp")])
+	else:
+		_pass("lord MP stays at least HP after VIT spend")
+	for job_id in ["tank", "dps", "healer", "mage"]:
+		for lv in [1, 12, 100]:
+			var row: Dictionary = MemberStatCalculator.compute_member({"job": job_id, "level": lv, "grade": "C"})
+			if float(row.get("mp", 0)) + 0.01 < float(row.get("hp", 0)):
+				_fail("%s L%d MP %s below HP %s" % [job_id, lv, row.get("mp"), row.get("hp")])
+			elif absf(float(row.get("mp", 0)) - float(row.get("hp", 0))) > 0.01:
+				_fail("%s L%d MP %s != HP %s" % [job_id, lv, row.get("mp"), row.get("hp")])
+	_pass("job MP matches HP at L1/L12/L100")
 
 	# Starting party uses design grades
 	var members: Array = gs.get("members")

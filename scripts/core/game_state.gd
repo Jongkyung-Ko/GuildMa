@@ -1095,6 +1095,9 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 	)
 	m["traits"] = adv.get("traits", []).duplicate()
 	_apply_job_core_skills(m)
+	var portrait := str(adv.get("portrait", ""))
+	if portrait != "":
+		m["portrait"] = portrait
 	m["upkeep"] = int(adv.get("upkeep", 40))
 	m["in_party"] = false
 	## Grade is fixed at recruit (design v1.2); training/level-up must not change it.

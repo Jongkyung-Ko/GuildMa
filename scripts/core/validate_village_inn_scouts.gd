@@ -19,6 +19,24 @@ func _run() -> void:
 		"demonfall": 14,
 		"deadcrown": 14,
 		"abyssgate": 14,
+		"silvaren": 16,
+		"dewmere": 14,
+		"fireflyhollow": 14,
+		"frostleaf": 14,
+		"starmoss": 14,
+		"mistwell": 14,
+		"mossgate": 14,
+		"vinebridge": 14,
+		"duskleaf": 14,
+		"bloodbanner": 16,
+		"bonegate": 14,
+		"drumhollow": 14,
+		"ashdust": 14,
+		"chaincamp": 14,
+		"wolffang": 14,
+		"lavawood": 14,
+		"skullridge": 14,
+		"blackmaw": 14,
 	}
 	var expected_req := {
 		"elderwood": 89,
@@ -30,11 +48,36 @@ func _run() -> void:
 		"demonfall": 222,
 		"deadcrown": 255,
 		"abyssgate": 294,
+		"silvaren": 89,
+		"dewmere": 109,
+		"fireflyhollow": 129,
+		"frostleaf": 149,
+		"starmoss": 168,
+		"mistwell": 193,
+		"mossgate": 222,
+		"vinebridge": 255,
+		"duskleaf": 294,
+		"bloodbanner": 89,
+		"bonegate": 109,
+		"drumhollow": 129,
+		"ashdust": 149,
+		"chaincamp": 168,
+		"wolffang": 193,
+		"lavawood": 222,
+		"skullridge": 255,
+		"blackmaw": 294,
 	}
 	var jobs_need := ["tank", "dps", "healer", "mage"]
 	var prev_req := 0
 	var prev_level_max := 0
-	for vid in ["elderwood", "moonshadow", "mistfall", "frostheim", "stoneguard", "gravehall", "demonfall", "deadcrown", "abyssgate"]:
+	var village_order := [
+		"elderwood", "moonshadow", "mistfall", "frostheim", "stoneguard", "gravehall", "demonfall", "deadcrown", "abyssgate",
+		"silvaren", "dewmere", "fireflyhollow", "frostleaf", "starmoss", "mistwell", "mossgate", "vinebridge", "duskleaf",
+		"bloodbanner", "bonegate", "drumhollow", "ashdust", "chaincamp", "wolffang", "lavawood", "skullridge", "blackmaw",
+	]
+	for vid in village_order:
+		if str(vid) in ["silvaren", "bloodbanner"]:
+			prev_req = 0
 		var list: Array = gs.inn_adventurers_for_village(str(vid))
 		if list.size() != int(expected[vid]):
 			push_error("FAIL %s count %d != %d" % [vid, list.size(), int(expected[vid])])
@@ -181,5 +224,32 @@ func _run() -> void:
 		push_error("FAIL can_recruit false at req")
 		quit(1)
 		return
+	var names := {}
+	var links := {
+		"silvaren": "lunasil", "dewmere": "lunasil", "fireflyhollow": "lunasil",
+		"frostleaf": "arcadia", "starmoss": "arcadia", "mistwell": "arcadia",
+		"mossgate": "sylphid", "vinebridge": "sylphid", "duskleaf": "sylphid",
+		"bloodbanner": "gromgar", "bonegate": "gromgar", "drumhollow": "gromgar",
+		"ashdust": "kargash", "chaincamp": "kargash", "wolffang": "kargash",
+		"lavawood": "mordum", "skullridge": "mordum", "blackmaw": "mordum",
+	}
+	for adv in gs.adventurer_pool:
+		if typeof(adv) != TYPE_DICTIONARY:
+			continue
+		var scout_name := str(adv.get("name", ""))
+		if names.has(scout_name):
+			push_error("FAIL duplicate scout name %s" % scout_name)
+			quit(1)
+			return
+		names[scout_name] = true
+		var vid := str(adv.get("village_id", ""))
+		if not links.has(vid):
+			continue
+		var portrait := str(adv.get("portrait", ""))
+		var castle := str(links[vid])
+		if portrait == "" or not portrait.contains("/occupying/%s/" % castle) or not FileAccess.file_exists(portrait):
+			push_error("FAIL %s portrait %s" % [vid, portrait])
+			quit(1)
+			return
 	print("PASS village inn scouts villages=%d total_pool=%d" % [expected.size(), gs.adventurer_pool.size()])
 	quit(0)
