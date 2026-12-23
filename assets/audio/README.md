@@ -4,6 +4,11 @@
 
 - `sfx/` — WAV one-shots / loops from SFX Pack v1
 - `sfx/06_blacksmith_hammer.wav` — recorded anvil strike for blacksmith enhance and socket (OpenGameArt “Blacksmith's Hammer” by VishwaJai, CC0)
+- `sfx/skill/` — skill-cast voices and short magic effects
+  - `f1_` `f2_` `f3_` — Cici Fyre, RPG Voice Starter Pack, CC0. Female guild members.
+  - `m_` — John Carroll, Warrior Voice Pack, CC0. Male guild members.
+  - `fx_` — Zeno Studio, Fantasy Magic SFX, free for use in games. Spell whoosh and release.
+  - Skill voices play quieter than the base hit and magic one-shots.
 - `music/` — primary player-facing BGM (MP3)
 - `bgm/` — legacy MIDI/OGG pack (elite/mid + playlist still use OGG)
 

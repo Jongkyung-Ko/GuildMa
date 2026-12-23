@@ -15,6 +15,82 @@ const SFX_PATHS := {
 	"hammer": "res://assets/audio/sfx/06_blacksmith_hammer.wav",
 }
 
+## Skill-cast clips. Voices stay quieter than the base hit/magic one-shots.
+const SKILL_SFX_PATHS := {
+	"f1_attack1": "res://assets/audio/sfx/skill/f1_attack1.wav",
+	"f1_attack2": "res://assets/audio/sfx/skill/f1_attack2.wav",
+	"f1_attack3": "res://assets/audio/sfx/skill/f1_attack3.wav",
+	"f1_heal": "res://assets/audio/sfx/skill/f1_heal.wav",
+	"f1_cure": "res://assets/audio/sfx/skill/f1_cure.wav",
+	"f1_fire": "res://assets/audio/sfx/skill/f1_fire.wav",
+	"f1_ice": "res://assets/audio/sfx/skill/f1_ice.wav",
+	"f1_freeze": "res://assets/audio/sfx/skill/f1_freeze.wav",
+	"f2_attack1": "res://assets/audio/sfx/skill/f2_attack1.wav",
+	"f2_attack2": "res://assets/audio/sfx/skill/f2_attack2.wav",
+	"f2_attack3": "res://assets/audio/sfx/skill/f2_attack3.wav",
+	"f2_heal": "res://assets/audio/sfx/skill/f2_heal.wav",
+	"f2_cure": "res://assets/audio/sfx/skill/f2_cure.wav",
+	"f2_fire": "res://assets/audio/sfx/skill/f2_fire.wav",
+	"f2_ice": "res://assets/audio/sfx/skill/f2_ice.wav",
+	"f2_freeze": "res://assets/audio/sfx/skill/f2_freeze.wav",
+	"f3_attack1": "res://assets/audio/sfx/skill/f3_attack1.wav",
+	"f3_attack2": "res://assets/audio/sfx/skill/f3_attack2.wav",
+	"f3_attack3": "res://assets/audio/sfx/skill/f3_attack3.wav",
+	"f3_heal": "res://assets/audio/sfx/skill/f3_heal.wav",
+	"f3_cure": "res://assets/audio/sfx/skill/f3_cure.wav",
+	"f3_fire": "res://assets/audio/sfx/skill/f3_fire.wav",
+	"f3_ice": "res://assets/audio/sfx/skill/f3_ice.wav",
+	"f3_freeze": "res://assets/audio/sfx/skill/f3_freeze.wav",
+	"m_attack1": "res://assets/audio/sfx/skill/m_attack1.wav",
+	"m_attack2": "res://assets/audio/sfx/skill/m_attack2.wav",
+	"m_attack3": "res://assets/audio/sfx/skill/m_attack3.wav",
+	"m_attack4": "res://assets/audio/sfx/skill/m_attack4.wav",
+	"m_lightattack1": "res://assets/audio/sfx/skill/m_lightattack1.wav",
+	"m_lightattack2": "res://assets/audio/sfx/skill/m_lightattack2.wav",
+	"m_lightattack3": "res://assets/audio/sfx/skill/m_lightattack3.wav",
+	"m_lightattack4": "res://assets/audio/sfx/skill/m_lightattack4.wav",
+	"m_heavyattack1": "res://assets/audio/sfx/skill/m_heavyattack1.wav",
+	"m_heavyattack2": "res://assets/audio/sfx/skill/m_heavyattack2.wav",
+	"m_heavyattack3": "res://assets/audio/sfx/skill/m_heavyattack3.wav",
+	"m_defend1": "res://assets/audio/sfx/skill/m_defend1.wav",
+	"m_defend2": "res://assets/audio/sfx/skill/m_defend2.wav",
+	"m_hup1": "res://assets/audio/sfx/skill/m_hup1.wav",
+	"m_hup2": "res://assets/audio/sfx/skill/m_hup2.wav",
+	"m_hup3": "res://assets/audio/sfx/skill/m_hup3.wav",
+	"m_hut1": "res://assets/audio/sfx/skill/m_hut1.wav",
+	"m_hut2": "res://assets/audio/sfx/skill/m_hut2.wav",
+	"m_crit1": "res://assets/audio/sfx/skill/m_crit1.wav",
+	"m_crit2": "res://assets/audio/sfx/skill/m_crit2.wav",
+	"fx_whoosh1": "res://assets/audio/sfx/skill/fx_whoosh1.wav",
+	"fx_whoosh2": "res://assets/audio/sfx/skill/fx_whoosh2.wav",
+	"fx_whoosh3": "res://assets/audio/sfx/skill/fx_whoosh3.wav",
+	"fx_release1": "res://assets/audio/sfx/skill/fx_release1.wav",
+	"fx_release2": "res://assets/audio/sfx/skill/fx_release2.wav",
+	"fx_release3": "res://assets/audio/sfx/skill/fx_release3.wav",
+}
+
+## Known guild members. Recruits without a portrait fall back by job.
+const FEMALE_MEMBER_IDS := {
+	"m_dps": true, "m_healer": true, "m_mage": true,
+	"m_nera": true, "m_mira": true, "m_ysolde": true,
+	"m_hilda": true, "m_lune": true, "m_nia": true,
+}
+const MALE_MEMBER_IDS := {
+	"m_lord": true, "m_tank": true, "m_bram": true, "m_voss": true,
+	"m_quill": true, "m_orin": true, "m_soren": true, "m_theo": true,
+}
+const FEMALE_VOICE_BANK := {
+	"m_dps": "f1", "m_nera": "f1", "m_hilda": "f1",
+	"m_healer": "f2", "m_mira": "f2", "m_lune": "f2",
+	"m_mage": "f3", "m_ysolde": "f3", "m_nia": "f3",
+}
+
+## Base combat hit plays at 0.6 and magic at 0.7. Skill voices sit under those.
+const SKILL_VOICE_VOLUME := 0.32
+const SKILL_FX_VOLUME := 0.52
+const HIT_SFX_VOLUME := 0.6
+const MAGIC_SFX_VOLUME := 0.7
+
 const BGM_PATHS := {
 	## Title / town MP3s (unchanged).
 	"title": "res://assets/audio/music/sovereign_of_the_keep.mp3",
@@ -91,6 +167,10 @@ var _last_bgm_kick_msec: int = 0
 var _bgm_hold_pos: float = 0.0
 var _last_bgm_resume_msec: int = 0
 var _last_combat_sfx_msec: int = 0
+var _last_skill_sfx_msec: int = 0
+## Last skill-cast ids, for validation. Empty until a skill sound plays.
+var last_skill_voice_id: String = ""
+var last_skill_fx_id: String = ""
 
 
 func _is_web() -> bool:
@@ -138,13 +218,18 @@ func _ready() -> void:
 func _preload_sfx_cache() -> void:
 	_sfx_stream_cache.clear()
 	for id in SFX_PATHS.keys():
-		var path: String = SFX_PATHS[id]
-		if not ResourceLoader.exists(path):
-			continue
-		var s: AudioStream = load(path)
-		if s:
-			_sfx_stream_cache[id] = s
-			_register_sample(s)
+		_cache_sfx_stream(str(id), str(SFX_PATHS[id]))
+	for id in SKILL_SFX_PATHS.keys():
+		_cache_sfx_stream(str(id), str(SKILL_SFX_PATHS[id]))
+
+
+func _cache_sfx_stream(id: String, path: String) -> void:
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var s: AudioStream = load(path)
+	if s:
+		_sfx_stream_cache[id] = s
+		_register_sample(s)
 
 
 func _register_sample(stream: AudioStream) -> void:
@@ -450,8 +535,16 @@ func play_sfx(id: String, volume_scale: float = 1.0) -> void:
 	_play_sfx_voice(id, volume_scale)
 
 
+func _sfx_path(id: String) -> String:
+	if SFX_PATHS.has(id):
+		return str(SFX_PATHS[id])
+	if SKILL_SFX_PATHS.has(id):
+		return str(SKILL_SFX_PATHS[id])
+	return ""
+
+
 func _play_sfx_voice(id: String, volume_scale: float) -> void:
-	if not SFX_PATHS.has(id):
+	if _sfx_path(id) == "":
 		return
 	# Soft unlock on first SFX from a button (user already interacted).
 	# unlock_audio must never stop/seek BGM when already unlocked.
@@ -484,7 +577,7 @@ func _stream_for_player(p: AudioStreamPlayer, id: String) -> AudioStream:
 func _sfx_stream_for(id: String) -> AudioStream:
 	if _sfx_stream_cache.has(id):
 		return _sfx_stream_cache[id] as AudioStream
-	var path: String = SFX_PATHS.get(id, "")
+	var path: String = _sfx_path(id)
 	if path == "" or not ResourceLoader.exists(path):
 		push_warning("AudioManager: missing SFX %s" % path)
 		return null
@@ -515,11 +608,100 @@ func play_ui_click() -> void:
 
 
 func play_hit() -> void:
-	_play_combat_sfx("hit", 0.6)
+	_play_combat_sfx("hit", HIT_SFX_VOLUME)
 
 
 func play_magic() -> void:
-	_play_combat_sfx("magic", 0.7)
+	_play_combat_sfx("magic", MAGIC_SFX_VOLUME)
+
+
+func skill_voice_is_female(member_id: String, job: String) -> bool:
+	if FEMALE_MEMBER_IDS.has(member_id):
+		return true
+	if MALE_MEMBER_IDS.has(member_id):
+		return false
+	## Recruits have no portrait gender. Healers and mages use the female bank.
+	return job == "healer" or job == "mage"
+
+
+func skill_voice_ids(member_id: String, job: String, skill_id: String) -> Array[String]:
+	var ids: Array[String] = []
+	if skill_voice_is_female(member_id, job):
+		var bank := str(FEMALE_VOICE_BANK.get(member_id, "f2" if job == "healer" else "f3" if job == "mage" else "f1"))
+		match skill_id:
+			"SK_HLR_001":
+				ids.assign(["%s_heal" % bank, "%s_cure" % bank])
+			"SK_HLR_002":
+				ids.assign(["%s_cure" % bank, "%s_heal" % bank])
+			"SK_HLR_003":
+				ids.assign(["%s_heal" % bank])
+			"SK_MAG_002":
+				ids.assign(["%s_fire" % bank])
+			"SK_MAG_003":
+				ids.assign(["%s_ice" % bank, "%s_freeze" % bank])
+			"SK_MAG_001":
+				ids.assign(["%s_attack1" % bank, "%s_attack2" % bank, "%s_attack3" % bank])
+			_:
+				ids.assign(["%s_attack1" % bank, "%s_attack2" % bank, "%s_attack3" % bank])
+		return ids
+	match skill_id:
+		"SK_TNK_001":
+			ids.assign(["m_defend1", "m_defend2", "m_hut1"])
+		"SK_TNK_002":
+			ids.assign(["m_attack2", "m_attack3", "m_hup2"])
+		"SK_TNK_003":
+			ids.assign(["m_hup1", "m_hup3", "m_defend1"])
+		"SK_DPS_001":
+			ids.assign(["m_lightattack1", "m_lightattack2", "m_lightattack3", "m_lightattack4"])
+		"SK_DPS_002":
+			ids.assign(["m_attack1", "m_attack3", "m_attack4"])
+		"SK_DPS_003":
+			ids.assign(["m_heavyattack1", "m_heavyattack3", "m_crit1"])
+		"SK_LRD_001":
+			ids.assign(["m_attack1", "m_hup3"])
+		"SK_LRD_002":
+			ids.assign(["m_defend1", "m_hut2"])
+		"SK_LRD_003":
+			ids.assign(["m_heavyattack2", "m_crit2"])
+		"SK_HLR_001", "SK_HLR_002", "SK_HLR_003":
+			ids.assign(["m_hup3", "m_hut2"])
+		"SK_MAG_001", "SK_MAG_002", "SK_MAG_003":
+			ids.assign(["m_attack4", "m_hup1"])
+		_:
+			ids.assign(["m_attack1", "m_lightattack2"])
+	return ids
+
+
+func skill_fx_ids(skill_id: String) -> Array[String]:
+	var ids: Array[String] = []
+	match skill_id:
+		"SK_MAG_002":
+			ids.assign(["fx_release1", "fx_release2", "fx_release3"])
+		"SK_MAG_001", "SK_MAG_003", "SK_HLR_001", "SK_HLR_002", "SK_HLR_003":
+			ids.assign(["fx_whoosh1", "fx_whoosh2", "fx_whoosh3"])
+		_:
+			pass
+	return ids
+
+
+func play_skill_cast(member_id: String, job: String, skill_id: String) -> void:
+	## Cast shout plus, for spells, a short magic effect. Voices stay under hit/magic SFX.
+	## Separate from the hit throttle so a swing does not swallow the skill sound.
+	var now := Time.get_ticks_msec()
+	if now - _last_skill_sfx_msec < 70:
+		return
+	_last_skill_sfx_msec = now
+	last_skill_voice_id = ""
+	last_skill_fx_id = ""
+	var fx_ids := skill_fx_ids(skill_id)
+	if not fx_ids.is_empty():
+		last_skill_fx_id = fx_ids[randi() % fx_ids.size()]
+		_play_sfx_voice(last_skill_fx_id, SKILL_FX_VOLUME)
+	var voice_ids := skill_voice_ids(member_id, job, skill_id)
+	if voice_ids.is_empty():
+		return
+	last_skill_voice_id = voice_ids[randi() % voice_ids.size()]
+	_play_sfx_voice(last_skill_voice_id, SKILL_VOICE_VOLUME)
 
 
 func _play_combat_sfx(id: String, volume_scale: float) -> void:

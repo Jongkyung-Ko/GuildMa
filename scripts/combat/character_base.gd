@@ -1834,6 +1834,10 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 		var director: Node = _manager.get_bark_director()
 		if director != null and director.has_method("notify_skill_used"):
 			director.notify_skill_used(self, skill_id)
+	if team == Team.ALLY:
+		var skill_audio := get_node_or_null("/root/AudioManager")
+		if skill_audio != null and skill_audio.has_method("play_skill_cast"):
+			skill_audio.play_skill_cast(member_id, job, skill_id)
 	if not _begin_skill_cast(skill_id):
 		_begin_skill_swing()
 	_skill_cast_skip_fx = false
