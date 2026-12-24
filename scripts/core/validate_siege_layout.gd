@@ -855,9 +855,9 @@ func _check_lane_area() -> void:
 	var plate := Rect2(0, 0, 4288, 3104)
 	var chambers: Array = []
 	var expect_center := {
-		"서문": Vector2(890, 1240),
+		"서문": Vector2(890, 1392),
 		"중문": Vector2(2145, 2160),
-		"동문": Vector2(3400, 1240),
+		"동문": Vector2(3400, 1392),
 	}
 	for gate in ["서문", "중문", "동문"]:
 		var z: Dictionary = zones.of(gate)

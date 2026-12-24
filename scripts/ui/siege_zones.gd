@@ -14,10 +14,11 @@ const MOUTH_DEPTH := 400.0
 ## How wide the walkable mouth is (perpendicular to travel). Was 96; now 2×.
 const MOUTH_SPAN := 192.0
 ## Painted gate passages on the current 4288×3104 plates (human / elf / orc share the layout).
+## 서문/동문 sit on the east-west road through the lower gate pair, not the upper wall walk.
 const GATE_CENTER := {
-	"서문": Vector2(890, 1240),
+	"서문": Vector2(890, 1392),
 	"중문": Vector2(2145, 2160),
-	"동문": Vector2(3400, 1240),
+	"동문": Vector2(3400, 1392),
 }
 
 
@@ -58,15 +59,16 @@ static func _build_zone(gate: String) -> Dictionary:
 			# Depth = travel length (x); span = walkable width (y).
 			var mouth := Rect2(center.x - MOUTH_DEPTH * 0.5, center.y - MOUTH_SPAN * 0.5, MOUTH_DEPTH, MOUTH_SPAN)
 			var outside_end := mouth.position.x + 120.0
-			var outside := Rect2(16, 820, outside_end - 16.0, 840)
-			var inside := Rect2(outside_end + STAGE_GAP, 929, 707, 622)
+			# Chambers stay centered on the road axis through the gate.
+			var outside := Rect2(16, center.y - 420.0, outside_end - 16.0, 840)
+			var inside := Rect2(outside_end + STAGE_GAP, center.y - 311.0, 707, 622)
 			return {"outside": outside, "mouth": mouth, "inside": inside}
 		"동문":
 			# Mouth centered on the east passage. Outside east, inside west.
 			var mouth := Rect2(center.x - MOUTH_DEPTH * 0.5, center.y - MOUTH_SPAN * 0.5, MOUTH_DEPTH, MOUTH_SPAN)
 			var inside_end := mouth.position.x + 120.0
-			var inside := Rect2(inside_end - 707.0, 929, 707, 622)
-			var outside := Rect2(inside_end + STAGE_GAP, 929, 735, 622)
+			var inside := Rect2(inside_end - 707.0, center.y - 311.0, 707, 622)
+			var outside := Rect2(inside_end + STAGE_GAP, center.y - 311.0, 735, 622)
 			return {"outside": outside, "mouth": mouth, "inside": inside}
 		_:
 			# Center gate: defenders north, attackers south.
