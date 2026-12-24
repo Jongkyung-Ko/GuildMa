@@ -152,6 +152,9 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 	var icon_size: float = float(opts.get("icon_size", 72))
 	var min_w: float = float(opts.get("min_w", 118))
 	var min_h: float = float(opts.get("min_h", 148))
+	var name_size: int = int(opts.get("name_size", 12))
+	var price_size: int = int(opts.get("price_size", 12))
+	var sub_size: int = int(opts.get("sub_size", 11))
 
 	var cell := Button.new()
 	cell.flat = true
@@ -166,12 +169,14 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 	var vb := VBoxContainer.new()
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_theme_constant_override("separation", 4)
+	if bool(opts.get("center_content", false)):
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	wrap.add_child(vb)
 	var icon_row := CenterContainer.new()
 	icon_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon_row.add_child(make_icon_frame(item, icon_size, enhance, selected))
 	vb.add_child(icon_row)
-	var name_l := UIStyle.label(str(item.get("name")), 12, UIStyle.TEXT)
+	var name_l := UIStyle.label(str(item.get("name")), name_size, UIStyle.TEXT)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
 	name_l.custom_minimum_size = Vector2(maxf(0.0, min_w - 16.0), 0)
@@ -181,11 +186,11 @@ static func make_item_card(item: Dictionary, opts: Dictionary = {}) -> Button:
 		rar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(rar)
 	if price_text != "":
-		var pl := UIStyle.label(price_text, 12, UIStyle.GOLD_BRIGHT)
+		var pl := UIStyle.label(price_text, price_size, UIStyle.GOLD_BRIGHT)
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(pl)
 	if sub_text != "":
-		var sl := UIStyle.label(sub_text, 11, UIStyle.TEXT_DIM)
+		var sl := UIStyle.label(sub_text, sub_size, UIStyle.TEXT_DIM)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(sl)
 	return cell

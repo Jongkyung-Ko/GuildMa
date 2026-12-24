@@ -23,6 +23,12 @@ class WorkshopPanelRoot extends Control:
 	var _feedback: Label
 	var _crafting: bool = false
 	var _short: bool = false
+	var _scroll: ScrollContainer
+	var _fitting: bool = false
+	var _fit_tries: int = 0
+	var _fit_icon: float = 160.0
+	var _fit_card_h: float = 280.0
+	var _fit_card_w: float = 220.0
 
 	func build() -> void:
 		name = "WorkshopPanelRoot"
@@ -79,14 +85,19 @@ class WorkshopPanelRoot extends Control:
 		vb.add_child(hint)
 
 		var scroll := ScrollContainer.new()
+		scroll.name = "WorkshopGridScroll"
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.resized.connect(_queue_fit)
 		vb.add_child(scroll)
+		_scroll = scroll
 		_grid = GridContainer.new()
-		_grid.columns = 2 if _short else 3
-		_grid.add_theme_constant_override("h_separation", 8)
-		_grid.add_theme_constant_override("v_separation", 8)
+		## Two wide cards keep each icon large enough to read, on both landscape sizes.
+		_grid.columns = 2
+		_grid.add_theme_constant_override("h_separation", 10)
+		_grid.add_theme_constant_override("v_separation", 10)
 		_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(_grid)
 
@@ -132,6 +143,7 @@ class WorkshopPanelRoot extends Control:
 		_ensure_selection()
 		_populate_grid()
 		_populate_detail()
+		_queue_fit()
 
 	func _ensure_selection() -> void:
 		var recipes: Array = GameState.workshop_recipes()
@@ -139,6 +151,69 @@ class WorkshopPanelRoot extends Control:
 			if str(row.get("id", "")) == selected_id:
 				return
 		selected_id = str(recipes[0].get("id", "")) if recipes.size() > 0 else ""
+
+	func _queue_fit() -> void:
+		call_deferred("_fit_grid_cards")
+
+	func _caption_h() -> float:
+		## Name, cost, and owned count under the icon, plus card padding.
+		return 118.0 if _short else 128.0
+
+	func _fit_grid_cards() -> void:
+		## One full row of large icons. Later rows stay reachable by scrolling down.
+		if _fitting or _scroll == null or not is_instance_valid(_scroll):
+			return
+		if _grid == null or not is_instance_valid(_grid) or _grid.get_child_count() == 0:
+			return
+		if not (_grid.get_child(0) is Control):
+			return
+		var host_box := _scroll.get_parent() as Control
+		if host_box == null or host_box.size.y < 40.0 or _scroll.size.x < 40.0:
+			_fit_tries += 1
+			if _fit_tries < 16 and is_inside_tree():
+				call_deferred("_fit_grid_cards")
+			return
+		var below := 0.0
+		if _feedback != null and is_instance_valid(_feedback):
+			below = _feedback.size.y + float(host_box.get_theme_constant("separation"))
+		var avail_h := host_box.size.y - _scroll.position.y - below
+		var grid_w := _grid.size.x
+		if grid_w < 40.0:
+			grid_w = _scroll.size.x
+		if avail_h < 80.0 or grid_w < 80.0:
+			_fit_tries += 1
+			if _fit_tries < 16 and is_inside_tree():
+				call_deferred("_fit_grid_cards")
+			return
+		_fit_tries = 0
+		var cols := 2
+		_grid.columns = cols
+		var sep_h := float(_grid.get_theme_constant("h_separation"))
+		var card_w := (grid_w - sep_h * float(cols - 1)) / float(cols)
+		var card_h := floorf(avail_h)
+		var icon := floorf(minf(card_w - 36.0, card_h - _caption_h()))
+		icon = maxf(icon, 96.0)
+		var changed := absf(icon - _fit_icon) > 1.0 or absf(card_h - _fit_card_h) > 1.0 or absf(card_w - _fit_card_w) > 1.0
+		_fit_icon = icon
+		_fit_card_h = card_h
+		_fit_card_w = card_w
+		if changed:
+			_fitting = true
+			_populate_grid()
+			_fitting = false
+			call_deferred("_snap_fitted_row")
+			return
+		_snap_fitted_row()
+
+	func _snap_fitted_row() -> void:
+		if _scroll == null or not is_instance_valid(_scroll):
+			return
+		if absf(_scroll.custom_minimum_size.y - _fit_card_h) < 0.5 and _scroll.size_flags_vertical == Control.SIZE_SHRINK_BEGIN:
+			return
+		_fitting = true
+		_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_scroll.custom_minimum_size.y = _fit_card_h
+		_fitting = false
 
 	func _cost_of(item_id: String) -> int:
 		for row in GameState.workshop_recipes():
@@ -167,9 +242,13 @@ class WorkshopPanelRoot extends Control:
 			"sub_text": "보유 x%d" % GameState.inventory_qty(id),
 			"show_rarity": false,
 			"gold_border": true,
-			"icon_size": 52 if _short else 68,
+			"icon_size": _fit_icon,
 			"min_w": 0,
-			"min_h": 112 if _short else 136,
+			"min_h": _fit_card_h,
+			"center_content": true,
+			"name_size": 16 if _short else 18,
+			"price_size": 14 if _short else 16,
+			"sub_size": 13 if _short else 14,
 		})
 		cell.name = "WorkshopItemCard_%s" % id
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -193,7 +272,7 @@ class WorkshopPanelRoot extends Control:
 		var item := GameState.get_item(selected_id)
 		var cost := _cost_of(selected_id)
 		var hero := TextureRect.new()
-		hero.custom_minimum_size = Vector2(0, 72 if _short else 128)
+		hero.custom_minimum_size = Vector2(0, 148 if _short else 196)
 		hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hero.texture = ItemUI.load_icon(item)

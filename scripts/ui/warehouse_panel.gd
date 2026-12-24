@@ -29,6 +29,7 @@ class WarehousePanelRoot extends Control:
 	var _scroll: ScrollContainer
 	var _short: bool = false
 	var _snapping: bool = false
+	var _snap_tries: int = 0
 
 	func build() -> void:
 		name = "WarehousePanelRoot"
@@ -340,9 +341,12 @@ class WarehousePanelRoot extends Control:
 		if _grid == null or not is_instance_valid(_grid) or _grid.get_child_count() == 0:
 			return
 		var card := _grid.get_child(0) as Control
-		if card == null or card.size.y < 8.0:
-			call_deferred("_snap_grid_rows")
+		if card == null or not is_instance_valid(card) or card.size.y < 8.0:
+			_snap_tries += 1
+			if _snap_tries < 16 and is_inside_tree():
+				call_deferred("_snap_grid_rows")
 			return
+		_snap_tries = 0
 		var host_box := _scroll.get_parent() as Control
 		if host_box == null or host_box.size.y < 8.0:
 			return
