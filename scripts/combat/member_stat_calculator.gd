@@ -115,6 +115,10 @@ static func compute_lord(member: Dictionary) -> Dictionary:
 					derived["dodge"] = float(derived.get("dodge", design.get("common", {}).get("base_dodge_chance", 0.03))) + amount / 100.0
 				_:
 					derived[eff_key] = float(derived.get(eff_key, 0.0)) + amount
+	## Point spend can raise HP faster than MP (VIT +12 HP, WIS +8 MP).
+	## Keep max MP at least as high as max HP so the first hunt pool does not fall behind.
+	if float(derived.get("mp", 0.0)) < float(derived.get("hp", 0.0)):
+		derived["mp"] = float(derived.get("hp", 0.0))
 	var dodge_cap: float = float(lord.get("dodge_cap", 0.35))
 	derived["dodge"] = clampf(float(derived.get("dodge", design.get("common", {}).get("base_dodge_chance", 0.03))), 0.0, dodge_cap)
 	if not derived.has("crit"):

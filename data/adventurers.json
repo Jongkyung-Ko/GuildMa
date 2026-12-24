@@ -1,5 +1,5 @@
 {
-  "note": "Inn scouts filtered by village_id. village_id and design_village follow village_boss_links (Central elderwood/moonshadow/mistfall = 1–3, North frostheim/stoneguard/gravehall = 4–6, South demonfall/deadcrown/abyssgate = 7–9). req_reputation = village ceiling: starting_reputation(10) + one clear of each mission type (q_exterminate/q_herb/q_escort/q_ruins) in that village (base rep × village_band_mult). Runtime recruit fame scales by CP: first village lowest CP needs starting reputation, later villages lowest CP need the previous village ceiling, and the highest CP still needs this village ceiling. Scout levels sit inside that village hunt rec_level range. See Design_Documents/GuildMaster_Inn_Scouts_v1.0.md.",
+  "note": "Inn scouts filtered by village_id. village_id and design_village follow village_boss_links (human Central/North/South = 1–9, elf = 10–18, orc = 19–27). req_reputation = village ceiling: starting_reputation(10) + one clear of each mission type in that village band (base rep × village_band_mult). Elf and orc bands reuse the same multipliers as human bands 1–9. Runtime recruit fame scales by CP. Scout levels sit inside that village hunt rec_level range. See Design_Documents/GuildMaster_Inn_Scouts_v1.0.md.",
   "pool": [
     {
       "id": "adv_gray",
@@ -3328,6 +3328,6918 @@
       "int": 17,
       "wis": 17,
       "req_reputation": 294
+    },
+    {
+      "id": "adv_elf_silvaren_01_tank",
+      "name": "아엘린",
+      "job": "tank",
+      "level": 201,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 11055,
+      "upkeep": 3015,
+      "str": 32,
+      "vit": 34,
+      "agi": 28,
+      "int": 27,
+      "wis": 28,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_01.png"
+    },
+    {
+      "id": "adv_elf_silvaren_02_tank",
+      "name": "실피르",
+      "job": "tank",
+      "level": 202,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "든든함"
+      ],
+      "contract": 26933,
+      "upkeep": 2693,
+      "str": 32,
+      "vit": 34,
+      "agi": 28,
+      "int": 26,
+      "wis": 27,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_02.png"
+    },
+    {
+      "id": "adv_elf_silvaren_03_tank",
+      "name": "루미엔",
+      "job": "tank",
+      "level": 204,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 11016,
+      "upkeep": 1224,
+      "str": 32,
+      "vit": 34,
+      "agi": 28,
+      "int": 27,
+      "wis": 28,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_03.png"
+    },
+    {
+      "id": "adv_elf_silvaren_04_tank",
+      "name": "에리델",
+      "job": "tank",
+      "level": 205,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "드워프의 인내"
+      ],
+      "contract": 37583,
+      "upkeep": 3075,
+      "str": 34,
+      "vit": 38,
+      "agi": 27,
+      "int": 27,
+      "wis": 28,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_04.png"
+    },
+    {
+      "id": "adv_elf_silvaren_05_tank",
+      "name": "노에린",
+      "job": "tank",
+      "level": 208,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 14098,
+      "upkeep": 1040,
+      "str": 33,
+      "vit": 35,
+      "agi": 29,
+      "int": 28,
+      "wis": 29,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_05.png"
+    },
+    {
+      "id": "adv_elf_silvaren_06_dps",
+      "name": "미리안",
+      "job": "dps",
+      "level": 201,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 11055,
+      "upkeep": 3015,
+      "str": 33,
+      "vit": 29,
+      "agi": 34,
+      "int": 27,
+      "wis": 27,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_01.png"
+    },
+    {
+      "id": "adv_elf_silvaren_07_dps",
+      "name": "리안델",
+      "job": "dps",
+      "level": 202,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 30300,
+      "upkeep": 2828,
+      "str": 33,
+      "vit": 29,
+      "agi": 35,
+      "int": 27,
+      "wis": 26,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_02.png"
+    },
+    {
+      "id": "adv_elf_silvaren_08_dps",
+      "name": "이실라",
+      "job": "dps",
+      "level": 203,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "그림자"
+      ],
+      "contract": 25375,
+      "upkeep": 2436,
+      "str": 31,
+      "vit": 28,
+      "agi": 37,
+      "int": 28,
+      "wis": 27,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_03.png"
+    },
+    {
+      "id": "adv_elf_silvaren_09_dps",
+      "name": "달리아",
+      "job": "dps",
+      "level": 205,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 14008,
+      "upkeep": 1025,
+      "str": 33,
+      "vit": 29,
+      "agi": 34,
+      "int": 27,
+      "wis": 27,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_04.png"
+    },
+    {
+      "id": "adv_elf_silvaren_10_dps",
+      "name": "시오넬",
+      "job": "dps",
+      "level": 209,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 17765,
+      "upkeep": 1296,
+      "str": 35,
+      "vit": 30,
+      "agi": 36,
+      "int": 28,
+      "wis": 28,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_05.png"
+    },
+    {
+      "id": "adv_elf_silvaren_11_healer",
+      "name": "테넬",
+      "job": "healer",
+      "level": 202,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 10773,
+      "upkeep": 2020,
+      "str": 27,
+      "vit": 30,
+      "agi": 29,
+      "int": 31,
+      "wis": 34,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_01.png"
+    },
+    {
+      "id": "adv_elf_silvaren_12_healer",
+      "name": "실에나",
+      "job": "healer",
+      "level": 204,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "자비"
+      ],
+      "contract": 28560,
+      "upkeep": 2448,
+      "str": 27,
+      "vit": 30,
+      "agi": 29,
+      "int": 31,
+      "wis": 36,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_02.png"
+    },
+    {
+      "id": "adv_elf_silvaren_13_healer",
+      "name": "하이넬",
+      "job": "healer",
+      "level": 206,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 14126,
+      "upkeep": 1030,
+      "str": 27,
+      "vit": 30,
+      "agi": 29,
+      "int": 31,
+      "wis": 34,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_03.png"
+    },
+    {
+      "id": "adv_elf_silvaren_14_mage",
+      "name": "아엘라",
+      "job": "mage",
+      "level": 203,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "집중"
+      ],
+      "contract": 32988,
+      "upkeep": 2791,
+      "str": 26,
+      "vit": 28,
+      "agi": 29,
+      "int": 36,
+      "wis": 32,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_01.png"
+    },
+    {
+      "id": "adv_elf_silvaren_15_mage",
+      "name": "실레나",
+      "job": "mage",
+      "level": 203,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 11165,
+      "upkeep": 1522,
+      "str": 26,
+      "vit": 28,
+      "agi": 29,
+      "int": 35,
+      "wis": 32,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_02.png"
+    },
+    {
+      "id": "adv_elf_silvaren_16_mage",
+      "name": "라에나",
+      "job": "mage",
+      "level": 207,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "silvaren",
+      "design_village": 10,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 14231,
+      "upkeep": 1035,
+      "str": 27,
+      "vit": 29,
+      "agi": 30,
+      "int": 36,
+      "wis": 33,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_03.png"
+    },
+    {
+      "id": "adv_elf_dewmere_01_tank",
+      "name": "아리엔",
+      "job": "tank",
+      "level": 213,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 11715,
+      "upkeep": 852,
+      "str": 33,
+      "vit": 35,
+      "agi": 29,
+      "int": 28,
+      "wis": 29,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_06.png"
+    },
+    {
+      "id": "adv_elf_dewmere_02_tank",
+      "name": "페넬",
+      "job": "tank",
+      "level": 215,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "용병"
+      ],
+      "contract": 12094,
+      "upkeep": 941,
+      "str": 34,
+      "vit": 35,
+      "agi": 29,
+      "int": 27,
+      "wis": 28,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_07.png"
+    },
+    {
+      "id": "adv_elf_dewmere_03_tank",
+      "name": "이올라",
+      "job": "tank",
+      "level": 216,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 14739,
+      "upkeep": 1080,
+      "str": 34,
+      "vit": 36,
+      "agi": 30,
+      "int": 29,
+      "wis": 30,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_08.png"
+    },
+    {
+      "id": "adv_elf_dewmere_04_dps",
+      "name": "칼렌",
+      "job": "dps",
+      "level": 213,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 11715,
+      "upkeep": 852,
+      "str": 34,
+      "vit": 30,
+      "agi": 35,
+      "int": 28,
+      "wis": 28,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_06.png"
+    },
+    {
+      "id": "adv_elf_dewmere_05_dps",
+      "name": "로렐",
+      "job": "dps",
+      "level": 217,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "쾌검"
+      ],
+      "contract": 14467,
+      "upkeep": 1025,
+      "str": 35,
+      "vit": 30,
+      "agi": 36,
+      "int": 28,
+      "wis": 27,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_07.png"
+    },
+    {
+      "id": "adv_elf_dewmere_06_dps",
+      "name": "레실",
+      "job": "dps",
+      "level": 217,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 14828,
+      "upkeep": 1085,
+      "str": 35,
+      "vit": 31,
+      "agi": 36,
+      "int": 29,
+      "wis": 29,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_08.png"
+    },
+    {
+      "id": "adv_elf_dewmere_07_dps",
+      "name": "모레인",
+      "job": "dps",
+      "level": 220,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "암살"
+      ],
+      "contract": 18752,
+      "upkeep": 1362,
+      "str": 36,
+      "vit": 31,
+      "agi": 37,
+      "int": 29,
+      "wis": 29,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_09.png"
+    },
+    {
+      "id": "adv_elf_dewmere_08_healer",
+      "name": "벨리안",
+      "job": "healer",
+      "level": 214,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 11699,
+      "upkeep": 856,
+      "str": 28,
+      "vit": 31,
+      "agi": 30,
+      "int": 32,
+      "wis": 35,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_04.png"
+    },
+    {
+      "id": "adv_elf_dewmere_09_healer",
+      "name": "제린",
+      "job": "healer",
+      "level": 216,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "온화"
+      ],
+      "contract": 12706,
+      "upkeep": 953,
+      "str": 28,
+      "vit": 31,
+      "agi": 30,
+      "int": 32,
+      "wis": 36,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_05.png"
+    },
+    {
+      "id": "adv_elf_dewmere_10_healer",
+      "name": "테린",
+      "job": "healer",
+      "level": 218,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 14916,
+      "upkeep": 1090,
+      "str": 29,
+      "vit": 32,
+      "agi": 31,
+      "int": 33,
+      "wis": 36,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_06.png"
+    },
+    {
+      "id": "adv_elf_dewmere_11_healer",
+      "name": "넬리안",
+      "job": "healer",
+      "level": 221,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 18785,
+      "upkeep": 1366,
+      "str": 29,
+      "vit": 32,
+      "agi": 31,
+      "int": 33,
+      "wis": 37,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_07.png"
+    },
+    {
+      "id": "adv_elf_dewmere_12_mage",
+      "name": "루엘",
+      "job": "mage",
+      "level": 215,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 11825,
+      "upkeep": 860,
+      "str": 28,
+      "vit": 30,
+      "agi": 31,
+      "int": 37,
+      "wis": 34,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_04.png"
+    },
+    {
+      "id": "adv_elf_dewmere_13_mage",
+      "name": "소렐",
+      "job": "mage",
+      "level": 218,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "화염친화"
+      ],
+      "contract": 14916,
+      "upkeep": 1033,
+      "str": 27,
+      "vit": 29,
+      "agi": 30,
+      "int": 38,
+      "wis": 33,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_05.png"
+    },
+    {
+      "id": "adv_elf_dewmere_14_mage",
+      "name": "아샨",
+      "job": "mage",
+      "level": 219,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "dewmere",
+      "design_village": 11,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 15001,
+      "upkeep": 1095,
+      "str": 28,
+      "vit": 30,
+      "agi": 31,
+      "int": 37,
+      "wis": 34,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_06.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_01_tank",
+      "name": "요렌",
+      "job": "tank",
+      "level": 225,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 12375,
+      "upkeep": 900,
+      "str": 35,
+      "vit": 37,
+      "agi": 31,
+      "int": 30,
+      "wis": 31,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_09.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_02_tank",
+      "name": "이안델",
+      "job": "tank",
+      "level": 227,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 14593,
+      "upkeep": 892,
+      "str": 36,
+      "vit": 37,
+      "agi": 29,
+      "int": 28,
+      "wis": 29,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_10.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_03_tank",
+      "name": "차엘",
+      "job": "tank",
+      "level": 228,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 15646,
+      "upkeep": 1140,
+      "str": 35,
+      "vit": 37,
+      "agi": 31,
+      "int": 30,
+      "wis": 31,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_tank_11.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_04_dps",
+      "name": "타엘",
+      "job": "dps",
+      "level": 225,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 12375,
+      "upkeep": 900,
+      "str": 36,
+      "vit": 32,
+      "agi": 37,
+      "int": 30,
+      "wis": 30,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_10.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_05_dps",
+      "name": "후엘",
+      "job": "dps",
+      "level": 229,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "야습"
+      ],
+      "contract": 12213,
+      "upkeep": 763,
+      "str": 36,
+      "vit": 31,
+      "agi": 37,
+      "int": 28,
+      "wis": 27,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_11.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_06_dps",
+      "name": "가엘린",
+      "job": "dps",
+      "level": 229,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 15725,
+      "upkeep": 1145,
+      "str": 36,
+      "vit": 32,
+      "agi": 37,
+      "int": 30,
+      "wis": 30,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_dps_12.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_07_healer",
+      "name": "나린",
+      "job": "healer",
+      "level": 226,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 12388,
+      "upkeep": 904,
+      "str": 30,
+      "vit": 33,
+      "agi": 32,
+      "int": 34,
+      "wis": 37,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_08.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_08_healer",
+      "name": "라일렌",
+      "job": "healer",
+      "level": 228,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "정화"
+      ],
+      "contract": 14938,
+      "upkeep": 904,
+      "str": 28,
+      "vit": 32,
+      "agi": 31,
+      "int": 33,
+      "wis": 38,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_09.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_09_healer",
+      "name": "메린",
+      "job": "healer",
+      "level": 230,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 15803,
+      "upkeep": 1150,
+      "str": 30,
+      "vit": 33,
+      "agi": 32,
+      "int": 34,
+      "wis": 37,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_10.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_10_healer",
+      "name": "바엘",
+      "job": "healer",
+      "level": 232,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은총"
+      ],
+      "contract": 19755,
+      "upkeep": 1434,
+      "str": 31,
+      "vit": 35,
+      "agi": 33,
+      "int": 36,
+      "wis": 39,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_healer_11.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_11_mage",
+      "name": "샤린",
+      "job": "mage",
+      "level": 227,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 15566,
+      "upkeep": 1135,
+      "str": 29,
+      "vit": 31,
+      "agi": 32,
+      "int": 38,
+      "wis": 35,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_07.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_12_mage",
+      "name": "아델린",
+      "job": "mage",
+      "level": 231,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 19635,
+      "upkeep": 1429,
+      "str": 30,
+      "vit": 32,
+      "agi": 33,
+      "int": 40,
+      "wis": 37,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_08.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_13_mage",
+      "name": "오리엔",
+      "job": "mage",
+      "level": 231,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "심연학"
+      ],
+      "contract": 17325,
+      "upkeep": 1011,
+      "str": 27,
+      "vit": 30,
+      "agi": 31,
+      "int": 40,
+      "wis": 35,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_09.png"
+    },
+    {
+      "id": "adv_elf_fireflyhollow_14_mage",
+      "name": "이리엘",
+      "job": "mage",
+      "level": 233,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "fireflyhollow",
+      "design_village": 12,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성"
+      ],
+      "contract": 19805,
+      "upkeep": 1439,
+      "str": 30,
+      "vit": 32,
+      "agi": 33,
+      "int": 40,
+      "wis": 37,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/lunasil/lunasil_mage_10.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_01_tank",
+      "name": "제이라",
+      "job": "tank",
+      "level": 237,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 13035,
+      "upkeep": 948,
+      "str": 36,
+      "vit": 38,
+      "agi": 32,
+      "int": 31,
+      "wis": 32,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_01.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_02_tank",
+      "name": "켈린",
+      "job": "tank",
+      "level": 239,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호수"
+      ],
+      "contract": 15535,
+      "upkeep": 896,
+      "str": 37,
+      "vit": 38,
+      "agi": 30,
+      "int": 28,
+      "wis": 30,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_02.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_03_tank",
+      "name": "트리엘",
+      "job": "tank",
+      "level": 240,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 16449,
+      "upkeep": 1200,
+      "str": 37,
+      "vit": 39,
+      "agi": 33,
+      "int": 32,
+      "wis": 33,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_03.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_04_tank",
+      "name": "헤일린",
+      "job": "tank",
+      "level": 245,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "대치"
+      ],
+      "contract": 20878,
+      "upkeep": 1518,
+      "str": 38,
+      "vit": 40,
+      "agi": 33,
+      "int": 32,
+      "wis": 33,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_04.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_05_dps",
+      "name": "세라엘",
+      "job": "dps",
+      "level": 237,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 13035,
+      "upkeep": 948,
+      "str": 37,
+      "vit": 33,
+      "agi": 38,
+      "int": 31,
+      "wis": 31,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_01.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_06_dps",
+      "name": "엘디르",
+      "job": "dps",
+      "level": 241,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "추적"
+      ],
+      "contract": 15493,
+      "upkeep": 889,
+      "str": 37,
+      "vit": 32,
+      "agi": 38,
+      "int": 29,
+      "wis": 28,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_02.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_07_dps",
+      "name": "이레나",
+      "job": "dps",
+      "level": 241,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 16526,
+      "upkeep": 1205,
+      "str": 38,
+      "vit": 34,
+      "agi": 39,
+      "int": 32,
+      "wis": 32,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_03.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_08_healer",
+      "name": "카일렌",
+      "job": "healer",
+      "level": 238,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 16355,
+      "upkeep": 1190,
+      "str": 31,
+      "vit": 34,
+      "agi": 33,
+      "int": 35,
+      "wis": 38,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_01.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_09_healer",
+      "name": "테리온",
+      "job": "healer",
+      "level": 242,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 16602,
+      "upkeep": 1210,
+      "str": 32,
+      "vit": 35,
+      "agi": 34,
+      "int": 36,
+      "wis": 39,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_02.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_10_healer",
+      "name": "파엘린",
+      "job": "healer",
+      "level": 242,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "대지의가호"
+      ],
+      "contract": 18009,
+      "upkeep": 1013,
+      "str": 29,
+      "vit": 33,
+      "agi": 32,
+      "int": 34,
+      "wis": 40,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_03.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_11_mage",
+      "name": "노엘린",
+      "job": "mage",
+      "level": 239,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 16431,
+      "upkeep": 1195,
+      "str": 31,
+      "vit": 33,
+      "agi": 34,
+      "int": 40,
+      "wis": 37,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_01.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_12_mage",
+      "name": "마렌",
+      "job": "mage",
+      "level": 240,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "고목의속삭임"
+      ],
+      "contract": 16390,
+      "upkeep": 937,
+      "str": 28,
+      "vit": 31,
+      "agi": 32,
+      "int": 39,
+      "wis": 36,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_02.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_13_mage",
+      "name": "베린",
+      "job": "mage",
+      "level": 243,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 20710,
+      "upkeep": 1502,
+      "str": 31,
+      "vit": 33,
+      "agi": 35,
+      "int": 41,
+      "wis": 38,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_03.png"
+    },
+    {
+      "id": "adv_elf_frostleaf_14_mage",
+      "name": "사리엘",
+      "job": "mage",
+      "level": 244,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "frostleaf",
+      "design_village": 13,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "연구"
+      ],
+      "contract": 20767,
+      "upkeep": 1513,
+      "str": 31,
+      "vit": 33,
+      "agi": 35,
+      "int": 41,
+      "wis": 38,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_04.png"
+    },
+    {
+      "id": "adv_elf_starmoss_01_tank",
+      "name": "아넬",
+      "job": "tank",
+      "level": 249,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 13695,
+      "upkeep": 996,
+      "str": 38,
+      "vit": 40,
+      "agi": 34,
+      "int": 33,
+      "wis": 34,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_05.png"
+    },
+    {
+      "id": "adv_elf_starmoss_02_tank",
+      "name": "에르윈",
+      "job": "tank",
+      "level": 251,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "월갑"
+      ],
+      "contract": 18342,
+      "upkeep": 1014,
+      "str": 39,
+      "vit": 40,
+      "agi": 31,
+      "int": 29,
+      "wis": 31,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_06.png"
+    },
+    {
+      "id": "adv_elf_starmoss_03_tank",
+      "name": "오델",
+      "job": "tank",
+      "level": 252,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 17307,
+      "upkeep": 1260,
+      "str": 38,
+      "vit": 40,
+      "agi": 34,
+      "int": 33,
+      "wis": 34,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_07.png"
+    },
+    {
+      "id": "adv_elf_starmoss_04_tank",
+      "name": "유린",
+      "job": "tank",
+      "level": 256,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 21782,
+      "upkeep": 1585,
+      "str": 40,
+      "vit": 42,
+      "agi": 36,
+      "int": 35,
+      "wis": 36,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_08.png"
+    },
+    {
+      "id": "adv_elf_starmoss_05_dps",
+      "name": "이나라",
+      "job": "dps",
+      "level": 249,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 17081,
+      "upkeep": 1245,
+      "str": 39,
+      "vit": 35,
+      "agi": 40,
+      "int": 33,
+      "wis": 33,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_04.png"
+    },
+    {
+      "id": "adv_elf_starmoss_06_dps",
+      "name": "타이렌",
+      "job": "dps",
+      "level": 253,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "달빛칼"
+      ],
+      "contract": 16398,
+      "upkeep": 914,
+      "str": 38,
+      "vit": 33,
+      "agi": 39,
+      "int": 29,
+      "wis": 29,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_05.png"
+    },
+    {
+      "id": "adv_elf_starmoss_07_dps",
+      "name": "하이렌",
+      "job": "dps",
+      "level": 253,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 17382,
+      "upkeep": 1265,
+      "str": 39,
+      "vit": 35,
+      "agi": 40,
+      "int": 33,
+      "wis": 33,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_06.png"
+    },
+    {
+      "id": "adv_elf_starmoss_08_dps",
+      "name": "레아린",
+      "job": "dps",
+      "level": 257,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 21889,
+      "upkeep": 1591,
+      "str": 41,
+      "vit": 37,
+      "agi": 42,
+      "int": 35,
+      "wis": 35,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_07.png"
+    },
+    {
+      "id": "adv_elf_starmoss_09_healer",
+      "name": "모엘",
+      "job": "healer",
+      "level": 250,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 17157,
+      "upkeep": 1250,
+      "str": 33,
+      "vit": 36,
+      "agi": 35,
+      "int": 37,
+      "wis": 40,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_04.png"
+    },
+    {
+      "id": "adv_elf_starmoss_10_healer",
+      "name": "실란",
+      "job": "healer",
+      "level": 254,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은빛치유"
+      ],
+      "contract": 18473,
+      "upkeep": 1016,
+      "str": 29,
+      "vit": 34,
+      "agi": 33,
+      "int": 35,
+      "wis": 41,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_05.png"
+    },
+    {
+      "id": "adv_elf_starmoss_11_healer",
+      "name": "아엘",
+      "job": "healer",
+      "level": 254,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 21613,
+      "upkeep": 1575,
+      "str": 33,
+      "vit": 37,
+      "agi": 36,
+      "int": 38,
+      "wis": 41,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_06.png"
+    },
+    {
+      "id": "adv_elf_starmoss_12_mage",
+      "name": "엘라라",
+      "job": "mage",
+      "level": 251,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 17232,
+      "upkeep": 1255,
+      "str": 32,
+      "vit": 34,
+      "agi": 35,
+      "int": 41,
+      "wis": 38,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_05.png"
+    },
+    {
+      "id": "adv_elf_starmoss_13_mage",
+      "name": "이솔린",
+      "job": "mage",
+      "level": 252,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "혈월연구"
+      ],
+      "contract": 17117,
+      "upkeep": 951,
+      "str": 28,
+      "vit": 32,
+      "agi": 33,
+      "int": 40,
+      "wis": 37,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_06.png"
+    },
+    {
+      "id": "adv_elf_starmoss_14_mage",
+      "name": "테이라",
+      "job": "mage",
+      "level": 255,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "starmoss",
+      "design_village": 14,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 21721,
+      "upkeep": 1580,
+      "str": 33,
+      "vit": 36,
+      "agi": 37,
+      "int": 43,
+      "wis": 40,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_07.png"
+    },
+    {
+      "id": "adv_elf_mistwell_01_tank",
+      "name": "파이엘",
+      "job": "tank",
+      "level": 261,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 17933,
+      "upkeep": 1305,
+      "str": 39,
+      "vit": 41,
+      "agi": 35,
+      "int": 34,
+      "wis": 35,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_09.png"
+    },
+    {
+      "id": "adv_elf_mistwell_02_tank",
+      "name": "하엘린",
+      "job": "tank",
+      "level": 263,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "묘지기"
+      ],
+      "contract": 19725,
+      "upkeep": 1068,
+      "str": 40,
+      "vit": 41,
+      "agi": 31,
+      "int": 29,
+      "wis": 32,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_10.png"
+    },
+    {
+      "id": "adv_elf_mistwell_03_tank",
+      "name": "도엘",
+      "job": "tank",
+      "level": 264,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 18114,
+      "upkeep": 1320,
+      "str": 40,
+      "vit": 42,
+      "agi": 36,
+      "int": 35,
+      "wis": 36,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_tank_11.png"
+    },
+    {
+      "id": "adv_elf_mistwell_04_dps",
+      "name": "라우리",
+      "job": "dps",
+      "level": 261,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 17933,
+      "upkeep": 1305,
+      "str": 40,
+      "vit": 36,
+      "agi": 41,
+      "int": 34,
+      "wis": 34,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_08.png"
+    },
+    {
+      "id": "adv_elf_mistwell_05_dps",
+      "name": "메아린",
+      "job": "dps",
+      "level": 265,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "갈퀴손"
+      ],
+      "contract": 20076,
+      "upkeep": 1084,
+      "str": 39,
+      "vit": 34,
+      "agi": 40,
+      "int": 30,
+      "wis": 29,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_09.png"
+    },
+    {
+      "id": "adv_elf_mistwell_06_dps",
+      "name": "바일렌",
+      "job": "dps",
+      "level": 265,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 22565,
+      "upkeep": 1642,
+      "str": 42,
+      "vit": 38,
+      "agi": 43,
+      "int": 36,
+      "wis": 36,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_10.png"
+    },
+    {
+      "id": "adv_elf_mistwell_07_dps",
+      "name": "아로웬",
+      "job": "dps",
+      "level": 268,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "암살"
+      ],
+      "contract": 22838,
+      "upkeep": 1658,
+      "str": 42,
+      "vit": 38,
+      "agi": 43,
+      "int": 36,
+      "wis": 36,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_dps_11.png"
+    },
+    {
+      "id": "adv_elf_mistwell_08_healer",
+      "name": "엘시온",
+      "job": "healer",
+      "level": 262,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 18007,
+      "upkeep": 1310,
+      "str": 34,
+      "vit": 37,
+      "agi": 36,
+      "int": 38,
+      "wis": 41,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_07.png"
+    },
+    {
+      "id": "adv_elf_mistwell_09_healer",
+      "name": "오리엘",
+      "job": "healer",
+      "level": 264,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 18277,
+      "upkeep": 1015,
+      "str": 30,
+      "vit": 35,
+      "agi": 33,
+      "int": 36,
+      "wis": 40,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_08.png"
+    },
+    {
+      "id": "adv_elf_mistwell_10_healer",
+      "name": "이리나",
+      "job": "healer",
+      "level": 266,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 22670,
+      "upkeep": 1648,
+      "str": 36,
+      "vit": 39,
+      "agi": 38,
+      "int": 40,
+      "wis": 43,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_09.png"
+    },
+    {
+      "id": "adv_elf_mistwell_11_healer",
+      "name": "제라",
+      "job": "healer",
+      "level": 269,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 22903,
+      "upkeep": 1668,
+      "str": 36,
+      "vit": 39,
+      "agi": 38,
+      "int": 40,
+      "wis": 43,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_healer_10.png"
+    },
+    {
+      "id": "adv_elf_mistwell_12_mage",
+      "name": "켈라",
+      "job": "mage",
+      "level": 263,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 18081,
+      "upkeep": 1315,
+      "str": 34,
+      "vit": 36,
+      "agi": 37,
+      "int": 43,
+      "wis": 40,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_08.png"
+    },
+    {
+      "id": "adv_elf_mistwell_13_mage",
+      "name": "트리나",
+      "job": "mage",
+      "level": 266,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "골학"
+      ],
+      "contract": 20645,
+      "upkeep": 1112,
+      "str": 29,
+      "vit": 33,
+      "agi": 34,
+      "int": 42,
+      "wis": 38,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_09.png"
+    },
+    {
+      "id": "adv_elf_mistwell_14_mage",
+      "name": "페이린",
+      "job": "mage",
+      "level": 267,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mistwell",
+      "design_village": 15,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 22734,
+      "upkeep": 1653,
+      "str": 35,
+      "vit": 37,
+      "agi": 38,
+      "int": 44,
+      "wis": 41,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/arcadia/arcadia_mage_10.png"
+    },
+    {
+      "id": "adv_elf_mossgate_01_tank",
+      "name": "헤렌",
+      "job": "tank",
+      "level": 273,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 18741,
+      "upkeep": 1365,
+      "str": 41,
+      "vit": 43,
+      "agi": 37,
+      "int": 36,
+      "wis": 37,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_01.png"
+    },
+    {
+      "id": "adv_elf_mossgate_02_tank",
+      "name": "로아린",
+      "job": "tank",
+      "level": 275,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "철벽"
+      ],
+      "contract": 22434,
+      "upkeep": 1158,
+      "str": 41,
+      "vit": 42,
+      "agi": 32,
+      "int": 30,
+      "wis": 32,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_02.png"
+    },
+    {
+      "id": "adv_elf_mossgate_03_tank",
+      "name": "아르엘",
+      "job": "tank",
+      "level": 276,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 23514,
+      "upkeep": 1710,
+      "str": 42,
+      "vit": 44,
+      "agi": 38,
+      "int": 37,
+      "wis": 38,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_03.png"
+    },
+    {
+      "id": "adv_elf_mossgate_04_dps",
+      "name": "엘도린",
+      "job": "dps",
+      "level": 273,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 18741,
+      "upkeep": 1365,
+      "str": 42,
+      "vit": 38,
+      "agi": 43,
+      "int": 36,
+      "wis": 36,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_01.png"
+    },
+    {
+      "id": "adv_elf_mossgate_05_dps",
+      "name": "이레인",
+      "job": "dps",
+      "level": 277,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 23581,
+      "upkeep": 1715,
+      "str": 43,
+      "vit": 39,
+      "agi": 44,
+      "int": 37,
+      "wis": 37,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_02.png"
+    },
+    {
+      "id": "adv_elf_mossgate_06_dps",
+      "name": "카엘린",
+      "job": "dps",
+      "level": 277,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "전장의바람"
+      ],
+      "contract": 27700,
+      "upkeep": 1349,
+      "str": 41,
+      "vit": 35,
+      "agi": 42,
+      "int": 30,
+      "wis": 30,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_03.png"
+    },
+    {
+      "id": "adv_elf_mossgate_07_healer",
+      "name": "테라엘",
+      "job": "healer",
+      "level": 274,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 18815,
+      "upkeep": 1370,
+      "str": 36,
+      "vit": 39,
+      "agi": 38,
+      "int": 40,
+      "wis": 43,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_01.png"
+    },
+    {
+      "id": "adv_elf_mossgate_08_healer",
+      "name": "파린",
+      "job": "healer",
+      "level": 276,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 22940,
+      "upkeep": 1183,
+      "str": 30,
+      "vit": 36,
+      "agi": 34,
+      "int": 37,
+      "wis": 42,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_02.png"
+    },
+    {
+      "id": "adv_elf_mossgate_09_healer",
+      "name": "마리엘",
+      "job": "healer",
+      "level": 278,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 23683,
+      "upkeep": 1721,
+      "str": 37,
+      "vit": 40,
+      "agi": 39,
+      "int": 41,
+      "wis": 44,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_03.png"
+    },
+    {
+      "id": "adv_elf_mossgate_10_healer",
+      "name": "베아린",
+      "job": "healer",
+      "level": 280,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은총"
+      ],
+      "contract": 23852,
+      "upkeep": 1735,
+      "str": 38,
+      "vit": 41,
+      "agi": 40,
+      "int": 42,
+      "wis": 46,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_04.png"
+    },
+    {
+      "id": "adv_elf_mossgate_11_mage",
+      "name": "사엘린",
+      "job": "mage",
+      "level": 275,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 23411,
+      "upkeep": 1704,
+      "str": 36,
+      "vit": 38,
+      "agi": 39,
+      "int": 46,
+      "wis": 42,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_01.png"
+    },
+    {
+      "id": "adv_elf_mossgate_12_mage",
+      "name": "아르인",
+      "job": "mage",
+      "level": 278,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "고대문자"
+      ],
+      "contract": 23225,
+      "upkeep": 1196,
+      "str": 29,
+      "vit": 34,
+      "agi": 35,
+      "int": 43,
+      "wis": 39,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_02.png"
+    },
+    {
+      "id": "adv_elf_mossgate_13_mage",
+      "name": "에리온",
+      "job": "mage",
+      "level": 279,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 23785,
+      "upkeep": 1730,
+      "str": 37,
+      "vit": 39,
+      "agi": 40,
+      "int": 47,
+      "wis": 43,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_03.png"
+    },
+    {
+      "id": "adv_elf_mossgate_14_mage",
+      "name": "오라엘",
+      "job": "mage",
+      "level": 281,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "mossgate",
+      "design_village": 16,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성"
+      ],
+      "contract": 30910,
+      "upkeep": 2248,
+      "str": 38,
+      "vit": 40,
+      "agi": 41,
+      "int": 48,
+      "wis": 45,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_04.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_01_tank",
+      "name": "유엘라",
+      "job": "tank",
+      "level": 285,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 19585,
+      "upkeep": 1425,
+      "str": 42,
+      "vit": 45,
+      "agi": 38,
+      "int": 37,
+      "wis": 38,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_04.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_02_tank",
+      "name": "이레온",
+      "job": "tank",
+      "level": 287,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "심연갑"
+      ],
+      "contract": 29352,
+      "upkeep": 1370,
+      "str": 43,
+      "vit": 44,
+      "agi": 33,
+      "int": 30,
+      "wis": 33,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_05.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_03_tank",
+      "name": "키라엘",
+      "job": "tank",
+      "level": 288,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 24529,
+      "upkeep": 1783,
+      "str": 44,
+      "vit": 47,
+      "agi": 40,
+      "int": 39,
+      "wis": 40,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_06.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_04_tank",
+      "name": "타린",
+      "job": "tank",
+      "level": 293,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "대치"
+      ],
+      "contract": 32230,
+      "upkeep": 2344,
+      "str": 46,
+      "vit": 48,
+      "agi": 41,
+      "int": 40,
+      "wis": 41,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_07.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_05_dps",
+      "name": "하론",
+      "job": "dps",
+      "level": 285,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 19585,
+      "upkeep": 1425,
+      "str": 43,
+      "vit": 39,
+      "agi": 45,
+      "int": 37,
+      "wis": 37,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_04.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_06_dps",
+      "name": "레온델",
+      "job": "dps",
+      "level": 289,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 24629,
+      "upkeep": 1792,
+      "str": 46,
+      "vit": 41,
+      "agi": 47,
+      "int": 39,
+      "wis": 39,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_05.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_07_dps",
+      "name": "모리엘",
+      "job": "dps",
+      "level": 289,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "그림자걸음"
+      ],
+      "contract": 26331,
+      "upkeep": 1284,
+      "str": 40,
+      "vit": 36,
+      "agi": 43,
+      "int": 31,
+      "wis": 30,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_06.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_08_healer",
+      "name": "벨리아",
+      "job": "healer",
+      "level": 286,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 24359,
+      "upkeep": 1772,
+      "str": 38,
+      "vit": 41,
+      "agi": 40,
+      "int": 42,
+      "wis": 46,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_05.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_09_healer",
+      "name": "실에린",
+      "job": "healer",
+      "level": 288,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "빛줄기"
+      ],
+      "contract": 27182,
+      "upkeep": 1311,
+      "str": 31,
+      "vit": 37,
+      "agi": 35,
+      "int": 38,
+      "wis": 43,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_06.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_10_healer",
+      "name": "아리아",
+      "job": "healer",
+      "level": 290,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 24698,
+      "upkeep": 1797,
+      "str": 39,
+      "vit": 42,
+      "agi": 41,
+      "int": 43,
+      "wis": 47,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_07.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_11_mage",
+      "name": "엘로엔",
+      "job": "mage",
+      "level": 287,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 24460,
+      "upkeep": 1777,
+      "str": 38,
+      "vit": 40,
+      "agi": 41,
+      "int": 48,
+      "wis": 44,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_05.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_12_mage",
+      "name": "이소라",
+      "job": "mage",
+      "level": 290,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "공허술"
+      ],
+      "contract": 30275,
+      "upkeep": 1402,
+      "str": 29,
+      "vit": 35,
+      "agi": 36,
+      "int": 45,
+      "wis": 40,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_06.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_13_mage",
+      "name": "카리엔",
+      "job": "mage",
+      "level": 291,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 24798,
+      "upkeep": 1803,
+      "str": 38,
+      "vit": 40,
+      "agi": 41,
+      "int": 48,
+      "wis": 44,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_07.png"
+    },
+    {
+      "id": "adv_elf_vinebridge_14_mage",
+      "name": "테린델",
+      "job": "mage",
+      "level": 292,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "vinebridge",
+      "design_village": 17,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "연구"
+      ],
+      "contract": 32120,
+      "upkeep": 2336,
+      "str": 39,
+      "vit": 41,
+      "agi": 42,
+      "int": 49,
+      "wis": 46,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_08.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_01_tank",
+      "name": "파엘라",
+      "job": "tank",
+      "level": 296,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 20323,
+      "upkeep": 1480,
+      "str": 45,
+      "vit": 47,
+      "agi": 40,
+      "int": 39,
+      "wis": 40,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_08.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_02_tank",
+      "name": "하리엔",
+      "job": "tank",
+      "level": 297,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 25306,
+      "upkeep": 1840,
+      "str": 46,
+      "vit": 48,
+      "agi": 41,
+      "int": 40,
+      "wis": 41,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_09.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_03_tank",
+      "name": "넬리온",
+      "job": "tank",
+      "level": 297,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "종언수호"
+      ],
+      "contract": 33337,
+      "upkeep": 1515,
+      "str": 44,
+      "vit": 46,
+      "agi": 34,
+      "int": 31,
+      "wis": 34,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_10.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_04_tank",
+      "name": "도아린",
+      "job": "tank",
+      "level": 298,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 32780,
+      "upkeep": 2384,
+      "str": 47,
+      "vit": 49,
+      "agi": 42,
+      "int": 41,
+      "wis": 42,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_tank_11.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_05_dps",
+      "name": "라엔",
+      "job": "dps",
+      "level": 296,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 25206,
+      "upkeep": 1834,
+      "str": 47,
+      "vit": 42,
+      "agi": 48,
+      "int": 40,
+      "wis": 40,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_07.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_06_dps",
+      "name": "메이라",
+      "job": "dps",
+      "level": 297,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 25306,
+      "upkeep": 1840,
+      "str": 47,
+      "vit": 42,
+      "agi": 48,
+      "int": 40,
+      "wis": 40,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_08.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_07_dps",
+      "name": "바이엘",
+      "job": "dps",
+      "level": 298,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "종말의칼"
+      ],
+      "contract": 34616,
+      "upkeep": 1565,
+      "str": 42,
+      "vit": 37,
+      "agi": 45,
+      "int": 32,
+      "wis": 31,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_09.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_08_dps",
+      "name": "샤리엔",
+      "job": "dps",
+      "level": 299,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 32890,
+      "upkeep": 2392,
+      "str": 48,
+      "vit": 44,
+      "agi": 49,
+      "int": 41,
+      "wis": 41,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_dps_10.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_09_healer",
+      "name": "아나엘",
+      "job": "healer",
+      "level": 296,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "최후의기도"
+      ],
+      "contract": 30515,
+      "upkeep": 1465,
+      "str": 31,
+      "vit": 38,
+      "agi": 36,
+      "int": 39,
+      "wis": 44,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_08.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_10_healer",
+      "name": "엘비아",
+      "job": "healer",
+      "level": 296,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 25206,
+      "upkeep": 1834,
+      "str": 40,
+      "vit": 43,
+      "agi": 42,
+      "int": 44,
+      "wis": 48,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_09.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_11_healer",
+      "name": "오린델",
+      "job": "healer",
+      "level": 298,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 32780,
+      "upkeep": 2384,
+      "str": 41,
+      "vit": 45,
+      "agi": 44,
+      "int": 46,
+      "wis": 49,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_healer_10.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_12_mage",
+      "name": "이라엘",
+      "job": "mage",
+      "level": 297,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 25306,
+      "upkeep": 1840,
+      "str": 39,
+      "vit": 41,
+      "agi": 42,
+      "int": 49,
+      "wis": 46,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_09.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_13_mage",
+      "name": "제이엘",
+      "job": "mage",
+      "level": 298,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 32780,
+      "upkeep": 2384,
+      "str": 40,
+      "vit": 42,
+      "agi": 44,
+      "int": 51,
+      "wis": 47,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_10.png"
+    },
+    {
+      "id": "adv_elf_duskleaf_14_mage",
+      "name": "켈리온",
+      "job": "mage",
+      "level": 299,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "duskleaf",
+      "design_village": 18,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성마법"
+      ],
+      "contract": 35880,
+      "upkeep": 1615,
+      "str": 30,
+      "vit": 36,
+      "agi": 37,
+      "int": 46,
+      "wis": 42,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/sylphid/sylphid_mage_11.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_01_tank",
+      "name": "그락",
+      "job": "tank",
+      "level": 301,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 16555,
+      "upkeep": 4515,
+      "str": 45,
+      "vit": 47,
+      "agi": 41,
+      "int": 40,
+      "wis": 41,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_01.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_02_tank",
+      "name": "두르그",
+      "job": "tank",
+      "level": 302,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "든든함"
+      ],
+      "contract": 40267,
+      "upkeep": 4027,
+      "str": 45,
+      "vit": 47,
+      "agi": 41,
+      "int": 39,
+      "wis": 40,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_02.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_03_tank",
+      "name": "모그",
+      "job": "tank",
+      "level": 304,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 16416,
+      "upkeep": 1824,
+      "str": 45,
+      "vit": 47,
+      "agi": 41,
+      "int": 40,
+      "wis": 41,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_03.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_04_tank",
+      "name": "카르툭",
+      "job": "tank",
+      "level": 305,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "드워프의 인내"
+      ],
+      "contract": 55917,
+      "upkeep": 4575,
+      "str": 47,
+      "vit": 51,
+      "agi": 40,
+      "int": 40,
+      "wis": 41,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_04.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_05_tank",
+      "name": "브록",
+      "job": "tank",
+      "level": 308,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 20876,
+      "upkeep": 1540,
+      "str": 46,
+      "vit": 48,
+      "agi": 42,
+      "int": 41,
+      "wis": 42,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_05.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_06_dps",
+      "name": "우르작",
+      "job": "dps",
+      "level": 301,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 16555,
+      "upkeep": 4515,
+      "str": 46,
+      "vit": 42,
+      "agi": 47,
+      "int": 40,
+      "wis": 40,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_01.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_07_dps",
+      "name": "스카른",
+      "job": "dps",
+      "level": 302,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 45300,
+      "upkeep": 4228,
+      "str": 46,
+      "vit": 42,
+      "agi": 48,
+      "int": 40,
+      "wis": 39,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_02.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_08_dps",
+      "name": "하르고",
+      "job": "dps",
+      "level": 303,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "그림자"
+      ],
+      "contract": 37875,
+      "upkeep": 3636,
+      "str": 44,
+      "vit": 41,
+      "agi": 50,
+      "int": 41,
+      "wis": 40,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_03.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_09_dps",
+      "name": "록타르",
+      "job": "dps",
+      "level": 305,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 20842,
+      "upkeep": 1525,
+      "str": 46,
+      "vit": 42,
+      "agi": 47,
+      "int": 40,
+      "wis": 40,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_04.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_10_dps",
+      "name": "드로그",
+      "job": "dps",
+      "level": 309,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 26265,
+      "upkeep": 1916,
+      "str": 48,
+      "vit": 43,
+      "agi": 49,
+      "int": 41,
+      "wis": 41,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_05.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_11_healer",
+      "name": "가르툭",
+      "job": "healer",
+      "level": 302,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 16107,
+      "upkeep": 3020,
+      "str": 40,
+      "vit": 43,
+      "agi": 42,
+      "int": 44,
+      "wis": 47,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_01.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_12_healer",
+      "name": "모르둔",
+      "job": "healer",
+      "level": 304,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "자비"
+      ],
+      "contract": 42560,
+      "upkeep": 3648,
+      "str": 40,
+      "vit": 43,
+      "agi": 42,
+      "int": 44,
+      "wis": 49,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_02.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_13_healer",
+      "name": "크라그",
+      "job": "healer",
+      "level": 306,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 20983,
+      "upkeep": 1530,
+      "str": 40,
+      "vit": 43,
+      "agi": 42,
+      "int": 44,
+      "wis": 47,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_03.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_14_mage",
+      "name": "드간",
+      "job": "mage",
+      "level": 303,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "집중"
+      ],
+      "contract": 49238,
+      "upkeep": 4166,
+      "str": 39,
+      "vit": 41,
+      "agi": 42,
+      "int": 49,
+      "wis": 45,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_01.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_15_mage",
+      "name": "그롬바르",
+      "job": "mage",
+      "level": 303,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 16665,
+      "upkeep": 2272,
+      "str": 39,
+      "vit": 41,
+      "agi": 42,
+      "int": 48,
+      "wis": 45,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_02.png"
+    },
+    {
+      "id": "adv_orc_bloodbanner_16_mage",
+      "name": "두룸",
+      "job": "mage",
+      "level": 307,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bloodbanner",
+      "design_village": 19,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 21106,
+      "upkeep": 1535,
+      "str": 40,
+      "vit": 42,
+      "agi": 43,
+      "int": 49,
+      "wis": 46,
+      "req_reputation": 89,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_03.png"
+    },
+    {
+      "id": "adv_orc_bonegate_01_tank",
+      "name": "모크라",
+      "job": "tank",
+      "level": 313,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 17215,
+      "upkeep": 1252,
+      "str": 46,
+      "vit": 48,
+      "agi": 42,
+      "int": 41,
+      "wis": 42,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_06.png"
+    },
+    {
+      "id": "adv_orc_bonegate_02_tank",
+      "name": "카르골",
+      "job": "tank",
+      "level": 315,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "용병"
+      ],
+      "contract": 17719,
+      "upkeep": 1378,
+      "str": 47,
+      "vit": 48,
+      "agi": 42,
+      "int": 40,
+      "wis": 41,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_07.png"
+    },
+    {
+      "id": "adv_orc_bonegate_03_tank",
+      "name": "우르둠",
+      "job": "tank",
+      "level": 316,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 21562,
+      "upkeep": 1580,
+      "str": 47,
+      "vit": 49,
+      "agi": 43,
+      "int": 42,
+      "wis": 43,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_08.png"
+    },
+    {
+      "id": "adv_orc_bonegate_04_dps",
+      "name": "하르칸",
+      "job": "dps",
+      "level": 313,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 17215,
+      "upkeep": 1252,
+      "str": 47,
+      "vit": 43,
+      "agi": 48,
+      "int": 41,
+      "wis": 41,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_06.png"
+    },
+    {
+      "id": "adv_orc_bonegate_05_dps",
+      "name": "록둠",
+      "job": "dps",
+      "level": 317,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "쾌검"
+      ],
+      "contract": 21133,
+      "upkeep": 1497,
+      "str": 48,
+      "vit": 43,
+      "agi": 49,
+      "int": 41,
+      "wis": 40,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_07.png"
+    },
+    {
+      "id": "adv_orc_bonegate_06_dps",
+      "name": "드라크",
+      "job": "dps",
+      "level": 317,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 21662,
+      "upkeep": 1585,
+      "str": 48,
+      "vit": 44,
+      "agi": 49,
+      "int": 42,
+      "wis": 42,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_08.png"
+    },
+    {
+      "id": "adv_orc_bonegate_07_dps",
+      "name": "가르고쉬",
+      "job": "dps",
+      "level": 320,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "암살"
+      ],
+      "contract": 27276,
+      "upkeep": 1981,
+      "str": 49,
+      "vit": 44,
+      "agi": 50,
+      "int": 42,
+      "wis": 42,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_09.png"
+    },
+    {
+      "id": "adv_orc_bonegate_08_healer",
+      "name": "모르반",
+      "job": "healer",
+      "level": 314,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 17165,
+      "upkeep": 1256,
+      "str": 41,
+      "vit": 44,
+      "agi": 43,
+      "int": 45,
+      "wis": 48,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_04.png"
+    },
+    {
+      "id": "adv_orc_bonegate_09_healer",
+      "name": "크룸",
+      "job": "healer",
+      "level": 316,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "온화"
+      ],
+      "contract": 18588,
+      "upkeep": 1394,
+      "str": 41,
+      "vit": 44,
+      "agi": 43,
+      "int": 45,
+      "wis": 49,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_05.png"
+    },
+    {
+      "id": "adv_orc_bonegate_10_healer",
+      "name": "자르칸",
+      "job": "healer",
+      "level": 318,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 21758,
+      "upkeep": 1590,
+      "str": 42,
+      "vit": 45,
+      "agi": 44,
+      "int": 46,
+      "wis": 49,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_06.png"
+    },
+    {
+      "id": "adv_orc_bonegate_11_healer",
+      "name": "드골",
+      "job": "healer",
+      "level": 321,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 27285,
+      "upkeep": 1984,
+      "str": 42,
+      "vit": 45,
+      "agi": 44,
+      "int": 46,
+      "wis": 50,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_07.png"
+    },
+    {
+      "id": "adv_orc_bonegate_12_mage",
+      "name": "그라쉬",
+      "job": "mage",
+      "level": 315,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 17325,
+      "upkeep": 1260,
+      "str": 41,
+      "vit": 43,
+      "agi": 44,
+      "int": 50,
+      "wis": 47,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_04.png"
+    },
+    {
+      "id": "adv_orc_bonegate_13_mage",
+      "name": "두르칸",
+      "job": "mage",
+      "level": 318,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "화염친화"
+      ],
+      "contract": 21758,
+      "upkeep": 1506,
+      "str": 40,
+      "vit": 42,
+      "agi": 43,
+      "int": 51,
+      "wis": 46,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_05.png"
+    },
+    {
+      "id": "adv_orc_bonegate_14_mage",
+      "name": "모그람",
+      "job": "mage",
+      "level": 319,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "bonegate",
+      "design_village": 20,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 21852,
+      "upkeep": 1595,
+      "str": 41,
+      "vit": 43,
+      "agi": 44,
+      "int": 50,
+      "wis": 47,
+      "req_reputation": 109,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_06.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_01_tank",
+      "name": "카르낙",
+      "job": "tank",
+      "level": 325,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 17875,
+      "upkeep": 1300,
+      "str": 48,
+      "vit": 50,
+      "agi": 44,
+      "int": 43,
+      "wis": 44,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_09.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_02_tank",
+      "name": "브록둠",
+      "job": "tank",
+      "level": 327,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 21021,
+      "upkeep": 1285,
+      "str": 49,
+      "vit": 50,
+      "agi": 42,
+      "int": 41,
+      "wis": 42,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_10.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_03_tank",
+      "name": "우르골",
+      "job": "tank",
+      "level": 328,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 22508,
+      "upkeep": 1640,
+      "str": 48,
+      "vit": 50,
+      "agi": 44,
+      "int": 43,
+      "wis": 44,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_tank_11.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_04_dps",
+      "name": "스나르",
+      "job": "dps",
+      "level": 325,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 17875,
+      "upkeep": 1300,
+      "str": 49,
+      "vit": 45,
+      "agi": 50,
+      "int": 43,
+      "wis": 43,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_10.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_05_dps",
+      "name": "하룸",
+      "job": "dps",
+      "level": 329,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "야습"
+      ],
+      "contract": 17547,
+      "upkeep": 1097,
+      "str": 49,
+      "vit": 44,
+      "agi": 50,
+      "int": 41,
+      "wis": 40,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_11.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_06_dps",
+      "name": "록가르",
+      "job": "dps",
+      "level": 329,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 22591,
+      "upkeep": 1645,
+      "str": 49,
+      "vit": 45,
+      "agi": 50,
+      "int": 43,
+      "wis": 43,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_dps_12.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_07_healer",
+      "name": "드룸",
+      "job": "healer",
+      "level": 326,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 17870,
+      "upkeep": 1304,
+      "str": 43,
+      "vit": 46,
+      "agi": 45,
+      "int": 47,
+      "wis": 50,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_08.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_08_healer",
+      "name": "가르반",
+      "job": "healer",
+      "level": 328,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "정화"
+      ],
+      "contract": 21490,
+      "upkeep": 1301,
+      "str": 41,
+      "vit": 45,
+      "agi": 44,
+      "int": 46,
+      "wis": 51,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_09.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_09_healer",
+      "name": "모르툭",
+      "job": "healer",
+      "level": 330,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 22674,
+      "upkeep": 1650,
+      "str": 43,
+      "vit": 46,
+      "agi": 45,
+      "int": 47,
+      "wis": 50,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_10.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_10_healer",
+      "name": "크라칸",
+      "job": "healer",
+      "level": 332,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은총"
+      ],
+      "contract": 28270,
+      "upkeep": 2052,
+      "str": 44,
+      "vit": 48,
+      "agi": 46,
+      "int": 49,
+      "wis": 52,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_healer_11.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_11_mage",
+      "name": "자르둠",
+      "job": "mage",
+      "level": 327,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 22423,
+      "upkeep": 1635,
+      "str": 42,
+      "vit": 44,
+      "agi": 45,
+      "int": 51,
+      "wis": 48,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_07.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_12_mage",
+      "name": "두샨",
+      "job": "mage",
+      "level": 331,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 28135,
+      "upkeep": 2048,
+      "str": 43,
+      "vit": 45,
+      "agi": 46,
+      "int": 53,
+      "wis": 50,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_08.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_13_mage",
+      "name": "모칸",
+      "job": "mage",
+      "level": 331,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "심연학"
+      ],
+      "contract": 24825,
+      "upkeep": 1448,
+      "str": 40,
+      "vit": 43,
+      "agi": 44,
+      "int": 53,
+      "wis": 48,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_09.png"
+    },
+    {
+      "id": "adv_orc_drumhollow_14_mage",
+      "name": "브롤",
+      "job": "mage",
+      "level": 333,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "drumhollow",
+      "design_village": 21,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성"
+      ],
+      "contract": 28305,
+      "upkeep": 2057,
+      "str": 43,
+      "vit": 45,
+      "agi": 46,
+      "int": 53,
+      "wis": 50,
+      "req_reputation": 129,
+      "portrait": "res://assets/sprites/characters/occupying/gromgar/gromgar_mage_10.png"
+    },
+    {
+      "id": "adv_orc_ashdust_01_tank",
+      "name": "우르반",
+      "job": "tank",
+      "level": 337,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 18535,
+      "upkeep": 1348,
+      "str": 49,
+      "vit": 51,
+      "agi": 45,
+      "int": 44,
+      "wis": 45,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_01.png"
+    },
+    {
+      "id": "adv_orc_ashdust_02_tank",
+      "name": "록반",
+      "job": "tank",
+      "level": 339,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호수"
+      ],
+      "contract": 22035,
+      "upkeep": 1271,
+      "str": 50,
+      "vit": 51,
+      "agi": 43,
+      "int": 41,
+      "wis": 43,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_02.png"
+    },
+    {
+      "id": "adv_orc_ashdust_03_tank",
+      "name": "드라반",
+      "job": "tank",
+      "level": 340,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 23302,
+      "upkeep": 1700,
+      "str": 50,
+      "vit": 52,
+      "agi": 46,
+      "int": 45,
+      "wis": 46,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_03.png"
+    },
+    {
+      "id": "adv_orc_ashdust_04_tank",
+      "name": "가르샨",
+      "job": "tank",
+      "level": 345,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "대치"
+      ],
+      "contract": 29400,
+      "upkeep": 2138,
+      "str": 51,
+      "vit": 53,
+      "agi": 46,
+      "int": 45,
+      "wis": 46,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_04.png"
+    },
+    {
+      "id": "adv_orc_ashdust_05_dps",
+      "name": "모르골",
+      "job": "dps",
+      "level": 337,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 18535,
+      "upkeep": 1348,
+      "str": 50,
+      "vit": 46,
+      "agi": 51,
+      "int": 44,
+      "wis": 44,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_01.png"
+    },
+    {
+      "id": "adv_orc_ashdust_06_dps",
+      "name": "자르반",
+      "job": "dps",
+      "level": 341,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "추적"
+      ],
+      "contract": 21921,
+      "upkeep": 1258,
+      "str": 50,
+      "vit": 45,
+      "agi": 51,
+      "int": 42,
+      "wis": 41,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_02.png"
+    },
+    {
+      "id": "adv_orc_ashdust_07_dps",
+      "name": "그룸",
+      "job": "dps",
+      "level": 341,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 23383,
+      "upkeep": 1705,
+      "str": 51,
+      "vit": 47,
+      "agi": 52,
+      "int": 45,
+      "wis": 45,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_03.png"
+    },
+    {
+      "id": "adv_orc_ashdust_08_healer",
+      "name": "두르반",
+      "job": "healer",
+      "level": 338,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 23227,
+      "upkeep": 1690,
+      "str": 44,
+      "vit": 47,
+      "agi": 46,
+      "int": 48,
+      "wis": 51,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_01.png"
+    },
+    {
+      "id": "adv_orc_ashdust_09_healer",
+      "name": "카르반",
+      "job": "healer",
+      "level": 342,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 23463,
+      "upkeep": 1710,
+      "str": 45,
+      "vit": 48,
+      "agi": 47,
+      "int": 49,
+      "wis": 52,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_02.png"
+    },
+    {
+      "id": "adv_orc_ashdust_10_healer",
+      "name": "하르반",
+      "job": "healer",
+      "level": 342,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "대지의가호"
+      ],
+      "contract": 25451,
+      "upkeep": 1432,
+      "str": 42,
+      "vit": 46,
+      "agi": 45,
+      "int": 47,
+      "wis": 53,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_03.png"
+    },
+    {
+      "id": "adv_orc_ashdust_11_mage",
+      "name": "모르칸",
+      "job": "mage",
+      "level": 339,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 23306,
+      "upkeep": 1695,
+      "str": 44,
+      "vit": 46,
+      "agi": 47,
+      "int": 53,
+      "wis": 50,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_01.png"
+    },
+    {
+      "id": "adv_orc_ashdust_12_mage",
+      "name": "자르골",
+      "job": "mage",
+      "level": 340,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "고목의속삭임"
+      ],
+      "contract": 23220,
+      "upkeep": 1327,
+      "str": 41,
+      "vit": 44,
+      "agi": 45,
+      "int": 52,
+      "wis": 49,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_02.png"
+    },
+    {
+      "id": "adv_orc_ashdust_13_mage",
+      "name": "그라칸",
+      "job": "mage",
+      "level": 343,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 29233,
+      "upkeep": 2120,
+      "str": 44,
+      "vit": 46,
+      "agi": 48,
+      "int": 54,
+      "wis": 51,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_03.png"
+    },
+    {
+      "id": "adv_orc_ashdust_14_mage",
+      "name": "그락샤",
+      "job": "mage",
+      "level": 344,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "ashdust",
+      "design_village": 22,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "연구"
+      ],
+      "contract": 29278,
+      "upkeep": 2133,
+      "str": 44,
+      "vit": 46,
+      "agi": 48,
+      "int": 54,
+      "wis": 51,
+      "req_reputation": 149,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_04.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_01_tank",
+      "name": "두르마",
+      "job": "tank",
+      "level": 349,
+      "grade": "C",
+      "rarity": "일반",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 19195,
+      "upkeep": 1396,
+      "str": 51,
+      "vit": 53,
+      "agi": 47,
+      "int": 46,
+      "wis": 47,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_05.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_02_tank",
+      "name": "카르샤",
+      "job": "tank",
+      "level": 351,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "월갑"
+      ],
+      "contract": 25650,
+      "upkeep": 1418,
+      "str": 52,
+      "vit": 53,
+      "agi": 44,
+      "int": 42,
+      "wis": 44,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_06.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_03_tank",
+      "name": "우르마",
+      "job": "tank",
+      "level": 352,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 24175,
+      "upkeep": 1760,
+      "str": 51,
+      "vit": 53,
+      "agi": 47,
+      "int": 46,
+      "wis": 47,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_07.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_04_tank",
+      "name": "하르마",
+      "job": "tank",
+      "level": 356,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 30291,
+      "upkeep": 2205,
+      "str": 53,
+      "vit": 55,
+      "agi": 49,
+      "int": 48,
+      "wis": 49,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_08.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_05_dps",
+      "name": "록타마",
+      "job": "dps",
+      "level": 349,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 23941,
+      "upkeep": 1745,
+      "str": 52,
+      "vit": 48,
+      "agi": 53,
+      "int": 46,
+      "wis": 46,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_04.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_06_dps",
+      "name": "드로마",
+      "job": "dps",
+      "level": 353,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "달빛칼"
+      ],
+      "contract": 22880,
+      "upkeep": 1275,
+      "str": 51,
+      "vit": 46,
+      "agi": 52,
+      "int": 42,
+      "wis": 42,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_05.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_07_dps",
+      "name": "가르마",
+      "job": "dps",
+      "level": 353,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 24252,
+      "upkeep": 1765,
+      "str": 52,
+      "vit": 48,
+      "agi": 53,
+      "int": 46,
+      "wis": 46,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_06.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_08_dps",
+      "name": "모르마",
+      "job": "dps",
+      "level": 357,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 30407,
+      "upkeep": 2210,
+      "str": 54,
+      "vit": 50,
+      "agi": 55,
+      "int": 48,
+      "wis": 48,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_07.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_09_healer",
+      "name": "크라마",
+      "job": "healer",
+      "level": 350,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 24020,
+      "upkeep": 1750,
+      "str": 46,
+      "vit": 49,
+      "agi": 48,
+      "int": 50,
+      "wis": 53,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_04.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_10_healer",
+      "name": "두르하",
+      "job": "healer",
+      "level": 354,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은빛치유"
+      ],
+      "contract": 25745,
+      "upkeep": 1416,
+      "str": 42,
+      "vit": 47,
+      "agi": 46,
+      "int": 48,
+      "wis": 54,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_05.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_11_healer",
+      "name": "모크하",
+      "job": "healer",
+      "level": 354,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 30122,
+      "upkeep": 2195,
+      "str": 46,
+      "vit": 50,
+      "agi": 49,
+      "int": 51,
+      "wis": 54,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_06.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_12_mage",
+      "name": "브록마",
+      "job": "mage",
+      "level": 351,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 24098,
+      "upkeep": 1755,
+      "str": 45,
+      "vit": 47,
+      "agi": 48,
+      "int": 54,
+      "wis": 51,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_05.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_13_mage",
+      "name": "우르하",
+      "job": "mage",
+      "level": 352,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "혈월연구"
+      ],
+      "contract": 23909,
+      "upkeep": 1328,
+      "str": 41,
+      "vit": 45,
+      "agi": 46,
+      "int": 53,
+      "wis": 50,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_06.png"
+    },
+    {
+      "id": "adv_orc_chaincamp_14_mage",
+      "name": "나그룸",
+      "job": "mage",
+      "level": 355,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "chaincamp",
+      "design_village": 23,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 30238,
+      "upkeep": 2200,
+      "str": 46,
+      "vit": 49,
+      "agi": 50,
+      "int": 56,
+      "wis": 53,
+      "req_reputation": 168,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_07.png"
+    },
+    {
+      "id": "adv_orc_wolffang_01_tank",
+      "name": "마그룸",
+      "job": "tank",
+      "level": 361,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 24804,
+      "upkeep": 1805,
+      "str": 52,
+      "vit": 54,
+      "agi": 48,
+      "int": 47,
+      "wis": 48,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_09.png"
+    },
+    {
+      "id": "adv_orc_wolffang_02_tank",
+      "name": "바그룸",
+      "job": "tank",
+      "level": 363,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "묘지기"
+      ],
+      "contract": 27225,
+      "upkeep": 1475,
+      "str": 53,
+      "vit": 54,
+      "agi": 44,
+      "int": 42,
+      "wis": 45,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_10.png"
+    },
+    {
+      "id": "adv_orc_wolffang_03_tank",
+      "name": "아그룸",
+      "job": "tank",
+      "level": 364,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 24976,
+      "upkeep": 1820,
+      "str": 53,
+      "vit": 55,
+      "agi": 49,
+      "int": 48,
+      "wis": 49,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_tank_11.png"
+    },
+    {
+      "id": "adv_orc_wolffang_04_dps",
+      "name": "오그룸",
+      "job": "dps",
+      "level": 361,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 24804,
+      "upkeep": 1805,
+      "str": 53,
+      "vit": 49,
+      "agi": 54,
+      "int": 47,
+      "wis": 47,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_08.png"
+    },
+    {
+      "id": "adv_orc_wolffang_05_dps",
+      "name": "나크롬",
+      "job": "dps",
+      "level": 365,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "갈퀴손"
+      ],
+      "contract": 27652,
+      "upkeep": 1493,
+      "str": 52,
+      "vit": 47,
+      "agi": 53,
+      "int": 43,
+      "wis": 42,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_09.png"
+    },
+    {
+      "id": "adv_orc_wolffang_06_dps",
+      "name": "다크롬",
+      "job": "dps",
+      "level": 365,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 31080,
+      "upkeep": 2262,
+      "str": 55,
+      "vit": 51,
+      "agi": 56,
+      "int": 49,
+      "wis": 49,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_10.png"
+    },
+    {
+      "id": "adv_orc_wolffang_07_dps",
+      "name": "라크롬",
+      "job": "dps",
+      "level": 368,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "암살"
+      ],
+      "contract": 31360,
+      "upkeep": 2277,
+      "str": 55,
+      "vit": 51,
+      "agi": 56,
+      "int": 49,
+      "wis": 49,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_dps_11.png"
+    },
+    {
+      "id": "adv_orc_wolffang_08_healer",
+      "name": "마크롬",
+      "job": "healer",
+      "level": 362,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 24880,
+      "upkeep": 1810,
+      "str": 47,
+      "vit": 50,
+      "agi": 49,
+      "int": 51,
+      "wis": 54,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_07.png"
+    },
+    {
+      "id": "adv_orc_wolffang_09_healer",
+      "name": "바크롬",
+      "job": "healer",
+      "level": 364,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 25200,
+      "upkeep": 1400,
+      "str": 43,
+      "vit": 48,
+      "agi": 46,
+      "int": 49,
+      "wis": 53,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_08.png"
+    },
+    {
+      "id": "adv_orc_wolffang_10_healer",
+      "name": "아크롬",
+      "job": "healer",
+      "level": 366,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 31192,
+      "upkeep": 2267,
+      "str": 49,
+      "vit": 52,
+      "agi": 51,
+      "int": 53,
+      "wis": 56,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_09.png"
+    },
+    {
+      "id": "adv_orc_wolffang_11_healer",
+      "name": "오크롬",
+      "job": "healer",
+      "level": 369,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 31418,
+      "upkeep": 2288,
+      "str": 49,
+      "vit": 52,
+      "agi": 51,
+      "int": 53,
+      "wis": 56,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_healer_10.png"
+    },
+    {
+      "id": "adv_orc_wolffang_12_mage",
+      "name": "나쉬르",
+      "job": "mage",
+      "level": 363,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 24956,
+      "upkeep": 1815,
+      "str": 47,
+      "vit": 49,
+      "agi": 50,
+      "int": 56,
+      "wis": 53,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_08.png"
+    },
+    {
+      "id": "adv_orc_wolffang_13_mage",
+      "name": "다쉬르",
+      "job": "mage",
+      "level": 366,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "골학"
+      ],
+      "contract": 28406,
+      "upkeep": 1530,
+      "str": 42,
+      "vit": 46,
+      "agi": 47,
+      "int": 55,
+      "wis": 51,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_09.png"
+    },
+    {
+      "id": "adv_orc_wolffang_14_mage",
+      "name": "라쉬르",
+      "job": "mage",
+      "level": 367,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "wolffang",
+      "design_village": 24,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 31249,
+      "upkeep": 2272,
+      "str": 48,
+      "vit": 50,
+      "agi": 51,
+      "int": 57,
+      "wis": 54,
+      "req_reputation": 193,
+      "portrait": "res://assets/sprites/characters/occupying/kargash/kargash_mage_10.png"
+    },
+    {
+      "id": "adv_orc_lavawood_01_tank",
+      "name": "마쉬르",
+      "job": "tank",
+      "level": 373,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 25606,
+      "upkeep": 1865,
+      "str": 54,
+      "vit": 56,
+      "agi": 50,
+      "int": 49,
+      "wis": 50,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_01.png"
+    },
+    {
+      "id": "adv_orc_lavawood_02_tank",
+      "name": "바쉬르",
+      "job": "tank",
+      "level": 375,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "철벽"
+      ],
+      "contract": 30592,
+      "upkeep": 1579,
+      "str": 54,
+      "vit": 55,
+      "agi": 45,
+      "int": 43,
+      "wis": 45,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_02.png"
+    },
+    {
+      "id": "adv_orc_lavawood_03_tank",
+      "name": "고르마",
+      "job": "tank",
+      "level": 376,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 32033,
+      "upkeep": 2329,
+      "str": 55,
+      "vit": 57,
+      "agi": 51,
+      "int": 50,
+      "wis": 51,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_03.png"
+    },
+    {
+      "id": "adv_orc_lavawood_04_dps",
+      "name": "굴마",
+      "job": "dps",
+      "level": 373,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 25606,
+      "upkeep": 1865,
+      "str": 55,
+      "vit": 51,
+      "agi": 56,
+      "int": 49,
+      "wis": 49,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_01.png"
+    },
+    {
+      "id": "adv_orc_lavawood_05_dps",
+      "name": "로그마",
+      "job": "dps",
+      "level": 377,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 32093,
+      "upkeep": 2334,
+      "str": 56,
+      "vit": 52,
+      "agi": 57,
+      "int": 50,
+      "wis": 50,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_02.png"
+    },
+    {
+      "id": "adv_orc_lavawood_06_dps",
+      "name": "고르샤",
+      "job": "dps",
+      "level": 377,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "전장의바람"
+      ],
+      "contract": 37700,
+      "upkeep": 1837,
+      "str": 54,
+      "vit": 48,
+      "agi": 55,
+      "int": 43,
+      "wis": 43,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_03.png"
+    },
+    {
+      "id": "adv_orc_lavawood_07_healer",
+      "name": "굴샤",
+      "job": "healer",
+      "level": 374,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 25681,
+      "upkeep": 1870,
+      "str": 49,
+      "vit": 52,
+      "agi": 51,
+      "int": 53,
+      "wis": 56,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_01.png"
+    },
+    {
+      "id": "adv_orc_lavawood_08_healer",
+      "name": "노골",
+      "job": "healer",
+      "level": 376,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "성흔"
+      ],
+      "contract": 31252,
+      "upkeep": 1611,
+      "str": 43,
+      "vit": 49,
+      "agi": 47,
+      "int": 50,
+      "wis": 55,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_02.png"
+    },
+    {
+      "id": "adv_orc_lavawood_09_healer",
+      "name": "카르고",
+      "job": "healer",
+      "level": 378,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 32202,
+      "upkeep": 2340,
+      "str": 50,
+      "vit": 53,
+      "agi": 52,
+      "int": 54,
+      "wis": 57,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_03.png"
+    },
+    {
+      "id": "adv_orc_lavawood_10_healer",
+      "name": "드라고",
+      "job": "healer",
+      "level": 380,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "은총"
+      ],
+      "contract": 32370,
+      "upkeep": 2355,
+      "str": 51,
+      "vit": 54,
+      "agi": 53,
+      "int": 55,
+      "wis": 59,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_04.png"
+    },
+    {
+      "id": "adv_orc_lavawood_11_mage",
+      "name": "크라고",
+      "job": "mage",
+      "level": 375,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 31924,
+      "upkeep": 2324,
+      "str": 49,
+      "vit": 51,
+      "agi": 52,
+      "int": 59,
+      "wis": 55,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_01.png"
+    },
+    {
+      "id": "adv_orc_lavawood_12_mage",
+      "name": "자르고",
+      "job": "mage",
+      "level": 378,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "고대문자"
+      ],
+      "contract": 31580,
+      "upkeep": 1627,
+      "str": 42,
+      "vit": 47,
+      "agi": 48,
+      "int": 56,
+      "wis": 52,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_02.png"
+    },
+    {
+      "id": "adv_orc_lavawood_13_mage",
+      "name": "하르고쉬",
+      "job": "mage",
+      "level": 379,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 32310,
+      "upkeep": 2350,
+      "str": 50,
+      "vit": 52,
+      "agi": 53,
+      "int": 60,
+      "wis": 56,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_03.png"
+    },
+    {
+      "id": "adv_orc_lavawood_14_mage",
+      "name": "록고쉬",
+      "job": "mage",
+      "level": 381,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "lavawood",
+      "design_village": 25,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성"
+      ],
+      "contract": 41910,
+      "upkeep": 3048,
+      "str": 51,
+      "vit": 53,
+      "agi": 54,
+      "int": 61,
+      "wis": 58,
+      "req_reputation": 222,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_04.png"
+    },
+    {
+      "id": "adv_orc_skullridge_01_tank",
+      "name": "모르고쉬",
+      "job": "tank",
+      "level": 385,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 26458,
+      "upkeep": 1925,
+      "str": 55,
+      "vit": 58,
+      "agi": 51,
+      "int": 50,
+      "wis": 51,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_04.png"
+    },
+    {
+      "id": "adv_orc_skullridge_02_tank",
+      "name": "볼고쉬",
+      "job": "tank",
+      "level": 387,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "심연갑"
+      ],
+      "contract": 39580,
+      "upkeep": 1847,
+      "str": 56,
+      "vit": 57,
+      "agi": 46,
+      "int": 43,
+      "wis": 46,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_05.png"
+    },
+    {
+      "id": "adv_orc_skullridge_03_tank",
+      "name": "우르고쉬",
+      "job": "tank",
+      "level": 388,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 33045,
+      "upkeep": 2402,
+      "str": 57,
+      "vit": 60,
+      "agi": 53,
+      "int": 52,
+      "wis": 53,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_06.png"
+    },
+    {
+      "id": "adv_orc_skullridge_04_tank",
+      "name": "카르고쉬",
+      "job": "tank",
+      "level": 393,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "대치"
+      ],
+      "contract": 43230,
+      "upkeep": 3144,
+      "str": 59,
+      "vit": 61,
+      "agi": 54,
+      "int": 53,
+      "wis": 54,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_07.png"
+    },
+    {
+      "id": "adv_orc_skullridge_05_dps",
+      "name": "나르고",
+      "job": "dps",
+      "level": 385,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 26458,
+      "upkeep": 1925,
+      "str": 56,
+      "vit": 52,
+      "agi": 58,
+      "int": 50,
+      "wis": 50,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_04.png"
+    },
+    {
+      "id": "adv_orc_skullridge_06_dps",
+      "name": "다르고",
+      "job": "dps",
+      "level": 389,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 33151,
+      "upkeep": 2412,
+      "str": 59,
+      "vit": 54,
+      "agi": 60,
+      "int": 52,
+      "wis": 52,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_05.png"
+    },
+    {
+      "id": "adv_orc_skullridge_07_dps",
+      "name": "마르고",
+      "job": "dps",
+      "level": 389,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "그림자걸음"
+      ],
+      "contract": 35442,
+      "upkeep": 1729,
+      "str": 53,
+      "vit": 49,
+      "agi": 56,
+      "int": 44,
+      "wis": 43,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_06.png"
+    },
+    {
+      "id": "adv_orc_skullridge_08_healer",
+      "name": "바르고",
+      "job": "healer",
+      "level": 386,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 32877,
+      "upkeep": 2391,
+      "str": 51,
+      "vit": 54,
+      "agi": 53,
+      "int": 55,
+      "wis": 59,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_05.png"
+    },
+    {
+      "id": "adv_orc_skullridge_09_healer",
+      "name": "샤르고",
+      "job": "healer",
+      "level": 388,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "빛줄기"
+      ],
+      "contract": 36620,
+      "upkeep": 1766,
+      "str": 44,
+      "vit": 50,
+      "agi": 48,
+      "int": 51,
+      "wis": 56,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_06.png"
+    },
+    {
+      "id": "adv_orc_skullridge_10_healer",
+      "name": "고르둠",
+      "job": "healer",
+      "level": 390,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 33214,
+      "upkeep": 2417,
+      "str": 52,
+      "vit": 55,
+      "agi": 54,
+      "int": 56,
+      "wis": 60,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_07.png"
+    },
+    {
+      "id": "adv_orc_skullridge_11_mage",
+      "name": "굴둠",
+      "job": "mage",
+      "level": 387,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 32983,
+      "upkeep": 2397,
+      "str": 51,
+      "vit": 53,
+      "agi": 54,
+      "int": 61,
+      "wis": 57,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_05.png"
+    },
+    {
+      "id": "adv_orc_skullridge_12_mage",
+      "name": "나르칸",
+      "job": "mage",
+      "level": 390,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "공허술"
+      ],
+      "contract": 40714,
+      "upkeep": 1886,
+      "str": 42,
+      "vit": 48,
+      "agi": 49,
+      "int": 58,
+      "wis": 53,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_06.png"
+    },
+    {
+      "id": "adv_orc_skullridge_13_mage",
+      "name": "다르칸",
+      "job": "mage",
+      "level": 391,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 33320,
+      "upkeep": 2422,
+      "str": 51,
+      "vit": 53,
+      "agi": 54,
+      "int": 61,
+      "wis": 57,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_07.png"
+    },
+    {
+      "id": "adv_orc_skullridge_14_mage",
+      "name": "마르칸",
+      "job": "mage",
+      "level": 392,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "skullridge",
+      "design_village": 26,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "연구"
+      ],
+      "contract": 43120,
+      "upkeep": 3136,
+      "str": 52,
+      "vit": 54,
+      "agi": 55,
+      "int": 62,
+      "wis": 59,
+      "req_reputation": 255,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_08.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_01_tank",
+      "name": "샤르칸",
+      "job": "tank",
+      "level": 396,
+      "grade": "B",
+      "rarity": "숙련",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "수호"
+      ],
+      "contract": 27189,
+      "upkeep": 1980,
+      "str": 58,
+      "vit": 60,
+      "agi": 53,
+      "int": 52,
+      "wis": 53,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_08.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_02_tank",
+      "name": "고르반",
+      "job": "tank",
+      "level": 397,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "불굴"
+      ],
+      "contract": 33826,
+      "upkeep": 2459,
+      "str": 59,
+      "vit": 61,
+      "agi": 54,
+      "int": 53,
+      "wis": 54,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_09.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_03_tank",
+      "name": "굴반",
+      "job": "tank",
+      "level": 397,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "종언수호"
+      ],
+      "contract": 44561,
+      "upkeep": 2026,
+      "str": 57,
+      "vit": 59,
+      "agi": 47,
+      "int": 44,
+      "wis": 47,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_10.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_04_tank",
+      "name": "나르반",
+      "job": "tank",
+      "level": 398,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "방패 막기",
+        "도발",
+        "견고함"
+      ],
+      "traits": [
+        "중갑"
+      ],
+      "contract": 43780,
+      "upkeep": 3184,
+      "str": 60,
+      "vit": 62,
+      "agi": 55,
+      "int": 54,
+      "wis": 55,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_tank_11.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_05_dps",
+      "name": "다르반",
+      "job": "dps",
+      "level": 396,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "민첩"
+      ],
+      "contract": 33721,
+      "upkeep": 2454,
+      "str": 60,
+      "vit": 55,
+      "agi": 61,
+      "int": 53,
+      "wis": 53,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_07.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_06_dps",
+      "name": "마르반",
+      "job": "dps",
+      "level": 397,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "급습자"
+      ],
+      "contract": 33826,
+      "upkeep": 2459,
+      "str": 60,
+      "vit": 55,
+      "agi": 61,
+      "int": 53,
+      "wis": 53,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_08.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_07_dps",
+      "name": "바르반",
+      "job": "dps",
+      "level": 398,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "종말의칼"
+      ],
+      "contract": 46232,
+      "upkeep": 2091,
+      "str": 55,
+      "vit": 50,
+      "agi": 58,
+      "int": 45,
+      "wis": 44,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_09.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_08_dps",
+      "name": "샤르반",
+      "job": "dps",
+      "level": 399,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "연속 베기",
+        "급습",
+        "일섬"
+      ],
+      "traits": [
+        "연타"
+      ],
+      "contract": 43890,
+      "upkeep": 3192,
+      "str": 61,
+      "vit": 57,
+      "agi": 62,
+      "int": 54,
+      "wis": 54,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_dps_10.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_09_healer",
+      "name": "아르반",
+      "job": "healer",
+      "level": 396,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "최후의기도"
+      ],
+      "contract": 40825,
+      "upkeep": 1960,
+      "str": 44,
+      "vit": 51,
+      "agi": 49,
+      "int": 52,
+      "wis": 57,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_08.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_10_healer",
+      "name": "오르반",
+      "job": "healer",
+      "level": 396,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "위령"
+      ],
+      "contract": 33721,
+      "upkeep": 2454,
+      "str": 53,
+      "vit": 56,
+      "agi": 55,
+      "int": 57,
+      "wis": 61,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_09.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_11_healer",
+      "name": "고르칸",
+      "job": "healer",
+      "level": 398,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "치유",
+        "축복",
+        "보호막"
+      ],
+      "traits": [
+        "기도"
+      ],
+      "contract": 43780,
+      "upkeep": 3184,
+      "str": 54,
+      "vit": 58,
+      "agi": 57,
+      "int": 59,
+      "wis": 62,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_healer_10.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_12_mage",
+      "name": "무칸",
+      "job": "mage",
+      "level": 397,
+      "grade": "A",
+      "rarity": "특수",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "냉기"
+      ],
+      "contract": 33826,
+      "upkeep": 2459,
+      "str": 52,
+      "vit": 54,
+      "agi": 55,
+      "int": 62,
+      "wis": 59,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_09.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_13_mage",
+      "name": "부칸",
+      "job": "mage",
+      "level": 398,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "원소"
+      ],
+      "contract": 43780,
+      "upkeep": 3184,
+      "str": 53,
+      "vit": 55,
+      "agi": 57,
+      "int": 64,
+      "wis": 60,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_10.png"
+    },
+    {
+      "id": "adv_orc_blackmaw_14_mage",
+      "name": "수칸",
+      "job": "mage",
+      "level": 399,
+      "grade": "S",
+      "rarity": "희귀",
+      "village_id": "blackmaw",
+      "design_village": 27,
+      "skills": [
+        "마력탄",
+        "화염구",
+        "냉기탄"
+      ],
+      "traits": [
+        "항성마법"
+      ],
+      "contract": 47880,
+      "upkeep": 2155,
+      "str": 43,
+      "vit": 49,
+      "agi": 50,
+      "int": 59,
+      "wis": 55,
+      "req_reputation": 294,
+      "portrait": "res://assets/sprites/characters/occupying/mordum/mordum_mage_11.png"
     }
   ]
 }
