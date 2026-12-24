@@ -330,6 +330,10 @@ static func facility_name(id: String) -> String:
 			return "의무실"
 		"accounting":
 			return "회계소"
+		"workshop":
+			return "마석가공소"
+		"mine":
+			return "광산"
 		"quest":
 			return "의뢰 게시판"
 		"gate":

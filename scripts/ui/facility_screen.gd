@@ -1,7 +1,7 @@
 extends Control
 
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
-const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "accounting"]
+const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "accounting", "workshop", "mine"]
 
 const FACILITY_ICON := {
 	"guild": "res://assets/sprites/buildings/guild_hq.png",
@@ -14,6 +14,8 @@ const FACILITY_ICON := {
 	"quest": "res://assets/sprites/buildings/quest_board.png",
 	"gate": "res://assets/sprites/buildings/gate.png",
 	"accounting": "res://assets/sprites/buildings/warehouse.png",
+	"workshop": "res://assets/sprites/buildings/blacksmith.png",
+	"mine": "res://assets/sprites/buildings/gate.png",
 }
 
 const INTERIOR := {
@@ -27,6 +29,8 @@ const INTERIOR := {
 	"quest": "res://assets/backgrounds/quest_interior.png",
 	"gate": "res://assets/backgrounds/hunt_select.png",
 	"accounting": "res://assets/backgrounds/warehouse_interior.png",
+	"workshop": "res://assets/backgrounds/smith_interior.png",
+	"mine": "res://assets/backgrounds/hunt_select.png",
 }
 
 var facility_id: String = "guild"
@@ -148,14 +152,19 @@ func _build_shell() -> void:
 
 	# Shop/blacksmith trade UIs remount `_main_box` immediately — skip loading an
 	# interior texture that would be freed the same frame (BGM hitch on web).
-	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn":
+	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn" and facility_id != "mine" and facility_id != "workshop":
 		_left_visual = VBoxContainer.new()
-		_left_visual.custom_minimum_size = Vector2(340, 0)
+		var short_facility := facility_id == "accounting"
+		var left_w := 340.0
+		_left_visual.custom_minimum_size = Vector2(left_w, 0)
+		_left_visual.clip_contents = true
 		_main_box.add_child(_left_visual)
 		var interior := TextureRect.new()
 		interior.name = "InteriorTex"
-		var interior_h := 148.0 if facility_id == "accounting" else 280.0
-		interior.custom_minimum_size = Vector2(340, interior_h)
+		interior.clip_contents = true
+		var interior_h := 148.0 if short_facility else 280.0
+		interior.custom_minimum_size = Vector2(left_w, interior_h)
+		interior.size = Vector2(left_w, interior_h)
 		UIStyle.apply_cover_texture(interior, load(INTERIOR.get(facility_id, INTERIOR["guild"])) as Texture2D)
 		_left_visual.add_child(interior)
 		var fac_title := UIStyle.facility_name(facility_id)
@@ -164,16 +173,10 @@ func _build_shell() -> void:
 		_left_visual.add_child(UIStyle.label(fac_title, 22, UIStyle.GOLD_BRIGHT))
 		_left_visual.add_child(UIStyle.label(_facility_blurb(), 14, UIStyle.TEXT_DIM))
 
-		_right_scroll = ScrollContainer.new()
-		_right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		# Keep gate/hunt buttons reachable without horizontal scroll at 1280x720.
-		_right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_main_box.add_child(_right_scroll)
-		_content = VBoxContainer.new()
-		_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_content.add_theme_constant_override("separation", 8)
-		_right_scroll.add_child(_content)
+		_mount_content_scroll()
+
+	if facility_id == "mine" or facility_id == "workshop":
+		_mount_content_scroll()
 
 	_toast = UIStyle.label("", 14, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_BOTTOM_WIDE)
@@ -212,6 +215,10 @@ func _facility_blurb() -> String:
 			return "부상 길드원을 회복합니다."
 		"accounting":
 			return "점령한 성 아래 마을 세금을 정리하고 수령합니다."
+		"workshop":
+			return "마석으로 특수 물약과 장비를 만듭니다."
+		"mine":
+			return "파티원을 보내 몬스터를 막고, 시간마다 마석을 캡니다."
 		"quest":
 			return "의뢰를 수락합니다."
 		"gate":
@@ -220,8 +227,20 @@ func _facility_blurb() -> String:
 			return ""
 
 
+func _mount_content_scroll() -> void:
+	_right_scroll = ScrollContainer.new()
+	_right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_main_box.add_child(_right_scroll)
+	_content = VBoxContainer.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_theme_constant_override("separation", 8)
+	_right_scroll.add_child(_content)
+
+
 func _refresh_gold() -> void:
-	_gold_label.text = "골드 %d G  |  명성 %d  |  %s" % [GameState.gold, GameState.reputation, GameState.time_text()]
+	_gold_label.text = "골드 %d G  |  마석 %d  |  명성 %d  |  %s" % [GameState.gold, GameState.mana_stones, GameState.reputation, GameState.time_text()]
 
 
 func _ensure_default_layout() -> void:
@@ -303,6 +322,10 @@ func _rebuild_content() -> void:
 			_build_infirmary()
 		"accounting":
 			_build_accounting()
+		"workshop":
+			_build_workshop()
+		"mine":
+			_build_mine()
 		"quest":
 			_build_quest()
 		"gate":
@@ -639,6 +662,105 @@ func _build_accounting() -> void:
 		GameState.collect_castle_tax(castle_id)
 	)
 	_content.add_child(collect)
+
+
+func _build_workshop() -> void:
+	_content.add_child(UIStyle.label("마석가공소", 20, UIStyle.GOLD_BRIGHT))
+	if GameState == null or not GameState._player_owns_any_castle():
+		_content.add_child(UIStyle.label("점령한 성에서만 마석을 가공할 수 있습니다.", 14, UIStyle.TEXT_DIM))
+		return
+	_content.add_child(UIStyle.label("보유 마석 %d" % GameState.mana_stones, 16, UIStyle.GOLD_BRIGHT))
+	var hint := UIStyle.label("광산에서 캔 마석으로 특수 물약과 장비를 만듭니다. 만든 장비는 길드원 정보에서 장착합니다.", 13, UIStyle.TEXT_DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(hint)
+	for row in GameState.workshop_recipes():
+		var item: Dictionary = GameState.get_item(str(row.get("id", "")))
+		var cost := int(row.get("cost", 0))
+		var card := UIStyle.make_panel()
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		card.add_child(box)
+		var title := UIStyle.label("%s  ·  마석 %d" % [str(item.get("name", row.get("id", ""))), cost], 15, UIStyle.GOLD_BRIGHT)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(title)
+		var desc := UIStyle.label(str(item.get("desc", "")), 12, UIStyle.TEXT)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(desc)
+		var craft := Button.new()
+		craft.text = "제작"
+		craft.disabled = GameState.mana_stones < cost
+		craft.custom_minimum_size = Vector2(0, 36)
+		UIStyle.apply_button(craft)
+		var iid := str(row.get("id", ""))
+		craft.pressed.connect(func():
+			GameState.craft_workshop_item(iid)
+		)
+		box.add_child(craft)
+		_content.add_child(card)
+	_content.add_child(HSeparator.new())
+	_content.add_child(UIStyle.label("등급상승물약 마시기", 16, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label("보유 %d개" % GameState.inventory_qty("potion_grade_up"), 13, UIStyle.TEXT))
+	var member_opt := OptionButton.new()
+	for m in GameState.members:
+		var grade := str(m.get("grade", "C"))
+		member_opt.add_item("%s  등급 %s" % [str(m.get("name", "")), grade])
+		member_opt.set_item_metadata(member_opt.item_count - 1, str(m.get("id", "")))
+	_content.add_child(member_opt)
+	var drink := Button.new()
+	drink.text = "마시기"
+	drink.disabled = GameState.inventory_qty("potion_grade_up") <= 0 or GameState.members.is_empty()
+	drink.custom_minimum_size = Vector2(0, 36)
+	UIStyle.apply_button(drink)
+	drink.pressed.connect(func():
+		if member_opt.item_count <= 0:
+			return
+		var mid := str(member_opt.get_item_metadata(member_opt.selected))
+		GameState.drink_grade_potion(mid)
+	)
+	_content.add_child(drink)
+
+
+func _build_mine() -> void:
+	_content.add_child(UIStyle.label("광산", 20, UIStyle.GOLD_BRIGHT))
+	if GameState == null or not GameState._player_owns_any_castle():
+		_content.add_child(UIStyle.label("점령한 성의 광산만 운영할 수 있습니다.", 14, UIStyle.TEXT_DIM))
+		return
+	var hint := UIStyle.label(
+		"파티원을 광산에 보내면 몬스터를 막으며 일합니다. 별도 전투는 없고, 게임 1시간마다 배치 인원 1명당 마석 1개를 캡니다. 배치된 길드원은 출정과 공성에 나가지 않습니다.",
+		13,
+		UIStyle.TEXT_DIM
+	)
+	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_content.add_child(hint)
+	_content.add_child(UIStyle.label(
+		"보유 마석 %d  ·  배치 %d명  ·  시간당 %d개" % [
+			GameState.mana_stones, GameState.mine_workers.size(), GameState.mine_yield_per_hour()
+		],
+		15,
+		UIStyle.GOLD_BRIGHT
+	))
+	for m in GameState.members:
+		var mid := str(m.get("id", ""))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var mining := GameState.is_mine_worker(mid)
+		var info := UIStyle.label("%s  %s%s" % [
+			str(m.get("name", mid)),
+			UIStyle.job_name(m.get("job")),
+			"  · 채굴 중" if mining else "",
+		], 14, UIStyle.TEXT)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(info)
+		var btn := Button.new()
+		btn.text = "복귀" if mining else "광산 배치"
+		btn.custom_minimum_size = Vector2(96, 34)
+		UIStyle.apply_button(btn)
+		btn.pressed.connect(func():
+			GameState.toggle_mine_worker(mid)
+		)
+		row.add_child(btn)
+		_content.add_child(row)
 
 
 func _build_quest() -> void:

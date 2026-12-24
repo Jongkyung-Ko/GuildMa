@@ -16,6 +16,8 @@ const HOTSPOTS := [
 	{"id": "blacksmith", "label": "대장간", "pos": Vector2(505, 300), "hit": Vector2(155, 135)},
 	{"id": "shop", "label": "상점", "pos": Vector2(1095, 255), "hit": Vector2(145, 125)},
 	{"id": "accounting", "label": "회계소", "pos": Vector2(505, 475), "hit": Vector2(155, 135)},
+	{"id": "workshop", "label": "마석가공소", "pos": Vector2(1088, 430), "hit": Vector2(150, 130)},
+	{"id": "mine", "label": "광산 입구", "pos": Vector2(1368, 742), "hit": Vector2(170, 130)},
 	{"id": "gate", "label": "성문", "pos": Vector2(770, 680), "hit": Vector2(150, 110)},
 ]
 
@@ -159,7 +161,7 @@ func _on_hotspot(spot_id: String) -> void:
 	match spot_id:
 		"gate":
 			SceneRouter.go_world_map()
-		"guild", "infirmary", "blacksmith", "shop", "accounting":
+		"guild", "infirmary", "blacksmith", "shop", "accounting", "workshop", "mine":
 			SceneRouter.go_facility(spot_id)
 		_:
 			pass
@@ -219,7 +221,7 @@ func _build_hud() -> void:
 	toast_bar.offset_top = -40
 	toast_bar.offset_bottom = -8
 	add_child(toast_bar)
-	_toast = UIStyle.label("중앙 석상은 길드 메뉴입니다. 병원·대장간·상점·회계소를 이용할 수 있습니다.", 14, UIStyle.TEXT)
+	_toast = UIStyle.label("중앙 석상은 길드 메뉴입니다. 병원·대장간·상점·회계소·마석가공소·광산을 이용할 수 있습니다.", 14, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_FULL_RECT)
 	_toast.offset_left = 12
 	_toast.offset_right = -12
@@ -244,7 +246,7 @@ func _refresh_hud() -> void:
 	if GameState:
 		cname = str(GameState.get_castle_marker(castle_id).get("name_ko", castle_id))
 		_hud_title.text = "%s · %s 길드" % [cname, GameState.guild_name]
-		_hud_gold.text = "골드 %d G" % GameState.gold
+		_hud_gold.text = "골드 %d G   마석 %d" % [GameState.gold, GameState.mana_stones]
 		_hud_time.text = GameState.time_text()
 	else:
 		_hud_title.text = cname

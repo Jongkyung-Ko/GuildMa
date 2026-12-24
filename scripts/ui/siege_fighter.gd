@@ -99,6 +99,13 @@ func _physics_process(delta: float) -> void:
 			_assist_focus = null
 	if is_dead:
 		return
+	if _stun_t > 0.0:
+		_stun_t = maxf(0.0, _stun_t - delta)
+		velocity = Vector2.ZERO
+		if _stun_t <= 0.0 and _anim_state != AnimState.HIT:
+			_set_anim_state(AnimState.IDLE)
+			_play_anim("idle")
+		return
 	if _sprite and _flash_t <= 0.0 and not bomb_flicker_active():
 		_sprite.modulate = _tint
 	if _flash_t > 0.0:
@@ -530,6 +537,7 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 			var kb := 14.0 if heavy else 8.0
 			position = Zones.clamp_point(position + away.normalized() * kb, _allowed())
 			## Field separation runs once after every fighter has moved this tick.
+		_on_gear_struck(attacker)
 	if hp <= 0.0:
 		if _try_debug_revive():
 			_death_fx_playing = false

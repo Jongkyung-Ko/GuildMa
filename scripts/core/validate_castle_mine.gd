@@ -1,0 +1,155 @@
+extends SceneTree
+
+## Functional check: castle mine, mana stones, workshop crafts, and gear effects.
+## godot4 --headless --path . -s res://scripts/core/validate_castle_mine.gd
+
+var _failed := 0
+var _passed := 0
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _fail(msg: String) -> void:
+	printerr("FAIL: ", msg)
+	_failed += 1
+
+
+func _pass(msg: String) -> void:
+	print("OK: ", msg)
+	_passed += 1
+
+
+func _finish() -> void:
+	print("=== validate_castle_mine: %d pass / %d fail ===" % [_passed, _failed])
+	quit(0 if _failed == 0 else 1)
+
+
+func _run() -> void:
+	print("=== validate_castle_mine ===")
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	var sr: Node = root.get_node_or_null("/root/SceneRouter")
+	if gs == null or sr == null:
+		_fail("autoloads missing")
+		_finish()
+		return
+	gs.call("new_game")
+	gs.call("capture_castle", "eldria")
+
+	for iid in ["mana_stone", "potion_grade_up", "sword_heaven", "staff_red", "shield_summon", "cloak_charm", "ring_berserk"]:
+		var item: Dictionary = gs.call("get_item", iid)
+		if item.is_empty():
+			_fail("missing item %s" % iid)
+		elif bool(gs.call("item_available_in_shop", item)):
+			_fail("%s must not be sold in the shop" % iid)
+		else:
+			_pass("%s crafted only" % iid)
+
+	var sword: Dictionary = gs.call("get_item", "sword_heaven")
+	var shop_best := 0
+	for it in gs.get("catalog_items"):
+		if typeof(it) != TYPE_DICTIONARY:
+			continue
+		if str(it.get("slot", "")) != "weapon" or it.get("shop", true) == false:
+			continue
+		if it.get("price", null) == null:
+			continue
+		shop_best = maxi(shop_best, int(it.get("atk", 0)))
+	if int(sword.get("atk", 0)) <= shop_best:
+		_fail("heaven sword atk %d is not above shop best %d" % [int(sword.get("atk", 0)), shop_best])
+	else:
+		_pass("heaven sword beats shop weapons (%d > %d)" % [int(sword.get("atk", 0)), shop_best])
+
+	var mid := str(gs.get("members")[0].get("id", ""))
+	if not bool(gs.call("toggle_mine_worker", mid)):
+		_fail("could not assign miner")
+	else:
+		_pass("miner assigned")
+	var expedition: Array = gs.call("expedition_members")
+	var miner_still_out := false
+	for row in expedition:
+		if typeof(row) == TYPE_DICTIONARY and str(row.get("id", "")) == mid:
+			miner_still_out = true
+	if miner_still_out:
+		_fail("mining member still listed for expedition")
+	else:
+		_pass("mining member stays out of the expedition")
+	var before := int(gs.get("mana_stones"))
+	gs.call("advance_game_minutes", 60)
+	if int(gs.get("mana_stones")) != before + 1:
+		_fail("one miner should yield 1 mana stone per hour, got %d" % int(gs.get("mana_stones")))
+	else:
+		_pass("mine yields mana stones each game hour")
+
+	gs.set("mana_stones", 120)
+	if not bool(gs.call("craft_workshop_item", "potion_grade_up")):
+		_fail("grade potion craft failed")
+	elif int(gs.call("inventory_qty", "potion_grade_up")) < 1:
+		_fail("grade potion missing after craft")
+	else:
+		_pass("grade potion crafted")
+	var grade0 := str(gs.call("get_member_by_id", mid).get("grade", "C"))
+	if not bool(gs.call("drink_grade_potion", mid)):
+		_fail("grade potion drink failed")
+	elif str(gs.call("get_member_by_id", mid).get("grade", "")) == grade0:
+		_fail("grade did not rise from %s" % grade0)
+	else:
+		_pass("grade potion raises grade")
+
+	for iid2 in ["sword_heaven", "staff_red", "shield_summon", "cloak_charm", "ring_berserk"]:
+		if not bool(gs.call("craft_workshop_item", iid2)):
+			_fail("craft %s failed" % iid2)
+		else:
+			_pass("crafted %s" % iid2)
+
+	var member: Dictionary = gs.call("get_member_by_id", mid)
+	member["equipment"] = {
+		"weapon": {"id": "sword_heaven", "enhance": 0},
+		"armor": {"id": "shield_summon", "enhance": 0},
+		"accessory": {"id": "ring_berserk", "enhance": 0},
+	}
+	var effects: Dictionary = gs.call("equipment_effects", member)
+	if float(effects.get("drain_hp", 0)) <= 0.0 or float(effects.get("bonus_crit", 0)) <= 0.0:
+		_fail("heaven sword effects missing")
+	elif not bool(effects.get("summon_on_hit", false)):
+		_fail("summon shield effect missing")
+	elif float(effects.get("hp_mp_mult", 1.0)) < 1.49:
+		_fail("berserk ring multiplier missing")
+	else:
+		_pass("equipped workshop effects resolve")
+	var bonus: Dictionary = gs.call("get_equipment_bonuses", member)
+	if float(bonus.get("hp_mp_mult", 1.0)) < 1.49:
+		_fail("combat power bonus missing ring multiplier")
+	else:
+		_pass("ring multiplier reaches combat power")
+
+	sr.call("go_castle_town", "eldria")
+	await process_frame
+	await process_frame
+	var town := current_scene
+	if town == null or town.find_child("Hotspot_mine", true, false) == null:
+		_fail("mine hotspot missing")
+	else:
+		_pass("mine hotspot present")
+	if town == null or town.find_child("Hotspot_workshop", true, false) == null:
+		_fail("workshop hotspot missing")
+	else:
+		_pass("workshop hotspot present")
+
+	sr.call("go_facility", "mine")
+	await process_frame
+	await process_frame
+	if str(root.get_meta("facility_id", "")) != "mine":
+		_fail("mine facility did not open")
+	else:
+		_pass("mine facility opens")
+	sr.call("go_facility", "workshop")
+	await process_frame
+	await process_frame
+	if str(root.get_meta("facility_id", "")) != "workshop":
+		_fail("workshop facility did not open")
+	else:
+		_pass("workshop facility opens")
+
+	_finish()

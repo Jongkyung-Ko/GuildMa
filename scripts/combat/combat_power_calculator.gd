@@ -33,6 +33,10 @@ static func compute(member: Dictionary, combat_balance: Dictionary = {}, equipme
 
 	var hp_max: float = float(base_stats.get("hp", 100)) + eq_hp
 	var mp_max: float = float(base_stats.get("mp", 50)) + eq_mp
+	var hp_mp_mult: float = float(equipment_bonus.get("hp_mp_mult", 1.0))
+	if hp_mp_mult > 1.0:
+		hp_max *= hp_mp_mult
+		mp_max *= hp_mp_mult
 	var atk: float = float(base_stats.get("atk", 10)) + eq_atk
 	var matk: float = float(base_stats.get("matk", 0)) + eq_matk
 	var defense: float = float(base_stats.get("def", 0)) + eq_def

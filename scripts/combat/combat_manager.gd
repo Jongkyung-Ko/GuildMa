@@ -879,6 +879,57 @@ func _spawn_item_summon(item: Dictionary) -> void:
 		log_combat("%s 소환 — 이번 출정 동안 유지" % str(item.get("name", "")))
 
 
+func spawn_shield_goblin(owner: Node) -> void:
+	## Summon shield: one goblin per hit, at most 3 living goblins for that wearer.
+	## The goblin exists only for this battle.
+	if owner == null or not is_instance_valid(owner) or bool(owner.get("is_dead")):
+		return
+	if phase == Phase.DEFEAT:
+		return
+	var owner_id := str(owner.get("member_id"))
+	var living := 0
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		if str(a.get("summon_item_id")) == "shield_goblin" and str(a.get_meta("shield_owner", "")) == owner_id:
+			living += 1
+	if living >= 3:
+		return
+	var item: Dictionary = GameState.get_item("summon_goblin") if GameState else {}
+	var factor := _party_level_factor()
+	var data := {
+		"id": "shield_goblin",
+		"summon_item_id": "shield_goblin",
+		"name": "소환 고블린",
+		"job": "dps",
+		"sprite": "goblin",
+		"hp": float(item.get("summon_hp", 96)) * factor,
+		"mp": 0.0,
+		"atk": float(item.get("summon_atk", 15)) * factor,
+		"matk": 0.0,
+		"def": float(item.get("summon_def", 4)) * factor,
+		"mdef": float(item.get("summon_def", 4)) * factor,
+		"move": 110.0,
+		"attack_range": 42.0,
+		"attack_interval": 0.95,
+		"summon_sec": -1.0,
+	}
+	var actor: Node = ALLY_SCRIPT.new()
+	actor.name = "Summon_shield_goblin_%d" % _allies.size()
+	_ally_root.add_child(actor)
+	actor.bind_manager(self)
+	actor.setup_summon(data, balance)
+	actor.set_meta("shield_owner", owner_id)
+	actor.global_position = CombatFieldBounds.clamp_point(owner.global_position + Vector2(28, 16), actor)
+	actor.died.connect(_on_combatant_died)
+	actor.hp_changed.connect(func(_c, _m):
+		if _ui and _ui.has_method("refresh"):
+			_ui.refresh()
+	)
+	_allies.append(actor)
+	log_combat("%s의 소환의 방패 — 고블린 소환" % str(owner.get("display_name")))
+
+
 func _tick_summons(delta: float) -> void:
 	var expired: Array = []
 	for a in _allies:
@@ -1459,13 +1510,16 @@ func _spawn_party() -> void:
 			actor.hp_max += float(eq.get("hp", 0))
 			actor.hp = actor.hp_max
 			actor.mp_max += float(eq.get("mp", 0))
+			actor.mp = actor.mp_max
 			actor.atk += float(eq.get("atk", 0))
 			actor.matk += float(eq.get("matk", 0))
 			actor.defense += float(eq.get("def", 0))
 			actor.mdef += float(eq.get("mdef", 0))
 			actor.crit_chance += float(eq.get("crit", 0)) / 100.0
-			if actor.has_method("commit_base_stats"):
-				actor.commit_base_stats()
+		if is_instance_valid(actor) and actor.has_method("apply_gear_effects") and GameState:
+			actor.apply_gear_effects(GameState.equipment_effects(m))
+		if is_instance_valid(actor) and actor.has_method("commit_base_stats"):
+			actor.commit_base_stats()
 		if actor.has_method("apply_saved_mp"):
 			actor.apply_saved_mp(m)
 		if actor.has_method("assign_formation"):

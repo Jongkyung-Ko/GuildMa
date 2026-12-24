@@ -1324,6 +1324,7 @@ func _spawn(uid: String, spec: Dictionary):
 	actors.add_child(fighter)
 	fighter.bind_manager(self)
 	fighter.setup_from_member(src, _balance)
+	_apply_player_workshop_gear(fighter, src)
 	fighter.commit_base_stats()
 	if fighter.move_speed < 90.0:
 		fighter.move_speed = 140.0
@@ -1341,6 +1342,85 @@ func _spawn(uid: String, spec: Dictionary):
 		guild = str(battle.ENEMY_GUILD)
 	fighter.mark_identity(guild)
 	return fighter
+
+
+func _apply_player_workshop_gear(fighter, src: Dictionary) -> void:
+	## Siege already uses member base stats. Workshop gear adds its own stats and effects.
+	if GameState == null or fighter == null:
+		return
+	var mid := str(src.get("id", src.get("source_id", "")))
+	var member: Dictionary = GameState.get_member_by_id(mid)
+	if member.is_empty():
+		return
+	var bonus: Dictionary = GameState.workshop_equipment_bonuses(member)
+	fighter.hp_max += float(bonus.get("hp", 0))
+	fighter.hp = fighter.hp_max
+	fighter.mp_max += float(bonus.get("mp", 0))
+	fighter.mp = fighter.mp_max
+	fighter.atk += float(bonus.get("atk", 0))
+	fighter.matk += float(bonus.get("matk", 0))
+	fighter.defense += float(bonus.get("def", 0))
+	fighter.mdef += float(bonus.get("mdef", 0))
+	fighter.crit_chance += float(bonus.get("crit", 0)) / 100.0
+	if fighter.has_method("apply_gear_effects"):
+		fighter.apply_gear_effects(GameState.equipment_effects(member))
+	fighter.hp = fighter.hp_max
+	fighter.mp = fighter.mp_max
+
+
+func spawn_shield_goblin(owner) -> void:
+	if owner == null or not is_instance_valid(owner) or bool(owner.get("is_dead")):
+		return
+	var owner_id := str(owner.get("member_id"))
+	var living := 0
+	for uid in fighters.keys():
+		var f = fighters[uid]
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		if str(f.get("summon_item_id")) == "shield_goblin" and str(f.get_meta("shield_owner", "")) == owner_id:
+			living += 1
+	if living >= 3:
+		return
+	var item: Dictionary = GameState.get_item("summon_goblin") if GameState else {}
+	var factor := _party_level_factor()
+	_summon_seq += 1
+	var uid := "shield_goblin_%d" % _summon_seq
+	var data := {
+		"id": "shield_goblin",
+		"summon_item_id": "shield_goblin",
+		"name": "소환 고블린",
+		"job": "dps",
+		"sprite": "goblin",
+		"hp": float(item.get("summon_hp", 96)) * factor,
+		"mp": 0.0,
+		"atk": float(item.get("summon_atk", 15)) * factor,
+		"matk": 0.0,
+		"def": float(item.get("summon_def", 4)) * factor,
+		"mdef": float(item.get("summon_def", 4)) * factor,
+		"move": 110.0,
+		"attack_range": 42.0,
+		"attack_interval": 0.95,
+		"summon_sec": -1.0,
+	}
+	var unit := {
+		"uid": uid,
+		"source_id": "",
+		"name": "소환 고블린",
+		"job": "dps",
+		"summon": true,
+		"summon_data": data,
+		"hp": float(data.get("hp", 96)),
+		"max_hp": float(data.get("hp", 96)),
+	}
+	var gate := str(owner.get("gate_id"))
+	if gate == "":
+		gate = "중문"
+	var fighter = _spawn_summon(uid, unit, gate, _summons.size())
+	if fighter != null:
+		fighter.set_meta("shield_owner", owner_id)
+	fighters[uid] = fighter
+	_summons[uid] = {"unit": unit, "gate": gate, "index": _summons.size()}
+	_invalidate_gate_cache()
 
 
 func _ensure_doors() -> void:

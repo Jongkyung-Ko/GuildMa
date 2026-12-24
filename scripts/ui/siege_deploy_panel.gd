@@ -250,9 +250,10 @@ func _row(m: Dictionary) -> Control:
 	var sid := str(m.get("id", ""))
 	var assigned: String = str(battle.gate_of(sid))
 	var down: bool = battle.has_method("is_incapacitated") and bool(battle.is_incapacitated(sid))
+	var mining: bool = battle.has_method("_is_mining") and bool(battle.call("_is_mining", sid))
 	var host := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.18, 0.1, 0.12, 0.95) if down else Color(0.12, 0.14, 0.2, 0.95)
+	sb.bg_color = Color(0.18, 0.1, 0.12, 0.95) if down or mining else Color(0.12, 0.14, 0.2, 0.95)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 6
@@ -270,6 +271,9 @@ func _row(m: Dictionary) -> Control:
 	if down:
 		mark = "빈사"
 		col = Color(0.95, 0.4, 0.4)
+	elif mining:
+		mark = "광산"
+		col = Color(0.72, 0.82, 0.95)
 	elif assigned != "":
 		mark = "%s 배치됨" % assigned
 		col = Color(0.95, 0.55, 0.35)
@@ -281,6 +285,9 @@ func _row(m: Dictionary) -> Control:
 	if down:
 		b.text = "빈사"
 		b.disabled = true
+	elif mining:
+		b.text = "광산"
+		b.disabled = true
 	elif assigned == _gate:
 		b.text = "해제"
 	elif assigned != "":
@@ -289,7 +296,7 @@ func _row(m: Dictionary) -> Control:
 		b.text = "배치"
 	b.custom_minimum_size = Vector2(110, 32)
 	UIStyle.apply_button(b)
-	if not down:
+	if not down and not mining:
 		b.pressed.connect(_on_assign.bind(sid))
 	row.add_child(b)
 	return host
