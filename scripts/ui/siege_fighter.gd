@@ -106,6 +106,9 @@ func _physics_process(delta: float) -> void:
 	_tick_bomb_flicker(delta)
 	if _sprite and not bomb_flicker_active() and _flash_t <= 0.0:
 		_sprite.modulate = _tint
+	_sync_party_buff_fx()
+	_tick_party_buff_fx(delta)
+	_boost_party_buff_sparkles()
 	if _is_attacking():
 		_attack_elapsed += delta
 		var anim_dead := false
@@ -184,14 +187,32 @@ func _allowed() -> Array:
 	return _allow_rects
 
 
+func _boost_party_buff_sparkles() -> void:
+	## Map zoom shrinks the shared 7px motes until the rainbow buff disappears in the crowd.
+	if _party_sparkles == null or not is_instance_valid(_party_sparkles):
+		return
+	_party_sparkles.scale = Vector2(2.6, 2.6)
+	_party_sparkles.z_as_relative = false
+	_party_sparkles.z_index = 32
+
+
 func _apply_lane_buffs() -> void:
 	if field == null:
 		return
 	var mul := float(field.attack_mul_for(self))
 	var taken := float(field.taken_mul_for(self))
-	atk = _base_atk * mul
-	matk = _base_matk * mul
-	_damage_taken_mult = taken
+	var atk_b := 0.0
+	var matk_b := 0.0
+	var def_b := 0.0
+	for b in _buffs:
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		atk_b += float(b.get("atk_bonus", 0.0))
+		matk_b += float(b.get("matk_bonus", 0.0))
+		def_b += float(b.get("def_bonus", 0.0))
+	atk = _base_atk * mul * (1.0 + atk_b)
+	matk = _base_matk * mul * (1.0 + matk_b)
+	_damage_taken_mult = taken / (1.0 + def_b)
 
 
 func _is_ranged_unit() -> bool:
@@ -467,6 +488,8 @@ func appear_at(spot: Vector2) -> void:
 
 func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictionary = {}) -> void:
 	if is_dead:
+		return
+	if _item_invulnerable:
 		return
 	if _blocked_by_closed_gate(attacker, opts):
 		return

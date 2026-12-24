@@ -629,10 +629,7 @@ func use_combat_item(item_id: String) -> Dictionary:
 	var summon_role := str(item.get("summon_role", ""))
 	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0 and party_buff == "" and bomb <= 0.0 and summon_role == "":
 		return {"ok": false, "reason": "전투에서 쓸 수 없는 아이템"}
-	if party_buff != "":
-		if not (is_hunt_combat() or is_mission_combat() or is_dungeon_combat()):
-			return {"ok": false, "reason": "사냥터·던전·미션에서만 사용할 수 있습니다"}
-	if bomb > 0.0 or summon_role != "":
+	if party_buff != "" or bomb > 0.0 or summon_role != "":
 		if not (is_hunt_combat() or is_mission_combat() or is_dungeon_combat() or is_siege_combat()):
 			return {"ok": false, "reason": "사냥터·던전·미션·공성에서만 사용할 수 있습니다"}
 	if party_buff != "" and _living_party_allies().is_empty():

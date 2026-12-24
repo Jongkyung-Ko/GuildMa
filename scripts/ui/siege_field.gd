@@ -398,6 +398,9 @@ func use_bag_item(item_id: String) -> Dictionary:
 	var summon_role := str(item.get("summon_role", ""))
 	if summon_role != "":
 		return _use_party_summon(item)
+	var party_buff := str(item.get("party_buff", ""))
+	if party_buff != "":
+		return _use_party_buff(item)
 	if buff_atk > 0.0 and heal_amt <= 0.0 and mp_amt <= 0.0:
 		var allies := living_allies()
 		if allies.is_empty():
@@ -478,9 +481,16 @@ func _party_level_factor() -> float:
 	return 1.0 + 0.12 * float(maxi(level, 1) - 1)
 
 
-func _living_defenders() -> Array:
+func _lord_gate() -> String:
+	if battle == null:
+		return "중문"
+	var gate := str(battle.lord_gate)
+	return gate if gate != "" else "중문"
+
+
+func _living_defenders_on(gate: String) -> Array:
 	var out: Array = []
-	for f in fighters.values():
+	for f in fighters_on(gate):
 		if f == null or not is_instance_valid(f) or bool(f.is_dead):
 			continue
 		if str(f.siege_side) != "def":
@@ -489,10 +499,56 @@ func _living_defenders() -> Array:
 	return out
 
 
+func _living_allies_on(gate: String) -> Array:
+	var out: Array = []
+	for f in fighters_on(gate):
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		if str(f.siege_side) == "def":
+			continue
+		out.append(f)
+	return out
+
+
+func _use_party_buff(item: Dictionary) -> Dictionary:
+	var item_id := str(item.get("id", ""))
+	var name := str(item.get("name", item_id))
+	var kind := str(item.get("party_buff", ""))
+	var sec := float(item.get("buff_sec", 10))
+	var gate := _lord_gate()
+	var allies := _living_allies_on(gate)
+	if allies.is_empty():
+		return {"ok": false, "reason": "%s에 효과를 받을 아군이 없습니다" % gate}
+	var spec := {}
+	match kind:
+		"invuln":
+			spec = {"atk_bonus": 1.0, "matk_bonus": 1.0, "invuln": true}
+		"atk_x2":
+			spec = {"atk_bonus": 1.0, "matk_bonus": 1.0}
+		"def_x2":
+			spec = {"def_bonus": 1.0, "mdef_bonus": 1.0}
+		_:
+			return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	for ally in allies:
+		if ally.has_method("apply_item_buff"):
+			ally.apply_item_buff("item_%s" % kind, sec, spec)
+		if ally.has_method("_apply_lane_buffs"):
+			ally._apply_lane_buffs()
+	return {
+		"ok": true,
+		"message": "%s 사용 — %s 아군 %d명, %.0f초 (남은 %d)" % [
+			name, gate, allies.size(), sec, int(GameState.inventory_qty(item_id))
+		],
+	}
+
+
 func _use_party_bomb(item_id: String, name: String, base_damage: float) -> Dictionary:
-	var foes := _living_defenders()
+	var gate := _lord_gate()
+	var foes := _living_defenders_on(gate)
 	if foes.is_empty():
-		return {"ok": false, "reason": "피해를 줄 적이 없습니다"}
+		return {"ok": false, "reason": "%s에 피해를 줄 적이 없습니다" % gate}
 	if not GameState.remove_item(item_id, 1):
 		return {"ok": false, "reason": "아이템이 없습니다"}
 	var dmg := base_damage * _party_level_factor()
@@ -508,8 +564,8 @@ func _use_party_bomb(item_id: String, name: String, base_damage: float) -> Dicti
 			hit += 1
 	return {
 		"ok": true,
-		"message": "%s 사용 — 적 %d명에게 피해 (남은 %d)" % [
-			name, hit, int(GameState.inventory_qty(item_id))
+		"message": "%s 사용 — %s 적 %d명에게 피해 (남은 %d)" % [
+			name, gate, hit, int(GameState.inventory_qty(item_id))
 		],
 	}
 

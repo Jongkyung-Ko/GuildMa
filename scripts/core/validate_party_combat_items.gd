@@ -267,9 +267,9 @@ func _check_siege_combat(sr: Node, gs: Node) -> bool:
 	if str(combat.get_phase_name()) != "fighting":
 		_fail("siege combat not fighting (%s)" % combat.get_phase_name())
 		return false
-	var blocked: Dictionary = combat.use_combat_item("party_invuln")
-	if bool(blocked.get("ok", false)) or int(gs.inventory_qty("party_invuln")) != 2:
-		_fail("siege combat spent party buff %s" % str(blocked))
+	var buffed: Dictionary = combat.use_combat_item("party_invuln")
+	if not bool(buffed.get("ok", false)):
+		_fail("siege combat party buff %s" % str(buffed))
 		return false
 	var bomb: Dictionary = combat.use_combat_item("bomb_low")
 	if not bool(bomb.get("ok", false)):
