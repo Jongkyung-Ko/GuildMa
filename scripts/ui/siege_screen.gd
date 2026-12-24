@@ -14,6 +14,8 @@ const MAP_TEX_PATH := "res://assets/backgrounds/siege/siege_battlefield_map.png"
 const MAP_TEX_PATH_ELF := "res://assets/backgrounds/siege/siege_battlefield_map_elf.png"
 const MAP_TEX_PATH_ORC := "res://assets/backgrounds/siege/siege_battlefield_map_orc.png"
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
+const BREACH_PATCH_PATH := "res://data/siege/gate_breach_patches.json"
+const BreachFxScript := preload("res://scripts/ui/siege_gate_breach_fx.gd")
 
 const TOP_H := 64.0
 const BOTTOM_H := 88.0
@@ -65,6 +67,9 @@ var _zoom := 1.0
 var _dragging := false
 var _drag_last := Vector2.ZERO
 var _map_plate_tex: Texture2D = null
+var _map_plate_img: Image = null
+var _breached_gates: Dictionary = {}
+var _breach_patches: Dictionary = {}
 var _zoom_in_btn: Button = null
 var _zoom_out_btn: Button = null
 var _zoom_label: Label = null
@@ -189,7 +194,99 @@ func _build_world_map_plate() -> Texture2D:
 	var ox := int((MAP_FULL.x - dw) * 0.5)
 	var oy := int((MAP_FULL.y - dh) * 0.5)
 	plate.blit_rect(scaled, Rect2i(0, 0, dw, dh), Vector2i(ox, oy))
+	_map_plate_img = plate
+	_load_breach_patches()
 	return ImageTexture.create_from_image(plate)
+
+
+func _load_breach_patches() -> void:
+	_breach_patches.clear()
+	if not FileAccess.file_exists(BREACH_PATCH_PATH):
+		push_warning("SiegeScreen: missing breach patch table %s" % BREACH_PATCH_PATH)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(BREACH_PATCH_PATH))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_warning("SiegeScreen: breach patch table is not a dictionary")
+		return
+	var races: Variant = parsed.get("races", {})
+	if typeof(races) != TYPE_DICTIONARY:
+		return
+	var race_key := _world_id if races.has(_world_id) else "human"
+	var row: Variant = races.get(race_key, {})
+	if typeof(row) == TYPE_DICTIONARY:
+		_breach_patches = row
+
+
+func _plate_fit(src_w: int, src_h: int) -> Dictionary:
+	## Same letterbox used when the intact map is stamped onto the 4288×3104 plate.
+	var sx := MAP_FULL.x / float(src_w)
+	var sy := MAP_FULL.y / float(src_h)
+	var uni := minf(sx, sy)
+	var dw := int(round(float(src_w) * uni))
+	var dh := int(round(float(src_h) * uni))
+	var ox := int((MAP_FULL.x - float(dw)) * 0.5)
+	var oy := int((MAP_FULL.y - float(dh)) * 0.5)
+	return {"dw": dw, "dh": dh, "ox": ox, "oy": oy}
+
+
+func patch_breached_gate(gate: String) -> bool:
+	## Stamp only this gate's collapsed art onto the live plate. Other gates stay intact.
+	if bool(_breached_gates.get(gate, false)):
+		return true
+	if _map_plate_img == null or not _breach_patches.has(gate):
+		return false
+	var spec: Variant = _breach_patches[gate]
+	if typeof(spec) != TYPE_DICTIONARY:
+		return false
+	var patch := _load_image_file(str(spec.get("path", "")))
+	if patch == null:
+		push_warning("SiegeScreen: missing breach patch for %s" % gate)
+		return false
+	if patch.get_format() != Image.FORMAT_RGBA8:
+		patch.convert(Image.FORMAT_RGBA8)
+	var fit := _plate_fit(1671, 941)
+	var dw := int(fit.dw)
+	var dh := int(fit.dh)
+	var ox := int(fit.ox)
+	var oy := int(fit.oy)
+	var sx := int(spec.get("x", 0))
+	var sy := int(spec.get("y", 0))
+	var sw := int(spec.get("w", patch.get_width()))
+	var sh := int(spec.get("h", patch.get_height()))
+	var px := ox + int(round(float(sx) * float(dw) / 1671.0))
+	var py := oy + int(round(float(sy) * float(dh) / 941.0))
+	var px2 := ox + int(round(float(sx + sw) * float(dw) / 1671.0))
+	var py2 := oy + int(round(float(sy + sh) * float(dh) / 941.0))
+	var pw := maxi(1, px2 - px)
+	var ph := maxi(1, py2 - py)
+	var scaled := patch.duplicate()
+	scaled.resize(pw, ph, Image.INTERPOLATE_LANCZOS)
+	_map_plate_img.blend_rect(scaled, Rect2i(0, 0, pw, ph), Vector2i(px, py))
+	if _map_plate_tex is ImageTexture:
+		(_map_plate_tex as ImageTexture).update(_map_plate_img)
+	if _map_tex != null:
+		_map_tex.texture = _map_plate_tex
+	_breached_gates[gate] = true
+	return true
+
+
+func _on_gate_breached(gate: String) -> void:
+	patch_breached_gate(gate)
+	_spawn_gate_breach_fx(gate)
+	if AudioManager:
+		AudioManager.play_sfx("gate_breach", 1.0)
+
+
+func _spawn_gate_breach_fx(gate: String) -> void:
+	if _actors == null:
+		return
+	var fx: Node2D = BreachFxScript.new()
+	fx.name = "GateBreachFx_%s" % gate
+	_actors.add_child(fx)
+	var at := Vector2(2144, 1552)
+	if _battle != null and _battle.ANCHOR.has(gate):
+		at = _battle.ANCHOR[gate]
+	fx.position = at
 
 
 func _build_ui() -> void:
@@ -245,6 +342,7 @@ func _build_ui() -> void:
 	_field.name = "SiegeField"
 	add_child(_field)
 	_field.setup(_battle, _actors)
+	_field.gate_breached.connect(_on_gate_breached)
 	_side_panels.use_item = Callable(self, "_use_siege_item")
 
 	_deploy = DeployScript.new()

@@ -13,6 +13,8 @@ const SFX_PATHS := {
 	"equip": "res://assets/audio/sfx/05_item_equip.wav",
 	## Recorded hammer-on-anvil strike (CC0), used by blacksmith enhance and socket.
 	"hammer": "res://assets/audio/sfx/06_blacksmith_hammer.wav",
+	## Gate collapse boom played once when a siege gate reaches 0 HP.
+	"gate_breach": "res://assets/audio/sfx/07_gate_breach.wav",
 }
 
 ## Skill-cast clips. Voices stay quieter than the base hit/magic one-shots.

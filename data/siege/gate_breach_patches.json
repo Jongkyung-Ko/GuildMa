@@ -1,0 +1,75 @@
+{
+  "src_w": 1671,
+  "src_h": 941,
+  "races": {
+    "human": {
+      "서문": {
+        "path": "res://assets/backgrounds/siege/breach/human_west.png",
+        "x": 253,
+        "y": 260,
+        "w": 188,
+        "h": 229
+      },
+      "중문": {
+        "path": "res://assets/backgrounds/siege/breach/human_mid.png",
+        "x": 689,
+        "y": 563,
+        "w": 291,
+        "h": 215
+      },
+      "동문": {
+        "path": "res://assets/backgrounds/siege/breach/human_east.png",
+        "x": 1229,
+        "y": 258,
+        "w": 199,
+        "h": 232
+      }
+    },
+    "elf": {
+      "서문": {
+        "path": "res://assets/backgrounds/siege/breach/elf_west.png",
+        "x": 237,
+        "y": 256,
+        "w": 216,
+        "h": 270
+      },
+      "중문": {
+        "path": "res://assets/backgrounds/siege/breach/elf_mid.png",
+        "x": 712,
+        "y": 531,
+        "w": 260,
+        "h": 241
+      },
+      "동문": {
+        "path": "res://assets/backgrounds/siege/breach/elf_east.png",
+        "x": 1224,
+        "y": 242,
+        "w": 213,
+        "h": 283
+      }
+    },
+    "orc": {
+      "서문": {
+        "path": "res://assets/backgrounds/siege/breach/orc_west.png",
+        "x": 211,
+        "y": 275,
+        "w": 239,
+        "h": 245
+      },
+      "중문": {
+        "path": "res://assets/backgrounds/siege/breach/orc_mid.png",
+        "x": 676,
+        "y": 569,
+        "w": 313,
+        "h": 214
+      },
+      "동문": {
+        "path": "res://assets/backgrounds/siege/breach/orc_east.png",
+        "x": 1211,
+        "y": 275,
+        "w": 249,
+        "h": 244
+      }
+    }
+  }
+}

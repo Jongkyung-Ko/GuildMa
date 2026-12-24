@@ -10,6 +10,8 @@ const BALANCE_PATH := "res://data/combat/balance_combat.json"
 const GATE_HOUSE_POS := Zones.GATE_CENTER
 const GATE_DOOR_TEX := "res://assets/icons/siege/gate_door.png"
 
+signal gate_breached(gate: String)
+
 var battle = null
 var actors: Node = null
 var fighters: Dictionary = {}
@@ -29,6 +31,8 @@ var _gate_cache_dirty: bool = true
 var _attack_stamp: int = -1
 var _attack_cache: Dictionary = {}
 var _door_sig: Dictionary = {}
+## Gates whose collapse effect has already been announced this battle.
+var _breach_announced: Dictionary = {}
 var view_rect := Rect2()
 var _plate_sig := ""
 ## Per physics tick, crowd separation may move a fighter at most this far.
@@ -1109,8 +1113,11 @@ func _refresh_door(gate: String) -> void:
 	var mx := float(battle.GATE_HP_MAX)
 	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
 	var breached := hp <= 0.0
-	## Hide the door icon after breach so the baked open passage shows through.
+	## Hide the door icon after breach so the collapsed gate art shows through.
 	door.visible = not breached
+	if breached and not bool(_breach_announced.get(gate, false)):
+		_breach_announced[gate] = true
+		gate_breached.emit(gate)
 	var fill: ColorRect = door.get_node_or_null("HpFill") as ColorRect
 	if fill:
 		fill.size.x = 220.0 * ratio
