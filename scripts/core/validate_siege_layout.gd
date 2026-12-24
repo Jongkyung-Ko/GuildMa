@@ -33,6 +33,14 @@ func _run() -> void:
 		_fail("siege_battlefield_map.png missing")
 	else:
 		_pass("siege map asset present")
+	for world_map in [
+		"res://assets/backgrounds/siege/siege_battlefield_map_elf.png",
+		"res://assets/backgrounds/siege/siege_battlefield_map_orc.png",
+	]:
+		if not FileAccess.file_exists(world_map):
+			_fail("%s missing" % world_map)
+		else:
+			_pass("%s present" % world_map.get_file())
 
 	var sr: Node = root.get_node_or_null("/root/SceneRouter")
 	if sr == null or not sr.has_method("go_siege"):
@@ -58,6 +66,29 @@ func _run() -> void:
 	root.add_child(scene)
 	await process_frame
 	await process_frame
+
+	if not scene.has_method("map_tex_path") or str(scene.call("map_tex_path")) != "res://assets/backgrounds/siege/siege_battlefield_map.png":
+		_fail("human siege map path %s" % str(scene.call("map_tex_path") if scene.has_method("map_tex_path") else ""))
+	else:
+		_pass("human siege uses human battlefield map")
+	root.set_meta("siege_village_id", "silvaren")
+	root.set_meta("siege_castle_id", "lunasil")
+	scene.call("_read_context")
+	if str(scene.call("map_tex_path")) != "res://assets/backgrounds/siege/siege_battlefield_map_elf.png":
+		_fail("elf siege map path %s" % str(scene.call("map_tex_path")))
+	else:
+		_pass("elf siege uses elf battlefield map")
+	root.set_meta("siege_village_id", "bloodbanner")
+	root.set_meta("siege_castle_id", "gromgar")
+	scene.call("_read_context")
+	if str(scene.call("map_tex_path")) != "res://assets/backgrounds/siege/siege_battlefield_map_orc.png":
+		_fail("orc siege map path %s" % str(scene.call("map_tex_path")))
+	else:
+		_pass("orc siege uses orc battlefield map")
+	root.set_meta("siege_village_id", "elderwood")
+	root.set_meta("siege_castle_id", "eldria")
+	root.set_meta("village_town_id", "elderwood")
+	scene.call("_read_context")
 
 	var design: Control = scene.get_node_or_null("Design1648x928")
 	if design == null:

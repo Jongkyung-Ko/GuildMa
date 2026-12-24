@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3f86jntm61pi"
-path="res://.godot/imported/gate_west_house_open.png-eeea4441271838e89f74fa93358fb71c.ctex"
+uid="uid://c60av8jj3lu5w"
+path="res://.godot/imported/siege_battlefield_map_elf.png-4cd08677bb38aa427019c646ef6d433b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/siege/gate_west_house_open.png"
-dest_files=["res://.godot/imported/gate_west_house_open.png-eeea4441271838e89f74fa93358fb71c.ctex"]
+source_file="res://assets/backgrounds/siege/siege_battlefield_map_elf.png"
+dest_files=["res://.godot/imported/siege_battlefield_map_elf.png-4cd08677bb38aa427019c646ef6d433b.ctex"]
 
 [params]
 
