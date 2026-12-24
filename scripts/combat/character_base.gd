@@ -53,6 +53,16 @@ var mdef: float = 0.0
 var crit_chance: float = 0.05
 ## Crowd-control duration scale. Bosses use the design midpoint (30% of normal).
 var cc_duration_mult: float = 1.0
+## Item summons fight on the ally team. Monster summons keep enemy art.
+var is_summon: bool = false
+var summon_item_id: String = ""
+var summon_monster: bool = false
+## Seconds left for a timed summon. Negative means the summon lasts until HP hits 0.
+var summon_time_left: float = -1.0
+var _item_invulnerable: bool = false
+var _party_buff_mat: ShaderMaterial = null
+var _party_buff_fx_t: float = 0.0
+var _party_sparkles: Node2D = null
 var _base_atk: float = 1.0
 var _base_matk: float = 0.0
 var _base_def: float = 0.0
@@ -74,6 +84,8 @@ var _sprite: AnimatedSprite2D
 var _name_label: Label
 var _hp_bar: ProgressBar
 var _flash_t: float = 0.0
+var _bomb_flicker_t: float = 0.0
+var _bomb_flicker_phase: float = 0.0
 var _face_right: bool = true
 var _balance: Dictionary = {}
 var _sprite_pivot: Vector2 = Vector2(48, 72)
@@ -86,6 +98,9 @@ var _sprite_scale: float = BASE_SPRITE_SCALE
 ## Polished monsters are 2× the old 84×96 sheets. Keep their on-screen size near the
 ## pre-polish footprint so a wolf does not tower over the party.
 const ENEMY_SHEET_SCALE := 0.62
+## Dragon, bone golem, and demon king summons read oversized on the hunt field.
+const LARGE_SUMMON_DRAW_SCALE := 0.7
+const PARTY_BUFF_SHADER := preload("res://shaders/party_buff_rainbow.gdshader")
 ## Hunt skill cast overlay (full character + effect). Each manifest row carries the
 ## scale that maps its drawn body onto the combat sheet; bench casts are the sheet ×3.
 const SKILL_CAST_DEFAULT_SCALE := 1.0 / 3.0
@@ -206,6 +221,44 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 		_refresh_visuals()
 
 
+func setup_summon(data: Dictionary, balance: Dictionary) -> void:
+	## Ally-side summon spawned by a combat item. Stats are already scaled by the caller.
+	_balance = balance
+	team = Team.ALLY
+	is_summon = true
+	summon_item_id = str(data.get("summon_item_id", data.get("id", "")))
+	member_id = "summon_%s" % summon_item_id
+	display_name = str(data.get("name", "소환"))
+	job = str(data.get("job", "dps"))
+	sub_job = str(data.get("sub_job", ""))
+	sprite_dir = str(data.get("sprite_dir", ""))
+	enemy_kind = str(data.get("sprite", ""))
+	summon_monster = enemy_kind != ""
+	summon_time_left = float(data.get("summon_sec", -1.0))
+	hp_max = float(data.get("hp", 80))
+	hp = hp_max
+	mp_max = float(data.get("mp", 0))
+	mp = mp_max
+	atk = float(data.get("atk", 10))
+	matk = float(data.get("matk", 0))
+	defense = float(data.get("def", 2))
+	mdef = float(data.get("mdef", defense))
+	move_speed = float(data.get("move", 110))
+	_base_move_speed = move_speed
+	attack_interval = float(data.get("attack_interval", _job_interval(job, balance)))
+	attack_range = float(data.get("attack_range", balance.get("ally_attack_range", 36)))
+	if job == "dps" and sub_job == "archer":
+		attack_range = maxf(attack_range, 110.0)
+	if job == "mage":
+		attack_range = maxf(attack_range, 140.0)
+	heal_power = (matk if job == "healer" and matk > 0.0 else atk) * float(balance.get("heal_atk_mult", 1.35))
+	aggro_range = 2000.0
+	commit_base_stats()
+	_apply_role_offsets()
+	if is_inside_tree():
+		_refresh_visuals()
+
+
 func setup_from_enemy(data: Dictionary) -> void:
 	team = Team.ENEMY
 	member_id = str(data.get("id", "enemy"))
@@ -255,6 +308,13 @@ func setup_from_enemy(data: Dictionary) -> void:
 
 func _uses_character_art() -> bool:
 	return sprite_dir != "" and ResourceLoader.exists(sprite_dir + "/combat_00.png")
+
+
+func _uses_ally_sheet() -> bool:
+	## Monster summons stay on the centered enemy sheet even though they fight as allies.
+	if summon_monster:
+		return false
+	return team == Team.ALLY or _uses_character_art()
 
 
 func apply_move_slow(mult: float, duration: float) -> void:
@@ -449,7 +509,14 @@ func _refresh_visuals() -> void:
 		_hp_bar.add_theme_stylebox_override("fill", hp_fill)
 	if _sprite == null:
 		return
-	if team == Team.ALLY or _uses_character_art():
+	if summon_monster:
+		_sprite.sprite_frames = SpriteFactory.enemy_frames(enemy_kind)
+		_attack_active_idx = SpriteFactory.attack_active_frame_for_enemy(enemy_kind)
+		_sprite_pivot = _enemy_center_pivot()
+		_sprite_scale = _summon_monster_draw_scale()
+		_face_right = true
+		_sprite.modulate = Color(1, 1, 1, 1)
+	elif team == Team.ALLY or _uses_character_art():
 		var j := job if job != "" and job != "enemy" else "dps"
 		_sprite.sprite_frames = SpriteFactory.ally_frames(j, sprite_dir)
 		_attack_active_idx = SpriteFactory.attack_active_frame(j)
@@ -474,6 +541,40 @@ func _refresh_visuals() -> void:
 	_apply_facing()
 	_set_anim_state(AnimState.IDLE)
 	_play_anim("idle", true)
+	if summon_monster and _is_large_summon():
+		_layout_large_summon_overhead()
+	_sync_party_buff_fx()
+
+
+func _is_large_summon() -> bool:
+	return summon_item_id in ["summon_dragon", "summon_golem", "summon_demon_king"]
+
+
+func _summon_monster_draw_scale() -> float:
+	var scale := BASE_SPRITE_SCALE * ENEMY_SHEET_SCALE
+	if _is_large_summon():
+		scale *= LARGE_SUMMON_DRAW_SCALE
+	return scale
+
+
+func combat_draw_scale() -> float:
+	return _sprite_scale
+
+
+func _layout_large_summon_overhead() -> void:
+	## Keep the name and HP bar just above the resized summon body.
+	if _sprite == null or _sprite.sprite_frames == null:
+		return
+	if not _sprite.sprite_frames.has_animation("idle"):
+		return
+	var tex := _sprite.sprite_frames.get_frame_texture("idle", 0)
+	if tex == null:
+		return
+	var top := (-_sprite_pivot.y - float(tex.get_height()) * 0.5) * _sprite_scale
+	if _hp_bar:
+		_hp_bar.position.y = top - 8.0
+	if _name_label:
+		_name_label.position.y = top - 24.0
 
 
 func _enemy_center_pivot() -> Vector2:
@@ -491,7 +592,7 @@ func _enemy_center_pivot() -> Vector2:
 func _apply_sprite_pivot() -> void:
 	if _sprite == null:
 		return
-	if team == Team.ALLY or _uses_character_art():
+	if _uses_ally_sheet():
 		# Texture top-left so foot pixel lands on VisualPivot origin (actor feet).
 		_sprite.centered = false
 		_sprite.flip_h = false
@@ -507,7 +608,7 @@ func _apply_facing() -> void:
 	## Mirror around foot pivot via visual_root scale — flip_h would shift uncentered art.
 	if _visual_root == null or _sprite == null:
 		return
-	if team == Team.ALLY or _uses_character_art():
+	if _uses_ally_sheet():
 		var sx := _sprite_scale if _face_right else -_sprite_scale
 		_visual_root.scale = Vector2(sx, _sprite_scale)
 		_sprite.flip_h = false
@@ -520,7 +621,7 @@ func _attack_sheet_frame() -> int:
 	## Current attack SpriteFrames index → sheet combat_XX index, or -1.
 	if _sprite == null or _sprite.animation != "attack":
 		return -1
-	var idxs: Array = SpriteFactory.attack_sheet_indices(job if team == Team.ALLY or _uses_character_art() else "enemy")
+	var idxs: Array = SpriteFactory.attack_sheet_indices(job if _uses_ally_sheet() else "enemy")
 	var fr := _sprite.frame
 	if fr < 0 or fr >= idxs.size():
 		return -1
@@ -567,7 +668,7 @@ func _on_frame_changed() -> void:
 	if is_dead or _sprite == null:
 		return
 	# Re-pin foot pivot every frame so shake / texture swaps never teleport the actor.
-	if team == Team.ALLY or _uses_character_art():
+	if _uses_ally_sheet():
 		_apply_sprite_pivot()
 	if not _is_attacking():
 		return
@@ -727,6 +828,8 @@ func _physics_process(delta: float) -> void:
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
 	_tick_skill_state(delta)
+	_sync_party_buff_fx()
+	_tick_party_buff_fx(delta)
 
 	if is_dead:
 		return
@@ -735,6 +838,7 @@ func _physics_process(delta: float) -> void:
 		_flash_t -= delta
 		if _sprite and _flash_t <= 0.0 and _anim_state != AnimState.HIT:
 			_sprite.modulate = _enemy_tint if team == Team.ENEMY else Color(1, 1, 1, 1)
+	_tick_bomb_flicker(delta)
 	if _move_slow_t > 0.0:
 		_move_slow_t -= delta
 		if _move_slow_t <= 0.0:
@@ -1188,6 +1292,10 @@ func _perform_attack(target: CombatCharacter) -> void:
 	if not _can_start_attack():
 		return
 	_arm_attack_cooldown()
+	if team == Team.ALLY:
+		var effort := get_node_or_null("/root/AudioManager")
+		if effort != null and effort.has_method("play_combat_effort"):
+			effort.play_combat_effort(member_id, job)
 	var mit: float = 0.5
 	if _manager != null and _manager.has_method("get_def_mitigation"):
 		mit = float(_manager.get_def_mitigation())
@@ -1407,6 +1515,8 @@ func _spawn_heal_vfx(ally: CombatCharacter) -> void:
 func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictionary = {}) -> void:
 	if is_dead:
 		return
+	if _item_invulnerable:
+		return
 	amount *= _damage_taken_mult
 	# Tactical withdrawal softens incoming hits so the retreat timer can finish.
 	if team == Team.ALLY and _party_stance() == "retreat":
@@ -1494,6 +1604,9 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	_bomb_flicker_t = 0.0
+	if _sprite:
+		_sprite.visible = true
 	velocity = Vector2.ZERO
 	_pending_target = null
 	_pending_damage = 0.0
@@ -1504,6 +1617,7 @@ func _die() -> void:
 	var death_frames := 1
 	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("death"):
 		death_frames = _sprite.sprite_frames.get_frame_count("death")
+	_sync_party_buff_fx()
 	if _sprite:
 		_sprite.modulate = Color(0.55, 0.55, 0.6, 0.7)
 		_play_anim("death", true)
@@ -1582,6 +1696,56 @@ func clear_skill_cooldowns() -> void:
 		_core_cds[sid] = 0.0
 
 
+func start_bomb_flicker(sec: float = 0.95) -> void:
+	## Bomb hit feedback: the body blinks until the bursts finish.
+	if is_dead:
+		return
+	_bomb_flicker_t = maxf(_bomb_flicker_t, sec)
+	_bomb_flicker_phase = 0.0
+	if _sprite:
+		_sprite.visible = false
+
+
+func bomb_flicker_active() -> bool:
+	return _bomb_flicker_t > 0.0
+
+
+func _tick_bomb_flicker(delta: float) -> void:
+	if _bomb_flicker_t <= 0.0 or _sprite == null:
+		return
+	_bomb_flicker_t -= delta
+	_bomb_flicker_phase += delta
+	if _bomb_flicker_t <= 0.0:
+		_bomb_flicker_t = 0.0
+		_sprite.visible = true
+		_sprite.modulate = _enemy_tint if team == Team.ENEMY else Color(1, 1, 1, 1)
+		return
+	_sprite.visible = int(_bomb_flicker_phase / 0.07) % 2 == 0
+
+
+func apply_item_buff(buff_id: String, duration: float, spec: Dictionary) -> void:
+	## Party combat items. atk_bonus/def_bonus are fractions: 1.0 doubles the stat.
+	if is_dead:
+		return
+	var kept: Array = []
+	for b in _buffs:
+		if typeof(b) != TYPE_DICTIONARY or str(b.get("id", "")) != buff_id:
+			kept.append(b)
+	kept.append({
+		"id": buff_id,
+		"t": duration,
+		"atk_bonus": float(spec.get("atk_bonus", 0.0)),
+		"matk_bonus": float(spec.get("matk_bonus", 0.0)),
+		"def_bonus": float(spec.get("def_bonus", 0.0)),
+		"mdef_bonus": float(spec.get("mdef_bonus", 0.0)),
+		"dr": float(spec.get("dr", 0.0)),
+		"invuln": bool(spec.get("invuln", false)),
+	})
+	_buffs = kept
+	_recompute_buffs()
+	_sync_party_buff_fx()
+
+
 func apply_taunt(source: CombatCharacter, duration: float) -> void:
 	if source == null or not is_instance_valid(source):
 		return
@@ -1658,6 +1822,7 @@ func _recompute_buffs() -> void:
 	var def_b := 0.0
 	var mdef_b := 0.0
 	var dr := 0.0
+	_item_invulnerable = false
 	for b in _buffs:
 		if typeof(b) != TYPE_DICTIONARY:
 			continue
@@ -1666,6 +1831,8 @@ func _recompute_buffs() -> void:
 		def_b += float(b.get("def_bonus", 0.0))
 		mdef_b += float(b.get("mdef_bonus", 0.0))
 		dr = maxf(dr, float(b.get("dr", 0.0)))
+		if bool(b.get("invuln", false)):
+			_item_invulnerable = true
 	atk = _base_atk * (1.0 + atk_b)
 	matk = _base_matk * (1.0 + matk_b)
 	defense = _base_def * (1.0 + def_b)
@@ -1676,6 +1843,85 @@ func _recompute_buffs() -> void:
 		if not _balance.is_empty():
 			mult = float(_balance.get("heal_atk_mult", 1.35))
 		heal_power = matk * mult
+	_sync_party_buff_fx()
+
+
+func party_item_buff_sparkle_active() -> bool:
+	return _sprite != null and _party_buff_mat != null and _sprite.material == _party_buff_mat
+
+
+func _has_party_item_buff() -> bool:
+	for b in _buffs:
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		var bid := str(b.get("id", ""))
+		if bid == "item_invuln" or bid == "item_atk_x2" or bid == "item_def_x2":
+			if float(b.get("t", 0.0)) > 0.0:
+				return true
+	return false
+
+
+func _sync_party_buff_fx() -> void:
+	if _sprite == null:
+		return
+	var want := (not is_dead) and _has_party_item_buff()
+	if want:
+		if _party_buff_mat == null:
+			_party_buff_mat = ShaderMaterial.new()
+			_party_buff_mat.shader = PARTY_BUFF_SHADER
+		_sprite.material = _party_buff_mat
+		_ensure_party_sparkles()
+		if _party_sparkles:
+			_party_sparkles.visible = true
+	else:
+		if _sprite.material == _party_buff_mat:
+			_sprite.material = null
+		if _party_sparkles:
+			_party_sparkles.visible = false
+
+
+func _tick_party_buff_fx(delta: float) -> void:
+	if _party_buff_mat == null or _sprite == null or _sprite.material != _party_buff_mat:
+		return
+	_party_buff_fx_t += delta
+	_party_buff_mat.set_shader_parameter("sparkle_time", _party_buff_fx_t)
+	if _party_sparkles == null:
+		return
+	var i := 0
+	for child in _party_sparkles.get_children():
+		var mote := child as Sprite2D
+		if mote == null:
+			continue
+		var ang := _party_buff_fx_t * 2.4 + float(i) * 1.15
+		var radius := 18.0 + float(i % 3) * 7.0
+		mote.position = Vector2(cos(ang) * radius, -28.0 + sin(ang * 1.3) * 16.0)
+		var hue := fmod(_party_buff_fx_t * 0.35 + float(i) * 0.16, 1.0)
+		mote.modulate = Color.from_hsv(hue, 0.85, 1.0, 0.55 + 0.45 * absf(sin(_party_buff_fx_t * 8.0 + float(i))))
+		i += 1
+
+
+func _ensure_party_sparkles() -> void:
+	if _party_sparkles != null and is_instance_valid(_party_sparkles):
+		return
+	_party_sparkles = Node2D.new()
+	_party_sparkles.name = "PartyBuffSparkles"
+	_party_sparkles.z_index = 6
+	add_child(_party_sparkles)
+	var img := Image.create(7, 7, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(7):
+		for x in range(7):
+			var dx := absi(x - 3)
+			var dy := absi(y - 3)
+			if dx + dy <= 3:
+				img.set_pixel(x, y, Color(1, 1, 1, 1))
+	var tex := ImageTexture.create_from_image(img)
+	for _i in 6:
+		var mote := Sprite2D.new()
+		mote.texture = tex
+		mote.centered = true
+		mote.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_party_sparkles.add_child(mote)
 
 
 func _upsert_buff(skill_id: String, skill: Dictionary) -> void:
@@ -1691,6 +1937,7 @@ func _upsert_buff(skill_id: String, skill: Dictionary) -> void:
 		"def_bonus": float(skill.get("def_bonus", 0.0)),
 		"mdef_bonus": float(skill.get("mdef_bonus", 0.0)),
 		"dr": float(skill.get("dr", 0.0)),
+		"invuln": bool(skill.get("invuln", false)),
 	})
 	_buffs = kept
 	_recompute_buffs()

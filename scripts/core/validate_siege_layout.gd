@@ -385,6 +385,7 @@ func _run() -> void:
 				await _check_death_vanish(field)
 				_check_hp_totals(scene, field)
 				_check_siege_potion_use(scene, field)
+				_check_siege_party_items(scene, field)
 				_check_siege_engine_use(scene, field)
 				_check_closed_gate_and_assist(field)
 				_check_bottom_live(scene)
@@ -726,6 +727,159 @@ func _check_siege_potion_use(scene, field) -> void:
 		_fail("full-HP potion use should refuse without spending")
 	else:
 		_pass("full-HP potion refuses without spending")
+
+
+func _check_siege_party_items(scene, field) -> void:
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null or field == null:
+		_fail("siege party items: missing gs/field")
+		return
+	gs.add_item("bomb_low", 2)
+	gs.add_item("summon_goblin", 2)
+	gs.add_item("summon_demon_king", 1)
+	gs.add_item("party_invuln", 1)
+	var side = scene.get("_side_panels") if scene != null else null
+	if side != null and side.has_method("_rebuild_items_from_inventory"):
+		side.call("_rebuild_items_from_inventory")
+	var lord_gate := str(field.battle.lord_gate)
+	var foes: Array = []
+	var other_foe = null
+	for f in field.fighters.values():
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		if str(f.siege_side) != "def":
+			continue
+		f.hp = float(f.hp_max)
+		if f.get("_hp_bar") != null:
+			f._hp_bar.value = f.hp
+		if str(f.gate_id) == lord_gate:
+			foes.append(f)
+		elif other_foe == null:
+			other_foe = f
+	if foes.is_empty() or other_foe == null:
+		_fail("siege party items: need defenders on lord gate and another gate")
+		return
+	var hp0 := float(foes[0].hp)
+	var other_hp0 := float(other_foe.hp)
+	var bag_bomb := int(gs.inventory_qty("bomb_low"))
+	var bomb_res: Dictionary = scene.call("_use_siege_item", "bomb_low")
+	if not bool(bomb_res.get("ok", false)):
+		_fail("siege bomb refused: %s" % str(bomb_res.get("reason", "")))
+		return
+	if int(gs.inventory_qty("bomb_low")) != bag_bomb - 1:
+		_fail("siege bomb did not spend bag")
+		return
+	if float(foes[0].hp) >= hp0 - 0.5:
+		_fail("siege bomb did not damage defender (%.0f→%.0f)" % [hp0, float(foes[0].hp)])
+		return
+	if not bool(foes[0].bomb_flicker_active()):
+		_fail("siege bomb did not flicker defender")
+		return
+	if absf(float(other_foe.hp) - other_hp0) > 0.5:
+		_fail("siege bomb hit a gate without the lord (%.0f→%.0f)" % [other_hp0, float(other_foe.hp)])
+		return
+	_pass("siege bomb damages only the lord gate and flickers (%.0f→%.0f)" % [hp0, float(foes[0].hp)])
+	## Restore defenders so later gate checks still have a living line.
+	for f2 in foes:
+		if f2 == null or not is_instance_valid(f2):
+			continue
+		f2.hp = float(f2.hp_max)
+		f2.is_dead = false
+		if f2.get("_hp_bar") != null:
+			f2._hp_bar.value = f2.hp
+	var bag_summon := int(gs.inventory_qty("summon_goblin"))
+	var sum_res: Dictionary = scene.call("_use_siege_item", "summon_goblin")
+	if not bool(sum_res.get("ok", false)):
+		_fail("siege summon refused: %s" % str(sum_res.get("reason", "")))
+		return
+	if int(gs.inventory_qty("summon_goblin")) != bag_summon - 1:
+		_fail("siege summon did not spend bag")
+		return
+	field.sync()
+	var found = null
+	for uid in field.fighters.keys():
+		var fighter = field.fighters[uid]
+		if fighter != null and is_instance_valid(fighter) and str(fighter.get("summon_item_id")) == "summon_goblin" and not bool(fighter.is_dead):
+			found = fighter
+			break
+	if found == null:
+		_fail("siege summon vanished after sync")
+		return
+	if str(found.siege_side) != "atk":
+		_fail("siege summon side %s" % str(found.siege_side))
+		return
+	var again: Dictionary = scene.call("_use_siege_item", "summon_goblin")
+	if bool(again.get("ok", false)) or int(gs.inventory_qty("summon_goblin")) != bag_summon - 1:
+		_fail("duplicate siege summon should refuse without spending")
+		return
+	_pass("siege summon stays on the field and duplicate use refuses")
+	var king: Dictionary = scene.call("_use_siege_item", "summon_demon_king")
+	if not bool(king.get("ok", false)):
+		_fail("timed siege summon refused: %s" % str(king.get("reason", "")))
+		return
+	var timed = null
+	for uid2 in field.fighters.keys():
+		var fighter2 = field.fighters[uid2]
+		if fighter2 != null and is_instance_valid(fighter2) and str(fighter2.get("summon_item_id")) == "summon_demon_king":
+			timed = fighter2
+			break
+	if timed == null or float(timed.get("summon_time_left")) <= 0.0:
+		_fail("timed siege summon missing duration")
+		return
+	timed.summon_time_left = 0.05
+	field.call("_tick_summons", 0.1)
+	if not bool(timed.is_dead):
+		_fail("timed siege summon did not expire")
+		return
+	_pass("timed siege summon expires")
+	gs.add_item("party_atk_x2", 1)
+	gs.add_item("party_def_x2", 1)
+	var lord_ally = null
+	var other_ally = null
+	for ally in field.living_allies():
+		if str(ally.gate_id) == lord_gate and lord_ally == null:
+			lord_ally = ally
+		elif str(ally.gate_id) != lord_gate and other_ally == null:
+			other_ally = ally
+	if lord_ally == null or other_ally == null:
+		_fail("party buff: need allies on lord gate and another gate")
+		return
+	other_ally._physics_process(0.05)
+	var other_atk0 := float(other_ally.atk)
+	var party: Dictionary = scene.call("_use_siege_item", "party_invuln")
+	if not bool(party.get("ok", false)):
+		_fail("party invuln refused on siege: %s" % str(party.get("reason", "")))
+		return
+	if not bool(lord_ally.party_item_buff_sparkle_active()):
+		_fail("lord-gate ally missing invuln sparkle")
+		return
+	if bool(other_ally.party_item_buff_sparkle_active()):
+		_fail("party invuln reached a gate without the lord")
+		return
+	var hp_before := float(lord_ally.hp)
+	lord_ally.take_damage(40.0, null, {"heavy": true})
+	if absf(float(lord_ally.hp) - hp_before) > 0.5:
+		_fail("invuln ally still took damage (%.0f→%.0f)" % [hp_before, float(lord_ally.hp)])
+		return
+	var atk_use: Dictionary = scene.call("_use_siege_item", "party_atk_x2")
+	var def_use: Dictionary = scene.call("_use_siege_item", "party_def_x2")
+	if not bool(atk_use.get("ok", false)) or not bool(def_use.get("ok", false)):
+		_fail("atk/def buff refused %s %s" % [str(atk_use), str(def_use)])
+		return
+	lord_ally._physics_process(0.05)
+	other_ally._physics_process(0.05)
+	var plain := float(lord_ally._base_atk) * float(field.attack_mul_for(lord_ally))
+	if float(lord_ally.atk) < plain * 1.8:
+		_fail("atk buff did not double lord-gate attack (%.1f vs base %.1f)" % [float(lord_ally.atk), plain])
+		return
+	if bool(other_ally.party_item_buff_sparkle_active()) or float(other_ally.atk) > other_atk0 * 1.2:
+		_fail("atk/def buff reached a gate without the lord")
+		return
+	var taken := float(field.taken_mul_for(lord_ally))
+	if float(lord_ally._damage_taken_mult) > taken * 0.6:
+		_fail("def buff did not cut lord-gate damage taken (%.2f vs %.2f)" % [float(lord_ally._damage_taken_mult), taken])
+		return
+	_pass("party buffs apply on the lord gate and invuln blocks damage")
 
 
 func _check_gate_durability(field) -> void:

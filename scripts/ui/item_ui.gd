@@ -331,7 +331,7 @@ static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 		["atk", "공격력"], ["matk", "마법 공격"], ["def", "방어력"], ["mdef", "마법 방어"],
 		["hp", "최대 HP"], ["mp", "최대 MP"],
 		["acc", "명중"], ["crit", "치명타"], ["heal", "HP 회복"],
-		["heal_mp", "MP 회복"], ["buff_atk", "일시 공격"],
+		["heal_mp", "MP 회복"], ["buff_atk", "일시 공격"], ["bomb_damage", "전체 피해"],
 		["str", "STR"], ["vit", "VIT"], ["agi", "AGI"],
 	]
 	var party_heal := bool(item.get("heal_party", false))
@@ -352,6 +352,19 @@ static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 		if str(item.get("category", "")) == "siege" and k == "atk":
 			label = "공성 공격"
 		lines.append("%s +%d%s" % [label, shown, delta])
+	var party_buff := str(item.get("party_buff", ""))
+	if party_buff == "invuln":
+		lines.append("파티 전체 무적 %d초 · 공격 2배" % int(item.get("buff_sec", 10)))
+	elif party_buff == "atk_x2":
+		lines.append("파티 전체 공격 2배 %d초" % int(item.get("buff_sec", 10)))
+	elif party_buff == "def_x2":
+		lines.append("파티 전체 방어 2배 %d초" % int(item.get("buff_sec", 10)))
+	if str(item.get("summon_role", "")) != "":
+		var hold := int(item.get("summon_sec", 0))
+		if hold > 0:
+			lines.append("소환 %d초 또는 HP 0까지" % hold)
+		else:
+			lines.append("사냥·미션·던전 동안 유지, HP 0이면 해제")
 	lines.append_array(siege_usage_lines(item))
 	var req := int(item.get("req_level", 0))
 	if req > 0:

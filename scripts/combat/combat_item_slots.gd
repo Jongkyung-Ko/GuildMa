@@ -10,6 +10,11 @@ const POTION_ORDER := [
 	"potion_hp_s", "potion_hp_m", "potion_hp_party",
 	"potion_mp_s", "potion_mp_m", "potion_mp_party",
 	"elixir_str",
+	"party_invuln", "party_atk_x2", "party_def_x2",
+	"bomb_low", "bomb_mid", "bomb_high",
+	"bot_mage", "bot_healer", "bot_archer",
+	"summon_dragon", "summon_golem", "summon_goblin",
+	"summon_demon_king", "summon_behemoth",
 ]
 
 var _manager: Node = null
@@ -171,7 +176,12 @@ func _build() -> void:
 
 	_picker_box = VBoxContainer.new()
 	_picker_box.add_theme_constant_override("separation", 3)
-	_picker.add_child(_picker_box)
+	var picker_scroll := ScrollContainer.new()
+	picker_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	picker_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_picker.add_child(picker_scroll)
+	picker_scroll.add_child(_picker_box)
 
 
 func _make_slot(index: int) -> Button:
@@ -308,7 +318,7 @@ func _make_pick_row(item: Dictionary) -> Button:
 func _fit_picker() -> void:
 	var rows := _picker_box.get_child_count()
 	var h := 16 + rows * 30
-	h = clampi(h, 64, 200)
+	h = clampi(h, 64, 280)
 	var bottom := _picker.offset_bottom
 	_picker.offset_top = bottom - float(h)
 
@@ -342,7 +352,10 @@ func _is_usable(item: Dictionary) -> bool:
 		return false
 	return float(item.get("heal", 0)) > 0.0 \
 		or float(item.get("heal_mp", 0)) > 0.0 \
-		or float(item.get("buff_atk", 0)) > 0.0
+		or float(item.get("buff_atk", 0)) > 0.0 \
+		or str(item.get("party_buff", "")) != "" \
+		or float(item.get("bomb_damage", 0)) > 0.0 \
+		or str(item.get("summon_role", "")) != ""
 
 
 func _potion_rank(item_id: String) -> int:

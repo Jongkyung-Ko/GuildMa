@@ -182,6 +182,8 @@ static func boss_idle_path(kind: String) -> String:
 			candidates.append("res://assets/sprites/monsters/bosses/%s/idle.png" % k.substr(5))
 	if art != "":
 		candidates.append("res://assets/sprites/monsters/bosses/%s/idle.png" % art)
+	if k != "":
+		candidates.append("res://assets/sprites/monsters/%s/idle.png" % k)
 	for p in candidates:
 		var path := str(p)
 		if ResourceLoader.exists(path):
@@ -275,7 +277,8 @@ static func _build_vfx_frames(kind: String) -> SpriteFrames:
 			idxs.append(i)
 	if idxs.is_empty():
 		idxs = [0]
-	_add_seq(sf, "play", base, "frame_%02d.png", idxs, 16.0, false)
+	var fps := 12.0 if kind == "bomb" else 16.0
+	_add_seq(sf, "play", base, "frame_%02d.png", idxs, fps, false)
 	return sf
 
 
