@@ -124,13 +124,8 @@ func _look_at(scene: Node, battle, gate: String) -> void:
 	## Camera uses plate coordinates. The gate anchor keeps the engine and door in frame.
 	if battle == null or not scene.has_method("_camera_center_on"):
 		return
-	var gate_art := {
-		"서문": Vector2(929, 1291),
-		"동문": Vector2(3360, 1240),
-		"중문": Vector2(1960, 2160),
-	}
-	var door: Vector2 = gate_art.get(gate, battle.ANCHOR.get(gate, Vector2(1960, 2160)))
-	var engine_pos := Vector2(1960, 2385)
+	var door: Vector2 = battle.ANCHOR.get(gate, Vector2(2145, 2160))
+	var engine_pos := Vector2(2145, 2385)
 	var eng = _latest_engine_from_scene(scene)
 	if eng != null:
 		engine_pos = eng.position

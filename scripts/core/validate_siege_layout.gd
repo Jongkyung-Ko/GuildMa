@@ -854,9 +854,20 @@ func _check_lane_area() -> void:
 	var zones = load("res://scripts/ui/siege_zones.gd")
 	var plate := Rect2(0, 0, 4288, 3104)
 	var chambers: Array = []
+	var expect_center := {
+		"서문": Vector2(890, 1240),
+		"중문": Vector2(2145, 2160),
+		"동문": Vector2(3400, 1240),
+	}
 	for gate in ["서문", "중문", "동문"]:
 		var z: Dictionary = zones.of(gate)
 		var mouth: Rect2 = z.mouth
+		var center: Vector2 = zones.mouth_center(gate)
+		var want: Vector2 = expect_center[gate]
+		if center.distance_to(want) > 1.0:
+			_fail("%s mouth center %s expected %s" % [gate, center, want])
+		else:
+			_pass("%s mouth sits on the painted gate %s" % [gate, want])
 		var depth := mouth.size.x if zones.horizontal(gate) else mouth.size.y
 		var span := mouth.size.y if zones.horizontal(gate) else mouth.size.x
 		if absf(depth - 400.0) > 0.5:

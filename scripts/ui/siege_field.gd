@@ -6,11 +6,8 @@ const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
 const EngineScript := preload("res://scripts/ui/siege_engine.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BALANCE_PATH := "res://data/combat/balance_combat.json"
-## Baked E/W gate art sits on the battlefield plate. Door icons cover the passage while HP holds.
-const GATE_HOUSE_POS := {
-	"서문": Vector2(929, 1291),
-	"동문": Vector2(3360, 1240),
-}
+## Door icons sit on the painted gate passages while HP holds.
+const GATE_HOUSE_POS := Zones.GATE_CENTER
 const GATE_DOOR_TEX := "res://assets/icons/siege/gate_door.png"
 
 var battle = null
@@ -1037,8 +1034,8 @@ func _ensure_doors() -> void:
 		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		door.z_index = 6
 		actors.add_child(door)
-		## E/W doors sit on the baked gate passages; mid stays at the mouth.
-		var center: Vector2 = GATE_HOUSE_POS.get(gate, Zones.mouth_center(gate))
+		## Door icons sit on the painted gate passages.
+		var center: Vector2 = GATE_HOUSE_POS.get(gate, Zones.gate_center(gate))
 		door.position = center
 		var plank := TextureRect.new()
 		plank.name = "Plank"
