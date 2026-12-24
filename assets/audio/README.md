@@ -4,6 +4,7 @@
 
 - `sfx/` — WAV one-shots / loops from SFX Pack v1
 - `sfx/06_blacksmith_hammer.wav` — recorded anvil strike for blacksmith enhance and socket (OpenGameArt “Blacksmith's Hammer” by VishwaJai, CC0)
+- `sfx/07_gate_breach.wav` — short boom played when a siege gate collapses
 - `sfx/skill/` — skill-cast voices and short magic effects
   - `f1_` `f2_` `f3_` — Cici Fyre, RPG Voice Starter Pack, CC0. Female guild members.
   - `m_` — John Carroll, Warrior Voice Pack, CC0. Male guild members.

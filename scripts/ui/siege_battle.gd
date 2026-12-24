@@ -19,11 +19,9 @@ const GATE_DEF := 10.0
 const TIME_LIMIT_SEC := 600.0
 const DEF_ARCHERS_PER_GATE := 3
 
-const ANCHOR := {
-	"서문": Vector2(560, 1240),
-	"중문": Vector2(1960, 2160),
-	"동문": Vector2(3360, 1240),
-}
+const Zones := preload("res://scripts/ui/siege_zones.gd")
+## Same painted passages as the lane mouths.
+const ANCHOR := Zones.GATE_CENTER
 
 var attackers: Dictionary = {}
 var defenders: Dictionary = {}

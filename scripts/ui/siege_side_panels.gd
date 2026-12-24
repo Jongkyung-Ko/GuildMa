@@ -53,12 +53,9 @@ const ICON_GATE := "res://assets/icons/siege/gate_door.png"
 const ICON_HP := "res://assets/icons/stat/stat_hp.png"
 const ICON_MP := "res://assets/icons/siege/stat_mp.png"
 
-## Camera focus points on the 4288×3104 plate (approx gates / plaza).
-const GATE_CAM := {
-	"서문": Vector2(560, 1240),
-	"중문": Vector2(1960, 2160),
-	"동문": Vector2(3360, 1240),
-}
+const Zones := preload("res://scripts/ui/siege_zones.gd")
+## Camera focus points on the 4288×3104 plate — painted gate passages.
+const GATE_CAM := Zones.GATE_CENTER
 
 var host: Control ## Design1648x928
 var camera_goto: Callable ## func(center_on_plate: Vector2)

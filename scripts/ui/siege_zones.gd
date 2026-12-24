@@ -13,6 +13,17 @@ const STAGE_GAP := 120.0
 const MOUTH_DEPTH := 400.0
 ## How wide the walkable mouth is (perpendicular to travel). Was 96; now 2×.
 const MOUTH_SPAN := 192.0
+## Painted gate passages on the current 4288×3104 plates (human / elf / orc share the layout).
+## 서문/동문 sit on the east-west road through the lower gate pair, not the upper wall walk.
+const GATE_CENTER := {
+	"서문": Vector2(890, 1392),
+	"중문": Vector2(2145, 2160),
+	"동문": Vector2(3400, 1392),
+}
+
+
+static func gate_center(gate: String) -> Vector2:
+	return GATE_CENTER.get(gate, Vector2(2144, 1552))
 
 
 static func gates() -> PackedStringArray:
@@ -41,26 +52,32 @@ static func of(gate: String) -> Dictionary:
 
 
 static func _build_zone(gate: String) -> Dictionary:
+	var center := gate_center(gate)
 	match gate:
 		"서문":
-			# Mouth centered on west anchor (560, 1240). Outside west, inside east.
+			# Mouth centered on the west passage. Outside west, inside east.
 			# Depth = travel length (x); span = walkable width (y).
-			var mouth := Rect2(360, 1240.0 - MOUTH_SPAN * 0.5, MOUTH_DEPTH, MOUTH_SPAN)
-			var outside := Rect2(16, 820, 480.0 - 16.0, 840) # ends at 480, into mouth
-			var inside := Rect2(480.0 + STAGE_GAP, 929, 707, 622) # starts at 600
+			var mouth := Rect2(center.x - MOUTH_DEPTH * 0.5, center.y - MOUTH_SPAN * 0.5, MOUTH_DEPTH, MOUTH_SPAN)
+			var outside_end := mouth.position.x + 120.0
+			# Chambers stay centered on the road axis through the gate.
+			var outside := Rect2(16, center.y - 420.0, outside_end - 16.0, 840)
+			var inside := Rect2(outside_end + STAGE_GAP, center.y - 311.0, 707, 622)
 			return {"outside": outside, "mouth": mouth, "inside": inside}
 		"동문":
-			# Mouth centered on east anchor (3360, 1240). Outside east, inside west.
-			var mouth := Rect2(3160, 1240.0 - MOUTH_SPAN * 0.5, MOUTH_DEPTH, MOUTH_SPAN)
-			var inside := Rect2(3280.0 - 707.0, 929, 707, 622) # ends at 3280
-			var outside := Rect2(3280.0 + STAGE_GAP, 929, 735, 622) # starts at 3400
+			# Mouth centered on the east passage. Outside east, inside west.
+			var mouth := Rect2(center.x - MOUTH_DEPTH * 0.5, center.y - MOUTH_SPAN * 0.5, MOUTH_DEPTH, MOUTH_SPAN)
+			var inside_end := mouth.position.x + 120.0
+			var inside := Rect2(inside_end - 707.0, center.y - 311.0, 707, 622)
+			var outside := Rect2(inside_end + STAGE_GAP, center.y - 311.0, 735, 622)
 			return {"outside": outside, "mouth": mouth, "inside": inside}
 		_:
 			# Center gate: defenders north, attackers south.
 			# Depth = travel length (y); span = walkable width (x).
-			var mouth := Rect2(1960.0 - MOUTH_SPAN * 0.5, 1960, MOUTH_SPAN, MOUTH_DEPTH)
-			var inside := Rect2(1621, 2080.0 - 650.0, 679, 650) # ends at 2080
-			var outside := Rect2(1621, 2080.0 + STAGE_GAP, 679, 650) # starts at 2200
+			var mouth := Rect2(center.x - MOUTH_SPAN * 0.5, center.y - MOUTH_DEPTH * 0.5, MOUTH_SPAN, MOUTH_DEPTH)
+			var inside_end := mouth.position.y + 120.0
+			var chamber_x := center.x - 339.5
+			var inside := Rect2(chamber_x, inside_end - 650.0, 679, 650)
+			var outside := Rect2(chamber_x, inside_end + STAGE_GAP, 679, 650)
 			return {"inside": inside, "mouth": mouth, "outside": outside}
 
 

@@ -285,15 +285,9 @@ func _visual_shot_count(kind: String) -> int:
 
 
 func _visual_aim() -> Vector2:
-	## Flying and impact shots aim at the painted gate house, not just the lane door point.
+	## Flying and impact shots aim at the painted gate passage, not just the lane door point.
 	if hit_gate and _projectile_kind != "":
-		match gate_id:
-			"서문":
-				return Vector2(929, 1291)
-			"동문":
-				return Vector2(3360, 1240)
-			"중문":
-				return Vector2(1960, 2160)
+		return Zones.gate_center(gate_id)
 	return _aim_point()
 
 
