@@ -822,6 +822,8 @@ func _check_battle_outcome() -> void:
 	_refresh_timer_hud()
 	if kind == "lose":
 		_apply_siege_defeat_injuries()
+	elif kind == "win":
+		_apply_siege_victory_occupation()
 	_toast(str(_battle.outcome_reason))
 	if _end_dialog:
 		_end_dialog.dialog_text = str(_battle.outcome_reason)
@@ -853,6 +855,21 @@ func _apply_siege_defeat_injuries() -> void:
 	var n: int = GameState.mark_members_injured(ids, "공성전 패배")
 	if n > 0:
 		_toast("부상 %d명 — 의무실에서 치료하세요" % n)
+
+
+func _apply_siege_victory_occupation() -> void:
+	## Winning the gate siege claims the castle for the player guild.
+	if _battle == null or GameState == null:
+		return
+	var cid := str(_battle.castle_id)
+	if cid == "":
+		cid = str(get_tree().root.get_meta("siege_castle_id", ""))
+	if cid == "":
+		return
+	if GameState.has_method("capture_castle"):
+		GameState.capture_castle(cid)
+	else:
+		GameState.set_castle_owner(cid, "player")
 
 
 func _open_settings() -> void:

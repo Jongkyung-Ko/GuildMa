@@ -227,15 +227,15 @@ func _build_shell() -> void:
 	top_row.add_child(_top_gold.get_meta("chip_wrap") as Control)
 	top_row.add_child(_top_gem.get_meta("chip_wrap") as Control)
 	top_row.add_child(_top_stamina.get_meta("chip_wrap") as Control)
-	var home_b := _make_icon_button(ICON_SYS_HOME, func(): SceneRouter.go_town())
+	var home_b := _make_icon_button(ICON_SYS_HOME, func(): SceneRouter.go_hub())
 	top_row.add_child(home_b)
 	var settings_b := _make_icon_button(ICON_SYS_SETTINGS, func(): pass)
 	top_row.add_child(settings_b)
 	_town_btn = Button.new()
-	_town_btn.text = "마을로"
+	_town_btn.text = SceneRouter.hub_back_label()
 	_town_btn.custom_minimum_size = Vector2(72, 28)
 	UIStyle.apply_button(_town_btn)
-	_town_btn.pressed.connect(func(): SceneRouter.go_town())
+	_town_btn.pressed.connect(func(): SceneRouter.go_hub())
 	_town_btn.visible = false
 	top_row.add_child(_town_btn)
 
@@ -402,7 +402,7 @@ func _build_shell() -> void:
 	close_btn.text = "닫기"
 	close_btn.custom_minimum_size = Vector2(0, 44)
 	UIStyle.apply_button(close_btn)
-	close_btn.pressed.connect(func(): SceneRouter.go_town())
+	close_btn.pressed.connect(func(): SceneRouter.go_hub())
 	_footer.add_child(close_btn)
 
 	_toast = UIStyle.label("", 13, UIStyle.OK)
@@ -444,7 +444,7 @@ func _apply_responsive_layout() -> void:
 	_top_bar.clip_contents = true
 	_top_bar.custom_minimum_size = Vector2(0, top_h)
 	_top_bar.size = Vector2(maxf(w - pad * 2.0, 8.0), top_h)
-	_town_btn.text = "마을로"
+	_town_btn.text = SceneRouter.hub_back_label()
 	_town_btn.custom_minimum_size = Vector2(64, maxf(24.0, top_h - 12.0))
 	if _top_info:
 		_top_info.add_theme_font_size_override("font_size", 11 if _dense else 12)
@@ -828,6 +828,12 @@ func _make_icon_button(icon_path: String, cb: Callable) -> Button:
 	return b
 
 
+func _nav_caption(mid: String) -> String:
+	if mid == MENU_FACILITY:
+		return SceneRouter.hub_back_label()
+	return str(MI_NAV_LABEL.get(mid, ""))
+
+
 func _make_mode_cb(mode: String) -> Callable:
 	return func(): _set_mode(mode)
 
@@ -835,7 +841,7 @@ func _make_mode_cb(mode: String) -> Callable:
 func _set_mode(mode: String) -> void:
 	## The guild menu labels the 4th item 마을로 on every guild page.
 	if mode == MENU_FACILITY:
-		SceneRouter.go_town()
+		SceneRouter.go_hub()
 		return
 	_mode = mode
 	_close_overlay()
@@ -992,7 +998,7 @@ func _ensure_formation_menu() -> void:
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(icon)
-		var lab := UIStyle.label(str(MI_NAV_LABEL.get(mid, "")), 14, UIStyle.TEXT)
+		var lab := UIStyle.label(_nav_caption(mid), 14, UIStyle.TEXT)
 		lab.name = "Caption"
 		lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1096,7 +1102,7 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 				icon.custom_minimum_size = Vector2(icon_px, icon_px)
 			var lab := row.get_node_or_null("Caption") as Label
 			if lab:
-				lab.text = str(MI_NAV_LABEL.get(mid, ""))
+				lab.text = _nav_caption(mid)
 				lab.custom_minimum_size = Vector2(label_col, 0)
 				lab.add_theme_font_size_override("font_size", font_px)
 				lab.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT if selected else UIStyle.TEXT)
@@ -1120,7 +1126,7 @@ func _formation_menu_label_column(font_px: int) -> float:
 	if font == null:
 		return float(font_px) * 4.2
 	for mid in MENU_IDS:
-		var text := str(MI_NAV_LABEL.get(mid, ""))
+		var text := _nav_caption(mid)
 		widest = maxf(widest, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x)
 	return ceilf(widest)
 
@@ -1287,7 +1293,7 @@ func _ensure_info_nav_row(wrap: PanelContainer, mid: String, menu_w: float, menu
 			icon2.texture = gtex
 		var lab2 := hb2.get_node_or_null("InfoNavLabel") as Label
 		if lab2:
-			lab2.text = str(MI_NAV_LABEL.get(mid, ""))
+			lab2.text = _nav_caption(mid)
 			lab2.add_theme_font_size_override("font_size", font_px)
 			lab2.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55) if selected else Color(0.97, 0.95, 0.90))
 	return row
@@ -2550,5 +2556,5 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_overlay()
 			get_viewport().set_input_as_handled()
 		else:
-			SceneRouter.go_town()
+			SceneRouter.go_hub()
 			get_viewport().set_input_as_handled()

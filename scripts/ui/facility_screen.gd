@@ -1,6 +1,7 @@
 extends Control
 
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
+const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "accounting"]
 
 const FACILITY_ICON := {
 	"guild": "res://assets/sprites/buildings/guild_hq.png",
@@ -12,6 +13,7 @@ const FACILITY_ICON := {
 	"infirmary": "res://assets/sprites/buildings/infirmary.png",
 	"quest": "res://assets/sprites/buildings/quest_board.png",
 	"gate": "res://assets/sprites/buildings/gate.png",
+	"accounting": "res://assets/sprites/buildings/warehouse.png",
 }
 
 const INTERIOR := {
@@ -24,6 +26,7 @@ const INTERIOR := {
 	"infirmary": "res://assets/backgrounds/med_interior.png",
 	"quest": "res://assets/backgrounds/quest_interior.png",
 	"gate": "res://assets/backgrounds/hunt_select.png",
+	"accounting": "res://assets/backgrounds/warehouse_interior.png",
 }
 
 var facility_id: String = "guild"
@@ -73,9 +76,9 @@ func _build_shell() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
 	var town_btn := Button.new()
-	town_btn.text = "마을로 돌아가기"
+	town_btn.text = "성으로 돌아가기" if SceneRouter.hub_kind() == "castle" else "마을로 돌아가기"
 	UIStyle.apply_button(town_btn)
-	town_btn.pressed.connect(func(): SceneRouter.go_town())
+	town_btn.pressed.connect(func(): SceneRouter.go_hub())
 	top_row.add_child(town_btn)
 
 	# Left nav — scroll so all facilities stay reachable at 844×390 / 1280 / 1366.
@@ -104,9 +107,12 @@ func _build_shell() -> void:
 	nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nav_scroll.add_child(nav_box)
 	nav_box.add_child(UIStyle.label("시설", 16, UIStyle.TEXT_DIM))
-	for fid in FACILITY_ORDER:
+	var nav_ids: Array = CASTLE_FACILITY_ORDER if SceneRouter.hub_kind() == "castle" else FACILITY_ORDER
+	for fid in nav_ids:
 		var b := Button.new()
 		b.text = UIStyle.facility_name(fid)
+		if SceneRouter.hub_kind() == "castle" and fid == "infirmary":
+			b.text = "병원"
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.expand_icon = false
@@ -148,10 +154,14 @@ func _build_shell() -> void:
 		_main_box.add_child(_left_visual)
 		var interior := TextureRect.new()
 		interior.name = "InteriorTex"
-		interior.custom_minimum_size = Vector2(340, 280)
+		var interior_h := 148.0 if facility_id == "accounting" else 280.0
+		interior.custom_minimum_size = Vector2(340, interior_h)
 		UIStyle.apply_cover_texture(interior, load(INTERIOR.get(facility_id, INTERIOR["guild"])) as Texture2D)
 		_left_visual.add_child(interior)
-		_left_visual.add_child(UIStyle.label(UIStyle.facility_name(facility_id), 22, UIStyle.GOLD_BRIGHT))
+		var fac_title := UIStyle.facility_name(facility_id)
+		if SceneRouter.hub_kind() == "castle" and facility_id == "infirmary":
+			fac_title = "병원"
+		_left_visual.add_child(UIStyle.label(fac_title, 22, UIStyle.GOLD_BRIGHT))
 		_left_visual.add_child(UIStyle.label(_facility_blurb(), 14, UIStyle.TEXT_DIM))
 
 		_right_scroll = ScrollContainer.new()
@@ -200,6 +210,8 @@ func _facility_blurb() -> String:
 			return "보유 아이템을 확인합니다."
 		"infirmary":
 			return "부상 길드원을 회복합니다."
+		"accounting":
+			return "점령한 성 아래 마을 세금을 정리하고 수령합니다."
 		"quest":
 			return "의뢰를 수락합니다."
 		"gate":
@@ -289,6 +301,8 @@ func _rebuild_content() -> void:
 			_build_warehouse()
 		"infirmary":
 			_build_infirmary()
+		"accounting":
+			_build_accounting()
 		"quest":
 			_build_quest()
 		"gate":
@@ -534,7 +548,8 @@ func _build_warehouse() -> void:
 
 
 func _build_infirmary() -> void:
-	_content.add_child(UIStyle.label("의무실", 20, UIStyle.GOLD_BRIGHT))
+	var infirmary_title := "병원" if SceneRouter.hub_kind() == "castle" else "의무실"
+	_content.add_child(UIStyle.label(infirmary_title, 20, UIStyle.GOLD_BRIGHT))
 	var unit_cost: int = GameState.heal_gold_cost() if GameState.has_method("heal_gold_cost") else int(GameState.balance.get("heal_gold_cost", 80))
 	_content.add_child(UIStyle.label(
 		"부상한 길드원만 표시됩니다. 1인 치료 %d G." % unit_cost,
@@ -566,6 +581,64 @@ func _build_infirmary() -> void:
 			GameState.heal_member(mid)
 		)
 		_content.add_child(btn)
+
+
+func _build_accounting() -> void:
+	_content.add_child(UIStyle.label("회계소", 20, UIStyle.GOLD_BRIGHT))
+	var castle_id := str(get_tree().root.get_meta("castle_town_id", ""))
+	if castle_id == "" or GameState == null or not GameState.player_owns_castle(castle_id):
+		_content.add_child(UIStyle.label("점령한 성의 회계소에서만 세금을 정리할 수 있습니다.", 14, UIStyle.TEXT_DIM))
+		return
+	var summary: Dictionary = GameState.castle_tax_summary(castle_id)
+	var cname := str(GameState.get_castle_marker(castle_id).get("name_ko", castle_id))
+	_content.add_child(UIStyle.label("%s 관할 마을 세금" % cname, 16, UIStyle.TEXT))
+	var hint := UIStyle.label(
+		"일정 시간(게임 1시간)마다 성 아래 3개 마을에서 세금이 쌓입니다. 수령하면 이번 정산 주기가 비워집니다.",
+		13,
+		UIStyle.TEXT_DIM
+	)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(hint)
+	var last := str(summary.get("last_collect", ""))
+	_content.add_child(UIStyle.label(
+		"미수령 %d G · 이번 주기 %d G%s" % [
+			int(summary.get("pending", 0)),
+			int(summary.get("window_gold", 0)),
+			(" · 마지막 수령 %s" % last) if last != "" else "",
+		],
+		15,
+		UIStyle.GOLD_BRIGHT
+	))
+	for raw in summary.get("villages", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var block := VBoxContainer.new()
+		block.add_theme_constant_override("separation", 2)
+		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name_line := UIStyle.label(
+			"%s  ·  시간당 %d G" % [str(raw.get("name_ko", raw.get("village_id", ""))), int(raw.get("hour_rate", 0))],
+			15,
+			UIStyle.GOLD_BRIGHT
+		)
+		name_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(name_line)
+		var amount_line := UIStyle.label(
+			"미수령 %d G   ·   이번 주기 %d G" % [int(raw.get("pending", 0)), int(raw.get("window", 0))],
+			14,
+			UIStyle.TEXT
+		)
+		amount_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(amount_line)
+		_content.add_child(block)
+	var collect := Button.new()
+	collect.text = "세금 수령"
+	collect.disabled = int(summary.get("pending", 0)) <= 0
+	collect.custom_minimum_size = Vector2(0, 40)
+	UIStyle.apply_button(collect)
+	collect.pressed.connect(func():
+		GameState.collect_castle_tax(castle_id)
+	)
+	_content.add_child(collect)
 
 
 func _build_quest() -> void:
@@ -807,9 +880,9 @@ func _add_gate_back_row() -> void:
 	_content.add_child(test_row)
 
 	var back := Button.new()
-	back.text = "마을로 돌아가기"
+	back.text = "성으로 돌아가기" if SceneRouter.hub_kind() == "castle" else "마을로 돌아가기"
 	UIStyle.apply_button(back)
-	back.pressed.connect(func(): SceneRouter.go_town())
+	back.pressed.connect(func(): SceneRouter.go_hub())
 	_content.add_child(back)
 
 
@@ -901,4 +974,4 @@ func _on_message(text: String, is_error: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		SceneRouter.go_town()
+		SceneRouter.go_hub()

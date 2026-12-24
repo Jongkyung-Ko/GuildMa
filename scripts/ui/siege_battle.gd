@@ -25,6 +25,9 @@ const ANCHOR := Zones.GATE_CENTER
 
 var attackers: Dictionary = {}
 var defenders: Dictionary = {}
+## Occupying guild members still inside the castle, waiting to fill a fallen gate slot.
+var occupying_reserves: Array = []
+var _reserve_seq: int = 0
 var gate_hp: Dictionary = {}
 var lord_gate: String = "중문"
 var roster: Array = []
@@ -47,6 +50,8 @@ var outcome_reason: String = ""
 func setup() -> void:
 	attackers = {"서문": [], "중문": [], "동문": []}
 	defenders = {"서문": [], "중문": [], "동문": []}
+	occupying_reserves = []
+	_reserve_seq = 0
 	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
 	incapacitated = {}
 	def_lord = {}
@@ -60,8 +65,8 @@ func setup() -> void:
 	_bind_occupying_guild()
 	_spawn_defenders()
 	_spawn_def_lord()
-	log_line = "수성 길드 %s — 각 성문 안쪽 10명 + 무명 궁수 %d명 + 군주 · 제한 %d분" % [
-		ENEMY_GUILD, DEF_ARCHERS_PER_GATE, int(TIME_LIMIT_SEC / 60.0)
+	log_line = "수성 길드 %s — 성문 격파 + 성 안 길드원 전멸이 승리 조건 · 예비 %d명 · 제한 %d분" % [
+		ENEMY_GUILD, occupying_reserves.size(), int(TIME_LIMIT_SEC / 60.0)
 	]
 
 
@@ -210,6 +215,47 @@ func _spawn_occupying_defenders(members: Array) -> void:
 				break
 			if not filled:
 				break
+	## Remaining occupying members stay inside and refill a gate when a slot opens.
+	for job in ["tank", "healer", "mage", "dps"]:
+		for leftover in pools[job]:
+			if typeof(leftover) == TYPE_DICTIONARY:
+				occupying_reserves.append(leftover)
+
+
+func named_defender_count(gate: String) -> int:
+	var n := 0
+	if not defenders.has(gate):
+		return 0
+	for u in defenders[gate]:
+		if float(u.get("hp", 0.0)) <= 0.0:
+			continue
+		if str(u.get("name", "")) == "무명 궁수":
+			continue
+		n += 1
+	return n
+
+
+func reinforce_defenders() -> void:
+	## Design: 20 reserves fill empty named slots (max 10 per gate).
+	for gate in GATES:
+		while named_defender_count(gate) < MAX_PER_GATE and not occupying_reserves.is_empty():
+			var src: Dictionary = occupying_reserves.pop_front()
+			_reserve_seq += 1
+			defenders[gate].append(_make_unit(src, "def_reserve_%d" % _reserve_seq, "def"))
+
+
+func living_castle_defenders() -> int:
+	## Guild members still inside + unnamed archers + defending lord.
+	var n := occupying_reserves.size()
+	for gate in GATES:
+		n += living_count(defenders.get(gate, []))
+	if is_def_lord_alive():
+		n += 1
+	return n
+
+
+func all_castle_defenders_defeated() -> bool:
+	return living_castle_defenders() <= 0
 
 
 func _spawn_mirrored_defenders() -> void:
@@ -632,8 +678,9 @@ func tick(dt: float, _commands: Dictionary = {}, _buffs: Dictionary = {}) -> voi
 	if is_lord_dead():
 		_set_outcome("lose", "군주가 전사해 공성전이 패배했습니다.")
 		return
-	if all_gates_breached():
-		_set_outcome("win", "제한 시간 안에 모든 성문을 점령했습니다.")
+	reinforce_defenders()
+	if all_gates_breached() and all_castle_defenders_defeated():
+		_set_outcome("win", "모든 성문을 격파하고 성 안의 길드원을 모두 쓰러뜨렸습니다.")
 		return
 	if elapsed_sec >= TIME_LIMIT_SEC:
 		_set_outcome("lose", "제한 시간 10분이 지나 공성전이 패배했습니다.")

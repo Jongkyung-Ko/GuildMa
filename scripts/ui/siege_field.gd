@@ -920,6 +920,8 @@ func sync() -> void:
 	if battle == null or actors == null:
 		return
 	_ensure_doors()
+	if battle.has_method("reinforce_defenders"):
+		battle.reinforce_defenders()
 	var want: Dictionary = {}
 	for gate in battle.GATES:
 		var di := 0
@@ -1285,6 +1287,8 @@ func _drop_unit_by_uid(uid: String) -> void:
 	for gate in battle.GATES:
 		battle.attackers[gate] = _without_uid(battle.attackers[gate], uid)
 		battle.defenders[gate] = _without_uid(battle.defenders[gate], uid)
+	if battle.has_method("reinforce_defenders"):
+		battle.reinforce_defenders()
 
 
 func _without_uid(units: Array, uid: String) -> Array:

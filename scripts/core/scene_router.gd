@@ -10,6 +10,7 @@ const GUILD_HALL := "res://scenes/facilities/guild_hall.tscn"
 const COMBAT := "res://scenes/combat/combat.tscn"
 const DUNGEON_HUB := "res://scenes/dungeon/dungeon_hub.tscn"
 const CASTLE_SIEGE := "res://scenes/world_map/castle_siege.tscn"
+const CASTLE_TOWN := "res://scenes/world_map/castle_town.tscn"
 
 var current_facility: String = ""
 
@@ -36,12 +37,31 @@ func go_title() -> void:
 
 func go_town() -> void:
 	current_facility = ""
+	get_tree().root.set_meta("hub_kind", "town")
 	# If a hunt session is still marked active (edge paths), clear re-entry spawn.
 	if GameState and GameState.active_hunt_id != "":
 		GameState.leave_hunt_session()
 	if AudioManager:
 		AudioManager.on_enter_town()
 	get_tree().change_scene_to_file(TOWN)
+
+
+func hub_kind() -> String:
+	return str(get_tree().root.get_meta("hub_kind", "town"))
+
+
+func hub_back_label() -> String:
+	return "성으로" if hub_kind() == "castle" else "마을로"
+
+
+func go_hub() -> void:
+	## Facilities opened from an occupied castle return to that castle map.
+	if hub_kind() == "castle":
+		var cid := str(get_tree().root.get_meta("castle_town_id", ""))
+		if cid != "" and GameState != null and GameState.player_owns_castle(cid):
+			go_castle_town(cid)
+			return
+	go_town()
 
 
 func go_home_town() -> void:
@@ -58,6 +78,7 @@ func go_village_town(village_id: String) -> void:
 
 func go_world_map() -> void:
 	current_facility = ""
+	get_tree().root.set_meta("hub_kind", "town")
 	if GameState and GameState.active_hunt_id != "":
 		GameState.leave_hunt_session()
 	if GameState:
@@ -76,6 +97,9 @@ func go_siege(castle_id: String = "", village_id: String = "") -> void:
 		village_id = str(get_tree().root.get_meta("village_town_id", "elderwood"))
 	if castle_id == "":
 		castle_id = _castle_id_for_village(village_id)
+	if castle_id != "" and GameState != null and GameState.player_owns_castle(castle_id):
+		go_castle_town(castle_id)
+		return
 	get_tree().root.set_meta("siege_castle_id", castle_id)
 	get_tree().root.set_meta("siege_village_id", village_id)
 	if AudioManager:
@@ -207,18 +231,37 @@ func go_special_encounter(encounter_id: String) -> void:
 	get_tree().change_scene_to_file(COMBAT)
 
 
-## World-map castle hub (siege overview + sequential boss challenges).
+## Occupied castle → castle map. Unowned castle → siege hub.
 func go_castle(castle_id: String = "eldria") -> void:
 	current_facility = ""
 	if GameState and GameState.active_hunt_id != "":
 		GameState.leave_hunt_session()
 	if castle_id == "":
 		castle_id = "eldria"
+	if GameState != null and GameState.player_owns_castle(castle_id):
+		go_castle_town(castle_id)
+		return
 	get_tree().root.set_meta("castle_id", castle_id)
 	_clear_combat_metas()
 	if AudioManager:
 		AudioManager.on_enter_facility()
 	get_tree().change_scene_to_file(CASTLE_SIEGE)
+
+
+## Occupied castle town map: statue guild menu, hospital, blacksmith, shop, accounting.
+func go_castle_town(castle_id: String = "eldria") -> void:
+	current_facility = ""
+	if GameState and GameState.active_hunt_id != "":
+		GameState.leave_hunt_session()
+	if castle_id == "":
+		castle_id = "eldria"
+	get_tree().root.set_meta("castle_id", castle_id)
+	get_tree().root.set_meta("castle_town_id", castle_id)
+	get_tree().root.set_meta("hub_kind", "castle")
+	_clear_combat_metas()
+	if AudioManager:
+		AudioManager.on_enter_town()
+	get_tree().change_scene_to_file(CASTLE_TOWN)
 
 
 ## Siege boss fight for a castle's next (or specified) defender.
