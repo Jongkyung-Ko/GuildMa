@@ -25,6 +25,10 @@ var _ctx = null
 var _threats: Dictionary = {}
 var _doors: Dictionary = {}
 var _engines: Array = []
+## Item summons stay off the gate roster so they do not consume deploy slots.
+var _summons: Dictionary = {}
+var _summon_seq: int = 0
+var last_bomb_burst_count: int = 0
 var _def_lord_retarget_t: float = 0.0
 ## gate -> Array of fighters. Rebuilt only when roster or gate assignment changes.
 var _gate_cache: Dictionary = {}
@@ -293,7 +297,8 @@ func _invalidate_gate_cache() -> void:
 	_gate_cache_dirty = true
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_tick_summons(delta)
 	separate_fighters()
 
 
@@ -387,6 +392,12 @@ func use_bag_item(item_id: String) -> Dictionary:
 	var party := bool(item.get("heal_party", false))
 	if cat == "siege":
 		return _deploy_siege_engine(item)
+	var bomb := float(item.get("bomb_damage", 0))
+	if bomb > 0.0:
+		return _use_party_bomb(item_id, name, bomb)
+	var summon_role := str(item.get("summon_role", ""))
+	if summon_role != "":
+		return _use_party_summon(item)
 	if buff_atk > 0.0 and heal_amt <= 0.0 and mp_amt <= 0.0:
 		var allies := living_allies()
 		if allies.is_empty():
@@ -452,6 +463,233 @@ func use_bag_item(item_id: String) -> Dictionary:
 			name, " / ".join(bits), int(GameState.inventory_qty(item_id))
 		],
 	}
+
+
+func _party_level_factor() -> float:
+	var total := 0
+	var n := 0
+	if GameState != null and GameState.has_method("combat_party_members"):
+		for m in GameState.combat_party_members():
+			if typeof(m) != TYPE_DICTIONARY:
+				continue
+			total += int(m.get("level", 1))
+			n += 1
+	var level := 1 if n <= 0 else int(round(float(total) / float(n)))
+	return 1.0 + 0.12 * float(maxi(level, 1) - 1)
+
+
+func _living_defenders() -> Array:
+	var out: Array = []
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		if str(f.siege_side) != "def":
+			continue
+		out.append(f)
+	return out
+
+
+func _use_party_bomb(item_id: String, name: String, base_damage: float) -> Dictionary:
+	var foes := _living_defenders()
+	if foes.is_empty():
+		return {"ok": false, "reason": "피해를 줄 적이 없습니다"}
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var dmg := base_damage * _party_level_factor()
+	_play_party_bomb_fx(foes)
+	var hit := 0
+	for foe in foes:
+		if foe == null or not is_instance_valid(foe):
+			continue
+		if foe.has_method("start_bomb_flicker"):
+			foe.start_bomb_flicker(0.95)
+		if foe.has_method("take_damage"):
+			foe.take_damage(dmg, null, {"heavy": true})
+			hit += 1
+	return {
+		"ok": true,
+		"message": "%s 사용 — 적 %d명에게 피해 (남은 %d)" % [
+			name, hit, int(GameState.inventory_qty(item_id))
+		],
+	}
+
+
+func _play_party_bomb_fx(targets: Array) -> void:
+	last_bomb_burst_count = 0
+	if actors == null:
+		return
+	var spots: Array[Vector2] = []
+	for e in targets:
+		if e == null or not is_instance_valid(e):
+			continue
+		spots.append(e.global_position + Vector2(randf_range(-10.0, 10.0), -26.0))
+	var extras := maxi(3, 6 - spots.size())
+	for i in extras:
+		if spots.is_empty():
+			spots.append(Vector2(760.0 + float(i) * 36.0, 340.0))
+		else:
+			var anchor: Vector2 = spots[i % spots.size()]
+			spots.append(anchor + Vector2(randf_range(-70.0, 70.0), randf_range(-36.0, 28.0)))
+	for i in spots.size():
+		_queue_bomb_burst(spots[i], float(i) * 0.08)
+
+
+func _queue_bomb_burst(pos: Vector2, delay: float) -> void:
+	if delay <= 0.001:
+		_spawn_bomb_burst(pos)
+		return
+	var tree := get_tree()
+	if tree == null:
+		_spawn_bomb_burst(pos)
+		return
+	tree.create_timer(delay).timeout.connect(_spawn_bomb_burst.bind(pos))
+
+
+func _spawn_bomb_burst(pos: Vector2) -> void:
+	if not is_inside_tree() or actors == null:
+		return
+	var vfx := AnimatedSprite2D.new()
+	vfx.name = "BombBurst_%d" % last_bomb_burst_count
+	vfx.set_meta("bomb_burst", true)
+	vfx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vfx.sprite_frames = SpriteFactory.vfx_frames("bomb")
+	vfx.centered = true
+	vfx.z_index = 60
+	vfx.scale = Vector2(1.85, 1.85)
+	actors.add_child(vfx)
+	vfx.global_position = pos
+	vfx.play("play")
+	vfx.animation_finished.connect(vfx.queue_free)
+	last_bomb_burst_count += 1
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null and audio.has_method("play_bomb_burst"):
+		audio.play_bomb_burst()
+
+
+func bomb_fx_burst_count() -> int:
+	var n := 0
+	if actors == null:
+		return 0
+	for child in actors.get_children():
+		if child.has_meta("bomb_burst"):
+			n += 1
+	return n
+
+
+func _living_summon(item_id: String):
+	for uid in _summons.keys():
+		var fighter = fighters.get(uid)
+		if fighter == null or not is_instance_valid(fighter) or bool(fighter.is_dead):
+			continue
+		if str(fighter.get("summon_item_id")) == item_id:
+			return fighter
+	return null
+
+
+func _use_party_summon(item: Dictionary) -> Dictionary:
+	if battle == null or actors == null:
+		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
+	var item_id := str(item.get("id", ""))
+	var name := str(item.get("name", item_id))
+	if _living_summon(item_id) != null:
+		return {"ok": false, "reason": "이미 소환되어 있습니다"}
+	if not GameState.remove_item(item_id, 1):
+		return {"ok": false, "reason": "아이템이 없습니다"}
+	var gate := str(battle.lord_gate)
+	if gate == "":
+		gate = "중문"
+	_summon_seq += 1
+	var uid := "summon_%s_%d" % [item_id, _summon_seq]
+	var factor := _party_level_factor()
+	var data := {
+		"id": item_id,
+		"summon_item_id": item_id,
+		"name": name,
+		"job": str(item.get("summon_job", "dps")),
+		"sub_job": str(item.get("summon_sub_job", "")),
+		"sprite_dir": str(item.get("summon_sprite_dir", "")),
+		"sprite": str(item.get("summon_sprite", "")),
+		"hp": float(item.get("summon_hp", 80)) * factor,
+		"mp": float(item.get("summon_mp", 0)),
+		"atk": float(item.get("summon_atk", 10)) * factor,
+		"matk": float(item.get("summon_matk", 0)) * factor,
+		"def": float(item.get("summon_def", 2)) * factor,
+		"mdef": float(item.get("summon_mdef", item.get("summon_def", 2))) * factor,
+		"move": float(item.get("summon_move", 110)),
+		"attack_range": float(item.get("summon_range", 40)),
+		"attack_interval": float(item.get("summon_interval", 1.0)),
+		"summon_sec": float(item.get("summon_sec", -1.0)),
+	}
+	if float(item.get("summon_sec", 0)) <= 0.0:
+		data["summon_sec"] = -1.0
+	var unit := {
+		"uid": uid,
+		"source_id": "",
+		"name": name,
+		"job": str(data.get("job", "dps")),
+		"summon": true,
+		"summon_data": data,
+		"hp": float(data.get("hp", 80)),
+		"max_hp": float(data.get("hp", 80)),
+	}
+	var index := _summons.size()
+	var fighter = _spawn_summon(uid, unit, gate, index)
+	fighters[uid] = fighter
+	_summons[uid] = {"unit": unit, "gate": gate, "index": index}
+	_invalidate_gate_cache()
+	var hold := float(data.get("summon_sec", -1.0))
+	var message := "%s — %s (남은 %d)" % [name, gate, int(GameState.inventory_qty(item_id))]
+	if hold > 0.0:
+		message = "%s — %s, %.0f초 유지 (남은 %d)" % [name, gate, hold, int(GameState.inventory_qty(item_id))]
+	return {"ok": true, "message": message}
+
+
+func _spawn_summon(uid: String, unit: Dictionary, gate: String, index: int):
+	var fighter = FighterScript.new()
+	fighter.name = "Fighter_%s" % uid
+	fighter.gate_id = gate
+	fighter.siege_side = "atk"
+	fighter.field = self
+	actors.add_child(fighter)
+	fighter.bind_manager(self)
+	var data: Dictionary = unit.get("summon_data", {})
+	fighter.setup_summon(data, _balance)
+	fighter.commit_base_stats()
+	if fighter.move_speed < 90.0:
+		fighter.move_speed = 140.0
+	if str(fighter.job) == "dps" and str(fighter.sub_job) == "archer":
+		fighter.attack_range = maxf(fighter.attack_range * 2.2, 220.0)
+	elif str(fighter.job) == "mage":
+		fighter.attack_range = maxf(fighter.attack_range * 1.9, 180.0)
+	else:
+		fighter.attack_range = maxf(fighter.attack_range * 1.6, 78.0)
+	var spec := {"unit": unit, "gate": gate, "side": "atk", "index": index, "uid": uid}
+	fighter.home = Zones.clamp_point(_home(spec), fighter._allowed())
+	fighter.position = fighter.home
+	fighter.reset_physics_interpolation()
+	var guild := "아이언월"
+	if battle != null:
+		guild = str(battle.ENEMY_GUILD)
+	fighter.mark_identity(guild)
+	return fighter
+
+
+func _tick_summons(delta: float) -> void:
+	var expired: Array = []
+	for uid in _summons.keys():
+		var fighter = fighters.get(uid)
+		if fighter == null or not is_instance_valid(fighter) or bool(fighter.is_dead):
+			continue
+		var left := float(fighter.get("summon_time_left"))
+		if left < 0.0:
+			continue
+		left -= delta
+		fighter.summon_time_left = left
+		if left <= 0.0:
+			expired.append(fighter)
+	for who in expired:
+		if who != null and is_instance_valid(who) and who.has_method("_die"):
+			who._die()
 
 
 func _deploy_siege_engine(item: Dictionary) -> Dictionary:
@@ -644,6 +882,21 @@ func sync() -> void:
 			"side": "def",
 			"index": 0,
 		}
+	var dead_summons: Array = []
+	for summon_uid in _summons.keys():
+		var rec: Dictionary = _summons[summon_uid]
+		var kept = fighters.get(summon_uid)
+		if kept == null or not is_instance_valid(kept):
+			dead_summons.append(summon_uid)
+			continue
+		want[str(summon_uid)] = {
+			"unit": rec.get("unit", {}),
+			"gate": str(rec.get("gate", battle.lord_gate)),
+			"side": "atk",
+			"index": int(rec.get("index", 0)),
+		}
+	for gone_uid in dead_summons:
+		_summons.erase(gone_uid)
 	var stale: Array = []
 	for uid in fighters.keys():
 		if not want.has(uid) or fighters[uid] == null or not is_instance_valid(fighters[uid]):
@@ -676,7 +929,7 @@ func sync() -> void:
 				battle.def_lord["hp"] = float(fighter.hp)
 				battle.def_lord["max_hp"] = float(fighter.hp_max)
 			## Lock guild attackers as 빈사 as soon as HP hits 0 (before vanish FX ends).
-			if bool(fighter.is_dead) and str(spec.side) == "atk":
+			if bool(fighter.is_dead) and str(spec.side) == "atk" and not bool(unit.get("summon", false)):
 				var sid := str(unit.get("source_id", ""))
 				if sid != "" and battle.has_method("mark_incapacitated"):
 					battle.mark_incapacitated(sid, unit)
@@ -937,6 +1190,7 @@ func retire_fighter(fighter) -> void:
 			break
 	if uid != "":
 		fighters.erase(uid)
+		_summons.erase(uid)
 		_invalidate_gate_cache()
 	if battle != null and uid == "lord":
 		# Keep lord data but mark defeated so counts stay honest.
@@ -987,6 +1241,8 @@ func _without_uid(units: Array, uid: String) -> Array:
 
 func _spawn(uid: String, spec: Dictionary):
 	var unit: Dictionary = spec.unit
+	if bool(unit.get("summon", false)):
+		return _spawn_summon(str(uid), unit, str(spec.get("gate", "중문")), int(spec.get("index", 0)))
 	var src: Dictionary = unit.get("source", unit)
 	if typeof(src) != TYPE_DICTIONARY or src.is_empty():
 		src = unit

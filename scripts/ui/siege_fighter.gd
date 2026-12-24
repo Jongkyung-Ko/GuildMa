@@ -99,10 +99,13 @@ func _physics_process(delta: float) -> void:
 			_assist_focus = null
 	if is_dead:
 		return
-	if _sprite and _flash_t <= 0.0:
+	if _sprite and _flash_t <= 0.0 and not bomb_flicker_active():
 		_sprite.modulate = _tint
 	if _flash_t > 0.0:
 		_flash_t -= delta
+	_tick_bomb_flicker(delta)
+	if _sprite and not bomb_flicker_active() and _flash_t <= 0.0:
+		_sprite.modulate = _tint
 	if _is_attacking():
 		_attack_elapsed += delta
 		var anim_dead := false

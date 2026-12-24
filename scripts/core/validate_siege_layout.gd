@@ -385,6 +385,7 @@ func _run() -> void:
 				await _check_death_vanish(field)
 				_check_hp_totals(scene, field)
 				_check_siege_potion_use(scene, field)
+				_check_siege_party_items(scene, field)
 				_check_siege_engine_use(scene, field)
 				_check_closed_gate_and_assist(field)
 				_check_bottom_live(scene)
@@ -726,6 +727,106 @@ func _check_siege_potion_use(scene, field) -> void:
 		_fail("full-HP potion use should refuse without spending")
 	else:
 		_pass("full-HP potion refuses without spending")
+
+
+func _check_siege_party_items(scene, field) -> void:
+	var gs: Node = root.get_node_or_null("/root/GameState")
+	if gs == null or field == null:
+		_fail("siege party items: missing gs/field")
+		return
+	gs.add_item("bomb_low", 2)
+	gs.add_item("summon_goblin", 2)
+	gs.add_item("summon_demon_king", 1)
+	gs.add_item("party_invuln", 1)
+	var side = scene.get("_side_panels") if scene != null else null
+	if side != null and side.has_method("_rebuild_items_from_inventory"):
+		side.call("_rebuild_items_from_inventory")
+	var foes: Array = []
+	for f in field.fighters.values():
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		if str(f.siege_side) == "def":
+			foes.append(f)
+			f.hp = float(f.hp_max)
+			if f.get("_hp_bar") != null:
+				f._hp_bar.value = f.hp
+	if foes.is_empty():
+		_fail("siege party items: no living defender")
+		return
+	var hp0 := float(foes[0].hp)
+	var bag_bomb := int(gs.inventory_qty("bomb_low"))
+	var bomb_res: Dictionary = scene.call("_use_siege_item", "bomb_low")
+	if not bool(bomb_res.get("ok", false)):
+		_fail("siege bomb refused: %s" % str(bomb_res.get("reason", "")))
+		return
+	if int(gs.inventory_qty("bomb_low")) != bag_bomb - 1:
+		_fail("siege bomb did not spend bag")
+		return
+	if float(foes[0].hp) >= hp0 - 0.5:
+		_fail("siege bomb did not damage defender (%.0f→%.0f)" % [hp0, float(foes[0].hp)])
+		return
+	if not bool(foes[0].bomb_flicker_active()):
+		_fail("siege bomb did not flicker defender")
+		return
+	_pass("siege bomb damages defenders and flickers (%.0f→%.0f)" % [hp0, float(foes[0].hp)])
+	## Restore defenders so later gate checks still have a living line.
+	for f2 in foes:
+		if f2 == null or not is_instance_valid(f2):
+			continue
+		f2.hp = float(f2.hp_max)
+		f2.is_dead = false
+		if f2.get("_hp_bar") != null:
+			f2._hp_bar.value = f2.hp
+	var bag_summon := int(gs.inventory_qty("summon_goblin"))
+	var sum_res: Dictionary = scene.call("_use_siege_item", "summon_goblin")
+	if not bool(sum_res.get("ok", false)):
+		_fail("siege summon refused: %s" % str(sum_res.get("reason", "")))
+		return
+	if int(gs.inventory_qty("summon_goblin")) != bag_summon - 1:
+		_fail("siege summon did not spend bag")
+		return
+	field.sync()
+	var found = null
+	for uid in field.fighters.keys():
+		var fighter = field.fighters[uid]
+		if fighter != null and is_instance_valid(fighter) and str(fighter.get("summon_item_id")) == "summon_goblin" and not bool(fighter.is_dead):
+			found = fighter
+			break
+	if found == null:
+		_fail("siege summon vanished after sync")
+		return
+	if str(found.siege_side) != "atk":
+		_fail("siege summon side %s" % str(found.siege_side))
+		return
+	var again: Dictionary = scene.call("_use_siege_item", "summon_goblin")
+	if bool(again.get("ok", false)) or int(gs.inventory_qty("summon_goblin")) != bag_summon - 1:
+		_fail("duplicate siege summon should refuse without spending")
+		return
+	_pass("siege summon stays on the field and duplicate use refuses")
+	var king: Dictionary = scene.call("_use_siege_item", "summon_demon_king")
+	if not bool(king.get("ok", false)):
+		_fail("timed siege summon refused: %s" % str(king.get("reason", "")))
+		return
+	var timed = null
+	for uid2 in field.fighters.keys():
+		var fighter2 = field.fighters[uid2]
+		if fighter2 != null and is_instance_valid(fighter2) and str(fighter2.get("summon_item_id")) == "summon_demon_king":
+			timed = fighter2
+			break
+	if timed == null or float(timed.get("summon_time_left")) <= 0.0:
+		_fail("timed siege summon missing duration")
+		return
+	timed.summon_time_left = 0.05
+	field.call("_tick_summons", 0.1)
+	if not bool(timed.is_dead):
+		_fail("timed siege summon did not expire")
+		return
+	_pass("timed siege summon expires")
+	var party: Dictionary = scene.call("_use_siege_item", "party_invuln")
+	if bool(party.get("ok", false)):
+		_fail("party invuln should stay unused on the siege map")
+		return
+	_pass("party buff stays refused on the siege map")
 
 
 func _check_gate_durability(field) -> void:
