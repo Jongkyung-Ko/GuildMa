@@ -84,6 +84,8 @@ var _sprite: AnimatedSprite2D
 var _name_label: Label
 var _hp_bar: ProgressBar
 var _flash_t: float = 0.0
+var _bomb_flicker_t: float = 0.0
+var _bomb_flicker_phase: float = 0.0
 var _face_right: bool = true
 var _balance: Dictionary = {}
 var _sprite_pivot: Vector2 = Vector2(48, 72)
@@ -836,6 +838,7 @@ func _physics_process(delta: float) -> void:
 		_flash_t -= delta
 		if _sprite and _flash_t <= 0.0 and _anim_state != AnimState.HIT:
 			_sprite.modulate = _enemy_tint if team == Team.ENEMY else Color(1, 1, 1, 1)
+	_tick_bomb_flicker(delta)
 	if _move_slow_t > 0.0:
 		_move_slow_t -= delta
 		if _move_slow_t <= 0.0:
@@ -1289,6 +1292,10 @@ func _perform_attack(target: CombatCharacter) -> void:
 	if not _can_start_attack():
 		return
 	_arm_attack_cooldown()
+	if team == Team.ALLY:
+		var effort := get_node_or_null("/root/AudioManager")
+		if effort != null and effort.has_method("play_combat_effort"):
+			effort.play_combat_effort(member_id, job)
 	var mit: float = 0.5
 	if _manager != null and _manager.has_method("get_def_mitigation"):
 		mit = float(_manager.get_def_mitigation())
@@ -1597,6 +1604,9 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	_bomb_flicker_t = 0.0
+	if _sprite:
+		_sprite.visible = true
 	velocity = Vector2.ZERO
 	_pending_target = null
 	_pending_damage = 0.0
@@ -1684,6 +1694,33 @@ func apply_saved_mp(member: Dictionary) -> void:
 func clear_skill_cooldowns() -> void:
 	for sid in _core_cds.keys():
 		_core_cds[sid] = 0.0
+
+
+func start_bomb_flicker(sec: float = 0.95) -> void:
+	## Bomb hit feedback: the body blinks until the bursts finish.
+	if is_dead:
+		return
+	_bomb_flicker_t = maxf(_bomb_flicker_t, sec)
+	_bomb_flicker_phase = 0.0
+	if _sprite:
+		_sprite.visible = false
+
+
+func bomb_flicker_active() -> bool:
+	return _bomb_flicker_t > 0.0
+
+
+func _tick_bomb_flicker(delta: float) -> void:
+	if _bomb_flicker_t <= 0.0 or _sprite == null:
+		return
+	_bomb_flicker_t -= delta
+	_bomb_flicker_phase += delta
+	if _bomb_flicker_t <= 0.0:
+		_bomb_flicker_t = 0.0
+		_sprite.visible = true
+		_sprite.modulate = _enemy_tint if team == Team.ENEMY else Color(1, 1, 1, 1)
+		return
+	_sprite.visible = int(_bomb_flicker_phase / 0.07) % 2 == 0
 
 
 func apply_item_buff(buff_id: String, duration: float, spec: Dictionary) -> void:

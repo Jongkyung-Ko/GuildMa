@@ -154,6 +154,20 @@ func _check_mode(sr: Node, gs: Node, mode: String) -> bool:
 	if hurt <= 0:
 		_fail("%s bomb hurt nobody" % mode)
 		return false
+	var blinked := false
+	for e4 in living:
+		if e4 != null and is_instance_valid(e4) and e4.has_method("bomb_flicker_active") and bool(e4.bomb_flicker_active()):
+			blinked = true
+			break
+	if not blinked:
+		_fail("%s bomb flicker missing" % mode)
+		return false
+	if not combat.has_method("bomb_fx_burst_count") or int(combat.bomb_fx_burst_count()) <= 0:
+		_fail("%s bomb burst fx missing" % mode)
+		return false
+	if not SpriteFactory.vfx_frames("bomb").get_frame_count("play") >= 6:
+		_fail("%s bomb vfx frames" % mode)
+		return false
 
 	var mage: Dictionary = combat.use_combat_item("bot_mage")
 	if not bool(mage.get("ok", false)):

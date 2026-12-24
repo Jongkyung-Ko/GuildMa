@@ -48,16 +48,35 @@ func _run() -> void:
 
 	var voice_vol := float(audio.get("SKILL_VOICE_VOLUME"))
 	var hit_vol := float(audio.get("HIT_SFX_VOLUME"))
-	var magic_vol := float(audio.get("MAGIC_SFX_VOLUME"))
 	var fx_vol := float(audio.get("SKILL_FX_VOLUME"))
-	if voice_vol <= 0.0 or voice_vol >= hit_vol or voice_vol >= magic_vol:
-		_fail("skill voice volume %.2f should sit under hit %.2f and magic %.2f" % [voice_vol, hit_vol, magic_vol])
+	if voice_vol < 0.9 or voice_vol <= hit_vol:
+		_fail("skill voice volume %.2f should clear hit %.2f so combat shouts beat the BGM" % [voice_vol, hit_vol])
 	else:
-		_pass("skill voice volume %.2f is under hit %.2f and magic %.2f" % [voice_vol, hit_vol, magic_vol])
-	if fx_vol <= voice_vol or fx_vol > magic_vol:
-		_fail("skill fx volume %.2f should be above voice and not above magic" % fx_vol)
+		_pass("skill voice volume %.2f is louder than hit %.2f" % [voice_vol, hit_vol])
+	if fx_vol < 0.65 or fx_vol >= voice_vol:
+		_fail("skill fx volume %.2f should stay audible and under the shout %.2f" % [fx_vol, voice_vol])
 	else:
-		_pass("skill fx volume %.2f sits between voice and magic" % fx_vol)
+		_pass("skill fx volume %.2f stays under shout %.2f" % [fx_vol, voice_vol])
+	for bomb_id in ["bomb_burst_a", "bomb_burst_b", "bomb_burst_c"]:
+		var bomb_path := str(audio.get("SFX_PATHS").get(bomb_id, ""))
+		if bomb_path == "" or not ResourceLoader.exists(bomb_path):
+			_fail("missing bomb burst %s" % bomb_id)
+		else:
+			_pass("bomb burst clip %s" % bomb_id)
+	audio.set("_last_effort_msec", 0)
+	audio.set("_last_effort_by_member", {})
+	audio.call("play_combat_effort", "m_lord", "lord")
+	var effort_id := str(audio.get("last_combat_effort_id"))
+	if not effort_id.begins_with("m_"):
+		_fail("lord combat effort was %s" % effort_id)
+	else:
+		_pass("lord combat effort played %s" % effort_id)
+	audio.call("play_bomb_burst")
+	var boom := str(audio.get("last_bomb_burst_id"))
+	if not boom.begins_with("bomb_burst_"):
+		_fail("bomb burst id was %s" % boom)
+	else:
+		_pass("bomb burst played %s" % boom)
 
 	_expect_female(audio, "m_mage", "mage", true)
 	_expect_female(audio, "m_healer", "healer", true)
