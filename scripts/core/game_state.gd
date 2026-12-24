@@ -587,23 +587,28 @@ func grant_starter_equipment() -> void:
 		var it := get_item(str(e.get("id", "")))
 		if str(it.get("slot", "")) != "":
 			return
-	add_item("sword_basic", 3)
-	add_item("staff_oak", 2)
-	add_item("armor_leather", 3)
-	add_item("ring_copper", 2)
-	## Equip the starting party with matching basics when slots are empty.
+	## Enough for the starting party, plus one spare weapon so the equip menu has a free piece.
+	add_item("sword_basic", 4)
+	add_item("staff_oak", 3)
+	add_item("armor_leather", 6)
+	add_item("ring_copper", 6)
+	## Dress the starting party only, and only while a free copy remains.
 	for m in members:
+		if not bool(m.get("in_party", false)):
+			continue
 		var eq: Dictionary = m.get("equipment", {})
 		if typeof(eq) != TYPE_DICTIONARY:
 			eq = {"weapon": "", "armor": "", "accessory": ""}
 		var job := str(m.get("job", "dps"))
-		if str(_normalize_equip_entry(eq.get("weapon", "")).get("id", "")) == "":
-			eq["weapon"] = {"id": ("staff_oak" if job in ["mage", "healer"] else "sword_basic"), "enhance": 0}
-		if str(_normalize_equip_entry(eq.get("armor", "")).get("id", "")) == "":
+		var weapon_id := "staff_oak" if job in ["mage", "healer"] else "sword_basic"
+		if str(_normalize_equip_entry(eq.get("weapon", "")).get("id", "")) == "" and available_equip_qty(weapon_id, 0) > 0:
+			eq["weapon"] = {"id": weapon_id, "enhance": 0}
+		if str(_normalize_equip_entry(eq.get("armor", "")).get("id", "")) == "" and available_equip_qty("armor_leather", 0) > 0:
 			eq["armor"] = {"id": "armor_leather", "enhance": 0}
-		if str(_normalize_equip_entry(eq.get("accessory", "")).get("id", "")) == "":
+		if str(_normalize_equip_entry(eq.get("accessory", "")).get("id", "")) == "" and available_equip_qty("ring_copper", 0) > 0:
 			eq["accessory"] = {"id": "ring_copper", "enhance": 0}
 		m["equipment"] = eq
+	reconcile_equipment_ownership()
 
 
 func inventory_entries_for_slot(slot: String) -> Array:
@@ -709,6 +714,7 @@ func sell_item(item_id: String, qty: int = 1, enhance: int = 0) -> bool:
 		unit = int(round(float(unit) * (1.0 + 0.08 * float(enhance))))
 	var gained: int = unit * qty
 	add_gold(gained)
+	reconcile_equipment_ownership()
 	var enh_txt := (" +%d" % enhance) if enhance > 0 else ""
 	emit_message("%s%s x%d 판매 (+%d G)" % [item.get("name"), enh_txt, qty, gained])
 	save_game()
@@ -956,16 +962,39 @@ func open_equipment_socket(item_id: String, enhance: int, sockets: Array = []) -
 
 
 func _sync_equipment_enhance(item_id: String, from_enhance: int, to_enhance: int, sockets: Array = []) -> void:
+	## Move at most the copies that actually changed level. One enhanced sword must not
+	## rewrite every member who happens to wear the same +0 blade.
+	if to_enhance < 0:
+		reconcile_equipment_ownership()
+		return
+	var owned_from := inventory_qty(item_id, from_enhance)
+	var worn_from := equipped_copy_count(item_id, from_enhance)
+	var moves := maxi(0, worn_from - owned_from)
+	if from_enhance == to_enhance:
+		moves = 0
+	var ordered: Array = []
 	for m in members:
-		var eq: Dictionary = m.get("equipment", {})
-		for slot in eq.keys():
-			var entry = _normalize_equip_entry(eq[slot])
-			if entry.get("id") == item_id and int(entry.get("enhance", 0)) == from_enhance:
-				if to_enhance < 0:
-					eq[slot] = ""
-				else:
-					eq[slot] = {"id": item_id, "enhance": to_enhance, "sockets": sockets}
-		m["equipment"] = eq
+		if typeof(m) == TYPE_DICTIONARY and bool(m.get("in_party", false)):
+			ordered.append(m)
+	for m2 in members:
+		if typeof(m2) == TYPE_DICTIONARY and not bool(m2.get("in_party", false)):
+			ordered.append(m2)
+	for m3 in ordered:
+		if moves <= 0:
+			break
+		var eq: Dictionary = m3.get("equipment", {}) if typeof(m3.get("equipment", {})) == TYPE_DICTIONARY else {}
+		var changed := false
+		for slot in ["weapon", "armor", "accessory"]:
+			if moves <= 0:
+				break
+			var entry := _normalize_equip_entry(eq.get(slot, ""))
+			if str(entry.get("id", "")) == item_id and int(entry.get("enhance", 0)) == from_enhance:
+				eq[slot] = {"id": item_id, "enhance": to_enhance, "sockets": sockets}
+				moves -= 1
+				changed = true
+		if changed:
+			m3["equipment"] = eq
+	reconcile_equipment_ownership()
 
 
 func _sync_equipment_sockets(item_id: String, enhance: int, sockets: Array) -> void:
@@ -1143,6 +1172,55 @@ func buy_item(item_id: String, qty: int = 1) -> bool:
 	return true
 
 
+func equipped_copy_count(item_id: String, enhance: int = 0, except_member_id: String = "") -> int:
+	## How many members currently wear this item at this enhance level.
+	var worn := 0
+	for m in members:
+		if except_member_id != "" and str(m.get("id", "")) == except_member_id:
+			continue
+		var eq: Dictionary = m.get("equipment", {}) if typeof(m.get("equipment", {})) == TYPE_DICTIONARY else {}
+		for slot in ["weapon", "armor", "accessory"]:
+			var entry := _normalize_equip_entry(eq.get(slot, ""))
+			if str(entry.get("id", "")) == item_id and int(entry.get("enhance", 0)) == enhance:
+				worn += 1
+	return worn
+
+
+func available_equip_qty(item_id: String, enhance: int = 0) -> int:
+	## Copies still free to equip. Worn gear stays in the bag count, so subtract wearers.
+	return maxi(0, inventory_qty(item_id, enhance) - equipped_copy_count(item_id, enhance))
+
+
+func reconcile_equipment_ownership() -> void:
+	## Old saves could put one copy on many members. Keep party wearers first, then unequip extras.
+	var ordered: Array = []
+	for m in members:
+		if typeof(m) == TYPE_DICTIONARY and bool(m.get("in_party", false)):
+			ordered.append(m)
+	for m2 in members:
+		if typeof(m2) == TYPE_DICTIONARY and not bool(m2.get("in_party", false)):
+			ordered.append(m2)
+	var kept := {}
+	for m3 in ordered:
+		var eq: Dictionary = m3.get("equipment", {}) if typeof(m3.get("equipment", {})) == TYPE_DICTIONARY else {}
+		for slot in ["weapon", "armor", "accessory"]:
+			var entry := _normalize_equip_entry(eq.get(slot, ""))
+			var iid := str(entry.get("id", ""))
+			if iid == "":
+				eq[slot] = ""
+				continue
+			var enh := int(entry.get("enhance", 0))
+			var key := "%s#%d" % [iid, enh]
+			var owned := inventory_qty(iid, enh)
+			var used := int(kept.get(key, 0))
+			if used >= owned:
+				eq[slot] = ""
+			else:
+				kept[key] = used + 1
+				eq[slot] = entry
+		m3["equipment"] = eq
+
+
 func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: Array = []) -> bool:
 	var item := get_item(item_id)
 	var slot: String = str(item.get("slot", ""))
@@ -1156,6 +1234,17 @@ func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: A
 			and inventory_qty(item_id, enhance) <= 0:
 		emit_message("보유하지 않은 장비입니다.", true)
 		return false
+	var wearer := get_member_by_id(member_id)
+	if wearer.is_empty():
+		emit_message("길드원을 찾을 수 없습니다.", true)
+		return false
+	var worn_here := _normalize_equip_entry(
+		(wearer.get("equipment", {}) as Dictionary).get(slot, "") if typeof(wearer.get("equipment", {})) == TYPE_DICTIONARY else ""
+	)
+	var already := str(worn_here.get("id", "")) == item_id and int(worn_here.get("enhance", 0)) == enhance
+	if not already and available_equip_qty(item_id, enhance) <= 0:
+		emit_message("남은 %s 이(가) 없습니다. 다른 길드원이 장착 중입니다." % str(item.get("name", item_id)), true)
+		return false
 	# Pull sockets from inventory if caller passed empty.
 	if sockets.is_empty():
 		for e in inventory:
@@ -1165,6 +1254,8 @@ func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: A
 				break
 	for m in members:
 		if m.get("id") == member_id:
+			if typeof(m.get("equipment", null)) != TYPE_DICTIONARY:
+				m["equipment"] = {"weapon": "", "armor": "", "accessory": ""}
 			m["equipment"][slot] = {"id": item_id, "enhance": enhance, "sockets": sock}
 			var enh := (" +%d" % enhance) if enhance > 0 else ""
 			emit_message("%s 에게 %s%s 장착" % [m.get("name"), item.get("name"), enh])
@@ -2023,6 +2114,7 @@ func load_game() -> bool:
 			_apply_job_core_skills(m)
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
+	reconcile_equipment_ownership()
 	## Older saves had no siege gear / basic potions; grant starter packs once if empty.
 	grant_starter_siege_weapons(3)
 	grant_starter_basic_potions(3)

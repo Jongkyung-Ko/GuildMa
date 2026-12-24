@@ -99,7 +99,9 @@ func _run() -> void:
 	## Restore level for remaining checks.
 	dps["level"] = 1
 
-	## Equipment preview delta.
+	## Equipment preview delta. Unequip first so a worn starter sword still shows a gain.
+	if gs.has_method("unequip_item"):
+		gs.call("unequip_item", dps_id, "weapon")
 	if gs.call("inventory_qty", "sword_basic") <= 0:
 		gs.call("add_item", "sword_basic", 1, 0)
 	var prev: Dictionary = gs.call("preview_equip_combat_power", dps_id, "sword_basic", 0)
