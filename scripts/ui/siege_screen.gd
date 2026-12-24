@@ -11,6 +11,8 @@ const MAP_FULL := Vector2(4288, 3104)
 const MAP_VIEW := Vector2(936, 776)
 const UI_REF_PATH := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
 const MAP_TEX_PATH := "res://assets/backgrounds/siege/siege_battlefield_map.png"
+const MAP_TEX_PATH_ELF := "res://assets/backgrounds/siege/siege_battlefield_map_elf.png"
+const MAP_TEX_PATH_ORC := "res://assets/backgrounds/siege/siege_battlefield_map_orc.png"
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 
 const TOP_H := 64.0
@@ -29,6 +31,7 @@ const ZOOM_STEP := 0.12
 var _castle_id: String = ""
 var _castle_name: String = "공성전"
 var _village_id: String = "elderwood"
+var _world_id: String = "human"
 
 var _design: Control
 var _map_host: Control
@@ -91,6 +94,21 @@ func _read_context() -> void:
 		marker = _castle_for_village(_village_id)
 		_castle_id = str(marker.get("id", _castle_id))
 	_castle_name = str(marker.get("name_ko", marker.get("name", "공성전")))
+	_world_id = str(marker.get("world_id", ""))
+	if _world_id == "" and GameState and _village_id != "":
+		_world_id = GameState.world_id_for_village(_village_id)
+	if _world_id == "":
+		_world_id = "human"
+
+
+func map_tex_path() -> String:
+	match _world_id:
+		"elf":
+			return MAP_TEX_PATH_ELF
+		"orc":
+			return MAP_TEX_PATH_ORC
+		_:
+			return MAP_TEX_PATH
 
 
 func _load_marker(mid: String) -> Dictionary:
@@ -147,9 +165,13 @@ func _load_image_file(path: String) -> Image:
 func _build_world_map_plate() -> Texture2D:
 	## Build one 4288×3104 plate from 01. Preserve source aspect (letterbox).
 	## Never slice into separate region images.
-	var src := _load_image_file(MAP_TEX_PATH)
+	var map_path := map_tex_path()
+	var src := _load_image_file(map_path)
+	if src == null and map_path != MAP_TEX_PATH:
+		push_warning("SiegeScreen: missing world map %s, falling back to human map" % map_path)
+		src = _load_image_file(MAP_TEX_PATH)
 	if src == null:
-		push_error("SiegeScreen: missing full map %s" % MAP_TEX_PATH)
+		push_error("SiegeScreen: missing full map %s" % map_path)
 		return null
 	if src.get_format() != Image.FORMAT_RGBA8:
 		src.convert(Image.FORMAT_RGBA8)
