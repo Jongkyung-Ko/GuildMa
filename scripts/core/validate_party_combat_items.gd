@@ -57,7 +57,9 @@ func _run() -> void:
 		return
 	if not await _check_mode(sr, gs, "mission"):
 		return
-	print("PASS party combat items hunt/dungeon/mission")
+	if not await _check_siege_combat(sr, gs):
+		return
+	print("PASS party combat items hunt/dungeon/mission/siege")
 	quit(0)
 
 
@@ -247,6 +249,45 @@ func _check_mode(sr: Node, gs: Node, mode: String) -> bool:
 			_fail("%s dead dragon revived" % mode)
 			return false
 	print("OK ", mode)
+	return true
+
+
+func _check_siege_combat(sr: Node, gs: Node) -> bool:
+	gs.new_game()
+	for item_id in ITEMS:
+		gs.add_item(item_id, 2)
+	var gate: Dictionary = sr.go_siege_combat("eldria")
+	if not bool(gate.get("ok", false)):
+		_fail("siege combat start %s" % str(gate))
+		return false
+	var combat: Node = await _wait_combat()
+	if combat == null or not bool(combat.is_siege_combat()):
+		_fail("siege combat flag missing")
+		return false
+	if str(combat.get_phase_name()) != "fighting":
+		_fail("siege combat not fighting (%s)" % combat.get_phase_name())
+		return false
+	var buffed: Dictionary = combat.use_combat_item("party_invuln")
+	if not bool(buffed.get("ok", false)):
+		_fail("siege combat party buff %s" % str(buffed))
+		return false
+	var bomb: Dictionary = combat.use_combat_item("bomb_low")
+	if not bool(bomb.get("ok", false)):
+		_fail("siege combat bomb %s" % str(bomb))
+		return false
+	var goblin: Dictionary = combat.use_combat_item("summon_goblin")
+	if not bool(goblin.get("ok", false)):
+		_fail("siege combat summon %s" % str(goblin))
+		return false
+	var found := false
+	for a in combat.get_allies():
+		if a != null and is_instance_valid(a) and str(a.get("summon_item_id")) == "summon_goblin" and not bool(a.is_dead):
+			found = true
+			break
+	if not found:
+		_fail("siege combat summon missing")
+		return false
+	print("OK siege")
 	return true
 
 
