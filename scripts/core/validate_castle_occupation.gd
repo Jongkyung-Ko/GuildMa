@@ -163,6 +163,10 @@ func _run() -> void:
 			_fail("accounting hotspot missing")
 		else:
 			_pass("accounting hotspot present")
+		if current.find_child("Hotspot_warehouse", true, false) == null:
+			_fail("warehouse hotspot missing")
+		else:
+			_pass("warehouse hotspot present")
 		if current.find_child("Hotspot_inn", true, false) != null:
 			_fail("castle map should not have an inn")
 		else:

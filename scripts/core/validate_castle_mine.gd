@@ -136,6 +136,10 @@ func _run() -> void:
 		_fail("workshop hotspot missing")
 	else:
 		_pass("workshop hotspot present")
+	if town == null or town.find_child("Hotspot_warehouse", true, false) == null:
+		_fail("warehouse hotspot missing")
+	else:
+		_pass("warehouse hotspot present")
 
 	sr.call("go_facility", "mine")
 	await process_frame
@@ -151,5 +155,55 @@ func _run() -> void:
 		_fail("workshop facility did not open")
 	else:
 		_pass("workshop facility opens")
+	var workshop_scene := current_scene
+	if workshop_scene == null or workshop_scene.find_child("WorkshopCraftButton", true, false) == null:
+		_fail("workshop craft button missing")
+	elif workshop_scene.find_child("WorkshopItemCard_sword_heaven", true, false) == null:
+		_fail("workshop recipe cards missing")
+	else:
+		_pass("workshop shows recipe cards and a craft button")
+
+	if not bool(gs.call("equip_item", mid, "sword_heaven", 0)):
+		_fail("warehouse equip failed")
+	else:
+		var worn = gs.call("get_member_by_id", mid).get("equipment", {}).get("weapon", {})
+		var worn_id := str(worn.get("id", "")) if typeof(worn) == TYPE_DICTIONARY else str(worn)
+		if worn_id != "sword_heaven":
+			_fail("equipped heaven sword missing from weapon slot")
+		elif not bool(gs.call("unequip_item", mid, "weapon")):
+			_fail("warehouse unequip failed")
+		else:
+			var cleared = gs.call("get_member_by_id", mid).get("equipment", {}).get("weapon", "")
+			var cleared_id := str(cleared.get("id", "")) if typeof(cleared) == TYPE_DICTIONARY else str(cleared)
+			if cleared_id != "":
+				_fail("weapon slot stayed filled after unequip")
+			else:
+				_pass("equip and unequip work for warehouse actions")
+
+	gs.call("add_item", "potion_grade_up", 1)
+	var grade1 := str(gs.call("get_member_by_id", mid).get("grade", "C"))
+	if not bool(gs.call("use_warehouse_item", mid, "potion_grade_up")):
+		_fail("warehouse use of grade potion failed")
+	elif str(gs.call("get_member_by_id", mid).get("grade", "")) == grade1:
+		_fail("warehouse use did not raise grade from %s" % grade1)
+	else:
+		_pass("warehouse use raises grade")
+
+	sr.call("go_facility", "warehouse")
+	await process_frame
+	await process_frame
+	if str(root.get_meta("facility_id", "")) != "warehouse":
+		_fail("warehouse facility did not open")
+	else:
+		_pass("warehouse facility opens")
+	var warehouse_scene := current_scene
+	if warehouse_scene == null or warehouse_scene.find_child("WarehouseEquipButton", true, false) == null:
+		_fail("warehouse equip button missing")
+	elif warehouse_scene.find_child("WarehouseUnequipButton", true, false) == null:
+		_fail("warehouse unequip button missing")
+	elif warehouse_scene.find_child("WarehouseUseButton", true, false) == null:
+		_fail("warehouse use button missing")
+	else:
+		_pass("warehouse shows equip, unequip, and use")
 
 	_finish()

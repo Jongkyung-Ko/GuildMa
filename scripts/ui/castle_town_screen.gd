@@ -1,7 +1,7 @@
 extends Control
 
 ## Occupied castle map. Central statue opens the guild menu.
-## Hospital / blacksmith / shop reuse village facilities. No inn.
+## Hospital / blacksmith / shop / warehouse reuse village facilities. No inn.
 ## Accounting office lists tax from the three villages under this castle.
 
 const MAP_HUMAN := "res://assets/backgrounds/siege/siege_battlefield_map.png"
@@ -15,6 +15,7 @@ const HOTSPOTS := [
 	{"id": "infirmary", "label": "병원", "pos": Vector2(500, 210), "hit": Vector2(170, 145)},
 	{"id": "blacksmith", "label": "대장간", "pos": Vector2(505, 300), "hit": Vector2(155, 135)},
 	{"id": "shop", "label": "상점", "pos": Vector2(1095, 255), "hit": Vector2(145, 125)},
+	{"id": "warehouse", "label": "창고", "pos": Vector2(1092, 158), "hit": Vector2(158, 96)},
 	{"id": "accounting", "label": "회계소", "pos": Vector2(505, 475), "hit": Vector2(155, 135)},
 	{"id": "workshop", "label": "마석가공소", "pos": Vector2(1088, 430), "hit": Vector2(150, 130)},
 	{"id": "mine", "label": "광산 입구", "pos": Vector2(1368, 742), "hit": Vector2(170, 130)},
@@ -161,7 +162,7 @@ func _on_hotspot(spot_id: String) -> void:
 	match spot_id:
 		"gate":
 			SceneRouter.go_world_map()
-		"guild", "infirmary", "blacksmith", "shop", "accounting", "workshop", "mine":
+		"guild", "infirmary", "blacksmith", "shop", "warehouse", "accounting", "workshop", "mine":
 			SceneRouter.go_facility(spot_id)
 		_:
 			pass
@@ -221,7 +222,7 @@ func _build_hud() -> void:
 	toast_bar.offset_top = -40
 	toast_bar.offset_bottom = -8
 	add_child(toast_bar)
-	_toast = UIStyle.label("중앙 석상은 길드 메뉴입니다. 병원·대장간·상점·회계소·마석가공소·광산을 이용할 수 있습니다.", 14, UIStyle.TEXT)
+	_toast = UIStyle.label("중앙 석상은 길드 메뉴입니다. 병원·대장간·상점·창고·회계소·마석가공소·광산을 이용할 수 있습니다.", 14, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_FULL_RECT)
 	_toast.offset_left = 12
 	_toast.offset_right = -12
