@@ -13,6 +13,10 @@ const SFX_PATHS := {
 	"equip": "res://assets/audio/sfx/05_item_equip.wav",
 	## Recorded hammer-on-anvil strike (CC0), used by blacksmith enhance and socket.
 	"hammer": "res://assets/audio/sfx/06_blacksmith_hammer.wav",
+	## Party bomb blasts. Three short booms so staggered bursts do not sound identical.
+	"bomb_burst_a": "res://assets/audio/sfx/07_bomb_burst_a.wav",
+	"bomb_burst_b": "res://assets/audio/sfx/07_bomb_burst_b.wav",
+	"bomb_burst_c": "res://assets/audio/sfx/07_bomb_burst_c.wav",
 }
 
 ## Skill-cast clips. Voices stay quieter than the base hit/magic one-shots.
@@ -85,11 +89,13 @@ const FEMALE_VOICE_BANK := {
 	"m_mage": "f3", "m_ysolde": "f3", "m_nia": "f3",
 }
 
-## Base combat hit plays at 0.6 and magic at 0.7. Skill voices sit under those.
-const SKILL_VOICE_VOLUME := 0.32
-const SKILL_FX_VOLUME := 0.52
+## Combat bed sits loud. Skill and basic-attack shouts stay above the hit SFX so BGM does not bury them.
+const SKILL_VOICE_VOLUME := 0.96
+const SKILL_FX_VOLUME := 0.74
 const HIT_SFX_VOLUME := 0.6
 const MAGIC_SFX_VOLUME := 0.7
+const BOMB_BURST_VOLUME := 1.08
+const BOMB_BURST_IDS := ["bomb_burst_a", "bomb_burst_b", "bomb_burst_c"]
 
 const BGM_PATHS := {
 	## Title / town MP3s (unchanged).
@@ -167,6 +173,10 @@ var _last_bgm_kick_msec: int = 0
 var _bgm_hold_pos: float = 0.0
 var _last_bgm_resume_msec: int = 0
 var _last_combat_sfx_msec: int = 0
+var _last_effort_msec: int = 0
+var _last_effort_by_member: Dictionary = {}
+var last_bomb_burst_id: String = ""
+var last_combat_effort_id: String = ""
 var _last_skill_sfx_msec: int = 0
 ## Last skill-cast ids, for validation. Empty until a skill sound plays.
 var last_skill_voice_id: String = ""
@@ -684,8 +694,36 @@ func skill_fx_ids(skill_id: String) -> Array[String]:
 	return ids
 
 
+func combat_effort_ids(member_id: String, job: String) -> Array[String]:
+	## Basic-attack shouts. Same voice banks as skills, attack clips only.
+	return skill_voice_ids(member_id, job, "")
+
+
+func play_combat_effort(member_id: String, job: String) -> void:
+	## Kiai on a basic swing. Per-member gap keeps a full party from shouting every frame.
+	var now := Time.get_ticks_msec()
+	var key := member_id if member_id != "" else job
+	if _last_effort_by_member.has(key) and now - int(_last_effort_by_member[key]) < 900:
+		return
+	if _last_effort_msec > 0 and now - _last_effort_msec < 140:
+		return
+	var ids := combat_effort_ids(member_id, job)
+	if ids.is_empty():
+		return
+	_last_effort_msec = now
+	_last_effort_by_member[key] = now
+	last_combat_effort_id = ids[randi() % ids.size()]
+	_play_sfx_voice(last_combat_effort_id, SKILL_VOICE_VOLUME)
+
+
+func play_bomb_burst() -> void:
+	## One boom per blast. Not throttled with hit SFX, so staggered bombs can overlap.
+	last_bomb_burst_id = str(BOMB_BURST_IDS[randi() % BOMB_BURST_IDS.size()])
+	_play_sfx_voice(last_bomb_burst_id, BOMB_BURST_VOLUME)
+
+
 func play_skill_cast(member_id: String, job: String, skill_id: String) -> void:
-	## Cast shout plus, for spells, a short magic effect. Voices stay under hit/magic SFX.
+	## Cast shout plus, for spells, a short magic effect. Shouts stay loud enough to clear the combat bed.
 	## Separate from the hit throttle so a swing does not swallow the skill sound.
 	var now := Time.get_ticks_msec()
 	if now - _last_skill_sfx_msec < 70:

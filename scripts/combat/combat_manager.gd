@@ -28,6 +28,7 @@ const BarkDirectorScript := preload("res://scripts/combat/combat_bark_director.g
 
 var balance: Dictionary = {}
 var enemy_catalog: Dictionary = {}
+var last_bomb_burst_count: int = 0
 var phase: Phase = Phase.FIGHTING
 var _allies: Array = []
 var _enemies: Array = []
@@ -752,12 +753,85 @@ func _apply_party_item_buff(item: Dictionary) -> void:
 
 func _apply_party_bomb(item_name: String, base_damage: float) -> void:
 	var dmg := base_damage * _party_level_factor()
+	var targets: Array = _living_enemies()
+	_play_party_bomb_fx(targets)
 	var hit := 0
-	for e in _living_enemies():
+	for e in targets:
+		if e == null or not is_instance_valid(e):
+			continue
+		if e.has_method("start_bomb_flicker"):
+			e.start_bomb_flicker(0.95)
 		if e.has_method("take_damage"):
 			e.take_damage(dmg, null, {"heavy": true})
 			hit += 1
 	log_combat("%s 사용 — 적 %d명에게 %d 피해" % [item_name, hit, int(round(dmg))])
+
+
+func bomb_fx_burst_count() -> int:
+	var n := 0
+	var field := _enemy_root.get_parent() if _enemy_root != null else self
+	if field == null:
+		return 0
+	for child in field.get_children():
+		if child.has_meta("bomb_burst"):
+			n += 1
+	return n
+
+
+func _play_party_bomb_fx(targets: Array) -> void:
+	last_bomb_burst_count = 0
+	var spots: Array[Vector2] = []
+	for e in targets:
+		if e == null or not is_instance_valid(e):
+			continue
+		var pos: Vector2 = e.global_position + Vector2(randf_range(-10.0, 10.0), -26.0)
+		spots.append(pos)
+	## Extra blasts so bombs pop across the enemy side even when few foes remain.
+	var extras := maxi(3, 6 - spots.size())
+	for i in extras:
+		if spots.is_empty():
+			spots.append(Vector2(760.0 + float(i) * 36.0, 340.0))
+		else:
+			var anchor: Vector2 = spots[i % spots.size()]
+			spots.append(anchor + Vector2(randf_range(-70.0, 70.0), randf_range(-36.0, 28.0)))
+	for i in spots.size():
+		_queue_bomb_burst(spots[i], float(i) * 0.08)
+	shake_camera(5.5, 0.28)
+
+
+func _queue_bomb_burst(pos: Vector2, delay: float) -> void:
+	if delay <= 0.001:
+		_spawn_bomb_burst(pos)
+		return
+	var tree := get_tree()
+	if tree == null:
+		_spawn_bomb_burst(pos)
+		return
+	tree.create_timer(delay).timeout.connect(_spawn_bomb_burst.bind(pos))
+
+
+func _spawn_bomb_burst(pos: Vector2) -> void:
+	if not is_inside_tree():
+		return
+	var field: Node = _enemy_root.get_parent() if _enemy_root != null else self
+	if field == null:
+		return
+	var vfx := AnimatedSprite2D.new()
+	vfx.name = "BombBurst_%d" % last_bomb_burst_count
+	vfx.set_meta("bomb_burst", true)
+	vfx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vfx.sprite_frames = SpriteFactory.vfx_frames("bomb")
+	vfx.centered = true
+	vfx.z_index = 60
+	vfx.scale = Vector2(1.85, 1.85)
+	field.add_child(vfx)
+	vfx.global_position = pos
+	vfx.play("play")
+	vfx.animation_finished.connect(vfx.queue_free)
+	last_bomb_burst_count += 1
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null and audio.has_method("play_bomb_burst"):
+		audio.play_bomb_burst()
 
 
 func _spawn_item_summon(item: Dictionary) -> void:
