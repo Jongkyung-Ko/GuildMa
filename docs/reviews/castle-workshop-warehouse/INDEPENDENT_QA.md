@@ -1,6 +1,8 @@
-# Independent visual QA — mana-workshop craft item icons (cropped mockup art)
+# Independent visual QA — workshop craft cards at ~80% previous size
 
 Reviewer: independent session. I did not implement this UI. I judged only by opening the full-screen PNG files listed below with the Read tool (vision). Landscape sizes only: 844×390 and 1366×768. Portrait was not reviewed.
+
+Previous-size reference (size only, not a defect source): `/opt/cursor/artifacts/workshop_mockup_icons_1366x768.png` and `/opt/cursor/artifacts/workshop_mockup_icons_844x390.png`.
 
 **Verdict: PASS**
 
@@ -8,28 +10,30 @@ Defects: None
 
 ## Checklist
 
-1. **All six craft recipes show the cropped mockup icons (not identical generic swords, not the old photoreal bottle, not a pixel shield) — PASS.**
-   - `workshop_1366x768.png`, `workshop_scrolled_1366x768.png`, and `workshop_crafted_1366x768.png` show all six recipes as distinct painted illustrations:
-     - **등급상승물약**: round amber potion with a gem cork on a warm brown/gold field.
+1. **Cards are clearly smaller than the previous full 4×2 / 2×2 fill (about 80% width and height); empty panel space around them is expected — PASS.**
+   - Side-by-side with the previous mockup-icon captures, every craft tile is distinctly smaller in both width and height — not the same tight fill.
+   - **1366×768** (`workshop_1366x768.png`, scrolled, crafted): previous 4-column × 2-row tiles spanned nearly the full craft-panel width and most of its height. Current tiles sit as a compact 4+2 cluster with a large empty dark field below the second row and extra margin above the first row (under the instruction line). Second-row empty cells to the right of `광폭의 반지` remain empty panel, not stretched tiles.
+   - **844×390** (`workshop_844x390.png`, scrolled, crafted): previous 2×2 tiles filled the craft area down to the panel foot. Current 2×2 tiles are smaller; left/right gutter around the grid is wider, and a third-row peek (`매혹의 망토`, `광폭의 반지`) appears at the scroll fold because the first two rows no longer consume the full panel height. That peek is expected with the size reduction.
+
+2. **Painted mockup icons still match each recipe; not generic swords — PASS.**
+   - All six recipes keep the same distinct painted illustrations as the previous-size reference:
+     - **등급상승물약**: round amber potion with gem cork on a warm brown/gold field.
      - **천상의 검**: winged gold-blue sword with sparkles.
      - **레드 스태프**: gold staff with a flaming ruby head on purple.
      - **소환의 방패**: winged crest shield on gold-brown (painted, not pixel).
-     - **매혹의 망토**: blue crystal in a gold setting (cloak item, mockup crystal art as specified).
+     - **매혹의 망토**: blue crystal in a gold setting.
      - **광폭의 반지**: ornate silver ring with a large blue gem.
-   - `workshop_844x390.png` and `workshop_crafted_844x390.png` show the first four of those same paintings in the 2×2 grid (potion, sword, staff, shield). They are not a repeated steel sword, not a photoreal bottle, and not a pixel shield.
-   - `workshop_scrolled_844x390.png` keeps the same 2×2 grid; the right **상세정보** hero is **광폭의 반지** with the matching silver-and-blue-gem painting.
+   - 844×390 2×2 shows potion, sword, staff, shield. The cloak and ring paintings appear in the third-row peek and in the 844 scrolled **상세정보** hero (ring). 1366×768 shows all six in the grid. None are a repeated steel sword.
 
-2. **Icons are not sliced or awkwardly clipped by the gold card frame; 제작 / 제작 중 is fully on screen — PASS.**
-   - Every visible gold craft-card frame is complete. Potion cork, sword wings, staff head, shield wings, crystal setting, and ring band sit inside the frame rather than being cut by it. The 1366×768 second row is two full cards (`매혹의 망토`, `광폭의 반지`) with empty space to the right, not a half-sliced tile.
-   - **제작** is fully inside the detail panel on the unscoped and scrolled frames at both sizes. **제작 중** is fully inside the detail panel on both crafted frames. The craft-complete toast (`천상의 검` + winged-sword painting) and footer `천상의 검 제작 완료 (마석 -20)` are fully on screen.
+3. **Name + 마석 overlay readable on the art; no 보유 on craft cards — PASS.**
+   - Each craft tile uses a dark bar on the lower part of the painting with name and `마석 N`. Readable values: `등급상승물약` / `마석 8`, `천상의 검` / `마석 20`, `레드 스태프` / `마석 18`, `소환의 방패` / `마석 16`, `매혹의 망토` / `마석 16`, `광폭의 반지` / `마석 14`.
+   - No craft-grid card shows `보유 xN` or `보유 N개`. `보유 마석` in the panel header is the mana-stone purse, not an owned-count on the tile.
 
-3. **Name + 마석 overlay sits on the art; no 보유 count on craft cards — PASS.**
-   - Each craft card uses a dark bar on the lower part of the painting (not a caption stack under a stamp) with name and `마석 N`. Readable values: `등급상승물약` / `마석 8`, `천상의 검` / `마석 20`, `레드 스태프` / `마석 18`, `소환의 방패` / `마석 16`, `매혹의 망토` / `마석 16`, `광폭의 반지` / `마석 14`.
-   - No craft-grid card shows `보유 xN` or `보유 N개`. Owned counts appear only on warehouse **상세정보** (`보유 2` at 844×390, `보유 3` at 1366×768), which is out of the craft-card rule.
-
-4. **Right-hand 상세정보 hero uses the same new sword art when 천상의 검 is selected — PASS.**
-   - Workshop default and crafted frames at both sizes: **상세정보** hero is the same winged gold-blue sword as the craft card (and as the craft toast).
-   - `warehouse_selected_844x390.png` and `warehouse_selected_1366x768.png`: **천상의 검** is selected; the hero is that same painting. The warehouse grid stamp for **천상의 검** matches it. **등급상승물약** in the warehouse grid uses the matching amber-potion painting (clear at 1366×768; the 844×390 stamp is small but the same orange-potion crop).
+4. **`제작` / `제작 중` fully on screen at both sizes; on-screen gold frames complete (844 next-row peek allowed) — PASS.**
+   - **제작** is fully inside the detail panel on unscoped and scrolled frames at both sizes. **제작 중** is fully inside the detail panel on both crafted frames.
+   - 1366×768: all six visible gold craft-card frames are complete (no clipped tile).
+   - 844×390: the 2×2 gold frames that are meant to be fully on-screen are complete. The third-row peek at the scroll fold is cut by the panel foot, which is allowed.
+   - Craft toast (`천상의 검` + winged-sword painting) and footer `천상의 검 제작 완료 (마석 -20)` are fully on screen at both sizes.
 
 5. **Landscape 844×390 and 1366×768 only — PASS.**
    - Opened captures are exactly those two sizes. Portrait was not in the set and was not judged.
@@ -40,8 +44,8 @@ None.
 
 ## Notes (not defects)
 
-- Extra recipes on 844×390 sit below the fold. `workshop_scrolled_844x390.png` still shows the first four grid cards; it does not bring `매혹의 망토` / `광폭의 반지` onto the 2×2. Those two paintings are fully visible on every 1366×768 workshop frame, and the ring painting is in the 844×390 **상세정보** hero. Icon identity is confirmed; the 844 grid simply does not reveal the fifth and sixth tiles in the provided scrolled PNG.
-- After craft, `workshop_crafted_1366x768.png` has **보유 마석 0**. The **레드 스태프** tile reads darker than its neighbors (unaffordable dim). The painting is still the flaming-ruby staff, not old art.
+- Extra recipes on 844×390 sit below the fold as a peek, not as a fully revealed 2×2 of cloak/ring. `workshop_scrolled_844x390.png` still shows the first four full cards plus that peek; the ring painting is confirmed in **상세정보**.
+- After craft, `workshop_crafted_1366x768.png` has **보유 마석 0**. The **레드 스태프** tile reads darker than its neighbors (unaffordable dim). The painting is still the flaming-ruby staff.
 
 ## Captures opened
 
@@ -51,5 +55,8 @@ None.
 - `/agent/repos/GuildMa/docs/reviews/castle-workshop-warehouse/captures/workshop_scrolled_1366x768.png`
 - `/agent/repos/GuildMa/docs/reviews/castle-workshop-warehouse/captures/workshop_crafted_844x390.png`
 - `/agent/repos/GuildMa/docs/reviews/castle-workshop-warehouse/captures/workshop_crafted_1366x768.png`
-- `/agent/repos/GuildMa/docs/reviews/castle-workshop-warehouse/captures/warehouse_selected_844x390.png`
-- `/agent/repos/GuildMa/docs/reviews/castle-workshop-warehouse/captures/warehouse_selected_1366x768.png`
+
+Size reference only:
+
+- `/opt/cursor/artifacts/workshop_mockup_icons_1366x768.png`
+- `/opt/cursor/artifacts/workshop_mockup_icons_844x390.png`

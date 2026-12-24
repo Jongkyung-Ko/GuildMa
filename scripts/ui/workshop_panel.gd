@@ -168,8 +168,8 @@ class WorkshopPanelRoot extends Control:
 		call_deferred("_fit_grid_cards")
 
 	func _fit_grid_cards() -> void:
-		## Cards are half the previous width and height. Two whole rows stay on screen;
-		## extra rows stay reachable by scrolling down.
+		## Size from a 4×2 (PC) or 2×2 (short) fit, then 80% of that width and height.
+		## Extra recipes stay reachable by scrolling down.
 		if _fitting or _scroll == null or not is_instance_valid(_scroll):
 			return
 		if _grid == null or not is_instance_valid(_grid) or _grid.get_child_count() == 0:
@@ -195,8 +195,12 @@ class WorkshopPanelRoot extends Control:
 		var card_h := floorf((_scroll.size.y - sep_v * float(vis_rows - 1)) / float(vis_rows))
 		card_w = maxf(card_w, 88.0)
 		card_h = maxf(card_h, 88.0)
-		## Keep cards close to square so half-size icons do not stretch into empty bands.
+		## Keep cards close to square so icons do not stretch into empty bands.
 		card_w = minf(card_w, card_h * 1.12)
+		card_w = floorf(card_w * 0.80)
+		card_h = floorf(card_h * 0.80)
+		card_w = maxf(card_w, 72.0)
+		card_h = maxf(card_h, 72.0)
 		if absf(card_h - _fit_card_h) < 4.0 and absf(card_w - _fit_card_w) < 4.0:
 			return
 		if _fit_passes >= 4:
@@ -261,7 +265,7 @@ class WorkshopPanelRoot extends Control:
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stack.add_child(icon)
 
-		var bar_h := 38.0 if _short else 44.0
+		var bar_h := 30.0 if _short else 35.0
 		var shade := Panel.new()
 		var shade_style := StyleBoxFlat.new()
 		shade_style.bg_color = Color(0.0, 0.0, 0.0, 0.78)
@@ -281,10 +285,10 @@ class WorkshopPanelRoot extends Control:
 		captions.offset_right = -4.0
 		captions.offset_bottom = -2.0
 		stack.add_child(captions)
-		var name_l := _overlay_label(str(item.get("name", id)), 12 if _short else 13, UIStyle.TEXT)
+		var name_l := _overlay_label(str(item.get("name", id)), 11 if _short else 12, UIStyle.TEXT)
 		name_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		captions.add_child(name_l)
-		captions.add_child(_overlay_label("마석 %d" % cost, 11 if _short else 12, UIStyle.GOLD_BRIGHT))
+		captions.add_child(_overlay_label("마석 %d" % cost, 10 if _short else 11, UIStyle.GOLD_BRIGHT))
 
 		cell.pressed.connect(func():
 			if _crafting:
