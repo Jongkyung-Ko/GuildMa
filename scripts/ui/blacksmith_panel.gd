@@ -85,7 +85,8 @@ class BlacksmithPanelRoot extends Control:
 	func _build_npc() -> Control:
 		var panel := PanelContainer.new()
 		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(false))
-		panel.custom_minimum_size = Vector2(220 if not _compact else 0, 0)
+		var npc_w := 0.0 if _compact else (280.0 if _short_window() else 220.0)
+		panel.custom_minimum_size = Vector2(npc_w, 0)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _compact else Control.SIZE_FILL
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 8)
@@ -134,16 +135,24 @@ class BlacksmithPanelRoot extends Control:
 		_glow_tween.tween_property(_furnace_glow, "color:a", 0.08, 1.0)
 
 		_dialogue = UIStyle.label(NPC_LINES[0], 13, UIStyle.TEXT)
-		_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_dialogue.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		vb.add_child(_dialogue)
-		var guide := UIStyle.label(
-			"강화(+스탯)와 특수석 함입(전투 효과)을 분리합니다.\n실패 규칙 [%s] · 함입 비용 %d G" % [
-				str(GameState.enhance_cfg().get("failure_rule", "keep")),
-				GameState.socket_gold_cost,
-			],
-			12, UIStyle.TEXT_DIM
+		## Short landscape scales the canvas down and the forge column is narrow.
+		## Keep the rules copy bright, and wrap it on character boundaries.
+		var short_guide := _short_window()
+		var rule := str(GameState.enhance_cfg().get("failure_rule", "keep"))
+		var guide_text := (
+			"강화와 특수석 함입은 따로 합니다.\n실패 [%s] · 함입 %d G" % [rule, GameState.socket_gold_cost]
+			if short_guide
+			else "강화(+스탯)와 특수석 함입(전투 효과)을 분리합니다.\n실패 규칙 [%s] · 함입 비용 %d G" % [rule, GameState.socket_gold_cost]
 		)
-		guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var guide := UIStyle.label(
+			guide_text,
+			13 if short_guide else 12,
+			UIStyle.TEXT if short_guide else UIStyle.TEXT_DIM
+		)
+		guide.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		guide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vb.add_child(guide)
 		return panel
 

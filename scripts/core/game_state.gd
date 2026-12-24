@@ -39,6 +39,8 @@ var bosses_cleared: Dictionary = {}
 var special_encounters_cleared: Dictionary = {}
 ## Castle ownership: castle_id → "ai" | "player". Missing key means AI-held.
 var castle_owners: Dictionary = {}
+## Occupied-castle tax ledger: castle_id → { pending, villages, window_gold, last_collect }.
+var castle_tax: Dictionary = {}
 ## Cached human world_map_markers.json root (castles + villages).
 var world_map_data: Dictionary = {}
 ## worlds.json catalog plus loaded marker files keyed by world id.
@@ -235,6 +237,7 @@ func new_game() -> void:
 	bosses_cleared = {}
 	special_encounters_cleared = {}
 	castle_owners = {}
+	castle_tax = {}
 	active_hunt_id = ""
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
@@ -1963,6 +1966,7 @@ func save_game() -> void:
 		"bosses_cleared": bosses_cleared,
 		"special_encounters_cleared": special_encounters_cleared,
 		"castle_owners": castle_owners,
+		"castle_tax": castle_tax,
 		"active_hunt_id": active_hunt_id,
 		"active_mission_quest_id": active_mission_quest_id,
 		"active_mission_village_id": active_mission_village_id,
@@ -2025,6 +2029,9 @@ func load_game() -> bool:
 	castle_owners = data.get("castle_owners", {})
 	if typeof(castle_owners) != TYPE_DICTIONARY:
 		castle_owners = {}
+	castle_tax = data.get("castle_tax", {})
+	if typeof(castle_tax) != TYPE_DICTIONARY:
+		castle_tax = {}
 	active_hunt_id = str(data.get("active_hunt_id", ""))
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
 	active_mission_village_id = str(data.get("active_mission_village_id", ""))
@@ -3227,6 +3234,7 @@ func _advance_game_minute() -> void:
 			if day > 30:
 				day = 1
 				season = _next_season(season)
+		_accrue_castle_tax_hour()
 	_tick_party_duties()
 
 
@@ -4337,8 +4345,157 @@ func set_castle_owner(castle_id: String, owner_id: String) -> void:
 	if castle_id == "":
 		return
 	castle_owners[castle_id] = owner_id if owner_id != "" else "ai"
+	if str(castle_owners[castle_id]) == "player":
+		_ensure_castle_tax(castle_id)
 	save_game()
 	state_changed.emit()
+
+
+func player_owns_castle(castle_id: String) -> bool:
+	return get_castle_owner(castle_id) == "player"
+
+
+func castle_owner_display_name(castle_id: String) -> String:
+	if player_owns_castle(castle_id):
+		return guild_name
+	var gname := get_occupying_guild_name(castle_id)
+	return gname if gname != "" else "AI 수비 길드"
+
+
+func capture_castle(castle_id: String) -> void:
+	## Siege victory: the castle now belongs to the player guild and taxes its three villages.
+	if castle_id == "":
+		return
+	var already := player_owns_castle(castle_id)
+	set_castle_owner(castle_id, "player")
+	if not already:
+		var cname := str(get_castle_marker(castle_id).get("name_ko", castle_id))
+		emit_message("%s 점령! %s 길드 소속이 되었습니다." % [cname, guild_name])
+
+
+func list_castle_villages(castle_id: String) -> Array:
+	var out: Array = []
+	if castle_id == "":
+		return out
+	for link in list_village_boss_links():
+		if typeof(link) != TYPE_DICTIONARY:
+			continue
+		if str(link.get("castle_id", "")) != castle_id:
+			continue
+		out.append(link)
+	return out
+
+
+func village_tax_per_hour(village_id: String) -> int:
+	var link := get_village_boss_link(village_id)
+	var design := clampi(int(link.get("design_village", 1)), 1, DESIGN_VILLAGE_MAX)
+	return 20 + design * 4
+
+
+func _ensure_castle_tax(castle_id: String) -> void:
+	if castle_id == "":
+		return
+	var row: Dictionary = castle_tax.get(castle_id, {})
+	if typeof(row) != TYPE_DICTIONARY:
+		row = {}
+	var villages: Dictionary = row.get("villages", {})
+	if typeof(villages) != TYPE_DICTIONARY:
+		villages = {}
+	for link in list_castle_villages(castle_id):
+		var vid := str(link.get("village_id", ""))
+		if vid == "":
+			continue
+		if not villages.has(vid) or typeof(villages[vid]) != TYPE_DICTIONARY:
+			villages[vid] = {
+				"pending": 0,
+				"window": 0,
+				"hour_rate": village_tax_per_hour(vid),
+				"name_ko": str(link.get("village_name_ko", vid)),
+			}
+		else:
+			var vrow: Dictionary = villages[vid]
+			vrow["hour_rate"] = village_tax_per_hour(vid)
+			vrow["name_ko"] = str(link.get("village_name_ko", vid))
+			villages[vid] = vrow
+	row["villages"] = villages
+	row["pending"] = int(row.get("pending", 0))
+	row["window_gold"] = int(row.get("window_gold", 0))
+	row["last_collect"] = str(row.get("last_collect", ""))
+	castle_tax[castle_id] = row
+
+
+func _accrue_castle_tax_hour() -> void:
+	for castle_id in castle_owners.keys():
+		if str(castle_owners[castle_id]) != "player":
+			continue
+		_ensure_castle_tax(str(castle_id))
+		var row: Dictionary = castle_tax[castle_id]
+		var villages: Dictionary = row.get("villages", {})
+		var added := 0
+		for vid in villages.keys():
+			var vrow: Dictionary = villages[vid]
+			var rate := int(vrow.get("hour_rate", village_tax_per_hour(str(vid))))
+			vrow["pending"] = int(vrow.get("pending", 0)) + rate
+			vrow["window"] = int(vrow.get("window", 0)) + rate
+			villages[vid] = vrow
+			added += rate
+		row["villages"] = villages
+		row["pending"] = int(row.get("pending", 0)) + added
+		row["window_gold"] = int(row.get("window_gold", 0)) + added
+		castle_tax[castle_id] = row
+
+
+func castle_tax_summary(castle_id: String) -> Dictionary:
+	if not player_owns_castle(castle_id):
+		return {"ok": false, "reason": "아직 이 성을 점령하지 않았습니다.", "pending": 0, "villages": []}
+	_ensure_castle_tax(castle_id)
+	var row: Dictionary = castle_tax.get(castle_id, {})
+	var villages_out: Array = []
+	var villages: Dictionary = row.get("villages", {})
+	for link in list_castle_villages(castle_id):
+		var vid := str(link.get("village_id", ""))
+		var vrow: Dictionary = villages.get(vid, {})
+		villages_out.append({
+			"village_id": vid,
+			"name_ko": str(vrow.get("name_ko", link.get("village_name_ko", vid))),
+			"hour_rate": int(vrow.get("hour_rate", village_tax_per_hour(vid))),
+			"pending": int(vrow.get("pending", 0)),
+			"window": int(vrow.get("window", 0)),
+		})
+	return {
+		"ok": true,
+		"castle_id": castle_id,
+		"pending": int(row.get("pending", 0)),
+		"window_gold": int(row.get("window_gold", 0)),
+		"last_collect": str(row.get("last_collect", "")),
+		"villages": villages_out,
+	}
+
+
+func collect_castle_tax(castle_id: String) -> Dictionary:
+	var summary := castle_tax_summary(castle_id)
+	if not bool(summary.get("ok", false)):
+		return summary
+	var pending := int(summary.get("pending", 0))
+	if pending <= 0:
+		return {"ok": false, "reason": "수령할 세금이 없습니다.", "gold": 0}
+	gold += pending
+	var row: Dictionary = castle_tax.get(castle_id, {})
+	var villages: Dictionary = row.get("villages", {})
+	for vid in villages.keys():
+		var vrow: Dictionary = villages[vid]
+		vrow["pending"] = 0
+		vrow["window"] = 0
+		villages[vid] = vrow
+	row["villages"] = villages
+	row["pending"] = 0
+	row["window_gold"] = 0
+	row["last_collect"] = time_text()
+	castle_tax[castle_id] = row
+	save_game()
+	state_changed.emit()
+	emit_message("세금 %d G를 수령했습니다." % pending)
+	return {"ok": true, "gold": pending}
 
 
 func sync_castle_ownership_from_bosses(castle_id: String) -> bool:
@@ -4348,8 +4505,7 @@ func sync_castle_ownership_from_bosses(castle_id: String) -> bool:
 	if next_siege_boss_id(castle_id) != "":
 		return get_castle_owner(castle_id) == "player"
 	if get_castle_owner(castle_id) != "player":
-		set_castle_owner(castle_id, "player")
-		emit_message("%s 점령!" % str(get_castle_marker(castle_id).get("name_ko", castle_id)))
+		capture_castle(castle_id)
 	return true
 
 

@@ -314,9 +314,9 @@ class ShopPanelRoot extends Control:
 			"price_text": "%d G" % int(item.get("price", 0)),
 			"show_rarity": false,
 			"gold_border": true,
-			"icon_size": 64 if _compact else 96,
+			"icon_size": 64 if _compact else 72,
 			"min_w": 0,
-			"min_h": 148 if _compact else 176,
+			"min_h": 132 if _compact else 136,
 		})
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.pressed.connect(func():
@@ -338,9 +338,9 @@ class ShopPanelRoot extends Control:
 			"selected": selected,
 			"price_text": "%d G" % unit,
 			"sub_text": "보유 x%d" % qty,
-			"icon_size": 64 if _compact else 96,
+			"icon_size": 64 if _compact else 72,
 			"min_w": 0,
-			"min_h": 148 if _compact else 176,
+			"min_h": 132 if _compact else 136,
 			"gold_border": true,
 			"show_rarity": false,
 		})

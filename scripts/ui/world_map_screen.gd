@@ -236,6 +236,7 @@ func _build_select_panel() -> void:
 	_panel.offset_right = -12
 	_panel.offset_top = 76
 	_panel.offset_bottom = -16
+	_panel.clip_contents = true
 	add_child(_panel)
 
 	var box := VBoxContainer.new()
@@ -286,6 +287,8 @@ func _build_select_panel() -> void:
 	)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status_label.clip_text = true
+	_status_label.max_lines_visible = 2
 	## Keep the action hint outside the scroll so short landscape windows do not clip it.
 	box.add_child(_status_label)
 
@@ -362,8 +365,12 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	if is_castle:
-		style.bg_color = Color(0.55, 0.18, 0.16, 0.88)
-		style.border_color = Color(1.0, 0.72, 0.35)
+		if GameState != null and GameState.player_owns_castle(mid):
+			style.bg_color = Color(0.18, 0.42, 0.28, 0.9)
+			style.border_color = UIStyle.GOLD_BRIGHT
+		else:
+			style.bg_color = Color(0.55, 0.18, 0.16, 0.88)
+			style.border_color = Color(1.0, 0.72, 0.35)
 	elif is_lair:
 		style.bg_color = Color(0.62, 0.22, 0.08, 0.92)
 		style.border_color = Color(1.0, 0.55, 0.18)
@@ -543,12 +550,15 @@ func _select_marker(mid: String) -> void:
 	var kind := str(m.get("kind", "village"))
 	var is_home := bool(m.get("is_home", false)) or mid == _home_id
 	if kind == "castle":
-		var gname := GameState.get_occupying_guild_name(mid) if GameState else ""
-		var lord: Dictionary = GameState.get_occupying_lord(mid) if GameState else {}
-		if gname != "":
-			_panel_kind.text = "성채 · 점령 길드 %s · 군주 %s" % [gname, str(lord.get("name", "—"))]
+		if GameState != null and GameState.player_owns_castle(mid):
+			_panel_kind.text = "성채 · %s 길드 점령" % GameState.guild_name
 		else:
-			_panel_kind.text = "성채 · Castle"
+			var gname := GameState.get_occupying_guild_name(mid) if GameState else ""
+			var lord: Dictionary = GameState.get_occupying_lord(mid) if GameState else {}
+			if gname != "":
+				_panel_kind.text = "성채 · 점령 길드 %s · 군주 %s" % [gname, str(lord.get("name", "—"))]
+			else:
+				_panel_kind.text = "성채 · Castle"
 	elif kind == "lair":
 		_panel_kind.text = "둥지 · 지하 7층"
 	elif is_home:
@@ -563,13 +573,13 @@ func _select_marker(mid: String) -> void:
 		summary = GameState.village_content_summary(mid)
 	if typeof(bosses) == TYPE_ARRAY and bosses.size() > 0:
 		var lines: PackedStringArray = PackedStringArray()
+		lines.append(_castle_village_levels(str(m.get("region", ""))))
+		lines.append("")
 		lines.append("관련 보스")
 		for b in bosses:
 			if typeof(b) != TYPE_DICTIONARY:
 				continue
 			lines.append("· %s (%s)" % [str(b.get("name_ko", "")), str(b.get("name", ""))])
-		lines.append("")
-		lines.append(_castle_village_levels(str(m.get("region", ""))))
 		_panel_bosses.text = "\n".join(lines)
 	elif kind == "lair":
 		var bid := str(m.get("boss_id", ""))
@@ -622,12 +632,16 @@ func _select_marker(mid: String) -> void:
 	_expedition_btn.disabled = not can_enter
 	_dungeon_btn.disabled = not (can_enter or can_lair)
 	var home_castle_id := _affiliated_castle_id(current_vid)
-	var can_siege := kind == "castle" and (mid == home_castle_id or debug_on)
+	var owned_castle := kind == "castle" and GameState != null and GameState.player_owns_castle(mid)
+	var can_siege := kind == "castle" and not owned_castle and (mid == home_castle_id or debug_on)
 	_siege_btn.visible = kind == "castle"
-	_siege_btn.disabled = not can_siege
+	_siege_btn.disabled = not can_siege and not owned_castle
 	_guild_btn.visible = kind == "castle"
 	_guild_btn.disabled = kind != "castle"
-	if can_siege:
+	if owned_castle:
+		_siege_btn.text = "성 입장"
+		_siege_btn.disabled = false
+	elif can_siege:
 		_siege_btn.text = "공성전 입장"
 	elif kind == "castle":
 		_siege_btn.text = "공성전 (소속 성만)"
@@ -649,6 +663,8 @@ func _select_marker(mid: String) -> void:
 		_expedition_btn.text = "사냥터 없음"
 		_dungeon_btn.text = "던전 없음"
 		_status_label.text = "이 마을의 사냥터·던전 데이터가 없습니다."
+	elif owned_castle:
+		_status_label.text = "점령한 성 · 성맵 입장" if _short_landscape() else "점령한 성입니다. 성맵에서 길드·시설·회계소를 이용할 수 있습니다."
 	elif kind == "castle" and can_siege:
 		if mid == home_castle_id:
 			_status_label.text = "공성전을 하거나 점령 길드 정보를 볼 수 있습니다."
@@ -694,8 +710,11 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 	if kind == "village":
 		SceneRouter.go_village_town(mid)
 		return
+	if kind == "castle" and GameState != null and GameState.player_owns_castle(mid):
+		SceneRouter.go_castle_town(mid)
+		return
 	if kind == "castle" or kind == "lair":
-		## Stay on the map. Castle opens siege actions; lair opens the dungeon button.
+		## Stay on the map. Unowned castle opens siege actions; lair opens the dungeon button.
 		_select_marker(mid)
 		return
 	_select_marker(mid)
@@ -726,6 +745,9 @@ func _enter_siege() -> void:
 		_status_label.text = "공성전은 현재 소속 마을의 성에서만 진행합니다."
 		if GameState:
 			GameState.emit_message("공성전은 현재 소속 마을의 성에서만 진행합니다.", true)
+		return
+	if GameState != null and GameState.player_owns_castle(castle_id):
+		SceneRouter.go_castle_town(castle_id)
 		return
 	SceneRouter.go_siege(castle_id, current_vid)
 
@@ -823,12 +845,15 @@ func _castle_village_levels(region: String) -> String:
 		if summary.is_empty() or not bool(summary.get("ok", false)):
 			lines.append("· %s" % str(marker.get("name_ko", vid)))
 			continue
-		lines.append("· %s  사냥 Lv.%d–%d / 던전 Lv.%d" % [
-			str(marker.get("name_ko", vid)),
-			int(summary.get("hunt_level_min", 0)),
-			int(summary.get("hunt_level_max", 0)),
-			int(summary.get("dungeon_level", 0)),
-		])
+		if _short_landscape():
+			lines.append("· %s" % str(marker.get("name_ko", vid)))
+		else:
+			lines.append("· %s  사냥 Lv.%d–%d / 던전 Lv.%d" % [
+				str(marker.get("name_ko", vid)),
+				int(summary.get("hunt_level_min", 0)),
+				int(summary.get("hunt_level_max", 0)),
+				int(summary.get("dungeon_level", 0)),
+			])
 	return "\n".join(lines)
 
 

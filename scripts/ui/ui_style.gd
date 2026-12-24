@@ -37,6 +37,7 @@ const FONT_WARMUP := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 	+ "공성전공격군수비군남은시간중앙광장점령도전장현황서문중문동문군주버프" \
 	+ "전투아이템미니맵지휘예비병력투입탱커마법사힐러병력격돌방어교전대기중" \
 	+ "디버그모드켜짐꺼짐모든장소입장아군즉시부활금화명성최대로유지확인용" \
+	+ "회계소병원석상세금수입수령미수령시급정산주기성문입장" \
 	+ "—·/()[]{}.,!?:+-%"
 
 var ui_font: Font = null
@@ -327,6 +328,8 @@ static func facility_name(id: String) -> String:
 			return "창고"
 		"infirmary":
 			return "의무실"
+		"accounting":
+			return "회계소"
 		"quest":
 			return "의뢰 게시판"
 		"gate":
