@@ -696,13 +696,13 @@ GuildMaster/
 | `bot_mage` | `assets/sprites/characters/motion_drafts/mage_nia/` |
 | `bot_healer` | `assets/sprites/characters/motion_drafts/healer_mira/` |
 | `bot_archer` | `assets/sprites/characters/motion_drafts/dps_soren/` |
-| `summon_dragon` | `assets/sprites/monsters/summon_dragon/idle.png` (신규) |
+| `summon_dragon` | `assets/sprites/monsters/summon_dragon/idle.png` 및 `walk/`, `attack/` 4프레임 (신규) |
 | `summon_golem` | `assets/sprites/monsters/bosses/bone_golem/idle.png` |
 | `summon_goblin` | `assets/sprites/monsters/goblin/frame_*.png` |
 | `summon_demon_king` | `assets/sprites/monsters/bosses/demon_king/idle.png` |
 | `summon_behemoth` | `assets/sprites/monsters/bosses/behemoth/idle.png` |
 
-AI봇 아이콘은 해당 캐릭터 시트를, 골렘·고블린·마왕·괴수 아이콘은 기존 몬스터 아트를 재사용한다. 절대무적·증강·폭탄·드래곤 아이콘과 드래곤 전투 스프라이트는 새로 그린다.
+AI봇 아이콘은 해당 캐릭터 시트를, 골렘·고블린·마왕·괴수 아이콘은 기존 몬스터 아트를 재사용한다. 절대무적·증강·폭탄·드래곤 아이콘과 드래곤 전투 스프라이트는 새로 그린다. 드래곤은 대기 1장과 걷기 4장, 공격 4장을 쓰며, 이동 중에는 걷기 프레임이, 공격 중에는 공격 프레임이 재생된다.
 
 ---
 
