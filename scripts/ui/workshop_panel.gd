@@ -24,11 +24,12 @@ class WorkshopPanelRoot extends Control:
 	var _crafting: bool = false
 	var _short: bool = false
 	var _scroll: ScrollContainer
+	var _grid_host: Control
 	var _fitting: bool = false
 	var _fit_tries: int = 0
-	var _fit_icon: float = 160.0
-	var _fit_card_h: float = 280.0
-	var _fit_card_w: float = 220.0
+	var _fit_passes: int = 0
+	var _fit_card_h: float = 220.0
+	var _fit_card_w: float = 180.0
 
 	func build() -> void:
 		name = "WorkshopPanelRoot"
@@ -58,6 +59,7 @@ class WorkshopPanelRoot extends Control:
 		add_child(body)
 		body.add_child(_build_grid_panel())
 		body.add_child(_build_detail_panel())
+		_fit_passes = 0
 		_refresh()
 
 	func _build_grid_panel() -> Control:
@@ -90,16 +92,26 @@ class WorkshopPanelRoot extends Control:
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.clip_contents = true
 		scroll.resized.connect(_queue_fit)
 		vb.add_child(scroll)
 		_scroll = scroll
 		_grid = GridContainer.new()
-		## Two wide cards keep each icon large enough to read, on both landscape sizes.
-		_grid.columns = 2
-		_grid.add_theme_constant_override("h_separation", 10)
-		_grid.add_theme_constant_override("v_separation", 10)
-		_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.add_child(_grid)
+		## Half the previous 2-column full-height cards. Short landscape keeps
+		## two readable columns; PC shows four. Two whole rows stay on screen.
+		_grid.columns = 2 if _short else 4
+		_grid.add_theme_constant_override("h_separation", 8)
+		_grid.add_theme_constant_override("v_separation", 8)
+		_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_grid_host = Control.new()
+		_grid_host.name = "WorkshopGridHost"
+		_grid_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(_grid_host)
+		var center := CenterContainer.new()
+		center.set_anchors_preset(PRESET_FULL_RECT)
+		_grid_host.add_child(center)
+		center.add_child(_grid)
 
 		_feedback = UIStyle.label("", 13, UIStyle.OK)
 		_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -155,64 +167,45 @@ class WorkshopPanelRoot extends Control:
 	func _queue_fit() -> void:
 		call_deferred("_fit_grid_cards")
 
-	func _caption_h() -> float:
-		## Name, cost, and owned count under the icon, plus card padding.
-		return 118.0 if _short else 128.0
-
 	func _fit_grid_cards() -> void:
-		## One full row of large icons. Later rows stay reachable by scrolling down.
+		## Cards are half the previous width and height. Two whole rows stay on screen;
+		## extra rows stay reachable by scrolling down.
 		if _fitting or _scroll == null or not is_instance_valid(_scroll):
 			return
 		if _grid == null or not is_instance_valid(_grid) or _grid.get_child_count() == 0:
 			return
 		if not (_grid.get_child(0) is Control):
 			return
-		var host_box := _scroll.get_parent() as Control
-		if host_box == null or host_box.size.y < 40.0 or _scroll.size.x < 40.0:
-			_fit_tries += 1
-			if _fit_tries < 16 and is_inside_tree():
-				call_deferred("_fit_grid_cards")
-			return
-		var below := 0.0
-		if _feedback != null and is_instance_valid(_feedback):
-			below = _feedback.size.y + float(host_box.get_theme_constant("separation"))
-		var avail_h := host_box.size.y - _scroll.position.y - below
-		var grid_w := _grid.size.x
-		if grid_w < 40.0:
-			grid_w = _scroll.size.x
-		if avail_h < 80.0 or grid_w < 80.0:
+		if _scroll.size.y < 40.0 or _scroll.size.x < 40.0:
 			_fit_tries += 1
 			if _fit_tries < 16 and is_inside_tree():
 				call_deferred("_fit_grid_cards")
 			return
 		_fit_tries = 0
-		var cols := 2
+		_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_scroll.custom_minimum_size.y = 0.0
+		if _grid_host != null and is_instance_valid(_grid_host):
+			_grid_host.custom_minimum_size.x = _scroll.size.x
+		var cols := 2 if _short else 4
+		var vis_rows := 2
 		_grid.columns = cols
 		var sep_h := float(_grid.get_theme_constant("h_separation"))
-		var card_w := (grid_w - sep_h * float(cols - 1)) / float(cols)
-		var card_h := floorf(avail_h)
-		var icon := floorf(minf(card_w - 36.0, card_h - _caption_h()))
-		icon = maxf(icon, 96.0)
-		var changed := absf(icon - _fit_icon) > 1.0 or absf(card_h - _fit_card_h) > 1.0 or absf(card_w - _fit_card_w) > 1.0
-		_fit_icon = icon
+		var sep_v := float(_grid.get_theme_constant("v_separation"))
+		var card_w := (_scroll.size.x - sep_h * float(cols - 1)) / float(cols)
+		var card_h := floorf((_scroll.size.y - sep_v * float(vis_rows - 1)) / float(vis_rows))
+		card_w = maxf(card_w, 88.0)
+		card_h = maxf(card_h, 88.0)
+		## Keep cards close to square so half-size icons do not stretch into empty bands.
+		card_w = minf(card_w, card_h * 1.12)
+		if absf(card_h - _fit_card_h) < 4.0 and absf(card_w - _fit_card_w) < 4.0:
+			return
+		if _fit_passes >= 4:
+			return
+		_fit_passes += 1
 		_fit_card_h = card_h
 		_fit_card_w = card_w
-		if changed:
-			_fitting = true
-			_populate_grid()
-			_fitting = false
-			call_deferred("_snap_fitted_row")
-			return
-		_snap_fitted_row()
-
-	func _snap_fitted_row() -> void:
-		if _scroll == null or not is_instance_valid(_scroll):
-			return
-		if absf(_scroll.custom_minimum_size.y - _fit_card_h) < 0.5 and _scroll.size_flags_vertical == Control.SIZE_SHRINK_BEGIN:
-			return
 		_fitting = true
-		_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		_scroll.custom_minimum_size.y = _fit_card_h
+		_populate_grid()
 		_fitting = false
 
 	func _cost_of(item_id: String) -> int:
@@ -236,23 +229,63 @@ class WorkshopPanelRoot extends Control:
 
 	func _make_card(item: Dictionary, cost: int) -> Control:
 		var id := str(item.get("id", ""))
-		var cell := ItemUI.make_item_card(item, {
-			"selected": selected_id == id,
-			"price_text": "마석 %d" % cost,
-			"sub_text": "보유 x%d" % GameState.inventory_qty(id),
-			"show_rarity": false,
-			"gold_border": true,
-			"icon_size": _fit_icon,
-			"min_w": 0,
-			"min_h": _fit_card_h,
-			"center_content": true,
-			"name_size": 16 if _short else 18,
-			"price_size": 14 if _short else 16,
-			"sub_size": 13 if _short else 14,
-		})
+		var selected := selected_id == id
+		var cell := Button.new()
 		cell.name = "WorkshopItemCard_%s" % id
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.flat = true
 		cell.focus_mode = Control.FOCUS_NONE
+		cell.custom_minimum_size = Vector2(_fit_card_w, _fit_card_h)
+		cell.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		UIStyle.apply_button(cell)
+
+		var wrap := PanelContainer.new()
+		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wrap.clip_contents = true
+		wrap.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(selected, UIStyle.GOLD))
+		wrap.set_anchors_preset(PRESET_FULL_RECT)
+		cell.add_child(wrap)
+
+		var stack := Control.new()
+		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stack.custom_minimum_size = Vector2(maxf(_fit_card_w - 28.0, 72.0), maxf(_fit_card_h - 24.0, 72.0))
+		wrap.add_child(stack)
+
+		var icon := TextureRect.new()
+		icon.texture = ItemUI.load_icon(item)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.set_anchors_preset(PRESET_FULL_RECT)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(icon)
+
+		var bar_h := 38.0 if _short else 44.0
+		var shade := Panel.new()
+		var shade_style := StyleBoxFlat.new()
+		shade_style.bg_color = Color(0.0, 0.0, 0.0, 0.78)
+		shade_style.set_corner_radius_all(0)
+		shade.add_theme_stylebox_override("panel", shade_style)
+		shade.set_anchors_preset(PRESET_BOTTOM_WIDE)
+		shade.offset_top = -bar_h
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(shade)
+
+		var captions := VBoxContainer.new()
+		captions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		captions.add_theme_constant_override("separation", 0)
+		captions.set_anchors_preset(PRESET_BOTTOM_WIDE)
+		captions.offset_top = -bar_h + 2.0
+		captions.offset_left = 4.0
+		captions.offset_right = -4.0
+		captions.offset_bottom = -2.0
+		stack.add_child(captions)
+		var name_l := _overlay_label(str(item.get("name", id)), 12 if _short else 13, UIStyle.TEXT)
+		name_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		captions.add_child(name_l)
+		captions.add_child(_overlay_label("마석 %d" % cost, 11 if _short else 12, UIStyle.GOLD_BRIGHT))
+
 		cell.pressed.connect(func():
 			if _crafting:
 				return
@@ -260,6 +293,14 @@ class WorkshopPanelRoot extends Control:
 			call_deferred("_refresh")
 		)
 		return cell
+
+	func _overlay_label(text: String, size: int, color: Color) -> Label:
+		var lab := UIStyle.label(text, size, color)
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lab.clip_text = true
+		lab.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+		lab.add_theme_constant_override("outline_size", 5)
+		return lab
 
 	func _populate_detail() -> void:
 		for c in _detail_body.get_children():
@@ -288,7 +329,6 @@ class WorkshopPanelRoot extends Control:
 			stat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_detail_body.add_child(stat)
 		_detail_body.add_child(UIStyle.label("필요 마석 %d" % cost, 14, UIStyle.GOLD_BRIGHT))
-		_detail_body.add_child(UIStyle.label("보유 %d개" % GameState.inventory_qty(selected_id), 12, UIStyle.TEXT_DIM))
 		var owns := GameState != null and GameState._player_owns_any_castle()
 		_craft_btn.disabled = _crafting or not owns or cost < 0 or GameState.mana_stones < cost
 		_craft_btn.text = "제작"
