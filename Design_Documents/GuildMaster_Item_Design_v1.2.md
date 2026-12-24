@@ -1,6 +1,6 @@
 # GuildMaster — 아이템 기술서 및 에셋 관리 규격
 
-**Version 1.5.0 | 2026-12-24**  
+**Version 1.5.1 | 2026-12-24**  
 **문서 목적:** 무기·방어구·장신구·소모품·재료·공성 병기의 데이터 규격과 고유 ID, 이미지 저장소 구조, 장비 강화(+N) 및 특수석 함입 설계를 정의한다.
 
 > 본 문서는 GuildMaster의 아이템 데이터 및 시각 에셋을 연결하기 위한 별도 기술서다. 실제 이미지 파일은 Markdown에 내장하지 않고 `Assets/Items/`에 저장한다. 본문에 기재된 아이템 분류와 코드 체계는 프로젝트 데이터의 기준으로 사용한다. 개별 아이템의 능력치와 강화·특수석 효과 수치에는 초기 밸런스 제안값을 포함한다. 이 값은 구현 및 전투 테스트를 위한 시작값이며, 최종 확정값이 아니다. 가격·드롭률은 별도 확정 전까지 미정으로 취급한다.
@@ -9,7 +9,8 @@
 > **런타임(후속 반영):** `data/items.json` 등록, `shop_regions`/`min_design_village` 상점 필터, 창고·대장간 장착 경로 사용 가능.  
 > **v1.3.0 변경:** §13 장비 강화(+N) 및 특수석 함입 설계·런타임 추가.  
 > **v1.4.0 변경:** §7.4 엘프 세계(Lv.200–300)·오크 세계(Lv.300–400)의 무기·방어구·물약 설계 초안. 이번 개정은 문서만 다루며 `data/items.json`·아이콘·상점 필터는 후속 구현이다.  
-> **v1.5.0 변경:** §7.5 파티 전투 소모품. 사냥터·던전·미션에서 물약과 같은 전투 아이템 칸으로 사용한다. 절대무적·공격/방어 증강, 전체 폭탄, AI봇·몬스터 소환을 `data/items.json`과 아이콘에 등록한다.
+> **v1.5.0 변경:** §7.5 파티 전투 소모품. 사냥터·던전·미션에서 물약과 같은 전투 아이템 칸으로 사용한다. 절대무적·공격/방어 증강, 전체 폭탄, AI봇·몬스터 소환을 `data/items.json`과 아이콘에 등록한다.  
+> **v1.5.1 변경:** 드래곤·골렘·마왕 소환 표시 크기를 기존 대비 70%로 줄인다. 골렘은 걷기·공격 프레임을 재생한다. 절대무적·공격 증강·방어 증강이 유지되는 동안 대상은 무지개빛으로 반짝인다.
 
 ---
 
@@ -697,12 +698,12 @@ GuildMaster/
 | `bot_healer` | `assets/sprites/characters/motion_drafts/healer_mira/` |
 | `bot_archer` | `assets/sprites/characters/motion_drafts/dps_soren/` |
 | `summon_dragon` | `assets/sprites/monsters/summon_dragon/idle.png` 및 `walk/`, `attack/` 4프레임 (신규) |
-| `summon_golem` | `assets/sprites/monsters/bosses/bone_golem/idle.png` |
+| `summon_golem` | `assets/sprites/monsters/bosses/bone_golem/idle.png` 및 `walk/`, `attack/` 4프레임 |
 | `summon_goblin` | `assets/sprites/monsters/goblin/frame_*.png` |
-| `summon_demon_king` | `assets/sprites/monsters/bosses/demon_king/idle.png` |
+| `summon_demon_king` | `assets/sprites/monsters/bosses/demon_king/idle.png` 및 기존 `walk/`, `attack/` |
 | `summon_behemoth` | `assets/sprites/monsters/bosses/behemoth/idle.png` |
 
-AI봇 아이콘은 해당 캐릭터 시트를, 골렘·고블린·마왕·괴수 아이콘은 기존 몬스터 아트를 재사용한다. 절대무적·증강·폭탄·드래곤 아이콘과 드래곤 전투 스프라이트는 새로 그린다. 드래곤은 대기 1장과 걷기 4장, 공격 4장을 쓰며, 이동 중에는 걷기 프레임이, 공격 중에는 공격 프레임이 재생된다.
+AI봇 아이콘은 해당 캐릭터 시트를, 골렘·고블린·마왕·괴수 아이콘은 기존 몬스터 아트를 재사용한다. 절대무적·증강·폭탄·드래곤 아이콘과 드래곤 전투 스프라이트는 새로 그린다. 드래곤과 골렘은 대기 1장과 걷기 4장, 공격 4장을 쓰며, 이동 중에는 걷기 프레임이, 공격 중에는 공격 프레임이 재생된다. 드래곤·골렘·마왕 소환의 전투 표시 크기는 같은 몬스터 시트 기준 크기의 70%다. 절대무적·공격 증강·방어 증강의 지속 시간 동안 효과를 받은 유닛은 무지개빛으로 반짝인다.
 
 ---
 

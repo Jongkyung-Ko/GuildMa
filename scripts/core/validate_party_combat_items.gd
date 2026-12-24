@@ -32,6 +32,13 @@ func _run() -> void:
 	if not FileAccess.file_exists("res://assets/sprites/monsters/summon_dragon/idle.png"):
 		_fail("missing dragon sprite")
 		return
+	if not SpriteFactory.has_boss_anim_pack("bone_golem"):
+		_fail("golem missing walk/attack pack")
+		return
+	var golem_frames: SpriteFrames = SpriteFactory.enemy_frames("bone_golem")
+	if golem_frames.get_frame_count("walk") < 4 or golem_frames.get_frame_count("attack") < 4:
+		_fail("golem walk/attack frames %d/%d" % [golem_frames.get_frame_count("walk"), golem_frames.get_frame_count("attack")])
+		return
 
 	# Test combat must refuse the new field items.
 	sr.go_combat()
@@ -109,6 +116,9 @@ func _check_mode(sr: Node, gs: Node, mode: String) -> bool:
 	if float(ally.atk) < atk_before * 1.9:
 		_fail("%s invuln atk %s -> %s" % [mode, atk_before, ally.atk])
 		return false
+	if not ally.has_method("party_item_buff_sparkle_active") or not bool(ally.party_item_buff_sparkle_active()):
+		_fail("%s party buff sparkle missing" % mode)
+		return false
 	var hp_before := float(ally.hp)
 	ally.take_damage(9999.0, null, {})
 	if float(ally.hp) < hp_before - 0.1:
@@ -157,6 +167,10 @@ func _check_mode(sr: Node, gs: Node, mode: String) -> bool:
 	if not bool(dragon.get("ok", false)):
 		_fail("%s dragon %s" % [mode, str(dragon)])
 		return false
+	var golem: Dictionary = combat.use_combat_item("summon_golem")
+	if not bool(golem.get("ok", false)):
+		_fail("%s golem %s" % [mode, str(golem)])
+		return false
 	var king: Dictionary = combat.use_combat_item("summon_demon_king")
 	if not bool(king.get("ok", false)):
 		_fail("%s demon king %s" % [mode, str(king)])
@@ -165,6 +179,8 @@ func _check_mode(sr: Node, gs: Node, mode: String) -> bool:
 	var summons := 0
 	var timed := false
 	var mage_job := false
+	var goblin_scale := -1.0
+	var large_scales := {}
 	for a in combat.get_allies():
 		if a == null or not is_instance_valid(a) or not bool(a.get("is_summon")):
 			continue
@@ -176,7 +192,26 @@ func _check_mode(sr: Node, gs: Node, mode: String) -> bool:
 		if str(a.get("summon_item_id")) == "summon_dragon" and not bool(a.get("summon_monster")):
 			_fail("%s dragon missing monster art flag" % mode)
 			return false
-	if summons < 3 or not mage_job or not timed:
+		if a.has_method("combat_draw_scale"):
+			var sid := str(a.get("summon_item_id"))
+			if sid in ["summon_dragon", "summon_golem", "summon_demon_king"]:
+				large_scales[sid] = float(a.combat_draw_scale())
+	var goblin_used: Dictionary = combat.use_combat_item("summon_goblin")
+	if not bool(goblin_used.get("ok", false)):
+		_fail("%s goblin %s" % [mode, str(goblin_used)])
+		return false
+	for g in combat.get_allies():
+		if g != null and is_instance_valid(g) and str(g.get("summon_item_id")) == "summon_goblin" and g.has_method("combat_draw_scale"):
+			goblin_scale = float(g.combat_draw_scale())
+	if goblin_scale <= 0.0 or large_scales.size() < 3:
+		_fail("%s summon scales missing goblin=%s large=%s" % [mode, goblin_scale, str(large_scales)])
+		return false
+	for sid2 in large_scales.keys():
+		var ratio := float(large_scales[sid2]) / goblin_scale
+		if ratio < 0.68 or ratio > 0.72:
+			_fail("%s %s scale ratio %.3f" % [mode, sid2, ratio])
+			return false
+	if summons < 4 or not mage_job or not timed:
 		_fail("%s summons=%d mage=%s timed=%s" % [mode, summons, mage_job, timed])
 		return false
 

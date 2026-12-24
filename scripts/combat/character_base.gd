@@ -60,6 +60,9 @@ var summon_monster: bool = false
 ## Seconds left for a timed summon. Negative means the summon lasts until HP hits 0.
 var summon_time_left: float = -1.0
 var _item_invulnerable: bool = false
+var _party_buff_mat: ShaderMaterial = null
+var _party_buff_fx_t: float = 0.0
+var _party_sparkles: Node2D = null
 var _base_atk: float = 1.0
 var _base_matk: float = 0.0
 var _base_def: float = 0.0
@@ -93,6 +96,9 @@ var _sprite_scale: float = BASE_SPRITE_SCALE
 ## Polished monsters are 2× the old 84×96 sheets. Keep their on-screen size near the
 ## pre-polish footprint so a wolf does not tower over the party.
 const ENEMY_SHEET_SCALE := 0.62
+## Dragon, bone golem, and demon king summons read oversized on the hunt field.
+const LARGE_SUMMON_DRAW_SCALE := 0.7
+const PARTY_BUFF_SHADER := preload("res://shaders/party_buff_rainbow.gdshader")
 ## Hunt skill cast overlay (full character + effect). Each manifest row carries the
 ## scale that maps its drawn body onto the combat sheet; bench casts are the sheet ×3.
 const SKILL_CAST_DEFAULT_SCALE := 1.0 / 3.0
@@ -505,7 +511,7 @@ func _refresh_visuals() -> void:
 		_sprite.sprite_frames = SpriteFactory.enemy_frames(enemy_kind)
 		_attack_active_idx = SpriteFactory.attack_active_frame_for_enemy(enemy_kind)
 		_sprite_pivot = _enemy_center_pivot()
-		_sprite_scale = BASE_SPRITE_SCALE * ENEMY_SHEET_SCALE
+		_sprite_scale = _summon_monster_draw_scale()
 		_face_right = true
 		_sprite.modulate = Color(1, 1, 1, 1)
 	elif team == Team.ALLY or _uses_character_art():
@@ -533,6 +539,40 @@ func _refresh_visuals() -> void:
 	_apply_facing()
 	_set_anim_state(AnimState.IDLE)
 	_play_anim("idle", true)
+	if summon_monster and _is_large_summon():
+		_layout_large_summon_overhead()
+	_sync_party_buff_fx()
+
+
+func _is_large_summon() -> bool:
+	return summon_item_id in ["summon_dragon", "summon_golem", "summon_demon_king"]
+
+
+func _summon_monster_draw_scale() -> float:
+	var scale := BASE_SPRITE_SCALE * ENEMY_SHEET_SCALE
+	if _is_large_summon():
+		scale *= LARGE_SUMMON_DRAW_SCALE
+	return scale
+
+
+func combat_draw_scale() -> float:
+	return _sprite_scale
+
+
+func _layout_large_summon_overhead() -> void:
+	## Keep the name and HP bar just above the resized summon body.
+	if _sprite == null or _sprite.sprite_frames == null:
+		return
+	if not _sprite.sprite_frames.has_animation("idle"):
+		return
+	var tex := _sprite.sprite_frames.get_frame_texture("idle", 0)
+	if tex == null:
+		return
+	var top := (-_sprite_pivot.y - float(tex.get_height()) * 0.5) * _sprite_scale
+	if _hp_bar:
+		_hp_bar.position.y = top - 8.0
+	if _name_label:
+		_name_label.position.y = top - 24.0
 
 
 func _enemy_center_pivot() -> Vector2:
@@ -786,6 +826,8 @@ func _physics_process(delta: float) -> void:
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
 	_tick_skill_state(delta)
+	_sync_party_buff_fx()
+	_tick_party_buff_fx(delta)
 
 	if is_dead:
 		return
@@ -1565,6 +1607,7 @@ func _die() -> void:
 	var death_frames := 1
 	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("death"):
 		death_frames = _sprite.sprite_frames.get_frame_count("death")
+	_sync_party_buff_fx()
 	if _sprite:
 		_sprite.modulate = Color(0.55, 0.55, 0.6, 0.7)
 		_play_anim("death", true)
@@ -1663,6 +1706,7 @@ func apply_item_buff(buff_id: String, duration: float, spec: Dictionary) -> void
 	})
 	_buffs = kept
 	_recompute_buffs()
+	_sync_party_buff_fx()
 
 
 func apply_taunt(source: CombatCharacter, duration: float) -> void:
@@ -1762,6 +1806,85 @@ func _recompute_buffs() -> void:
 		if not _balance.is_empty():
 			mult = float(_balance.get("heal_atk_mult", 1.35))
 		heal_power = matk * mult
+	_sync_party_buff_fx()
+
+
+func party_item_buff_sparkle_active() -> bool:
+	return _sprite != null and _party_buff_mat != null and _sprite.material == _party_buff_mat
+
+
+func _has_party_item_buff() -> bool:
+	for b in _buffs:
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		var bid := str(b.get("id", ""))
+		if bid == "item_invuln" or bid == "item_atk_x2" or bid == "item_def_x2":
+			if float(b.get("t", 0.0)) > 0.0:
+				return true
+	return false
+
+
+func _sync_party_buff_fx() -> void:
+	if _sprite == null:
+		return
+	var want := (not is_dead) and _has_party_item_buff()
+	if want:
+		if _party_buff_mat == null:
+			_party_buff_mat = ShaderMaterial.new()
+			_party_buff_mat.shader = PARTY_BUFF_SHADER
+		_sprite.material = _party_buff_mat
+		_ensure_party_sparkles()
+		if _party_sparkles:
+			_party_sparkles.visible = true
+	else:
+		if _sprite.material == _party_buff_mat:
+			_sprite.material = null
+		if _party_sparkles:
+			_party_sparkles.visible = false
+
+
+func _tick_party_buff_fx(delta: float) -> void:
+	if _party_buff_mat == null or _sprite == null or _sprite.material != _party_buff_mat:
+		return
+	_party_buff_fx_t += delta
+	_party_buff_mat.set_shader_parameter("sparkle_time", _party_buff_fx_t)
+	if _party_sparkles == null:
+		return
+	var i := 0
+	for child in _party_sparkles.get_children():
+		var mote := child as Sprite2D
+		if mote == null:
+			continue
+		var ang := _party_buff_fx_t * 2.4 + float(i) * 1.15
+		var radius := 18.0 + float(i % 3) * 7.0
+		mote.position = Vector2(cos(ang) * radius, -28.0 + sin(ang * 1.3) * 16.0)
+		var hue := fmod(_party_buff_fx_t * 0.35 + float(i) * 0.16, 1.0)
+		mote.modulate = Color.from_hsv(hue, 0.85, 1.0, 0.55 + 0.45 * absf(sin(_party_buff_fx_t * 8.0 + float(i))))
+		i += 1
+
+
+func _ensure_party_sparkles() -> void:
+	if _party_sparkles != null and is_instance_valid(_party_sparkles):
+		return
+	_party_sparkles = Node2D.new()
+	_party_sparkles.name = "PartyBuffSparkles"
+	_party_sparkles.z_index = 6
+	add_child(_party_sparkles)
+	var img := Image.create(7, 7, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(7):
+		for x in range(7):
+			var dx := absi(x - 3)
+			var dy := absi(y - 3)
+			if dx + dy <= 3:
+				img.set_pixel(x, y, Color(1, 1, 1, 1))
+	var tex := ImageTexture.create_from_image(img)
+	for _i in 6:
+		var mote := Sprite2D.new()
+		mote.texture = tex
+		mote.centered = true
+		mote.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_party_sparkles.add_child(mote)
 
 
 func _upsert_buff(skill_id: String, skill: Dictionary) -> void:
