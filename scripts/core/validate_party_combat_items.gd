@@ -1,0 +1,216 @@
+extends SceneTree
+
+## Headless check: party buffs, bombs, and summons work in hunt / dungeon / mission.
+## godot4 --path . --headless -s res://scripts/core/validate_party_combat_items.gd
+
+const ITEMS := [
+	"party_invuln", "party_atk_x2", "party_def_x2",
+	"bomb_low", "bomb_mid", "bomb_high",
+	"bot_mage", "bot_healer", "bot_archer",
+	"summon_dragon", "summon_golem", "summon_goblin",
+	"summon_demon_king", "summon_behemoth",
+]
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var gs: Node = root.get_node("/root/GameState")
+	var sr: Node = root.get_node("/root/SceneRouter")
+	gs.new_game()
+	for item_id in ITEMS:
+		var item: Dictionary = gs.get_item(item_id)
+		if item.is_empty() or str(item.get("icon", "")) == "":
+			_fail("missing catalog %s" % item_id)
+			return
+		if not FileAccess.file_exists(str(item.get("icon", ""))):
+			_fail("missing icon %s" % item_id)
+			return
+		gs.add_item(item_id, 2)
+	if not FileAccess.file_exists("res://assets/sprites/monsters/summon_dragon/idle.png"):
+		_fail("missing dragon sprite")
+		return
+
+	# Test combat must refuse the new field items.
+	sr.go_combat()
+	var combat: Node = await _wait_combat()
+	if combat == null:
+		_fail("no test combat")
+		return
+	var blocked: Dictionary = combat.use_combat_item("party_invuln")
+	if bool(blocked.get("ok", false)) or int(gs.inventory_qty("party_invuln")) != 2:
+		_fail("test combat spent party item %s" % str(blocked))
+		return
+
+	if not await _check_mode(sr, gs, "hunt"):
+		return
+	if not await _check_mode(sr, gs, "dungeon"):
+		return
+	if not await _check_mode(sr, gs, "mission"):
+		return
+	print("PASS party combat items hunt/dungeon/mission")
+	quit(0)
+
+
+func _check_mode(sr: Node, gs: Node, mode: String) -> bool:
+	gs.new_game()
+	for item_id in ITEMS:
+		gs.add_item(item_id, 2)
+	match mode:
+		"hunt":
+			sr.go_hunt("beginner_forest", true)
+		"dungeon":
+			sr.go_dungeon("shadow_crypt")
+		"mission":
+			if not bool(gs.accept_quest("q_exterminate")):
+				_fail("mission accept failed")
+				return false
+			var gate: Dictionary = sr.go_mission("q_exterminate")
+			if not bool(gate.get("ok", false)):
+				_fail("mission start %s" % str(gate))
+				return false
+		_:
+			_fail("bad mode")
+			return false
+	var combat: Node = await _wait_combat()
+	if combat == null:
+		_fail("%s combat missing" % mode)
+		return false
+	if str(combat.get_phase_name()) != "fighting":
+		# Cleared rooms can open already victorious; still require the mode flag.
+		pass
+	var mode_ok := false
+	match mode:
+		"hunt":
+			mode_ok = bool(combat.is_hunt_combat())
+		"dungeon":
+			mode_ok = bool(combat.is_dungeon_combat())
+		"mission":
+			mode_ok = bool(combat.is_mission_combat())
+	if not mode_ok:
+		_fail("%s mode flag" % mode)
+		return false
+	if str(combat.get_phase_name()) != "fighting":
+		_fail("%s not fighting (%s)" % [mode, combat.get_phase_name()])
+		return false
+
+	var allies: Array = combat.get_allies()
+	if allies.is_empty():
+		_fail("%s no allies" % mode)
+		return false
+	var ally: Node = allies[0]
+	var atk_before := float(ally.atk)
+	var used_inv: Dictionary = combat.use_combat_item("party_invuln")
+	if not bool(used_inv.get("ok", false)):
+		_fail("%s invuln %s" % [mode, str(used_inv)])
+		return false
+	if float(ally.atk) < atk_before * 1.9:
+		_fail("%s invuln atk %s -> %s" % [mode, atk_before, ally.atk])
+		return false
+	var hp_before := float(ally.hp)
+	ally.take_damage(9999.0, null, {})
+	if float(ally.hp) < hp_before - 0.1:
+		_fail("%s invuln took damage" % mode)
+		return false
+
+	var def_before := float(ally.defense)
+	var used_def: Dictionary = combat.use_combat_item("party_def_x2")
+	if not bool(used_def.get("ok", false)) or float(ally.defense) < def_before * 1.9:
+		_fail("%s def x2 %s def %s -> %s" % [mode, str(used_def), def_before, ally.defense])
+		return false
+
+	var enemies: Array = combat.get_enemies()
+	var living: Array = []
+	for e in enemies:
+		if e != null and is_instance_valid(e) and not bool(e.is_dead):
+			living.append(e)
+	if living.is_empty():
+		_fail("%s no enemies for bomb" % mode)
+		return false
+	var enemy_hp: Array = []
+	for e2 in living:
+		enemy_hp.append(float(e2.hp))
+	var bomb: Dictionary = combat.use_combat_item("bomb_low")
+	if not bool(bomb.get("ok", false)):
+		_fail("%s bomb %s" % [mode, str(bomb)])
+		return false
+	var hurt := 0
+	for i in living.size():
+		var e3: Node = living[i]
+		if e3 != null and is_instance_valid(e3) and float(e3.hp) < float(enemy_hp[i]) - 0.1:
+			hurt += 1
+	if hurt <= 0:
+		_fail("%s bomb hurt nobody" % mode)
+		return false
+
+	var mage: Dictionary = combat.use_combat_item("bot_mage")
+	if not bool(mage.get("ok", false)):
+		_fail("%s mage bot %s" % [mode, str(mage)])
+		return false
+	var again: Dictionary = combat.use_combat_item("bot_mage")
+	if bool(again.get("ok", false)):
+		_fail("%s duplicate mage bot" % mode)
+		return false
+	var dragon: Dictionary = combat.use_combat_item("summon_dragon")
+	if not bool(dragon.get("ok", false)):
+		_fail("%s dragon %s" % [mode, str(dragon)])
+		return false
+	var king: Dictionary = combat.use_combat_item("summon_demon_king")
+	if not bool(king.get("ok", false)):
+		_fail("%s demon king %s" % [mode, str(king)])
+		return false
+
+	var summons := 0
+	var timed := false
+	var mage_job := false
+	for a in combat.get_allies():
+		if a == null or not is_instance_valid(a) or not bool(a.get("is_summon")):
+			continue
+		summons += 1
+		if str(a.get("summon_item_id")) == "bot_mage" and str(a.job) == "mage":
+			mage_job = true
+		if str(a.get("summon_item_id")) == "summon_demon_king" and float(a.get("summon_time_left")) > 0.0:
+			timed = true
+		if str(a.get("summon_item_id")) == "summon_dragon" and not bool(a.get("summon_monster")):
+			_fail("%s dragon missing monster art flag" % mode)
+			return false
+	if summons < 3 or not mage_job or not timed:
+		_fail("%s summons=%d mage=%s timed=%s" % [mode, summons, mage_job, timed])
+		return false
+
+	# A dead summon must not come back on the next encounter prep.
+	var doomed: Node = null
+	for a2 in combat.get_allies():
+		if a2 != null and str(a2.get("summon_item_id")) == "summon_dragon":
+			doomed = a2
+			break
+	if doomed == null:
+		_fail("%s dragon node missing" % mode)
+		return false
+	doomed.hp = 0.0
+	doomed.is_dead = true
+	combat.call("_prep_allies_for_next_encounter")
+	await process_frame
+	for a3 in combat.get_allies():
+		if a3 != null and is_instance_valid(a3) and str(a3.get("summon_item_id")) == "summon_dragon" and not bool(a3.is_dead):
+			_fail("%s dead dragon revived" % mode)
+			return false
+	print("OK ", mode)
+	return true
+
+
+func _wait_combat() -> Node:
+	var combat: Node = null
+	for _i in 50:
+		await process_frame
+		combat = current_scene
+		if combat != null and combat.has_method("use_combat_item") and combat.has_method("get_allies"):
+			return combat
+	return null
+
+
+func _fail(msg: String) -> void:
+	push_error("FAIL " + msg)
+	quit(1)

@@ -1,6 +1,6 @@
 # GuildMaster — 아이템 기술서 및 에셋 관리 규격
 
-**Version 1.4.0 | 2026-12-22**  
+**Version 1.5.0 | 2026-12-24**  
 **문서 목적:** 무기·방어구·장신구·소모품·재료·공성 병기의 데이터 규격과 고유 ID, 이미지 저장소 구조, 장비 강화(+N) 및 특수석 함입 설계를 정의한다.
 
 > 본 문서는 GuildMaster의 아이템 데이터 및 시각 에셋을 연결하기 위한 별도 기술서다. 실제 이미지 파일은 Markdown에 내장하지 않고 `Assets/Items/`에 저장한다. 본문에 기재된 아이템 분류와 코드 체계는 프로젝트 데이터의 기준으로 사용한다. 개별 아이템의 능력치와 강화·특수석 효과 수치에는 초기 밸런스 제안값을 포함한다. 이 값은 구현 및 전투 테스트를 위한 시작값이며, 최종 확정값이 아니다. 가격·드롭률은 별도 확정 전까지 미정으로 취급한다.
@@ -8,7 +8,8 @@
 > **v1.2.4 변경:** 북부(아이스크라운)·남부(어비스칼) 전용 무기 10종 설계·아이콘(`ART_CREATED`) 추가. 기존 무기 상점가 **1/3 재조정**.  
 > **런타임(후속 반영):** `data/items.json` 등록, `shop_regions`/`min_design_village` 상점 필터, 창고·대장간 장착 경로 사용 가능.  
 > **v1.3.0 변경:** §13 장비 강화(+N) 및 특수석 함입 설계·런타임 추가.  
-> **v1.4.0 변경:** §7.4 엘프 세계(Lv.200–300)·오크 세계(Lv.300–400)의 무기·방어구·물약 설계 초안. 이번 개정은 문서만 다루며 `data/items.json`·아이콘·상점 필터는 후속 구현이다.
+> **v1.4.0 변경:** §7.4 엘프 세계(Lv.200–300)·오크 세계(Lv.300–400)의 무기·방어구·물약 설계 초안. 이번 개정은 문서만 다루며 `data/items.json`·아이콘·상점 필터는 후속 구현이다.  
+> **v1.5.0 변경:** §7.5 파티 전투 소모품. 사냥터·던전·미션에서 물약과 같은 전투 아이템 칸으로 사용한다. 절대무적·공격/방어 증강, 전체 폭탄, AI봇·몬스터 소환을 `data/items.json`과 아이콘에 등록한다.
 
 ---
 
@@ -662,6 +663,46 @@ GuildMaster/
 3. 아이콘을 `assets/items/`에 추가한다.
 4. 엘프·오크 각 지역 상점에서 해당 무기·방어구·물약만 열리고, 다른 세계 전용 장비는 열리지 않는지 확인한다.
 5. 전투 테스트 후 ATK·DEF·회복량·가격을 조정한다.
+
+### 7.5 파티 전투 소모품 (ACTIVE)
+
+사냥터·던전·미션 전투에서 기존 물약 칸(`CombatItemSlots`)으로 사용한다. 공성·특수 조우·시험 전투에서는 사용하지 않는다. 효과가 성립하지 않으면 수량을 소모하지 않는다. 수치는 시작 밸런스이며 확정값이 아니다.
+
+사용 장소가 맞으면 물약과 같이 전투 중 즉시 발동한다. 파티 버프와 폭탄의 대상은 살아 있는 유닛이다. 소환수는 길드원 파티와 별개이며, 길드원이 모두 쓰러지면 소환수가 남아 있어도 패배한다. 방·층·미션 칸을 넘어갈 때 살아 있는 소환수는 유지되고, HP가 0인 소환수는 다시 살리지 않는다.
+
+| 런타임 ID | 표시명 | 효과 | 지속 | 가격 | 아이콘 |
+|---|---|---|---|---:|---|
+| `party_invuln` | 절대무적 | 파티 전체 피해 무시, 공격·마법공격 2배 | 10초 | 1800 | `assets/items/party_invuln.png` |
+| `party_atk_x2` | 공격 증강 | 파티 전체 공격·마법공격 2배 | 10초 | 1200 | `assets/items/party_atk_x2.png` |
+| `party_def_x2` | 방어 증강 | 파티 전체 방어·마법방어 2배 | 10초 | 1200 | `assets/items/party_def_x2.png` |
+| `bomb_low` | 폭탄(하) | 적 전체 피해 40 × 파티 레벨 배율 | 즉시 | 400 | `assets/items/bomb_low.png` |
+| `bomb_mid` | 폭탄(중) | 적 전체 피해 90 × 파티 레벨 배율 | 즉시 | 900 | `assets/items/bomb_mid.png` |
+| `bomb_high` | 폭탄(상) | 적 전체 피해 180 × 파티 레벨 배율 | 즉시 | 1800 | `assets/items/bomb_high.png` |
+| `bot_mage` | 마력발사 AI봇 | 마법사처럼 원거리 마력 공격 | 출정 종료 또는 HP 0 | 1600 | `assets/items/bot_mage.png` |
+| `bot_healer` | 힐러 AI봇 | 힐러처럼 이동하며 아군 치료 | 출정 종료 또는 HP 0 | 1600 | `assets/items/bot_healer.png` |
+| `bot_archer` | 화살 AI봇 | 궁수처럼 화살 공격 | 출정 종료 또는 HP 0 | 1600 | `assets/items/bot_archer.png` |
+| `summon_dragon` | 드래곤 소환 | 드래곤이 아군으로 전투 | 출정 종료 또는 HP 0 | 2800 | `assets/items/summon_dragon.png` |
+| `summon_golem` | 골렘 소환 | 골렘이 아군으로 전투 | 출정 종료 또는 HP 0 | 2200 | `assets/items/summon_golem.png` |
+| `summon_goblin` | 고블린 소환 | 고블린이 아군으로 전투 | 출정 종료 또는 HP 0 | 800 | `assets/items/summon_goblin.png` |
+| `summon_demon_king` | 마왕 소환 | 마왕이 아군으로 전투 | 15초 또는 HP 0 | 3600 | `assets/items/summon_demon_king.png` |
+| `summon_behemoth` | 괴수보스 소환 | 괴수 보스가 아군으로 전투 | 15초 또는 HP 0 | 3600 | `assets/items/summon_behemoth.png` |
+
+파티 레벨 배율은 `1 + 0.12 × (평균 레벨 − 1)`이다. 소환 HP·공격·방어에도 같은 배율을 곱한다. 같은 아이템의 소환수는 동시에 하나만 유지한다.
+
+소환 외형:
+
+| 아이템 | 전투 스프라이트 |
+|---|---|
+| `bot_mage` | `assets/sprites/characters/motion_drafts/mage_nia/` |
+| `bot_healer` | `assets/sprites/characters/motion_drafts/healer_mira/` |
+| `bot_archer` | `assets/sprites/characters/motion_drafts/dps_soren/` |
+| `summon_dragon` | `assets/sprites/monsters/summon_dragon/idle.png` (신규) |
+| `summon_golem` | `assets/sprites/monsters/bosses/bone_golem/idle.png` |
+| `summon_goblin` | `assets/sprites/monsters/goblin/frame_*.png` |
+| `summon_demon_king` | `assets/sprites/monsters/bosses/demon_king/idle.png` |
+| `summon_behemoth` | `assets/sprites/monsters/bosses/behemoth/idle.png` |
+
+AI봇 아이콘은 해당 캐릭터 시트를, 골렘·고블린·마왕·괴수 아이콘은 기존 몬스터 아트를 재사용한다. 절대무적·증강·폭탄·드래곤 아이콘과 드래곤 전투 스프라이트는 새로 그린다.
 
 ---
 
