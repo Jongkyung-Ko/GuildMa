@@ -2684,7 +2684,8 @@ func unequip_item(member_id: String, slot: String) -> bool:
 			return false
 		eq[slot] = ""
 		m["equipment"] = eq
-		emit_message("%s 의 %s 장비를 해제했습니다." % [m.get("name"), slot])
+		var slot_name := str({"weapon": "무기", "armor": "방어구", "accessory": "장신구"}.get(slot, slot))
+		emit_message("%s 의 %s 장비를 해제했습니다." % [m.get("name"), slot_name])
 		state_changed.emit()
 		save_game()
 		return true
@@ -5151,6 +5152,25 @@ func next_grade(grade: String) -> String:
 	if idx < 0 or idx >= order.size() - 1:
 		return ""
 	return str(order[idx + 1])
+
+
+func use_warehouse_item(member_id: String, item_id: String) -> bool:
+	## Out-of-combat use from the warehouse. Grade potions raise a member's grade.
+	## Battle consumables stay assigned to hunt, dungeon, mission, and siege.
+	var item := get_item(item_id)
+	if item.is_empty():
+		emit_message("아이템을 찾을 수 없습니다.", true)
+		return false
+	if inventory_qty(item_id) <= 0:
+		emit_message("보유하지 않은 아이템입니다.", true)
+		return false
+	if bool(item.get("grade_up", false)) or item_id == "potion_grade_up":
+		return drink_grade_potion(member_id)
+	if str(item.get("category", "")) == "consumable":
+		emit_message("%s 은(는) 사냥·던전·미션·공성 전투에서 사용합니다." % str(item.get("name", item_id)), true)
+		return false
+	emit_message("사용할 수 없는 아이템입니다.", true)
+	return false
 
 
 func drink_grade_potion(member_id: String) -> bool:

@@ -1,7 +1,7 @@
 extends Control
 
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
-const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "accounting", "workshop", "mine"]
+const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "warehouse", "accounting", "workshop", "mine"]
 
 const FACILITY_ICON := {
 	"guild": "res://assets/sprites/buildings/guild_hq.png",
@@ -33,11 +33,13 @@ const INTERIOR := {
 	"mine": "res://assets/backgrounds/hunt_select.png",
 }
 
+const WorkshopPanelScript := preload("res://scripts/ui/workshop_panel.gd")
+const WarehousePanelScript := preload("res://scripts/ui/warehouse_panel.gd")
+
 var facility_id: String = "guild"
 var _content: VBoxContainer
 var _toast: Label
 var _gold_label: Label
-var _selected_member_id: String = ""
 var _confirm: AcceptDialog
 var _main_host: PanelContainer
 var _main_box: HBoxContainer
@@ -152,7 +154,7 @@ func _build_shell() -> void:
 
 	# Shop/blacksmith trade UIs remount `_main_box` immediately — skip loading an
 	# interior texture that would be freed the same frame (BGM hitch on web).
-	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn" and facility_id != "mine" and facility_id != "workshop":
+	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn" and facility_id != "mine" and facility_id != "workshop" and facility_id != "warehouse":
 		_left_visual = VBoxContainer.new()
 		var short_facility := facility_id == "accounting"
 		var left_w := 340.0
@@ -175,7 +177,7 @@ func _build_shell() -> void:
 
 		_mount_content_scroll()
 
-	if facility_id == "mine" or facility_id == "workshop":
+	if facility_id == "mine":
 		_mount_content_scroll()
 
 	_toast = UIStyle.label("", 14, UIStyle.TEXT)
@@ -210,7 +212,7 @@ func _facility_blurb() -> String:
 		"training":
 			return "길드원을 훈련해 경험치를 얻습니다."
 		"warehouse":
-			return "보유 아이템을 확인합니다."
+			return "보유 아이템을 아이콘으로 보고 장착·해제·사용합니다."
 		"infirmary":
 			return "부상 길드원을 회복합니다."
 		"accounting":
@@ -278,6 +280,10 @@ func _mount_trade_panel() -> void:
 	_right_scroll = null
 	if facility_id == "shop":
 		ShopPanel.mount(_main_box, self)
+	elif facility_id == "workshop":
+		WorkshopPanelScript.mount(_main_box, self)
+	elif facility_id == "warehouse":
+		WarehousePanelScript.mount(_main_box, self)
 	else:
 		BlacksmithPanel.mount(_main_box, self)
 
@@ -299,8 +305,8 @@ func _rebuild_content() -> void:
 		if not _inn_mode:
 			_mount_inn_panel()
 		return
-	if facility_id == "shop" or facility_id == "blacksmith":
-		# Trade UIs own their refresh; remount only when entering/switching trade mode.
+	if facility_id == "shop" or facility_id == "blacksmith" or facility_id == "workshop" or facility_id == "warehouse":
+		# Trade-style UIs own their refresh; remount only when entering.
 		if not _trade_mode:
 			_mount_trade_panel()
 		return
@@ -316,14 +322,10 @@ func _rebuild_content() -> void:
 			_build_inn()
 		"training":
 			_build_training()
-		"warehouse":
-			_build_warehouse()
 		"infirmary":
 			_build_infirmary()
 		"accounting":
 			_build_accounting()
-		"workshop":
-			_build_workshop()
 		"mine":
 			_build_mine()
 		"quest":
@@ -498,78 +500,6 @@ func _build_training() -> void:
 		_content.add_child(row)
 
 
-func _build_warehouse() -> void:
-	_content.add_child(UIStyle.label("창고", 20, UIStyle.GOLD_BRIGHT))
-	if GameState.inventory.is_empty():
-		_content.add_child(UIStyle.label("보관 중인 아이템이 없습니다. 상점에서 구매해 보세요.", 14, UIStyle.TEXT_DIM))
-		return
-	for e in GameState.inventory:
-		var item := GameState.get_item(e.get("id"))
-		var enh := int(e.get("enhance", 0))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		row.add_child(ItemUI.make_icon_frame(item, 48, enh))
-		var enh_txt := (" +%d" % enh) if enh > 0 else ""
-		var vb := VBoxContainer.new()
-		vb.add_child(UIStyle.label("%s%s  x%d  [%s]" % [
-			item.get("name", e.get("id")), enh_txt, e.get("qty"), ItemUI.category_label(str(item.get("category", "?")))
-		], 14, UIStyle.GOLD_BRIGHT))
-		vb.add_child(UIStyle.label(str(item.get("desc", "")), 12, UIStyle.TEXT_DIM))
-		row.add_child(vb)
-		_content.add_child(row)
-
-	_content.add_child(HSeparator.new())
-	_content.add_child(UIStyle.label("장비 장착", 18, UIStyle.GOLD_BRIGHT))
-	_selected_member_id = str(GameState.members[0].get("id")) if GameState.members.size() > 0 else ""
-	var member_opt := OptionButton.new()
-	for m in GameState.members:
-		var mcp := GameState.get_member_combat_power_value(m)
-		member_opt.add_item("%s (%s) CP %s" % [
-			m.get("name"), UIStyle.job_name(m.get("job")), GameState.format_combat_power(mcp)
-		], member_opt.item_count)
-		member_opt.set_item_metadata(member_opt.item_count - 1, m.get("id"))
-	var cp_preview := VBoxContainer.new()
-	cp_preview.name = "EquipCPPreview"
-	cp_preview.add_theme_constant_override("separation", 4)
-	member_opt.item_selected.connect(func(i):
-		_selected_member_id = str(member_opt.get_item_metadata(i))
-		_refresh_equip_cp_preview(cp_preview, "", 0)
-	)
-	_content.add_child(member_opt)
-	_content.add_child(cp_preview)
-	_refresh_equip_cp_preview(cp_preview, "", 0)
-	for e2 in GameState.inventory:
-		var item2 := GameState.get_item(e2.get("id"))
-		if str(item2.get("slot", "")) == "":
-			continue
-		var enh2 := int(e2.get("enhance", 0))
-		var btn := Button.new()
-		var enh_label := (" +%d" % enh2) if enh2 > 0 else ""
-		var prev := GameState.preview_equip_combat_power(_selected_member_id, str(item2.get("id")), enh2)
-		var delta := int(prev.get("delta", 0))
-		var delta_txt := ("+%d" % delta) if delta >= 0 else str(delta)
-		btn.text = "%s%s 장착 (보유 %d)  CP %s" % [
-			item2.get("name"), enh_label, e2.get("qty"), delta_txt
-		]
-		UIStyle.apply_button(btn)
-		var iid2 := str(item2.get("id"))
-		var enh_copy := enh2
-		btn.pressed.connect(func():
-			_refresh_equip_cp_preview(cp_preview, iid2, enh_copy)
-		)
-		var confirm := Button.new()
-		confirm.text = "확정 장착"
-		UIStyle.apply_button(confirm)
-		confirm.pressed.connect(func():
-			GameState.equip_item(_selected_member_id, iid2, enh_copy)
-		)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		row.add_child(btn)
-		row.add_child(confirm)
-		_content.add_child(row)
-
-
 func _build_infirmary() -> void:
 	var infirmary_title := "병원" if SceneRouter.hub_kind() == "castle" else "의무실"
 	_content.add_child(UIStyle.label(infirmary_title, 20, UIStyle.GOLD_BRIGHT))
@@ -662,62 +592,6 @@ func _build_accounting() -> void:
 		GameState.collect_castle_tax(castle_id)
 	)
 	_content.add_child(collect)
-
-
-func _build_workshop() -> void:
-	_content.add_child(UIStyle.label("마석가공소", 20, UIStyle.GOLD_BRIGHT))
-	if GameState == null or not GameState._player_owns_any_castle():
-		_content.add_child(UIStyle.label("점령한 성에서만 마석을 가공할 수 있습니다.", 14, UIStyle.TEXT_DIM))
-		return
-	_content.add_child(UIStyle.label("보유 마석 %d" % GameState.mana_stones, 16, UIStyle.GOLD_BRIGHT))
-	var hint := UIStyle.label("광산에서 캔 마석으로 특수 물약과 장비를 만듭니다. 만든 장비는 길드원 정보에서 장착합니다.", 13, UIStyle.TEXT_DIM)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_content.add_child(hint)
-	for row in GameState.workshop_recipes():
-		var item: Dictionary = GameState.get_item(str(row.get("id", "")))
-		var cost := int(row.get("cost", 0))
-		var card := UIStyle.make_panel()
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 4)
-		card.add_child(box)
-		var title := UIStyle.label("%s  ·  마석 %d" % [str(item.get("name", row.get("id", ""))), cost], 15, UIStyle.GOLD_BRIGHT)
-		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(title)
-		var desc := UIStyle.label(str(item.get("desc", "")), 12, UIStyle.TEXT)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(desc)
-		var craft := Button.new()
-		craft.text = "제작"
-		craft.disabled = GameState.mana_stones < cost
-		craft.custom_minimum_size = Vector2(0, 36)
-		UIStyle.apply_button(craft)
-		var iid := str(row.get("id", ""))
-		craft.pressed.connect(func():
-			GameState.craft_workshop_item(iid)
-		)
-		box.add_child(craft)
-		_content.add_child(card)
-	_content.add_child(HSeparator.new())
-	_content.add_child(UIStyle.label("등급상승물약 마시기", 16, UIStyle.GOLD_BRIGHT))
-	_content.add_child(UIStyle.label("보유 %d개" % GameState.inventory_qty("potion_grade_up"), 13, UIStyle.TEXT))
-	var member_opt := OptionButton.new()
-	for m in GameState.members:
-		var grade := str(m.get("grade", "C"))
-		member_opt.add_item("%s  등급 %s" % [str(m.get("name", "")), grade])
-		member_opt.set_item_metadata(member_opt.item_count - 1, str(m.get("id", "")))
-	_content.add_child(member_opt)
-	var drink := Button.new()
-	drink.text = "마시기"
-	drink.disabled = GameState.inventory_qty("potion_grade_up") <= 0 or GameState.members.is_empty()
-	drink.custom_minimum_size = Vector2(0, 36)
-	UIStyle.apply_button(drink)
-	drink.pressed.connect(func():
-		if member_opt.item_count <= 0:
-			return
-		var mid := str(member_opt.get_item_metadata(member_opt.selected))
-		GameState.drink_grade_potion(mid)
-	)
-	_content.add_child(drink)
 
 
 func _build_mine() -> void:
@@ -1006,45 +880,6 @@ func _add_gate_back_row() -> void:
 	UIStyle.apply_button(back)
 	back.pressed.connect(func(): SceneRouter.go_hub())
 	_content.add_child(back)
-
-
-func _refresh_equip_cp_preview(host: VBoxContainer, item_id: String, enhance: int) -> void:
-	## Equipment change preview: current / after / delta (green up, red down).
-	if host == null or not is_instance_valid(host):
-		return
-	for c in host.get_children():
-		c.queue_free()
-	var m := GameState.get_member_by_id(_selected_member_id)
-	if m.is_empty():
-		host.add_child(UIStyle.label("길드원을 선택하세요.", 13, UIStyle.TEXT_DIM))
-		return
-	var cur_cp := GameState.get_member_combat_power_value(m)
-	host.add_child(UIStyle.label(
-		"현재 CP: %s" % GameState.format_combat_power(cur_cp),
-		14, UIStyle.GOLD_BRIGHT
-	))
-	if item_id == "":
-		host.add_child(UIStyle.label("장비를 눌러 장착 전 전투력 변화를 미리 확인하세요.", 12, UIStyle.TEXT_DIM))
-		return
-	var prev: Dictionary = GameState.preview_equip_combat_power(_selected_member_id, item_id, enhance)
-	if prev.is_empty():
-		host.add_child(UIStyle.label("미리보기를 계산할 수 없습니다.", 12, UIStyle.DANGER))
-		return
-	var after_cp: int = int(prev.get("after_cp", cur_cp))
-	var delta: int = int(prev.get("delta", 0))
-	host.add_child(UIStyle.label(
-		"변경 후 CP: %s" % GameState.format_combat_power(after_cp),
-		14, UIStyle.GOLD_BRIGHT
-	))
-	var delta_col := UIStyle.OK if delta > 0 else (UIStyle.DANGER if delta < 0 else UIStyle.TEXT_DIM)
-	var delta_txt := ("+%d" % delta) if delta >= 0 else str(delta)
-	host.add_child(UIStyle.label("변화: %s" % delta_txt, 14, delta_col))
-	var item := GameState.get_item(item_id)
-	var enh_txt := (" +%d" % enhance) if enhance > 0 else ""
-	host.add_child(UIStyle.label(
-		"미리보기: %s%s" % [str(item.get("name", item_id)), enh_txt],
-		12, UIStyle.TEXT_DIM
-	))
 
 
 func _portrait_for(job: String) -> Texture2D:

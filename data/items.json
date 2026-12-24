@@ -1259,7 +1259,7 @@
       "desc": "마시면 캐릭터의 등급이 한 단계 오른다. S등급은 더 오르지 않는다.",
       "grade_up": true,
       "slot": "",
-      "icon": "res://assets/items/strength_elixir.png"
+      "icon": "res://assets/items/potion_grade_up.png"
     },
     {
       "id": "sword_heaven",
@@ -1276,7 +1276,7 @@
       "drain_hp": 12,
       "drain_mp": 6,
       "bonus_crit": 0.25,
-      "icon": "res://assets/items/ornate_sword.png"
+      "icon": "res://assets/items/sword_heaven.png"
     },
     {
       "id": "staff_red",
@@ -1292,7 +1292,7 @@
       "slot": "weapon",
       "mp_cost_mult": 0.333,
       "cast_heal": 18,
-      "icon": "res://assets/items/staff_nether.png"
+      "icon": "res://assets/items/staff_red.png"
     },
     {
       "id": "shield_summon",
@@ -1307,7 +1307,7 @@
       "req_level": 1,
       "slot": "armor",
       "summon_on_hit": true,
-      "icon": "res://assets/items/crest_shield.png"
+      "icon": "res://assets/items/shield_summon.png"
     },
     {
       "id": "cloak_charm",
@@ -1323,7 +1323,7 @@
       "slot": "armor",
       "charm_chance": 0.30,
       "charm_sec": 5.0,
-      "icon": "res://assets/items/blessing_charm.png"
+      "icon": "res://assets/items/cloak_charm.png"
     },
     {
       "id": "ring_berserk",
@@ -1336,7 +1336,7 @@
       "req_level": 1,
       "slot": "accessory",
       "hp_mp_mult": 1.5,
-      "icon": "res://assets/items/silver_ring.png"
+      "icon": "res://assets/items/ring_berserk.png"
     }
   ]
 }
