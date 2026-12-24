@@ -938,7 +938,7 @@ func _refresh_top() -> void:
 	if _top_gold:
 		_top_gold.text = _format_num(int(GameState.gold))
 	if _top_gem:
-		_top_gem.text = "0"
+		_top_gem.text = str(int(GameState.mana_stones))
 	if _top_stamina:
 		_top_stamina.text = "120/120"
 	_top_info.text = "%s  Lv.%d  |  길드원 %s  |  골드 %s" % [

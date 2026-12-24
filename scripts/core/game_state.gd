@@ -39,6 +39,10 @@ var bosses_cleared: Dictionary = {}
 var special_encounters_cleared: Dictionary = {}
 ## Castle ownership: castle_id → "ai" | "player". Missing key means AI-held.
 var castle_owners: Dictionary = {}
+## Mana stones mined at an owned castle. Shown beside gold in the guild menu.
+var mana_stones: int = 0
+## Member ids currently mining. Each worker yields mana stones every game hour.
+var mine_workers: Array = []
 ## Occupied-castle tax ledger: castle_id → { pending, villages, window_gold, last_collect }.
 var castle_tax: Dictionary = {}
 ## Cached human world_map_markers.json root (castles + villages).
@@ -238,6 +242,8 @@ func new_game() -> void:
 	special_encounters_cleared = {}
 	castle_owners = {}
 	castle_tax = {}
+	mana_stones = 0
+	mine_workers = []
 	active_hunt_id = ""
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
@@ -389,6 +395,8 @@ func shop_region_for_village(village_id: String = "") -> String:
 func item_available_in_shop(item: Dictionary, village_id: String = "") -> bool:
 	## Region-exclusive gear (shop_regions) + optional min_design_village gate.
 	if item.get("price", null) == null:
+		return false
+	if item.get("shop", true) == false:
 		return false
 	var vid := village_id if village_id != "" else current_village_town_id()
 	var region := shop_region_for_village(vid)
@@ -1967,6 +1975,8 @@ func save_game() -> void:
 		"special_encounters_cleared": special_encounters_cleared,
 		"castle_owners": castle_owners,
 		"castle_tax": castle_tax,
+		"mana_stones": mana_stones,
+		"mine_workers": mine_workers,
 		"active_hunt_id": active_hunt_id,
 		"active_mission_quest_id": active_mission_quest_id,
 		"active_mission_village_id": active_mission_village_id,
@@ -2032,6 +2042,9 @@ func load_game() -> bool:
 	castle_tax = data.get("castle_tax", {})
 	if typeof(castle_tax) != TYPE_DICTIONARY:
 		castle_tax = {}
+	mana_stones = int(data.get("mana_stones", 0))
+	var workers = data.get("mine_workers", [])
+	mine_workers = workers if typeof(workers) == TYPE_ARRAY else []
 	active_hunt_id = str(data.get("active_hunt_id", ""))
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
 	active_mission_village_id = str(data.get("active_mission_village_id", ""))
@@ -2585,6 +2598,13 @@ func get_equipment_bonuses(member: Dictionary, override_equip: Dictionary = {}) 
 			var base_v2: int = int(item.get(key, 0))
 			var shown2: int = enhanced_stat_value(base_v2, enh) if enh > 0 and key in ["atk", "matk", "def", "mdef", "acc", "crit"] else base_v2
 			totals[key] = float(totals.get(key, 0)) + float(shown2)
+	var mult := 1.0
+	for slot_m in ["weapon", "armor", "accessory"]:
+		var entry_m := _normalize_equip_entry(eq.get(slot_m, ""))
+		var item_m := get_item(str(entry_m.get("id", "")))
+		if item_m.has("hp_mp_mult"):
+			mult = maxf(mult, float(item_m.get("hp_mp_mult", 1.0)))
+	totals["hp_mp_mult"] = mult
 	return totals
 
 
@@ -3235,6 +3255,7 @@ func _advance_game_minute() -> void:
 				day = 1
 				season = _next_season(season)
 		_accrue_castle_tax_hour()
+		_accrue_mine_hour()
 	_tick_party_duties()
 
 
@@ -4677,6 +4698,8 @@ func expedition_member_ids() -> Array:
 func expedition_members() -> Array:
 	var out: Array = []
 	for mid in expedition_member_ids():
+		if is_mine_worker(str(mid)):
+			continue
 		var m := get_member_by_id(str(mid))
 		if not m.is_empty():
 			out.append(m)
@@ -4691,7 +4714,7 @@ func combat_party_members() -> Array:
 			return party
 	var fallback: Array = []
 	for m in members:
-		if bool(m.get("in_party", false)):
+		if bool(m.get("in_party", false)) and not is_mine_worker(str(m.get("id", ""))):
 			fallback.append(m)
 	return fallback
 
@@ -5027,3 +5050,177 @@ func _next_season(s: String) -> String:
 			return "겨울"
 		_:
 			return "봄"
+
+
+func _player_owns_any_castle() -> bool:
+	for cid in castle_owners.keys():
+		if str(castle_owners[cid]) == "player":
+			return true
+	return false
+
+
+func mine_yield_per_hour() -> int:
+	_prune_mine_workers()
+	return mine_workers.size()
+
+
+func _prune_mine_workers() -> void:
+	var kept: Array = []
+	for raw in mine_workers:
+		var mid := str(raw)
+		if mid == "" or kept.has(mid):
+			continue
+		if get_member_by_id(mid).is_empty():
+			continue
+		kept.append(mid)
+	mine_workers = kept
+
+
+func is_mine_worker(member_id: String) -> bool:
+	return mine_workers.has(member_id)
+
+
+func toggle_mine_worker(member_id: String) -> bool:
+	if not _player_owns_any_castle():
+		emit_message("점령한 성이 있어야 광산을 운영할 수 있습니다.", true)
+		return false
+	if get_member_by_id(member_id).is_empty():
+		return false
+	_prune_mine_workers()
+	if mine_workers.has(member_id):
+		mine_workers.erase(member_id)
+		emit_message("%s 을(를) 광산에서 복귀시켰습니다." % str(get_member_by_id(member_id).get("name", member_id)))
+	else:
+		mine_workers.append(member_id)
+		emit_message("%s 이(가) 광산에서 몬스터를 막으며 마석을 캡니다." % str(get_member_by_id(member_id).get("name", member_id)))
+	save_game()
+	state_changed.emit()
+	return true
+
+
+func _accrue_mine_hour() -> void:
+	if not _player_owns_any_castle():
+		return
+	var gained := mine_yield_per_hour()
+	if gained <= 0:
+		return
+	mana_stones += gained
+	save_game()
+	emit_message("광산에서 마석 %d개를 캤습니다. (보유 %d)" % [gained, mana_stones])
+
+
+func workshop_recipes() -> Array:
+	return [
+		{"id": "potion_grade_up", "cost": 8},
+		{"id": "sword_heaven", "cost": 20},
+		{"id": "staff_red", "cost": 18},
+		{"id": "shield_summon", "cost": 16},
+		{"id": "cloak_charm", "cost": 16},
+		{"id": "ring_berserk", "cost": 14},
+	]
+
+
+func craft_workshop_item(item_id: String) -> bool:
+	if not _player_owns_any_castle():
+		emit_message("점령한 성의 마석가공소에서만 제작할 수 있습니다.", true)
+		return false
+	var cost := -1
+	for row in workshop_recipes():
+		if str(row.get("id", "")) == item_id:
+			cost = int(row.get("cost", 0))
+			break
+	if cost < 0:
+		emit_message("제작할 수 없는 물건입니다.", true)
+		return false
+	if mana_stones < cost:
+		emit_message("마석이 부족합니다. (필요 %d / 보유 %d)" % [cost, mana_stones], true)
+		return false
+	mana_stones -= cost
+	add_item(item_id, 1)
+	var item := get_item(item_id)
+	emit_message("%s 제작 완료 (마석 −%d)" % [str(item.get("name", item_id)), cost])
+	save_game()
+	state_changed.emit()
+	return true
+
+
+func next_grade(grade: String) -> String:
+	var order := ["D", "C", "B", "A", "S"]
+	var g := MemberStatCalculatorScript.normalize_grade(grade)
+	var idx := order.find(g)
+	if idx < 0 or idx >= order.size() - 1:
+		return ""
+	return str(order[idx + 1])
+
+
+func drink_grade_potion(member_id: String) -> bool:
+	if inventory_qty("potion_grade_up") <= 0:
+		emit_message("등급상승물약이 없습니다.", true)
+		return false
+	var m := get_member_by_id(member_id)
+	if m.is_empty():
+		return false
+	var cur := MemberStatCalculatorScript.normalize_grade(m.get("grade", m.get("rarity", "C")))
+	var nxt := next_grade(cur)
+	if nxt == "":
+		emit_message("%s 은(는) 이미 최고 등급입니다." % str(m.get("name", member_id)), true)
+		return false
+	if not remove_item("potion_grade_up", 1):
+		return false
+	m["grade"] = nxt
+	emit_message("%s 등급이 %s에서 %s로 올랐습니다." % [str(m.get("name", member_id)), cur, nxt])
+	save_game()
+	state_changed.emit()
+	return true
+
+
+func workshop_equipment_bonuses(member: Dictionary) -> Dictionary:
+	## Stat lines from crafted workshop gear only. Siege base stats stay unchanged otherwise.
+	var totals := {"atk": 0.0, "matk": 0.0, "def": 0.0, "mdef": 0.0, "hp": 0.0, "mp": 0.0, "crit": 0.0}
+	var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
+	for slot in ["weapon", "armor", "accessory"]:
+		var entry := _normalize_equip_entry(eq.get(slot, ""))
+		var item := get_item(str(entry.get("id", "")))
+		if item.is_empty() or item.get("shop", true) != false:
+			continue
+		for key in totals.keys():
+			totals[key] = float(totals[key]) + float(item.get(key, 0))
+	return totals
+
+
+func equipment_effects(member: Dictionary) -> Dictionary:
+	var out := {
+		"drain_hp": 0.0,
+		"drain_mp": 0.0,
+		"bonus_crit": 0.0,
+		"mp_cost_mult": 1.0,
+		"cast_heal": 0.0,
+		"summon_on_hit": false,
+		"charm_chance": 0.0,
+		"charm_sec": 0.0,
+		"hp_mp_mult": 1.0,
+	}
+	var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
+	for slot in ["weapon", "armor", "accessory"]:
+		var entry := _normalize_equip_entry(eq.get(slot, ""))
+		var item := get_item(str(entry.get("id", "")))
+		if item.is_empty():
+			continue
+		out["drain_hp"] = float(out["drain_hp"]) + float(item.get("drain_hp", 0))
+		out["drain_mp"] = float(out["drain_mp"]) + float(item.get("drain_mp", 0))
+		out["bonus_crit"] = maxf(float(out["bonus_crit"]), float(item.get("bonus_crit", 0)))
+		if item.has("mp_cost_mult"):
+			out["mp_cost_mult"] = minf(float(out["mp_cost_mult"]), float(item.get("mp_cost_mult", 1.0)))
+		out["cast_heal"] = float(out["cast_heal"]) + float(item.get("cast_heal", 0))
+		if bool(item.get("summon_on_hit", false)):
+			out["summon_on_hit"] = true
+		out["charm_chance"] = maxf(float(out["charm_chance"]), float(item.get("charm_chance", 0)))
+		out["charm_sec"] = maxf(float(out["charm_sec"]), float(item.get("charm_sec", 0)))
+		if item.has("hp_mp_mult"):
+			out["hp_mp_mult"] = maxf(float(out["hp_mp_mult"]), float(item.get("hp_mp_mult", 1.0)))
+	return out
+
+
+func player_member_by_id(member_id: String) -> Dictionary:
+	return get_member_by_id(member_id)
+

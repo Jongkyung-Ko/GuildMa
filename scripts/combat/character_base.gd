@@ -75,6 +75,17 @@ var _barrier: float = 0.0
 var _barrier_t: float = 0.0
 var _taunt_target: CombatCharacter = null
 var _taunt_t: float = 0.0
+## Workshop gear. Applied after equipment stats are copied onto the actor.
+var gear_drain_hp: float = 0.0
+var gear_drain_mp: float = 0.0
+var gear_bonus_crit: float = 0.0
+var gear_mp_cost_mult: float = 1.0
+var gear_cast_heal: float = 0.0
+var gear_summon_on_hit: bool = false
+var gear_charm_chance: float = 0.0
+var gear_charm_sec: float = 0.0
+var _stun_t: float = 0.0
+var _pending_crit: bool = false
 
 var _atk_timer: float = 0.0
 var attacks_started: int = 0
@@ -731,6 +742,7 @@ func _apply_pending_damage() -> void:
 		# attacks_landed = release/spawn tick; damage_hits increments on bolt impact.
 		attacks_landed += 1
 		projectiles_fired += 1
+		_after_magic_cast()
 		return
 
 	if job == "dps" and sub_job == "archer" and team == Team.ALLY:
@@ -745,9 +757,10 @@ func _apply_pending_damage() -> void:
 	if toward.length() > 1.0:
 		global_position += toward.normalized() * (8.0 if job == "tank" else 5.0)
 	var heavy := job in ["tank", "lord"]
-	target.take_damage(_pending_damage, self, {"heavy": heavy})
+	target.take_damage(_pending_damage, self, {"heavy": heavy or _pending_crit, "crit": _pending_crit})
 	attacks_landed += 1
 	damage_hits += 1
+	_after_gear_hit(target, _pending_damage)
 	if team == Team.ALLY and not target.is_dead:
 		SocketEffects.apply_on_hit(self, target, _pending_damage)
 	if heavy and _manager != null and _manager.has_method("shake_camera"):
@@ -832,6 +845,14 @@ func _physics_process(delta: float) -> void:
 	_tick_party_buff_fx(delta)
 
 	if is_dead:
+		return
+
+	if _stun_t > 0.0:
+		_stun_t = maxf(0.0, _stun_t - delta)
+		velocity = Vector2.ZERO
+		if _stun_t <= 0.0 and _anim_state != AnimState.HIT:
+			_set_anim_state(AnimState.IDLE)
+			_play_anim("idle")
 		return
 
 	if _flash_t > 0.0:
@@ -1303,8 +1324,10 @@ func _perform_attack(target: CombatCharacter) -> void:
 	var raw := matk if magic and matk > 0.0 else atk
 	var resist := target.mdef if magic else target.defense
 	var dmg := SkillCatalog.mitigate(raw, resist, mit)
+	var geared := _roll_gear_crit(dmg)
 	_pending_target = target
-	_pending_damage = dmg
+	_pending_damage = float(geared.get("damage", dmg))
+	_pending_crit = bool(geared.get("crit", false))
 	_pending_heal = false
 	_damage_applied = false
 	_attack_elapsed = 0.0
@@ -1566,6 +1589,8 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 				global_position + away.normalized() * kb, self
 			)
 
+	if attacker != null and is_instance_valid(attacker):
+		_on_gear_struck(attacker)
 	if hp <= 0.0:
 		if _try_debug_revive():
 			return
@@ -1672,6 +1697,65 @@ func hp_ratio() -> float:
 
 func get_anim_state_name() -> String:
 	return String(AnimState.find_key(_anim_state))
+
+
+func apply_gear_effects(effects: Dictionary) -> void:
+	gear_drain_hp = float(effects.get("drain_hp", 0.0))
+	gear_drain_mp = float(effects.get("drain_mp", 0.0))
+	gear_bonus_crit = float(effects.get("bonus_crit", 0.0))
+	gear_mp_cost_mult = float(effects.get("mp_cost_mult", 1.0))
+	gear_cast_heal = float(effects.get("cast_heal", 0.0))
+	gear_summon_on_hit = bool(effects.get("summon_on_hit", false))
+	gear_charm_chance = float(effects.get("charm_chance", 0.0))
+	gear_charm_sec = float(effects.get("charm_sec", 0.0))
+	var mult := float(effects.get("hp_mp_mult", 1.0))
+	if mult > 1.0:
+		hp_max *= mult
+		hp = hp_max
+		mp_max *= mult
+		mp = mp_max
+
+
+func apply_stun(duration: float) -> void:
+	if is_dead or duration <= 0.0:
+		return
+	_stun_t = maxf(_stun_t, duration * cc_duration_mult)
+
+
+func _gear_mp_cost(base: float) -> float:
+	return maxf(0.0, base * gear_mp_cost_mult)
+
+
+func _roll_gear_crit(damage: float) -> Dictionary:
+	if gear_bonus_crit > 0.0 and randf() < gear_bonus_crit:
+		return {"damage": damage * SkillCatalog.crit_mult(), "crit": true}
+	return {"damage": damage, "crit": false}
+
+
+func _after_magic_cast() -> void:
+	if gear_cast_heal > 0.0 and not is_dead:
+		receive_heal(gear_cast_heal, self)
+
+
+func _after_gear_hit(target: CombatCharacter, _damage: float) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	if gear_drain_hp > 0.0:
+		receive_heal(gear_drain_hp, self)
+	if gear_drain_mp > 0.0:
+		if target.mp_max > 0.0:
+			target.mp = maxf(0.0, target.mp - gear_drain_mp)
+		receive_mp(gear_drain_mp)
+
+
+func _on_gear_struck(attacker: CombatCharacter) -> void:
+	if team != Team.ALLY or attacker == null or not is_instance_valid(attacker):
+		return
+	if gear_summon_on_hit and _manager != null and _manager.has_method("spawn_shield_goblin"):
+		_manager.spawn_shield_goblin(self)
+	if gear_charm_chance > 0.0 and gear_charm_sec > 0.0 and randf() < gear_charm_chance:
+		if attacker.has_method("apply_stun"):
+			attacker.apply_stun(gear_charm_sec)
 
 
 func commit_base_stats() -> void:
@@ -1960,7 +2044,7 @@ func _try_cast_ready_skill(target: CombatCharacter) -> bool:
 			continue
 		if not _skill_allowed_for_stance(skill):
 			continue
-		if mp + 0.001 < float(skill.get("mp", 0.0)):
+		if mp + 0.001 < _gear_mp_cost(float(skill.get("mp", 0.0))):
 			continue
 		if not _skill_can_payoff(skill, target):
 			continue
@@ -2041,10 +2125,11 @@ func _skill_can_payoff(skill: Dictionary, target: CombatCharacter) -> bool:
 
 
 func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatCharacter) -> bool:
-	var cost := float(skill.get("mp", 0.0))
+	var cost := _gear_mp_cost(float(skill.get("mp", 0.0)))
 	if mp + 0.001 < cost:
 		return false
 	mp = maxf(0.0, mp - cost)
+	_after_magic_cast()
 	_core_cds[skill_id] = float(skill.get("cooldown", 5.0))
 	## Cast frames already draw the effect — skip the shared slash/hit/heal spark.
 	_skill_cast_skip_fx = not SkillCatalog.cast_meta(skill_id, sprite_dir).is_empty()
@@ -2157,11 +2242,15 @@ func _deal_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array
 	var magic := str(skill.get("stat", "atk")) == "matk" and float(skill.get("atk_coeff", 0.0)) <= 0.0
 	var bonus := float(skill.get("crit_bonus", 0.0))
 	var crit := bonus > 0.0 and randf() < clampf(crit_chance + bonus, 0.0, 0.95)
+	if not crit and gear_bonus_crit > 0.0 and randf() < gear_bonus_crit:
+		crit = true
 	var mult := SkillCatalog.crit_mult() if crit else 1.0
 	for raw in amounts:
 		if target.is_dead:
 			break
-		target.take_damage(float(raw) * mult, self, {"heavy": true, "magic": magic, "crit": crit})
+		var dealt := float(raw) * mult
+		target.take_damage(dealt, self, {"heavy": true, "magic": magic, "crit": crit})
+		_after_gear_hit(target, dealt)
 		damage_hits += 1
 		attacks_landed += 1
 	var slow := float(skill.get("slow_mult", 1.0))

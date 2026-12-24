@@ -417,6 +417,9 @@ func deploy(gate: String, source_id: String) -> String:
 		return "길드원을 찾을 수 없습니다"
 	if is_incapacitated(source_id):
 		return "%s — 빈사 상태라 이번 공성전에 다시 출전할 수 없습니다" % str(src.get("name", ""))
+	var gs := _game_state()
+	if gs != null and gs.has_method("is_mine_worker") and bool(gs.call("is_mine_worker", source_id)):
+		return "%s — 광산에 배치되어 이번 공성전에 나갈 수 없습니다" % str(src.get("name", ""))
 	var current := gate_of(source_id)
 	if current == gate:
 		_remove_attacker(source_id)
@@ -471,7 +474,7 @@ func _best_unassigned(job: String) -> String:
 	var best_cp := -1
 	for m in roster:
 		var mid := str(m.get("id", ""))
-		if mid == "" or used.has(mid) or is_incapacitated(mid):
+		if mid == "" or used.has(mid) or is_incapacitated(mid) or _is_mining(mid):
 			continue
 		if job != "" and str(m.get("job", "")) != job:
 			continue
@@ -514,6 +517,11 @@ func _gate_with_room() -> String:
 
 func is_incapacitated(source_id: String) -> bool:
 	return source_id != "" and incapacitated.has(source_id)
+
+
+func _is_mining(source_id: String) -> bool:
+	var gs := _game_state()
+	return gs != null and gs.has_method("is_mine_worker") and bool(gs.call("is_mine_worker", source_id))
 
 
 func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
@@ -592,7 +600,7 @@ func reserve_count() -> int:
 	var n := 0
 	for m in roster:
 		var mid := str(m.get("id", ""))
-		if used.has(mid) or is_incapacitated(mid):
+		if used.has(mid) or is_incapacitated(mid) or _is_mining(mid):
 			continue
 		n += 1
 	return n
