@@ -229,6 +229,7 @@ func _process(delta: float) -> void:
 	if phase == Phase.FIGHTING:
 		_tick_wave_spawns(cd)
 		_tick_retreat(cd)
+		_tick_summons(cd)
 		_check_end_conditions()
 	_tick_barks(real_dt)
 	_tick_auto_move(real_dt)
@@ -622,8 +623,23 @@ func use_combat_item(item_id: String) -> Dictionary:
 	var mp_amt := float(item.get("heal_mp", 0))
 	var buff := float(item.get("buff_atk", 0))
 	var party := bool(item.get("heal_party", false))
-	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0:
+	var party_buff := str(item.get("party_buff", ""))
+	var bomb := float(item.get("bomb_damage", 0))
+	var summon_role := str(item.get("summon_role", ""))
+	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0 and party_buff == "" and bomb <= 0.0 and summon_role == "":
 		return {"ok": false, "reason": "전투에서 쓸 수 없는 아이템"}
+	if party_buff != "" or bomb > 0.0 or summon_role != "":
+		if not (is_hunt_combat() or is_mission_combat() or is_dungeon_combat()):
+			return {"ok": false, "reason": "사냥터·던전·미션에서만 사용할 수 있습니다"}
+	if party_buff != "" and _living_party_allies().is_empty():
+		return {"ok": false, "reason": "효과를 받을 아군이 없습니다"}
+	if bomb > 0.0 and _living_enemies().is_empty():
+		return {"ok": false, "reason": "피해를 줄 적이 없습니다"}
+	if summon_role != "":
+		if _living_summon(item_id) != null:
+			return {"ok": false, "reason": "이미 소환되어 있습니다"}
+		if phase == Phase.DEFEAT:
+			return {"ok": false, "reason": "지금은 소환할 수 없습니다"}
 	var heal_targets: Array = []
 	var mp_targets: Array = []
 	if heal_amt > 0.0:
@@ -666,9 +682,153 @@ func use_combat_item(item_id: String) -> Dictionary:
 			if a != null and is_instance_valid(a) and not bool(a.is_dead):
 				a.atk += buff
 		log_combat("%s 사용 — 공격 +%d" % [name, int(buff)])
+	if party_buff != "":
+		_apply_party_item_buff(item)
+	if bomb > 0.0:
+		_apply_party_bomb(name, bomb)
+	if summon_role != "":
+		_spawn_item_summon(item)
 	if _ui and _ui.has_method("refresh"):
 		_ui.refresh()
 	return {"ok": true, "reason": ""}
+
+
+func _party_level_factor() -> float:
+	var total := 0
+	var n := 0
+	if GameState != null:
+		for m in GameState.combat_party_members():
+			if typeof(m) != TYPE_DICTIONARY:
+				continue
+			total += int(m.get("level", 1))
+			n += 1
+	var level := 1 if n <= 0 else int(round(float(total) / float(n)))
+	return 1.0 + 0.12 * float(maxi(level, 1) - 1)
+
+
+func _living_party_allies() -> Array:
+	var out: Array = []
+	for a in _allies:
+		if a != null and is_instance_valid(a) and not bool(a.is_dead) and not bool(a.get("is_summon")):
+			out.append(a)
+	return out
+
+
+func _living_enemies() -> Array:
+	var out: Array = []
+	for e in _enemies:
+		if e != null and is_instance_valid(e) and not bool(e.is_dead):
+			out.append(e)
+	return out
+
+
+func _living_summon(item_id: String) -> Node:
+	for a in _allies:
+		if a != null and is_instance_valid(a) and not bool(a.is_dead) and str(a.get("summon_item_id")) == item_id:
+			return a
+	return null
+
+
+func _apply_party_item_buff(item: Dictionary) -> void:
+	var kind := str(item.get("party_buff", ""))
+	var sec := float(item.get("buff_sec", 10))
+	var spec := {}
+	match kind:
+		"invuln":
+			spec = {"atk_bonus": 1.0, "matk_bonus": 1.0, "invuln": true}
+		"atk_x2":
+			spec = {"atk_bonus": 1.0, "matk_bonus": 1.0}
+		"def_x2":
+			spec = {"def_bonus": 1.0, "mdef_bonus": 1.0}
+		_:
+			return
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		if a.has_method("apply_item_buff"):
+			a.apply_item_buff("item_%s" % kind, sec, spec)
+	log_combat("%s 사용 — 파티 전체 %s %.0f초" % [str(item.get("name", "")), kind, sec])
+
+
+func _apply_party_bomb(item_name: String, base_damage: float) -> void:
+	var dmg := base_damage * _party_level_factor()
+	var hit := 0
+	for e in _living_enemies():
+		if e.has_method("take_damage"):
+			e.take_damage(dmg, null, {"heavy": true})
+			hit += 1
+	log_combat("%s 사용 — 적 %d명에게 %d 피해" % [item_name, hit, int(round(dmg))])
+
+
+func _spawn_item_summon(item: Dictionary) -> void:
+	var factor := _party_level_factor()
+	var data := {
+		"id": str(item.get("id", "")),
+		"summon_item_id": str(item.get("id", "")),
+		"name": str(item.get("name", "소환")),
+		"job": str(item.get("summon_job", "dps")),
+		"sub_job": str(item.get("summon_sub_job", "")),
+		"sprite_dir": str(item.get("summon_sprite_dir", "")),
+		"sprite": str(item.get("summon_sprite", "")),
+		"hp": float(item.get("summon_hp", 80)) * factor,
+		"mp": float(item.get("summon_mp", 0)),
+		"atk": float(item.get("summon_atk", 10)) * factor,
+		"matk": float(item.get("summon_matk", 0)) * factor,
+		"def": float(item.get("summon_def", 2)) * factor,
+		"mdef": float(item.get("summon_mdef", item.get("summon_def", 2))) * factor,
+		"move": float(item.get("summon_move", 110)),
+		"attack_range": float(item.get("summon_range", 40)),
+		"attack_interval": float(item.get("summon_interval", 1.0)),
+		"summon_sec": float(item.get("summon_sec", -1.0)),
+	}
+	if float(item.get("summon_sec", 0)) <= 0.0:
+		data["summon_sec"] = -1.0
+	var actor: Node = ALLY_SCRIPT.new()
+	actor.name = "Summon_%s" % str(item.get("id", "unit"))
+	_ally_root.add_child(actor)
+	actor.bind_manager(self)
+	actor.setup_summon(data, balance)
+	var anchor := Vector2(420, 420)
+	for a in _allies:
+		if a != null and is_instance_valid(a) and not bool(a.get("is_summon")):
+			anchor = a.global_position
+			break
+	var slot := _allies.size()
+	actor.global_position = CombatFieldBounds.clamp_point(anchor + Vector2(36.0 + float(slot % 3) * 28.0, -24.0 - float(slot % 2) * 20.0), actor)
+	actor.died.connect(_on_combatant_died)
+	actor.hp_changed.connect(func(_c, _m): _ui.refresh())
+	_allies.append(actor)
+	var hold := float(data.get("summon_sec", -1.0))
+	if hold > 0.0:
+		log_combat("%s 소환 — %.0f초 유지" % [str(item.get("name", "")), hold])
+	else:
+		log_combat("%s 소환 — 이번 출정 동안 유지" % str(item.get("name", "")))
+
+
+func _tick_summons(delta: float) -> void:
+	var expired: Array = []
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or not bool(a.get("is_summon")):
+			continue
+		if bool(a.is_dead):
+			continue
+		var left := float(a.get("summon_time_left"))
+		if left < 0.0:
+			continue
+		left -= delta
+		a.summon_time_left = left
+		if left <= 0.0:
+			expired.append(a)
+	for a2 in expired:
+		log_combat("%s 소환 시간 종료" % str(a2.display_name))
+		_release_summon(a2)
+
+
+func _release_summon(who: Node) -> void:
+	if who == null or not is_instance_valid(who):
+		return
+	_allies.erase(who)
+	who.queue_free()
 
 
 func _most_wounded_ally() -> Node:
@@ -1070,9 +1230,19 @@ func _reload_dungeon_floor_encounter() -> void:
 func _prep_allies_for_next_encounter() -> void:
 	# Revive allies lightly for next fight and clear attack soft-locks.
 	# Capture death BEFORE reset_for_next_encounter() clears is_dead.
+	var kept_allies: Array = []
 	for a in _allies:
 		if a == null or not is_instance_valid(a):
 			continue
+		if bool(a.get("is_summon")):
+			if bool(a.get("is_dead")) or float(a.hp) <= 0.0:
+				a.queue_free()
+				continue
+			if a.has_method("reset_for_next_encounter"):
+				a.reset_for_next_encounter()
+			kept_allies.append(a)
+			continue
+		kept_allies.append(a)
 		var was_dead: bool = bool(a.get("is_dead")) or float(a.hp) <= 0.0
 		var hp_before: float = float(a.hp)
 		if a.has_method("reset_for_next_encounter"):
@@ -1083,6 +1253,7 @@ func _prep_allies_for_next_encounter() -> void:
 			a.hp = minf(float(a.hp_max), hp_before + float(a.hp_max) * 0.15)
 		if a.has_signal("hp_changed"):
 			a.hp_changed.emit(a.hp, a.hp_max)
+	_allies = kept_allies
 
 
 func room_id_safe() -> String:
@@ -1639,7 +1810,9 @@ func _on_combatant_died(who: Node) -> void:
 		var key := _ally_stance_key(who)
 		if key != "" and ally_stances.has(key):
 			ally_stances.erase(key)
-	if who != null and who.has_method("setup_from_enemy"):
+	if who != null and bool(who.get("is_summon")):
+		_release_summon(who)
+	elif who != null and who.has_method("setup_from_enemy"):
 		_accumulate_kill_rewards(who)
 	_check_end_conditions()
 	if who != null and who.has_method("setup_from_enemy") and phase == Phase.FIGHTING:
@@ -1704,7 +1877,7 @@ func _check_end_conditions() -> void:
 		return
 	var allies_alive := false
 	for a in _allies:
-		if a and not a.is_dead:
+		if a and not a.is_dead and not bool(a.get("is_summon")):
 			allies_alive = true
 			break
 	if not allies_alive:
@@ -1822,6 +1995,8 @@ func _settle_party_mp() -> void:
 		if a == null or not is_instance_valid(a):
 			continue
 		if not a.has_method("apply_saved_mp"):
+			continue
+		if bool(a.get("is_summon")):
 			continue
 		var restored: float = GameState.restore_mp_after_battle(str(a.member_id), float(a.mp), float(a.mp_max))
 		a.mp = restored
