@@ -44,7 +44,7 @@
         "3": 414,
         "4": 414
       },
-      "hunt_complete": 664,
+      "hunt_complete": 847,
       "dungeon_complete": 585,
       "hunt_path_target": 1200,
       "band_max": 24
@@ -63,7 +63,7 @@
         "3": 649,
         "4": 649
       },
-      "hunt_complete": 1098,
+      "hunt_complete": 1406,
       "dungeon_complete": 855,
       "hunt_path_target": 1920,
       "band_max": 36
@@ -82,7 +82,7 @@
         "3": 883,
         "4": 883
       },
-      "hunt_complete": 1419,
+      "hunt_complete": 1952,
       "dungeon_complete": 1122,
       "hunt_path_target": 2640,
       "band_max": 48
@@ -101,7 +101,7 @@
         "3": 1118,
         "4": 1118
       },
-      "hunt_complete": 1703,
+      "hunt_complete": 2492,
       "dungeon_complete": 1392,
       "hunt_path_target": 3360,
       "band_max": 60
@@ -120,7 +120,7 @@
         "3": 1352,
         "4": 1352
       },
-      "hunt_complete": 2077,
+      "hunt_complete": 3029,
       "dungeon_complete": 1661,
       "hunt_path_target": 4080,
       "band_max": 72
@@ -139,7 +139,7 @@
         "3": 1587,
         "4": 1587
       },
-      "hunt_complete": 2535,
+      "hunt_complete": 3586,
       "dungeon_complete": 1929,
       "hunt_path_target": 4800,
       "band_max": 84
@@ -158,7 +158,7 @@
         "3": 1822,
         "4": 1822
       },
-      "hunt_complete": 2860,
+      "hunt_complete": 4110,
       "dungeon_complete": 2199,
       "hunt_path_target": 5520,
       "band_max": 96
@@ -177,7 +177,7 @@
         "3": 413,
         "4": 413
       },
-      "hunt_complete": 88,
+      "hunt_complete": 772,
       "dungeon_complete": 749,
       "hunt_path_target": 1220,
       "band_max": 100
@@ -215,7 +215,7 @@
         "3": 5014,
         "4": 5014
       },
-      "hunt_complete": 8042,
+      "hunt_complete": 10256,
       "dungeon_complete": 7085,
       "hunt_path_target": 14533,
       "band_max": 223
@@ -234,7 +234,7 @@
         "3": 4976,
         "4": 4976
       },
-      "hunt_complete": 8418,
+      "hunt_complete": 10779,
       "dungeon_complete": 6555,
       "hunt_path_target": 14720,
       "band_max": 235
@@ -253,7 +253,7 @@
         "3": 5088,
         "4": 5088
       },
-      "hunt_complete": 8176,
+      "hunt_complete": 11246,
       "dungeon_complete": 6465,
       "hunt_path_target": 15211,
       "band_max": 247
@@ -272,7 +272,7 @@
         "3": 5259,
         "4": 5259
       },
-      "hunt_complete": 8010,
+      "hunt_complete": 11721,
       "dungeon_complete": 6548,
       "hunt_path_target": 15804,
       "band_max": 259
@@ -291,7 +291,7 @@
         "3": 5449,
         "4": 5449
       },
-      "hunt_complete": 8371,
+      "hunt_complete": 12207,
       "dungeon_complete": 6694,
       "hunt_path_target": 16444,
       "band_max": 271
@@ -310,7 +310,7 @@
         "3": 5656,
         "4": 5656
       },
-      "hunt_complete": 9035,
+      "hunt_complete": 12781,
       "dungeon_complete": 6875,
       "hunt_path_target": 17108,
       "band_max": 283
@@ -329,7 +329,7 @@
         "3": 5871,
         "4": 5871
       },
-      "hunt_complete": 9216,
+      "hunt_complete": 13242,
       "dungeon_complete": 7086,
       "hunt_path_target": 17787,
       "band_max": 295
@@ -348,7 +348,7 @@
         "3": 1256,
         "4": 1256
       },
-      "hunt_complete": 268,
+      "hunt_complete": 2348,
       "dungeon_complete": 2278,
       "hunt_path_target": 3710,
       "band_max": 300
@@ -386,7 +386,7 @@
         "3": 7314,
         "4": 7314
       },
-      "hunt_complete": 11731,
+      "hunt_complete": 14961,
       "dungeon_complete": 10335,
       "hunt_path_target": 21200,
       "band_max": 323
@@ -405,7 +405,7 @@
         "3": 7139,
         "4": 7139
       },
-      "hunt_complete": 12078,
+      "hunt_complete": 15466,
       "dungeon_complete": 9405,
       "hunt_path_target": 21120,
       "band_max": 335
@@ -424,7 +424,7 @@
         "3": 7190,
         "4": 7190
       },
-      "hunt_complete": 11555,
+      "hunt_complete": 15894,
       "dungeon_complete": 9136,
       "hunt_path_target": 21497,
       "band_max": 347
@@ -443,7 +443,7 @@
         "3": 7329,
         "4": 7329
       },
-      "hunt_complete": 11164,
+      "hunt_complete": 16337,
       "dungeon_complete": 9125,
       "hunt_path_target": 22027,
       "band_max": 359
@@ -462,7 +462,7 @@
         "3": 7497,
         "4": 7497
       },
-      "hunt_complete": 11518,
+      "hunt_complete": 16796,
       "dungeon_complete": 9211,
       "hunt_path_target": 22625,
       "band_max": 371
@@ -481,7 +481,7 @@
         "3": 7691,
         "4": 7691
       },
-      "hunt_complete": 12285,
+      "hunt_complete": 17377,
       "dungeon_complete": 9348,
       "hunt_path_target": 23262,
       "band_max": 383
@@ -500,7 +500,7 @@
         "3": 7895,
         "4": 7895
       },
-      "hunt_complete": 12393,
+      "hunt_complete": 17808,
       "dungeon_complete": 9529,
       "hunt_path_target": 23920,
       "band_max": 395
@@ -519,7 +519,7 @@
         "3": 1677,
         "4": 1677
       },
-      "hunt_complete": 357,
+      "hunt_complete": 3136,
       "dungeon_complete": 3042,
       "hunt_path_target": 4955,
       "band_max": 400

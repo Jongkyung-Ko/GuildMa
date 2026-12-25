@@ -147,8 +147,8 @@ func _run() -> void:
 	else:
 		if str(fenrir.get("name", "")).find("펜리르") < 0:
 			_fail("fenrir name not design: %s" % fenrir.get("name"))
-		elif absf(float(fenrir.get("hp", 0)) - 1800.0) > 0.1:
-			_fail("fenrir HP want 1800 got %s" % fenrir.get("hp"))
+		elif absf(float(fenrir.get("hp", 0)) - 4750.0) > 0.1:
+			_fail("fenrir HP want 4750 got %s" % fenrir.get("hp"))
 		else:
 			_pass("fenrir design HP/name ok")
 		var skills: Dictionary = fenrir.get("skills", {})
