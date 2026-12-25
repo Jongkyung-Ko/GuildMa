@@ -15,7 +15,7 @@ const FACILITY_ICON := {
 	"gate": "res://assets/sprites/buildings/gate.png",
 	"accounting": "res://assets/sprites/buildings/warehouse.png",
 	"workshop": "res://assets/sprites/buildings/blacksmith.png",
-	"mine": "res://assets/sprites/buildings/gate.png",
+	"mine": "res://assets/sprites/buildings/mine.png",
 }
 
 const INTERIOR := {
@@ -30,7 +30,7 @@ const INTERIOR := {
 	"gate": "res://assets/backgrounds/hunt_select.png",
 	"accounting": "res://assets/backgrounds/warehouse_interior.png",
 	"workshop": "res://assets/backgrounds/smith_interior.png",
-	"mine": "res://assets/backgrounds/hunt_select.png",
+	"mine": "res://assets/backgrounds/mine_interior.png",
 }
 
 const WorkshopPanelScript := preload("res://scripts/ui/workshop_panel.gd")
@@ -300,6 +300,8 @@ func _mount_inn_panel() -> void:
 
 
 func _rebuild_content() -> void:
+	if not is_inside_tree():
+		return
 	_refresh_gold()
 	if facility_id == "inn":
 		if not _inn_mode:
@@ -596,7 +598,10 @@ func _build_accounting() -> void:
 
 func _build_mine() -> void:
 	_content.add_child(UIStyle.label("광산", 20, UIStyle.GOLD_BRIGHT))
-	var castle_id := str(get_tree().root.get_meta("castle_town_id", ""))
+	var castle_id := ""
+	var tree := get_tree()
+	if tree != null:
+		castle_id = str(tree.root.get_meta("castle_town_id", ""))
 	if castle_id == "" and GameState != null:
 		castle_id = GameState.current_mine_castle_id()
 	if GameState == null or castle_id == "" or not GameState.player_owns_castle(castle_id):
@@ -604,9 +609,58 @@ func _build_mine() -> void:
 		return
 	var rem: int = GameState.castle_mine_remaining(castle_id)
 	var cap: int = GameState.castle_mine_max()
-	var remain_l := UIStyle.label("남은 마석 %d / %d" % [rem, cap], 18, UIStyle.GOLD_BRIGHT if rem > 0 else UIStyle.DANGER)
+	var win := DisplayServer.window_get_size()
+	var short := win.x <= 960 or win.y <= 480
+	var mine_tex_path := "res://assets/backgrounds/mine_interior.png"
+	if FileAccess.file_exists(mine_tex_path) or ResourceLoader.exists(mine_tex_path):
+		var frame := PanelContainer.new()
+		frame.name = "MineInteriorFrame"
+		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		frame.custom_minimum_size = Vector2(0, 92 if short else 176)
+		frame.clip_contents = true
+		var frame_style := StyleBoxFlat.new()
+		frame_style.bg_color = Color(0.04, 0.05, 0.08, 1.0)
+		frame_style.border_color = UIStyle.GOLD
+		frame_style.set_border_width_all(2)
+		frame_style.set_corner_radius_all(6)
+		frame_style.content_margin_left = 0
+		frame_style.content_margin_right = 0
+		frame_style.content_margin_top = 0
+		frame_style.content_margin_bottom = 0
+		frame.add_theme_stylebox_override("panel", frame_style)
+		var banner := TextureRect.new()
+		banner.name = "MineInterior"
+		banner.custom_minimum_size = Vector2(0, 88 if short else 172)
+		banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		banner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		UIStyle.apply_cover_texture(banner, load(mine_tex_path) as Texture2D)
+		frame.add_child(banner)
+		_content.add_child(frame)
+	var stats := HBoxContainer.new()
+	stats.name = "MineStatsRow"
+	stats.add_theme_constant_override("separation", 12)
+	var icon := TextureRect.new()
+	icon.name = "MineStoneIcon"
+	var icon_sz := 40.0 if short else 56.0
+	icon.custom_minimum_size = Vector2(icon_sz, icon_sz)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var stone_tex := ItemUI.load_icon(GameState.get_item("mana_stone"))
+	if stone_tex != null:
+		icon.texture = stone_tex
+	stats.add_child(icon)
+	var nums := VBoxContainer.new()
+	nums.add_theme_constant_override("separation", 2)
+	var yield_n: int = GameState.mine_yield_per_hour(castle_id)
+	var yield_l := UIStyle.label("채취량  시간당 %d개" % yield_n, 14 if short else 16, UIStyle.GOLD_BRIGHT)
+	yield_l.name = "MineYieldLabel"
+	nums.add_child(yield_l)
+	var remain_l := UIStyle.label("잔여량  %d / %d" % [rem, cap], 14 if short else 16, UIStyle.GOLD_BRIGHT if rem > 0 else UIStyle.DANGER)
 	remain_l.name = "MineRemainingLabel"
-	_content.add_child(remain_l)
+	nums.add_child(remain_l)
+	stats.add_child(nums)
+	_content.add_child(stats)
 	var cname := str(GameState.get_castle_marker(castle_id).get("name_ko", castle_id))
 	_content.add_child(UIStyle.label("%s 광산" % cname, 15, UIStyle.TEXT))
 	var hint := UIStyle.label(
@@ -618,11 +672,9 @@ func _build_mine() -> void:
 	_content.add_child(hint)
 	var stationed: Array = GameState.mine_parties_at(castle_id)
 	_content.add_child(UIStyle.label(
-		"보유 마석 %d  ·  배치 %d개 파티  ·  시간당 %d개" % [
-			GameState.mana_stones, stationed.size(), GameState.mine_yield_per_hour(castle_id)
-		],
-		15,
-		UIStyle.GOLD_BRIGHT
+		"배치 %d개 파티" % stationed.size(),
+		14,
+		UIStyle.TEXT_DIM
 	))
 	for pid in GameState.list_guild_party_ids():
 		var ids: Array = GameState.get_guild_party(str(pid))

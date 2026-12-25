@@ -197,10 +197,25 @@ func _run() -> void:
 	var remain_node := mine_scene.find_child("MineRemainingLabel", true, false) if mine_scene else null
 	if remain_node == null:
 		_fail("mine remaining label missing")
-	elif not ("/" in str(remain_node.get("text"))):
+	elif not ("잔여량" in str(remain_node.get("text")) and "/" in str(remain_node.get("text"))):
 		_fail("mine remaining label missing cap text: %s" % str(remain_node.get("text")))
 	else:
 		_pass("mine page shows remaining mana at the top")
+	var yield_node := mine_scene.find_child("MineYieldLabel", true, false) if mine_scene else null
+	if yield_node == null or not ("채취량" in str(yield_node.get("text"))):
+		_fail("mine yield label missing")
+	else:
+		_pass("mine page shows hourly yield next to the stone")
+	var stone_icon := mine_scene.find_child("MineStoneIcon", true, false) if mine_scene else null
+	if stone_icon == null or stone_icon.get("texture") == null:
+		_fail("mana stone icon missing on mine page")
+	else:
+		_pass("mine page shows mana stone item image")
+	var interior := mine_scene.find_child("MineInterior", true, false) if mine_scene else null
+	if interior == null or interior.get("texture") == null:
+		_fail("mana mine interior image missing")
+	else:
+		_pass("mine page shows mana mine image")
 	if mine_scene == null or mine_scene.find_child("MinePartyToggle_%s" % p1, true, false) == null:
 		_fail("mine party toggle missing")
 	else:
