@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Demon king walk / strike / skill pack checks. Not a visual PASS.
+## Demon king walk / strike / skill / hit / death pack checks. Not a visual PASS.
 ## godot4 --headless --path . -s res://scripts/core/validate_demon_king_anim.gd
 
 var _failed := 0
@@ -65,15 +65,31 @@ func _run() -> void:
 		_fail("attack/skill must be non-loop")
 	else:
 		_pass("attack/skill non-loop")
-	# Partial pack must not blank hit/death.
-	if sf.get_frame_count("hit") < 1 or sf.get_frame_count("death") < 1:
-		_fail("hit/death fell back to empty frames")
-	else:
-		var hit_tex: Texture2D = sf.get_frame_texture("hit", 0)
-		if hit_tex == null or hit_tex.get_width() < 8:
-			_fail("hit fallback texture too small")
+	for anim in ["hit", "death"]:
+		for i in range(4):
+			var hp := "%s/%s/%s_%02d.png" % [root_dir, anim, anim, i]
+			if not (ResourceLoader.exists(hp) or FileAccess.file_exists(hp)):
+				_fail("missing %s" % hp)
+				_finish()
+				return
+		if sf.get_frame_count(anim) != 4:
+			_fail("%s frame count %d != 4" % [anim, sf.get_frame_count(anim)])
 		else:
-			_pass("hit/death fall back to a real frame")
+			_pass("%s frames=4 fps=%.1f loop=%s" % [
+				anim, sf.get_animation_speed(anim), str(sf.get_animation_loop(anim))
+			])
+	if sf.get_animation_speed("hit") != 10.0:
+		_fail("hit fps %.1f != 10" % sf.get_animation_speed("hit"))
+	else:
+		_pass("hit fps=10")
+	if sf.get_animation_speed("death") != 6.0:
+		_fail("death fps %.1f != 6" % sf.get_animation_speed("death"))
+	else:
+		_pass("death fps=6")
+	if sf.get_animation_loop("hit") or sf.get_animation_loop("death"):
+		_fail("hit/death must be non-loop")
+	else:
+		_pass("hit/death non-loop")
 	# Fenrir pack stays intact.
 	var fen: SpriteFrames = SpriteFactory.enemy_frames("bosses/fenrir")
 	if fen.get_frame_count("attack") != 4 or fen.get_frame_count("walk") != 1:

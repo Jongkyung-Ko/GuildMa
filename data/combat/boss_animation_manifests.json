@@ -1,0 +1,63 @@
+{
+  "canvas": "512x512 RGBA PNG",
+  "shared": {
+    "attack": {"frames": 4, "fps": 8, "loop": false, "hitframe": 2},
+    "hit": {"frames": 4, "fps": 10, "loop": false},
+    "death": {"frames": 4, "fps": 6, "loop": false}
+  },
+  "bosses": {
+    "fenrir": {
+      "root": "res://assets/sprites/monsters/bosses/fenrir",
+      "animations": ["attack", "hit", "death"]
+    },
+    "malkav": {
+      "root": "res://assets/sprites/monsters/bosses/malkav",
+      "animations": ["attack", "hit", "death"]
+    },
+    "malachi": {
+      "root": "res://assets/sprites/monsters/bosses/malachi",
+      "animations": ["attack", "hit", "death"]
+    },
+    "gorgon": {
+      "root": "res://assets/sprites/monsters/bosses/gorgon",
+      "animations": ["attack", "hit", "death"]
+    },
+    "lilith": {
+      "root": "res://assets/sprites/monsters/bosses/lilith",
+      "animations": ["attack", "hit", "death"]
+    },
+    "bone_golem": {
+      "root": "res://assets/sprites/monsters/bosses/bone_golem",
+      "animations": ["walk", "attack", "hit", "death"],
+      "extra": {
+        "walk": {"frames": 4, "fps": 8, "loop": true}
+      }
+    },
+    "behemoth": {
+      "root": "res://assets/sprites/monsters/bosses/behemoth",
+      "animations": ["attack", "hit", "death"]
+    },
+    "vorak": {
+      "root": "res://assets/sprites/monsters/bosses/vorak",
+      "animations": ["attack", "hit", "death"]
+    },
+    "volcano_warden": {
+      "root": "res://assets/sprites/monsters/bosses/volcano_warden",
+      "animations": ["attack", "hit", "death"],
+      "clone_of": "vorak"
+    },
+    "morgana": {
+      "root": "res://assets/sprites/monsters/bosses/morgana",
+      "animations": ["attack", "hit", "death"]
+    },
+    "demon_king": {
+      "root": "res://assets/sprites/monsters/bosses/demon_king",
+      "animations": ["walk", "attack", "skill", "hit", "death"],
+      "extra": {
+        "walk": {"frames": 4, "fps": 8, "loop": true},
+        "skill": {"frames": 4, "fps": 8, "loop": false}
+      }
+    }
+  },
+  "note": "Every hunt, mission, dungeon, and siege boss uses a 4-frame attack/hit/death pack at Fenrir timing. Bone golem keeps walk. Demon king keeps walk and skill."
+}
