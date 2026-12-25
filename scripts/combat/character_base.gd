@@ -56,11 +56,14 @@ var cc_duration_mult: float = 1.0
 ## Item summons fight on the ally team. Monster summons keep enemy art.
 var is_summon: bool = false
 var summon_item_id: String = ""
+## Shared across world variants. A dragon stays one summon even if the item id differs.
+var summon_kind: String = ""
 var summon_monster: bool = false
 ## Seconds left for a timed summon. Negative means the summon lasts until HP hits 0.
 var summon_time_left: float = -1.0
 var _item_invulnerable: bool = false
 var _party_buff_mat: ShaderMaterial = null
+var _grade_tint_mat: ShaderMaterial = null
 var _party_buff_fx_t: float = 0.0
 var _party_sparkles: Node2D = null
 var _base_atk: float = 1.0
@@ -112,6 +115,7 @@ const ENEMY_SHEET_SCALE := 0.62
 ## Dragon, bone golem, and demon king summons read oversized on the hunt field.
 const LARGE_SUMMON_DRAW_SCALE := 0.7
 const PARTY_BUFF_SHADER := preload("res://shaders/party_buff_rainbow.gdshader")
+const GRADE_TINT_SHADER := preload("res://shaders/grade_tint.gdshader")
 ## Hunt skill cast overlay (full character + effect). Each manifest row carries the
 ## scale that maps its drawn body onto the combat sheet; bench casts are the sheet ×3.
 const SKILL_CAST_DEFAULT_SCALE := 1.0 / 3.0
@@ -238,6 +242,9 @@ func setup_summon(data: Dictionary, balance: Dictionary) -> void:
 	team = Team.ALLY
 	is_summon = true
 	summon_item_id = str(data.get("summon_item_id", data.get("id", "")))
+	summon_kind = str(data.get("summon_kind", summon_item_id))
+	if summon_kind == "":
+		summon_kind = summon_item_id
 	member_id = "summon_%s" % summon_item_id
 	display_name = str(data.get("name", "소환"))
 	job = str(data.get("job", "dps"))
@@ -302,11 +309,7 @@ func setup_from_enemy(data: Dictionary) -> void:
 	aggro_range = float(data.get("aggro_range", 900))
 	preferred_radius = attack_range * 0.72
 	preferred_angle = 0.0
-	_enemy_tint = Color(1, 1, 1, 1)
-	var c = data.get("color", null)
-	if typeof(c) == TYPE_ARRAY and c.size() >= 3:
-		var a := float(c[3]) if c.size() > 3 else 1.0
-		_enemy_tint = Color(float(c[0]), float(c[1]), float(c[2]), a)
+	_enemy_tint = _grade_tint(data)
 	heal_power = atk
 	if job == "healer":
 		var heal_src := matk if matk > 0.0 else atk
@@ -489,26 +492,34 @@ func _layout_overhead_ui() -> void:
 	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
 	var x_bias := float(formation_slot - 2) * 10.0 * rs
 	var y_bias := (-96.0 - absf(float(formation_slot - 2)) * 6.0) * rs
+	if _hp_bar:
+		_hp_bar.position = Vector2(-22.0 * rs + x_bias * 0.35, y_bias + 16.0 * rs)
 	if _name_label:
 		if team == Team.ENEMY and _uses_character_art():
 			# Sit under the feet so speech bubbles and damage numbers stay off the role name.
 			_name_label.size = Vector2(110.0 * rs, 16)
 			var side := float((formation_slot % 3) - 1) * 18.0 * rs
 			_name_label.position = Vector2(-55.0 * rs + side, 10.0 * rs)
+		elif team == Team.ENEMY and not is_summon:
+			_name_label.size = Vector2(132.0, 16)
+			var bar_y := _hp_bar.position.y if _hp_bar else -58.0 * rs
+			var stagger := float(formation_slot % 3) * 11.0
+			var side := float((formation_slot % 3) - 1) * 16.0
+			_name_label.position = Vector2(-66.0 + side, bar_y - 18.0 - stagger)
 		else:
 			_name_label.position = Vector2(-50.0 * rs + x_bias, y_bias)
-	if _hp_bar:
-		_hp_bar.position = Vector2(-22.0 * rs + x_bias * 0.35, y_bias + 16.0 * rs)
 
 
 func _refresh_visuals() -> void:
 	if _name_label:
 		_name_label.text = display_name
 		if team == Team.ENEMY:
-			_name_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.62))
-			if _uses_character_art():
-				_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
-				_name_label.add_theme_constant_override("outline_size", 4)
+			_name_label.add_theme_color_override("font_color", _grade_name_color())
+			_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+			_name_label.add_theme_constant_override("outline_size", 4)
+			if not is_summon:
+				_name_label.visible = true
+				_layout_overhead_ui()
 		else:
 			_name_label.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
 	if _hp_bar:
@@ -527,6 +538,7 @@ func _refresh_visuals() -> void:
 		_sprite_scale = _summon_monster_draw_scale()
 		_face_right = true
 		_sprite.modulate = Color(1, 1, 1, 1)
+		_apply_grade_material()
 	elif team == Team.ALLY or _uses_character_art():
 		var j := job if job != "" and job != "enemy" else "dps"
 		_sprite.sprite_frames = SpriteFactory.ally_frames(j, sprite_dir)
@@ -535,7 +547,7 @@ func _refresh_visuals() -> void:
 		_sprite_scale = BASE_SPRITE_SCALE * SpriteFactory.ally_scale(sprite_dir)
 		_face_right = team == Team.ALLY
 		if team == Team.ENEMY:
-			_sprite.modulate = _enemy_tint
+			_restore_sprite_tint()
 			if _name_label:
 				_name_label.visible = true
 				_name_label.size = Vector2(148, 16)
@@ -547,7 +559,7 @@ func _refresh_visuals() -> void:
 		_sprite_pivot = _enemy_center_pivot()
 		_sprite_scale = BASE_SPRITE_SCALE * ENEMY_SHEET_SCALE
 		_face_right = false
-		_sprite.modulate = _enemy_tint
+		_restore_sprite_tint()
 	_apply_sprite_pivot()
 	_apply_facing()
 	_set_anim_state(AnimState.IDLE)
@@ -558,7 +570,79 @@ func _refresh_visuals() -> void:
 
 
 func _is_large_summon() -> bool:
-	return summon_item_id in ["summon_dragon", "summon_golem", "summon_demon_king"]
+	var kind := summon_kind if summon_kind != "" else summon_item_id
+	return kind in ["summon_dragon", "summon_golem", "summon_demon_king"]
+
+
+func _grade_tint(data: Dictionary) -> Color:
+	## Hunt trash has no catalog color, and level rebuild drops color. Tint by grade.
+	var tier := str(data.get("tier", enemy_tier))
+	var boss := tier.begins_with("boss") or str(data.get("boss_id", "")) != "" or str(data.get("behavior", "")) == "boss"
+	var painted := _color_from_data(data)
+	if boss:
+		return painted if painted.a > 0.0 else Color(1.15, 0.48, 0.42, 1.0)
+	if tier == "enhanced":
+		return Color(1.15, 0.72, 0.28, 1.0)
+	if tier == "elite" or str(data.get("id", "")).begins_with("elite_"):
+		return Color(0.58, 0.48, 1.20, 1.0)
+	return painted if painted.a > 0.0 else Color(1, 1, 1, 1)
+
+
+func _uses_grade_shader() -> bool:
+	## Multiply modulate crushes green hunt sprites. Colorize enhanced and elite instead.
+	if team != Team.ENEMY or is_summon or summon_monster or is_dead:
+		return false
+	if enemy_tier.begins_with("boss"):
+		return false
+	return enemy_tier == "enhanced" or enemy_tier == "elite" or member_id.begins_with("elite_")
+
+
+func _restore_sprite_tint() -> void:
+	if _sprite == null:
+		return
+	if _uses_grade_shader():
+		_sprite.modulate = Color(1, 1, 1, 1)
+	elif team == Team.ENEMY:
+		_sprite.modulate = _enemy_tint
+	else:
+		_sprite.modulate = Color(1, 1, 1, 1)
+	_apply_grade_material()
+
+
+func _apply_grade_material() -> void:
+	if _sprite == null:
+		return
+	if _party_buff_mat != null and _sprite.material == _party_buff_mat:
+		return
+	if not _uses_grade_shader():
+		if _grade_tint_mat != null and _sprite.material == _grade_tint_mat:
+			_sprite.material = null
+		return
+	if _grade_tint_mat == null:
+		_grade_tint_mat = ShaderMaterial.new()
+		_grade_tint_mat.shader = GRADE_TINT_SHADER
+	var rgb := Vector3(1.0, 0.62, 0.22) if enemy_tier == "enhanced" else Vector3(0.52, 0.38, 1.05)
+	_grade_tint_mat.set_shader_parameter("grade_rgb", rgb)
+	_grade_tint_mat.set_shader_parameter("grade_mix", 0.62 if enemy_tier == "enhanced" else 0.70)
+	_sprite.material = _grade_tint_mat
+
+
+func _color_from_data(data: Dictionary) -> Color:
+	var c = data.get("color", null)
+	if typeof(c) != TYPE_ARRAY or c.size() < 3:
+		return Color(0, 0, 0, 0)
+	var a := float(c[3]) if c.size() > 3 else 1.0
+	return Color(float(c[0]), float(c[1]), float(c[2]), a)
+
+
+func _grade_name_color() -> Color:
+	if enemy_tier.begins_with("boss"):
+		return Color(1.0, 0.55, 0.42)
+	if enemy_tier == "enhanced":
+		return Color(1.0, 0.78, 0.38)
+	if enemy_tier == "elite":
+		return Color(0.72, 0.68, 1.0)
+	return Color(1.0, 0.72, 0.62)
 
 
 func _summon_monster_draw_scale() -> float:
@@ -858,7 +942,7 @@ func _physics_process(delta: float) -> void:
 	if _flash_t > 0.0:
 		_flash_t -= delta
 		if _sprite and _flash_t <= 0.0 and _anim_state != AnimState.HIT:
-			_sprite.modulate = _enemy_tint if team == Team.ENEMY else Color(1, 1, 1, 1)
+			_restore_sprite_tint()
 	_tick_bomb_flicker(delta)
 	if _move_slow_t > 0.0:
 		_move_slow_t -= delta
@@ -1416,7 +1500,7 @@ func reset_for_next_encounter() -> void:
 	_flash_t = 0.0
 	_set_anim_state(AnimState.IDLE)
 	if _sprite:
-		_sprite.modulate = Color(1, 1, 1, 1)
+		_restore_sprite_tint()
 		_play_anim("idle", true)
 	if _name_label:
 		_name_label.modulate = Color(1, 1, 1, 1)
@@ -1644,6 +1728,8 @@ func _die() -> void:
 		death_frames = _sprite.sprite_frames.get_frame_count("death")
 	_sync_party_buff_fx()
 	if _sprite:
+		if _grade_tint_mat != null and _sprite.material == _grade_tint_mat:
+			_sprite.material = null
 		_sprite.modulate = Color(0.55, 0.55, 0.6, 0.7)
 		_play_anim("death", true)
 		# Single-frame death (legacy): freeze pose. Multi-frame packs play out fully.
@@ -1802,7 +1888,7 @@ func _tick_bomb_flicker(delta: float) -> void:
 	if _bomb_flicker_t <= 0.0:
 		_bomb_flicker_t = 0.0
 		_sprite.visible = true
-		_sprite.modulate = _enemy_tint if team == Team.ENEMY else Color(1, 1, 1, 1)
+		_restore_sprite_tint()
 		return
 	_sprite.visible = int(_bomb_flicker_phase / 0.07) % 2 == 0
 
@@ -1960,6 +2046,7 @@ func _sync_party_buff_fx() -> void:
 	else:
 		if _sprite.material == _party_buff_mat:
 			_sprite.material = null
+			_apply_grade_material()
 		if _party_sparkles:
 			_party_sparkles.visible = false
 

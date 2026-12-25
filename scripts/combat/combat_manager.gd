@@ -637,7 +637,7 @@ func use_combat_item(item_id: String) -> Dictionary:
 	if bomb > 0.0 and _living_enemies().is_empty():
 		return {"ok": false, "reason": "피해를 줄 적이 없습니다"}
 	if summon_role != "":
-		if _living_summon(item_id) != null:
+		if _living_summon(_summon_kind(item)) != null:
 			return {"ok": false, "reason": "이미 소환되어 있습니다"}
 		if phase == Phase.DEFEAT:
 			return {"ok": false, "reason": "지금은 소환할 수 없습니다"}
@@ -723,9 +723,19 @@ func _living_enemies() -> Array:
 	return out
 
 
-func _living_summon(item_id: String) -> Node:
+func _summon_kind(item: Dictionary) -> String:
+	var kind := str(item.get("summon_kind", ""))
+	return kind if kind != "" else str(item.get("id", ""))
+
+
+func _living_summon(kind: String) -> Node:
 	for a in _allies:
-		if a != null and is_instance_valid(a) and not bool(a.is_dead) and str(a.get("summon_item_id")) == item_id:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		var live_kind := str(a.get("summon_kind"))
+		if live_kind == "":
+			live_kind = str(a.get("summon_item_id"))
+		if live_kind == kind or str(a.get("summon_item_id")) == kind:
 			return a
 	return null
 
@@ -839,6 +849,7 @@ func _spawn_item_summon(item: Dictionary) -> void:
 	var data := {
 		"id": str(item.get("id", "")),
 		"summon_item_id": str(item.get("id", "")),
+		"summon_kind": _summon_kind(item),
 		"name": str(item.get("name", "소환")),
 		"job": str(item.get("summon_job", "dps")),
 		"sub_job": str(item.get("summon_sub_job", "")),
@@ -1694,6 +1705,9 @@ func _apply_content_level_bonus(data: Dictionary) -> Dictionary:
 			rebuilt["content_level_bonus"] = bonus
 			if data.has("boss_id"):
 				rebuilt["boss_id"] = data.get("boss_id")
+			if data.has("color"):
+				rebuilt["color"] = data.get("color")
+			rebuilt["tier"] = tier
 			return rebuilt
 	if bonus <= 0:
 		return data

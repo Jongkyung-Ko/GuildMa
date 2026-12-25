@@ -15,6 +15,12 @@ const POTION_ORDER := [
 	"bot_mage", "bot_healer", "bot_archer",
 	"summon_dragon", "summon_golem", "summon_goblin",
 	"summon_demon_king", "summon_behemoth",
+	"elf_bot_mage", "elf_bot_healer", "elf_bot_archer",
+	"elf_summon_dragon", "elf_summon_golem", "elf_summon_goblin",
+	"elf_summon_demon_king", "elf_summon_behemoth",
+	"orc_bot_mage", "orc_bot_healer", "orc_bot_archer",
+	"orc_summon_dragon", "orc_summon_golem", "orc_summon_goblin",
+	"orc_summon_demon_king", "orc_summon_behemoth",
 ]
 
 var _manager: Node = null

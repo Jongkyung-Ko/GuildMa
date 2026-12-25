@@ -59,8 +59,122 @@ func _run() -> void:
 		return
 	if not await _check_siege_combat(sr, gs):
 		return
+	if not _check_world_summon_shop(gs):
+		return
+	if not await _check_world_summon_and_tint(sr, gs):
+		return
 	print("PASS party combat items hunt/dungeon/mission/siege")
 	quit(0)
+
+
+func _shop_has(gs: Node, item_id: String) -> bool:
+	for it in gs.shop_items_by_category("consumable"):
+		if str(it.get("id", "")) == item_id:
+			return true
+	return false
+
+
+func _check_world_summon_shop(gs: Node) -> bool:
+	gs.new_game()
+	var elf: Dictionary = gs.get_item("elf_summon_goblin")
+	var orc: Dictionary = gs.get_item("orc_summon_dragon")
+	if int(elf.get("summon_hp", 0)) != 173 or int(elf.get("summon_atk", 0)) != 27 or int(elf.get("price", 0)) != 1600:
+		_fail("elf goblin stats %s" % str(elf))
+		return false
+	if str(elf.get("name", "")) != "달빛 고블린 소환" or str(elf.get("summon_kind", "")) != "summon_goblin":
+		_fail("elf goblin name/kind")
+		return false
+	if int(orc.get("summon_hp", 0)) != 432 or int(orc.get("price", 0)) != 8400 or str(orc.get("name", "")) != "잿불 드래곤 소환":
+		_fail("orc dragon stats %s" % str(orc))
+		return false
+	root.set_meta("village_town_id", "elderwood")
+	if not _shop_has(gs, "summon_goblin") or _shop_has(gs, "elf_summon_goblin") or _shop_has(gs, "orc_summon_goblin"):
+		_fail("human shop summon filter")
+		return false
+	root.set_meta("village_town_id", "silvaren")
+	if _shop_has(gs, "summon_goblin") or not _shop_has(gs, "elf_summon_goblin") or _shop_has(gs, "orc_summon_goblin"):
+		_fail("elf shop summon filter")
+		return false
+	root.set_meta("village_town_id", "bloodbanner")
+	if _shop_has(gs, "summon_goblin") or _shop_has(gs, "elf_summon_goblin") or not _shop_has(gs, "orc_summon_goblin"):
+		_fail("orc shop summon filter")
+		return false
+	root.set_meta("village_town_id", "elderwood")
+	print("OK world summon shop")
+	return true
+
+
+func _check_world_summon_and_tint(sr: Node, gs: Node) -> bool:
+	gs.new_game()
+	gs.add_item("summon_goblin", 1)
+	gs.add_item("elf_summon_goblin", 1)
+	gs.add_item("elf_summon_dragon", 1)
+	sr.go_hunt("elf_beginner_forest", true)
+	var combat: Node = await _wait_combat()
+	if combat == null or not bool(combat.is_hunt_combat()):
+		_fail("elf hunt missing")
+		return false
+	var goblin: Dictionary = combat.use_combat_item("summon_goblin")
+	if not bool(goblin.get("ok", false)):
+		_fail("human goblin in elf hunt %s" % str(goblin))
+		return false
+	var again: Dictionary = combat.use_combat_item("elf_summon_goblin")
+	if bool(again.get("ok", false)) or int(gs.inventory_qty("elf_summon_goblin")) != 1:
+		_fail("same role summon should refuse across worlds %s" % str(again))
+		return false
+	var dragon: Dictionary = combat.use_combat_item("elf_summon_dragon")
+	if not bool(dragon.get("ok", false)):
+		_fail("elf dragon %s" % str(dragon))
+		return false
+	var dragon_hp := -1.0
+	for a in combat.get_allies():
+		if a != null and is_instance_valid(a) and str(a.get("summon_item_id")) == "elf_summon_dragon":
+			dragon_hp = float(a.hp_max)
+			if str(a.get("summon_kind")) != "summon_dragon":
+				_fail("elf dragon kind %s" % str(a.get("summon_kind")))
+				return false
+	if absf(dragon_hp - 432.0) > 0.5:
+		_fail("elf dragon hp %.1f" % dragon_hp)
+		return false
+	var EnemyScript: Script = load("res://scripts/combat/enemy_base.gd")
+	var normal: Node = EnemyScript.new()
+	var elite: Node = EnemyScript.new()
+	var enhanced: Node = EnemyScript.new()
+	root.add_child(normal)
+	root.add_child(elite)
+	root.add_child(enhanced)
+	normal.setup_from_enemy({"id": "elf_forest_goblin", "name": "숲 정령", "sprite": "goblin", "tier": "normal", "hp": 100, "atk": 10, "def": 4})
+	elite.setup_from_enemy({"id": "elite_elf_forest_goblin", "name": "엘리트 숲 정령", "sprite": "goblin", "tier": "elite", "hp": 100, "atk": 10, "def": 4})
+	enhanced.setup_from_enemy({"id": "elf_forest_goblin", "name": "숲 정령(강화)", "sprite": "goblin", "tier": "enhanced", "hp": 100, "atk": 10, "def": 4})
+	var nt: Color = normal._enemy_tint
+	var et: Color = elite._enemy_tint
+	var ht: Color = enhanced._enemy_tint
+	normal.queue_free()
+	elite.queue_free()
+	enhanced.queue_free()
+	if nt.is_equal_approx(Color(1, 1, 1, 1)) == false:
+		_fail("normal tint %s" % str(nt))
+		return false
+	if et.is_equal_approx(nt) or ht.is_equal_approx(nt) or et.is_equal_approx(ht):
+		_fail("grade tints not distinct n=%s e=%s h=%s" % [str(nt), str(et), str(ht)])
+		return false
+	var live_elite := false
+	var live_normal := false
+	for e in combat.get_enemies():
+		if e == null or not is_instance_valid(e):
+			continue
+		if str(e.enemy_tier) == "elite":
+			live_elite = true
+			if Color(e._enemy_tint).is_equal_approx(Color(1, 1, 1, 1)):
+				_fail("live elite kept normal tint")
+				return false
+		elif str(e.enemy_tier) == "normal":
+			live_normal = true
+	if not live_normal:
+		_fail("elf hunt spawned no normal monster")
+		return false
+	print("OK world summon and tint elite_live=%s" % str(live_elite))
+	return true
 
 
 func _check_mode(sr: Node, gs: Node, mode: String) -> bool:
