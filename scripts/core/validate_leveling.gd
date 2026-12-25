@@ -170,7 +170,7 @@ func _run() -> void:
 		_pass("orc scout catalog matches design level 306")
 
 	var orc_boss: Dictionary = gs.call("get_boss_def", "orc_fenrir")
-	if absf(float(orc_boss.get("hp", 0)) - 36421.0) > 0.1 or int(orc_boss.get("level", 0)) != 311:
+	if absf(float(orc_boss.get("hp", 0)) - 160350.0) > 0.1 or int(orc_boss.get("level", 0)) != 311:
 		_fail("orc fenrir runtime HP %s level %s" % [orc_boss.get("hp"), orc_boss.get("level")])
 	else:
 		_pass("orc fenrir runtime stats match design level 311")

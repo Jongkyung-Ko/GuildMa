@@ -59,10 +59,10 @@ func _run() -> void:
 	var concurrent_ok := true
 	var ranges := {
 		"beginner_forest": [4, 6],
-		"blue_meadow": [12, 16],
-		"twilight_ruins": [14, 20],
-		"cursed_marsh": [18, 24],
-		"abyss_border": [24, 30],
+		"blue_meadow": [5, 7],
+		"twilight_ruins": [5, 7],
+		"cursed_marsh": [5, 7],
+		"abyss_border": [5, 7],
 	}
 	for hid in ranges.keys():
 		var h: Dictionary = by_id.get(hid, {})
@@ -90,10 +90,25 @@ func _run() -> void:
 	var map5: Dictionary = MazeGenerator.generate(h5, 42)
 	var n1 := _avg_monster_count(map1)
 	var n5 := _avg_monster_count(map5)
-	if n5 <= n1:
-		_fail("tier5 avg monsters %.1f should exceed tier1 %.1f" % [n5, n1])
+	if n1 < 3.0 or n1 > 6.5 or n5 < 4.0 or n5 > 7.5:
+		_fail("pack sizes out of fight-time band (t1 avg=%.1f t5 avg=%.1f)" % [n1, n5])
 	else:
-		_pass("tier spawn scales (t1 avg=%.1f t5 avg=%.1f)" % [n1, n5])
+		_pass("pack sizes stay in fight-time band (t1 avg=%.1f t5 avg=%.1f)" % [n1, n5])
+
+	var elite_room_ok := true
+	for rid in map1.get("rooms", {}).keys():
+		var er: Dictionary = map1["rooms"][rid]
+		if str(er.get("room_type")) != "elite":
+			continue
+		var elite_n := 0
+		for eid in er.get("monsters", []):
+			if str(eid).begins_with("elite_"):
+				elite_n += 1
+		if elite_n != 2:
+			_fail("elite room elite count=%d" % elite_n)
+			elite_room_ok = false
+	if elite_room_ok:
+		_pass("elite room keeps two elites")
 
 	# Boss room is single named boss
 	var boss_room_ok := true
