@@ -54,6 +54,7 @@ class WarehousePanelRoot extends Control:
 	var _refreshing: bool = false
 	var _fitting: bool = false
 	var _fit_key: String = ""
+	var _fitted_strip_w: float = 0.0
 	var _tile: float = 88.0
 	var _portrait: float = 80.0
 	var _card_w: float = 118.0
@@ -98,6 +99,43 @@ class WarehousePanelRoot extends Control:
 				return r
 		return Vector2(1280, 720)
 
+	func _compact_window() -> bool:
+		var win := DisplayServer.window_get_size()
+		return win.y > 0 and win.y < 520
+
+	func _badge_fs() -> int:
+		if _compact_window():
+			return 18
+		return 12 if _tile < 80.0 else 14
+
+	func _fit_member_cards(strip_w: float) -> void:
+		var sep := float(_gap + 2)
+		var min_card := maxf(56.0, floorf(_tile * 1.28))
+		var fitted := min_card
+		var n := 1
+		while n <= 16:
+			var card := floorf((strip_w - sep * float(n - 1)) / float(n))
+			if card < min_card:
+				break
+			fitted = card
+			n += 1
+		_card_w = fitted
+		_card_h = maxf(58.0, _card_w + 6.0)
+		_portrait = maxf(42.0, _card_w - 8.0)
+		_worn = maxf(14.0, floorf(_card_w * WORN_OF_CARD))
+		_strip_h = _name_h + _card_h + 8.0
+		_fitted_strip_w = strip_w
+
+	func _snap_member_scroll() -> void:
+		if _member_scroll == null or not is_instance_valid(_member_scroll):
+			return
+		var pitch := _card_w + float(_gap + 2)
+		if pitch < 8.0:
+			return
+		var snapped := int(round(float(_member_scroll.scroll_horizontal) / pitch) * pitch)
+		_member_scroll.scroll_horizontal = snapped
+		_member_scroll_x = snapped
+
 	func _panel_size() -> Vector2:
 		if size.x > 80.0 and size.y > 80.0:
 			return size
@@ -135,18 +173,11 @@ class WarehousePanelRoot extends Control:
 			tile = clampf(tile, 44.0 if short else 62.0, 104.0)
 		_tile = tile
 		_cols = COLS
-		_card_w = maxf(56.0, floorf(_tile * CARD_OF_TILE))
-		_card_h = maxf(58.0, _card_w + 6.0)
-		_portrait = maxf(42.0, _card_w - 8.0)
-		_worn = maxf(14.0, floorf(_card_w * WORN_OF_CARD))
-		_strip_h = _name_h + _card_h + 8.0
+		_fit_member_cards(grid_w)
 		var spread := int(floor((grid_w - _tile * float(COLS)) / float(COLS - 1)))
-		# Near the 1280 design width, stretch gaps just enough for eight columns
-		# to fill the row. A much wider expanded canvas keeps the demo gap.
-		if panel.x < 1200.0:
-			_hsep = maxi(_gap, spread)
-		else:
-			_hsep = _gap
+		# Eight columns fill the inventory row, including the wider canvas used
+		# by a short landscape window.
+		_hsep = maxi(_gap, spread)
 		_detail_icon = clampf(floorf(_tile * DETAIL_ICON_OF_TILE), 56.0, 148.0)
 		_bottom_face_sz = maxf(36.0, floorf(_tile * BOTTOM_FACE_OF_TILE))
 		_slot = maxf(32.0, floorf(_tile * SLOT_OF_TILE))
@@ -154,7 +185,7 @@ class WarehousePanelRoot extends Control:
 		_name_fs = 12 if short or _tile < 74.0 else 15
 		_body_fs = 15 if _detail_w >= 250.0 else 13
 		_title_fs = 22 if _detail_w >= 250.0 else 17
-		_fit_key = "%d:%d:%d:%d:%d:%d" % [int(panel.x), int(panel.y), int(_tile), int(_card_w), _hsep, int(_detail_w)]
+		_fit_key = "%d:%d:%d:%d:%d:%d:%d" % [int(panel.x), int(panel.y), int(_tile), int(_card_w), _hsep, int(_detail_w), _badge_fs()]
 
 	func _on_resized() -> void:
 		if _fitting:
@@ -206,6 +237,7 @@ class WarehousePanelRoot extends Control:
 	func _restore_scroll() -> void:
 		if _member_scroll != null and is_instance_valid(_member_scroll):
 			_member_scroll.scroll_horizontal = _member_scroll_x
+			_snap_member_scroll()
 		if _scroll != null and is_instance_valid(_scroll):
 			_scroll.scroll_vertical = _grid_scroll_y
 
@@ -221,6 +253,10 @@ class WarehousePanelRoot extends Control:
 		_member_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_member_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_member_scroll.custom_minimum_size = Vector2(0, _strip_h)
+		_member_scroll.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and not ev.pressed:
+				call_deferred("_snap_member_scroll")
+		)
 		_member_list = HBoxContainer.new()
 		_member_list.add_theme_constant_override("separation", _gap + 2)
 		_member_list.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -350,6 +386,13 @@ class WarehousePanelRoot extends Control:
 	func _apply_tile_sizes() -> void:
 		if _grid == null or not is_instance_valid(_grid):
 			return
+		if _member_scroll != null and is_instance_valid(_member_scroll) and _member_scroll.size.x > 80.0:
+			if absf(_member_scroll.size.x - _fitted_strip_w) > 8.0 and not _fitting:
+				_fitting = true
+				_fit_member_cards(_member_scroll.size.x)
+				_rebuild_layout()
+				_fitting = false
+				return
 		if _grid_center != null and is_instance_valid(_grid_center):
 			_grid_center.custom_minimum_size = Vector2(0, 0)
 		if _detail_body != null and is_instance_valid(_detail_body) and _detail_panel != null and is_instance_valid(_detail_panel):
@@ -589,7 +632,7 @@ class WarehousePanelRoot extends Control:
 		icon.offset_bottom = -inset
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(icon)
-		var badge_fs := 12 if _tile < 80.0 else 14
+		var badge_fs := _badge_fs()
 		if enhance > 0:
 			var enh := UIStyle.label("+%d" % enhance, badge_fs, UIStyle.GOLD_BRIGHT)
 			enh.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -597,13 +640,16 @@ class WarehousePanelRoot extends Control:
 			enh.offset_left = 4
 			enh.offset_top = 1
 			btn.add_child(enh)
-		var badge := UIStyle.label("x%d" % qty, badge_fs, UIStyle.TEXT)
+		var badge := UIStyle.label("x%d" % qty, badge_fs, UIStyle.GOLD_BRIGHT)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.95))
+		badge.add_theme_constant_override("outline_size", 4 if _compact_window() else 3)
 		badge.set_anchors_preset(PRESET_BOTTOM_RIGHT)
-		badge.offset_left = -40
-		badge.offset_top = -18
-		badge.offset_right = -4
+		var badge_h := float(badge_fs) + 8.0
+		badge.offset_left = -56
+		badge.offset_top = -badge_h
+		badge.offset_right = -3
 		badge.offset_bottom = -1
 		btn.add_child(badge)
 		var id_copy := id
@@ -816,8 +862,8 @@ class WarehousePanelRoot extends Control:
 		var frame := Panel.new()
 		frame.custom_minimum_size = Vector2(size, size)
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.05, 0.045, 0.055, 1)
-		style.border_color = Color(0.62, 0.5, 0.22, 1)
+		style.bg_color = Color(0.08, 0.07, 0.06, 1)
+		style.border_color = Color(0.86, 0.70, 0.32, 1)
 		style.set_border_width_all(1)
 		style.set_corner_radius_all(3)
 		frame.add_theme_stylebox_override("panel", style)
