@@ -610,46 +610,56 @@ func _build_mine() -> void:
 	var cname := str(GameState.get_castle_marker(castle_id).get("name_ko", castle_id))
 	_content.add_child(UIStyle.label("%s 광산" % cname, 15, UIStyle.TEXT))
 	var hint := UIStyle.label(
-		"파티원을 광산에 보내면 몬스터를 막으며 일합니다. 별도 전투는 없고, 게임 1시간마다 배치 인원 1명당 마석 1개를 캡니다. 이 성은 최대 %d개까지 캘 수 있습니다. 배치된 길드원은 출정과 공성에 나가지 않습니다." % cap,
+		"파티를 광산에 보내면 몬스터를 막으며 일합니다. 별도 전투는 없고, 게임 1시간마다 배치한 파티 1개당 마석 1개를 캡니다. 파티가 많을수록 채취량이 늘어납니다. 이 성은 최대 %d개까지 캘 수 있습니다. 배치된 파티는 출정과 공성에 나가지 않습니다." % cap,
 		13,
 		UIStyle.TEXT_DIM
 	)
 	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_content.add_child(hint)
-	var stationed: Array = GameState.mine_workers_at(castle_id)
+	var stationed: Array = GameState.mine_parties_at(castle_id)
 	_content.add_child(UIStyle.label(
-		"보유 마석 %d  ·  배치 %d명  ·  시간당 %d개" % [
+		"보유 마석 %d  ·  배치 %d개 파티  ·  시간당 %d개" % [
 			GameState.mana_stones, stationed.size(), GameState.mine_yield_per_hour(castle_id)
 		],
 		15,
 		UIStyle.GOLD_BRIGHT
 	))
-	for m in GameState.members:
-		var mid := str(m.get("id", ""))
+	for pid in GameState.list_guild_party_ids():
+		var ids: Array = GameState.get_guild_party(str(pid))
+		var names: PackedStringArray = PackedStringArray()
+		for mid in ids:
+			names.append(str(GameState.get_member_by_id(str(mid)).get("name", mid)))
+		var roster := ", ".join(names) if names.size() > 0 else "인원 없음"
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		var here := GameState.is_mine_worker_at(mid, castle_id)
-		var elsewhere := (not here) and GameState.is_mine_worker(mid)
+		var here := GameState.is_mine_party_at(str(pid), castle_id)
+		var elsewhere := (not here) and GameState.is_mine_party(str(pid))
+		var party: Dictionary = GameState._party_by_id(str(pid))
+		var busy := str(party.get("duty_status", "")) == "running" and not here
 		var mark := ""
 		if here:
 			mark = "  · 채굴 중"
 		elif elsewhere:
 			mark = "  · 다른 성 채굴 중"
-		var info := UIStyle.label("%s  %s%s" % [
-			str(m.get("name", mid)),
-			UIStyle.job_name(m.get("job")),
+		elif busy:
+			mark = "  · 업무 중"
+		var info := UIStyle.label("%s  %d명  %s%s" % [
+			GameState.guild_party_label(str(pid)),
+			ids.size(),
+			roster,
 			mark,
 		], 14, UIStyle.TEXT)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(info)
 		var btn := Button.new()
+		btn.name = "MinePartyToggle_%s" % str(pid)
 		btn.text = "복귀" if here else "광산 배치"
 		btn.custom_minimum_size = Vector2(96, 34)
-		btn.disabled = (not here) and rem <= 0
+		btn.disabled = (not here) and (rem <= 0 or ids.is_empty() or busy)
 		UIStyle.apply_button(btn)
 		btn.pressed.connect(func():
-			GameState.toggle_mine_worker(mid, castle_id)
+			GameState.toggle_mine_party(str(pid), castle_id)
 		)
 		row.add_child(btn)
 		_content.add_child(row)

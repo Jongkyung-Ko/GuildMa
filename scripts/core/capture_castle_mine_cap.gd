@@ -31,8 +31,13 @@ func _run() -> void:
 	gs.new_game()
 	gs.capture_castle("eldria")
 	gs.mana_stones = 12
-	if gs.members.size() > 0:
-		gs.toggle_mine_worker(str(gs.members[0].get("id", "")), "eldria")
+	var pids: Array = gs.list_guild_party_ids()
+	var assigned := 0
+	for raw in pids:
+		if assigned >= 2:
+			break
+		if gs.toggle_mine_party(str(raw), "eldria"):
+			assigned += 1
 
 	for spec in SIZES:
 		await _resize(spec["size"])

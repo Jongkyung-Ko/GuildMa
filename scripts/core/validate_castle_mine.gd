@@ -62,29 +62,46 @@ func _run() -> void:
 		_pass("heaven sword beats shop weapons (%d > %d)" % [int(sword.get("atk", 0)), shop_best])
 
 	var mid := str(gs.get("members")[0].get("id", ""))
-	if not bool(gs.call("toggle_mine_worker", mid)):
-		_fail("could not assign miner")
+	var pids: Array = gs.call("list_guild_party_ids")
+	if pids.size() < 2:
+		_fail("need at least two parties to test mine yield")
+		_finish()
+		return
+	var p1 := str(pids[0])
+	var p2 := str(pids[1])
+	if not bool(gs.call("toggle_mine_party", p1, "eldria")):
+		_fail("could not assign mining party")
 	else:
-		_pass("miner assigned")
+		_pass("mining party assigned")
 	var expedition: Array = gs.call("expedition_members")
 	var miner_still_out := false
 	for row in expedition:
 		if typeof(row) == TYPE_DICTIONARY and str(row.get("id", "")) == mid:
 			miner_still_out = true
-	if miner_still_out:
-		_fail("mining member still listed for expedition")
+	if miner_still_out and bool(gs.call("is_mine_worker", mid)):
+		_fail("mining party member still listed for expedition")
 	else:
-		_pass("mining member stays out of the expedition")
+		_pass("mining party stays out of the expedition")
 	var before := int(gs.get("mana_stones"))
 	gs.call("advance_game_minutes", 60)
 	if int(gs.get("mana_stones")) != before + 1:
-		_fail("one miner should yield 1 mana stone per hour, got %d" % int(gs.get("mana_stones")))
+		_fail("one mining party should yield 1 mana stone per hour, got %d" % int(gs.get("mana_stones")))
 	else:
-		_pass("mine yields mana stones each game hour")
-	if int(gs.call("castle_mine_remaining", "eldria")) != gs.call("castle_mine_max") - 1:
-		_fail("eldria remaining should drop by 1, got %d" % int(gs.call("castle_mine_remaining", "eldria")))
+		_pass("mine yields one stone per party each game hour")
+	if not bool(gs.call("toggle_mine_party", p2, "eldria")):
+		_fail("could not assign second mining party")
 	else:
-		_pass("castle remaining drops with extraction")
+		_pass("second mining party assigned")
+	var before_two := int(gs.get("mana_stones"))
+	gs.call("advance_game_minutes", 60)
+	if int(gs.get("mana_stones")) != before_two + 2:
+		_fail("two parties should yield 2, got +%d" % (int(gs.get("mana_stones")) - before_two))
+	else:
+		_pass("more parties increase hourly yield")
+	if int(gs.call("castle_mine_remaining", "eldria")) != gs.call("castle_mine_max") - 3:
+		_fail("eldria remaining should drop by 3, got %d" % int(gs.call("castle_mine_remaining", "eldria")))
+	else:
+		_pass("castle remaining drops with party extraction")
 	gs.call("capture_castle", "lunasil")
 	if int(gs.call("castle_mine_remaining", "lunasil")) != gs.call("castle_mine_max"):
 		_fail("other castle remaining should stay at cap, got %d" % int(gs.call("castle_mine_remaining", "lunasil")))
@@ -101,10 +118,6 @@ func _run() -> void:
 	else:
 		_pass("depleted mine yields nothing")
 	eldria_row["remaining"] = 2
-	var mid2 := ""
-	if gs.get("members").size() > 1:
-		mid2 = str(gs.get("members")[1].get("id", ""))
-		gs.call("toggle_mine_worker", mid2, "eldria")
 	var before_cap := int(gs.get("mana_stones"))
 	gs.call("advance_game_minutes", 60)
 	var after_cap := int(gs.get("mana_stones"))
@@ -188,6 +201,10 @@ func _run() -> void:
 		_fail("mine remaining label missing cap text: %s" % str(remain_node.get("text")))
 	else:
 		_pass("mine page shows remaining mana at the top")
+	if mine_scene == null or mine_scene.find_child("MinePartyToggle_%s" % p1, true, false) == null:
+		_fail("mine party toggle missing")
+	else:
+		_pass("mine page lists parties not individuals")
 	sr.call("go_facility", "workshop")
 	await process_frame
 	await process_frame
