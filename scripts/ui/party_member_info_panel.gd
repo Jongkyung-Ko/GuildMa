@@ -9,6 +9,7 @@ signal closed
 
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
 const DETAIL_PORTRAIT_DIR := "res://assets/sprites/characters/party_detail/"
+const LookCatalogScript = preload("res://scripts/combat/look_catalog.gd")
 const CP_ICON := "res://assets/ui/party/summary_icons/icon_combat.png"
 
 const JOB_ICON := {
@@ -1154,7 +1155,7 @@ func _play_skill_demo() -> void:
 	if m.is_empty():
 		return
 	var job := str(m.get("job", "dps"))
-	var cast := SkillCatalog.cast_frames(_selected_skill, str(m.get("sprite_dir", "")))
+	var cast := SkillCatalog.cast_frames(_selected_skill, LookCatalogScript.draw_dir(m))
 	if cast != null:
 		_demo_sprite = AnimatedSprite2D.new()
 		_demo_sprite.name = "SkillCast"
@@ -1185,7 +1186,7 @@ func _play_skill_demo() -> void:
 		return
 	var demo := str(meta.get("demo", "idle"))
 	var fx_kind := str(meta.get("fx", ""))
-	var frames := SpriteFactory.ally_frames(job, str(m.get("sprite_dir", "")))
+	var frames := SpriteFactory.ally_frames(job, LookCatalogScript.draw_dir(m))
 	if frames == null:
 		return
 	var anim := StringName(demo)

@@ -1,5 +1,6 @@
 extends Control
 
+const LookCatalogScript = preload("res://scripts/combat/look_catalog.gd")
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
 const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "warehouse", "accounting", "workshop", "mine"]
 
@@ -1072,7 +1073,7 @@ func _portrait_for(job: String) -> Texture2D:
 func _idle_frame_for(member: Dictionary) -> Texture2D:
 	## Prefer combat idle sheet (hunt visual) over low-res portrait thumbs.
 	var job := str(member.get("job", "dps"))
-	var sprite_dir := str(member.get("sprite_dir", ""))
+	var sprite_dir := LookCatalogScript.draw_dir(member)
 	var sheet := sprite_dir + "/combat_00.png" if sprite_dir != "" else "res://assets/sprites/characters/%s/combat_00.png" % job
 	if ResourceLoader.exists(sheet):
 		return load(sheet) as Texture2D
