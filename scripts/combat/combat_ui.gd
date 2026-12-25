@@ -771,6 +771,8 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 		name_color = UIStyle.GOLD_BRIGHT
 	elif is_selected and not dead:
 		name_color = Color(0.55, 0.88, 1.0)
+	elif not is_ally and not dead and u.has_method("_grade_name_color"):
+		name_color = u._grade_name_color()
 	var name_l := UIStyle.label(dname, 11, name_color)
 	name_l.clip_text = true
 	name_l.custom_minimum_size.x = 78 if is_ally else 70

@@ -421,6 +421,9 @@ func item_available_in_shop(item: Dictionary, village_id: String = "") -> bool:
 	var max_v := int(item.get("max_design_village", 0))
 	if max_v > 0 and band > max_v:
 		return false
+	var shop_world := str(item.get("shop_world", ""))
+	if shop_world != "" and shop_world != world_id_for_village(vid):
+		return false
 	return true
 
 

@@ -71,6 +71,8 @@ func _apply_tint_from_data(data: Dictionary) -> void:
 	if _uses_painted_idle():
 		if _sprite:
 			_sprite.modulate = Color(1, 1, 1, 1)
+			if _sprite.material != null and _sprite.material == _grade_tint_mat:
+				_sprite.material = null
 		_enemy_tint = Color(1, 1, 1, 1)
 		return
 	var c = data.get("color", null)

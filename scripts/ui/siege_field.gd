@@ -633,12 +633,20 @@ func bomb_fx_burst_count() -> int:
 	return n
 
 
-func _living_summon(item_id: String):
+func _summon_kind(item: Dictionary) -> String:
+	var kind := str(item.get("summon_kind", ""))
+	return kind if kind != "" else str(item.get("id", ""))
+
+
+func _living_summon(kind: String):
 	for uid in _summons.keys():
 		var fighter = fighters.get(uid)
 		if fighter == null or not is_instance_valid(fighter) or bool(fighter.is_dead):
 			continue
-		if str(fighter.get("summon_item_id")) == item_id:
+		var live_kind := str(fighter.get("summon_kind"))
+		if live_kind == "":
+			live_kind = str(fighter.get("summon_item_id"))
+		if live_kind == kind or str(fighter.get("summon_item_id")) == kind:
 			return fighter
 	return null
 
@@ -648,7 +656,7 @@ func _use_party_summon(item: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
 	var item_id := str(item.get("id", ""))
 	var name := str(item.get("name", item_id))
-	if _living_summon(item_id) != null:
+	if _living_summon(_summon_kind(item)) != null:
 		return {"ok": false, "reason": "이미 소환되어 있습니다"}
 	if not GameState.remove_item(item_id, 1):
 		return {"ok": false, "reason": "아이템이 없습니다"}
@@ -661,6 +669,7 @@ func _use_party_summon(item: Dictionary) -> Dictionary:
 	var data := {
 		"id": item_id,
 		"summon_item_id": item_id,
+		"summon_kind": _summon_kind(item),
 		"name": name,
 		"job": str(item.get("summon_job", "dps")),
 		"sub_job": str(item.get("summon_sub_job", "")),
