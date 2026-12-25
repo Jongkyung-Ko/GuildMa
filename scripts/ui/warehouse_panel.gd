@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WarehousePanel
 
-## Warehouse: bag on the left, scrollable guild list in the center, selected member actions on the right.
+## Warehouse: member faces across the top, large item icons, selected-item detail on the right.
 
 const SLOT_LABEL := {"weapon": "무기", "armor": "방어구", "accessory": "장신구"}
 const DETAIL_FACE := {
@@ -11,6 +11,14 @@ const DETAIL_FACE := {
 	"healer": "res://assets/sprites/characters/party_detail/portrait_healer_seira.png",
 	"mage": "res://assets/sprites/characters/party_detail/portrait_mage_kai.png",
 }
+## Demo ratios from the approved 1280x720 mock.
+## Member cards are larger than item tiles, and names sit above the cards.
+const CARD_OF_TILE := 1.42
+const WORN_OF_CARD := 0.24
+const DETAIL_ICON_OF_TILE := 1.58
+const SLOT_OF_TILE := 0.90
+const BOTTOM_FACE_OF_TILE := 0.84
+const COLS := 8
 
 
 static func mount(parent: Control, host: Node) -> void:
@@ -26,186 +34,365 @@ class WarehousePanelRoot extends Control:
 	var host: Node
 	var selected_id: String = ""
 	var selected_enhance: int = 0
+	var selected_sockets: Array = []
 	var member_id: String = ""
 	var focus_slot: String = ""
 	var _grid: GridContainer
 	var _detail_body: VBoxContainer
-	var _member_list: VBoxContainer
+	var _detail_panel: PanelContainer
+	var _member_list: HBoxContainer
 	var _member_scroll: ScrollContainer
 	var _slot_row: HBoxContainer
 	var _equip_btn: Button
 	var _unequip_btn: Button
 	var _use_btn: Button
 	var _scroll: ScrollContainer
-	var _short: bool = false
-	var _member_scroll_y: int = 0
+	var _bottom_face: Control
+	var _bottom_name: Label
+	var _member_scroll_x: int = 0
+	var _grid_scroll_y: int = 0
 	var _refreshing: bool = false
+	var _fitting: bool = false
+	var _fit_key: String = ""
+	var _tile: float = 88.0
+	var _portrait: float = 80.0
+	var _card_w: float = 118.0
+	var _card_h: float = 114.0
+	var _name_h: float = 18.0
+	var _strip_h: float = 140.0
+	var _worn: float = 28.0
+	var _detail_w: float = 248.0
+	var _detail_icon: float = 120.0
+	var _bottom_face_sz: float = 76.0
+	var _slot: float = 64.0
+	var _hole: float = 26.0
+	var _gap: int = 5
+	var _hsep: int = 5
+	var _cols: int = 8
+	var _name_fs: int = 13
+	var _body_fs: int = 13
+	var _title_fs: int = 18
+	var _grid_center: CenterContainer
 
 	func build() -> void:
 		name = "WarehousePanelRoot"
 		set_anchors_preset(PRESET_FULL_RECT)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		clip_contents = true
 		if GameState.members.size() > 0:
 			member_id = str(GameState.selected_guild_member_id)
 			if member_id == "" or GameState.get_member_by_id(member_id).is_empty():
 				member_id = str(GameState.members[0].get("id", ""))
 		GameState.state_changed.connect(_refresh)
+		_recompute_fit(Vector2(1280, 720))
 		_rebuild_layout()
 		resized.connect(_on_resized)
-		_on_resized()
+		call_deferred("_on_resized")
+
+	func _viewport_size() -> Vector2:
+		var vp := get_viewport()
+		if vp != null:
+			var r := vp.get_visible_rect().size
+			if r.x > 40.0 and r.y > 40.0:
+				return r
+		return Vector2(1280, 720)
+
+	func _panel_size() -> Vector2:
+		if size.x > 80.0 and size.y > 80.0:
+			return size
+		var vp := _viewport_size()
+		# Facility main host sits right of the nav and under the HUD.
+		return Vector2(maxf(320.0, vp.x - 232.0), maxf(240.0, vp.y - 136.0))
+
+	func _recompute_fit(panel: Vector2) -> void:
+		var short := panel.y < 500.0
+		_gap = 4 if short else 6
+		_hsep = _gap
+		_cols = COLS
+		_name_fs = 12 if short else 15
+		_name_h = 16.0 if short else 20.0
+		# Wide expanded canvases get a wider detail column so the item grid
+		# does not open huge gaps between the eight tiles.
+		var detail_frac := 0.246 if panel.x < 1180.0 else 0.28
+		_detail_w = clampf(panel.x * detail_frac, 196.0 if short else 248.0, 300.0 if panel.x < 1180.0 else 380.0)
+		var grid_w := maxf(160.0, panel.x - _detail_w - float(_gap) - 18.0)
+		var rows_want := 3.0 if short else 4.0
+		var tile := 86.0
+		for _i in 8:
+			_card_w = maxf(56.0, floorf(tile * CARD_OF_TILE))
+			_card_h = maxf(58.0, _card_w + 6.0)
+			_portrait = maxf(42.0, _card_w - 8.0)
+			_worn = maxf(14.0, floorf(_card_w * WORN_OF_CARD))
+			_strip_h = _name_h + _card_h + 8.0
+			_bottom_face_sz = maxf(36.0, floorf(tile * BOTTOM_FACE_OF_TILE))
+			_slot = maxf(32.0, floorf(tile * SLOT_OF_TILE))
+			var bottom_h := maxf(_bottom_face_sz, _slot) + 8.0
+			var grid_h := panel.y - (_strip_h + 10.0) - bottom_h - float(_gap) * 2.0 - 2.0
+			var tile_h: float = floorf((grid_h - 16.0 - float(_gap) * (rows_want - 1.0)) / rows_want)
+			var tile_w: float = floorf((grid_w - float(_gap) * float(COLS - 1)) / float(COLS))
+			tile = minf(tile_w, tile_h)
+			tile = clampf(tile, 44.0 if short else 62.0, 104.0)
+		_tile = tile
+		_cols = COLS
+		_card_w = maxf(56.0, floorf(_tile * CARD_OF_TILE))
+		_card_h = maxf(58.0, _card_w + 6.0)
+		_portrait = maxf(42.0, _card_w - 8.0)
+		_worn = maxf(14.0, floorf(_card_w * WORN_OF_CARD))
+		_strip_h = _name_h + _card_h + 8.0
+		var spread := int(floor((grid_w - _tile * float(COLS)) / float(COLS - 1)))
+		# Near the 1280 design width, stretch gaps just enough for eight columns
+		# to fill the row. A much wider expanded canvas keeps the demo gap.
+		if panel.x < 1200.0:
+			_hsep = maxi(_gap, spread)
+		else:
+			_hsep = _gap
+		_detail_icon = clampf(floorf(_tile * DETAIL_ICON_OF_TILE), 56.0, 148.0)
+		_bottom_face_sz = maxf(36.0, floorf(_tile * BOTTOM_FACE_OF_TILE))
+		_slot = maxf(32.0, floorf(_tile * SLOT_OF_TILE))
+		_hole = maxf(18.0, floorf(_tile * 0.34))
+		_name_fs = 12 if short or _tile < 74.0 else 15
+		_body_fs = 15 if _detail_w >= 250.0 else 13
+		_title_fs = 22 if _detail_w >= 250.0 else 17
+		_fit_key = "%d:%d:%d:%d:%d:%d" % [int(panel.x), int(panel.y), int(_tile), int(_card_w), _hsep, int(_detail_w)]
 
 	func _on_resized() -> void:
-		var win := DisplayServer.window_get_size()
-		var short := win.x <= 960 or win.y <= 480
-		if short != _short:
-			_short = short
+		if _fitting:
+			return
+		var panel := _panel_size()
+		var prev := _fit_key
+		_recompute_fit(panel)
+		if _fit_key != prev:
+			_fitting = true
 			_rebuild_layout()
+			_fitting = false
+		else:
+			_apply_tile_sizes()
 
 	func _rebuild_layout() -> void:
-		if _member_scroll != null and is_instance_valid(_member_scroll):
-			_member_scroll_y = _member_scroll.scroll_vertical
+		_remember_scroll()
 		for c in get_children():
 			c.free()
-		var body := HBoxContainer.new()
-		body.set_anchors_preset(PRESET_FULL_RECT)
-		body.add_theme_constant_override("separation", 8 if _short else 10)
-		add_child(body)
-		body.add_child(_build_grid_panel())
-		body.add_child(_build_member_panel())
-		body.add_child(_build_detail_panel())
-		_refresh()
-		call_deferred("_restore_member_scroll")
+		var root := VBoxContainer.new()
+		root.set_anchors_preset(PRESET_FULL_RECT)
+		root.add_theme_constant_override("separation", _gap)
+		add_child(root)
 
-	func _restore_member_scroll() -> void:
+		var mid := HBoxContainer.new()
+		mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mid.add_theme_constant_override("separation", _gap)
+		root.add_child(mid)
+
+		var left := VBoxContainer.new()
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		left.add_theme_constant_override("separation", _gap)
+		mid.add_child(left)
+		left.add_child(_build_member_strip())
+		left.add_child(_build_grid_panel())
+		mid.add_child(_build_detail_panel())
+		root.add_child(_build_bottom_bar())
+		_refresh()
+		call_deferred("_restore_scroll")
+		call_deferred("_apply_tile_sizes")
+
+	func _remember_scroll() -> void:
 		if _member_scroll != null and is_instance_valid(_member_scroll):
-			_member_scroll.scroll_vertical = _member_scroll_y
+			_member_scroll_x = _member_scroll.scroll_horizontal
+		if _scroll != null and is_instance_valid(_scroll):
+			_grid_scroll_y = _scroll.scroll_vertical
+
+	func _restore_scroll() -> void:
+		if _member_scroll != null and is_instance_valid(_member_scroll):
+			_member_scroll.scroll_horizontal = _member_scroll_x
+		if _scroll != null and is_instance_valid(_scroll):
+			_scroll.scroll_vertical = _grid_scroll_y
+
+	func _build_member_strip() -> Control:
+		var panel := PanelContainer.new()
+		panel.name = "WarehouseMemberPanel"
+		panel.add_theme_stylebox_override("panel", _panel_style(false))
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.custom_minimum_size = Vector2(0, _strip_h + 10.0)
+		_member_scroll = ScrollContainer.new()
+		_member_scroll.name = "WarehouseMemberScroll"
+		_member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		_member_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_member_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_member_scroll.custom_minimum_size = Vector2(0, _strip_h)
+		_member_list = HBoxContainer.new()
+		_member_list.add_theme_constant_override("separation", _gap + 2)
+		_member_list.alignment = BoxContainer.ALIGNMENT_BEGIN
+		_member_scroll.add_child(_member_list)
+		panel.add_child(_member_scroll)
+		return panel
 
 	func _build_grid_panel() -> Control:
 		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(false))
+		panel.add_theme_stylebox_override("panel", _panel_style(false))
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		panel.size_flags_stretch_ratio = 1.05
-		panel.custom_minimum_size = Vector2(132 if _short else 200, 0)
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 6)
-		panel.add_child(vb)
-		vb.add_child(UIStyle.label("창고", 16 if _short else 18, UIStyle.GOLD_BRIGHT))
-		var hint := UIStyle.label("아이템을 고른 뒤 길드원에게 장착하거나 사용합니다.", 11 if _short else 12, UIStyle.TEXT_DIM)
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vb.add_child(hint)
-		var scroll := ScrollContainer.new()
-		scroll.name = "WarehouseGridScroll"
-		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		vb.add_child(scroll)
-		_scroll = scroll
+		_scroll = ScrollContainer.new()
+		_scroll.name = "WarehouseGridScroll"
+		_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		panel.add_child(_scroll)
+		_grid_center = CenterContainer.new()
+		_grid_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_grid_center.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_scroll.add_child(_grid_center)
 		_grid = GridContainer.new()
-		_grid.columns = 2 if _short else 3
-		_grid.add_theme_constant_override("h_separation", 6)
-		_grid.add_theme_constant_override("v_separation", 6)
-		_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.add_child(_grid)
-		return panel
-
-	func _build_member_panel() -> Control:
-		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(true))
-		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		panel.size_flags_stretch_ratio = 1.45 if _short else 1.2
-		panel.custom_minimum_size = Vector2(236 if _short else 250, 0)
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 6)
-		panel.add_child(vb)
-		vb.add_child(UIStyle.label("길드원", 16 if _short else 18, UIStyle.GOLD_BRIGHT))
-		vb.add_child(UIStyle.label("스크롤해서 고르세요.", 11, UIStyle.TEXT_DIM))
-		_member_scroll = ScrollContainer.new()
-		_member_scroll.name = "WarehouseMemberScroll"
-		_member_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_member_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_member_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		vb.add_child(_member_scroll)
-		_member_list = VBoxContainer.new()
-		_member_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_member_list.add_theme_constant_override("separation", 6)
-		_member_scroll.add_child(_member_list)
+		_grid.columns = _cols
+		_grid.add_theme_constant_override("h_separation", _hsep)
+		_grid.add_theme_constant_override("v_separation", _gap)
+		_grid_center.add_child(_grid)
 		return panel
 
 	func _build_detail_panel() -> Control:
-		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(false))
-		panel.custom_minimum_size = Vector2(156 if _short else 230, 0)
-		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		panel.size_flags_stretch_ratio = 0.95
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 6)
-		panel.add_child(vb)
-		vb.add_child(UIStyle.label("상세 정보", 16, UIStyle.GOLD_BRIGHT))
-		_slot_row = HBoxContainer.new()
-		_slot_row.add_theme_constant_override("separation", 6)
-		vb.add_child(_slot_row)
+		_detail_panel = PanelContainer.new()
+		_detail_panel.name = "WarehouseDetailPanel"
+		_detail_panel.add_theme_stylebox_override("panel", _panel_style(false))
+		_detail_panel.custom_minimum_size = Vector2(_detail_w, 0)
+		_detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_detail_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+		_detail_panel.clip_contents = true
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		vb.add_child(scroll)
+		_detail_panel.add_child(scroll)
 		_detail_body = VBoxContainer.new()
-		_detail_body.add_theme_constant_override("separation", 6)
+		_detail_body.add_theme_constant_override("separation", 3)
 		_detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.add_child(_detail_body)
-		var actions := HBoxContainer.new()
-		actions.add_theme_constant_override("separation", 6)
-		vb.add_child(actions)
+		_detail_body.custom_minimum_size = Vector2(_detail_w - 24.0, 0)
+		_detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var pad := MarginContainer.new()
+		pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pad.add_theme_constant_override("margin_left", 8)
+		pad.add_theme_constant_override("margin_right", 8)
+		pad.add_theme_constant_override("margin_top", 4)
+		pad.add_theme_constant_override("margin_bottom", 6)
+		pad.add_child(_detail_body)
+		scroll.add_child(pad)
+		return _detail_panel
+
+	func _build_bottom_bar() -> Control:
+		var panel := PanelContainer.new()
+		panel.name = "WarehouseBottomBar"
+		panel.add_theme_stylebox_override("panel", _panel_style(false))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		panel.add_child(row)
+		_bottom_face = _face_box(_bottom_face_sz)
+		row.add_child(_bottom_face)
+		_bottom_name = UIStyle.label("", _name_fs + 2, UIStyle.GOLD_BRIGHT)
+		_bottom_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_bottom_name.custom_minimum_size = Vector2(56, 0)
+		row.add_child(_bottom_name)
+		_slot_row = HBoxContainer.new()
+		_slot_row.add_theme_constant_override("separation", 6)
+		row.add_child(_slot_row)
+		var spacer := Control.new()
+		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(spacer)
 		_equip_btn = _action_button("WarehouseEquipButton", "장착")
 		_unequip_btn = _action_button("WarehouseUnequipButton", "장착 해제")
 		_use_btn = _action_button("WarehouseUseButton", "사용")
 		_equip_btn.pressed.connect(_on_equip)
 		_unequip_btn.pressed.connect(_on_unequip)
 		_use_btn.pressed.connect(_on_use)
-		actions.add_child(_equip_btn)
-		actions.add_child(_unequip_btn)
-		actions.add_child(_use_btn)
+		row.add_child(_equip_btn)
+		row.add_child(_unequip_btn)
+		row.add_child(_use_btn)
 		return panel
 
 	func _action_button(node_name: String, caption: String) -> Button:
 		var b := Button.new()
 		b.name = node_name
 		b.text = caption
-		b.custom_minimum_size = Vector2(0, 32 if _short else 36)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var h := maxf(34.0, _slot * 0.58)
+		b.custom_minimum_size = Vector2(maxf(86.0, _slot + 32.0), maxf(36.0, h))
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		UIStyle.apply_button(b)
+		b.add_theme_font_size_override("font_size", _name_fs)
 		return b
+
+	func _panel_style(active: bool) -> StyleBoxFlat:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.06, 0.055, 0.07, 0.96)
+		s.border_color = UIStyle.GOLD_BRIGHT if active else UIStyle.GOLD
+		s.set_border_width_all(2)
+		s.set_corner_radius_all(6)
+		s.content_margin_left = 6
+		s.content_margin_right = 6
+		s.content_margin_top = 4
+		s.content_margin_bottom = 4
+		return s
+
+	func _tile_style(selected: bool) -> StyleBoxFlat:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.045, 0.04, 0.05, 1)
+		s.bg_color = Color(0.12, 0.09, 0.05, 1) if selected else Color(0.045, 0.04, 0.05, 1)
+		s.border_color = UIStyle.GOLD_BRIGHT if selected else Color(0.62, 0.48, 0.22, 1)
+		s.set_border_width_all(3 if selected else 2)
+		s.set_corner_radius_all(6)
+		s.content_margin_left = 2
+		s.content_margin_right = 2
+		s.content_margin_top = 2
+		s.content_margin_bottom = 2
+		return s
+
+	func _apply_tile_sizes() -> void:
+		if _grid == null or not is_instance_valid(_grid):
+			return
+		if _grid_center != null and is_instance_valid(_grid_center):
+			_grid_center.custom_minimum_size = Vector2(0, 0)
+		if _detail_body != null and is_instance_valid(_detail_body) and _detail_panel != null and is_instance_valid(_detail_panel):
+			_detail_body.custom_minimum_size = Vector2(maxf(120.0, _detail_w - 40.0), maxf(0.0, _detail_panel.size.y - 20.0))
+		for c in _grid.get_children():
+			if c is Control:
+				(c as Control).custom_minimum_size = Vector2(_tile, _tile)
 
 	func _refresh() -> void:
 		if _grid == null or _refreshing:
 			return
 		_refreshing = true
-		if _member_scroll != null and is_instance_valid(_member_scroll):
-			_member_scroll_y = _member_scroll.scroll_vertical
+		_remember_scroll()
 		_ensure_selection()
 		_populate_members()
 		_populate_slots()
 		_populate_grid()
 		_populate_detail()
+		_populate_bottom()
 		_refreshing = false
-		call_deferred("_restore_member_scroll")
+		call_deferred("_restore_scroll")
+		call_deferred("_apply_tile_sizes")
 
 	func _ensure_selection() -> void:
 		if selected_id != "" and GameState.inventory_qty(selected_id, selected_enhance) > 0:
+			selected_sockets = _inventory_sockets(selected_id, selected_enhance)
 			return
 		selected_id = ""
 		selected_enhance = 0
+		selected_sockets = []
 		for e in GameState.inventory:
 			if int(e.get("qty", 0)) <= 0:
 				continue
 			selected_id = str(e.get("id", ""))
 			selected_enhance = int(e.get("enhance", 0))
+			selected_sockets = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
 			return
+
+	func _inventory_sockets(item_id: String, enhance: int) -> Array:
+		for e in GameState.inventory:
+			if str(e.get("id", "")) == item_id and int(e.get("enhance", 0)) == enhance and int(e.get("qty", 0)) > 0:
+				return e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+		return []
 
 	func _populate_members() -> void:
 		if _member_list == null:
@@ -215,63 +402,68 @@ class WarehousePanelRoot extends Control:
 			c.queue_free()
 		for m in GameState.members:
 			if typeof(m) == TYPE_DICTIONARY:
-				_member_list.add_child(_member_row(m))
+				_member_list.add_child(_member_card(m))
 
-	func _member_row(member: Dictionary) -> Control:
+	func _member_card(member: Dictionary) -> Control:
 		var mid := str(member.get("id", ""))
 		var selected := mid == member_id
+		var wrap := VBoxContainer.new()
+		wrap.add_theme_constant_override("separation", 2)
+		wrap.custom_minimum_size = Vector2(_card_w, _strip_h)
+		var name_lbl := UIStyle.label(str(member.get("name", mid)), _name_fs, UIStyle.GOLD_BRIGHT if selected else UIStyle.GOLD)
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.clip_text = true
+		name_lbl.custom_minimum_size = Vector2(_card_w, _name_h)
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+		wrap.add_child(name_lbl)
 		var btn := Button.new()
 		btn.name = "WarehouseMember_%s" % mid
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(0, 78 if _short else 68)
-		btn.clip_contents = false
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIStyle.apply_button(btn)
-		if selected:
-			btn.add_theme_stylebox_override("normal", UIStyle.button_pressed())
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 6)
-		row.set_anchors_preset(PRESET_FULL_RECT)
-		row.offset_left = 4
-		row.offset_right = -4
-		btn.add_child(row)
-		row.add_child(_face(member, 36 if _short else 48))
-		var vb := VBoxContainer.new()
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		vb.custom_minimum_size = Vector2(72 if _short else 64, 0)
-		vb.add_theme_constant_override("separation", 1)
-		row.add_child(vb)
-		var name_lbl := UIStyle.label(str(member.get("name", mid)), 13 if _short else 14, UIStyle.GOLD_BRIGHT)
-		name_lbl.clip_text = false
-		vb.add_child(name_lbl)
-		var job := UIStyle.job_name(str(member.get("job", "")))
-		if bool(member.get("injured", false)):
-			job += " · 부상"
-		vb.add_child(UIStyle.label(job, 10 if _short else 11, UIStyle.TEXT_DIM))
+		btn.flat = false
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.clip_contents = true
+		btn.custom_minimum_size = Vector2(_card_w, _card_h)
+		btn.add_theme_stylebox_override("normal", _tile_style(selected))
+		btn.add_theme_stylebox_override("hover", _tile_style(true))
+		btn.add_theme_stylebox_override("pressed", _tile_style(true))
+		btn.add_theme_stylebox_override("focus", _tile_style(selected))
+		var face := _face(member, _portrait)
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		face.set_anchors_preset(PRESET_FULL_RECT)
+		face.offset_left = 4
+		face.offset_top = 4
+		face.offset_right = -4
+		face.offset_bottom = -4
+		btn.add_child(face)
 		var gear := HBoxContainer.new()
 		gear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gear.alignment = BoxContainer.ALIGNMENT_CENTER
 		gear.add_theme_constant_override("separation", 3)
+		gear.set_anchors_preset(PRESET_BOTTOM_WIDE)
+		gear.offset_left = 4
+		gear.offset_right = -4
+		gear.offset_top = -(_worn + 8.0)
+		gear.offset_bottom = -6
 		var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
 		for slot in ["weapon", "armor", "accessory"]:
-			gear.add_child(_mini_icon(eq, slot, 24 if _short else 28))
-		if _short:
-			vb.add_child(gear)
-		else:
-			gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(gear)
+			gear.add_child(_mini_icon(eq, slot, _worn))
+		btn.add_child(gear)
 		var id_copy := mid
-		btn.pressed.connect(func():
+		var pick := func():
 			member_id = id_copy
 			GameState.selected_guild_member_id = id_copy
 			focus_slot = ""
 			call_deferred("_refresh")
+		btn.pressed.connect(pick)
+		name_lbl.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				pick.call()
 		)
-		return btn
+		wrap.add_child(btn)
+		return wrap
 
 	func _populate_slots() -> void:
+		if _slot_row == null:
+			return
 		for c in _slot_row.get_children():
 			_slot_row.remove_child(c)
 			c.queue_free()
@@ -282,16 +474,30 @@ class WarehousePanelRoot extends Control:
 			var iid := str(entry.get("id", ""))
 			var btn := Button.new()
 			btn.name = "WarehouseSlot_%s" % slot
-			btn.custom_minimum_size = Vector2(0, 44 if _short else 56)
-			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			UIStyle.apply_button(btn)
+			btn.custom_minimum_size = Vector2(_slot, _slot)
+			btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			btn.add_theme_stylebox_override("normal", _tile_style(focus_slot == slot))
+			btn.add_theme_stylebox_override("hover", _tile_style(true))
+			btn.add_theme_stylebox_override("pressed", _tile_style(true))
+			btn.clip_contents = true
 			if iid == "":
 				btn.text = str(SLOT_LABEL[slot])
+				btn.add_theme_font_size_override("font_size", 10 if _tile < 70.0 else 12)
 			else:
 				var item := GameState.get_item(iid)
 				btn.text = ""
-				btn.icon = ItemUI.load_icon(item)
-				btn.expand_icon = true
+				var icon := TextureRect.new()
+				icon.texture = ItemUI.load_icon(item)
+				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				icon.set_anchors_preset(PRESET_FULL_RECT)
+				icon.offset_left = 4
+				icon.offset_top = 4
+				icon.offset_right = -4
+				icon.offset_bottom = -4
+				icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				btn.add_child(icon)
 				btn.tooltip_text = "%s · %s" % [str(SLOT_LABEL[slot]), str(item.get("name", iid))]
 			var slot_id: String = slot
 			btn.pressed.connect(func():
@@ -301,20 +507,43 @@ class WarehousePanelRoot extends Control:
 				if str(worn.get("id", "")) != "":
 					selected_id = str(worn.get("id", ""))
 					selected_enhance = int(worn.get("enhance", 0))
+					selected_sockets = worn.get("sockets", []) if typeof(worn.get("sockets", [])) == TYPE_ARRAY else []
 				call_deferred("_refresh")
 			)
 			_slot_row.add_child(btn)
 
+	func _populate_bottom() -> void:
+		var member := GameState.get_member_by_id(member_id)
+		if _bottom_name != null:
+			_bottom_name.text = str(member.get("name", ""))
+		if _bottom_face == null:
+			return
+		for c in _bottom_face.get_children():
+			_bottom_face.remove_child(c)
+			c.queue_free()
+		if member.is_empty():
+			return
+		var tr := TextureRect.new()
+		tr.texture = _portrait_tex(member)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		tr.set_anchors_preset(PRESET_FULL_RECT)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_bottom_face.add_child(tr)
+
 	func _equip_entry(raw) -> Dictionary:
 		if typeof(raw) == TYPE_DICTIONARY:
-			return {"id": str(raw.get("id", "")), "enhance": int(raw.get("enhance", 0))}
-		return {"id": str(raw), "enhance": 0}
+			var socks: Array = raw.get("sockets", []) if typeof(raw.get("sockets", [])) == TYPE_ARRAY else []
+			return {"id": str(raw.get("id", "")), "enhance": int(raw.get("enhance", 0)), "sockets": socks}
+		return {"id": str(raw), "enhance": 0, "sockets": []}
 
 	func _populate_grid() -> void:
 		for c in _grid.get_children():
 			_grid.remove_child(c)
 			c.queue_free()
 		var any := false
+		var seen := {}
 		for e in GameState.inventory:
 			var qty := int(e.get("qty", 0))
 			if qty <= 0:
@@ -323,36 +552,106 @@ class WarehousePanelRoot extends Control:
 			if item.is_empty():
 				continue
 			any = true
-			_grid.add_child(_make_card(item, int(e.get("enhance", 0)), qty))
+			var id := str(item.get("id", ""))
+			var enhance := int(e.get("enhance", 0))
+			var key := "%s#%d" % [id, enhance]
+			var serial := int(seen.get(key, 0))
+			seen[key] = serial + 1
+			var socks: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
+			_grid.add_child(_make_tile(item, enhance, qty, socks, serial))
 		if not any:
 			_grid.add_child(UIStyle.label("보관 중인 아이템이 없습니다.", 13, UIStyle.TEXT_DIM))
 
-	func _make_card(item: Dictionary, enhance: int, qty: int) -> Control:
+	func _make_tile(item: Dictionary, enhance: int, qty: int, sockets: Array, serial: int) -> Control:
 		var id := str(item.get("id", ""))
-		var slot := str(item.get("slot", ""))
-		var free := GameState.available_equip_qty(id, enhance) if slot != "" else qty
-		var sub := ("여유 %d" % free) if slot != "" else ""
-		var cell := ItemUI.make_item_card(item, {
-			"enhance": enhance,
-			"selected": selected_id == id and selected_enhance == enhance,
-			"price_text": "x%d" % qty,
-			"sub_text": sub,
-			"show_rarity": false,
-			"gold_border": true,
-			"icon_size": 36 if _short else 42,
-			"min_w": 0,
-			"min_h": 78 if _short else 86,
-		})
-		cell.name = "WarehouseItemCard_%s_%d" % [id, enhance]
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.focus_mode = Control.FOCUS_NONE
-		cell.pressed.connect(func():
-			selected_id = id
-			selected_enhance = enhance
+		var selected := selected_id == id and selected_enhance == enhance
+		var btn := Button.new()
+		btn.name = "WarehouseItemCard_%s_%d" % [id, enhance] if serial == 0 else "WarehouseItemCard_%s_%d_%d" % [id, enhance, serial]
+		btn.flat = false
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(_tile, _tile)
+		btn.clip_contents = true
+		btn.add_theme_stylebox_override("normal", _tile_style(selected))
+		btn.add_theme_stylebox_override("hover", _tile_style(true))
+		btn.add_theme_stylebox_override("pressed", _tile_style(true))
+		btn.add_theme_stylebox_override("focus", _tile_style(selected))
+		btn.add_theme_stylebox_override("disabled", _tile_style(selected))
+		var icon := TextureRect.new()
+		icon.texture = ItemUI.load_icon(item)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon.set_anchors_preset(PRESET_FULL_RECT)
+		var inset := 4.0 if _tile >= 72.0 else 2.0
+		icon.offset_left = inset
+		icon.offset_top = inset
+		icon.offset_right = -inset
+		icon.offset_bottom = -inset
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(icon)
+		var badge_fs := 12 if _tile < 80.0 else 14
+		if enhance > 0:
+			var enh := UIStyle.label("+%d" % enhance, badge_fs, UIStyle.GOLD_BRIGHT)
+			enh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			enh.set_anchors_preset(PRESET_TOP_LEFT)
+			enh.offset_left = 4
+			enh.offset_top = 1
+			btn.add_child(enh)
+		var badge := UIStyle.label("x%d" % qty, badge_fs, UIStyle.TEXT)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.set_anchors_preset(PRESET_BOTTOM_RIGHT)
+		badge.offset_left = -40
+		badge.offset_top = -18
+		badge.offset_right = -4
+		badge.offset_bottom = -1
+		btn.add_child(badge)
+		var id_copy := id
+		var enh_copy := enhance
+		var sock_copy := sockets.duplicate()
+		btn.pressed.connect(func():
+			selected_id = id_copy
+			selected_enhance = enh_copy
+			selected_sockets = sock_copy
 			focus_slot = ""
 			call_deferred("_refresh")
 		)
-		return cell
+		return btn
+
+	func _detail_label(text: String, size: int, color: Color, center: bool = false) -> Label:
+		var lbl := UIStyle.label(text, size, color)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.custom_minimum_size = Vector2(0, 0)
+		if center:
+			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		return lbl
+
+	func _detail_rule() -> ColorRect:
+		var rule := ColorRect.new()
+		rule.color = Color(0.45, 0.36, 0.18, 0.9)
+		rule.custom_minimum_size = Vector2(0, 1)
+		rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return rule
+
+	func _stat_row(text: String) -> Control:
+		var cut := text.rfind(" ")
+		var rich := RichTextLabel.new()
+		rich.bbcode_enabled = true
+		rich.fit_content = true
+		rich.scroll_active = false
+		rich.autowrap_mode = TextServer.AUTOWRAP_OFF
+		rich.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rich.add_theme_font_size_override("normal_font_size", _body_fs)
+		rich.add_theme_color_override("default_color", UIStyle.TEXT)
+		if cut > 0:
+			var left := text.substr(0, cut)
+			var right := text.substr(cut + 1)
+			rich.text = "%s [color=#%s]%s[/color]" % [left, UIStyle.GOLD_BRIGHT.to_html(false), right]
+		else:
+			rich.text = text
+		return rich
 
 	func _populate_detail() -> void:
 		for c in _detail_body.get_children():
@@ -361,55 +660,56 @@ class WarehousePanelRoot extends Control:
 		_equip_btn.disabled = true
 		_unequip_btn.disabled = true
 		_use_btn.disabled = true
-		var member := GameState.get_member_by_id(member_id)
-		if not member.is_empty():
-			var head := HBoxContainer.new()
-			head.add_theme_constant_override("separation", 8)
-			head.add_child(_face(member, 48 if _short else 64))
-			var who := VBoxContainer.new()
-			who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			who.add_theme_constant_override("separation", 0)
-			who.add_child(UIStyle.label(str(member.get("name", "")), 14 if _short else 16, UIStyle.GOLD_BRIGHT))
-			who.add_child(UIStyle.label(UIStyle.job_name(str(member.get("job", ""))), 11, UIStyle.TEXT_DIM))
-			head.add_child(who)
-			_detail_body.add_child(head)
 		if selected_id == "":
-			_detail_body.add_child(UIStyle.label("아이템을 선택하세요.", 13, UIStyle.TEXT_DIM))
+			_detail_body.add_child(_detail_label("아이템을 선택하세요.", _body_fs, UIStyle.TEXT_DIM, true))
 			return
 		var item := GameState.get_item(selected_id)
 		if item.is_empty():
 			return
+		var icon_host := CenterContainer.new()
+		icon_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(_detail_icon, _detail_icon)
+		icon.texture = ItemUI.load_icon(item)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon_host.add_child(icon)
+		_detail_body.add_child(icon_host)
 		var enh := (" +%d" % selected_enhance) if selected_enhance > 0 else ""
-		_detail_body.add_child(UIStyle.label("선택한 아이템", 11, UIStyle.TEXT_DIM))
-		var title := UIStyle.label("%s%s" % [str(item.get("name", selected_id)), enh], 14 if _short else 16, UIStyle.GOLD_BRIGHT)
-		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail_body.add_child(title)
-		var desc := UIStyle.label(str(item.get("desc", "")), 12, UIStyle.TEXT)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail_body.add_child(desc)
-		for line in ItemUI.stats_lines(item, selected_enhance):
-			var stat := UIStyle.label(str(line), 12, UIStyle.OK)
-			stat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_detail_body.add_child(stat)
+		_detail_body.add_child(_detail_label("%s%s" % [str(item.get("name", selected_id)), enh], _title_fs, UIStyle.GOLD_BRIGHT, true))
+		var rarity := str(item.get("rarity", "common"))
+		_detail_body.add_child(_detail_label(ItemUI.rarity_label(rarity), _body_fs + 1, ItemUI.rarity_color(rarity), true))
+		_detail_body.add_child(_detail_rule())
+		_detail_body.add_child(_detail_label(_wrap_desc(str(item.get("desc", ""))), _body_fs, UIStyle.TEXT))
+		_detail_body.add_child(_detail_rule())
+		for line in _stat_lines(item, selected_enhance):
+			_detail_body.add_child(_stat_row(str(line)))
+		var req := int(item.get("req_level", 0))
+		if req > 0:
+			_detail_body.add_child(_stat_row("요구 레벨 %d" % req))
+		_detail_body.add_child(_detail_rule())
 		var owned := GameState.inventory_qty(selected_id, selected_enhance)
-		_detail_body.add_child(UIStyle.label("보유 %d" % owned, 12, UIStyle.TEXT_DIM))
 		var slot := str(item.get("slot", ""))
+		var free := GameState.available_equip_qty(selected_id, selected_enhance) if slot != "" else owned
+		_detail_body.add_child(_detail_label("보유 %d, 여유 %d" % [owned, free], _body_fs, UIStyle.TEXT))
+		_detail_body.add_child(_detail_rule())
+		var sockets_n := GameState.socket_slot_count(selected_id, selected_enhance) if slot != "" else 0
+		if sockets_n <= 0:
+			_detail_body.add_child(_detail_label("특수석 장착 불가", _body_fs, UIStyle.TEXT_DIM, true))
+		else:
+			_detail_body.add_child(_detail_label("특수석 장착 가능, 홈 %d개" % sockets_n, _body_fs, UIStyle.TEXT, true))
+			_detail_body.add_child(_socket_row(sockets_n, slot))
+			var spacer := Control.new()
+			spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			spacer.custom_minimum_size = Vector2(0, 8)
+			_detail_body.add_child(spacer)
+			_detail_body.add_child(_detail_label("대장간에서 화염 결정 등을\n박을 수 있습니다.", maxi(11, _body_fs - 1), UIStyle.TEXT_DIM, true))
 		var worn_here := _member_wears(member_id, selected_id, selected_enhance)
 		if slot != "":
-			var free := GameState.available_equip_qty(selected_id, selected_enhance)
-			_detail_body.add_child(UIStyle.label("장착 가능 %d" % free, 12, UIStyle.TEXT_DIM))
-			var prev: Dictionary = GameState.preview_equip_combat_power(member_id, selected_id, selected_enhance)
-			if not prev.is_empty():
-				var delta := int(prev.get("delta", 0))
-				var delta_txt := ("+%d" % delta) if delta >= 0 else str(delta)
-				_detail_body.add_child(UIStyle.label(
-					"장착 시 CP %s (%s)" % [GameState.format_combat_power(int(prev.get("after_cp", 0))), delta_txt],
-					12,
-					UIStyle.GOLD_BRIGHT
-				))
 			_equip_btn.disabled = member_id == "" or worn_here or free <= 0
 			if free <= 0 and not worn_here:
-				_detail_body.add_child(UIStyle.label("남은 수량이 없어 다른 길드원에게 줄 수 없습니다.", 11, UIStyle.DANGER))
+				_detail_body.add_child(_detail_label("남은 수량이 없어 다른 길드원에게 줄 수 없습니다.", maxi(10, _body_fs - 1), UIStyle.TEXT_DIM, true))
 			_unequip_btn.disabled = not worn_here and focus_slot == ""
 			if focus_slot != "":
 				var worn := _equip_entry(GameState.get_member_by_id(member_id).get("equipment", {}).get(focus_slot, ""))
@@ -418,12 +718,62 @@ class WarehousePanelRoot extends Control:
 			if bool(item.get("grade_up", false)):
 				_use_btn.disabled = member_id == "" or owned <= 0
 			else:
-				_detail_body.add_child(UIStyle.label("이 소모품은 전투 중에 사용합니다.", 12, UIStyle.TEXT_DIM))
+				_detail_body.add_child(_detail_label("이 소모품은 전투 중에 사용합니다.", maxi(10, _body_fs - 1), UIStyle.TEXT_DIM, true))
 				_use_btn.disabled = false
 		if focus_slot != "" and slot == "":
 			var worn2 := _equip_entry(GameState.get_member_by_id(member_id).get("equipment", {}).get(focus_slot, ""))
 			_unequip_btn.disabled = str(worn2.get("id", "")) == ""
-		_detail_body.add_child(UIStyle.label("한 장비는 한 명의 길드원만 착용합니다.", 11, UIStyle.TEXT_DIM))
+
+	func _wrap_desc(text: String) -> String:
+		var cleaned := text.strip_edges()
+		var cut := cleaned.find(". ")
+		if cut >= 0 and cut < cleaned.length() - 2:
+			return cleaned.substr(0, cut + 1) + "\n" + cleaned.substr(cut + 2)
+		return cleaned
+
+	func _stat_lines(item: Dictionary, enhance: int) -> Array:
+		var lines: Array = []
+		for line in ItemUI.stats_lines(item, enhance):
+			var text := str(line)
+			if text.begins_with("요구 레벨"):
+				continue
+			lines.append(text)
+		return lines
+
+	func _socket_row(count: int, slot: String) -> Control:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 6)
+		var socks := GameState.ensure_socket_array(selected_id, selected_enhance, selected_sockets)
+		for i in count:
+			var hole := Panel.new()
+			hole.custom_minimum_size = Vector2(_hole, _hole)
+			var style := StyleBoxFlat.new()
+			style.bg_color = Color(0.04, 0.035, 0.04, 1)
+			style.border_color = UIStyle.GOLD
+			style.set_border_width_all(2)
+			style.set_corner_radius_all(int(_hole * 0.5))
+			hole.add_theme_stylebox_override("panel", style)
+			var gem_id := str(socks[i]) if i < socks.size() else ""
+			if gem_id != "":
+				var gem := GameState.get_item(gem_id)
+				if gem.is_empty():
+					gem = GameState.get_socket_gem(gem_id)
+				var tex := TextureRect.new()
+				tex.texture = ItemUI.load_icon(gem) if not gem.is_empty() else null
+				tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				tex.set_anchors_preset(PRESET_FULL_RECT)
+				tex.offset_left = 2
+				tex.offset_top = 2
+				tex.offset_right = -2
+				tex.offset_bottom = -2
+				hole.add_child(tex)
+				var summary := GameState.gem_effect_summary(gem_id, slot)
+				if summary != "":
+					hole.tooltip_text = summary
+			row.add_child(hole)
+		return row
 
 	func _member_wears(mid: String, item_id: String, enhance: int) -> bool:
 		var member := GameState.get_member_by_id(mid)
@@ -446,7 +796,7 @@ class WarehousePanelRoot extends Control:
 	func _on_equip() -> void:
 		if selected_id == "" or member_id == "":
 			return
-		GameState.equip_item(member_id, selected_id, selected_enhance)
+		GameState.equip_item(member_id, selected_id, selected_enhance, selected_sockets)
 
 	func _on_unequip() -> void:
 		var slot := _slot_of_selected()
@@ -463,29 +813,45 @@ class WarehousePanelRoot extends Control:
 	func _mini_icon(eq: Dictionary, slot: String, size: float) -> Control:
 		var entry := _equip_entry(eq.get(slot, ""))
 		var iid := str(entry.get("id", ""))
+		var frame := Panel.new()
+		frame.custom_minimum_size = Vector2(size, size)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.05, 0.045, 0.055, 1)
+		style.border_color = Color(0.62, 0.5, 0.22, 1)
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(3)
+		frame.add_theme_stylebox_override("panel", style)
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if iid == "":
-			var empty := ColorRect.new()
-			empty.custom_minimum_size = Vector2(size, size)
-			empty.color = Color(0.08, 0.07, 0.08, 1)
-			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			return empty
+			return frame
 		var item := GameState.get_item(iid)
 		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(size, size)
 		icon.texture = ItemUI.load_icon(item)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		icon.set_anchors_preset(PRESET_FULL_RECT)
+		icon.offset_left = 1
+		icon.offset_top = 1
+		icon.offset_right = -1
+		icon.offset_bottom = -1
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		return icon
+		frame.add_child(icon)
+		return frame
 
-	func _face(member: Dictionary, size: float) -> Control:
+	func _face_box(face_size: float) -> Control:
 		var host_face := Control.new()
-		host_face.custom_minimum_size = Vector2(size, size)
+		host_face.custom_minimum_size = Vector2(face_size, face_size)
+		host_face.size = Vector2(face_size, face_size)
+		host_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		host_face.clip_contents = true
 		host_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return host_face
+
+	func _face(member: Dictionary, face_size: float) -> Control:
+		var host_face := _face_box(face_size)
 		var tr := TextureRect.new()
-		tr.texture = _portrait(member)
+		tr.texture = _portrait_tex(member)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -494,7 +860,7 @@ class WarehousePanelRoot extends Control:
 		host_face.add_child(tr)
 		return host_face
 
-	func _portrait(member: Dictionary) -> Texture2D:
+	func _portrait_tex(member: Dictionary) -> Texture2D:
 		var custom := str(member.get("portrait", ""))
 		if custom != "" and ResourceLoader.exists(custom):
 			return load(custom) as Texture2D
