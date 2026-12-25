@@ -21,6 +21,7 @@ enum AnimState {
 	DEATH,
 }
 
+const LookCatalogScript = preload("res://scripts/combat/look_catalog.gd")
 const MIN_SEPARATION := 100.0
 const SEPARATION_STRENGTH := 4.5
 const SLOT_ARRIVE := 22.0
@@ -184,6 +185,9 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	job = str(member.get("job", "dps"))
 	sub_job = str(member.get("sub_job", ""))
 	sprite_dir = str(member.get("sprite_dir", ""))
+	var drawn := LookCatalogScript.draw_dir(member)
+	if drawn != "":
+		sprite_dir = drawn
 	# Older saves may lack sub_job — infer bow users from motion folder.
 	if sub_job == "" and job == "dps" and sprite_dir.contains("dps_soren"):
 		sub_job = "archer"
