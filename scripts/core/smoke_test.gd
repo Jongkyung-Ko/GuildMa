@@ -64,11 +64,25 @@ func _run() -> void:
 		print("OK recruit + duplicate block")
 
 	var mid: String = str(gs.members[1].get("id"))
-	if not gs.train_member(mid):
-		printerr("FAIL train")
+	if gs.train_member(mid):
+		printerr("FAIL individual train still allowed")
+		ok = false
+	var train_pid := ""
+	for pid in gs.list_guild_party_ids():
+		if gs.get_guild_party(str(pid)).has(mid):
+			train_pid = str(pid)
+			break
+	var level_before: int = int(gs.get_member_by_id(mid).get("level", 1))
+	if train_pid == "" or not gs.start_party_training(train_pid):
+		printerr("FAIL party train start")
 		ok = false
 	else:
-		print("OK training")
+		gs.advance_game_minutes(gs.training_duration_min())
+		if int(gs.get_member_by_id(mid).get("level", 1)) != level_before + 1:
+			printerr("FAIL party train level")
+			ok = false
+		else:
+			print("OK party training")
 
 	gs.set_injured_for_test(mid, true)
 	if not gs.heal_member(mid):
