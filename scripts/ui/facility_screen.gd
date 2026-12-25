@@ -596,19 +596,30 @@ func _build_accounting() -> void:
 
 func _build_mine() -> void:
 	_content.add_child(UIStyle.label("광산", 20, UIStyle.GOLD_BRIGHT))
-	if GameState == null or not GameState._player_owns_any_castle():
+	var castle_id := str(get_tree().root.get_meta("castle_town_id", ""))
+	if castle_id == "" and GameState != null:
+		castle_id = GameState.current_mine_castle_id()
+	if GameState == null or castle_id == "" or not GameState.player_owns_castle(castle_id):
 		_content.add_child(UIStyle.label("점령한 성의 광산만 운영할 수 있습니다.", 14, UIStyle.TEXT_DIM))
 		return
+	var rem: int = GameState.castle_mine_remaining(castle_id)
+	var cap: int = GameState.castle_mine_max()
+	var remain_l := UIStyle.label("남은 마석 %d / %d" % [rem, cap], 18, UIStyle.GOLD_BRIGHT if rem > 0 else UIStyle.DANGER)
+	remain_l.name = "MineRemainingLabel"
+	_content.add_child(remain_l)
+	var cname := str(GameState.get_castle_marker(castle_id).get("name_ko", castle_id))
+	_content.add_child(UIStyle.label("%s 광산" % cname, 15, UIStyle.TEXT))
 	var hint := UIStyle.label(
-		"파티원을 광산에 보내면 몬스터를 막으며 일합니다. 별도 전투는 없고, 게임 1시간마다 배치 인원 1명당 마석 1개를 캡니다. 배치된 길드원은 출정과 공성에 나가지 않습니다.",
+		"파티원을 광산에 보내면 몬스터를 막으며 일합니다. 별도 전투는 없고, 게임 1시간마다 배치 인원 1명당 마석 1개를 캡니다. 이 성은 최대 %d개까지 캘 수 있습니다. 배치된 길드원은 출정과 공성에 나가지 않습니다." % cap,
 		13,
 		UIStyle.TEXT_DIM
 	)
 	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_content.add_child(hint)
+	var stationed: Array = GameState.mine_workers_at(castle_id)
 	_content.add_child(UIStyle.label(
 		"보유 마석 %d  ·  배치 %d명  ·  시간당 %d개" % [
-			GameState.mana_stones, GameState.mine_workers.size(), GameState.mine_yield_per_hour()
+			GameState.mana_stones, stationed.size(), GameState.mine_yield_per_hour(castle_id)
 		],
 		15,
 		UIStyle.GOLD_BRIGHT
@@ -617,21 +628,28 @@ func _build_mine() -> void:
 		var mid := str(m.get("id", ""))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		var mining := GameState.is_mine_worker(mid)
+		var here := GameState.is_mine_worker_at(mid, castle_id)
+		var elsewhere := (not here) and GameState.is_mine_worker(mid)
+		var mark := ""
+		if here:
+			mark = "  · 채굴 중"
+		elif elsewhere:
+			mark = "  · 다른 성 채굴 중"
 		var info := UIStyle.label("%s  %s%s" % [
 			str(m.get("name", mid)),
 			UIStyle.job_name(m.get("job")),
-			"  · 채굴 중" if mining else "",
+			mark,
 		], 14, UIStyle.TEXT)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(info)
 		var btn := Button.new()
-		btn.text = "복귀" if mining else "광산 배치"
+		btn.text = "복귀" if here else "광산 배치"
 		btn.custom_minimum_size = Vector2(96, 34)
+		btn.disabled = (not here) and rem <= 0
 		UIStyle.apply_button(btn)
 		btn.pressed.connect(func():
-			GameState.toggle_mine_worker(mid)
+			GameState.toggle_mine_worker(mid, castle_id)
 		)
 		row.add_child(btn)
 		_content.add_child(row)

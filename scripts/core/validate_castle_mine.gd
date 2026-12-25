@@ -81,6 +81,38 @@ func _run() -> void:
 		_fail("one miner should yield 1 mana stone per hour, got %d" % int(gs.get("mana_stones")))
 	else:
 		_pass("mine yields mana stones each game hour")
+	if int(gs.call("castle_mine_remaining", "eldria")) != gs.call("castle_mine_max") - 1:
+		_fail("eldria remaining should drop by 1, got %d" % int(gs.call("castle_mine_remaining", "eldria")))
+	else:
+		_pass("castle remaining drops with extraction")
+	gs.call("capture_castle", "lunasil")
+	if int(gs.call("castle_mine_remaining", "lunasil")) != gs.call("castle_mine_max"):
+		_fail("other castle remaining should stay at cap, got %d" % int(gs.call("castle_mine_remaining", "lunasil")))
+	else:
+		_pass("each castle has its own 100 cap")
+	var eldria_row: Dictionary = gs.call("_ensure_castle_mine", "eldria")
+	eldria_row["remaining"] = 0
+	var before_empty := int(gs.get("mana_stones"))
+	gs.call("advance_game_minutes", 60)
+	if int(gs.get("mana_stones")) != before_empty:
+		_fail("depleted mine still yielded, mana %d -> %d" % [before_empty, int(gs.get("mana_stones"))])
+	elif int(gs.call("castle_mine_remaining", "eldria")) != 0:
+		_fail("depleted remaining changed")
+	else:
+		_pass("depleted mine yields nothing")
+	eldria_row["remaining"] = 2
+	var mid2 := ""
+	if gs.get("members").size() > 1:
+		mid2 = str(gs.get("members")[1].get("id", ""))
+		gs.call("toggle_mine_worker", mid2, "eldria")
+	var before_cap := int(gs.get("mana_stones"))
+	gs.call("advance_game_minutes", 60)
+	var after_cap := int(gs.get("mana_stones"))
+	var left_cap := int(gs.call("castle_mine_remaining", "eldria"))
+	if after_cap - before_cap != 2 or left_cap != 0:
+		_fail("cap should clip yield to remaining 2, got +%d remaining %d" % [after_cap - before_cap, left_cap])
+	else:
+		_pass("hourly yield cannot exceed remaining")
 
 	gs.set("mana_stones", 120)
 	if not bool(gs.call("craft_workshop_item", "potion_grade_up")):
@@ -148,6 +180,14 @@ func _run() -> void:
 		_fail("mine facility did not open")
 	else:
 		_pass("mine facility opens")
+	var mine_scene := current_scene
+	var remain_node := mine_scene.find_child("MineRemainingLabel", true, false) if mine_scene else null
+	if remain_node == null:
+		_fail("mine remaining label missing")
+	elif not ("/" in str(remain_node.get("text"))):
+		_fail("mine remaining label missing cap text: %s" % str(remain_node.get("text")))
+	else:
+		_pass("mine page shows remaining mana at the top")
 	sr.call("go_facility", "workshop")
 	await process_frame
 	await process_frame
