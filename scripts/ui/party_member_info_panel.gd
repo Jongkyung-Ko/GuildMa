@@ -960,7 +960,8 @@ func _equip_picker_row(slot: String, row_data: Dictionary, current: Dictionary) 
 	var name := str(item.get("name", iid))
 	if enh > 0:
 		name = "%s +%d" % [name, enh]
-	vb.add_child(_lbl("%s  ×%d" % [name, qty], 13, INK))
+	var free := GameState.available_equip_qty(iid, enh) if GameState.has_method("available_equip_qty") else qty
+	vb.add_child(_lbl("%s  ×%d  ·  여유 %d" % [name, qty, free], 13, INK))
 	var bits: Array = []
 	for key in ["atk", "matk", "def", "mdef", "acc", "crit"]:
 		if item.has(key) and int(item.get(key, 0)) != 0:
@@ -973,8 +974,8 @@ func _equip_picker_row(slot: String, row_data: Dictionary, current: Dictionary) 
 	vb.add_child(_lbl(sub, 11, delta_col))
 	var already := str(current.get("id", "")) == iid and int(current.get("enhance", 0)) == enh
 	var btn := Button.new()
-	btn.text = "장착 중" if already else "장착"
-	btn.disabled = already
+	btn.text = "장착 중" if already else ("여유 없음" if free <= 0 else "장착")
+	btn.disabled = already or free <= 0
 	btn.custom_minimum_size = Vector2(72, 34)
 	UIStyle.apply_button(btn)
 	var slot_copy := slot
