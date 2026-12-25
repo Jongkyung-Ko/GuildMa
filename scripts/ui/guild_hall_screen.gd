@@ -7,6 +7,7 @@ const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_pane
 const PartyDutyPanelScript = preload("res://scripts/ui/party_duty_panel.gd")
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
+const LookCatalogScript = preload("res://scripts/combat/look_catalog.gd")
 
 const HALL_BG := "res://assets/backgrounds/guild_hall_members.png"
 const HALL_BG_FALLBACK := "res://assets/backgrounds/guild_interior.png"
@@ -1646,7 +1647,7 @@ func _spawn_hall_actor(
 			root.add_child(line)
 
 	var job := str(member.get("job", "dps"))
-	var sprite_dir := str(member.get("sprite_dir", ""))
+	var sprite_dir := LookCatalogScript.draw_dir(member)
 	var spr := AnimatedSprite2D.new()
 	spr.sprite_frames = SpriteFactory.ally_frames(job, sprite_dir)
 	spr.animation = &"idle"

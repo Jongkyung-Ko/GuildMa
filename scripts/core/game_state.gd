@@ -11,6 +11,7 @@ const CombatPowerConfigScript = preload("res://scripts/combat/combat_power_confi
 const MemberStatCalculatorScript = preload("res://scripts/combat/member_stat_calculator.gd")
 const MonsterStatCalculatorScript = preload("res://scripts/combat/monster_stat_calculator.gd")
 const ItemRegistryScript = preload("res://scripts/combat/item_registry.gd")
+const LookCatalogScript = preload("res://scripts/combat/look_catalog.gd")
 
 var balance: Dictionary = {}
 var catalog_items: Array = []
@@ -139,6 +140,7 @@ func _load_static_data() -> void:
 	_load_socket_gems()
 	adventurer_pool = _read_json("res://data/adventurers.json").get("pool", [])
 	_normalize_adventurer_grades()
+	_apply_looks(adventurer_pool)
 	quest_file = _read_json("res://data/quests.json")
 	quest_catalog = quest_file.get("quests", [])
 	dungeon_catalog = _read_json("res://data/combat/dungeons.json")
@@ -171,6 +173,12 @@ func _normalize_adventurer_grades() -> void:
 			continue
 		if not adv.has("grade"):
 			adv["grade"] = MemberStatCalculatorScript.normalize_grade(adv.get("rarity", "C"))
+
+
+func _apply_looks(rows: Array) -> void:
+	for row in rows:
+		if typeof(row) == TYPE_DICTIONARY:
+			LookCatalogScript.apply(row)
 
 
 ## Inn visitors for one village (name/job/grade first). Empty village_id falls back to elderwood.
@@ -324,6 +332,7 @@ func _create_starting_party() -> Array:
 	party[2]["sub_job"] = "rogue"
 	for m in party:
 		_apply_job_core_skills(m)
+		LookCatalogScript.apply(m)
 	return party
 
 
@@ -1147,6 +1156,7 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 	var portrait := str(adv.get("portrait", ""))
 	if portrait != "":
 		m["portrait"] = portrait
+	LookCatalogScript.apply(m)
 	m["upkeep"] = int(adv.get("upkeep", 40))
 	m["in_party"] = false
 	## Grade is fixed at recruit (design v1.2); training/level-up must not change it.
@@ -2258,6 +2268,7 @@ func load_game() -> bool:
 	for m in members:
 		if typeof(m) == TYPE_DICTIONARY:
 			_apply_job_core_skills(m)
+			LookCatalogScript.apply(m)
 	inventory = data.get("inventory", [])
 	_normalize_inventory_entries()
 	reconcile_equipment_ownership()
@@ -4522,6 +4533,14 @@ func _load_occupying_guilds() -> void:
 		var castle_id := str(raw.get("castle_id", ""))
 		if castle_id == "":
 			continue
+		var lord = raw.get("lord", {})
+		if typeof(lord) == TYPE_DICTIONARY:
+			LookCatalogScript.apply(lord)
+		var roster = raw.get("members", [])
+		if typeof(roster) == TYPE_ARRAY:
+			for row in roster:
+				if typeof(row) == TYPE_DICTIONARY:
+					LookCatalogScript.apply(row)
 		occupying_guilds[castle_id] = raw
 
 
