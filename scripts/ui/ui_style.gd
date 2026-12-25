@@ -38,6 +38,7 @@ const FONT_WARMUP := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 	+ "전투아이템미니맵지휘예비병력투입탱커마법사힐러병력격돌방어교전대기중" \
 	+ "디버그모드켜짐꺼짐모든장소입장아군즉시부활금화명성최대로유지확인용" \
 	+ "회계소병원석상세금수입수령미수령시급정산주기성문입장" \
+	+ "채취남은고갈배치광산마석량잔여시간당" \
 	+ "—·/()[]{}.,!?:+-%"
 
 var ui_font: Font = null

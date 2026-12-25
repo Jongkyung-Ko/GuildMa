@@ -41,8 +41,12 @@ var special_encounters_cleared: Dictionary = {}
 var castle_owners: Dictionary = {}
 ## Mana stones mined at an owned castle. Shown beside gold in the guild menu.
 var mana_stones: int = 0
-## Member ids currently mining. Each worker yields mana stones every game hour.
+## Flattened member ids currently mining (any owned castle). Kept in sync with castle_mine parties.
 var mine_workers: Array = []
+## Per-castle mine ledger: castle_id → { remaining, parties }. Cap is CASTLE_MINE_MAX.
+## Yield is 1 mana stone per assigned party per game hour.
+const CASTLE_MINE_MAX := 100
+var castle_mine: Dictionary = {}
 ## Occupied-castle tax ledger: castle_id → { pending, villages, window_gold, last_collect }.
 var castle_tax: Dictionary = {}
 ## Cached human world_map_markers.json root (castles + villages).
@@ -244,6 +248,7 @@ func new_game() -> void:
 	castle_tax = {}
 	mana_stones = 0
 	mine_workers = []
+	castle_mine = {}
 	active_hunt_id = ""
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
@@ -2071,6 +2076,7 @@ func save_game() -> void:
 		"castle_tax": castle_tax,
 		"mana_stones": mana_stones,
 		"mine_workers": mine_workers,
+		"castle_mine": castle_mine,
 		"active_hunt_id": active_hunt_id,
 		"active_mission_quest_id": active_mission_quest_id,
 		"active_mission_village_id": active_mission_village_id,
@@ -2140,6 +2146,10 @@ func load_game() -> bool:
 	mana_stones = int(data.get("mana_stones", 0))
 	var workers = data.get("mine_workers", [])
 	mine_workers = workers if typeof(workers) == TYPE_ARRAY else []
+	castle_mine = data.get("castle_mine", {})
+	if typeof(castle_mine) != TYPE_DICTIONARY:
+		castle_mine = {}
+	_sync_mine_workers()
 	active_hunt_id = str(data.get("active_hunt_id", ""))
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
 	active_mission_village_id = str(data.get("active_mission_village_id", ""))
@@ -2530,6 +2540,8 @@ func guild_party_purpose(kind: String) -> String:
 		return ""
 	if str(party.get("id", "")) == expedition_party_id:
 		return "군주가 직접 이끄는 출정"
+	if is_mine_party(str(party.get("id", ""))):
+		return "광산 채굴"
 	var duty := str(party.get("duty", ""))
 	if duty == "":
 		return "업무 미지정"
@@ -2551,6 +2563,8 @@ func duty_label(duty: String) -> String:
 			return "훈련"
 		"defend":
 			return "수비"
+		"mine":
+			return "광산"
 		_:
 			return "대기"
 
@@ -3214,6 +3228,9 @@ func start_party_duty(party_id: String) -> bool:
 		return false
 	if str(party.get("duty_status", "")) == "running":
 		emit_message("이미 업무 중입니다.", true)
+		return false
+	if is_mine_party(pid):
+		emit_message("광산에 배치된 파티는 다른 업무를 시작할 수 없습니다.", true)
 		return false
 	var duty := str(party.get("duty", ""))
 	if duty == "":
@@ -4464,6 +4481,7 @@ func set_castle_owner(castle_id: String, owner_id: String) -> void:
 	castle_owners[castle_id] = owner_id if owner_id != "" else "ai"
 	if str(castle_owners[castle_id]) == "player":
 		_ensure_castle_tax(castle_id)
+		_ensure_castle_mine(castle_id)
 	save_game()
 	state_changed.emit()
 
@@ -4830,6 +4848,8 @@ func cycle_expedition_party() -> String:
 			continue
 		if str(party.get("duty_status", "")) == "running":
 			continue
+		if is_mine_party(pid):
+			continue
 		expedition_party_id = pid
 		expedition_party_kind = pid
 		_sync_hunt_in_party_flags()
@@ -5155,40 +5175,218 @@ func _player_owns_any_castle() -> bool:
 	return false
 
 
-func mine_yield_per_hour() -> int:
-	_prune_mine_workers()
-	return mine_workers.size()
+func castle_mine_max() -> int:
+	return CASTLE_MINE_MAX
 
 
-func _prune_mine_workers() -> void:
-	var kept: Array = []
+func current_mine_castle_id() -> String:
+	var cid := ""
+	if is_inside_tree():
+		cid = str(get_tree().root.get_meta("castle_town_id", ""))
+	if cid != "" and player_owns_castle(cid):
+		return cid
+	return _first_owned_castle_id()
+
+
+func _first_owned_castle_id() -> String:
+	for cid in castle_owners.keys():
+		if str(castle_owners[cid]) == "player":
+			return str(cid)
+	return ""
+
+
+func _ensure_castle_mine(castle_id: String) -> Dictionary:
+	if castle_id == "":
+		return {}
+	var row: Dictionary = castle_mine.get(castle_id, {})
+	if typeof(row) != TYPE_DICTIONARY:
+		row = {}
+	if not row.has("remaining"):
+		row["remaining"] = CASTLE_MINE_MAX
+	row["remaining"] = clampi(int(row.get("remaining", CASTLE_MINE_MAX)), 0, CASTLE_MINE_MAX)
+	var parties = row.get("parties", [])
+	if typeof(parties) != TYPE_ARRAY:
+		parties = []
+	row["parties"] = parties
+	var workers = row.get("workers", [])
+	if typeof(workers) != TYPE_ARRAY:
+		workers = []
+	row["workers"] = workers
+	castle_mine[castle_id] = row
+	return row
+
+
+func castle_mine_remaining(castle_id: String = "") -> int:
+	if castle_id == "":
+		castle_id = current_mine_castle_id()
+	if castle_id == "" or not player_owns_castle(castle_id):
+		return 0
+	return int(_ensure_castle_mine(castle_id).get("remaining", 0))
+
+
+func mine_parties_at(castle_id: String) -> Array:
+	_sync_mine_workers()
+	if castle_id == "" or not player_owns_castle(castle_id):
+		return []
+	return (_ensure_castle_mine(castle_id).get("parties", []) as Array).duplicate()
+
+
+func mine_workers_at(castle_id: String) -> Array:
+	_sync_mine_workers()
+	var out: Array = []
+	for pid in mine_parties_at(castle_id):
+		for mid in get_guild_party(str(pid)):
+			var sid := str(mid)
+			if sid != "" and not out.has(sid):
+				out.append(sid)
+	return out
+
+
+func mine_yield_per_hour(castle_id: String = "") -> int:
+	_sync_mine_workers()
+	if castle_id == "":
+		castle_id = current_mine_castle_id()
+	if castle_id == "":
+		return 0
+	return mini(mine_parties_at(castle_id).size(), castle_mine_remaining(castle_id))
+
+
+func _party_has_members(party_id: String) -> bool:
+	return not get_guild_party(party_id).is_empty()
+
+
+func _sync_mine_workers() -> void:
+	_ensure_guild_parties()
+	var used: Dictionary = {}
+	for cid in castle_mine.keys():
+		var id := str(cid)
+		var row := _ensure_castle_mine(id)
+		var cleaned: Array = []
+		for raw in row.get("parties", []):
+			var pid := str(raw)
+			if pid == "" or cleaned.has(pid) or used.has(pid):
+				continue
+			if not _party_has_members(pid):
+				continue
+			cleaned.append(pid)
+			used[pid] = id
+		for raw_mid in row.get("workers", []):
+			var pid2 := member_party_kind(str(raw_mid))
+			if pid2 == "" or cleaned.has(pid2) or used.has(pid2):
+				continue
+			if not _party_has_members(pid2):
+				continue
+			cleaned.append(pid2)
+			used[pid2] = id
+		row["parties"] = cleaned
+		row["workers"] = []
+		castle_mine[id] = row
 	for raw in mine_workers:
-		var mid := str(raw)
-		if mid == "" or kept.has(mid):
+		var pid := member_party_kind(str(raw))
+		if pid == "" or used.has(pid) or not _party_has_members(pid):
 			continue
-		if get_member_by_id(mid).is_empty():
-			continue
-		kept.append(mid)
+		var home := _first_owned_castle_id()
+		if home == "":
+			break
+		var row := _ensure_castle_mine(home)
+		var parties: Array = row.get("parties", [])
+		parties.append(pid)
+		row["parties"] = parties
+		castle_mine[home] = row
+		used[pid] = home
+	var kept: Array = []
+	for pid in used.keys():
+		for mid in get_guild_party(str(pid)):
+			var sid := str(mid)
+			if sid != "" and not kept.has(sid):
+				kept.append(sid)
 	mine_workers = kept
 
 
+func is_mine_party(party_id: String) -> bool:
+	_sync_mine_workers()
+	var pid := resolve_party_id(party_id)
+	for cid in castle_mine.keys():
+		var row: Dictionary = castle_mine.get(cid, {})
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		var parties = row.get("parties", [])
+		if typeof(parties) == TYPE_ARRAY and parties.has(pid):
+			return true
+	return false
+
+
+func is_mine_party_at(party_id: String, castle_id: String) -> bool:
+	return mine_parties_at(castle_id).has(resolve_party_id(party_id))
+
+
 func is_mine_worker(member_id: String) -> bool:
+	_sync_mine_workers()
 	return mine_workers.has(member_id)
 
 
-func toggle_mine_worker(member_id: String) -> bool:
+func is_mine_worker_at(member_id: String, castle_id: String) -> bool:
+	return mine_workers_at(castle_id).has(member_id)
+
+
+func toggle_mine_worker(member_id: String, castle_id: String = "") -> bool:
+	var pid := member_party_kind(member_id)
+	if pid == "":
+		emit_message("파티에 속한 길드원만 광산에 보낼 수 있습니다.", true)
+		return false
+	return toggle_mine_party(pid, castle_id)
+
+
+func toggle_mine_party(party_id: String, castle_id: String = "") -> bool:
 	if not _player_owns_any_castle():
 		emit_message("점령한 성이 있어야 광산을 운영할 수 있습니다.", true)
 		return false
-	if get_member_by_id(member_id).is_empty():
+	if castle_id == "":
+		castle_id = current_mine_castle_id()
+	if castle_id == "" or not player_owns_castle(castle_id):
+		emit_message("점령한 성의 광산만 운영할 수 있습니다.", true)
 		return false
-	_prune_mine_workers()
-	if mine_workers.has(member_id):
-		mine_workers.erase(member_id)
-		emit_message("%s 을(를) 광산에서 복귀시켰습니다." % str(get_member_by_id(member_id).get("name", member_id)))
-	else:
-		mine_workers.append(member_id)
-		emit_message("%s 이(가) 광산에서 몬스터를 막으며 마석을 캡니다." % str(get_member_by_id(member_id).get("name", member_id)))
+	var pid := resolve_party_id(party_id)
+	var party := _party_by_id(pid)
+	if party.is_empty():
+		emit_message("파티를 찾을 수 없습니다.", true)
+		return false
+	if not _party_has_members(pid):
+		emit_message("인원이 없는 파티는 광산에 보낼 수 없습니다.", true)
+		return false
+	if str(party.get("duty_status", "")) == "running" and not is_mine_party(pid):
+		emit_message("%s는 다른 업무 중이라 광산에 보낼 수 없습니다." % guild_party_label(pid), true)
+		return false
+	_sync_mine_workers()
+	var row := _ensure_castle_mine(castle_id)
+	var parties: Array = row.get("parties", [])
+	if parties.has(pid):
+		parties.erase(pid)
+		row["parties"] = parties
+		castle_mine[castle_id] = row
+		_sync_mine_workers()
+		emit_message("%s을(를) 광산에서 복귀시켰습니다." % guild_party_label(pid))
+		save_game()
+		state_changed.emit()
+		return true
+	if castle_mine_remaining(castle_id) <= 0:
+		emit_message("이 성 광산의 마석이 모두 고갈되었습니다.", true)
+		return false
+	for cid in castle_mine.keys():
+		var other_id := str(cid)
+		if other_id == castle_id:
+			continue
+		var other: Dictionary = _ensure_castle_mine(other_id)
+		var other_parties: Array = other.get("parties", [])
+		if other_parties.has(pid):
+			other_parties.erase(pid)
+			other["parties"] = other_parties
+			castle_mine[other_id] = other
+	parties.append(pid)
+	row["parties"] = parties
+	castle_mine[castle_id] = row
+	_sync_mine_workers()
+	emit_message("%s이(가) 광산에서 몬스터를 막으며 마석을 캡니다." % guild_party_label(pid))
 	save_game()
 	state_changed.emit()
 	return true
@@ -5197,12 +5395,32 @@ func toggle_mine_worker(member_id: String) -> bool:
 func _accrue_mine_hour() -> void:
 	if not _player_owns_any_castle():
 		return
-	var gained := mine_yield_per_hour()
-	if gained <= 0:
+	_sync_mine_workers()
+	var total := 0
+	var depleted: Array = []
+	for cid in castle_owners.keys():
+		if str(castle_owners[cid]) != "player":
+			continue
+		var id := str(cid)
+		var row := _ensure_castle_mine(id)
+		var n := mine_parties_at(id).size()
+		var rem := int(row.get("remaining", 0))
+		var gained := mini(n, rem)
+		if gained <= 0:
+			continue
+		row["remaining"] = rem - gained
+		castle_mine[id] = row
+		total += gained
+		if int(row["remaining"]) <= 0:
+			depleted.append(id)
+	if total <= 0:
 		return
-	mana_stones += gained
+	mana_stones += total
 	save_game()
-	emit_message("광산에서 마석 %d개를 캤습니다. (보유 %d)" % [gained, mana_stones])
+	emit_message("광산에서 마석 %d개를 캤습니다. (보유 %d)" % [total, mana_stones])
+	for id in depleted:
+		var cname := str(get_castle_marker(str(id)).get("name_ko", id))
+		emit_message("%s 광산의 마석이 고갈되었습니다." % cname)
 
 
 func workshop_recipes() -> Array:

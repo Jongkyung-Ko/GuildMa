@@ -31,8 +31,9 @@ func _run() -> void:
 	gs.new_game()
 	gs.capture_castle("eldria")
 	gs.mana_stones = 12
-	if gs.members.size() > 0:
-		gs.toggle_mine_worker(str(gs.members[0].get("id", "")))
+	var cap_pids: Array = gs.list_guild_party_ids()
+	if cap_pids.size() > 0:
+		gs.toggle_mine_party(str(cap_pids[0]))
 	gs.advance_game_minutes(60)
 
 	for spec in SIZES:
