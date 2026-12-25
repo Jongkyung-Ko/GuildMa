@@ -47,6 +47,7 @@ var _left_visual: VBoxContainer
 var _right_scroll: ScrollContainer
 var _trade_mode: bool = false
 var _inn_mode: bool = false
+var _training_sig: String = ""
 
 
 func _ready() -> void:
@@ -210,7 +211,7 @@ func _facility_blurb() -> String:
 		"blacksmith":
 			return "장비를 +0~+10까지 강화하고 장착합니다."
 		"training":
-			return "길드원을 훈련해 경험치를 얻습니다."
+			return "파티 단위로 골드를 내고 일정 시간 훈련합니다. 완료하면 파티원이 레벨업합니다."
 		"warehouse":
 			return "보유 아이템을 아이콘으로 보고 장착·해제·사용합니다."
 		"infirmary":
@@ -314,6 +315,9 @@ func _rebuild_content() -> void:
 		return
 	_ensure_default_layout()
 	if _content == null:
+		return
+	if facility_id == "training" and _training_sig != "" and _training_sig == _training_signature() and _content.get_child_count() > 0:
+		_sync_training_live()
 		return
 	for c in _content.get_children():
 		c.free()
@@ -470,36 +474,132 @@ func _on_confirm_recruit() -> void:
 	GameState.recruit_adventurer(adv)
 
 
+func _training_signature() -> String:
+	var parts: PackedStringArray = []
+	parts.append(str(GameState.gold))
+	for pid in GameState.list_guild_party_ids():
+		var ids: Array = GameState.get_guild_party(str(pid))
+		var levels: PackedStringArray = PackedStringArray()
+		var injured := false
+		for mid in ids:
+			var m: Dictionary = GameState.get_member_by_id(str(mid))
+			levels.append("%s:%d" % [str(mid), int(m.get("level", 1))])
+			if bool(m.get("injured", false)):
+				injured = true
+		var party: Dictionary = GameState._party_by_id(str(pid))
+		parts.append("%s:%s:%s:%s:%s:%s" % [
+			str(pid),
+			",".join(levels),
+			str(injured),
+			str(GameState.is_party_training(str(pid))),
+			str(party.get("duty_status", "")),
+			str(GameState.is_mine_party(str(pid))),
+		])
+	return "|".join(parts)
+
+
+func _sync_training_live() -> void:
+	if _content == null:
+		return
+	for child in _content.get_children():
+		var time_l := child.find_child("TrainTime", true, false) as Label
+		if time_l == null:
+			continue
+		var pid := str(child.get_meta("party_id", ""))
+		if pid == "":
+			continue
+		if GameState.is_party_training(pid):
+			time_l.text = GameState.party_training_time_text(pid)
+			time_l.visible = true
+		else:
+			time_l.visible = false
+
+
+func _party_train_block_reason(pid: String) -> String:
+	var ids: Array = GameState.get_guild_party(pid)
+	if ids.is_empty():
+		return "인원 없음"
+	if GameState.is_party_training(pid):
+		return "훈련 중"
+	var party: Dictionary = GameState._party_by_id(pid)
+	if str(party.get("duty_status", "")) == "running":
+		return "업무 중"
+	if GameState.is_mine_party(pid):
+		return "광산 배치"
+	for mid in ids:
+		if bool(GameState.get_member_by_id(str(mid)).get("injured", false)):
+			return "부상자 있음"
+	return ""
+
+
 func _build_training() -> void:
+	_training_sig = _training_signature()
 	_content.add_child(UIStyle.label("훈련장", 20, UIStyle.GOLD_BRIGHT))
-	_content.add_child(UIStyle.label("훈련 비용 %d G / 획득 경험치 %d" % [GameState.balance.get("train_gold_cost", 50), GameState.balance.get("train_exp_gain", 25)], 13, UIStyle.TEXT_DIM))
+	var hint := UIStyle.label(
+		"파티를 골라 훈련합니다. 1인당 %d G, 소요시간 %s. 훈련이 끝나면 파티원이 1레벨 오릅니다. 파티에 없는 길드원은 훈련할 수 없습니다." % [
+			GameState.training_gold_cost_per_member(),
+			GameState._format_game_minutes(GameState.training_duration_min()),
+		],
+		13,
+		UIStyle.TEXT_DIM
+	)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_child(hint)
+	var standby := 0
 	for m in GameState.members:
+		if GameState.member_party_kind(str(m.get("id", ""))) == "":
+			standby += 1
+	if standby > 0:
+		_content.add_child(UIStyle.label("미편성 %d명 · 파티에 넣어야 훈련할 수 있습니다." % standby, 13, UIStyle.TEXT_DIM))
+	for pid in GameState.list_guild_party_ids():
+		var party_id := str(pid)
+		var ids: Array = GameState.get_guild_party(party_id)
+		var names: PackedStringArray = PackedStringArray()
+		for mid in ids:
+			var m: Dictionary = GameState.get_member_by_id(str(mid))
+			names.append("%s Lv.%d" % [str(m.get("name", mid)), int(m.get("level", 1))])
+		var roster := ", ".join(names) if names.size() > 0 else "인원 없음"
+		var card := UIStyle.make_panel(GameState.is_party_training(party_id))
+		card.set_meta("party_id", party_id)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 4)
+		card.add_child(vb)
+		var title := UIStyle.label("%s  %d명  ·  %d G" % [
+			GameState.guild_party_label(party_id),
+			ids.size(),
+			GameState.party_training_cost(party_id),
+		], 16, UIStyle.GOLD_BRIGHT)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(title)
+		var roster_l := UIStyle.label(roster, 13, UIStyle.TEXT)
+		roster_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		roster_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_child(roster_l)
+		var time_l := UIStyle.label("", 14, UIStyle.GOLD_BRIGHT)
+		time_l.name = "TrainTime"
+		time_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if GameState.is_party_training(party_id):
+			time_l.text = GameState.party_training_time_text(party_id)
+		else:
+			time_l.visible = false
+		vb.add_child(time_l)
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		row.custom_minimum_size = Vector2(0, 58)
-		var need := GameState.exp_to_next_level(int(m.get("level", 1)))
-		var exp_txt := "최대" if need <= 0 else "%d / %d" % [int(m.get("exp", 0)), need]
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		info.add_theme_constant_override("separation", 2)
-		var name_l := UIStyle.label("%s  %s  Lv.%d" % [
-			m.get("name"), UIStyle.job_name(m.get("job")), int(m.get("level", 1)),
-		], 22)
-		info.add_child(name_l)
-		var exp_l := UIStyle.label("EXP %s  %s" % [
-			exp_txt, "부상" if m.get("injured") else "훈련 가능",
-		], 20, UIStyle.TEXT_DIM)
-		info.add_child(exp_l)
-		row.add_child(info)
+		row.add_theme_constant_override("separation", 8)
+		var reason := _party_train_block_reason(party_id)
+		var status_l := UIStyle.label("훈련 가능" if reason == "" else reason, 13, UIStyle.OK if reason == "" else UIStyle.TEXT_DIM)
+		status_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(status_l)
 		var btn := Button.new()
-		btn.text = "훈련"
-		btn.custom_minimum_size = Vector2(88, 40)
-		btn.disabled = m.get("injured", false)
+		btn.name = "TrainParty_%s" % party_id
+		btn.text = "훈련 중" if GameState.is_party_training(party_id) else "훈련 시작"
+		btn.custom_minimum_size = Vector2(96, 34)
+		btn.disabled = reason != ""
 		UIStyle.apply_button(btn)
-		var mid := str(m.get("id"))
-		btn.pressed.connect(func(): GameState.train_member(mid))
+		btn.pressed.connect(func(): GameState.start_party_training(party_id))
 		row.add_child(btn)
-		_content.add_child(row)
+		vb.add_child(row)
+		_content.add_child(card)
 
 
 func _build_infirmary() -> void:

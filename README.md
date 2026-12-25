@@ -21,7 +21,7 @@
 
 1. **시작 화면** → 새 게임 / 이어하기 / 설정 / 종료
 2. **마을**에서 건물 클릭 → 시설 화면
-3. 시설에서 영입·구매·훈련·회복·의뢰 수락 등. 여관 명단은 스크롤되며, 영입 명성은 후보 CP에 따라 마을 상한보다 낮아질 수 있다. 규칙은 [`Design_Documents/GuildMaster_Inn_Scouts_v1.0.md`](Design_Documents/GuildMaster_Inn_Scouts_v1.0.md)
+3. 시설에서 영입·구매·파티 훈련·회복·의뢰 수락 등. 훈련장은 파티 단위로 골드를 내고 일정 시간 훈련한 뒤 레벨업한다. 여관 명단은 스크롤되며, 영입 명성은 후보 CP에 따라 마을 상한보다 낮아질 수 있다. 규칙은 [`Design_Documents/GuildMaster_Inn_Scouts_v1.0.md`](Design_Documents/GuildMaster_Inn_Scouts_v1.0.md)
 4. **마을로 돌아가기**로 허브 복귀
 5. **성문** → **그림자 지하묘** 입장 → 층 허브(미니맵) → 전투 → 클리어 후 다음 층
 6. 사냥터 N/S/E/W 탐사는 후속 Phase (성문의 시험 출정은 유지)

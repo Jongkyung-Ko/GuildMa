@@ -236,7 +236,11 @@ func _party_card(pid: String) -> Control:
 
 func _status_text(pid: String, party: Dictionary) -> String:
 	if pid == GameState.expedition_party_id:
+		if GameState.is_party_training(pid):
+			return GameState.party_training_time_text(pid)
 		return "직접 출정"
+	if GameState.is_party_training(pid) and str(party.get("train_status", "")) == "running":
+		return GameState.party_training_time_text(pid)
 	var status := str(party.get("duty_status", "idle"))
 	var duty := str(party.get("duty", ""))
 	var repeat := " · 반복" if bool(party.get("duty_repeat", false)) else ""
