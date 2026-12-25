@@ -636,6 +636,150 @@
         -79
       ]
     },
+    "elf_dps_blade": {
+      "canvas": [
+        198,
+        112
+      ],
+      "pivot": [
+        86,
+        108
+      ],
+      "body_height": 106,
+      "scale": 0.8679,
+      "muzzle": [
+        32,
+        -46
+      ]
+    },
+    "elf_healer_elder": {
+      "canvas": [
+        214,
+        114
+      ],
+      "pivot": [
+        97,
+        110
+      ],
+      "body_height": 93,
+      "scale": 0.9892,
+      "muzzle": [
+        18,
+        -63
+      ]
+    },
+    "elf_healer_light": {
+      "canvas": [
+        214,
+        114
+      ],
+      "pivot": [
+        90,
+        110
+      ],
+      "body_height": 91,
+      "scale": 1.011,
+      "muzzle": [
+        31,
+        -64
+      ]
+    },
+    "elf_lord_crown": {
+      "canvas": [
+        210,
+        116
+      ],
+      "pivot": [
+        80,
+        113
+      ],
+      "body_height": 91,
+      "scale": 1.011,
+      "muzzle": [
+        36,
+        -45
+      ]
+    },
+    "elf_lord_fur": {
+      "canvas": [
+        210,
+        116
+      ],
+      "pivot": [
+        80,
+        113
+      ],
+      "body_height": 91,
+      "scale": 1.011,
+      "muzzle": [
+        36,
+        -45
+      ]
+    },
+    "elf_mage_adept": {
+      "canvas": [
+        247,
+        120
+      ],
+      "pivot": [
+        115,
+        116
+      ],
+      "body_height": 111,
+      "scale": 0.8288,
+      "muzzle": [
+        25,
+        -58
+      ]
+    },
+    "elf_mage_elder": {
+      "canvas": [
+        247,
+        120
+      ],
+      "pivot": [
+        111,
+        116
+      ],
+      "body_height": 114,
+      "scale": 0.807,
+      "muzzle": [
+        27,
+        -63
+      ]
+    },
+    "elf_tank_guard": {
+      "canvas": [
+        192,
+        114
+      ],
+      "pivot": [
+        88,
+        110
+      ],
+      "body_height": 106,
+      "scale": 0.8679,
+      "muzzle": [
+        28,
+        -49
+      ]
+    },
+    "elf_tank_heavy": {
+      "canvas": [
+        192,
+        114
+      ],
+      "pivot": [
+        92,
+        112
+      ],
+      "body_height": 85,
+      "scale": 0.9882,
+      "muzzle": [
+        45,
+        -40
+      ]
+    },
     "healer_lune": {
       "canvas": [
         214,
@@ -730,6 +874,150 @@
       "muzzle": [
         25,
         -58
+      ]
+    },
+    "orc_dps_blade": {
+      "canvas": [
+        198,
+        112
+      ],
+      "pivot": [
+        92,
+        108
+      ],
+      "body_height": 103,
+      "scale": 0.8932,
+      "muzzle": [
+        20,
+        -79
+      ]
+    },
+    "orc_healer_elder": {
+      "canvas": [
+        214,
+        114
+      ],
+      "pivot": [
+        97,
+        110
+      ],
+      "body_height": 93,
+      "scale": 0.9892,
+      "muzzle": [
+        18,
+        -63
+      ]
+    },
+    "orc_healer_light": {
+      "canvas": [
+        214,
+        114
+      ],
+      "pivot": [
+        90,
+        110
+      ],
+      "body_height": 91,
+      "scale": 1.011,
+      "muzzle": [
+        31,
+        -64
+      ]
+    },
+    "orc_lord_crown": {
+      "canvas": [
+        210,
+        116
+      ],
+      "pivot": [
+        80,
+        113
+      ],
+      "body_height": 91,
+      "scale": 1.011,
+      "muzzle": [
+        36,
+        -45
+      ]
+    },
+    "orc_lord_fur": {
+      "canvas": [
+        210,
+        116
+      ],
+      "pivot": [
+        80,
+        113
+      ],
+      "body_height": 91,
+      "scale": 1.011,
+      "muzzle": [
+        36,
+        -45
+      ]
+    },
+    "orc_mage_adept": {
+      "canvas": [
+        247,
+        120
+      ],
+      "pivot": [
+        115,
+        116
+      ],
+      "body_height": 111,
+      "scale": 0.8288,
+      "muzzle": [
+        25,
+        -58
+      ]
+    },
+    "orc_mage_elder": {
+      "canvas": [
+        247,
+        120
+      ],
+      "pivot": [
+        111,
+        116
+      ],
+      "body_height": 114,
+      "scale": 0.807,
+      "muzzle": [
+        27,
+        -63
+      ]
+    },
+    "orc_tank_guard": {
+      "canvas": [
+        192,
+        114
+      ],
+      "pivot": [
+        88,
+        110
+      ],
+      "body_height": 106,
+      "scale": 0.8679,
+      "muzzle": [
+        28,
+        -49
+      ]
+    },
+    "orc_tank_heavy": {
+      "canvas": [
+        192,
+        114
+      ],
+      "pivot": [
+        92,
+        112
+      ],
+      "body_height": 85,
+      "scale": 0.9882,
+      "muzzle": [
+        45,
+        -40
       ]
     },
     "tank_bram": {

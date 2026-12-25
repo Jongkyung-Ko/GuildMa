@@ -6,8 +6,8 @@
 
 1. 멤버에 이미 있는 `sprite_dir` 시트가 있으면 그 시트를 쓴다. 시작 17명의 고유 모션은 유지된다.
 2. 없으면 `look_id` 키트의 `combat_dir`에 `combat_00.png`가 있을 때만 그 시트를 쓴다.
-3. 키트 시트가 아직 없으면 직군 기본 시트로 돌아간다. 엘프·오크 키트는 시트를 `assets/sprites/characters/look_kits/<look_id>/`에 넣는 순간 해당 초상 전원이 바뀐다.
-4. 인간 점령 길드원은 가까운 기존 인간 키트로 분류만 하고, 이번 단계에서는 직군 기본 시트를 유지한다. 벤치 고유 시트를 점령 길드에 바로 입히면 공성 화면이 바뀌기 때문이다.
+3. 키트 시트가 없으면 직군 기본 시트로 돌아간다. 궁수 키트 `elf_dps_bow` / `orc_dps_bow`는 시트가 없어 직군 시트를 유지한다.
+4. 인간 점령 길드원은 가까운 기존 인간 키트로 분류만 하고, 직군 기본 시트를 유지한다. 벤치 고유 시트를 점령 길드에 바로 입히면 공성 화면이 바뀌기 때문이다. 공유 엘프·오크 키트는 `owner_ids`가 비어 있어 매칭된 초상 전원이 같은 시트를 쓴다.
 
 ## 키트 목록
 
@@ -30,28 +30,28 @@
 | `human_mage_ysolde` | 이솔데 | human | mage | 준비됨 | `res://assets/sprites/characters/motion_drafts/mage_ysolde` |
 | `human_mage_quill` | 퀼 | human | mage | 준비됨 | `res://assets/sprites/characters/motion_drafts/mage_quill` |
 | `human_mage_nia` | 니아 | human | mage | 준비됨 | `res://assets/sprites/characters/motion_drafts/mage_nia` |
-| `elf_lord_crown` | 엘프 왕관 군주 | elf | lord | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_lord_crown` |
-| `elf_lord_fur` | 엘프 모피 군주 | elf | lord | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_lord_fur` |
-| `elf_tank_heavy` | 엘프 중갑 | elf | tank | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_tank_heavy` |
-| `elf_tank_guard` | 엘프 수호 | elf | tank | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_tank_guard` |
-| `elf_dps_blade` | 엘프 쌍검 | elf | dps | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_dps_blade` |
+| `elf_lord_crown` | 엘프 왕관 군주 | elf | lord | 준비됨 | `res://assets/sprites/characters/look_kits/elf_lord_crown` |
+| `elf_lord_fur` | 엘프 모피 군주 | elf | lord | 준비됨 | `res://assets/sprites/characters/look_kits/elf_lord_fur` |
+| `elf_tank_heavy` | 엘프 중갑 | elf | tank | 준비됨 | `res://assets/sprites/characters/look_kits/elf_tank_heavy` |
+| `elf_tank_guard` | 엘프 수호 | elf | tank | 준비됨 | `res://assets/sprites/characters/look_kits/elf_tank_guard` |
+| `elf_dps_blade` | 엘프 쌍검 | elf | dps | 준비됨 | `res://assets/sprites/characters/look_kits/elf_dps_blade` |
 | `elf_dps_bow` | 엘프 궁수 | elf | dps | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_dps_bow` |
-| `elf_healer_light` | 엘프 월광 사제 | elf | healer | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_healer_light` |
-| `elf_healer_elder` | 엘프 숲 사제 | elf | healer | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_healer_elder` |
-| `elf_mage_adept` | 엘프 비전 마도 | elf | mage | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_mage_adept` |
-| `elf_mage_elder` | 엘프 바람 현자 | elf | mage | 시트 대기 | `res://assets/sprites/characters/look_kits/elf_mage_elder` |
-| `orc_lord_crown` | 오크 왕관 족장 | orc | lord | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_lord_crown` |
-| `orc_lord_fur` | 오크 모피 족장 | orc | lord | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_lord_fur` |
-| `orc_tank_heavy` | 오크 중갑 | orc | tank | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_tank_heavy` |
-| `orc_tank_guard` | 오크 돌격 | orc | tank | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_tank_guard` |
-| `orc_dps_blade` | 오크 쌍도끼 | orc | dps | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_dps_blade` |
+| `elf_healer_light` | 엘프 월광 사제 | elf | healer | 준비됨 | `res://assets/sprites/characters/look_kits/elf_healer_light` |
+| `elf_healer_elder` | 엘프 숲 사제 | elf | healer | 준비됨 | `res://assets/sprites/characters/look_kits/elf_healer_elder` |
+| `elf_mage_adept` | 엘프 비전 마도 | elf | mage | 준비됨 | `res://assets/sprites/characters/look_kits/elf_mage_adept` |
+| `elf_mage_elder` | 엘프 바람 현자 | elf | mage | 준비됨 | `res://assets/sprites/characters/look_kits/elf_mage_elder` |
+| `orc_lord_crown` | 오크 왕관 족장 | orc | lord | 준비됨 | `res://assets/sprites/characters/look_kits/orc_lord_crown` |
+| `orc_lord_fur` | 오크 모피 족장 | orc | lord | 준비됨 | `res://assets/sprites/characters/look_kits/orc_lord_fur` |
+| `orc_tank_heavy` | 오크 중갑 | orc | tank | 준비됨 | `res://assets/sprites/characters/look_kits/orc_tank_heavy` |
+| `orc_tank_guard` | 오크 돌격 | orc | tank | 준비됨 | `res://assets/sprites/characters/look_kits/orc_tank_guard` |
+| `orc_dps_blade` | 오크 쌍도끼 | orc | dps | 준비됨 | `res://assets/sprites/characters/look_kits/orc_dps_blade` |
 | `orc_dps_bow` | 오크 궁수 | orc | dps | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_dps_bow` |
-| `orc_healer_light` | 오크 토템 주술 | orc | healer | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_healer_light` |
-| `orc_healer_elder` | 오크 혈술사 | orc | healer | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_healer_elder` |
-| `orc_mage_adept` | 오크 흑마 | orc | mage | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_mage_adept` |
-| `orc_mage_elder` | 오크 화염술 | orc | mage | 시트 대기 | `res://assets/sprites/characters/look_kits/orc_mage_elder` |
+| `orc_healer_light` | 오크 토템 주술 | orc | healer | 준비됨 | `res://assets/sprites/characters/look_kits/orc_healer_light` |
+| `orc_healer_elder` | 오크 혈술사 | orc | healer | 준비됨 | `res://assets/sprites/characters/look_kits/orc_healer_elder` |
+| `orc_mage_adept` | 오크 흑마 | orc | mage | 준비됨 | `res://assets/sprites/characters/look_kits/orc_mage_adept` |
+| `orc_mage_elder` | 오크 화염술 | orc | mage | 준비됨 | `res://assets/sprites/characters/look_kits/orc_mage_elder` |
 
-키트 37개. 준비된 인간 시트 17개, 엘프 대기 10개, 오크 대기 10개. 궁수 키트 `elf_dps_bow` / `orc_dps_bow`는 현재 점령 초상에 활 사용자가 없어 예약만 해 둔다.
+키트 37개. 준비된 인간 시트 17개, 준비된 엘프 시트 9개, 준비된 오크 시트 9개. 궁수 키트 `elf_dps_bow` / `orc_dps_bow`는 현재 점령 초상에 활 사용자가 없어 예약만 해 둔다. 엘프·오크 전투 시트 18종은 약 3.0MB이며, 초상마다 시트를 두지 않는다.
 
 ## 시작 길드원
 
@@ -733,6 +733,6 @@
 
 1. `assets/sprites/characters/look_kits/<look_id>/combat_00.png` … `combat_07.png`를 넣는다.
 2. `data/combat/sprite_pivots.json`의 `members`에 폴더 이름과 같은 키로 pivot, scale, muzzle을 적는다.
-3. 전용 시전 모션이 있으면 `data/skills/skill_frames.json`의 `members`에 같은 키를 추가한다. 없으면 직군 공용 시전을 쓴다.
+3. 전용 시전 모션이 있으면 `data/skills/skill_frames.json`의 `members`에 같은 키를 추가한다. 없으면 키트 전투 시트의 공격 모션을 쓴다. 직군 공용 시전은 인간 선발 외형이라 엘프·오크 키트에 쓰지 않는다.
 4. 초상 매칭은 `data/combat/look_kits.json`의 `portraits`만 고치면 된다.
 

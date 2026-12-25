@@ -2,7 +2,9 @@ class_name LookCatalog
 extends RefCounted
 
 ## Shared appearance kits. Portraits stay unique; combat sheets resolve through look_id.
-## A kit paints only when its sheet exists. Missing elf/orc sheets fall back to the job pack.
+## A kit paints only when its sheet exists. Missing sheets fall back to the job pack.
+## Shared elf/orc kits leave owner_ids empty. Human bench kits name their owners
+## so occupying humans keep the job sheet.
 
 const DATA_PATH := "res://data/combat/look_kits.json"
 
@@ -106,11 +108,12 @@ static func draw_dir(member: Dictionary) -> String:
 	var row := kit(look_id)
 	if row.is_empty() or not bool(row.get("bind_draw", false)):
 		return ""
-	if str(row.get("art_status", "")) == "ready":
-		var owners: Variant = row.get("owner_ids", [])
-		var mid := str(member.get("id", ""))
-		if typeof(owners) != TYPE_ARRAY or not (owners as Array).has(mid):
-			return ""
+	# Human bench kits name their owners so occupying humans keep the job sheet.
+	# Shared elf/orc kits leave owner_ids empty and paint every matched portrait.
+	var owners: Variant = row.get("owner_ids", [])
+	var mid := str(member.get("id", ""))
+	if typeof(owners) == TYPE_ARRAY and not (owners as Array).is_empty() and not (owners as Array).has(mid):
+		return ""
 	var dir := str(row.get("combat_dir", ""))
 	if sheet_ready(dir):
 		return dir

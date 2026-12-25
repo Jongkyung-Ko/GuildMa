@@ -162,6 +162,8 @@ static func _frames() -> Dictionary:
 
 static func _cast_row(sid: String, sprite_dir: String) -> Dictionary:
 	## Bench members keep their own cast. Everyone else uses the shared job cast.
+	## Shared job casts draw the human lead, so a look-kit sheet with no dedicated
+	## cast stays on its combat attack frames instead of swapping to that human.
 	if sprite_dir != "":
 		var who := sprite_dir.trim_suffix("/").get_file()
 		var mem: Variant = _frames().get("members", {}).get(who, {})
@@ -169,6 +171,8 @@ static func _cast_row(sid: String, sprite_dir: String) -> Dictionary:
 			var owned: Variant = mem.get(sid, {})
 			if typeof(owned) == TYPE_DICTIONARY and not (owned as Dictionary).is_empty():
 				return owned
+		if sprite_dir.contains("/look_kits/"):
+			return {}
 	var shared: Variant = _frames().get("skills", {}).get(sid, {})
 	if typeof(shared) != TYPE_DICTIONARY:
 		return {}
