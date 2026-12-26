@@ -88,8 +88,6 @@ func _capture_size(size: Vector2i) -> void:
 	if field.has_method("_refresh_door"):
 		field.call("_refresh_door", "중문")
 	battle.tower_hp = float(battle.TOWER_HP_MAX) * 0.82
-	if field.has_method("_refresh_tower"):
-		field.call("_refresh_tower")
 	if scene.has_method("_move_lord"):
 		scene.call("_move_lord", "탑")
 	var lord_now = field.fighters.get("lord") if field.get("fighters") != null else null

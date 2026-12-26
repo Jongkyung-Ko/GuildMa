@@ -9,6 +9,7 @@ var _life: float = 0.0
 var _duration: float = 0.75
 var _font_size: int = 16
 var _vy: float = -48.0
+var siege_field = null
 
 
 func setup(text: String, color: Color, font_size: int = 16) -> void:
@@ -25,6 +26,8 @@ func _process(delta: float) -> void:
 	position.y += _vy * delta
 	position.x += sin(_life * 10.0) * 8.0 * delta
 	_vy = lerpf(_vy, -12.0, 2.0 * delta)
+	if siege_field != null and is_instance_valid(siege_field):
+		siege_field.place_damage_number(self, _text, _font_size)
 	queue_redraw()
 	if _life >= _duration:
 		queue_free()

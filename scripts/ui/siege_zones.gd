@@ -40,9 +40,6 @@ const TOWER_CORRIDOR := {
 }
 ## 중문 defenders used to stand on the plaza. Their chamber now starts below the keep.
 const CENTER_INSIDE_TOP := 1860.0
-## Tower HP plate sits in the lower part of the circle, below the garrison ring.
-const TOWER_HP_RECT := Rect2(2014, 1720, 280, 66)
-
 
 static func gate_center(gate: String) -> Vector2:
 	return GATE_CENTER.get(gate, Vector2(2144, 1552))
@@ -159,16 +156,6 @@ static func tower_slot(index: int) -> Vector2:
 	if rank % 2 == 1:
 		ang += TAU / 20.0
 	var spot := TOWER_CENTER + Vector2(cos(ang), sin(ang)) * ring
-	if rank > 0:
-		## Keep support bodies and their default nameplates off the tower HP plate.
-		for attempt in 10:
-			var body := Rect2(spot + Vector2(-60, -98), Vector2(120, 116))
-			if not body.intersects(TOWER_HP_RECT.grow(6)):
-				break
-			var shift := float(int(attempt / 2) + 1) * deg_to_rad(12.0)
-			if attempt % 2 == 1:
-				shift = -shift
-			spot = TOWER_CENTER + Vector2(cos(ang + shift), sin(ang + shift)) * ring
 	return clamp_point(spot, [TOWER_RECT])
 
 
@@ -264,10 +251,41 @@ static func clamp_point(point: Vector2, rects: Array) -> Vector2:
 ## Feet exclusion that also keeps character sprites off the tall statue artwork.
 const STATUE_CLEAR_CENTER := Vector2(2154, 1418)
 const STATUE_CLEAR_RADII := Vector2(165, 192)
+## The painted statue extends above the plinth; keep northern fighters behind its head.
+const STATUE_HEAD_CENTER := Vector2(2142, 1226)
+const STATUE_HEAD_RADII := Vector2(64, 75)
 
 
 static func statue_clear_distance(point: Vector2) -> float:
-	return ((point - STATUE_CLEAR_CENTER) / STATUE_CLEAR_RADII).length()
+	var base := ((point - STATUE_CLEAR_CENTER) / STATUE_CLEAR_RADII).length()
+	var head := ((point - STATUE_HEAD_CENTER) / STATUE_HEAD_RADII).length()
+	return minf(base, head)
+
+
+static func _outside_statue(point: Vector2) -> Vector2:
+	if statue_clear_distance(point) >= 1.0:
+		return point
+	var candidates: Array[Vector2] = []
+	for shape in [[STATUE_CLEAR_CENTER, STATUE_CLEAR_RADII], [STATUE_HEAD_CENTER, STATUE_HEAD_RADII]]:
+		var c: Vector2 = shape[0]
+		var radii: Vector2 = shape[1]
+		var visual := (point - c) / radii
+		if visual.length() < 0.001:
+			visual = Vector2.DOWN
+		candidates.append(c + visual.normalized() * 1.01 * radii)
+		for i in 48:
+			var a := TAU * float(i) / 48.0
+			candidates.append(c + Vector2(cos(a), sin(a)) * 1.01 * radii)
+	var best := point
+	var best_d := INF
+	for candidate in candidates:
+		if statue_clear_distance(candidate) < 1.0:
+			continue
+		var d := candidate.distance_squared_to(point)
+		if d < best_d:
+			best_d = d
+			best = candidate
+	return best
 
 
 ## Keep the upper part of a northern fighter inside the circular boundary.
@@ -280,12 +298,7 @@ static func closest_on_rect(r: Rect2, point: Vector2) -> Vector2:
 			d = 1.0
 		var limited := clampf(offset.length(), TOWER_STATUE_RADIUS + 2.0, TOWER_RADIUS - 8.0)
 		var result := TOWER_CENTER + offset / d * limited
-		var visual := (result - STATUE_CLEAR_CENTER) / STATUE_CLEAR_RADII
-		if visual.length() < 1.0:
-			if visual.length() < 0.001:
-				visual = Vector2.DOWN
-			result = STATUE_CLEAR_CENTER + visual.normalized() * 1.01 * STATUE_CLEAR_RADII
-		return result
+		return _outside_statue(result)
 	var road := corridor_gate(r)
 	if road != "":
 		var inset_y := minf(8.0, r.size.y * 0.25)

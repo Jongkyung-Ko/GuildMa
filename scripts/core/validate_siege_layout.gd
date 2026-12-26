@@ -1218,11 +1218,17 @@ func _check_lane_area() -> void:
 					_fail("displayed siege areas %d and %d overlap (%.1f)" % [i, j, absf(area) * 0.5])
 	if overlaps == 0:
 		_pass("displayed siege areas do not overlap")
-	var hp_area := ["tower", keep]
-	if zones.rect_in_display_area(hp_area, zones.TOWER_HP_RECT):
-		_pass("tower HP plate stays inside the tower border")
+	var center_caption: Rect2 = overlay.camp_caption_rect("중문", "inside")
+	if zones.display_area("중문", center_caption.position).is_empty() and zones.display_area("중문", center_caption.end).is_empty():
+		_pass("center gate caption stays outside occupied areas")
 	else:
-		_fail("tower HP plate crosses the tower border")
+		_fail("center gate caption overlaps an occupied area")
+	var behind_head: Vector2 = zones.TOWER_CENTER + Vector2(-12, -250)
+	var cleared: Vector2 = zones.clamp_point(behind_head, [keep])
+	if not zones.area_has(keep, behind_head) and zones.statue_clear_distance(cleared) >= 1.0:
+		_pass("fighters stay clear of the upper statue")
+	else:
+		_fail("fighter can stand over the upper statue")
 	var clamped: Vector2 = zones.clamp_point(statue, [keep])
 	if clamped.distance_to(statue) >= float(zones.TOWER_STATUE_RADIUS):
 		_pass("statue plinth remains clear")

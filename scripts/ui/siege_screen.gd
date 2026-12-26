@@ -55,6 +55,11 @@ var _deploy_gate: String = "서문"
 var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
+var _tower_hud_value: Label = null
+var _tower_hud_fill: ColorRect = null
+const TOWER_HUD_BAR := Rect2(956, 39, 400, 10)
+
+
 var _timer_label: Label = null
 var _timer_icon: TextureRect = null
 var _outcome_shown: bool = false
@@ -356,6 +361,7 @@ func _build_ui() -> void:
 	_build_hotspots()
 	_build_bottom_live()
 	_build_timer_hud()
+	_build_tower_hud()
 	_end_dialog = AcceptDialog.new()
 	_end_dialog.title = "공성전 결과"
 	_end_dialog.confirmed.connect(_leave_to_map)
@@ -652,6 +658,7 @@ func _process(delta: float) -> void:
 		if _field.has_method("tick_tower_support"):
 			_field.tick_tower_support(delta)
 	_refresh_timer_hud()
+	_refresh_tower_hud()
 	_check_battle_outcome()
 	_push_gate_status()
 	_push_members_if_needed()
@@ -805,6 +812,70 @@ func _stamp_stopwatch_icon(img: Image, center: Vector2, radius: float) -> void:
 			if d < 2.0:
 				col = gold_hi
 			img.set_pixel(x, y, col)
+
+
+func _build_tower_hud() -> void:
+	## The existing top objective panel shows the tower that must be destroyed.
+	## Keeping this display outside the map leaves the battlefield clear.
+	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
+	if bar != null and bar.texture != null:
+		var img := bar.texture.get_image()
+		if img != null:
+			img.fill_rect(Rect2i(950, 5, 415, 52), Color(0.082, 0.11, 0.14, 1.0))
+			bar.texture = ImageTexture.create_from_image(img)
+
+	var hud := Control.new()
+	hud.name = "TowerHealthHud"
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.z_index = 31
+	_design.add_child(hud)
+
+	var title := Label.new()
+	title.text = "중앙 탑 HP"
+	title.position = Vector2(956, 6)
+	title.size = Vector2(190, 29)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_theme_color_override("font_color", UIStyle.TEXT)
+	UIStyle.apply_font(title, 20)
+	hud.add_child(title)
+
+	_tower_hud_value = Label.new()
+	_tower_hud_value.name = "TowerHealthValue"
+	_tower_hud_value.position = Vector2(1150, 6)
+	_tower_hud_value.size = Vector2(206, 29)
+	_tower_hud_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tower_hud_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tower_hud_value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tower_hud_value.add_theme_color_override("font_color", UIStyle.TEXT)
+	UIStyle.apply_font(_tower_hud_value, 20)
+	hud.add_child(_tower_hud_value)
+
+	var bg := ColorRect.new()
+	bg.position = TOWER_HUD_BAR.position
+	bg.size = TOWER_HUD_BAR.size
+	bg.color = Color(0.03, 0.04, 0.06, 1.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(bg)
+
+	_tower_hud_fill = ColorRect.new()
+	_tower_hud_fill.name = "TowerHealthFill"
+	_tower_hud_fill.position = TOWER_HUD_BAR.position
+	_tower_hud_fill.size = TOWER_HUD_BAR.size
+	_tower_hud_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(_tower_hud_fill)
+	_refresh_tower_hud()
+
+
+func _refresh_tower_hud() -> void:
+	if _battle == null or _tower_hud_value == null or _tower_hud_fill == null:
+		return
+	var hp := float(_battle.tower_hp)
+	var mx := float(_battle.TOWER_HP_MAX)
+	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
+	_tower_hud_value.text = "%d / %d" % [int(round(hp)), int(round(mx))]
+	_tower_hud_fill.size = Vector2(TOWER_HUD_BAR.size.x * ratio, TOWER_HUD_BAR.size.y)
+	_tower_hud_fill.color = Color(0.72, 0.84, 0.95, 1.0) if ratio > 0.35 else UIStyle.DANGER
 
 
 func _refresh_timer_hud() -> void:

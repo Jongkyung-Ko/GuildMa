@@ -417,24 +417,37 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 
 func _around_statue(dest: Vector2) -> Vector2:
 	## Walk around the statue and its plinth when the straight path crosses them.
-	var c := Zones.STATUE_CLEAR_CENTER
-	var radii := Zones.STATUE_CLEAR_RADII
-	var from := (position - c) / radii
-	if from.length() < 0.001:
-		from = Vector2.DOWN
-	var target := (dest - c) / radii
-	if target.length() < 1.0:
-		target = from.normalized() * 1.02
-	var nearest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, from, target)
-	if nearest.length() >= 1.0:
-		return c + target * radii
-	var a := from.angle()
-	var b := target.angle()
-	var diff := wrapf(b - a, -PI, PI)
-	var turn := 1.0 if diff >= 0.0 else -1.0
-	var step := turn * minf(absf(diff), deg_to_rad(35.0))
-	var radius := maxf(1.15, minf(from.length(), 1.35))
-	return c + Vector2(cos(a + step), sin(a + step)) * radius * radii
+	var target_point := dest
+	if Zones.statue_clear_distance(dest) < 1.0:
+		target_point = Zones.clamp_point(dest, [Zones.TOWER_RECT])
+		if dest.distance_to(Zones.TOWER_CENTER) < 8.0:
+			var direction := (position - Zones.STATUE_CLEAR_CENTER) / Zones.STATUE_CLEAR_RADII
+			if direction.length() < 0.001:
+				direction = Vector2.DOWN
+			target_point = Zones.STATUE_CLEAR_CENTER + direction.normalized() * 1.02 * Zones.STATUE_CLEAR_RADII
+			target_point = Zones.clamp_point(target_point, [Zones.TOWER_RECT])
+	for shape in [
+		[Zones.STATUE_CLEAR_CENTER, Zones.STATUE_CLEAR_RADII],
+		[Zones.STATUE_HEAD_CENTER, Zones.STATUE_HEAD_RADII],
+	]:
+		var c: Vector2 = shape[0]
+		var radii: Vector2 = shape[1]
+		var from := (position - c) / radii
+		if from.length() < 0.001:
+			from = Vector2.DOWN
+		var target := (target_point - c) / radii
+		var nearest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, from, target)
+		if nearest.length() >= 1.0:
+			continue
+		var a := from.angle()
+		var b := target.angle()
+		var diff := wrapf(b - a, -PI, PI)
+		var turn := 1.0 if diff >= 0.0 else -1.0
+		var step := turn * minf(absf(diff), deg_to_rad(35.0))
+		var radius := maxf(1.15, minf(from.length(), 1.35))
+		var waypoint := c + Vector2(cos(a + step), sin(a + step)) * radius * radii
+		return Zones.clamp_point(waypoint, [Zones.TOWER_RECT])
+	return target_point
 
 
 func _hold(spot: Vector2, delta: float) -> void:
@@ -637,7 +650,13 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	if audio and audio.has_method("play_hit"):
 		audio.play_hit()
 	var parent_node: Node = get_parent()
-	CombatFx.spawn_number(parent_node if parent_node else self, global_position, int(round(amount)), kind)
+	var parent_fx := parent_node if parent_node else self
+	CombatFx.spawn_number(parent_fx, global_position, int(round(amount)), kind)
+	if field != null and parent_fx.get_child_count() > 0:
+		var number = parent_fx.get_child(parent_fx.get_child_count() - 1)
+		if number is FloatingText:
+			number.siege_field = field
+			field.place_damage_number(number, str(int(round(amount))), number._font_size)
 	_flash_t = 0.12
 	if _sprite:
 		_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)

@@ -103,6 +103,9 @@ func _stroke(poly: PackedVector2Array, color: Color, caption: String, font: Font
 		## Short roads are identified by their connection; omit a label that would spill out.
 		return
 	var label_pos := db.position + Vector2(10, 26)
+	if caption == "수비 중문":
+		## The center defenders occupy the short chamber; place its caption above it.
+		label_pos = Vector2(bounds.position.x + 10.0, bounds.position.y - 12.0)
 	if caption == "동로":
 		## Align the east road caption with its outer edge, away from the curved keep.
 		label_pos.x = db.end.x - text_size.x - 10.0
@@ -113,4 +116,15 @@ func _stroke(poly: PackedVector2Array, color: Color, caption: String, font: Font
 
 func _label(pos: Vector2, caption: String, color: Color, font: Font, font_size: int) -> void:
 	if font != null:
+		draw_string_outline(font, pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0.05, 0.04, 0.03, 0.9))
 		draw_string(font, pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+static func camp_caption_rect(gate: String, key: String) -> Rect2:
+	var camp: Rect2 = Zones.of(gate)[key]
+	var caption := ("공격 %s" if key == "outside" else "수비 %s") % gate
+	var font := ThemeDB.fallback_font
+	var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
+	if caption == "수비 중문":
+		return Rect2(camp.position + Vector2(6.0, -40.0), Vector2(ts.x + 8.0, 36.0))
+	return Rect2(camp.position + Vector2(12, 4), Vector2(ts.x + 8, 32))
