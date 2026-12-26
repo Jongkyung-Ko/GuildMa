@@ -651,6 +651,9 @@ func _process(delta: float) -> void:
 		_field.buffs = _side_panels.buffs
 		_field.view_rect = Rect2(_cam, Vector2(MAP_VIEW.x, MAP_VIEW.y - MAP_MESSAGE_H) / _zoom)
 		_field.zoom_controls_rect = Rect2(_cam + Vector2(CENTER_W - 122.0, 6.0) / _zoom, Vector2(116.0, 110.0) / _zoom)
+		var zone_lines := _map_root.get_node_or_null("SiegeZoneLines")
+		if zone_lines != null:
+			zone_lines.set_zoom_controls_rect(_field.zoom_controls_rect)
 		_field.sync()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)

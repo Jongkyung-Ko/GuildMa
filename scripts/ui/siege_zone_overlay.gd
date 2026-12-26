@@ -6,6 +6,13 @@ extends Control
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BORDER_INSET := 6.0
 const BORDER_WIDTH := 3.0
+var zoom_controls_rect := Rect2()
+
+
+func set_zoom_controls_rect(rect: Rect2) -> void:
+	if rect != zoom_controls_rect:
+		zoom_controls_rect = rect
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -18,7 +25,7 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	var font := caption_font()
+	var font := ThemeDB.fallback_font
 	var font_size := 22
 	for gate in Zones.gates():
 		var z: Dictionary = Zones.of(gate)
@@ -131,6 +138,10 @@ func _stroke(poly: PackedVector2Array, color: Color, caption: String, font: Font
 
 func _label(pos: Vector2, caption: String, color: Color, font: Font, font_size: int) -> void:
 	if font != null:
+		var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+		var rect := Rect2(pos - Vector2(4, font.get_ascent(font_size) + 4), ts + Vector2(8, 8))
+		if zoom_controls_rect.size.x > 0.0 and rect.intersects(zoom_controls_rect):
+			return
 		draw_string_outline(font, pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0.05, 0.04, 0.03, 0.9))
 		draw_string(font, pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
@@ -138,17 +149,8 @@ func _label(pos: Vector2, caption: String, color: Color, font: Font, font_size: 
 static func camp_caption_rect(gate: String, key: String) -> Rect2:
 	var camp: Rect2 = Zones.of(gate)[key]
 	var caption := ("공격 %s" if key == "outside" else "수비 %s") % gate
-	var font := caption_font()
+	var font := ThemeDB.fallback_font
 	var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
 	if caption == "수비 중문":
 		return Rect2(camp.position + Vector2(6.0, -40.0), Vector2(ts.x + 8.0, 36.0))
 	return Rect2(camp.position + Vector2(12, 4), Vector2(ts.x + 8, 32))
-
-
-static func caption_font() -> Font:
-	var ml := Engine.get_main_loop()
-	if ml is SceneTree:
-		var ui: Node = (ml as SceneTree).root.get_node_or_null("/root/UIStyle")
-		if ui != null and ui.has_method("draw_font"):
-			return ui.draw_font()
-	return ThemeDB.fallback_font
