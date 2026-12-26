@@ -650,6 +650,7 @@ func _process(delta: float) -> void:
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
 		_field.view_rect = Rect2(_cam, Vector2(MAP_VIEW.x, MAP_VIEW.y - MAP_MESSAGE_H) / _zoom)
+		_field.zoom_controls_rect = Rect2(_cam + Vector2(CENTER_W - 122.0, 6.0) / _zoom, Vector2(116.0, 110.0) / _zoom)
 		_field.sync()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)

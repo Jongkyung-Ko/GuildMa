@@ -18,7 +18,7 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := caption_font()
 	var font_size := 22
 	for gate in Zones.gates():
 		var z: Dictionary = Zones.of(gate)
@@ -85,10 +85,25 @@ func _stroke(poly: PackedVector2Array, color: Color, caption: String, font: Font
 	if bounds.size.y < 60.0:
 		inset = 2.0
 		width = 2.0
-	var offsets := Geometry2D.offset_polygon(poly, -inset, Geometry2D.JOIN_MITER)
-	if offsets.is_empty():
-		return
-	var drawn: PackedVector2Array = offsets[0]
+	var drawn := PackedVector2Array()
+	if bounds.size.y < 60.0:
+		## Build the short south road explicitly so its curved edge stays outside the keep.
+		var road: Rect2 = Zones.tower_corridor("중문")
+		var radius := Zones.TOWER_RADIUS + 3.0
+		var left := road.position.x + 4.0
+		var right := road.end.x - 4.0
+		var bottom := road.end.y - 3.0
+		for i in 25:
+			var x := lerpf(left, right, float(i) / 24.0)
+			var dx := x - Zones.TOWER_CENTER.x
+			drawn.append(Vector2(x, Zones.TOWER_CENTER.y + sqrt(radius * radius - dx * dx)))
+		drawn.append(Vector2(right, bottom))
+		drawn.append(Vector2(left, bottom))
+	else:
+		var offsets := Geometry2D.offset_polygon(poly, -inset, Geometry2D.JOIN_MITER)
+		if offsets.is_empty():
+			return
+		drawn = offsets[0]
 	draw_colored_polygon(drawn, Color(color.r, color.g, color.b, 0.14))
 	var closed := drawn.duplicate()
 	closed.append(drawn[0])
@@ -123,8 +138,17 @@ func _label(pos: Vector2, caption: String, color: Color, font: Font, font_size: 
 static func camp_caption_rect(gate: String, key: String) -> Rect2:
 	var camp: Rect2 = Zones.of(gate)[key]
 	var caption := ("공격 %s" if key == "outside" else "수비 %s") % gate
-	var font := ThemeDB.fallback_font
+	var font := caption_font()
 	var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
 	if caption == "수비 중문":
 		return Rect2(camp.position + Vector2(6.0, -40.0), Vector2(ts.x + 8.0, 36.0))
 	return Rect2(camp.position + Vector2(12, 4), Vector2(ts.x + 8, 32))
+
+
+static func caption_font() -> Font:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		var ui: Node = (ml as SceneTree).root.get_node_or_null("/root/UIStyle")
+		if ui != null and ui.has_method("draw_font"):
+			return ui.draw_font()
+	return ThemeDB.fallback_font

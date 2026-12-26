@@ -41,6 +41,7 @@ var _door_sig: Dictionary = {}
 ## Gates whose collapse effect has already been announced this battle.
 var _breach_announced: Dictionary = {}
 var view_rect := Rect2()
+var zoom_controls_rect := Rect2()
 var _plate_sig := ""
 ## Per physics tick, crowd separation may move a fighter at most this far.
 ## The 76px body gap is reached over several ticks instead of one snap.
@@ -1296,6 +1297,8 @@ func layout_nameplates() -> void:
 		for g in Zones.gates():
 			for key in ["outside", "inside"]:
 				chrome_all.append(ZoneOverlay.camp_caption_rect(str(g), key))
+	if zoom_controls_rect.size.x > 0.0:
+		chrome_all.append(zoom_controls_rect)
 	var statue := STATUE_ART_RECT
 	var placed: Array = []
 	var all_bodies: Dictionary = {}
@@ -1437,6 +1440,8 @@ func _guard_nameplates() -> void:
 		if view_rect.size.x > 1.0 and not view_rect.encloses(rect):
 			invalid = true
 		if rect.intersects(STATUE_ART_RECT):
+			invalid = true
+		if zoom_controls_rect.size.x > 0.0 and rect.intersects(zoom_controls_rect):
 			invalid = true
 		if not invalid:
 			for key in _doors:
