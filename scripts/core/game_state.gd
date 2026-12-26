@@ -69,6 +69,9 @@ const DEBUG_REPUTATION := 999999
 ## Combat auto-advance: after victory, countdown then move to the next fight.
 ## Persists across hunt / mission / dungeon until toggled off.
 var auto_move_enabled: bool = false
+## Four combat item shortcuts. Empty string means the slot is unassigned.
+## Shared by hunt, mission, dungeon, and castle fights, and written to the save.
+var combat_item_shortcuts: Array = ["", "", "", ""]
 var guild_name: String = "라이온하트"
 var guild_level: int = 1
 var day: int = 1
@@ -246,6 +249,7 @@ func new_game() -> void:
 	hour = int(balance.get("starting_hour", 8))
 	minute = int(balance.get("starting_minute", 0))
 	inventory = []
+	combat_item_shortcuts = ["", "", "", ""]
 	active_quests = []
 	village_quests = {}
 	recruited_ids = []
@@ -2237,6 +2241,7 @@ func save_game() -> void:
 		"duty_reports": duty_reports,
 		"selected_guild_member_id": selected_guild_member_id,
 		"auto_move_enabled": auto_move_enabled,
+		"combat_item_shortcuts": combat_item_shortcuts.duplicate(),
 		"message_log": message_log,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -2305,6 +2310,7 @@ func load_game() -> bool:
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
 	active_mission_village_id = str(data.get("active_mission_village_id", ""))
 	auto_move_enabled = bool(data.get("auto_move_enabled", false))
+	_load_combat_item_shortcuts(data.get("combat_item_shortcuts", []))
 	# Prefer village_quests map; migrate flat active_quests from older saves.
 	var raw_map = data.get("village_quests", null)
 	if typeof(raw_map) == TYPE_DICTIONARY and not raw_map.is_empty():
@@ -4319,6 +4325,29 @@ func hunt_move_to(target_id: String) -> bool:
 	_store_active_map(map)
 	emit_message("%s 로 이동" % str(rooms[target_id].get("name", target_id)))
 	return true
+
+
+func combat_item_shortcut(index: int) -> String:
+	if index < 0 or index >= combat_item_shortcuts.size():
+		return ""
+	return str(combat_item_shortcuts[index])
+
+
+func set_combat_item_shortcut(index: int, item_id: String) -> void:
+	if index < 0 or index >= 4:
+		return
+	while combat_item_shortcuts.size() < 4:
+		combat_item_shortcuts.append("")
+	combat_item_shortcuts[index] = item_id
+	save_game()
+
+
+func _load_combat_item_shortcuts(raw) -> void:
+	combat_item_shortcuts = ["", "", "", ""]
+	if typeof(raw) != TYPE_ARRAY:
+		return
+	for i in mini(4, raw.size()):
+		combat_item_shortcuts[i] = str(raw[i])
 
 
 func set_auto_move_enabled(on: bool) -> void:

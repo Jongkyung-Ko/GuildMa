@@ -2,7 +2,8 @@ extends Control
 
 ## Bottom-right combat consumable slots.
 ## Each slot is half the mockup flask (32px vs ~64px).
-## Click a slot to pick an owned usable item. "사용" drinks the one in that slot.
+## Empty slot: click opens the owned-item list and registers the pick.
+## Registered slot: click uses that item. Each registered slot has its own X to clear.
 
 const SLOT_COUNT := 4
 const SLOT_PX := 32
@@ -36,6 +37,7 @@ var _bottom_pad: float = 8.0
 
 func setup(manager: Node) -> void:
 	_manager = manager
+	_load_shortcuts()
 	_build()
 	refresh_qty()
 
@@ -75,8 +77,16 @@ func assign_slot(index: int, item_id: String) -> void:
 	if item_id != "" and not _is_usable(GameState.get_item(item_id) if GameState else {}):
 		return
 	_assigned[index] = item_id
+	if GameState != null and GameState.has_method("set_combat_item_shortcut"):
+		GameState.set_combat_item_shortcut(index, item_id)
 	_close_picker()
 	refresh_qty()
+
+
+func clear_slot(index: int) -> void:
+	if index < 0 or index >= SLOT_COUNT:
+		return
+	assign_slot(index, "")
 
 
 func use_assigned(index: int) -> Dictionary:
@@ -97,13 +107,18 @@ func refresh_qty() -> void:
 		var icon: TextureRect = btn.get_node("Icon")
 		var qty: Label = btn.get_node("Qty")
 		var item_id := str(_assigned[i])
+		var clear_btn: Button = btn.get_node_or_null("Clear")
 		if item_id == "" or GameState == null:
 			icon.texture = null
 			qty.text = ""
+			if clear_btn:
+				clear_btn.visible = false
 			continue
 		var item: Dictionary = GameState.get_item(item_id)
 		icon.texture = ItemUI.load_icon(item) if not item.is_empty() else null
 		qty.text = "x%d" % GameState.inventory_qty(item_id)
+		if clear_btn:
+			clear_btn.visible = true
 
 
 func set_bottom_pad(pad: float) -> void:
@@ -229,12 +244,51 @@ func _make_slot(index: int) -> Button:
 	qty.add_theme_constant_override("outline_size", 3)
 	UIStyle.apply_font(qty, 9)
 	btn.add_child(qty)
+	var clear_btn := Button.new()
+	clear_btn.name = "Clear"
+	clear_btn.text = "×"
+	clear_btn.visible = false
+	clear_btn.focus_mode = Control.FOCUS_NONE
+	clear_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	clear_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	clear_btn.offset_left = -12
+	clear_btn.offset_top = 0
+	clear_btn.offset_right = 0
+	clear_btn.offset_bottom = 12
+	clear_btn.add_theme_font_size_override("font_size", 9)
+	clear_btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+	var clear_style := StyleBoxFlat.new()
+	clear_style.bg_color = Color(0.08, 0.06, 0.04, 0.92)
+	clear_style.border_color = UIStyle.GOLD
+	clear_style.set_border_width_all(1)
+	clear_style.set_corner_radius_all(2)
+	clear_btn.add_theme_stylebox_override("normal", clear_style)
+	clear_btn.add_theme_stylebox_override("hover", clear_style)
+	clear_btn.add_theme_stylebox_override("pressed", clear_style)
+	clear_btn.add_theme_stylebox_override("focus", clear_style)
+	clear_btn.pressed.connect(_on_clear_pressed.bind(index))
+	btn.add_child(clear_btn)
 	btn.pressed.connect(_on_slot_pressed.bind(index))
 	return btn
 
 
+func _load_shortcuts() -> void:
+	_assigned = ["", "", "", ""]
+	if GameState == null or not GameState.has_method("combat_item_shortcut"):
+		return
+	for i in SLOT_COUNT:
+		_assigned[i] = str(GameState.combat_item_shortcut(i))
+
+
+func _on_clear_pressed(index: int) -> void:
+	clear_slot(index)
+
+
 func _on_slot_pressed(index: int) -> void:
 	if index < 0 or index >= SLOT_COUNT:
+		return
+	if assigned_id(index) != "":
+		use_assigned(index)
 		return
 	if _open_index == index and _picker.visible:
 		_close_picker()

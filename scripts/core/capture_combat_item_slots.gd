@@ -47,12 +47,18 @@ func _run() -> void:
 		if bar != null:
 			bar.assign_slot(0, "potion_hp_s")
 			bar.assign_slot(1, "potion_mp_s")
+			bar.assign_slot(3, "potion_hp_m")
 		await _settle(4)
 		await _shot("slots_%s.png" % spec["tag"])
 		if bar != null:
 			bar.open_slot(2)
 		await _settle(3)
 		await _shot("picker_%s.png" % spec["tag"])
+		if bar != null:
+			bar.open_slot(2)
+			bar.clear_slot(1)
+		await _settle(3)
+		await _shot("cleared_%s.png" % spec["tag"])
 	print("=== COMBAT ITEM SLOT CAPTURE DONE ===")
 	quit(0)
 
