@@ -2310,7 +2310,7 @@ func _home(spec: Dictionary) -> Vector2:
 			"동문":
 				back = Vector2(380, 0)
 			"중문":
-				back = Vector2(0, 380)
+				back = Vector2(0, 250)
 		return Zones.clamp_point(front + back, [Zones.of(gate).outside])
 	if Zones.is_tower(gate):
 		return Zones.tower_slot(index)

@@ -526,7 +526,7 @@ func _lord_controls_top() -> float:
 
 
 func _lord_controls_bottom() -> float:
-	return _lord_controls_top() + 158.0
+	return _lord_controls_top() + 208.0
 
 
 func _lord_control_style(selected: bool, hover: bool = false) -> StyleBoxFlat:
@@ -534,8 +534,8 @@ func _lord_control_style(selected: bool, hover: bool = false) -> StyleBoxFlat:
 	sb.bg_color = Color(0.36, 0.25, 0.09, 1.0) if selected else Color(0.13, 0.085, 0.05, 1.0)
 	if hover:
 		sb.bg_color = sb.bg_color.lightened(0.12)
-	sb.border_color = COL_GOLD if selected else PANEL_EDGE
-	sb.set_border_width_all(2 if selected else 1)
+	sb.border_color = COL_GOLD if selected else Color(0.82, 0.68, 0.32, 0.9)
+	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(5)
 	return sb
 
@@ -563,9 +563,9 @@ func _lord_button(parent: Control, node_name: String, rect: Rect2) -> Button:
 
 
 func _lord_heading(parent: Control, text: String, y: float) -> void:
-	var l := UIStyle.label(text, 15, COL_GOLD)
+	var l := UIStyle.label(text, 17, COL_GOLD)
 	l.position = Vector2(0, y)
-	l.size = Vector2(parent.size.x, 20)
+	l.size = Vector2(parent.size.x, 28)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -578,7 +578,7 @@ func _mount_lord_controls(shell: Control) -> void:
 	var panel := Panel.new()
 	panel.name = "LordControls"
 	panel.position = Vector2(6, _lord_controls_top())
-	panel.size = Vector2(LEFT_W - 12, 158)
+	panel.size = Vector2(LEFT_W - 12, 208)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.10, 0.065, 0.04, 1.0)
@@ -586,15 +586,15 @@ func _mount_lord_controls(shell: Control) -> void:
 	panel.add_theme_stylebox_override("panel", bg)
 	shell.add_child(panel)
 
-	_lord_heading(panel, "군주 지원", 2)
+	_lord_heading(panel, "군주 지원", 1)
 	var icons := {"서문": "west", "중문": "south", "동문": "east"}
 	var w := (panel.size.x - 12.0 - 12.0) / 3.0
 	var i := 0
 	for g in ["서문", "중문", "동문"]:
-		var b := _lord_button(panel, "LordSupport_%s" % icons[g], Rect2(6.0 + float(i) * (w + 6.0), 24, w, 46))
+		var b := _lord_button(panel, "LordSupport_%s" % icons[g], Rect2(6.0 + float(i) * (w + 6.0), 32, w, 48))
 		var icon := TextureRect.new()
 		icon.name = "Icon"
-		icon.position = Vector2(5, 3)
+		icon.position = Vector2(5, 4)
 		icon.size = Vector2(40, 40)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -604,7 +604,7 @@ func _mount_lord_controls(shell: Control) -> void:
 		b.add_child(icon)
 		var l := UIStyle.label(Zones.display_name(g), 18, COL_TEXT)
 		l.position = Vector2(47, 0)
-		l.size = Vector2(w - 50, 46)
+		l.size = Vector2(w - 50, 48)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -616,8 +616,8 @@ func _mount_lord_controls(shell: Control) -> void:
 		_support_btns[g] = b
 		i += 1
 
-	_lord_heading(panel, "군주 방침", 75)
-	var pw := (panel.size.x - 12.0 - 6.0) / 2.0
+	_lord_heading(panel, "군주 방침", 86)
+	var pw := panel.size.x - 12.0
 	var policies := [
 		["attack", "전진공격", "직접 공격 · 전사 가능"],
 		["rear", "후방지휘", "공격 +25% · 피해 -15%"],
@@ -625,20 +625,20 @@ func _mount_lord_controls(shell: Control) -> void:
 	for j in policies.size():
 		var policy: Array = policies[j]
 		var id := str(policy[0])
-		var b := _lord_button(panel, "LordPolicy_%s" % id, Rect2(6.0 + float(j) * (pw + 6.0), 97, pw, 55))
-		var title := UIStyle.label(str(policy[1]), 17, COL_TEXT)
-		title.position = Vector2(2, 3)
-		title.size = Vector2(pw - 4, 25)
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var b := _lord_button(panel, "LordPolicy_%s" % id, Rect2(6.0, 118.0 + float(j) * 44.0, pw, 40))
+		var title := UIStyle.label(str(policy[1]), 18, COL_TEXT)
+		title.position = Vector2(12, 0)
+		title.size = Vector2(100, 40)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if UIStyle.ui_font_bold != null:
 			title.add_theme_font_override("font", UIStyle.ui_font_bold)
 		b.add_child(title)
-		var desc := UIStyle.label(str(policy[2]), 13, COL_TEXT)
-		desc.position = Vector2(2, 29)
-		desc.size = Vector2(pw - 4, 21)
-		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var desc := UIStyle.label(str(policy[2]), 17, COL_TEXT)
+		desc.position = Vector2(116, 0)
+		desc.size = Vector2(pw - 128, 40)
+		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(desc)
@@ -953,7 +953,7 @@ func _build_right_members(shell: Control) -> void:
 	_member_grid.position = grid_rect.position
 	_member_grid.size = grid_rect.size
 	shell.add_child(_member_grid)
-	_member_empty = UIStyle.label("이 성문에 배치된 길드원이 없습니다.", 13, COL_DIM)
+	_member_empty = UIStyle.label("이 성문에 배치된 길드원이 없습니다.", 17, COL_TEXT)
 	_member_empty.position = grid_rect.position + Vector2(0, 12)
 	_member_empty.size = Vector2(grid_rect.size.x, 30)
 	_member_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1128,7 +1128,10 @@ func _make_command_row(gate_name: String) -> Control:
 
 func set_member_gate(gate: String) -> void:
 	if _member_title != null:
-		_member_title.text = "길드원 상태 (%s)" % Zones.display_name(gate)
+		var next := "길드원 상태 (%s)" % Zones.display_name(gate)
+		if _member_title.text != next and _detail_panel != null:
+			_detail_panel.visible = false
+		_member_title.text = next
 
 
 func _rebuild_members() -> void:
@@ -1142,8 +1145,14 @@ func _rebuild_members() -> void:
 		for i in range(n):
 			flags.append(bool(members[i].get("buffed", false)))
 		_rainbow.set_flags(flags)
+	## Wider cards fit the members of one gate and keep their names readable.
+	var cols := 2 if n <= 12 else MEMBER_COLS
+	var cols_changed := _member_grid.columns != cols
+	_member_grid.columns = cols
+	var grid_size := _right_local(Rect2(12, 548, 504, 580)).size
+	_member_cell_size = Vector2((grid_size.x - 4.0 * float(cols - 1)) / float(cols), (grid_size.y - 20.0) / 6.0)
 	var id_sig := _member_identity_sig(n)
-	if id_sig == _member_cell_sig and _member_grid.get_child_count() == n:
+	if not cols_changed and id_sig == _member_cell_sig and _member_grid.get_child_count() == n:
 		for i in range(n):
 			_update_member_cell(_member_grid.get_child(i), i)
 		return
@@ -1213,10 +1222,10 @@ func _make_member_cell(idx: int) -> Control:
 	psb.border_color = Color(0.72, 0.56, 0.28, 0.7)
 	psb.set_border_width_all(1)
 	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 3
-	psb.content_margin_right = 4
-	psb.content_margin_top = 3
-	psb.content_margin_bottom = 3
+	psb.content_margin_left = 6
+	psb.content_margin_right = 6
+	psb.content_margin_top = 4
+	psb.content_margin_bottom = 4
 	host_cell.add_theme_stylebox_override("panel", psb)
 	if str(m.get("state", "")) == "빈사":
 		host_cell.modulate = Color(0.72, 0.55, 0.55, 1.0)
@@ -1225,14 +1234,14 @@ func _make_member_cell(idx: int) -> Control:
 	row.add_theme_constant_override("separation", 3)
 	host_cell.add_child(row)
 
-	var face_px := clampf(cell.x * 0.32, 30.0, 36.0)
+	var face_px := 36.0
 	var face := TextureRect.new()
 	face.name = "Face"
 	face.custom_minimum_size = Vector2(face_px, face_px)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	face.texture = _load_tex(str(m.get("portrait", "")))
 	if face.texture == null:
@@ -1248,10 +1257,10 @@ func _make_member_cell(idx: int) -> Control:
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 2)
 	col.add_child(name_row)
-	var lv := UIStyle.label("[%d]" % int(m.get("level", 1)), 9, COL_GOLD)
+	var lv := UIStyle.label("[%d]" % int(m.get("level", 1)), 13, COL_GOLD)
 	lv.name = "Level"
 	name_row.add_child(lv)
-	var name_lbl := UIStyle.label(str(m.get("name", "")), 10, COL_TEXT)
+	var name_lbl := UIStyle.label(str(m.get("name", "")), 16, COL_TEXT)
 	name_lbl.clip_text = true
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	name_lbl.custom_minimum_size = Vector2(8, 0)
@@ -1259,7 +1268,7 @@ func _make_member_cell(idx: int) -> Control:
 	name_row.add_child(name_lbl)
 	var job_icon := TextureRect.new()
 	job_icon.name = "JobIcon"
-	job_icon.custom_minimum_size = Vector2(12, 12)
+	job_icon.custom_minimum_size = Vector2(16, 16)
 	job_icon.size_flags_horizontal = Control.SIZE_SHRINK_END
 	job_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	job_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

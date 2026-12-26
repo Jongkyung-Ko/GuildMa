@@ -167,7 +167,7 @@ static func camp_caption_rect(gate: String, key: String) -> Rect2:
 
 static func _build_camp_caption_rect(gate: String, key: String) -> Rect2:
 	var camp: Rect2 = Zones.of(gate)[key]
-	var caption := ("공격 %s" if key == "outside" else "수비 %s") % gate
+	var caption := ("공격 %s" if key == "outside" else "수비 %s") % Zones.display_name(gate)
 	var font := ThemeDB.fallback_font
 	var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
 	if caption == "수비 남문":

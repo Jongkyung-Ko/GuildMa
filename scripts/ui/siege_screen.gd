@@ -1633,6 +1633,9 @@ func _push_members_if_needed() -> void:
 			var buffed := false
 			if alive and f != null:
 				buffed = bool(_field._lord_supports(f))
+				for buff_id in ["atk", "def"]:
+					if bool(_field.buffs.get(buff_id, {}).get("active", false)):
+						buffed = true
 				if not buffed:
 					for b in f.get("_buffs"):
 						if str(b.get("id", "")).begins_with("item_"):
