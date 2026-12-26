@@ -41,7 +41,7 @@ const TOWER_CORRIDOR := {
 ## 중문 defenders used to stand on the plaza. Their chamber now starts below the keep.
 const CENTER_INSIDE_TOP := 1860.0
 ## Tower HP plate sits in the lower part of the circle, below the garrison ring.
-const TOWER_HP_RECT := Rect2(2014, 1720, 280, 78)
+const TOWER_HP_RECT := Rect2(2014, 1708, 280, 78)
 
 
 static func gate_center(gate: String) -> Vector2:
@@ -353,7 +353,9 @@ static func def_lord_appear(gate: String) -> Vector2:
 		if outside_is_low(gate):
 			return Vector2(mouth.end.x + 36.0, mouth.get_center().y)
 		return Vector2(mouth.position.x - 36.0, mouth.get_center().y)
-	return Vector2(mouth.get_center().x, mouth.position.y - 36.0)
+	## Stand between the two center-gate rows, inside the shortened chamber.
+	var inside: Rect2 = of(gate).inside
+	return Vector2(inside.position.x + 48.0, inside.position.y + 160.0)
 
 
 static func door_point(gate: String) -> Vector2:
@@ -383,14 +385,19 @@ static func defender_slot(gate: String, index: int) -> Vector2:
 	var rect: Rect2 = of(gate).inside
 	if gate != "중문":
 		return slot(rect, index)
-	## The shortened center chamber spreads its defenders across two horizontal rows.
+	## The shortened center chamber spreads its defenders across three staggered rows.
 	var i := posmod(index, 13)
-	var row := 0 if i < 7 else 1
-	var col := i if row == 0 else i - 7
-	var count := 7 if row == 0 else 6
+	var counts := [4, 5, 4]
+	var rows_y := [100.0, 154.0, 210.0]
+	var row := 0
+	var col := i
+	while col >= int(counts[row]):
+		col -= int(counts[row])
+		row += 1
+	var count: int = counts[row]
 	return Vector2(
-		rect.position.x + rect.size.x * (float(col) + 0.5) / float(count),
-		rect.position.y + (116.0 if row == 0 else 204.0)
+		rect.position.x + 90.0 + (rect.size.x - 90.0) * (float(col) + 0.5) / float(count),
+		rect.position.y + float(rows_y[row])
 	)
 
 

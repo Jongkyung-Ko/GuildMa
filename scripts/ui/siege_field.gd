@@ -1884,7 +1884,7 @@ func _ensure_tower() -> void:
 	chip.z_index = 22
 	chip.size = Vector2(280, 78)
 	## Lower part of the circular keep, visible when the camera centers on the statue.
-	chip.position = Vector2(-140, 274)
+	chip.position = Vector2(-140, 262)
 	chip.color = Color(0.04, 0.05, 0.08, 0.72)
 	tower.add_child(chip)
 	var bar_bg := ColorRect.new()
@@ -1893,7 +1893,7 @@ func _ensure_tower() -> void:
 	bar_bg.z_as_relative = false
 	bar_bg.z_index = 22
 	bar_bg.size = Vector2(220, 22)
-	bar_bg.position = Vector2(-110, 324)
+	bar_bg.position = Vector2(-110, 312)
 	bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
 	tower.add_child(bar_bg)
 	var bar := ColorRect.new()
@@ -1902,7 +1902,7 @@ func _ensure_tower() -> void:
 	bar.z_as_relative = false
 	bar.z_index = 22
 	bar.size = Vector2(220, 22)
-	bar.position = Vector2(-110, 324)
+	bar.position = Vector2(-110, 312)
 	bar.color = Color(0.72, 0.84, 0.95, 0.98)
 	tower.add_child(bar)
 	var lbl := Label.new()
@@ -1910,7 +1910,7 @@ func _ensure_tower() -> void:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.z_as_relative = false
 	lbl.z_index = 22
-	lbl.position = Vector2(-140, 276)
+	lbl.position = Vector2(-140, 264)
 	lbl.size = Vector2(280, 44)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
