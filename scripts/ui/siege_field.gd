@@ -17,6 +17,8 @@ signal gate_breached(gate: String)
 
 var battle = null
 var actors: Node = null
+## "rear": command from behind and buff allies. "attack": fight enemy members directly.
+var lord_policy: String = "rear"
 var fighters: Dictionary = {}
 var death_revision: int = 0
 var commands: Dictionary = {}
@@ -149,7 +151,12 @@ func command_of(gate: String) -> String:
 
 func _lord_supports(fighter) -> bool:
 	## Gate aura stays on that gate. A lord at the keep covers the interior fight.
-	if battle == null or fighter == null:
+	if battle == null || fighter == null or lord_policy != "rear":
+		return false
+	if battle.has_method("is_lord_dead") and bool(battle.is_lord_dead()):
+		return false
+	var lord = fighters.get("lord")
+	if lord != null and is_instance_valid(lord) and bool(lord.is_dead):
 		return false
 	if str(battle.lord_gate) == str(fighter.gate_id):
 		return true
@@ -205,16 +212,16 @@ func taken_mul_for(fighter) -> float:
 	return taken
 
 
-func damage_gate(gate: String, raw: float) -> void:
+func damage_gate(gate: String, raw: float, by_lord: bool = false) -> void:
 	if battle == null or raw <= 0.0:
 		return
 	if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
 		return
 	var cmd := command_of(gate)
-	if cmd != "공격" and cmd != "성문 돌파":
+	if not by_lord and cmd != "공격" and cmd != "성문 돌파":
 		return
 	var mul := 1.35 if cmd == "성문 돌파" else 1.0
-	if str(battle.lord_gate) == gate:
+	if str(battle.lord_gate) == gate and lord_policy == "rear":
 		mul *= 1.2
 	if bool(buffs.get("rally", {}).get("active", false)):
 		mul *= 1.08
@@ -253,7 +260,7 @@ func damage_tower(raw: float) -> void:
 	if cmd != "공격" and cmd != "성문 돌파":
 		return
 	var mul := 1.35 if cmd == "성문 돌파" else 1.0
-	if str(battle.lord_gate) == str(battle.TOWER) or is_breached(str(battle.lord_gate)):
+	if lord_policy == "rear" and (str(battle.lord_gate) == str(battle.TOWER) or is_breached(str(battle.lord_gate))):
 		mul *= 1.2
 	if bool(buffs.get("rally", {}).get("active", false)):
 		mul *= 1.08
@@ -824,7 +831,7 @@ func _use_party_buff(item: Dictionary) -> Dictionary:
 	var gate := _lord_gate()
 	var allies := _living_allies_on(gate)
 	if allies.is_empty():
-		return {"ok": false, "reason": "%s에 효과를 받을 아군이 없습니다" % gate}
+		return {"ok": false, "reason": "%s에 효과를 받을 아군이 없습니다" % Zones.display_name(gate)}
 	var spec := {}
 	match kind:
 		"invuln":
@@ -854,7 +861,7 @@ func _use_party_bomb(item_id: String, name: String, base_damage: float) -> Dicti
 	var gate := _lord_gate()
 	var foes := _living_defenders_on(gate)
 	if foes.is_empty():
-		return {"ok": false, "reason": "%s에 피해를 줄 적이 없습니다" % gate}
+		return {"ok": false, "reason": "%s에 피해를 줄 적이 없습니다" % Zones.display_name(gate)}
 	if not GameState.remove_item(item_id, 1):
 		return {"ok": false, "reason": "아이템이 없습니다"}
 	var dmg := base_damage * _party_level_factor()
@@ -1009,9 +1016,9 @@ func _use_party_summon(item: Dictionary) -> Dictionary:
 	_summons[uid] = {"unit": unit, "gate": gate, "index": index}
 	_invalidate_gate_cache()
 	var hold := float(data.get("summon_sec", -1.0))
-	var message := "%s — %s (남은 %d)" % [name, gate, int(GameState.inventory_qty(item_id))]
+	var message := "%s — %s (남은 %d)" % [name, Zones.display_name(gate), int(GameState.inventory_qty(item_id))]
 	if hold > 0.0:
-		message = "%s — %s, %.0f초 유지 (남은 %d)" % [name, gate, hold, int(GameState.inventory_qty(item_id))]
+		message = "%s — %s, %.0f초 유지 (남은 %d)" % [name, Zones.display_name(gate), hold, int(GameState.inventory_qty(item_id))]
 	return {"ok": true, "message": message}
 
 
@@ -1094,7 +1101,7 @@ func _deploy_siege_engine(item: Dictionary) -> Dictionary:
 		eng.shots_left -= 1
 	var bits: Array = []
 	if eng.hit_gate:
-		bits.append("%s 성문 공격" % gate)
+		bits.append("%s 성문 공격" % Zones.display_name(gate))
 	if eng.hit_foes:
 		bits.append("적 병력 공격")
 	if eng.ally_mit < 0.999:
@@ -1798,6 +1805,24 @@ func average(faction: String) -> Vector2:
 	return sum / float(n)
 
 
+func set_lord_policy(policy: String) -> bool:
+	if policy != "attack" and policy != "rear":
+		return false
+	if battle != null and (str(battle.outcome) != "" or bool(battle.is_lord_dead())):
+		return false
+	var lord = fighters.get("lord")
+	if lord != null and is_instance_valid(lord) and bool(lord.is_dead):
+		return false
+	lord_policy = policy
+	if lord != null and is_instance_valid(lord):
+		lord.cancel_lord_attack()
+		lord.home = Zones.clamp_point(_home({"gate": str(lord.gate_id), "side": "lord", "index": 0}), lord._allowed())
+	for f in fighters.values():
+		if f != null and is_instance_valid(f) and not bool(f.is_dead):
+			f._apply_lane_buffs()
+	return true
+
+
 func teleport_lord(gate: String) -> void:
 	if battle == null:
 		return
@@ -2274,6 +2299,19 @@ func _home(spec: Dictionary) -> Vector2:
 		is_def_lord = true
 	if is_def_lord:
 		return Zones.def_lord_appear(gate)
+	if side == "lord" and lord_policy == "rear":
+		if Zones.is_tower(gate):
+			return Zones.clamp_point(Zones.TOWER_CENTER + Vector2(0, 350), [Zones.TOWER_RECT])
+		var front := Zones.lord_appear(gate)
+		var back := Vector2.ZERO
+		match gate:
+			"서문":
+				back = Vector2(-380, 0)
+			"동문":
+				back = Vector2(380, 0)
+			"중문":
+				back = Vector2(0, 380)
+		return Zones.clamp_point(front + back, [Zones.of(gate).outside])
 	if Zones.is_tower(gate):
 		return Zones.tower_slot(index)
 	if side == "def" and bool(spec.get("support", false)):

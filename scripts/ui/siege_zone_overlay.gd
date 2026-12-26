@@ -29,8 +29,8 @@ func _draw() -> void:
 	var font_size := 22
 	for gate in Zones.gates():
 		var z: Dictionary = Zones.of(gate)
-		_stroke(_rect_poly(z.outside), Color(0.45, 0.82, 1.0, 0.95), "공격 %s" % gate, font, font_size)
-		_stroke(_rect_poly(z.inside), Color(1.0, 0.38, 0.42, 0.95), "수비 %s" % gate, font, font_size)
+		_stroke(_rect_poly(z.outside), Color(0.45, 0.82, 1.0, 0.95), "공격 %s" % Zones.display_name(gate), font, font_size)
+		_stroke(_rect_poly(z.inside), Color(1.0, 0.38, 0.42, 0.95), "수비 %s" % Zones.display_name(gate), font, font_size)
 		_stroke(_rect_poly(Zones.displayed_mouth(gate)), Color(1.0, 0.86, 0.35, 0.98), "문", font, font_size)
 		var names := {"서문": "서로", "동문": "동로", "중문": "남로"}
 		_stroke(road_polygon(str(gate)), Color(0.72, 0.86, 1.0, 0.9), str(names[gate]), font, font_size)
@@ -125,7 +125,7 @@ func _stroke(poly: PackedVector2Array, color: Color, caption: String, font: Font
 		## Short roads are identified by their connection; omit a label that would spill out.
 		return
 	var label_pos := db.position + Vector2(10, 26)
-	if caption == "수비 중문":
+	if caption == "수비 남문":
 		## The center defenders occupy the short chamber; place its caption above it.
 		label_pos = Vector2(bounds.position.x + 10.0, bounds.position.y - 12.0)
 	if caption == "동로":
@@ -170,6 +170,6 @@ static func _build_camp_caption_rect(gate: String, key: String) -> Rect2:
 	var caption := ("공격 %s" if key == "outside" else "수비 %s") % gate
 	var font := ThemeDB.fallback_font
 	var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
-	if caption == "수비 중문":
+	if caption == "수비 남문":
 		return Rect2(camp.position + Vector2(6.0, -40.0), Vector2(ts.x + 8.0, 36.0))
 	return Rect2(camp.position + Vector2(12, 4), Vector2(ts.x + 8, 32))

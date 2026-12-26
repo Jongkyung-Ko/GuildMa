@@ -49,6 +49,10 @@ static func gates() -> PackedStringArray:
 	return PackedStringArray(["서문", "중문", "동문"])
 
 
+static func display_name(gate: String) -> String:
+	return "남문" if gate == "중문" else gate
+
+
 static func is_tower(gate: String) -> bool:
 	return gate == TOWER
 
