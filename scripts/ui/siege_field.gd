@@ -92,23 +92,68 @@ func get_opponents(_team) -> Array:
 func is_breached(gate: String) -> bool:
 	if battle == null:
 		return false
+	if Zones.is_tower(gate):
+		return any_gate_breached()
 	return float(battle.gate_hp.get(gate, 1.0)) <= 0.0
 
 
+func any_gate_breached() -> bool:
+	if battle == null:
+		return false
+	if battle.has_method("any_gate_breached"):
+		return bool(battle.any_gate_breached())
+	return false
+
+
+func tower_hp() -> float:
+	if battle == null:
+		return 0.0
+	return float(battle.tower_hp)
+
+
 func command_of(gate: String) -> String:
+	if battle != null and gate == str(battle.TOWER):
+		for g in battle.GATES:
+			var cmd := str(commands.get(g, "방어"))
+			if cmd == "성문 돌파" or cmd == "공격":
+				return cmd
+		return "방어"
 	return str(commands.get(gate, "방어"))
+
+
+func _lord_supports(fighter) -> bool:
+	## Gate aura stays on that gate. A lord at the keep covers the interior fight.
+	if battle == null or fighter == null:
+		return false
+	if str(battle.lord_gate) == str(fighter.gate_id):
+		return true
+	if str(battle.lord_gate) != str(battle.TOWER):
+		return false
+	if str(fighter.siege_side) == "lord":
+		return true
+	return Zones.in_interior_link(fighter.position) or bool(fighter.get("_hitting_tower"))
+
+
+func _def_lord_supports(fighter) -> bool:
+	if battle == null or fighter == null or not battle.is_def_lord_alive():
+		return false
+	if str(battle.def_lord_gate) == str(fighter.gate_id):
+		return true
+	if str(battle.def_lord_gate) != str(battle.TOWER):
+		return false
+	return Zones.is_tower(str(fighter.gate_id)) or bool(fighter.get("supporting_tower"))
 
 
 func attack_mul_for(fighter) -> float:
 	var mul := 1.0
 	if str(fighter.siege_side) == "def":
 		## Defending lord aura: reinforce the gate they stand on.
-		if battle != null and battle.is_def_lord_alive() and str(battle.def_lord_gate) == str(fighter.gate_id):
+		if _def_lord_supports(fighter):
 			mul *= 1.2
 		return mul
 	if bool(buffs.get("atk", {}).get("active", false)):
 		mul *= 1.15
-	if battle != null and str(battle.lord_gate) == str(fighter.gate_id):
+	if _lord_supports(fighter):
 		mul *= 1.25
 	return mul
 
@@ -116,12 +161,12 @@ func attack_mul_for(fighter) -> float:
 func taken_mul_for(fighter) -> float:
 	var taken := 1.0
 	if str(fighter.siege_side) == "def":
-		if battle != null and battle.is_def_lord_alive() and str(battle.def_lord_gate) == str(fighter.gate_id):
+		if _def_lord_supports(fighter):
 			taken *= 0.88
 		return taken
 	if bool(buffs.get("def", {}).get("active", false)):
 		taken *= 0.9
-	if battle != null and str(battle.lord_gate) == str(fighter.gate_id):
+	if _lord_supports(fighter):
 		taken *= 0.85
 	## Siege tower (and similar) engines lower ally damage taken on that gate.
 	for eng in _engines:
@@ -159,6 +204,39 @@ func _mitigate_gate_damage(raw: float) -> float:
 		gate_def = float(battle.GATE_DEF)
 	var mit := get_def_mitigation()
 	return maxf(1.0, raw - gate_def * mit)
+
+
+func damage_tower(raw: float) -> void:
+	if battle == null or raw <= 0.0:
+		return
+	if not any_gate_breached():
+		return
+	if float(battle.tower_hp) <= 0.0:
+		return
+	var cmd := "공격"
+	## Use the strongest open-gate order so 성문 돌파 still speeds the keep.
+	for gate in battle.GATES:
+		if not is_breached(str(gate)):
+			continue
+		var gate_cmd := command_of(str(gate))
+		if gate_cmd == "성문 돌파":
+			cmd = gate_cmd
+			break
+		if gate_cmd == "공격":
+			cmd = gate_cmd
+	if cmd != "공격" and cmd != "성문 돌파":
+		return
+	var mul := 1.35 if cmd == "성문 돌파" else 1.0
+	if str(battle.lord_gate) == str(battle.TOWER) or is_breached(str(battle.lord_gate)):
+		mul *= 1.2
+	if bool(buffs.get("rally", {}).get("active", false)):
+		mul *= 1.08
+	var tower_def := 10.0
+	if battle != null:
+		tower_def = float(battle.TOWER_DEF)
+	var mitigated := maxf(1.0, raw * mul - tower_def * get_def_mitigation())
+	battle.tower_hp = maxf(0.0, float(battle.tower_hp) - mitigated)
+	_refresh_tower()
 
 
 func report_hit(victim, attacker) -> void:
@@ -233,6 +311,8 @@ func _compute_gate_under_attack(gate: String) -> bool:
 
 func hp_totals(gate: String) -> Dictionary:
 	## Live HP sum for our guild (atk+lord) and the enemy guild (def) on one gate.
+	if battle != null and gate == str(battle.TOWER):
+		return _tower_hp_totals()
 	var atk_hp := 0.0
 	var atk_max := 0.0
 	var def_hp := 0.0
@@ -275,11 +355,80 @@ func hp_totals(gate: String) -> Dictionary:
 	}
 
 
+func _tower_hp_totals() -> Dictionary:
+	var atk_hp := 0.0
+	var atk_max := 0.0
+	var def_hp := 0.0
+	var def_max := 0.0
+	var atk_n := 0
+	var def_n := 0
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		var here: bool = Zones.in_interior_link(f.position) or Zones.is_tower(str(f.gate_id)) or bool(f.get("supporting_tower"))
+		if not here:
+			continue
+		if str(f.siege_side) == "def":
+			def_hp += float(f.hp)
+			def_max += float(f.hp_max)
+			def_n += 1
+		else:
+			atk_hp += float(f.hp)
+			atk_max += float(f.hp_max)
+			atk_n += 1
+	if battle != null and def_n == 0:
+		for u in battle.defenders.get(battle.TOWER, []):
+			def_hp += float(u.get("hp", 0))
+			def_max += float(u.get("max_hp", u.get("hp", 0)))
+			def_n += 1
+	return {
+		"atk_hp": atk_hp,
+		"atk_max": atk_max,
+		"def_hp": def_hp,
+		"def_max": def_max,
+		"atk_n": atk_n,
+		"def_n": def_n,
+	}
+
+
 func fighters_on(gate: String) -> Array:
 	if _gate_cache_dirty:
 		_rebuild_gate_cache()
 	var cached: Array = _gate_cache.get(gate, [])
 	return cached
+
+
+func combat_peers(fighter) -> Array:
+	## Same-lane units, plus anyone who has walked into the keep after a breach.
+	if fighter == null or not is_instance_valid(fighter):
+		return []
+	var seen: Dictionary = {}
+	var out: Array = []
+	for other in fighters_on(str(fighter.gate_id)):
+		if other == null or not is_instance_valid(other):
+			continue
+		seen[other.get_instance_id()] = true
+		out.append(other)
+	var linked: bool = any_gate_breached() and (
+		Zones.is_tower(str(fighter.gate_id))
+		or bool(fighter.get("supporting_tower"))
+		or Zones.in_interior_link(fighter.position)
+		or is_breached(str(fighter.gate_id))
+	)
+	if not linked:
+		return out
+	for other in fighters.values():
+		if other == null or not is_instance_valid(other) or seen.has(other.get_instance_id()):
+			continue
+		var other_linked: bool = (
+			Zones.is_tower(str(other.gate_id))
+			or bool(other.get("supporting_tower"))
+			or Zones.in_interior_link(other.position)
+			or (is_breached(str(other.gate_id)) and str(other.siege_side) != "def")
+		)
+		if other_linked:
+			out.append(other)
+	return out
 
 
 func _rebuild_gate_cache() -> void:
@@ -332,6 +481,27 @@ func separate_fighters() -> void:
 			if not moved:
 				break
 		_cap_separation(units, before)
+	## Units from different gates share the plaza once a door is open.
+	if any_gate_breached():
+		var interior: Array = []
+		for f in fighters.values():
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			if Zones.in_interior_link(f.position) or Zones.is_tower(str(f.gate_id)) or bool(f.get("supporting_tower")):
+				interior.append(f)
+		if interior.size() >= 2:
+			var before_i: Dictionary = {}
+			for f in interior:
+				before_i[f] = f.position
+			for _iter in iters:
+				var moved_i := false
+				for i in interior.size():
+					for j in range(i + 1, interior.size()):
+						if _separate_pair(interior[i], interior[j], gap):
+							moved_i = true
+				if not moved_i:
+					break
+			_cap_separation(interior, before_i)
 
 
 func _cap_separation(units: Array, before: Dictionary) -> void:
@@ -489,12 +659,25 @@ func _lord_gate() -> String:
 	return gate if gate != "" else "중문"
 
 
+func _at_keep(fighter) -> bool:
+	if fighter == null or not is_instance_valid(fighter):
+		return false
+	return (
+		Zones.is_tower(str(fighter.gate_id))
+		or bool(fighter.get("supporting_tower"))
+		or Zones.in_interior_link(fighter.position)
+	)
+
+
 func _living_defenders_on(gate: String) -> Array:
 	var out: Array = []
-	for f in fighters_on(gate):
+	var pool: Array = fighters.values() if battle != null and gate == str(battle.TOWER) else fighters_on(gate)
+	for f in pool:
 		if f == null or not is_instance_valid(f) or bool(f.is_dead):
 			continue
 		if str(f.siege_side) != "def":
+			continue
+		if battle != null and gate == str(battle.TOWER) and not _at_keep(f):
 			continue
 		out.append(f)
 	return out
@@ -502,10 +685,13 @@ func _living_defenders_on(gate: String) -> Array:
 
 func _living_allies_on(gate: String) -> Array:
 	var out: Array = []
-	for f in fighters_on(gate):
+	var pool: Array = fighters.values() if battle != null and gate == str(battle.TOWER) else fighters_on(gate)
+	for f in pool:
 		if f == null or not is_instance_valid(f) or bool(f.is_dead):
 			continue
 		if str(f.siege_side) == "def":
+			continue
+		if battle != null and gate == str(battle.TOWER) and not _at_keep(f) and str(f.siege_side) != "lord":
 			continue
 		out.append(f)
 	return out
@@ -942,6 +1128,12 @@ func sync() -> void:
 			want[str(u.get("uid", ""))] = {"unit": u, "gate": gate, "side": "atk", "index": ai}
 			ai += 1
 		_refresh_door(gate)
+	var ti := 0
+	for u in battle.defenders.get(battle.TOWER, []):
+		want[str(u.get("uid", ""))] = {"unit": u, "gate": str(battle.TOWER), "side": "def", "index": ti}
+		ti += 1
+	_ensure_tower()
+	_refresh_tower()
 	want["lord"] = {"unit": battle.lord, "gate": str(battle.lord_gate), "side": "lord", "index": 0}
 	if battle.has_method("is_def_lord_alive") and bool(battle.is_def_lord_alive()):
 		want["def_lord"] = {
@@ -1017,12 +1209,11 @@ func _nameplates_dirty() -> bool:
 	])
 	if _gate_cache_dirty:
 		_rebuild_gate_cache()
-	for gate in battle.GATES:
-		for f in fighters_on(str(gate)):
-			if f == null or not is_instance_valid(f) or bool(f.is_dead):
-				continue
-			## Relayout only after a fighter moves about 2px, or the camera view changes.
-			bits.append("%d:%d:%d" % [f.get_instance_id(), int(f.position.x / 2.0), int(f.position.y / 2.0)])
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		## Relayout only after a fighter moves about 2px, or the camera view changes.
+		bits.append("%d:%d:%d" % [f.get_instance_id(), int(f.position.x / 2.0), int(f.position.y / 2.0)])
 	var sig := "|".join(bits)
 	if sig == _plate_sig:
 		return false
@@ -1030,16 +1221,46 @@ func _nameplates_dirty() -> bool:
 	return true
 
 
+func _at_keep_for_plates(fighter) -> bool:
+	if fighter == null or not is_instance_valid(fighter):
+		return false
+	if Zones.is_tower(str(fighter.gate_id)):
+		return true
+	if bool(fighter.get("supporting_tower")):
+		return true
+	return Zones.in_interior_link(fighter.position)
+
+
+func _nameplate_units(gate: String) -> Array:
+	## Keep-side labels share one pass so garrison, support, and breach attackers
+	## do not stack on top of each other.
+	var units: Array = []
+	if battle == null:
+		return units
+	if Zones.is_tower(gate):
+		for f in fighters.values():
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			if _at_keep_for_plates(f):
+				units.append(f)
+		return units
+	for f in fighters_on(gate):
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		if _at_keep_for_plates(f):
+			continue
+		units.append(f)
+	return units
+
+
 func layout_nameplates() -> void:
 	## Neighboring fighters get different name rows so labels stay off each other.
 	if battle == null:
 		return
-	for gate in battle.GATES:
-		var units: Array = []
-		for f in fighters_on(str(gate)):
-			if f == null or not is_instance_valid(f) or bool(f.is_dead):
-				continue
-			units.append(f)
+	var lanes: Array = battle.GATES.duplicate()
+	lanes.append(str(battle.TOWER))
+	for gate in lanes:
+		var units: Array = _nameplate_units(str(gate))
 		units.sort_custom(func(a, b):
 			if absf(a.position.y - b.position.y) > 1.0:
 				return a.position.y < b.position.y
@@ -1055,8 +1276,9 @@ func layout_nameplates() -> void:
 			var row := 0
 			var chosen := _name_rect(f, 0)
 			var best_hit := INF
-			for candidate in 4:
-				var rect := _name_rect(f, candidate)
+			var rows := 7 if Zones.is_tower(str(gate)) else 4
+			for candidate in rows:
+				var rect := _name_rect(f, candidate, 20.0 if Zones.is_tower(str(gate)) else 16.0)
 				var hit_area := 0.0
 				for b in bodies.size():
 					if b == i:
@@ -1102,9 +1324,9 @@ func _name_shift_into_view(fighter) -> float:
 	return clampf(shift, -48.0, 48.0)
 
 
-func _name_rect(fighter, row: int) -> Rect2:
+func _name_rect(fighter, row: int, step: float = 16.0) -> Rect2:
 	## Match the drawn nameplate: 220px label plus the HP bar under it.
-	var lift := 16.0 * float(row)
+	var lift := step * float(row)
 	return Rect2(fighter.position + Vector2(-110.0, -98.0 - lift), Vector2(220.0, 42.0))
 
 
@@ -1168,7 +1390,7 @@ func teleport_lord(gate: String) -> void:
 func teleport_def_lord(gate: String) -> void:
 	if battle == null or not battle.is_def_lord_alive():
 		return
-	var ok := false
+	var ok := gate == str(battle.TOWER)
 	for g in battle.GATES:
 		if str(g) == gate:
 			ok = true
@@ -1243,8 +1465,76 @@ func tick_def_lord(delta: float) -> void:
 		if score > best_score:
 			best_score = score
 			best = str(gate)
+	if any_gate_breached() and float(battle.tower_hp) > 0.0:
+		var tower_score := 2.0
+		if float(battle.tower_hp) < float(battle.TOWER_HP_MAX) - 0.5:
+			tower_score += 8.0
+		var intruders := 0
+		for f in fighters.values():
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			if str(f.siege_side) == "def":
+				continue
+			if Zones.in_interior_link(f.position):
+				intruders += 1
+		tower_score += float(intruders) * 2.2
+		if str(battle.def_lord_gate) == str(battle.TOWER):
+			tower_score += 0.5
+		if tower_score > best_score:
+			best = str(battle.TOWER)
 	if best != "" and best != str(battle.def_lord_gate):
 		teleport_def_lord(best)
+
+
+func tick_tower_support(_delta: float) -> void:
+	## Gate defenders walk to the keep after a breach, leaving two at a live gate.
+	if battle == null:
+		return
+	var threatened := false
+	if fighting and any_gate_breached() and float(battle.tower_hp) > 0.0:
+		if float(battle.tower_hp) < float(battle.TOWER_HP_MAX) - 0.5:
+			threatened = true
+		for f in fighters.values():
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			if str(f.siege_side) != "def" and Zones.in_interior_link(f.position):
+				threatened = true
+				break
+	## Garrison already occupies the inner ring (slots 0–9). Supporters take the outer ranks.
+	var slot := 10
+	for gate in battle.GATES:
+		var living: Array = []
+		for f in fighters_on(str(gate)):
+			if f == null or not is_instance_valid(f) or bool(f.is_dead):
+				continue
+			if str(f.siege_side) != "def":
+				continue
+			if f == fighters.get("def_lord"):
+				continue
+			living.append(f)
+		var keep_home := 0
+		if not is_breached(str(gate)):
+			keep_home = mini(2, living.size())
+		var send := 0
+		if threatened:
+			send = maxi(0, living.size() - keep_home)
+		var sent := 0
+		for f in living:
+			var should_support := threatened and sent < send
+			if should_support:
+				sent += 1
+			if bool(f.supporting_tower) == should_support:
+				if should_support:
+					slot += 1
+				continue
+			f.supporting_tower = should_support
+			f._allow_key = ""
+			if should_support:
+				f.home = Zones.tower_slot(slot)
+				slot += 1
+			else:
+				var idx := living.find(f)
+				f.home = Zones.clamp_point(Zones.slot(Zones.of(str(gate)).inside, maxi(idx, 0)), f._allowed())
 
 
 func retire_fighter(fighter) -> void:
@@ -1296,6 +1586,8 @@ func _drop_unit_by_uid(uid: String) -> void:
 	for gate in battle.GATES:
 		battle.attackers[gate] = _without_uid(battle.attackers[gate], uid)
 		battle.defenders[gate] = _without_uid(battle.defenders[gate], uid)
+	if battle.defenders.has(battle.TOWER):
+		battle.defenders[battle.TOWER] = _without_uid(battle.defenders[battle.TOWER], uid)
 	if battle.has_method("reinforce_defenders"):
 		battle.reinforce_defenders()
 
@@ -1466,8 +1758,16 @@ func _ensure_doors() -> void:
 		chip.z_as_relative = false
 		chip.z_index = 22
 		chip.size = Vector2(260, 78)
-		## Keep the HP chip above the lane so it does not cover defenders walking the door.
-		chip.position = Vector2(-130, -560)
+		## 서문/동문 chips sit above the lane. 중문 sits west of the arch so the
+		## keep and its garrison stay clear of the center-gate HP plate.
+		var chip_pos := Vector2(-130, -560)
+		var bar_pos := Vector2(-110, -510)
+		var label_pos := Vector2(-120, -558)
+		if gate == "중문":
+			chip_pos = Vector2(-430, -39)
+			bar_pos = Vector2(-410, 11)
+			label_pos = Vector2(-420, -37)
+		chip.position = chip_pos
 		chip.color = Color(0.04, 0.05, 0.08, 0.72)
 		door.add_child(chip)
 		var bar_bg := ColorRect.new()
@@ -1476,7 +1776,7 @@ func _ensure_doors() -> void:
 		bar_bg.z_as_relative = false
 		bar_bg.z_index = 22
 		bar_bg.size = Vector2(220, 22)
-		bar_bg.position = Vector2(-110, -510)
+		bar_bg.position = bar_pos
 		bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
 		door.add_child(bar_bg)
 		var bar := ColorRect.new()
@@ -1485,7 +1785,7 @@ func _ensure_doors() -> void:
 		bar.z_as_relative = false
 		bar.z_index = 22
 		bar.size = Vector2(220, 22)
-		bar.position = Vector2(-110, -510)
+		bar.position = bar_pos
 		bar.color = Color(0.95, 0.78, 0.28, 0.98)
 		door.add_child(bar)
 		var lbl := Label.new()
@@ -1493,7 +1793,7 @@ func _ensure_doors() -> void:
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.z_as_relative = false
 		lbl.z_index = 22
-		lbl.position = Vector2(-120, -558)
+		lbl.position = label_pos
 		lbl.size = Vector2(240, 44)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1540,17 +1840,103 @@ func _refresh_door(gate: String) -> void:
 			chrome.visible = not breached
 
 
+func _ensure_tower() -> void:
+	if actors == null or battle == null:
+		return
+	if _doors.has(battle.TOWER) and is_instance_valid(_doors[battle.TOWER]):
+		return
+	var tower := Control.new()
+	tower.name = "KeepTower"
+	tower.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tower.z_index = 6
+	actors.add_child(tower)
+	tower.position = Zones.TOWER_CENTER
+	var chip := ColorRect.new()
+	chip.name = "HpChip"
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.z_as_relative = false
+	chip.z_index = 22
+	chip.size = Vector2(280, 78)
+	## North road above the statue ring: on screen when the camera holds the keep,
+	## and clear of the garrison nameplates.
+	chip.position = Vector2(-140, -348)
+	chip.color = Color(0.04, 0.05, 0.08, 0.72)
+	tower.add_child(chip)
+	var bar_bg := ColorRect.new()
+	bar_bg.name = "HpBg"
+	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_bg.z_as_relative = false
+	bar_bg.z_index = 22
+	bar_bg.size = Vector2(220, 22)
+	bar_bg.position = Vector2(-110, -298)
+	bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
+	tower.add_child(bar_bg)
+	var bar := ColorRect.new()
+	bar.name = "HpFill"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.z_as_relative = false
+	bar.z_index = 22
+	bar.size = Vector2(220, 22)
+	bar.position = Vector2(-110, -298)
+	bar.color = Color(0.72, 0.84, 0.95, 0.98)
+	tower.add_child(bar)
+	var lbl := Label.new()
+	lbl.name = "HpLabel"
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.z_as_relative = false
+	lbl.z_index = 22
+	lbl.position = Vector2(-140, -346)
+	lbl.size = Vector2(280, 44)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 32)
+	lbl.add_theme_color_override("font_color", Color(0.86, 0.94, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.98))
+	lbl.add_theme_constant_override("outline_size", 8)
+	tower.add_child(lbl)
+	_doors[battle.TOWER] = tower
+	_refresh_tower()
+
+
+func _refresh_tower() -> void:
+	if battle == null:
+		return
+	var tower = _doors.get(battle.TOWER)
+	if tower == null or not is_instance_valid(tower):
+		return
+	var hp := float(battle.tower_hp)
+	var sig := "%d:%d" % [int(round(hp)), 1 if hp <= 0.0 else 0]
+	if str(_door_sig.get(battle.TOWER, "")) == sig:
+		return
+	_door_sig[battle.TOWER] = sig
+	var mx := float(battle.TOWER_HP_MAX)
+	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
+	var fallen := hp <= 0.0
+	tower.visible = not fallen
+	var fill: ColorRect = tower.get_node_or_null("HpFill") as ColorRect
+	if fill:
+		fill.size.x = 220.0 * ratio
+		fill.color = Color(0.72, 0.84, 0.95, 0.98) if ratio > 0.35 else Color(0.92, 0.32, 0.28, 0.98)
+	var lbl: Label = tower.get_node_or_null("HpLabel") as Label
+	if lbl:
+		lbl.text = "탑 %d / %d" % [int(round(hp)), int(round(mx))]
+
+
 func _home(spec: Dictionary) -> Vector2:
 	var gate := str(spec.gate)
 	var side := str(spec.side)
 	var index := int(spec.index)
-	var z: Dictionary = Zones.of(gate)
+	var z: Dictionary = {} if Zones.is_tower(gate) else Zones.of(gate)
 	var unit = spec.get("unit", {})
 	var is_def_lord := str(spec.get("uid", "")) == "def_lord"
 	if typeof(unit) == TYPE_DICTIONARY and str(unit.get("uid", "")) == "def_lord":
 		is_def_lord = true
 	if is_def_lord:
 		return Zones.def_lord_appear(gate)
+	if Zones.is_tower(gate):
+		return Zones.tower_slot(index)
+	if side == "def" and bool(spec.get("support", false)):
+		return Zones.tower_slot(index)
 	if side == "def":
 		return Zones.slot(z.inside, index)
 	if side == "lord":

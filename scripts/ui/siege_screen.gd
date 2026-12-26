@@ -633,6 +633,8 @@ func _process(delta: float) -> void:
 		_battle.tick(delta)
 		if _field.has_method("tick_def_lord"):
 			_field.tick_def_lord(delta)
+		if _field.has_method("tick_tower_support"):
+			_field.tick_tower_support(delta)
 	_refresh_timer_hud()
 	_check_battle_outcome()
 	_push_gate_status()
@@ -668,7 +670,7 @@ func _begin_combat() -> void:
 		_start_btn.text = "전투 중"
 		_start_btn.disabled = true
 	_refresh_timer_hud()
-	_toast("세 성문에서 동시에 전투를 시작합니다. 제한 시간 10분.")
+	_toast("성문을 열고 중앙 탑을 파괴하면 승리합니다. 제한 시간 10분.")
 
 
 func _build_timer_hud() -> void:
@@ -1055,14 +1057,22 @@ func _refresh_bottom_live() -> void:
 
 
 func _move_lord(gate: String) -> void:
-	if _battle == null or not _battle.ANCHOR.has(gate):
+	if _battle == null:
+		return
+	var tower := str(_battle.TOWER) if "TOWER" in _battle else "탑"
+	if gate == tower:
+		if _battle.has_method("any_gate_breached") and not bool(_battle.any_gate_breached()):
+			_toast("성문을 연 뒤에 중앙 탑으로 갈 수 있습니다.")
+			return
+	elif not _battle.ANCHOR.has(gate):
 		return
 	_battle.lord_gate = gate
 	if _side_panels:
 		_side_panels.set_lord_gate(gate)
 	if _field:
 		_field.teleport_lord(gate)
-	_camera_center_on(_battle.ANCHOR[gate])
+	var focus: Vector2 = _battle.ANCHOR[gate] if _battle.ANCHOR.has(gate) else Vector2(2154, 1446)
+	_camera_center_on(focus)
 	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), gate])
 
 
@@ -1092,6 +1102,25 @@ func _push_gate_status() -> void:
 		for u in _battle.defenders[gate]:
 			if float(u.get("hp", 0)) > 0.0:
 				def_cp += int(u.get("cp", 0))
+	var tower_totals := {"atk_hp": 0.0, "atk_max": 0.0, "def_hp": 0.0, "def_max": 0.0, "atk_n": 0, "def_n": 0}
+	if _field and _field.has_method("hp_totals"):
+		tower_totals = _field.hp_totals(str(_battle.TOWER))
+	var tower_hp := float(_battle.tower_hp)
+	var tower_state := "파괴" if tower_hp <= 0.0 else ("교전" if int(tower_totals.get("atk_n", 0)) > 0 else "정상")
+	live[str(_battle.TOWER)] = {
+		"atk": int(tower_totals.get("atk_n", 0)),
+		"def": int(tower_totals.get("def_n", _battle.living_count(_battle.defenders.get(_battle.TOWER, [])))),
+		"state": tower_state,
+		"atk_hp": float(tower_totals.get("atk_hp", 0.0)),
+		"atk_max": float(tower_totals.get("atk_max", 0.0)),
+		"def_hp": float(tower_totals.get("def_hp", 0.0)),
+		"def_max": float(tower_totals.get("def_max", 0.0)),
+		"gate_hp": tower_hp,
+		"gate_max": float(_battle.TOWER_HP_MAX),
+	}
+	for u in _battle.defenders.get(_battle.TOWER, []):
+		if float(u.get("hp", 0)) > 0.0:
+			def_cp += int(u.get("cp", 0))
 	## Before anyone is deployed, show full guild CP from roster.
 	if atk_cp <= 0 and _battle.has_method("_cp_of"):
 		for m in _battle.roster:
