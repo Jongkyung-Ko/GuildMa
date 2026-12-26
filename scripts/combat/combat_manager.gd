@@ -42,6 +42,10 @@ var _cam_home: Vector2 = Vector2(640, 360)
 var dungeon_id: String = ""
 var dungeon_floor: int = 0
 var _floor_cleared_reported: bool = false
+## Mid/final boss clear: auto-move must not start the next fight.
+var _dungeon_boss_hold: bool = false
+## Final boss clear: this run is over. Map reset is for the next entry only.
+var _dungeon_run_finished: bool = false
 ## Hunting-ground maze run id (empty = legacy phase test or dungeon).
 var hunt_id: String = ""
 var _hunt_clear_reported: bool = false
@@ -1071,6 +1075,14 @@ func is_dungeon_combat() -> bool:
 	return dungeon_id != "" and dungeon_floor > 0
 
 
+func dungeon_run_finished() -> bool:
+	return _dungeon_run_finished
+
+
+func dungeon_boss_hold() -> bool:
+	return _dungeon_boss_hold
+
+
 func is_hunt_combat() -> bool:
 	return (
 		hunt_id != ""
@@ -1197,6 +1209,10 @@ func travel_dungeon_floor(delta: int) -> void:
 		log_combat("전투 중에는 층을 이동할 수 없습니다")
 		GameState.emit_message("전투 종료 후 이동 가능합니다.", true)
 		return
+	if _dungeon_run_finished:
+		log_combat("최종 보스 격파 — 이번 탐험은 종료. 마을로 돌아가세요")
+		GameState.emit_message("최종 보스를 격파했습니다. 마을로 돌아가세요.", true)
+		return
 	var target := dungeon_floor + delta
 	if delta > 0 and not GameState.dungeon_can_go_next(dungeon_id):
 		GameState.emit_message("이 층의 적을 모두 처치해야 아래층으로 갈 수 있습니다.", true)
@@ -1207,6 +1223,8 @@ func travel_dungeon_floor(delta: int) -> void:
 	get_tree().root.set_meta("dungeon_floor", dungeon_floor)
 	get_tree().root.set_meta("combat_hunt_id", "dungeon_%s_f%d" % [dungeon_id, dungeon_floor])
 	_floor_cleared_reported = false
+	## Player chose to leave the boss floor. Later normal floors may auto-advance again.
+	_dungeon_boss_hold = false
 	_reload_dungeon_floor_encounter()
 
 
@@ -1278,6 +1296,8 @@ func _can_auto_move_now() -> bool:
 			return true
 		return false
 	if is_dungeon_combat():
+		if _dungeon_run_finished or _dungeon_boss_hold:
+			return false
 		return GameState.dungeon_can_go_next(dungeon_id)
 	if is_hunt_combat():
 		return GameState.hunt_next_auto_move_room() != ""
@@ -2262,17 +2282,21 @@ func _on_dungeon_victory() -> void:
 		return
 	_floor_cleared_reported = true
 	var kills := _enemies.size()
-	var info: Dictionary = GameState.mark_dungeon_floor_cleared(dungeon_id, dungeon_floor, kills)
+	var cleared_floor := dungeon_floor
+	var floor_def: Dictionary = GameState.get_dungeon_floor_def(dungeon_id, cleared_floor)
+	var boss_kind := str(floor_def.get("boss", ""))
+	var info: Dictionary = GameState.mark_dungeon_floor_cleared(dungeon_id, cleared_floor, kills)
 	var dname := str(GameState.get_dungeon_def(dungeon_id).get("name", dungeon_id))
 	if bool(info.get("final_reset", false)):
+		_dungeon_run_finished = true
+		_dungeon_boss_hold = true
+		_auto_move_t = -1.0
 		_last_reward_exp += int(info.get("completion_exp", 0))
 		log_combat("%s 최종 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % [
 			dname, int(info.get("level_bonus", 0)),
 		])
-		## Progress was reset to floor 1 — keep combat session in sync.
-		dungeon_floor = 1
-		get_tree().root.set_meta("dungeon_floor", 1)
-		get_tree().root.set_meta("combat_hunt_id", "dungeon_%s_f1" % dungeon_id)
+		## Progress resets to floor 1 for the next entry. Keep this session on the
+		## cleared boss floor so victory does not open the next run.
 		if _battle_result.is_empty():
 			_battle_result = _build_battle_result_payload(
 				"victory",
@@ -2292,8 +2316,14 @@ func _on_dungeon_victory() -> void:
 			"map_reset": true,
 			"content_kind": "dungeon",
 		})
+	elif boss_kind != "":
+		_dungeon_boss_hold = true
+		_auto_move_t = -1.0
+		log_combat("%s %d층 보스 격파 — 다음 층은 직접 이동하세요" % [dname, cleared_floor])
 	else:
 		log_combat("%s %d층 클리어 기록 — 위/아래 층으로 이동하세요" % [dname, dungeon_floor])
+	## Victory already paid out. Remove defeated bodies so the floor reads as cleared.
+	_clear_living_enemies_quiet()
 	## Keep current combat bed; next-floor travel refreshes intensity without a hard restart.
 
 
