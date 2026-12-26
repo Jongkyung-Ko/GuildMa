@@ -509,13 +509,31 @@ func _cap_separation(units: Array, before: Dictionary) -> void:
 		var start: Vector2 = before[f]
 		var moved: Vector2 = f.position - start
 		var dist := moved.length()
-		if dist <= SEP_STEP or dist <= 0.001:
+		var limit := 6.0 if Zones.in_tower(start) else SEP_STEP
+		if dist <= limit or dist <= 0.001:
 			continue
-		f.position = Zones.clamp_point(start + moved * (SEP_STEP / dist), f._allowed())
+		f.position = Zones.clamp_point(start + moved * (limit / dist), f._allowed())
 
 
 func _separate_pair(a, b, gap: float) -> bool:
 	var away: Vector2 = a.position - b.position
+	## Tower sprites are taller than they are wide; separate them vertically as well.
+	if Zones.in_tower(a.position) and Zones.in_tower(b.position):
+		var radii := Vector2(78.0, 96.0)
+		var normalized := away / radii
+		var length := normalized.length()
+		if length >= 1.0:
+			return false
+		if length < 0.001:
+			normalized = Vector2(1.0, 0.0) if a.get_instance_id() < b.get_instance_id() else Vector2(-1.0, 0.0)
+			length = 0.0
+		var direction := normalized.normalized()
+		var correction := direction * (1.0 - length) * radii
+		var a_start: Vector2 = a.position
+		a.position = Zones.clamp_point(a.position + correction * 0.5, a._allowed())
+		var a_moved: Vector2 = a.position - a_start
+		b.position = Zones.clamp_point(b.position - (correction - a_moved), b._allowed())
+		return true
 	var dist_sq := away.length_squared()
 	if dist_sq >= gap * gap:
 		return false
@@ -1283,6 +1301,7 @@ func layout_nameplates() -> void:
 	for other in fighters.values():
 		if other != null and is_instance_valid(other) and not bool(other.is_dead):
 			all_bodies[other] = _body_rect(other)
+	var has_view := view_rect.size.x > 1.0
 	for gate in lanes:
 		var units: Array = _nameplate_units(str(gate))
 		units.sort_custom(func(a, b):
@@ -1292,16 +1311,16 @@ func layout_nameplates() -> void:
 		)
 		for i in units.size():
 			var f = units[i]
-			var body_in_view := view_rect.size.x <= 1.0 or view_rect.grow(12.0).has_point(f.position)
+			var body_in_view := not has_view or view_rect.grow(12.0).has_point(f.position)
 			if f.get("_name_label") != null:
 				f._name_label.visible = body_in_view
 			if f.get("_hp_bar") != null:
 				f._hp_bar.visible = body_in_view
-			if not (f is FighterScript):
+			if not (f is FighterScript) or not body_in_view:
 				continue
 			var width := _name_width(f)
 			var area := Zones.display_area(str(f.gate_id), f.position)
-			var base_shift := _name_shift_into_view(f) if body_in_view else 0.0
+			var base_shift := _name_shift_into_view(f)
 			var side := width * 0.5 + 40.0
 			var candidates: Array = [
 				Vector2(0, -96),
@@ -1319,15 +1338,20 @@ func layout_nameplates() -> void:
 				Vector2(0, -156),
 				Vector2(-side, 18),
 				Vector2(side, 18),
+				Vector2(-side, -16),
+				Vector2(side, -16),
 			]
+			var hard: Array = [statue]
+			for c in chrome_all:
+				if (c as Rect2).grow(500.0).has_point(f.position):
+					hard.append(c)
+			for prev in placed:
+				if (prev as Rect2).get_center().distance_squared_to(f.position) < 650.0 * 650.0:
+					hard.append(prev)
 			var bodies: Array = []
 			for other in all_bodies:
-				if other != f and (other.position as Vector2).distance_squared_to(f.position) < 600.0 * 600.0:
+				if other != f and (other.position as Vector2).distance_squared_to(f.position) < 500.0 * 500.0:
 					bodies.append(all_bodies[other])
-			var nearby_plates: Array = []
-			for prev in placed:
-				if (prev as Rect2).get_center().distance_squared_to(f.position) < 700.0 * 700.0:
-					nearby_plates.append(prev)
 
 			var chosen := Vector2(base_shift, -96)
 			var chosen_rect := Rect2()
@@ -1335,12 +1359,12 @@ func layout_nameplates() -> void:
 			var clean := false
 			for pass_index in 2:
 				if pass_index == 1:
-					if clean:
+					if clean or best_hit < 2000.0:
 						break
 					## Search farther around a crowded fighter for a free nameplate position.
 					candidates = []
-					for y in [-96.0, -130.0, 18.0, -164.0, 52.0, -62.0, -28.0, 86.0, -198.0, 120.0, -232.0, 154.0]:
-						for x in [0.0, -width * 0.5, width * 0.5, -width - 8.0, width + 8.0, -width * 1.5 - 8.0, width * 1.5 + 8.0]:
+					for y in [-96.0, -130.0, 18.0, -164.0, 52.0, -62.0, -28.0, 86.0, -198.0, 120.0]:
+						for x in [0.0, -width * 0.5, width * 0.5, -width - 8.0, width + 8.0]:
 							candidates.append(Vector2(x, y))
 					candidates.sort_custom(func(a: Vector2, b: Vector2):
 						return (a + Vector2(0, 50)).length_squared() < (b + Vector2(0, 50)).length_squared()
@@ -1350,25 +1374,24 @@ func layout_nameplates() -> void:
 					if pass_index == 0:
 						off.x += base_shift
 					var rect := Rect2(f.position + Vector2(off.x - width * 0.5, off.y - 2.0), Vector2(width, 32.0))
-					var penalty := 0.0
+					if not Zones.rect_in_display_area(area, rect):
+						continue
+					if has_view and not view_rect.encloses(rect):
+						continue
+					var blocked := false
+					for c in hard:
+						if rect.intersects(c):
+							blocked = true
+							break
+					if blocked:
+						continue
+					var collision := 0.0
+					for body in bodies:
+						if rect.intersects(body):
+							collision += 2000.0 + rect.intersection(body).get_area()
+					var penalty := float(ci) * 8.0
 					if pass_index == 1:
 						penalty = 150.0 + (off + Vector2(0, 50)).length() * 2.0
-					else:
-						penalty = float(ci) * 8.0
-					var collision := 0.0
-					if not Zones.rect_in_display_area(area, rect):
-						collision += 20000.0
-					for c in chrome_all:
-						if rect.intersects(c):
-							collision += 100000.0 + rect.intersection(c).get_area()
-					if rect.intersects(statue):
-						collision += 15000.0 + rect.intersection(statue).get_area()
-					for b in bodies:
-						if rect.intersects(b):
-							collision += 1000.0 + rect.intersection(b).get_area()
-					for prev in nearby_plates:
-						if rect.intersects(prev):
-							collision += 30000.0 + rect.intersection(prev).get_area()
 					var hit_area := penalty + collision
 					if hit_area < best_hit:
 						best_hit = hit_area
@@ -1377,11 +1400,18 @@ func layout_nameplates() -> void:
 					if collision <= 0.0:
 						clean = true
 						break
-				## A small overlap with a body is less important than keeping the name nearby.
-				if not clean and best_hit < 1500.0:
-					break
 			f.set_name_offset(chosen)
-			placed.append(chosen_rect.grow(2.0))
+			## Temporarily hide a label only when every nearby position would overlap
+			## another label, a boundary, or a character. It returns when space opens.
+			var show_label := best_hit < INF
+			if show_label and not clean and best_hit >= 4000.0:
+				show_label = false
+			if f.get("_name_label") != null:
+				f._name_label.visible = show_label
+			if f.get("_hp_bar") != null:
+				f._hp_bar.visible = show_label
+			if show_label:
+				placed.append(chosen_rect.grow(2.0))
 
 
 func _name_width(fighter) -> float:

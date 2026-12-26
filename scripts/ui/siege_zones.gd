@@ -104,7 +104,7 @@ static func _build_zone(gate: String) -> Dictionary:
 			var chamber_x := center.x - 339.5
 			## Leave the central plaza clear for the tower garrison.
 			## Widen the shorter chamber so its defenders and their names have room.
-			var inside := Rect2(center.x - 560.0, CENTER_INSIDE_TOP, 1120.0, inside_end - CENTER_INSIDE_TOP)
+			var inside := Rect2(center.x - 700.0, CENTER_INSIDE_TOP, 1400.0, inside_end - CENTER_INSIDE_TOP)
 			var outside := Rect2(chamber_x, inside_end + STAGE_GAP, 679, 650)
 			return {"inside": inside, "mouth": mouth, "outside": outside}
 
@@ -233,7 +233,7 @@ static func allowed(gate: String, side: String, engaged: bool, breached: bool = 
 static func area_has(rect: Rect2, point: Vector2) -> bool:
 	if rect == TOWER_RECT:
 		var d := point.distance_to(TOWER_CENTER)
-		return d <= TOWER_RADIUS and d >= TOWER_STATUE_RADIUS
+		return d <= TOWER_RADIUS and d >= TOWER_STATUE_RADIUS and statue_clear_distance(point) >= 1.0
 	var road := corridor_gate(rect)
 	if road != "":
 		return in_road(road, point)
@@ -261,6 +261,15 @@ static func clamp_point(point: Vector2, rects: Array) -> Vector2:
 	return best
 
 
+## Feet exclusion that also keeps character sprites off the tall statue artwork.
+const STATUE_CLEAR_CENTER := Vector2(2154, 1431)
+const STATUE_CLEAR_RADII := Vector2(120, 165)
+
+
+static func statue_clear_distance(point: Vector2) -> float:
+	return ((point - STATUE_CLEAR_CENTER) / STATUE_CLEAR_RADII).length()
+
+
 static func closest_on_rect(r: Rect2, point: Vector2) -> Vector2:
 	if r == TOWER_RECT:
 		var offset := point - TOWER_CENTER
@@ -269,7 +278,13 @@ static func closest_on_rect(r: Rect2, point: Vector2) -> Vector2:
 			offset = Vector2.DOWN
 			d = 1.0
 		var limited := clampf(offset.length(), TOWER_STATUE_RADIUS + 2.0, TOWER_RADIUS - 8.0)
-		return TOWER_CENTER + offset / d * limited
+		var result := TOWER_CENTER + offset / d * limited
+		var visual := (result - STATUE_CLEAR_CENTER) / STATUE_CLEAR_RADII
+		if visual.length() < 1.0:
+			if visual.length() < 0.001:
+				visual = Vector2.DOWN
+			result = STATUE_CLEAR_CENTER + visual.normalized() * 1.01 * STATUE_CLEAR_RADII
+		return result
 	var road := corridor_gate(r)
 	if road != "":
 		var inset_y := minf(8.0, r.size.y * 0.25)
@@ -348,15 +363,12 @@ static func lord_appear(gate: String) -> Vector2:
 static func def_lord_appear(gate: String) -> Vector2:
 	## Defender side of the mouth — fortress lord stands just inside the gate.
 	if is_tower(gate):
-		return TOWER_CENTER + Vector2(0, -150)
-	var mouth: Rect2 = of(gate).mouth
+		return TOWER_CENTER + Vector2(0, -200)
 	if horizontal(gate):
-		if outside_is_low(gate):
-			return Vector2(mouth.end.x + 36.0, mouth.get_center().y)
-		return Vector2(mouth.position.x - 36.0, mouth.get_center().y)
+		return _side_defender_grid(gate)[_side_lord_index(gate)]
 	## The defending lord takes the left end of the upper row at the center gate.
 	var inside: Rect2 = of(gate).inside
-	return Vector2(inside.position.x + inside.size.x * 0.5 / 8.0, inside.position.y + 116.0)
+	return Vector2(inside.position.x + inside.size.x * 0.5 / 8.0, inside.position.y + 108.0)
 
 
 static func door_point(gate: String) -> Vector2:
@@ -382,10 +394,32 @@ static func slot(rect: Rect2, index: int) -> Vector2:
 	return Vector2(x, y)
 
 
+## Thirteen defenders and the defending lord each have a distinct place.
+static func _side_defender_grid(gate: String) -> Array:
+	var rect: Rect2 = of(gate).inside
+	var result: Array = []
+	var counts := [4, 3, 4, 3]
+	for row in counts.size():
+		var count: int = counts[row]
+		for col in count:
+			result.append(Vector2(
+				rect.position.x + rect.size.x * (float(col) + 0.5) / float(count),
+				rect.position.y + 112.0 + float(row) * 160.0
+			))
+	return result
+
+
+static func _side_lord_index(gate: String) -> int:
+	## Second row, on the side facing the gate.
+	return 4 if gate == "서문" else 6
+
+
 static func defender_slot(gate: String, index: int) -> Vector2:
 	var rect: Rect2 = of(gate).inside
 	if gate != "중문":
-		return slot(rect, index)
+		var grid := _side_defender_grid(gate)
+		grid.remove_at(_side_lord_index(gate))
+		return grid[posmod(index, grid.size())]
 	## The shortened center chamber spreads its defenders across two horizontal rows.
 	## The upper row reserves its left end for the defending lord.
 	var i := posmod(index, 13)
@@ -394,7 +428,7 @@ static func defender_slot(gate: String, index: int) -> Vector2:
 	if row == 0:
 		return Vector2(
 			rect.position.x + rect.size.x * (float(col) + 1.5) / 8.0,
-			rect.position.y + 116.0
+			rect.position.y + 108.0
 		)
 	return Vector2(
 		rect.position.x + rect.size.x * (float(col) + 0.5) / 6.0,

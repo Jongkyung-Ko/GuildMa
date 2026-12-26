@@ -17,6 +17,8 @@ var field = null
 var home: Vector2 = Vector2.ZERO
 ## Gate defenders walk to the keep while this is set.
 var supporting_tower: bool = false
+var _support_arrived: bool = false
+var _support_inside_time: float = 0.0
 var _tint: Color = Color.WHITE
 var _hitting_gate: bool = false
 var _hitting_tower: bool = false
@@ -137,6 +139,21 @@ func _physics_process(delta: float) -> void:
 	if not _combat_on():
 		_hold(home, delta)
 		return
+	## Supporting defenders spread into their assigned places before joining the fight.
+	if not supporting_tower:
+		_support_arrived = false
+		_support_inside_time = 0.0
+	elif not _support_arrived:
+		if Zones.in_tower(position) and position.distance_to(home) <= 60.0:
+			_support_arrived = true
+		else:
+			if Zones.in_tower(position):
+				_support_inside_time += delta
+			if _support_inside_time >= 3.0:
+				_support_arrived = true
+			else:
+				_step_toward(home, delta)
+				return
 	if job == "healer" and siege_side != "def" and _can_start_attack():
 		var hurt = _hurt_friend()
 		if hurt != null and position.distance_to(hurt.position) <= attack_range * 3.2:
@@ -161,7 +178,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _should_break_tower():
 		var keep := Zones.TOWER_CENTER
-		if position.distance_to(keep) <= maxf(attack_range, 120.0):
+		if position.distance_to(keep) <= maxf(attack_range, 120.0) or (Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12):
 			_face_pos(keep)
 			_swing_at_tower()
 			return
@@ -399,25 +416,25 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 
 
 func _around_statue(dest: Vector2) -> Vector2:
-	## Walk around the central plinth when the straight path crosses it.
-	var c := Zones.TOWER_CENTER
-	var target := dest
-	if target.distance_to(c) < Zones.TOWER_STATUE_RADIUS + 2.0:
-		var from := position - c
-		if from.length() < 0.01:
-			from = Vector2.DOWN
-		target = c + from.normalized() * (Zones.TOWER_STATUE_RADIUS + 2.0)
-		return target
-	var nearest := Geometry2D.get_closest_point_to_segment(c, position, target)
-	if nearest.distance_to(c) >= Zones.TOWER_STATUE_RADIUS:
-		return target
-	var a := (position - c).angle()
-	var b := (target - c).angle()
+	## Walk around the statue and its plinth when the straight path crosses them.
+	var c := Zones.STATUE_CLEAR_CENTER
+	var radii := Zones.STATUE_CLEAR_RADII
+	var from := (position - c) / radii
+	if from.length() < 0.001:
+		from = Vector2.DOWN
+	var target := (dest - c) / radii
+	if target.length() < 1.0:
+		target = from.normalized() * 1.02
+	var nearest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, from, target)
+	if nearest.length() >= 1.0:
+		return c + target * radii
+	var a := from.angle()
+	var b := target.angle()
 	var diff := wrapf(b - a, -PI, PI)
 	var turn := 1.0 if diff >= 0.0 else -1.0
-	var step := turn * minf(absf(diff), deg_to_rad(40.0))
-	var radius := maxf(Zones.TOWER_STATUE_RADIUS + 30.0, minf(position.distance_to(c), 140.0))
-	return c + Vector2(cos(a + step), sin(a + step)) * radius
+	var step := turn * minf(absf(diff), deg_to_rad(35.0))
+	var radius := maxf(1.15, minf(from.length(), 1.35))
+	return c + Vector2(cos(a + step), sin(a + step)) * radius * radii
 
 
 func _hold(spot: Vector2, delta: float) -> void:
