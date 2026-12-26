@@ -2323,7 +2323,7 @@ func _open_member_info() -> void:
 	if _party_wrap:
 		_party_wrap.visible = false
 	if _member_info == null:
-		_member_info = PartyMemberInfoPanelScript.new()
+		_member_info = preload("res://scripts/ui/guild_member_info_panel.gd").new()
 		_member_info.name = "PartyMemberInfo"
 		_body_host.add_child(_member_info)
 		_member_info.closed.connect(_on_member_info_closed)
