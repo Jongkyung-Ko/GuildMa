@@ -94,6 +94,77 @@ static func display_name(key: String) -> String:
 	return str(row.get("name", key))
 
 
+static func kind_name(key: String) -> String:
+	var skill := get_skill(key)
+	match str(skill.get("kind", "")):
+		"buff_party":
+			return "강화"
+		"dash":
+			return "돌진"
+		"guard", "shield":
+			return "보호"
+		"taunt":
+			return "도발"
+		"multi_hit", "execute", "bolt":
+			return "타격"
+		"heal":
+			return "회복"
+		"aoe":
+			return "광역"
+	return ""
+
+
+static func _number(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(int(roundf(value)))
+	return str(snappedf(value, 0.01))
+
+
+static func _percent(skill: Dictionary, field: String) -> String:
+	return _number(float(skill.get(field, 0.0)) * 100.0) + "%"
+
+
+## Descriptions use the same combat values as the skill execution.
+static func description(key: String) -> String:
+	var s := get_skill(key)
+	if s.is_empty():
+		return ""
+	var duration := _number(float(s.get("duration", 0.0)))
+	var amount := _percent(s, "coeff")
+	match str(s.get("id", "")):
+		"SK_LRD_001":
+			return "%s초 동안 아군 전체의 공격력이 %s, 마법 공격력이 %s 증가합니다." % [duration, _percent(s, "atk_bonus"), _percent(s, "matk_bonus")]
+		"SK_LRD_002":
+			return "%s초 동안 아군 전체의 방어력이 %s, 마법 방어력이 %s 증가합니다." % [duration, _percent(s, "def_bonus"), _percent(s, "mdef_bonus")]
+		"SK_LRD_003":
+			return "적 1명에게 돌진하여 공격력의 %s와 마법 공격력의 %s를 합한 피해를 줍니다." % [_percent(s, "atk_coeff"), _percent(s, "matk_coeff")]
+		"SK_TNK_001":
+			return "%s초 동안 자신이 받는 피해가 %s 감소합니다." % [duration, _percent(s, "dr")]
+		"SK_TNK_002":
+			return "주변의 적에게 공격력의 %s만큼 피해를 주고, %s초 동안 자신을 공격하게 합니다." % [amount, duration]
+		"SK_TNK_003":
+			return "%s초 동안 방어력이 %s 증가하고, 최대 HP의 %s만큼 보호막을 얻습니다." % [duration, _percent(s, "def_bonus"), _percent(s, "shield_frac")]
+		"SK_DPS_001":
+			return "적 1명에게 공격력의 %s만큼 피해를 %d회 줍니다." % [amount, int(s.get("hits", 1))]
+		"SK_DPS_002":
+			return "적 1명에게 돌진하여 공격력의 %s만큼 피해를 줍니다. 이 공격의 치명타 확률이 %s 증가합니다." % [amount, _number(float(s.get("crit_bonus", 0.0)) * 100.0) + "%p"]
+		"SK_DPS_003":
+			return "적 1명에게 공격력의 %s만큼 피해를 줍니다. 대상 HP가 %s 미만이면 %s로 증가합니다." % [amount, _percent(s, "execute_hp"), _percent(s, "execute_coeff")]
+		"SK_HLR_001":
+			return "HP 비율이 가장 낮은 아군 1명의 HP를 마법 공격력의 %s만큼 회복합니다." % amount
+		"SK_HLR_002":
+			return "아군 전체의 HP를 마법 공격력의 %s만큼 회복합니다." % amount
+		"SK_HLR_003":
+			return "HP 비율이 가장 낮은 아군 1명에게 마법 공격력의 %s만큼 보호막을 %s초 동안 부여합니다." % [amount, duration]
+		"SK_MAG_001":
+			return "적 1명에게 마법 공격력의 %s만큼 피해를 줍니다." % amount
+		"SK_MAG_002":
+			return "대상과 주변의 적에게 마법 공격력의 %s만큼 피해를 줍니다." % amount
+		"SK_MAG_003":
+			return "적 1명에게 마법 공격력의 %s만큼 피해를 주고, %s초 동안 이동 속도를 %s 감소시킵니다." % [amount, duration, _number((1.0 - float(s.get("slow_mult", 1.0))) * 100.0) + "%"]
+	return str(s.get("description", ""))
+
+
 static func mitigate(raw: float, resist: float, mit: float = 0.5) -> float:
 	return maxf(1.0, raw - resist * mit)
 
