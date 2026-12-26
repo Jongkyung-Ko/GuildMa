@@ -162,6 +162,13 @@ func _run() -> void:
 			_fail("commands test data missing")
 		else:
 			_pass("commands test data present")
+		var initial_battle = scene.get("_battle")
+		if initial_battle != null:
+			initial_battle.auto_deploy()
+			var initial_field = scene.get("_field")
+			if initial_field != null:
+				initial_field.sync()
+			scene.call("_refresh_panels")
 		if typeof(side.get("members")) != TYPE_ARRAY or side.members.size() < 1:
 			_fail("members test data missing")
 		else:
@@ -213,6 +220,14 @@ func _run() -> void:
 			_fail("member detail not shown")
 		else:
 			_pass("member detail shown")
+		if initial_battle != null:
+			for initial_gate in initial_battle.GATES:
+				for initial_unit in initial_battle.attackers[initial_gate].duplicate():
+					initial_battle.deploy(str(initial_gate), str(initial_unit.get("source_id", "")))
+			var reset_field = scene.get("_field")
+			if reset_field != null:
+				reset_field.sync()
+			scene.call("_refresh_panels")
 
 		var battle = scene.get("_battle")
 		if battle == null:
@@ -1330,6 +1345,8 @@ func _check_def_lord_support(field) -> void:
 
 func _check_lord_snap(field) -> void:
 	var zones = load("res://scripts/ui/siege_zones.gd")
+	var prior_policy: String = field.lord_policy
+	field.set_lord_policy("attack")
 	field.teleport_lord("서문")
 	var lord = field.fighters.get("lord")
 	if lord == null or not is_instance_valid(lord):
@@ -1346,6 +1363,13 @@ func _check_lord_snap(field) -> void:
 		_fail("lord did not appear at 중문 (%s vs %s)" % [lord.position, spot])
 	else:
 		_pass("lord appears at the center gate")
+	field.set_lord_policy(prior_policy)
+	if prior_policy == "rear":
+		field.teleport_lord("중문")
+		if lord.position.y <= zones.lord_appear("중문").y:
+			_fail("rear lord did not appear behind the south gate")
+		else:
+			_pass("rear lord appears behind the south gate")
 
 
 func _check_death_vanish(field) -> void:

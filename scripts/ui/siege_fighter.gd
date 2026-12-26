@@ -171,6 +171,36 @@ func _physics_process(delta: float) -> void:
 			else:
 				_step_toward(home, delta)
 				return
+	if siege_side == "lord" and field != null:
+		if str(field.lord_policy) == "rear":
+			_hold(home, delta)
+			return
+		var enemy = _pick_foe()
+		if enemy != null:
+			if position.distance_to(enemy.position) <= attack_range:
+				_face_pos(enemy.position)
+				_attack_or_skill(enemy)
+			else:
+				_step_toward(_approach_goal(enemy.position), delta)
+			return
+		if not _breached():
+			var closed_door := _door_approach(Zones.door_point(gate_id))
+			if position.distance_to(closed_door) <= attack_range:
+				_face_pos(closed_door)
+				_swing_at_gate()
+			else:
+				_step_toward(closed_door, delta)
+			return
+		if _can_enter_tower() and float(field.tower_hp()) > 0.0:
+			var keep_center: Vector2 = Zones.TOWER_CENTER
+			if position.distance_to(keep_center) <= maxf(attack_range, 120.0) or (Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12):
+				_face_pos(keep_center)
+				_swing_at_tower()
+			else:
+				_step_toward(keep_center, delta)
+			return
+		_hold(home, delta)
+		return
 	if job == "healer" and siege_side != "def" and _can_start_attack():
 		var hurt = _hurt_friend()
 		if hurt != null and position.distance_to(hurt.position) <= attack_range * 3.2:
@@ -474,6 +504,30 @@ func _resolve_assist_target():
 	return null
 
 
+func is_rear_lord() -> bool:
+	return siege_side == "lord" and field != null and str(field.lord_policy) == "rear"
+
+
+func cancel_lord_attack() -> void:
+	if is_dead:
+		return
+	_pending_target = null
+	_pending_damage = 0.0
+	_pending_heal = false
+	_damage_applied = true
+	_attack_elapsed = 0.0
+	_hitting_gate = false
+	_hitting_tower = false
+	_foe_searched = false
+	_cached_foe = null
+	_assist_focus = null
+	_last_attacker = null
+	velocity = Vector2.ZERO
+	_end_skill_cast()
+	_set_anim_state(AnimState.IDLE)
+	_play_anim("idle")
+
+
 func _can_target_foe(other) -> bool:
 	if other == null or not is_instance_valid(other):
 		return false
@@ -498,7 +552,9 @@ func _can_target_foe(other) -> bool:
 
 func _is_foe(other) -> bool:
 	if siege_side == "def":
-		return other.siege_side == "atk" or other.siege_side == "lord"
+		if other.siege_side == "lord":
+			return field == null or str(field.lord_policy) != "rear"
+		return other.siege_side == "atk"
 	return other.siege_side == "def"
 
 
@@ -701,7 +757,7 @@ func _apply_pending_damage() -> void:
 		_hitting_gate = false
 		_damage_applied = true
 		if field != null and dmg > 0.0:
-			field.damage_gate(gate_id, dmg)
+			field.damage_gate(gate_id, dmg, siege_side == "lord" and str(field.lord_policy) == "attack")
 		_pending_damage = 0.0
 		_pending_target = null
 		return
@@ -782,6 +838,9 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	if is_dead:
 		return
 	if _item_invulnerable:
+		return
+	## The lord commanding from the rear stays out of direct combat.
+	if is_rear_lord() and attacker != null:
 		return
 	if _blocked_by_closed_gate(attacker, opts):
 		return

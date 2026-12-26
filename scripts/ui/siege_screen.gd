@@ -15,6 +15,7 @@ const MAP_TEX_PATH_ELF := "res://assets/backgrounds/siege/siege_battlefield_map_
 const MAP_TEX_PATH_ORC := "res://assets/backgrounds/siege/siege_battlefield_map_orc.png"
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BREACH_PATCH_PATH := "res://data/siege/gate_breach_patches.json"
+const ZonesForMembers := preload("res://scripts/ui/siege_zones.gd")
 const BreachFxScript := preload("res://scripts/ui/siege_gate_breach_fx.gd")
 
 const TOP_H := 64.0
@@ -366,6 +367,7 @@ func _build_ui() -> void:
 	_field.setup(_battle, _actors)
 	_field.gate_breached.connect(_on_gate_breached)
 	_side_panels.use_item = Callable(self, "_use_siege_item")
+	_side_panels.set_lord_policy = Callable(self, "_set_lord_policy")
 
 	_deploy = DeployScript.new()
 	_deploy.name = "DeployOverlay"
@@ -1394,7 +1396,7 @@ func _build_bottom_live() -> void:
 	_bottom_gate.focus_mode = Control.FOCUS_NONE
 	_bottom_gate.z_index = 28
 	for g in ["서문", "중문", "동문"]:
-		_bottom_gate.add_item(g)
+		_bottom_gate.add_item(ZonesForMembers.display_name(g))
 	_bottom_gate.selected = 0
 	_style_bottom_option(_bottom_gate)
 	_bottom_gate.item_selected.connect(_on_bottom_gate_selected)
@@ -1488,11 +1490,11 @@ func _style_bottom_option(opt: OptionButton) -> void:
 func _on_bottom_gate_selected(idx: int) -> void:
 	if idx < 0 or idx >= _bottom_gate.item_count:
 		return
-	_deploy_gate = _bottom_gate.get_item_text(idx)
+	_deploy_gate = ["서문", "중문", "동문"][idx]
 	_refresh_bottom_live()
 	if _battle != null and _battle.ANCHOR.has(_deploy_gate):
 		_camera_center_on(_battle.ANCHOR[_deploy_gate])
-		_toast("투입 지역: %s" % _deploy_gate)
+		_toast("투입 지역: %s" % ZonesForMembers.display_name(_deploy_gate))
 
 
 func _refresh_bottom_live() -> void:
@@ -1501,7 +1503,7 @@ func _refresh_bottom_live() -> void:
 	if _bottom_reserve != null:
 		_bottom_reserve.text = "%d / %d" % [_battle.reserve_count(), _battle.force_cap()]
 	if _bottom_gate != null:
-		var want := _deploy_gate
+		var want := ZonesForMembers.display_name(_deploy_gate)
 		for i in range(_bottom_gate.item_count):
 			if _bottom_gate.get_item_text(i) == want and _bottom_gate.selected != i:
 				_bottom_gate.select(i)
@@ -1534,8 +1536,15 @@ func _move_lord(gate: String) -> void:
 		_field.teleport_lord(gate)
 	var focus: Vector2 = _battle.ANCHOR[gate] if _battle.ANCHOR.has(gate) else Vector2(2154, 1446)
 	_camera_center_on(focus)
-	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), gate])
+	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), ZonesForMembers.display_name(gate)])
 	_refresh_panels()
+
+
+func _set_lord_policy(policy: String) -> bool:
+	if _field == null or not _field.set_lord_policy(policy):
+		return false
+	_refresh_panels()
+	return true
 
 
 func _push_gate_status() -> void:
@@ -1596,56 +1605,44 @@ func _push_gate_status() -> void:
 
 
 func _push_members_if_needed() -> void:
-	var parts: PackedStringArray = []
-	for gate in _battle.GATES:
-		for u in _battle.attackers[gate]:
-			parts.append("%s:%s:%d:%d:%d" % [
-				str(u.get("uid", "")),
-				gate,
-				int(u.get("hp", 0)),
-				int(u.get("mp", 0)),
-				1 if float(u.get("hp", 0)) > 0.0 else 0,
-			])
-	var sig := "|".join(parts)
-	## Include roster size so the empty-attacker case still refreshes once.
-	sig = "%s#r%d" % [sig, _battle.roster.size()]
-	if sig == _member_sig:
-		return
-	_member_sig = sig
+	var selected := str(_battle.lord_gate)
+	var tower := str(_battle.TOWER)
 	var rows: Array = []
-	var seen: Dictionary = {}
-	## 빈사 first so fallen guildmates stay visible for this siege.
-	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
-		for sid in _battle.incapacitated.keys():
-			var fallen: Dictionary = _battle.incapacitated[sid]
-			seen[str(sid)] = true
-			var job_f := str(fallen.get("job", "dps"))
-			rows.append({
-				"name": str(fallen.get("name", "")),
-				"job": job_f,
-				"job_name": UIStyle.job_name(job_f),
-				"hp": 0,
-				"max_hp": int(fallen.get("max_hp", 1)),
-				"mp": int(fallen.get("mp", 0)),
-				"max_mp": int(fallen.get("max_mp", 1)),
-				"level": int(fallen.get("level", 1)),
-				"cp": int(fallen.get("cp", 0)),
-				"portrait": str(fallen.get("portrait", "")),
-				"state": "빈사",
-				"color": Color(0.55, 0.28, 0.32),
-			})
+	var fallen_rows: Array = []
+	var seen := {}
 	for gate in _battle.GATES:
 		for u in _battle.attackers[gate]:
-			var sid := str(u.get("source_id", u.get("uid", "")))
+			var uid := str(u.get("uid", ""))
+			var f = _field.fighters.get(uid) if _field != null else null
+			if f != null and not is_instance_valid(f):
+				f = null
+			var here := str(gate) == selected
+			if selected == tower:
+				here = f != null and not bool(f.is_dead) and ZonesForMembers.in_interior_link(f.position)
+			if not here:
+				continue
+			var sid := str(u.get("source_id", uid))
 			seen[sid] = true
-			var alive := float(u.get("hp", 0)) > 0.0
+			var alive := float(u.get("hp", 0)) > 0.0 and (f == null or not bool(f.is_dead))
 			var st := "대기"
 			if not alive:
 				st = "빈사"
 			elif _battle.gate_state(gate, str(_side_panels.commands.get(gate, ""))) != "정상":
 				st = "전투 중"
 			var job := str(u.get("job", "dps"))
-			rows.append({
+			var buffed := false
+			if alive and f != null:
+				buffed = bool(_field._lord_supports(f))
+				for buff_id in ["atk", "def"]:
+					if bool(_field.buffs.get(buff_id, {}).get("active", false)):
+						buffed = true
+				if not buffed:
+					for b in f.get("_buffs"):
+						if str(b.get("id", "")).begins_with("item_"):
+							buffed = true
+							break
+			var row := {
+				"uid": uid,
 				"name": str(u.get("name", "")),
 				"job": job,
 				"job_name": UIStyle.job_name(job),
@@ -1657,34 +1654,52 @@ func _push_members_if_needed() -> void:
 				"cp": int(u.get("cp", 0)),
 				"portrait": str(u.get("portrait", "")),
 				"state": st,
+				"buffed": buffed,
 				"color": Color(0.35, 0.55, 0.9) if alive else Color(0.55, 0.28, 0.32),
+			}
+			if alive:
+				rows.append(row)
+			else:
+				fallen_rows.append(row)
+	## Keep fallen guildmates visible at the gate where they were deployed.
+	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
+		for sid in _battle.incapacitated.keys():
+			if seen.has(str(sid)):
+				continue
+			var fallen: Dictionary = _battle.incapacitated[sid]
+			if str(fallen.get("gate", "")) != selected:
+				continue
+			var job_f := str(fallen.get("job", "dps"))
+			fallen_rows.append({
+				"uid": str(sid),
+				"name": str(fallen.get("name", "")),
+				"job": job_f,
+				"job_name": UIStyle.job_name(job_f),
+				"hp": 0,
+				"max_hp": int(fallen.get("max_hp", 1)),
+				"mp": int(fallen.get("mp", 0)),
+				"max_mp": int(fallen.get("max_mp", 1)),
+				"level": int(fallen.get("level", 1)),
+				"cp": int(fallen.get("cp", 0)),
+				"portrait": str(fallen.get("portrait", "")),
+				"state": "빈사",
+				"buffed": false,
+				"color": Color(0.55, 0.28, 0.32),
 			})
-	## Fill remaining slots from roster so the 3×5 grid can show up to 15.
-	for m in _battle.roster:
-		if rows.size() >= 18:
-			break
-		var mid := str(m.get("id", ""))
-		if seen.has(mid):
-			continue
-		var job2 := str(m.get("job", "dps"))
-		var level := int(m.get("level", 1))
-		var cp := int(_battle._cp_of(m)) if _battle.has_method("_cp_of") else (80 + level * 35)
-		var mp := int(_battle._mp_of(job2, level)) if _battle.has_method("_mp_of") else (40 + level * 12)
-		rows.append({
-			"name": str(m.get("name", "")),
-			"job": job2,
-			"job_name": UIStyle.job_name(job2),
-			"hp": 100,
-			"max_hp": 100,
-			"mp": mp,
-			"max_mp": mp,
-			"level": level,
-			"cp": cp,
-			"portrait": str(_battle._portrait_of(m)) if _battle.has_method("_portrait_of") else "",
-			"state": "대기",
-			"color": Color(0.45, 0.5, 0.62),
-		})
+	rows.append_array(fallen_rows)
+	var parts := PackedStringArray([selected])
+	for r in rows:
+		parts.append("%s:%s:%d:%d:%s:%s" % [
+			str(r.get("uid", "")), str(r.get("name", "")),
+			int(r.get("hp", 0)), int(r.get("mp", 0)),
+			str(r.get("state", "")), str(r.get("buffed", false)),
+		])
+	var sig := "|".join(parts)
+	if sig == _member_sig:
+		return
+	_member_sig = sig
 	_side_panels.members = rows
+	_side_panels.set_member_gate(selected)
 	_side_panels._rebuild_members()
 
 

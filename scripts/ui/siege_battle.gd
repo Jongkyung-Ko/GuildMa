@@ -530,9 +530,9 @@ func deploy(gate: String, source_id: String) -> String:
 	if current != "":
 		_remove_attacker(source_id)
 	if attackers[gate].size() >= MAX_PER_GATE:
-		return "%s 배치가 가득 찼습니다 (최대 %d)" % [gate, MAX_PER_GATE]
+		return "%s 배치가 가득 찼습니다 (최대 %d)" % [SiegeZones.display_name(gate), MAX_PER_GATE]
 	attackers[gate].append(_make_unit(src, "atk_%s_%s" % [gate, source_id], "atk"))
-	log_line = "%s → %s 배치 (%d/%d)" % [str(src.get("name", "")), gate, attackers[gate].size(), MAX_PER_GATE]
+	log_line = "%s → %s 배치 (%d/%d)" % [str(src.get("name", "")), SiegeZones.display_name(gate), attackers[gate].size(), MAX_PER_GATE]
 	return ""
 
 
@@ -646,8 +646,16 @@ func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
 	var portrait := str(info.get("portrait", src.get("portrait", snap.get("portrait", ""))))
 	if portrait == "" and not src.is_empty():
 		portrait = _portrait_of(src)
+	var fallen_gate := str(info.get("gate", snap.get("gate", "")))
+	if fallen_gate == "":
+		for g in GATES:
+			for deployed in attackers[g]:
+				if str(deployed.get("source_id", "")) == source_id:
+					fallen_gate = str(g)
+					break
 	incapacitated[source_id] = {
 		"id": source_id,
+		"gate": fallen_gate,
 		"name": name,
 		"job": job,
 		"level": level,
