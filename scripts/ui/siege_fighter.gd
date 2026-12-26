@@ -35,9 +35,22 @@ var _allow_rects: Array = []
 
 func _ready() -> void:
 	super._ready()
+	if _name_label:
+		_name_label.visibility_changed.connect(_enforce_overhead_display)
+	if _hp_bar:
+		_hp_bar.visibility_changed.connect(_enforce_overhead_display)
 	collision_layer = 0
 	collision_mask = 0
 	motion_mode = MOTION_MODE_FLOATING
+
+
+func _enforce_overhead_display() -> void:
+	if field == null or not is_instance_valid(field):
+		return
+	if _name_label != null and _name_label.visible and field.get("show_nameplates") == false:
+		_name_label.visible = false
+	if _hp_bar != null and _hp_bar.visible and field.get("show_hp_bars") == false:
+		_hp_bar.visible = false
 
 
 func mark_identity(enemy_guild: String) -> void:
@@ -631,7 +644,10 @@ func set_name_offset(offset: Vector2) -> void:
 	if _name_label:
 		_name_label.position = Vector2(-110.0 + offset.x, offset.y)
 	if _hp_bar:
-		_hp_bar.position = Vector2(-28.0 + offset.x, offset.y + 24.0)
+		var hp_y := offset.y + 24.0
+		if field != null and field.get("show_nameplates") == false:
+			hp_y = offset.y
+		_hp_bar.position = Vector2(-28.0 + offset.x, hp_y)
 
 
 func _resolve_overlap() -> void:

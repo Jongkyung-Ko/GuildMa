@@ -50,6 +50,8 @@ var _breach_announced: Dictionary = {}
 var view_rect := Rect2()
 var zoom_controls_rect := Rect2()
 var _plate_sig := ""
+var show_nameplates: bool = true
+var show_hp_bars: bool = true
 ## Automatic layouts run 12.5 times per second; direct calls remain immediate.
 const NAMEPLATE_INTERVAL_USEC := 80000
 var _plate_layout_usec: int = -1
@@ -1310,6 +1312,8 @@ func sync() -> void:
 				var sid := str(unit.get("source_id", ""))
 				if sid != "" and battle.has_method("mark_incapacitated"):
 					battle.mark_incapacitated(sid, unit)
+	if not show_nameplates and not show_hp_bars:
+		return
 	var now := Time.get_ticks_usec()
 	if (
 		_plate_layout_usec < 0
@@ -1376,9 +1380,39 @@ func _nameplate_units(gate: String) -> Array:
 	return units
 
 
+func set_overhead_display(names: bool, health: bool) -> void:
+	show_nameplates = names
+	show_hp_bars = health
+	_plate_sig = ""
+	_damage_dirty = true
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f):
+			continue
+		if f.get("_name_label") != null:
+			f._name_label.visible = false
+		if f.get("_hp_bar") != null:
+			f._hp_bar.visible = false
+		if f is FighterScript:
+			f._has_previous_name_offset = false
+	if show_nameplates or show_hp_bars:
+		layout_nameplates()
+
+
+func _overhead_width(fighter) -> float:
+	if not show_nameplates and show_hp_bars:
+		return 60.0
+	return _name_width(fighter)
+
+
+func _overhead_height() -> float:
+	return 10.0 if not show_nameplates and show_hp_bars else 32.0
+
+
 func layout_nameplates() -> void:
 	## Place each name and HP bar near its fighter, inside the fighter's own area.
 	if battle == null:
+		return
+	if not show_nameplates and not show_hp_bars:
 		return
 	_plate_layout_usec = Time.get_ticks_usec()
 	_plate_layout_count = fighters.size()
@@ -1416,12 +1450,13 @@ func layout_nameplates() -> void:
 			var f = units[i]
 			var body_in_view := not has_view or view_rect.grow(12.0).has_point(f.position)
 			if f.get("_name_label") != null:
-				f._name_label.visible = body_in_view
+				f._name_label.visible = body_in_view and show_nameplates
 			if f.get("_hp_bar") != null:
-				f._hp_bar.visible = body_in_view
+				f._hp_bar.visible = body_in_view and show_hp_bars
 			if not (f is FighterScript) or not body_in_view:
 				continue
-			var width := _name_width(f)
+			var width := _overhead_width(f)
+			var overhead_height := _overhead_height()
 			var area := Zones.display_area(str(f.gate_id), f.position)
 			var base_shift := _name_shift_into_view(f)
 			var side := width * 0.5 + 40.0
@@ -1468,7 +1503,7 @@ func layout_nameplates() -> void:
 			var clean := false
 			if f._has_previous_name_offset:
 				var previous: Vector2 = f._previous_name_offset
-				var previous_rect := Rect2(f.position + Vector2(previous.x - width * 0.5, previous.y - 2.0), Vector2(width, 32.0))
+				var previous_rect := Rect2(f.position + Vector2(previous.x - width * 0.5, previous.y - 2.0), Vector2(width, overhead_height))
 				var reusable := not area.is_empty() and Zones.rect_in_display_area(area, previous_rect)
 				if reusable and has_view and not view_rect.encloses(previous_rect):
 					reusable = false
@@ -1511,7 +1546,7 @@ func layout_nameplates() -> void:
 					var off: Vector2 = candidates[ci]
 					if pass_index == 0:
 						off.x += base_shift
-					var rect := Rect2(f.position + Vector2(off.x - width * 0.5, off.y - 2.0), Vector2(width, 32.0))
+					var rect := Rect2(f.position + Vector2(off.x - width * 0.5, off.y - 2.0), Vector2(width, overhead_height))
 					if has_view and not view_rect.encloses(rect):
 						continue
 					var blocked := false
@@ -1541,9 +1576,9 @@ func layout_nameplates() -> void:
 			## another label, a boundary, or a character. It returns when space opens.
 			var show_label := best_hit < INF and clean
 			if f.get("_name_label") != null:
-				f._name_label.visible = show_label
+				f._name_label.visible = show_label and show_nameplates
 			if f.get("_hp_bar") != null:
-				f._hp_bar.visible = show_label
+				f._hp_bar.visible = show_label and show_hp_bars
 			f._has_previous_name_offset = show_label
 			if show_label:
 				f._previous_name_offset = chosen
@@ -1557,6 +1592,8 @@ func _exit_tree() -> void:
 
 func _guard_nameplates() -> void:
 	## Movement after layout must not leave a label across a zone or another label.
+	if not show_nameplates and not show_hp_bars:
+		return
 	var visible_rects: Array = []
 	var obstacles: Array = [STATUE_ART_RECT]
 	for key in _doors:
@@ -1582,12 +1619,15 @@ func _guard_nameplates() -> void:
 		if f == null or not is_instance_valid(f) or bool(f.is_dead) or not (f is FighterScript):
 			continue
 		var label = f._name_label
-		if label == null or not label.visible:
+		if label == null:
 			continue
-		var width := _name_width(f)
+		var bar_visible: bool = show_hp_bars and f._hp_bar != null and f._hp_bar.visible
+		if not label.visible and not bar_visible:
+			continue
+		var width := _overhead_width(f)
 		var rect := Rect2(
 			f.position + Vector2(label.position.x + 110.0 - width * 0.5, label.position.y - 2.0),
-			Vector2(width, 32.0)
+			Vector2(width, _overhead_height())
 		)
 		var area := Zones.display_area(str(f.gate_id), f.position)
 		var invalid := area.is_empty() or not Zones.rect_in_display_area(area, rect)
@@ -1640,17 +1680,21 @@ func place_damage_number(number: Node2D, text: String, font_size: int) -> void:
 			if chrome.size.x > 0.0:
 				_damage_obstacles.append(chrome)
 		_damage_plates = []
-		for f in fighters.values():
-			if f == null or not is_instance_valid(f) or bool(f.is_dead) or not (f is FighterScript):
-				continue
-			var label = f._name_label
-			if label == null or not label.visible:
-				continue
-			var w := _name_width(f)
-			_damage_plates.append([
-				f.position,
-				Rect2(f.position + Vector2(label.position.x + 110.0 - w * 0.5, label.position.y - 2.0), Vector2(w, 32.0))
-			])
+		if show_nameplates or show_hp_bars:
+			for f in fighters.values():
+				if f == null or not is_instance_valid(f) or bool(f.is_dead) or not (f is FighterScript):
+					continue
+				var label = f._name_label
+				if label == null:
+					continue
+				var bar_visible: bool = show_hp_bars and f._hp_bar != null and f._hp_bar.visible
+				if not label.visible and not bar_visible:
+					continue
+				var w := _overhead_width(f)
+				_damage_plates.append([
+					f.position,
+					Rect2(f.position + Vector2(label.position.x + 110.0 - w * 0.5, label.position.y - 2.0), Vector2(w, _overhead_height()))
+				])
 	var width_key := "%d:%d:%s" % [font.get_instance_id(), font_size, text]
 	var width := 0.0
 	if _damage_widths.has(width_key):
