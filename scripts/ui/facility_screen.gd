@@ -382,7 +382,7 @@ func _build_guild() -> void:
 		_content.add_child(row)
 
 	_content.add_child(HSeparator.new())
-	_content.add_child(UIStyle.label("출정 파티 (군주 + 4)", 18, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label("군주파티 (군주 + 4)", 18, UIStyle.GOLD_BRIGHT))
 	var hunt_ids: Array = GameState.get_guild_party(GameState.expedition_party_id)
 	var party_pwr: Dictionary = GameState.compute_party_combat_power(hunt_ids)
 	_content.add_child(UIStyle.label(

@@ -293,7 +293,7 @@ func _build_select_panel() -> void:
 	box.add_child(_status_label)
 
 	_party_btn = Button.new()
-	_party_btn.text = "출정 파티"
+	_party_btn.text = "군주파티"
 	_party_btn.custom_minimum_size = Vector2(0, 36)
 	UIStyle.apply_button(_party_btn)
 	_party_btn.pressed.connect(_cycle_expedition_party)
@@ -624,7 +624,7 @@ func _select_marker(mid: String) -> void:
 		lair_gate = GameState.can_enter_lair(mid)
 		can_lair = bool(lair_gate.get("ok", false))
 	_party_btn.visible = kind == "village" or kind == "lair"
-	_party_btn.text = GameState.expedition_party_caption() if GameState else "출정 파티"
+	_party_btn.text = GameState.expedition_party_caption() if GameState else "군주파티"
 	_expedition_btn.visible = kind == "village"
 	_dungeon_btn.visible = kind == "village" or kind == "lair"
 	_town_btn.visible = kind == "village"
