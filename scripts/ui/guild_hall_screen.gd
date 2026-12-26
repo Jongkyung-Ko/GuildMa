@@ -141,6 +141,14 @@ var _detail_wrap: PanelContainer
 var _detail_box: VBoxContainer
 var _party_wrap: PanelContainer
 var _party_host: Container
+var _party_scroll: ScrollContainer
+var _hall_party_id: String = ""
+var _sprite_bottom_cache: Dictionary = {}
+var _party_press_id: String = ""
+var _party_drag_active: bool = false
+var _party_drag_moved: bool = false
+var _party_drag_start := Vector2.ZERO
+var _party_drag_scroll: int = 0
 var _footer: HBoxContainer
 var _overlay: ColorRect
 var _overlay_panel: PanelContainer
@@ -381,11 +389,37 @@ func _build_shell() -> void:
 	party_vb.alignment = BoxContainer.ALIGNMENT_BEGIN
 	party_root.add_child(party_vb)
 	# Mockup guild-members page has no "임무 파티" section title — three party columns only.
+	party_vb.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_party_scroll = ScrollContainer.new()
+	_party_scroll.name = "PartyScroll"
+	_party_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_party_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_party_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_party_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_party_scroll.follow_focus = false
+	party_vb.add_child(_party_scroll)
+	var hbar := _party_scroll.get_h_scroll_bar()
+	hbar.custom_minimum_size = Vector2(0, 10)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.04, 0.05, 0.08, 0.95)
+	track.set_corner_radius_all(5)
+	hbar.add_theme_stylebox_override("scroll", track)
+	hbar.add_theme_stylebox_override("scroll_focus", track)
+	for state_name in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var grab := StyleBoxFlat.new()
+		grab.bg_color = UIStyle.GOLD if state_name == "grabber" else UIStyle.GOLD_BRIGHT
+		grab.set_corner_radius_all(5)
+		grab.content_margin_top = 5
+		grab.content_margin_bottom = 5
+		hbar.add_theme_stylebox_override(state_name, grab)
+	_party_scroll.resized.connect(_fit_party_card_slots)
+
 	_party_host = HBoxContainer.new()
+	_party_host.name = "PartyCards"
 	_party_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_party_host.add_theme_constant_override("separation", 8)
-	party_vb.add_child(_party_host)
+	_party_scroll.add_child(_party_host)
 
 	_footer = HBoxContainer.new()
 	_footer.add_theme_constant_override("separation", 10)
@@ -546,6 +580,18 @@ func _party_strip_height(content_h: float, gap: float) -> float:
 	else:
 		base = 132.0 if _dense else 156.0
 	var want := base + (0.0 if members_full else _party_button_clearance())
+	if _party_host != null and _party_wrap != null:
+		var cards_h := 0.0
+		for card in _party_host.get_children():
+			if card is Control:
+				cards_h = maxf(cards_h, (card as Control).get_combined_minimum_size().y)
+		if cards_h > 0.0:
+			var padding := 0.0
+			var style := _party_wrap.get_theme_stylebox("panel")
+			if style:
+				padding = style.get_minimum_size().y
+			var scroll_h := 12.0 if _party_host.get_child_count() > GameState.HALL_PARTY_STRIP_MAX else 0.0
+			want = maxf(want, cards_h + padding + scroll_h + 2.0)
 	var hall_floor := (170.0 if _dense else 220.0) if members_full else (200.0 if _dense else 240.0)
 	var max_party := maxf(base, content_h - hall_floor - gap)
 	return minf(want, max_party)
@@ -1388,16 +1434,20 @@ func _refresh_hall() -> void:
 		_hall_layer.remove_child(c)
 		c.free()
 
+	var pid := _selected_hall_party()
+	var party_ids: Array = GameState.get_guild_party(pid)
 	var lord: Dictionary = {}
 	var others: Array = []
-	for m in GameState.members:
+	for mid in party_ids:
+		var m: Dictionary = GameState.get_member_by_id(str(mid))
+		if m.is_empty():
+			continue
 		if str(m.get("job", "")) == "lord" and lord.is_empty():
 			lord = m
 		else:
 			others.append(m)
-	if lord.is_empty() and not GameState.members.is_empty():
-		lord = GameState.members[0]
-		others = GameState.members.slice(1)
+	if lord.is_empty() and not others.is_empty():
+		lord = others.pop_front()
 
 	_fit_interior()
 	var area := _hall_area()
@@ -1405,6 +1455,95 @@ func _refresh_hall() -> void:
 	_hall_layer.size = area
 	_hall_layer.position = Vector2.ZERO
 	_compose_stage(lord, others, area)
+	_align_hall_nameplates(area)
+	_add_hall_party_info(pid, area)
+
+
+func _align_hall_nameplates(area: Vector2) -> void:
+	var actors: Array = []
+	var common_y := 0.0
+	var plate_h := 0.0
+	for actor in _hall_layer.get_children():
+		if actor is Control and actor.has_meta("member_id"):
+			var plate := actor.get_node_or_null("HallNameplate") as Control
+			if plate:
+				actors.append(actor)
+				common_y = maxf(common_y, (actor as Control).position.y + plate.position.y)
+				plate_h = maxf(plate_h, plate.size.y)
+	var shift := maxf(0.0, common_y + plate_h - (area.y - 12.0))
+	for actor in actors:
+		var c := actor as Control
+		var plate := c.get_node("HallNameplate") as Control
+		plate.position.y = common_y - c.position.y
+		c.position.y -= shift
+
+
+func _selected_hall_party() -> String:
+	var ids: Array = GameState.list_guild_party_ids()
+	if _hall_party_id != "" and ids.has(_hall_party_id):
+		return _hall_party_id
+	_hall_party_id = GameState.expedition_party_id
+	return _hall_party_id
+
+
+func _add_hall_party_info(pid: String, area: Vector2) -> void:
+	var ids: Array = GameState.get_guild_party(pid)
+	var cp := int(GameState.compute_party_combat_power(ids).get("party_cp", 0))
+	var levels := 0
+	for mid in ids:
+		levels += int(GameState.get_member_by_id(str(mid)).get("level", 1))
+	var avg := "%.1f" % (float(levels) / float(ids.size())) if not ids.is_empty() else "—"
+
+	var info := PanelContainer.new()
+	info.name = "SelectedPartyInfo"
+	info.z_index = 3
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.09, 0.90)
+	sb.border_color = UIStyle.GOLD
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 4 if _dense else 7
+	sb.content_margin_bottom = 4 if _dense else 7
+	info.add_theme_stylebox_override("panel", sb)
+	_hall_layer.add_child(info)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12 if _dense else 22)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(row)
+	var fs := 13 if _dense else 15
+	var texts: Array = [
+		GameState.guild_party_label(pid),
+		"CP %s" % GameState.format_combat_power(cp),
+		"인원 %d / %d" % [ids.size(), GameState.PARTY_SIZE_MAX],
+		"평균 Lv.%s" % avg,
+		GameState.guild_party_purpose(pid),
+	]
+	for i in texts.size():
+		var lab := UIStyle.label(str(texts[i]), fs, UIStyle.GOLD_BRIGHT if i < 2 else UIStyle.TEXT)
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(lab)
+
+	var left := 180.0 if _dense else 200.0
+	var available := maxf(100.0, area.x - left - 10.0)
+	var wanted := info.get_combined_minimum_size()
+	info.size = wanted
+	info.position = Vector2(left + maxf(0.0, (available - wanted.x) * 0.5), 8)
+
+	if ids.is_empty():
+		var empty := UIStyle.label("이 파티에 배정된 길드원이 없습니다.", 14 if _dense else 17, UIStyle.TEXT)
+		empty.name = "EmptyPartyMessage"
+		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.position = Vector2(0, area.y * 0.55)
+		empty.size = Vector2(area.x, 30)
+		empty.add_theme_color_override("font_outline_color", Color.BLACK)
+		empty.add_theme_constant_override("outline_size", 4)
+		_hall_layer.add_child(empty)
 
 
 func _floor_y_for_hall(area: Vector2) -> float:
@@ -1419,7 +1558,9 @@ func _floor_y_for_hall(area: Vector2) -> float:
 		floor_y = area.y * 0.78
 	var max_y := area.y - ACTOR_FOOT_MARGIN
 	var min_y := area.y * 0.55
-	return clampf(floor_y, min_y, max_y)
+	# Leave room below the feet for the members' nameplates.
+	max_y = minf(max_y, area.y - 48.0)
+	return clampf(floor_y - 12.0, min_y, max_y)
 
 
 func _sprite_scale_vec(base: float) -> Vector2:
@@ -1512,7 +1653,8 @@ func _compose_stage(lord: Dictionary, others: Array, area: Vector2) -> void:
 		_spawn_hall_actor(right_list[j], Vector2(float(right_xs[j]), floor_y), scale_mem, false, 40 - j * 2, true)
 
 	if not lord.is_empty():
-		_spawn_hall_actor(lord, Vector2(center_x, floor_y), scale_lord, true, 55)
+		var center_is_lord := str(lord.get("job", "")) == "lord"
+		_spawn_hall_actor(lord, Vector2(center_x, floor_y), scale_lord if center_is_lord else scale_mem, center_is_lord, 55)
 
 	print(
 		"LOG: hall stage area=", area,
@@ -1608,6 +1750,7 @@ func _spawn_hall_actor(
 	var box_w := maxf(body_w + 8.0, 56.0)
 	var box_h := NAMEPLATE_H + 3.0 + body_h
 	var root := Control.new()
+	root.set_meta("member_id", mid)
 	# Keep z modest so modal overlay (z=80) always covers hall actors.
 	root.z_index = mini(z + (6 if selected else 0) + (10 if is_lord else 0), 70)
 	root.z_as_relative = true
@@ -1620,9 +1763,10 @@ func _spawn_hall_actor(
 	root.clip_contents = false
 	_hall_layer.add_child(root)
 
-	# Nameplate above the body — always readable (dense 844 needs contrast + size).
+	# Nameplate below the character's feet.
 	var plate := PanelContainer.new()
-	plate.position = Vector2(0, 0)
+	plate.name = "HallNameplate"
+	plate.position = Vector2(0, box_h + 12.0)
 	plate.custom_minimum_size = Vector2(box_w, NAMEPLATE_H)
 	plate.size = Vector2(box_w, NAMEPLATE_H)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1699,6 +1843,29 @@ func _spawn_hall_actor(
 	if force_face_left:
 		spr.flip_h = true
 	root.add_child(spr)
+	var visual_bottom := 0.0
+	var frames := spr.sprite_frames
+	if frames and frames.has_animation(&"idle"):
+		for fi in frames.get_frame_count(&"idle"):
+			var tex := frames.get_frame_texture(&"idle", fi)
+			if tex == null:
+				continue
+			var key := tex.get_instance_id()
+			if not _sprite_bottom_cache.has(key):
+				var bottom := tex.get_height() * 0.5
+				var img := tex.get_image()
+				if img != null and not img.is_empty():
+					if img.is_compressed():
+						img.decompress()
+					var used := img.get_used_rect()
+					if used.size.y > 0:
+						bottom = float(used.end.y) - tex.get_height() * 0.5
+				_sprite_bottom_cache[key] = bottom
+			visual_bottom = maxf(visual_bottom, (float(_sprite_bottom_cache[key]) + spr.offset.y) * scl.y)
+	plate.position = Vector2(0, box_h + visual_bottom + 4.0)
+	var plate_w := maxf(box_w, plate.get_combined_minimum_size().x)
+	plate.size = Vector2(plate_w, maxf(NAMEPLATE_H, plate.get_combined_minimum_size().y))
+	plate.position.x = (box_w - plate_w) * 0.5
 
 	var btn := Button.new()
 	btn.flat = true
@@ -1871,11 +2038,115 @@ func _stat_row(label: String, value: String) -> HBoxContainer:
 
 
 func _refresh_party_cards() -> void:
+	var previous_scroll := _party_scroll.scroll_horizontal if _party_scroll else 0
 	for c in _party_host.get_children():
+		_party_host.remove_child(c)
 		c.queue_free()
-	for kind in GameState.list_hall_party_ids():
+	var ids: Array = GameState.list_guild_party_ids()
+	var ordered: Array = []
+	if ids.has(GameState.expedition_party_id):
+		ordered.append(GameState.expedition_party_id)
+	for pid in ids:
+		if str(pid) != GameState.expedition_party_id:
+			ordered.append(str(pid))
+	_selected_hall_party()
+	for kind in ordered:
 		_party_host.add_child(_make_party_card(str(kind)))
+	_fit_party_card_slots()
 	call_deferred("_equalize_party_card_heights")
+	call_deferred("_restore_party_scroll", previous_scroll)
+
+
+func _restore_party_scroll(value: int) -> void:
+	if _party_scroll and is_instance_valid(_party_scroll):
+		_party_scroll.scroll_horizontal = value
+
+
+func _select_hall_party(pid: String) -> void:
+	_hall_party_id = pid
+	_refresh_hall()
+	for card in _party_host.get_children():
+		if card is PanelContainer:
+			_style_party_card(card as PanelContainer, str(card.get_meta("party_id", "")) == pid)
+
+
+func _style_party_card(card: PanelContainer, selected: bool) -> void:
+	var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
+	if sb == null:
+		return
+	sb = sb.duplicate() as StyleBoxFlat
+	sb.border_color = Color(0.15, 1.0, 1.0, 1.0) if selected else Color(0.82, 0.66, 0.28, 0.98)
+	sb.set_border_width_all(3 if selected else 2)
+	card.add_theme_stylebox_override("panel", sb)
+	card.set_meta("selected", selected)
+
+
+func _pass_party_card_input(node: Node) -> void:
+	for child in node.get_children():
+		if child is Control:
+			var control := child as Control
+			if control is BaseButton:
+				control.gui_input.connect(_on_party_card_input.bind(str(node.get_meta("party_id", "")), false))
+			else:
+				control.mouse_filter = Control.MOUSE_FILTER_PASS
+				control.gui_input.connect(_on_party_card_input.bind(str(node.get_meta("party_id", "")), true))
+		if node.has_meta("party_id"):
+			child.set_meta("party_id", node.get_meta("party_id"))
+		_pass_party_card_input(child)
+
+
+func _party_under_pointer() -> Array:
+	var hovered := get_viewport().gui_get_hovered_control()
+	var is_button := false
+	var node: Node = hovered
+	while node != null:
+		if node is BaseButton:
+			is_button = true
+		if node.get_parent() == _party_host and node.has_meta("party_id"):
+			return [str(node.get_meta("party_id")), is_button]
+		node = node.get_parent()
+	return ["", false]
+
+
+func _input(event: InputEvent) -> void:
+	## Track the party id so a periodic card refresh cannot cancel a click.
+	if _party_scroll == null or _party_host == null:
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			var hit := _party_under_pointer()
+			_party_press_id = str(hit[0]) if not bool(hit[1]) else ""
+			_party_drag_active = _party_press_id != "" and _party_scroll.is_visible_in_tree()
+			_party_drag_moved = false
+			_party_drag_start = get_viewport().get_mouse_position()
+			_party_drag_scroll = _party_scroll.scroll_horizontal
+		elif _party_drag_active:
+			var hit := _party_under_pointer()
+			var pid := _party_press_id
+			_party_drag_active = false
+			_party_press_id = ""
+			if not _party_drag_moved and str(hit[0]) == pid and not bool(hit[1]):
+				_select_hall_party(pid)
+	elif event is InputEventMouseMotion and _party_drag_active:
+		var delta := get_viewport().get_mouse_position() - _party_drag_start
+		if absf(delta.x) > 12.0:
+			_party_drag_moved = true
+		if _party_drag_moved:
+			_party_scroll.scroll_horizontal = _party_drag_scroll - int(round(delta.x))
+
+
+func _on_party_card_input(event: InputEvent, _pid: String, _allow_select: bool = true) -> void:
+	if _party_scroll == null:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]:
+			_party_scroll.scroll_horizontal -= 100
+			get_viewport().set_input_as_handled()
+		elif mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT]:
+			_party_scroll.scroll_horizontal += 100
+			get_viewport().set_input_as_handled()
 
 
 func _equalize_party_card_heights() -> void:
@@ -1912,7 +2183,14 @@ func _fit_party_card_slots() -> void:
 		avail = _party_host.size.x
 	if avail < 32.0:
 		return
-	var each := (avail - sep * float(maxi(0, n - 1))) / float(n)
+	if _party_scroll and _party_scroll.size.x >= 32.0:
+		avail = _party_scroll.size.x
+	var visible_n := mini(n, GameState.HALL_PARTY_STRIP_MAX)
+	var each := (avail - sep * float(maxi(0, visible_n - 1))) / float(visible_n)
+	for card in _party_host.get_children():
+		if card is Control:
+			var c := card as Control
+			c.custom_minimum_size.x = floorf(each) if n > visible_n else 0.0
 	var inner := maxf(80.0, each - 14.0)
 	var gap := 3.0 if _dense else 4.0
 	var slot := clampf(floor((inner - gap * 4.0) / 5.0), 26.0, 36.0 if _dense else 46.0)
@@ -1943,6 +2221,11 @@ func _make_party_card(kind: String) -> PanelContainer:
 			bg = Color(0.08, 0.10, 0.16, 0.94)
 	var members_full := (_mode == MENU_MEMBERS and not _is_side_panel_open())
 	var card := PanelContainer.new()
+	card.name = "PartyCard_%s" % kind
+	card.set_meta("party_id", kind)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	card.tooltip_text = "%s 선택" % GameState.guild_party_label(kind)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.clip_contents = true
@@ -1998,7 +2281,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 			duty_txt = GameState.duty_label(party_duty) if party_duty != "" else "업무 미지정"
 			if repeating and party_duty != "":
 				duty_txt += " · 반복"
-		elif _dense or GameState.list_hall_party_ids().size() >= 4:
+		elif _dense or GameState.list_guild_party_ids().size() >= 4:
 			duty_txt = "직접 출정"
 		if _dense:
 			## Four cards share the strip; stack the name so it stays readable.
@@ -2049,7 +2332,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 	var kind_copy: String = kind
 	for i in max_n:
 		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", -6 if _dense else -7)
+		col.add_theme_constant_override("separation", 1)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2181,6 +2464,9 @@ func _make_party_card(kind: String) -> PanelContainer:
 			edit.add_theme_stylebox_override(style_name, compact_sb)
 		edit.pressed.connect(func(): _open_assign(kind_copy))
 		vb.add_child(edit)
+	card.gui_input.connect(_on_party_card_input.bind(kind, true))
+	_pass_party_card_input(card)
+	_style_party_card(card, kind == _selected_hall_party())
 	return card
 
 

@@ -176,7 +176,7 @@ func go_mission(quest_id: String) -> Dictionary:
 ## Hunting-ground maze expedition (node graph). Separate from dungeon floors.
 func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> void:
 	if GameState != null and GameState.is_party_training(GameState.expedition_party_id):
-		GameState.emit_message("출정 파티가 훈련 중입니다.", true)
+		GameState.emit_message("군주파티가 훈련 중입니다.", true)
 		return
 	current_facility = ""
 	_clear_combat_metas()
@@ -194,7 +194,7 @@ func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> vo
 ## Vertical ↑/↓ travel happens inside combat; hub is optional debug/legacy only.
 func go_dungeon(dungeon_id: String = "shadow_crypt") -> void:
 	if GameState != null and GameState.is_party_training(GameState.expedition_party_id):
-		GameState.emit_message("출정 파티가 훈련 중입니다.", true)
+		GameState.emit_message("군주파티가 훈련 중입니다.", true)
 		return
 	current_facility = ""
 	GameState.ensure_dungeon_progress(dungeon_id)

@@ -379,11 +379,11 @@ func _sync_duty_controls() -> void:
 	if expedition:
 		duty_opt.add_item("직접 출정")
 		duty_opt.disabled = true
-		target_opt.add_item("군주 파티")
+		target_opt.add_item("군주파티")
 		target_opt.disabled = true
 		if start_b:
 			start_b.disabled = true
-			start_b.text = "출정 파티"
+			start_b.text = "군주파티"
 		if status:
 			status.text = "위임 파티를 고른 뒤 업무를 지정합니다."
 		return
@@ -391,7 +391,7 @@ func _sync_duty_controls() -> void:
 	target_opt.disabled = running
 	duty_opt.add_item("대기")
 	duty_opt.set_item_metadata(0, "")
-	var duties := ["hunt", "mission", "dungeon", "train", "defend"]
+	var duties := ["hunt", "mission", "dungeon", "train"]
 	var selected := 0
 	var current_duty := str(party.get("duty", ""))
 	for i in duties.size():
@@ -451,9 +451,6 @@ func _fill_duty_targets(target_opt: OptionButton, duty: String, current: String)
 		"train":
 			target_opt.add_item("훈련장")
 			target_opt.set_item_metadata(0, "training")
-		"defend":
-			target_opt.add_item("길드 거점")
-			target_opt.set_item_metadata(0, "guild")
 		_:
 			target_opt.add_item("대상 없음")
 			target_opt.set_item_metadata(0, "")
@@ -681,7 +678,7 @@ func _build_member_column() -> Control:
 	assign_row.add_theme_constant_override("separation", 6)
 	var outside_b := Button.new()
 	outside_b.name = "OutsidePartyButton"
-	outside_b.text = "현재 파티 외"
+	outside_b.text = "미배정 인원"
 	outside_b.toggle_mode = true
 	outside_b.focus_mode = Control.FOCUS_NONE
 	outside_b.button_pressed = _filter_outside_party
@@ -696,6 +693,18 @@ func _build_member_column() -> Control:
 	fill_b.clip_text = false
 	fill_b.custom_minimum_size = Vector2(112 if _dense else 124, 28)
 	UIStyle.apply_button(fill_b)
+	for state_name in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var blue := _panel_style(Color(0.08, 0.36, 0.82, 1.0), Color(0.35, 0.72, 1.0, 1.0), 4)
+		if state_name == "hover":
+			blue.bg_color = Color(0.12, 0.46, 0.95, 1.0)
+			blue.border_color = Color(0.65, 0.87, 1.0, 1.0)
+		elif state_name in ["pressed", "hover_pressed"]:
+			blue.bg_color = Color(0.05, 0.25, 0.62, 1.0)
+		blue.shadow_color = Color(0.10, 0.45, 1.0, 0.45)
+		blue.shadow_size = 4
+		fill_b.add_theme_stylebox_override(state_name, blue)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		fill_b.add_theme_color_override(color_name, Color.WHITE)
 	fill_b.pressed.connect(_on_fill_party)
 	assign_row.add_child(fill_b)
 	var hint_text := "미배정만 배치" if _dense else "미배정 길드원으로 모든 파티를 구성합니다."
@@ -827,11 +836,11 @@ func _populate_members() -> void:
 	var total := GameState.members.size()
 	_style_outside_button()
 	if _filter_outside_party and _filter_job != "all":
-		_lbl_member_title.text = "현재 파티 외 (%d/%d명 · %s)" % [
+		_lbl_member_title.text = "미배정 인원 (%d/%d명 · %s)" % [
 			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
 		]
 	elif _filter_outside_party:
-		_lbl_member_title.text = "현재 파티 외 (%d/%d명)" % [list.size(), total]
+		_lbl_member_title.text = "미배정 인원 (%d/%d명)" % [list.size(), total]
 	elif _filter_job != "all":
 		_lbl_member_title.text = "보유 길드원 목록 (%d/%d명 · %s)" % [
 			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
@@ -843,11 +852,10 @@ func _populate_members() -> void:
 
 
 func _member_has_no_party(member_id: String) -> bool:
-	## Working formation: current draft counts as this party, other parties stay saved.
+	## Show only members absent from both the working draft and every saved party.
 	if _draft_ids.has(member_id):
 		return false
-	var assigned := str(GameState.member_party_kind(member_id))
-	return assigned == "" or assigned == party_kind
+	return str(GameState.member_party_kind(member_id)) == ""
 
 
 func _member_sort_key(m: Dictionary) -> float:

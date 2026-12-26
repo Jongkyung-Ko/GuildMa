@@ -107,7 +107,7 @@ const GUILD_PARTY_KINDS := ["hunt", "train", "defend"]
 const GUILD_PARTY_MAX := {"hunt": 5, "train": 5, "defend": 5}
 const PARTY_SIZE_MAX := 5
 const PARTY_DUTY_MIN := 4
-const PARTY_DUTIES := ["hunt", "mission", "dungeon", "train", "defend"]
+const PARTY_DUTIES := ["hunt", "mission", "dungeon", "train"]
 ## Guild-wide even split. Defend stays a manual assignment.
 const EVEN_DUTY_CYCLE := ["train", "hunt", "mission", "dungeon"]
 const HALL_PARTY_STRIP_MAX := 4
@@ -2027,7 +2027,7 @@ func start_mission_combat(quest_id: String, village_id: String = "") -> Dictiona
 	if bool(run.get("completed", false)):
 		return {"ok": false, "reason": "이미 완료한 미션입니다."}
 	if is_party_training(expedition_party_id):
-		return {"ok": false, "reason": "출정 파티가 훈련 중입니다."}
+		return {"ok": false, "reason": "군주파티가 훈련 중입니다."}
 	active_mission_quest_id = quest_id
 	active_mission_village_id = vid
 	save_game()
@@ -2688,7 +2688,7 @@ func stop_party_duty(party_id: String) -> bool:
 		emit_message("파티를 찾을 수 없습니다.", true)
 		return false
 	if pid == expedition_party_id:
-		emit_message("출정 파티 업무는 여기서 중단할 수 없습니다.", true)
+		emit_message("군주파티 업무는 여기서 중단할 수 없습니다.", true)
 		return false
 	if str(party.get("duty_status", "")) != "running":
 		emit_message("진행 중인 업무가 없습니다.", true)
@@ -2752,7 +2752,7 @@ func guild_party_label(kind: String) -> String:
 	if idx < 0:
 		return "대기"
 	if pid == expedition_party_id:
-		return "출정 파티"
+		return "군주파티"
 	return "제%d파티" % (idx + 1)
 
 
@@ -3184,6 +3184,15 @@ func _load_guild_parties(raw) -> void:
 				ids.append(sid)
 				if ids.size() >= PARTY_SIZE_MAX:
 					break
+			if str(party.get("duty", "")) == "defend":
+				## Retired defense duty: return saved parties to standby.
+				party["duty"] = ""
+				party["duty_target"] = ""
+				party["duty_village"] = ""
+				party["duty_status"] = "idle"
+				party["duty_total_min"] = 0
+				party["duty_left_min"] = 0
+				party["duty_repeat"] = false
 			party["member_ids"] = ids
 			if typeof(entry.get("formation_slots", null)) == TYPE_ARRAY:
 				party["formation_slots"] = (entry["formation_slots"] as Array).duplicate()
@@ -3317,7 +3326,7 @@ func set_party_duty(party_id: String, duty: String, target: String = "", village
 		emit_message("파티를 찾을 수 없습니다.", true)
 		return false
 	if pid == expedition_party_id:
-		emit_message("출정 파티는 군주가 직접 수행합니다. 위임 파티에 업무를 지정하세요.", true)
+		emit_message("군주파티는 군주가 직접 수행합니다. 위임 파티에 업무를 지정하세요.", true)
 		return false
 	if str(party.get("duty_status", "")) == "running" or is_party_training(pid):
 		emit_message("업무 중인 파티의 임무는 바꿀 수 없습니다.", true)
@@ -3358,7 +3367,7 @@ func set_party_duty_repeat(party_id: String, enabled: bool) -> bool:
 		emit_message("파티를 찾을 수 없습니다.", true)
 		return false
 	if pid == expedition_party_id:
-		emit_message("출정 파티는 반복 업무를 맡길 수 없습니다.", true)
+		emit_message("군주파티는 반복 업무를 맡길 수 없습니다.", true)
 		return false
 	if enabled and str(party.get("duty", "")) == "":
 		emit_message("먼저 수행 업무를 지정하세요.", true)
@@ -3788,7 +3797,7 @@ func _expedition_status_row() -> Dictionary:
 		status = "running"
 	return {
 		"party_id": expedition_party_id,
-		"label": "출정 파티",
+		"label": "군주파티",
 		"duty": "expedition",
 		"duty_label": "직접 출정",
 		"target": target,
@@ -4595,7 +4604,7 @@ func plan_village_entry(village_id: String, kind: String) -> Dictionary:
 	if not debug_mode and not bool(summary.get("open", false)):
 		return {"ok": false, "reason": "아직 개방되지 않은 거점입니다."}
 	if is_party_training(expedition_party_id):
-		return {"ok": false, "reason": "출정 파티가 훈련 중입니다."}
+		return {"ok": false, "reason": "군주파티가 훈련 중입니다."}
 	if kind == "hunt":
 		if str(summary.get("hunt_id", "")) == "":
 			return {"ok": false, "reason": "사냥터가 없습니다."}
