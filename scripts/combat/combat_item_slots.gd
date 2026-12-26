@@ -10,6 +10,9 @@ const SLOT_COLS := 5
 const SLOT_ROWS := 2
 const SLOT_PX := 32
 const SLOT_GAP := 4
+## Match the party status panel: left edge 268px from the right, right inset 10px.
+const TRAY_LEFT := 268.0
+const TRAY_RIGHT := 10.0
 const POTION_ORDER := [
 	"potion_hp_s", "potion_hp_m", "potion_hp_party",
 	"potion_mp_s", "potion_mp_m", "potion_mp_party",
@@ -136,18 +139,17 @@ func set_bottom_pad(pad: float) -> void:
 func _apply_tray_offsets() -> void:
 	if _tray == null:
 		return
-	var tray_w := SLOT_COLS * SLOT_PX + (SLOT_COLS - 1) * SLOT_GAP + 10
 	var tray_h := int(tray_height())
-	_tray.offset_left = -float(tray_w + 8)
-	_tray.offset_right = -8.0
+	_tray.offset_left = -TRAY_LEFT
+	_tray.offset_right = -TRAY_RIGHT
 	_tray.offset_bottom = -_bottom_pad
 	_tray.offset_top = -(_bottom_pad + float(tray_h))
 	if _picker != null:
 		var picker_h := absf(_picker.offset_bottom - _picker.offset_top)
 		if picker_h < 80.0:
 			picker_h = 168.0
-		_picker.offset_right = -8.0
-		_picker.offset_left = -248.0
+		_picker.offset_right = -TRAY_RIGHT
+		_picker.offset_left = -TRAY_LEFT
 		_picker.offset_bottom = -(_bottom_pad + float(tray_h) + 6.0)
 		_picker.offset_top = _picker.offset_bottom - picker_h
 
@@ -183,6 +185,7 @@ func _build() -> void:
 
 	var grid := GridContainer.new()
 	grid.columns = SLOT_COLS
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", SLOT_GAP)
 	grid.add_theme_constant_override("v_separation", SLOT_GAP)
 	_tray.add_child(grid)
@@ -218,6 +221,7 @@ func _make_slot(index: int) -> Button:
 	btn.name = "ItemSlot%d" % index
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.text = ""
 	var normal := _slot_style(false)
 	var hover := _slot_style(true)
@@ -241,16 +245,16 @@ func _make_slot(index: int) -> Button:
 	qty.name = "Qty"
 	qty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	qty.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	qty.offset_left = -28
-	qty.offset_top = -12
-	qty.offset_right = -1
-	qty.offset_bottom = 0
+	qty.offset_left = -34
+	qty.offset_top = -14
+	qty.offset_right = -2
+	qty.offset_bottom = -1
 	qty.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	qty.add_theme_font_size_override("font_size", 9)
+	qty.add_theme_font_size_override("font_size", 11)
 	qty.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	qty.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	qty.add_theme_constant_override("outline_size", 3)
-	UIStyle.apply_font(qty, 9)
+	qty.add_theme_constant_override("outline_size", 2)
+	UIStyle.apply_font(qty, 11)
 	btn.add_child(qty)
 	var clear_btn := Button.new()
 	clear_btn.name = "Clear"
@@ -259,11 +263,11 @@ func _make_slot(index: int) -> Button:
 	clear_btn.focus_mode = Control.FOCUS_NONE
 	clear_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	clear_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	clear_btn.offset_left = -12
-	clear_btn.offset_top = 0
-	clear_btn.offset_right = 0
-	clear_btn.offset_bottom = 12
-	clear_btn.add_theme_font_size_override("font_size", 9)
+	clear_btn.offset_left = -16
+	clear_btn.offset_top = 1
+	clear_btn.offset_right = -1
+	clear_btn.offset_bottom = 17
+	clear_btn.add_theme_font_size_override("font_size", 12)
 	clear_btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	var clear_style := StyleBoxFlat.new()
 	clear_style.bg_color = Color(0.08, 0.06, 0.04, 0.92)

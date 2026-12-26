@@ -41,6 +41,11 @@ func _run() -> void:
 		push_error("FAIL slot size %s" % str(slot.custom_minimum_size if slot else Vector2.ZERO))
 		quit(1)
 		return
+	var tray: Control = _find(bar, "ItemTray")
+	if tray == null or tray.size.x < 250.0 or tray.size.x > 270.0:
+		push_error("FAIL tray width %s" % str(tray.size.x if tray else -1))
+		quit(1)
+		return
 	bar.open_slot(0)
 	await process_frame
 	if not bar.is_picker_open():
