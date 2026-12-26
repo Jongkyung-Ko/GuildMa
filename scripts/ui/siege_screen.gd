@@ -70,6 +70,10 @@ var _outcome_shown: bool = false
 var _end_dialog: AcceptDialog = null
 var _settings_overlay: Control = null
 var _settings_saved_fighting: bool = false
+var _siege_menu: Control = null
+var _siege_menu_panel: PanelContainer = null
+var _retreat_confirming: bool = false
+const SIEGE_DISPLAY_CONFIG := "user://siege_display.cfg"
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(400, 840)
@@ -94,6 +98,7 @@ const ZoneOverlayScript := preload("res://scripts/ui/siege_zone_overlay.gd")
 func _ready() -> void:
 	_read_context()
 	_build_ui()
+	_load_siege_display()
 	resized.connect(_fit_design)
 	call_deferred("_fit_design")
 	call_deferred("_apply_camera")
@@ -547,7 +552,7 @@ func _refresh_zoom_controls() -> void:
 
 func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵"))
-	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_settings)
+	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_siege_menu)
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
 	_start_btn = Button.new()
@@ -1016,15 +1021,209 @@ func _apply_siege_victory_occupation() -> void:
 		GameState.set_castle_owner(cid, "player")
 
 
-func _open_settings() -> void:
-	## Overlay settings on the live siege so Back restores the in-progress battle.
-	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+func _load_siege_display() -> void:
+	if _field == null:
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(SIEGE_DISPLAY_CONFIG) != OK:
+		return
+	var names := bool(cfg.get_value("display", "nameplates", true))
+	var health := bool(cfg.get_value("display", "hp_bars", true))
+	if not names or not health:
+		_field.set_overhead_display(names, health)
+
+
+func _set_siege_display(names: bool, health: bool) -> void:
+	if _field == null:
+		return
+	_field.set_overhead_display(names, health)
+	var cfg := ConfigFile.new()
+	cfg.set_value("display", "nameplates", names)
+	cfg.set_value("display", "hp_bars", health)
+	var err := cfg.save(SIEGE_DISPLAY_CONFIG)
+	if err != OK:
+		push_warning("Could not save siege display settings: %s" % error_string(err))
+
+
+func _pause_for_settings() -> void:
+	if (_siege_menu != null and is_instance_valid(_siege_menu)) or (_settings_overlay != null and is_instance_valid(_settings_overlay)):
 		return
 	_settings_saved_fighting = _field != null and bool(_field.fighting)
 	if _field:
 		_field.fighting = false
 	if _battle:
 		_battle.clock_paused = true
+
+
+func _open_siege_menu() -> void:
+	if _siege_menu != null and is_instance_valid(_siege_menu):
+		return
+	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+		return
+	_pause_for_settings()
+	_siege_menu = Control.new()
+	_siege_menu.name = "SiegeSettingsMenu"
+	_siege_menu.z_as_relative = false
+	_siege_menu.z_index = 110
+	_siege_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+	_siege_menu.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_design.add_child(_siege_menu)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.62)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_siege_menu.add_child(shade)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_siege_menu.add_child(center)
+	_siege_menu_panel = PanelContainer.new()
+	_siege_menu_panel.name = "MenuPanel"
+	_siege_menu_panel.custom_minimum_size = Vector2(760, 0)
+	var style := UIStyle.panel_style(true)
+	style.bg_color = Color(0.10, 0.11, 0.16, 1.0)
+	style.content_margin_left = 36
+	style.content_margin_right = 36
+	style.content_margin_top = 28
+	style.content_margin_bottom = 28
+	_siege_menu_panel.add_theme_stylebox_override("panel", style)
+	center.add_child(_siege_menu_panel)
+	_retreat_confirming = false
+	_build_siege_menu_content()
+
+
+func _siege_menu_button(text: String, node_name: String, callback: Callable) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(b)
+	UIStyle.apply_font(b, 26)
+	b.custom_minimum_size = Vector2(180, 64)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(callback)
+	return b
+
+
+func _build_siege_menu_content() -> void:
+	if _siege_menu_panel == null or not is_instance_valid(_siege_menu_panel):
+		return
+	for child in _siege_menu_panel.get_children():
+		_siege_menu_panel.remove_child(child)
+		child.queue_free()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 22)
+	_siege_menu_panel.add_child(box)
+	var title := UIStyle.label("공성전 철수" if _retreat_confirming else "공성전 설정", 36, UIStyle.GOLD_BRIGHT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	if _retreat_confirming:
+		var message := "공성전에서 철수하면 패배로 처리됩니다.\n철수한 뒤 지도로 돌아갑니다."
+		if _battle != null and str(_battle.outcome) != "":
+			message = "공성전 화면을 닫고 지도로 돌아갑니다."
+		elif _battle != null and not bool(_battle.started):
+			message = "아직 전투가 시작되지 않았습니다.\n철수하면 패배 처리 없이 지도로 돌아갑니다."
+		var info := UIStyle.label(message, 26, UIStyle.TEXT)
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.custom_minimum_size = Vector2(0, 110)
+		info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		box.add_child(info)
+		var actions := HBoxContainer.new()
+		actions.add_theme_constant_override("separation", 18)
+		box.add_child(actions)
+		actions.add_child(_siege_menu_button("취소", "RetreatCancel", _set_retreat_confirmation.bind(false)))
+		var confirm := _siege_menu_button("철수 확인", "RetreatConfirm", _confirm_retreat)
+		confirm.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
+		actions.add_child(confirm)
+		return
+
+	_add_display_row(box, "이름표", "Nameplates", bool(_field.show_nameplates), true)
+	_add_display_row(box, "HP 막대", "HpBars", bool(_field.show_hp_bars), false)
+	var hint := UIStyle.label("이름표와 HP 막대를 모두 숨기면 전투 화면이 더 빨라질 수 있습니다.", 21, UIStyle.TEXT_DIM)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+	box.add_child(HSeparator.new())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	box.add_child(row)
+	row.add_child(_siege_menu_button("일반 설정", "GeneralSettings", _open_settings))
+	var retreat := _siege_menu_button("철수", "Retreat", _set_retreat_confirmation.bind(true))
+	retreat.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
+	row.add_child(retreat)
+	box.add_child(_siege_menu_button("닫기", "CloseMenu", _close_siege_menu))
+
+
+func _add_display_row(box: VBoxContainer, text: String, key: String, enabled: bool, is_name: bool) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	var lab := UIStyle.label(text, 28, UIStyle.TEXT)
+	lab.custom_minimum_size = Vector2(200, 64)
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lab)
+	for value in [true, false]:
+		var shown: bool = value
+		var b := _siege_menu_button("표시" if shown else "숨기기", key + ("Show" if shown else "Hide"), _on_display_choice.bind(is_name, shown))
+		b.toggle_mode = true
+		b.button_pressed = shown == enabled
+		if shown == enabled:
+			var selected := UIStyle.button_pressed()
+			selected.bg_color = Color(0.43, 0.31, 0.12, 1.0)
+			selected.border_color = UIStyle.GOLD_BRIGHT
+			selected.set_border_width_all(3)
+			b.add_theme_stylebox_override("normal", selected)
+			b.add_theme_stylebox_override("hover", selected)
+			b.add_theme_stylebox_override("pressed", selected)
+			b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		row.add_child(b)
+
+
+func _on_display_choice(is_name: bool, shown: bool) -> void:
+	if _field == null:
+		return
+	var names: bool = shown if is_name else bool(_field.show_nameplates)
+	var health: bool = bool(_field.show_hp_bars) if is_name else shown
+	_set_siege_display(names, health)
+	## Rebuild after the button finishes emitting its signal.
+	call_deferred("_build_siege_menu_content")
+
+
+func _set_retreat_confirmation(confirming: bool) -> void:
+	_retreat_confirming = confirming
+	call_deferred("_build_siege_menu_content")
+
+
+func _confirm_retreat() -> void:
+	if _battle == null:
+		return
+	if str(_battle.outcome) == "" and bool(_battle.started):
+		_battle._set_outcome("lose", "공성전에서 철수했습니다.")
+		_outcome_shown = true
+		if _field:
+			_field.fighting = false
+		_apply_siege_defeat_injuries()
+	elif str(_battle.outcome) != "" and not _outcome_shown:
+		_check_battle_outcome()
+	if _field:
+		_field.fighting = false
+	_leave_to_map()
+
+
+func _close_siege_menu() -> void:
+	if _siege_menu != null and is_instance_valid(_siege_menu):
+		_siege_menu.queue_free()
+	_siege_menu = null
+	_siege_menu_panel = null
+	_retreat_confirming = false
+	_resume_after_settings()
+
+
+func _open_settings() -> void:
+	## Overlay settings on the live siege so Back restores the in-progress battle.
+	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+		return
+	_pause_for_settings()
 	get_tree().root.set_meta("settings_from_title", false)
 	get_tree().root.set_meta("settings_return", "siege")
 	var packed := load("res://scenes/title/settings.tscn") as PackedScene
@@ -1037,6 +1236,8 @@ func _open_settings() -> void:
 	_settings_overlay.z_index = 120
 	_settings_overlay.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_settings_overlay)
+	if _siege_menu != null and is_instance_valid(_siege_menu):
+		_siege_menu.visible = false
 
 
 func close_settings_overlay() -> void:
@@ -1044,6 +1245,9 @@ func close_settings_overlay() -> void:
 		_settings_overlay.queue_free()
 	_settings_overlay = null
 	get_tree().root.set_meta("settings_return", "")
+	if _siege_menu != null and is_instance_valid(_siege_menu):
+		_siege_menu.visible = true
+		return
 	_resume_after_settings()
 
 
@@ -1461,5 +1665,13 @@ func _leave_to_map() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		if _siege_menu != null and is_instance_valid(_siege_menu):
+			if _settings_overlay == null or not is_instance_valid(_settings_overlay):
+				if _retreat_confirming:
+					_set_retreat_confirmation(false)
+				else:
+					_close_siege_menu()
+			get_viewport().set_input_as_handled()
+			return
 		_leave_to_map()
 		get_viewport().set_input_as_handled()
