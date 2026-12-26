@@ -197,7 +197,7 @@ func _run() -> void:
 		_check(str(panel.get("_selected_skill")) == "SK_TNK_002", tag + " animation skill changes")
 		await create_timer(0.3).timeout
 		var member_message := hall.find_child("MemberMessage", true, false) as Label
-		_check(member_message != null and member_message.is_visible_in_tree() and member_message.text.contains("장착"), tag + " equipment notification appears in navigation rail")
+		_check(member_message != null and member_message.is_visible_in_tree() and member_message.text.replace("\u2060", "").contains("장착"), tag + " equipment notification appears in navigation rail")
 		await _capture(tag + "_skill_animation")
 		panel.call("_set_animation", false)
 		await _frames()
