@@ -328,7 +328,7 @@ def clean_body(body, look_id, job):
             for dx in range(3):
                 adjacent |= padded[dy:dy+h, dx:dx+w]
         out[~(keep | (adjacent & ~mask))] = 0
-    if look_id == "orc_dps_blade":
+    if look_id in ["orc_dps_blade", "elf_healer_elder", "orc_healer_elder"]:
         rgb = out[..., :3].astype(np.int16)
         r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
         fringe = (out[..., 3] > 0) & (r > 80) & (b > 60) & (r-g > 35) & (b-g > 35)
@@ -389,6 +389,9 @@ def main():
                 shift = 0
                 if kind == "dash":
                     shift = [0, 0, -3, -5, 5, 13, 20, 22, 18, 12, 5, 0][frame]
+                if look_id in ["elf_healer_elder", "orc_healer_elder"] and body_index == 6:
+                    # Source frame 6 separates the staff head from the character.
+                    body_index = 5
                 body = bodies[body_index]
                 if job == "mage":
                     # The idle frame holds an intact staff; other source poses break it apart.
