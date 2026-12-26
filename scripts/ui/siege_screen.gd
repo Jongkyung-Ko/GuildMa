@@ -23,6 +23,7 @@ const LEFT_W := 356.0
 const CENTER_W := 936.0
 const RIGHT_W := 356.0
 const MAIN_H := 776.0
+const MAP_MESSAGE_H := 30.0
 
 ## zoom 1.0 → viewport shows ~1/16 of plate (1072×776 of 4288×3104).
 ## zoom 0.25 → entire plate fits the center view; higher = closer.
@@ -406,6 +407,8 @@ func _build_center_viewport() -> void:
 	_map_clip = Control.new()
 	_map_clip.name = "MapClip"
 	_map_clip.set_anchors_preset(PRESET_FULL_RECT)
+	## Reserve the bottom of the central area for status and control messages.
+	_map_clip.offset_bottom = -MAP_MESSAGE_H
 	_map_clip.clip_contents = true
 	_map_clip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_map_host.add_child(_map_clip)
@@ -434,17 +437,27 @@ func _build_center_viewport() -> void:
 
 	_map_clip.gui_input.connect(_on_map_gui_input)
 
+	var message_bg := ColorRect.new()
+	message_bg.name = "MapMessageBackground"
+	message_bg.position = Vector2(0, MAIN_H - MAP_MESSAGE_H)
+	message_bg.size = Vector2(CENTER_W, MAP_MESSAGE_H)
+	message_bg.color = Color(0.07, 0.06, 0.05, 1.0)
+	message_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_host.add_child(message_bg)
+
 	var hint := Label.new()
+	hint.name = "MapControlHint"
 	hint.text = "마우스 드래그로 전장 이동 / 휠·버튼으로 확대·축소"
-	hint.anchor_left = 0.5
-	hint.anchor_right = 0.5
+	hint.anchor_left = 1.0
+	hint.anchor_right = 1.0
 	hint.anchor_top = 1.0
 	hint.anchor_bottom = 1.0
-	hint.offset_left = -260
-	hint.offset_right = 260
-	hint.offset_top = -30
-	hint.offset_bottom = -6
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.offset_left = -300
+	hint.offset_right = -10
+	hint.offset_top = -MAP_MESSAGE_H + 2
+	hint.offset_bottom = -2
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", Color(0.95, 0.95, 0.9))
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	hint.add_theme_constant_override("outline_size", 4)
@@ -540,8 +553,11 @@ func _build_hotspots() -> void:
 	_design.add_child(_start_btn)
 
 	_status_toast = Label.new()
-	_status_toast.position = Vector2(LEFT_W + 16, TOP_H + MAIN_H - 34)
-	_status_toast.size = Vector2(720, 24)
+	_status_toast.position = Vector2(LEFT_W + 10, TOP_H + MAIN_H - MAP_MESSAGE_H + 2)
+	_status_toast.size = Vector2(CENTER_W - 322, MAP_MESSAGE_H - 4)
+	_status_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_status_toast.clip_text = true
+	_status_toast.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status_toast.add_theme_color_override("font_color", Color(1, 0.92, 0.45))
 	_status_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_status_toast.add_theme_constant_override("outline_size", 3)
