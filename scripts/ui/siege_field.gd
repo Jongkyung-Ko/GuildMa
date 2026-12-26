@@ -1267,6 +1267,16 @@ func layout_nameplates() -> void:
 		var chrome := _gate_chrome_rect(str(key))
 		if chrome.size.x > 0.0:
 			chrome_all.append(chrome.grow(4.0))
+	## Zone captions are drawn at the upper-left corner of each camp.
+	var zone_font := ThemeDB.fallback_font
+	if zone_font != null:
+		for g in Zones.gates():
+			var z: Dictionary = Zones.of(str(g))
+			for key in ["outside", "inside"]:
+				var camp: Rect2 = z[key]
+				var caption := ("공격 %s" if key == "outside" else "수비 %s") % str(g)
+				var ts := zone_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
+				chrome_all.append(Rect2(camp.position + Vector2(12, 4), Vector2(ts.x + 8, 32)))
 	var statue := Rect2(Zones.TOWER_CENTER + Vector2(-90, -190), Vector2(180, 255))
 	var placed: Array = []
 	for gate in lanes:

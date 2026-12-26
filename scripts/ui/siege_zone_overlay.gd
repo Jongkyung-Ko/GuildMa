@@ -102,7 +102,13 @@ func _stroke(poly: PackedVector2Array, color: Color, caption: String, font: Font
 	if text_size.x + 16.0 > db.size.x or text_size.y + 8.0 > db.size.y:
 		## Short roads are identified by their connection; omit a label that would spill out.
 		return
-	_label(db.position + Vector2(10, 26), caption, color, font, font_size)
+	var label_pos := db.position + Vector2(10, 26)
+	if caption == "동로":
+		## Align the east road caption with its outer edge, away from the curved keep.
+		label_pos.x = db.end.x - text_size.x - 10.0
+	if caption in ["서로", "동로"]:
+		label_pos.y = db.get_center().y + 8.0
+	_label(label_pos, caption, color, font, font_size)
 
 
 func _label(pos: Vector2, caption: String, color: Color, font: Font, font_size: int) -> void:
