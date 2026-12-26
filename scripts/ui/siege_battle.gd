@@ -321,7 +321,10 @@ func reinforce_defenders() -> void:
 			defenders[gate].append(_make_unit(src, "def_reserve_%d" % _reserve_seq, "def"))
 
 
-func send_reserves_to_tower() -> int:
+var _tower_reserve_cursor: int = 0
+
+
+func send_reserves_to_tower(limit: int = -1) -> int:
 	## Remaining reserves join the tower defense through a breached gate's inner road.
 	var open_gates: Array = []
 	for gate in GATES:
@@ -330,10 +333,11 @@ func send_reserves_to_tower() -> int:
 	if open_gates.is_empty() or tower_hp <= 0.0:
 		return 0
 	var count := 0
-	while not occupying_reserves.is_empty():
+	while not occupying_reserves.is_empty() and (limit < 0 or count < limit):
 		var src: Dictionary = occupying_reserves.pop_front()
 		_reserve_seq += 1
-		var gate = open_gates[count % open_gates.size()]
+		var gate = open_gates[(count if limit < 0 else _tower_reserve_cursor) % open_gates.size()]
+		_tower_reserve_cursor += 1
 		var unit := _make_unit(src, "def_reserve_%d" % _reserve_seq, "def")
 		unit["tower_reserve"] = true
 		defenders[gate].append(unit)

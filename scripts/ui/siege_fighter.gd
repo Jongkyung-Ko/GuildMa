@@ -100,7 +100,9 @@ func mark_identity(enemy_guild: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	## Stay above the gate house (z 6) so the door art cannot hide the body while the name still draws.
-	z_index = 8 + clampi(int((position.y - 900.0) / 80.0), 0, 12)
+	var depth := 8 + clampi(int((position.y - 900.0) / 80.0), 0, 12)
+	if z_index != depth:
+		z_index = depth
 	if field != null:
 		field.set_context(self)
 	update_offscreen_visuals()
@@ -115,6 +117,8 @@ func _physics_process(delta: float) -> void:
 		_play_anim("idle")
 	_apply_lane_buffs()
 	_foe_timer = maxf(0.0, _foe_timer - delta)
+	_heal_search_timer = maxf(0.0, _heal_search_timer - delta)
+	_skill_search_timer = maxf(0.0, _skill_search_timer - delta)
 	if _assist_t > 0.0:
 		_assist_t = maxf(0.0, _assist_t - delta)
 		if _assist_t <= 0.0:
@@ -128,12 +132,10 @@ func _physics_process(delta: float) -> void:
 			_set_anim_state(AnimState.IDLE)
 			_play_anim("idle")
 		return
-	if _sprite and _flash_t <= 0.0 and not bomb_flicker_active():
-		_sprite.modulate = _tint
 	if _flash_t > 0.0:
 		_flash_t -= delta
 	_tick_bomb_flicker(delta)
-	if _sprite and not bomb_flicker_active() and _flash_t <= 0.0:
+	if _sprite and _flash_t <= 0.0 and not bomb_flicker_active() and _sprite.modulate != _tint:
 		_sprite.modulate = _tint
 	_sync_party_buff_fx()
 	_tick_party_buff_fx(delta)
@@ -293,8 +295,9 @@ func update_offscreen_visuals() -> void:
 			_offscreen_anim_paused = false
 			if _sprite != null and not _is_attacking() and str(_sprite.animation) in ["idle", "walk"]:
 				_sprite.play()
-		super._sync_party_buff_fx()
-		super._tick_party_buff_fx(0.0)
+		_foe_timer = minf(_foe_timer, 0.15)
+		_sync_party_buff_fx()
+		_tick_party_buff_fx(0.0)
 
 
 func _pause_offscreen_loop() -> void:
@@ -327,26 +330,35 @@ func _play_anim(anim: String, force: bool = false) -> void:
 
 
 func _sync_party_buff_fx() -> void:
+	## Most siege fighters have no item buff; avoid resetting their materials every tick.
+	if (
+		_party_buff_mat == null
+		and (_party_sparkles == null or not is_instance_valid(_party_sparkles))
+		and not _has_party_item_buff()
+		and not (_sprite != null and _sprite.material == null and _uses_grade_shader())
+	):
+		return
 	super._sync_party_buff_fx()
-	if _offscreen_visuals and _party_sparkles != null and is_instance_valid(_party_sparkles):
+	if (_offscreen_visuals or _reduced_siege_effects()) and _party_sparkles != null and is_instance_valid(_party_sparkles):
 		_party_sparkles.visible = false
 
 
 func _tick_party_buff_fx(delta: float) -> void:
-	if _offscreen_visuals:
+	if _offscreen_visuals or _reduced_siege_effects():
 		return
 	super._tick_party_buff_fx(delta)
 
 
 func _boost_party_buff_sparkles() -> void:
 	## Map zoom shrinks the shared 7px motes until the rainbow buff disappears in the crowd.
-	if _offscreen_visuals:
+	if _offscreen_visuals or _reduced_siege_effects():
 		return
 	if _party_sparkles == null or not is_instance_valid(_party_sparkles):
 		return
-	_party_sparkles.scale = Vector2(2.6, 2.6)
-	_party_sparkles.z_as_relative = false
-	_party_sparkles.z_index = 32
+	if _party_sparkles.scale != Vector2(2.6, 2.6):
+		_party_sparkles.scale = Vector2(2.6, 2.6)
+		_party_sparkles.z_as_relative = false
+		_party_sparkles.z_index = 32
 
 
 func _apply_lane_buffs() -> void:
@@ -429,6 +441,8 @@ func _pick_foe():
 	_foe_cycle += 1
 	var phase := posmod(get_instance_id() * 7 + _foe_cycle * 3, 11)
 	_foe_timer = 0.15 + 0.01 * float(phase)
+	if _offscreen_visuals:
+		_foe_timer = 0.20 + 0.01 * float(phase)
 	return found
 
 
@@ -509,9 +523,28 @@ func call_assist(attacker) -> void:
 	_assist_t = 4.0
 
 
+var _heal_search_timer: float = 0.0
+var _heal_cached = null
+var _heal_searched: bool = false
+var _skill_search_timer: float = 0.0
+var _skill_order: Array = []
+var _skill_order_source: Array = []
+var _skill_order_stance: String = ""
+
+
 func _hurt_friend():
 	if field == null:
 		return null
+	if _offscreen_visuals and _heal_searched and _heal_search_timer > 0.0:
+		if _heal_cached == null:
+			return null
+		if (
+			is_instance_valid(_heal_cached) and not _heal_cached.is_dead
+			and not _heal_cached.is_queued_for_deletion()
+			and _heal_cached.hp_ratio() < 0.85
+			and position.distance_to(_heal_cached.position) <= attack_range * 3.2
+		):
+			return _heal_cached
 	var best = null
 	var worst := 0.85
 	for other in field.combat_peers(self):
@@ -521,7 +554,44 @@ func _hurt_friend():
 		if ratio < worst:
 			worst = ratio
 			best = other
+	_heal_cached = best
+	_heal_searched = true
+	_heal_search_timer = 0.20 + 0.01 * float(posmod(get_instance_id(), 11))
 	return best
+
+
+func _skill_ids_for_stance() -> Array:
+	var stance := _party_stance()
+	if _skill_order != [] and stance == _skill_order_stance and _skill_order_source == _skill_ids:
+		return _skill_order
+	_skill_order = super._skill_ids_for_stance()
+	_skill_order_source = _skill_ids.duplicate()
+	_skill_order_stance = stance
+	return _skill_order
+
+
+func _try_cast_ready_skill(target: CombatCharacter) -> bool:
+	if _skill_ids.is_empty():
+		return false
+	if _offscreen_visuals and _skill_search_timer > 0.0:
+		return false
+	var cast := super._try_cast_ready_skill(target)
+	if _offscreen_visuals and not cast:
+		## Retry unavailable skills shortly; successful casts never delay the next check.
+		_skill_search_timer = 0.20 + 0.01 * float(posmod(get_instance_id(), 6))
+	else:
+		_skill_search_timer = 0.0
+	return cast
+
+
+func _siege_fx():
+	if field != null and is_instance_valid(field):
+		return field.get("effects")
+	return null
+
+
+func _reduced_siege_effects() -> bool:
+	return field != null and is_instance_valid(field) and field.get("reduced_effects") == true
 
 
 func _step_toward(goal: Vector2, delta: float) -> void:
@@ -756,6 +826,8 @@ func _clamp_to_field() -> void:
 
 func appear_at(spot: Vector2) -> void:
 	_foe_searched = false
+	_heal_searched = false
+	_skill_search_timer = 0.0
 	_cached_foe = null
 	home = spot
 	position = spot
@@ -808,12 +880,16 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		audio.play_hit()
 	var parent_node: Node = get_parent()
 	var parent_fx := parent_node if parent_node else self
-	CombatFx.spawn_number(parent_fx, global_position, int(round(amount)), kind)
-	if field != null and parent_fx.get_child_count() > 0:
-		var number = parent_fx.get_child(parent_fx.get_child_count() - 1)
-		if number is FloatingText:
-			number.siege_field = field
-			field.place_damage_number(number, str(int(round(amount))), number._font_size)
+	var fx = _siege_fx()
+	if fx != null and is_instance_valid(fx):
+		fx.show_number(self, global_position, int(round(amount)), kind, siege_side == "lord" or job == "lord")
+	else:
+		CombatFx.spawn_number(parent_fx, global_position, int(round(amount)), kind)
+		if field != null and parent_fx.get_child_count() > 0:
+			var number = parent_fx.get_child(parent_fx.get_child_count() - 1)
+			if number is FloatingText:
+				number.siege_field = field
+				field.place_damage_number(number, str(int(round(amount))), number._font_size)
 	_flash_t = 0.12
 	if _sprite:
 		_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)

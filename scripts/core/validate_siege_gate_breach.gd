@@ -73,6 +73,19 @@ func _run() -> void:
 		_fail("plate image missing after breach")
 		_finish()
 		return
+	after = after.duplicate()
+	var prepared: Dictionary = scene.get("_prepared_breaches")
+	var west_overlay = prepared.get("서문", {}).get("overlay")
+	if west_overlay is TextureRect and west_overlay.visible and west_overlay.is_inside_tree():
+		_pass("west gate collapse overlay is visible")
+	else:
+		_fail("west gate collapse overlay is missing or hidden")
+	for gate in prepared:
+		var entry: Dictionary = prepared[gate]
+		var overlay: TextureRect = entry["overlay"]
+		if overlay.visible:
+			var region: Rect2i = entry["region"]
+			after.blend_rect(entry["image"], Rect2i(Vector2i.ZERO, region.size), region.position)
 	var west_after := after.get_pixelv(west)
 	var east_after := after.get_pixelv(east)
 	var court_after := after.get_pixelv(court)

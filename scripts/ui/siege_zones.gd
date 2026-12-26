@@ -123,7 +123,7 @@ static func in_tower(point: Vector2) -> bool:
 
 
 static func corridor_gate(rect: Rect2) -> String:
-	for gate in TOWER_CORRIDOR.keys():
+	for gate in TOWER_CORRIDOR:
 		if TOWER_CORRIDOR[gate] == rect:
 			return str(gate)
 	return ""
@@ -135,8 +135,8 @@ static func in_road(gate: String, point: Vector2) -> bool:
 
 
 static func in_corridor(point: Vector2) -> bool:
-	for gate in TOWER_CORRIDOR.keys():
-		if in_road(str(gate), point):
+	for gate in TOWER_CORRIDOR:
+		if (TOWER_CORRIDOR[gate] as Rect2).has_point(point) and in_road(str(gate), point):
 			return true
 	return false
 

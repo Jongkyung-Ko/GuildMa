@@ -67,11 +67,44 @@ var _extended_name_candidates: Dictionary = {}
 ## Per physics tick, crowd separation may move a fighter at most this far.
 ## The 76px body gap is reached over several ticks instead of one snap.
 const SEP_STEP := 2.5
+const EffectsScript := preload("res://scripts/ui/siege_effects.gd")
+const FIELD_SEPARATION_ITERS := 3
+const SEPARATION_INTERVAL := 1.0 / 30.0
+const SYNC_INTERVAL := 0.1
+var effects = null
+var _separation_elapsed: float = 0.0
+var _separation_scale: float = 1.0
+var _sep_grid: Dictionary = {}
+## Performance mode: auto, on, or off. Only decorative effects are reduced.
+var performance_mode: String = "auto"
+var reduced_effects: bool = false
+var _perf_elapsed: float = 0.0
+var _perf_frames: int = 0
+var _perf_slow: float = 0.0
+var _perf_fast: float = 0.0
+var stagger_reserves: bool = false
+var _reserve_frame: int = -1
+var _reserve_spawned: int = 0
+var _sync_elapsed: float = 0.0
+var _sync_ready: bool = false
+var _sync_battle = null
+var _sync_lanes: Array = []
+var _sync_fighters: Array = []
+var _sync_state: Array = []
+var _sync_death: int = -1
+var _sync_revision: int = 0
+var _sync_saved_revision: int = -1
 
 
 func setup(p_battle, p_actors: Node) -> void:
 	battle = p_battle
 	actors = p_actors
+	_sync_ready = false
+	if effects == null:
+		effects = EffectsScript.new()
+		effects.name = "SiegeEffects"
+		effects.field = self
+		add_child(effects)
 	_balance = _read_balance()
 	_ensure_doors()
 	## Run after fighter movement so one field pass can separate the crowd.
@@ -507,6 +540,7 @@ func _rebuild_gate_cache() -> void:
 func _invalidate_gate_cache() -> void:
 	_gate_cache_dirty = true
 	_peers_physics = -1
+	_sync_revision += 1
 
 
 func update_offscreen_visuals() -> void:
@@ -517,7 +551,15 @@ func update_offscreen_visuals() -> void:
 
 func _physics_process(delta: float) -> void:
 	_tick_summons(delta)
-	separate_fighters()
+	_separation_elapsed += delta
+	if _separation_elapsed + 0.000001 >= SEPARATION_INTERVAL:
+		## Preserve separation speed while running half as many passes.
+		_separation_scale = clampf(_separation_elapsed * float(Engine.physics_ticks_per_second), 1.0, 2.0)
+		_separation_elapsed = maxf(0.0, _separation_elapsed - SEPARATION_INTERVAL)
+		if _separation_elapsed >= SEPARATION_INTERVAL:
+			_separation_elapsed = 0.0
+		separate_fighters()
+		_separation_scale = 1.0
 
 
 const SEP_CELL := 100.0
@@ -531,7 +573,7 @@ func separate_fighters() -> void:
 	if _gate_cache_dirty:
 		_rebuild_gate_cache()
 	var gap: float = FighterScript.BODY_GAP
-	var iters: int = FighterScript.SEPARATION_ITERS
+	var iters: int = FIELD_SEPARATION_ITERS
 	var units: Array = []
 	var interior: Array[bool] = []
 	var before: Dictionary = {}
@@ -551,16 +593,19 @@ func separate_fighters() -> void:
 	if count < 2:
 		return
 	var cell_size := maxf(SEP_CELL, gap)
+	var grid: Dictionary = _sep_grid
+	var cells: Array[Vector2i] = []
+	cells.resize(count)
 	for _iter in iters:
-		var grid: Dictionary = {}
-		var cells: Array[Vector2i] = []
-		cells.resize(count)
+		for bucket in grid.values():
+			(bucket as Array).clear()
 		for i in count:
 			var p: Vector2 = units[i].position
 			var cell := Vector2i(floori(p.x / cell_size), floori(p.y / cell_size))
 			cells[i] = cell
-			if grid.has(cell):
-				grid[cell].append(i)
+			var bucket = grid.get(cell)
+			if bucket != null:
+				bucket.append(i)
 			else:
 				grid[cell] = [i]
 		var moved := false
@@ -603,6 +648,7 @@ func _cap_separation(units: Array, before: Dictionary, interior: Array[bool] = [
 		var limit := 6.0 if Zones.in_interior_link(start) or center_inside.has_point(start) else SEP_STEP
 		if not interior.is_empty() and interior[i]:
 			limit *= 2.0
+		limit *= _separation_scale
 		if dist <= limit or dist <= 0.001:
 			continue
 		f.position = Zones.clamp_point(start + moved * (limit / dist), f._allowed())
@@ -613,7 +659,7 @@ func _separate_pair(a, b, gap: float) -> bool:
 	## Reject distant pairs before checking which battlefield area contains them.
 	if absf(away.x) >= maxf(78.0, gap) or absf(away.y) >= maxf(96.0, gap):
 		return false
-	if away.length_squared() >= gap * gap and (away / Vector2(78.0, 96.0)).length_squared() >= 1.0:
+	if away.length_squared() >= gap * gap and (away.x * away.x) / (78.0 * 78.0) + (away.y * away.y) / (96.0 * 96.0) >= 1.0:
 		return false
 	## Tower sprites are taller than they are wide; separate them vertically as well.
 	var center_inside: Rect2 = Zones.of("중문").inside
@@ -1127,7 +1173,10 @@ func apply_engine_gate_damage(gate: String, raw: float) -> void:
 	_refresh_door(gate)
 	var door = _doors.get(gate)
 	if door != null and is_instance_valid(door):
-		CombatFx.spawn_number(door, door.global_position + Vector2(0, -40), int(round(mitigated)), "damage")
+		if effects != null and is_instance_valid(effects):
+			effects.show_number(door, door.global_position + Vector2(0, -40), int(round(mitigated)), "damage", true)
+		else:
+			CombatFx.spawn_number(door, door.global_position + Vector2(0, -40), int(round(mitigated)), "damage")
 
 
 func apply_engine_foe_damage(gate: String, raw: float, aoe: bool, pellets: int) -> void:
@@ -1225,15 +1274,24 @@ func _apply_full_heal(fighter, amount: float) -> void:
 		fighter.hp_changed.emit(fighter.hp, fighter.hp_max)
 	if gained > 0.0:
 		var parent_node: Node = fighter.get_parent()
-		CombatFx.spawn_number(
-			parent_node if parent_node else fighter,
-			fighter.global_position,
-			int(round(gained)),
-			"heal"
-		)
+		if effects != null and is_instance_valid(effects):
+			effects.show_number(fighter, fighter.global_position, int(round(gained)), "heal", true)
+		else:
+			CombatFx.spawn_number(
+				parent_node if parent_node else fighter,
+				fighter.global_position,
+				int(round(gained)),
+				"heal"
+			)
 
 
 func sync() -> void:
+	_sync_full()
+	if battle != null and actors != null:
+		_save_sync_snapshot()
+
+
+func _sync_full() -> void:
 	if battle == null or actors == null:
 		return
 	_ensure_doors()
@@ -1313,6 +1371,10 @@ func sync() -> void:
 				var sid := str(unit.get("source_id", ""))
 				if sid != "" and battle.has_method("mark_incapacitated"):
 					battle.mark_incapacitated(sid, unit)
+	_update_sync_nameplates()
+
+
+func _update_sync_nameplates() -> void:
 	if not show_nameplates and not show_hp_bars:
 		return
 	var now := Time.get_ticks_usec()
@@ -1323,6 +1385,127 @@ func sync() -> void:
 	):
 		if _nameplates_dirty():
 			layout_nameplates()
+
+
+func _sync_lane(index: int) -> Array:
+	if index < 6:
+		var gate = battle.GATES[index / 2]
+		return battle.defenders[gate] if index % 2 == 0 else battle.attackers[gate]
+	return battle.defenders.get(battle.TOWER, [])
+
+
+func _save_sync_snapshot() -> void:
+	_sync_elapsed = 0.0
+	_sync_battle = battle
+	_sync_death = death_revision
+	_sync_saved_revision = _sync_revision
+	for i in 7:
+		var lane := _sync_lane(i)
+		if _sync_lanes.size() <= i:
+			_sync_lanes.append(lane.duplicate())
+		else:
+			var saved: Array = _sync_lanes[i]
+			saved.assign(lane)
+	_sync_fighters.clear()
+	for f in fighters.values():
+		_sync_fighters.append(f)
+	_sync_state = [
+		battle.lord, str(battle.lord_gate), battle.def_lord, str(battle.def_lord_gate),
+		bool(battle.is_def_lord_alive()) if battle.has_method("is_def_lord_alive") else false,
+		_summons.size(),
+	]
+	_sync_ready = true
+
+
+func _sync_changed() -> bool:
+	if not _sync_ready or not is_same(_sync_battle, battle):
+		return true
+	if _sync_death != death_revision or _sync_saved_revision != _sync_revision:
+		return true
+	if not is_same(_sync_state[0], battle.lord) or str(_sync_state[1]) != str(battle.lord_gate):
+		return true
+	if not is_same(_sync_state[2], battle.def_lord) or str(_sync_state[3]) != str(battle.def_lord_gate):
+		return true
+	var def_alive := bool(battle.is_def_lord_alive()) if battle.has_method("is_def_lord_alive") else false
+	if bool(_sync_state[4]) != def_alive or int(_sync_state[5]) != _summons.size():
+		return true
+	if _sync_fighters.size() != fighters.size():
+		return true
+	for i in 7:
+		var lane := _sync_lane(i)
+		var saved: Array = _sync_lanes[i]
+		if lane.size() != saved.size():
+			return true
+		for j in lane.size():
+			if not is_same(lane[j], saved[j]):
+				return true
+	for f in _sync_fighters:
+		if f == null or not is_instance_valid(f):
+			return true
+	return false
+
+
+func sync_frame(delta: float) -> void:
+	## Reconcile the roster immediately when it changes; copy health and positions at 10 Hz.
+	if battle == null or actors == null:
+		return
+	_sync_elapsed += delta
+	if battle.has_method("reinforce_defenders"):
+		battle.reinforce_defenders()
+	if _sync_elapsed >= SYNC_INTERVAL or _sync_changed():
+		sync()
+		return
+	for gate in battle.GATES:
+		_refresh_door(gate)
+	_update_sync_nameplates()
+
+
+func set_performance_mode(mode: String) -> void:
+	performance_mode = mode if mode in ["auto", "on", "off"] else "auto"
+	_perf_elapsed = 0.0
+	_perf_frames = 0
+	_perf_slow = 0.0
+	_perf_fast = 0.0
+	if performance_mode == "on":
+		_set_reduced_effects(true)
+	elif performance_mode == "off":
+		_set_reduced_effects(false)
+
+
+func _set_reduced_effects(value: bool) -> void:
+	if reduced_effects == value:
+		return
+	reduced_effects = value
+	if effects != null and is_instance_valid(effects) and value:
+		effects.trim()
+	for f in fighters.values():
+		if f != null and is_instance_valid(f) and f is FighterScript and not f.is_dead:
+			f._sync_party_buff_fx()
+
+
+func sample_performance(delta: float) -> void:
+	if performance_mode != "auto" or not fighting:
+		return
+	if delta <= 0.0:
+		return
+	_perf_elapsed += delta
+	_perf_frames += 1
+	if _perf_elapsed < 1.0:
+		return
+	var fps := float(_perf_frames) / _perf_elapsed
+	var window := _perf_elapsed
+	_perf_elapsed = 0.0
+	_perf_frames = 0
+	if not reduced_effects:
+		_perf_slow = _perf_slow + window if fps < 40.0 else 0.0
+		if _perf_slow >= 2.0:
+			_perf_slow = 0.0
+			_set_reduced_effects(true)
+	else:
+		_perf_fast = _perf_fast + window if fps >= 55.0 else 0.0
+		if _perf_fast >= 5.0:
+			_perf_fast = 0.0
+			_set_reduced_effects(false)
 
 
 func _nameplates_dirty() -> bool:
@@ -1921,7 +2104,18 @@ func tick_tower_support(_delta: float) -> void:
 				threatened = true
 				break
 	if threatened and battle.has_method("send_reserves_to_tower") and not battle.occupying_reserves.is_empty():
-		if battle.send_reserves_to_tower() > 0:
+		if stagger_reserves:
+			var frame := Engine.get_process_frames()
+			if frame != _reserve_frame:
+				_reserve_frame = frame
+				_reserve_spawned = 0
+			var available := 2 - _reserve_spawned
+			if available > 0:
+				var sent := int(battle.send_reserves_to_tower(available))
+				_reserve_spawned += sent
+				if sent > 0:
+					sync()
+		elif battle.send_reserves_to_tower() > 0:
 			sync()
 	## Garrison already occupies the inner ring (slots 0–9). Supporters take the outer ranks.
 	var slot := 10

@@ -1525,6 +1525,10 @@ func _collision_shape() -> CollisionShape2D:
 	return null
 
 
+func _siege_fx():
+	return null
+
+
 func _spawn_melee_vfx(target: CombatCharacter) -> void:
 	var kind := "slash"
 	var scale := 1.0
@@ -1546,6 +1550,10 @@ func _spawn_melee_vfx(target: CombatCharacter) -> void:
 	else:
 		kind = "hit"
 		scale = 0.9
+	var siege_fx = _siege_fx()
+	if siege_fx != null and is_instance_valid(siege_fx):
+		siege_fx.show_effect(kind, global_position.lerp(target.global_position, 0.65) + lift, scale, 40, 0.4)
+		return
 	var vfx := AnimatedSprite2D.new()
 	vfx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	vfx.sprite_frames = SpriteFactory.vfx_frames(kind)
@@ -1575,6 +1583,10 @@ func _spawn_heal_vfx(ally: CombatCharacter) -> void:
 		parent_node = self
 	var origin := muzzle_global()
 	var dest := ally.global_position + Vector2(0, -24)
+	var siege_fx = _siege_fx()
+	if siege_fx != null and is_instance_valid(siege_fx):
+		siege_fx.show_heal(origin, dest)
+		return
 
 	# Cast spark at staff tip
 	var spark := AnimatedSprite2D.new()
@@ -1701,7 +1713,11 @@ func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:
 	hp_changed.emit(hp, hp_max)
 	if gained > 0.0:
 		var parent_node: Node = get_parent()
-		CombatFx.spawn_number(parent_node if parent_node else self, global_position, int(round(gained)), "heal")
+		var siege_fx = _siege_fx()
+		if siege_fx != null and is_instance_valid(siege_fx):
+			siege_fx.show_number(self, global_position, int(round(gained)), "heal", job == "lord")
+		else:
+			CombatFx.spawn_number(parent_node if parent_node else self, global_position, int(round(gained)), "heal")
 		if _sprite:
 			_sprite.modulate = Color(0.75, 1.25, 0.85, 1)
 			_flash_t = 0.14
@@ -1962,20 +1978,21 @@ func _load_skill_kit(member: Dictionary) -> void:
 
 
 func _tick_skill_state(delta: float) -> void:
-	for sid in _core_cds.keys():
+	for sid in _core_cds:
 		_core_cds[sid] = maxf(0.0, float(_core_cds[sid]) - delta)
-	var kept: Array = []
 	var changed := false
 	for b in _buffs:
 		if typeof(b) != TYPE_DICTIONARY:
 			changed = true
 			continue
 		b["t"] = float(b.get("t", 0.0)) - delta
-		if float(b["t"]) > 0.0:
-			kept.append(b)
-		else:
+		if float(b["t"]) <= 0.0:
 			changed = true
 	if changed:
+		var kept: Array = []
+		for b in _buffs:
+			if typeof(b) == TYPE_DICTIONARY and float(b["t"]) > 0.0:
+				kept.append(b)
 		_buffs = kept
 		_recompute_buffs()
 	if _barrier_t > 0.0:
@@ -2518,6 +2535,10 @@ func _spawn_skill_fx(target: CombatCharacter, kind: String) -> void:
 		return
 	if kind == "heal":
 		_spawn_heal_vfx(target)
+		return
+	var siege_fx = _siege_fx()
+	if siege_fx != null and is_instance_valid(siege_fx):
+		siege_fx.show_effect(kind, target.global_position + Vector2(0, -16), 1.0, 40, 10.0, true)
 		return
 	var frames := SpriteFactory.vfx_frames(kind)
 	if frames == null or not frames.has_animation("play"):
