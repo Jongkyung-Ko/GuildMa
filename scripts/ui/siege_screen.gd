@@ -774,7 +774,7 @@ func _build_timer_hud() -> void:
 	_timer_icon = TextureRect.new()
 	_timer_icon.name = "SiegeTimerIcon"
 	## Inset from the timer-well left/top chrome so the full rim + crown stay visible.
-	_timer_icon.position = Vector2(770, 16)
+	_timer_icon.position = Vector2(770, 10)
 	_timer_icon.size = Vector2(42, 40)
 	_timer_icon.custom_minimum_size = Vector2(42, 40)
 	_timer_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -787,7 +787,7 @@ func _build_timer_hud() -> void:
 	_timer_label = Label.new()
 	_timer_label.name = "SiegeTimerHud"
 	_timer_label.position = Vector2(814, 16)
-	_timer_label.size = Vector2(86, 32)
+	_timer_label.size = Vector2(96, 34)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_timer_label.z_index = 31
@@ -795,30 +795,26 @@ func _build_timer_hud() -> void:
 	_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_timer_label.add_theme_constant_override("outline_size", 3)
-	UIStyle.apply_font(_timer_label, 20)
+	UIStyle.apply_font(_timer_label, 24)
 	_design.add_child(_timer_label)
 	_refresh_timer_hud()
 
 
 func _patch_top_bar_timer_digits() -> void:
 	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
-	if bar == null:
+	if bar == null or bar.texture == null:
 		return
-	var path := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
-	var full := Image.new()
-	if full.load(path) != OK:
+	## Use the loaded texture: exported builds do not include the original PNG file.
+	var img := bar.texture.get_image()
+	if img == null or img.is_empty():
 		return
-	if full.get_width() != int(DESIGN.x) or full.get_height() != int(DESIGN.y):
-		full.resize(int(DESIGN.x), int(DESIGN.y), Image.INTERPOLATE_LANCZOS)
-	if full.get_format() != Image.FORMAT_RGBA8:
-		full.convert(Image.FORMAT_RGBA8)
-	var img := full.get_region(Rect2i(0, 0, int(DESIGN.x), int(TOP_H)))
-	var fill := Color(0.055, 0.07, 0.09, 1.0)
-	## Wipe the timer well interior (keep the metal frame at ~744 / ~910).
-	for y in range(6, 58):
-		for x in range(748, 908):
-			if x < img.get_width() and y < img.get_height():
-				img.set_pixel(x, y, fill)
+	## Clear only the baked clock and digits, preserving the entire metal frame.
+	for y in range(13, 54):
+		var left := img.get_pixel(749, y)
+		var right := img.get_pixel(903, y)
+		for x in range(750, 903):
+			var t := float(x - 749) / float(903 - 749)
+			img.set_pixel(x, y, left.lerp(right, t))
 	bar.texture = ImageTexture.create_from_image(img)
 
 
