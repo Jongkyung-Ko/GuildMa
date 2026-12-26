@@ -136,7 +136,7 @@ func _build() -> void:
 
 	_auto_move_btn = Button.new()
 	_auto_move_btn.focus_mode = Control.FOCUS_NONE
-	_auto_move_btn.tooltip_text = "자동 이동 — 전투 승리 후 3초 뒤 다음 장소로 이동합니다. 다시 누르면 해제. 사냥/미션/던전 공통."
+	_auto_move_btn.tooltip_text = "자동 이동 — 전투 승리 후 3초 뒤 다음 장소로 이동합니다. 던전 보스 층에서는 멈춥니다. 다시 누르면 해제."
 	UIStyle.apply_button(_auto_move_btn)
 	_auto_move_btn.pressed.connect(_on_auto_move_toggle)
 	top_row.add_child(_auto_move_btn)
@@ -462,7 +462,12 @@ func refresh() -> void:
 			_pause_btn.text = "재개 (Esc)"
 		"victory":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
-				_status.text = "승리! — 층 클리어 (위/아래로 이동)"
+				if _manager.has_method("dungeon_run_finished") and bool(_manager.dungeon_run_finished()):
+					_status.text = "승리! — 최종 보스 격파 (마을로)"
+				elif _manager.has_method("dungeon_boss_hold") and bool(_manager.dungeon_boss_hold()):
+					_status.text = "승리! — 보스 격파 (다음 층은 직접 이동)"
+				else:
+					_status.text = "승리! — 층 클리어 (위/아래로 이동)"
 			elif _manager.has_method("is_mission_combat") and _manager.is_mission_combat():
 				_status.text = _mission_status_text(true)
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
@@ -544,7 +549,8 @@ func _refresh_floor_pad(pname: String) -> void:
 		return
 	var dungeon: bool = _manager != null and _manager.has_method("is_dungeon_combat") and bool(_manager.is_dungeon_combat())
 	var result_open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
-	var show: bool = dungeon and pname == "victory" and not result_open
+	var run_done := _manager != null and _manager.has_method("dungeon_run_finished") and bool(_manager.dungeon_run_finished())
+	var show: bool = dungeon and pname == "victory" and not result_open and not run_done
 	if _floor_pad.has_method("refresh"):
 		_floor_pad.refresh(show)
 
