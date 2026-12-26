@@ -248,9 +248,10 @@ func go_castle(castle_id: String = "eldria") -> void:
 		go_castle_town(castle_id)
 		return
 	get_tree().root.set_meta("castle_id", castle_id)
+	get_tree().root.set_meta("hub_kind", "castle")
 	_clear_combat_metas()
 	if AudioManager:
-		AudioManager.on_enter_facility()
+		AudioManager.on_enter_castle()
 	get_tree().change_scene_to_file(CASTLE_SIEGE)
 
 
@@ -266,7 +267,7 @@ func go_castle_town(castle_id: String = "eldria") -> void:
 	get_tree().root.set_meta("hub_kind", "castle")
 	_clear_combat_metas()
 	if AudioManager:
-		AudioManager.on_enter_town()
+		AudioManager.on_enter_castle()
 	get_tree().change_scene_to_file(CASTLE_TOWN)
 
 

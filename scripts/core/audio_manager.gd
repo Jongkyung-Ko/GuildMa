@@ -103,6 +103,8 @@ const BGM_PATHS := {
 	## Title / town MP3s (unchanged).
 	"title": "res://assets/audio/music/sovereign_of_the_keep.mp3",
 	"town": "res://assets/audio/music/morning_dew_on_stone.mp3",
+	## Occupied / visited castle hub. Not the village theme.
+	"castle": "res://assets/audio/music/the_heros_respite.mp3",
 	## World map continent theme.
 	"world_map": "res://assets/audio/music/world_map_bgm.mp3",
 	## Hunting-grounds exploration and hunt-goal boss bed. Not the in-fight track.
@@ -813,6 +815,13 @@ func on_enter_town() -> void:
 	play_bgm("town", false)
 
 
+func on_enter_castle() -> void:
+	## Castle hub / castle facilities. Keep position when hopping shop → hall.
+	stop_combat_ambience()
+	_leave_combat_music_mode()
+	play_bgm("castle", false)
+
+
 func on_enter_world_map() -> void:
 	stop_combat_ambience()
 	_leave_combat_music_mode()
@@ -820,10 +829,20 @@ func on_enter_world_map() -> void:
 
 
 func on_enter_facility() -> void:
-	# Still in town hub flow — keep town theme position if already playing.
+	# Village facilities keep the town bed. Castle facilities keep the castle bed.
 	stop_combat_ambience()
 	_leave_combat_music_mode()
-	play_bgm("town", false)
+	if _hub_is_castle():
+		play_bgm("castle", false)
+	else:
+		play_bgm("town", false)
+
+
+func _hub_is_castle() -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	return str(tree.root.get_meta("hub_kind", "town")) == "castle"
 
 
 func on_enter_siege() -> void:
