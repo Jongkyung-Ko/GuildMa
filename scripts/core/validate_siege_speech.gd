@@ -67,6 +67,8 @@ func capture(name: String, sz: Vector2i) -> void:
 	if OS.get_environment("SIEGE_SPEECH_CAPTURE") != "1":
 		return
 	field.update_offscreen_visuals()
+	field.layout_nameplates()
+	speech.tick(0.0, true)
 	await process_frame
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -197,6 +199,8 @@ func run_size(sz: Vector2i) -> void:
 		check(speech.bubbles.size() == count, "speaker at another gate is rejected")
 
 	var seen := {}
+	speech._bags.erase("arrive")
+	speech._last_pick.erase("arrive")
 	for i in 6:
 		speech.say_lord("arrive", first, 3)
 		seen[str(speech.bubbles[0]["text"])] = true
@@ -247,14 +251,21 @@ func run_size(sz: Vector2i) -> void:
 	scene.call("_close_siege_menu")
 
 	speech.say_lord("arrive", first, 3)
-	await advance(5.0)
+	await advance(1.0)
+	speech._ambient_wait = 100.0
+	await advance(4.0)
 	check(speech.bubbles.is_empty(), "dialogue expires")
 
 	speech.say_lord("arrive", first, 3)
+	await advance(1.0)
+	var measured_count: int = speech.bubbles.size()
 	var started := Time.get_ticks_usec()
 	for i in 1000:
-		speech.tick(0.0)
-	print("SPEECH_TICK average_usec=", float(Time.get_ticks_usec() - started) / 1000.0)
+		for b in speech.bubbles:
+			b["life"] = 3.0
+			b["speaker"].position.x += 0.1
+		speech.tick(1.0 / 60.0)
+	print("SPEECH_TICK average_usec=", float(Time.get_ticks_usec() - started) / 1000.0, " bubbles=", measured_count)
 
 	var lord = field.fighters["lord"]
 	lord.hp = 0.0

@@ -33,6 +33,7 @@ var _lord_style: StyleBoxFlat
 var _member_style: StyleBoxFlat
 var _unit: float = 1.0
 var _dirty: bool = true
+var _nearby_bodies: Array[Rect2] = []
 
 
 func setup(p_screen, p_field) -> void:
@@ -85,6 +86,7 @@ func clear() -> void:
 	_priority = 0
 	_age = 0.0
 	_dirty = true
+	_force_layout = true
 	queue_redraw()
 
 
@@ -414,6 +416,7 @@ func _member_conversation() -> bool:
 func tick(delta: float, paused: bool = false) -> void:
 	if not enabled or field == null:
 		return
+	_layout_elapsed += maxf(delta, 0.0)
 	_sync_location()
 	if not paused and delta > 0.0:
 		_age += delta
@@ -545,6 +548,7 @@ func _show(f, text: String, duration: float) -> void:
 		"visible": false,
 	})
 	_dirty = true
+	_force_layout = true
 
 
 func _update_scale() -> void:
@@ -605,80 +609,249 @@ func _measure(b: Dictionary) -> void:
 	_dirty = true
 
 
+var _layout_elapsed: float = 0.0
+var _force_layout: bool = true
+
+
 func _layout() -> void:
+	if bubbles.is_empty():
+		_layout_full()
+		return
+	var force := _force_layout or _layout_elapsed >= 0.1
+	var old_unit := _unit
+	_update_scale()
+	if old_unit != _unit:
+		force = true
+	var deploying: bool = screen != null and screen.get("_deploy") != null and bool(screen.get("_deploy").visible)
+	var shifts: Array[Vector2] = []
+	for b in bubbles:
+		var f = b["speaker"]
+		var show := _eligible(f) and _on_screen(_lord()) and not deploying
+		if show != bool(b["visible"]) or not b.has("anchor"):
+			force = true
+			break
+		var anchor := _point(f, Vector2.ZERO)
+		shifts.append(anchor - (b["anchor"] as Vector2))
+	if force:
+		_layout_full()
+		_force_layout = false
+		_layout_elapsed = 0.0
+		for b in bubbles:
+			if _alive(b["speaker"]):
+				b["anchor"] = _point(b["speaker"], Vector2.ZERO)
+		return
+	var moved := false
+	for i in bubbles.size():
+		var b: Dictionary = bubbles[i]
+		var shift := shifts[i]
+		if shift.length_squared() < 0.01:
+			continue
+		var rect: Rect2 = b["panel"]
+		rect.position += shift
+		var bounds := Rect2(Vector2(8, 8) * _unit, size - Vector2(16, 16) * _unit)
+		rect.position.x = clampf(rect.position.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x - rect.size.x))
+		rect.position.y = clampf(rect.position.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - rect.size.y))
+		b["panel"] = rect
+		b["tip"] = (b["tip"] as Vector2) + shift
+		b["anchor"] = (b["anchor"] as Vector2) + shift
+		moved = true
+	if moved:
+		## Recalculate immediately if following the speakers causes the two bubbles to overlap.
+		if bubbles.size() == 2 and bool(bubbles[0]["visible"]) and bool(bubbles[1]["visible"]) and (bubbles[0]["panel"] as Rect2).intersects(bubbles[1]["panel"]):
+			_force_layout = true
+			_layout()
+			return
+		queue_redraw()
+
+
+func _layout_full() -> void:
 	if bubbles.is_empty():
 		if _dirty:
 			queue_redraw()
 			_dirty = false
 		return
 	_update_scale()
-	var placed: Array[Rect2] = []
 	var bounds := Rect2(Vector2(8, 8) * _unit, size - Vector2(16, 16) * _unit)
 	var zoom_rect := Rect2(size.x - 124.0, 0.0, 124.0, 124.0)
+	var active: Array = []
+	var bodies: Array[Rect2] = []
+	var deploying: bool = screen != null and screen.get("_deploy") != null and bool(screen.get("_deploy").visible)
 	for b in bubbles:
 		var f = b["speaker"]
-		var show := _eligible(f) and _on_screen(_lord())
-		if screen != null and screen.get("_deploy") != null and bool(screen.get("_deploy").visible):
-			show = false
+		var show := _eligible(f) and _on_screen(_lord()) and not deploying
 		if bool(b["visible"]) != show:
 			b["visible"] = show
 			_dirty = true
 		if not show:
 			continue
 		_measure(b)
-		var bs: Vector2 = b["size"]
-		var head := _point(f, Vector2(0, -78))
+		var head := _point(f, Vector2(0, -66))
 		var feet := _point(f, Vector2.ZERO)
-		var tail := 12.0 * _unit
-		var overhead := head.y
-		var label = f.get("_name_label")
-		var bar = f.get("_hp_bar")
-		if label != null and is_instance_valid(label) and label.is_visible_in_tree():
-			overhead = minf(overhead, _point(f, label.position).y)
-		if bar != null and is_instance_valid(bar) and bar.is_visible_in_tree():
-			overhead = minf(overhead, _point(f, bar.position).y)
-		var candidates: Array[Vector2] = [
-			Vector2(head.x - bs.x * 0.5, overhead - tail - bs.y),
-			Vector2(head.x - bs.x * 0.5, head.y - tail - bs.y),
-			Vector2(head.x + 30.0 * _unit, head.y - bs.y * 0.65),
-			Vector2(head.x - 30.0 * _unit - bs.x, head.y - bs.y * 0.65),
-			Vector2(head.x - bs.x * 0.5, overhead - tail * 2.0 - bs.y * 2.0),
-			Vector2(feet.x - bs.x * 0.5, feet.y + 18.0 * _unit),
-			Vector2(head.x + 30.0 * _unit, overhead - tail - bs.y),
-			Vector2(head.x - 30.0 * _unit - bs.x, overhead - tail - bs.y),
-		]
-		var best_rect := Rect2()
-		var best_score := INF
-		for i in candidates.size():
-			var pos := candidates[i]
-			pos.x = clampf(pos.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x - bs.x))
-			pos.y = clampf(pos.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - bs.y))
-			var rect := Rect2(pos, bs)
-			var score := float(i) * 8.0 + pos.distance_to(candidates[i]) * 0.15
-			if rect.intersects(zoom_rect):
-				score += 2000.0
-			for other in placed:
-				if rect.grow(5.0 * _unit).intersects(other):
-					score += 3000.0 + rect.intersection(other).get_area()
-			var body := Rect2(Vector2(feet.x - 18.0 * _unit, head.y), Vector2(36.0 * _unit, maxf(1.0, feet.y - head.y)))
-			if rect.intersects(body):
-				score += 180.0
-			if score < best_score:
-				best_score = score
-				best_rect = rect
-		placed.append(best_rect)
-		var tip := head
-		if best_rect.position.y >= feet.y:
-			tip = feet + Vector2(0, 4.0 * _unit)
-		elif best_rect.end.y <= overhead + 1.0:
-			tip = Vector2(head.x, overhead)
-		if b["panel"] != best_rect or b["tip"] != tip:
-			b["panel"] = best_rect
-			b["tip"] = tip
+		var half_body := maxf(12.0 * _unit, absf(_point(f, Vector2(24, 0)).x - feet.x))
+		var body := Rect2(Vector2(feet.x - half_body, head.y), Vector2(half_body * 2.0, maxf(1.0, feet.y - head.y)))
+		bodies.append(body)
+		active.append({"bubble": b, "head": head, "feet": feet, "body": body})
+
+	_nearby_bodies.clear()
+	if not active.is_empty():
+		var lord = _lord()
+		var nearby: Array = field.fighters_on(_lord_location())
+		if _lord_location() == Zones.TOWER:
+			nearby = field.fighters.values()
+		for other in nearby:
+			if not _alive(other) or other == lord:
+				continue
+			if other.position.distance_squared_to(lord.position) > 650.0 * 650.0:
+				continue
+			var feet := _point(other, Vector2.ZERO)
+			var head := _point(other, Vector2(0, -60))
+			var half_w := 16.0 * _unit
+			_nearby_bodies.append(Rect2(Vector2(feet.x - half_w, head.y), Vector2(half_w * 2.0, maxf(1.0, feet.y - head.y))))
+			if _nearby_bodies.size() >= 24:
+				break
+
+	var options: Array = []
+	for item in active:
+		var candidates := _placement_options(item, bodies, bounds, zoom_rect)
+		if active.size() > 1 and candidates.size() > 8:
+			candidates.sort_custom(func(a, b): return float(a["score"]) < float(b["score"]))
+			candidates.resize(8)
+		options.append(candidates)
+
+	var chosen: Array = []
+	if active.size() == 1:
+		chosen = [0]
+	elif active.size() == 2:
+		var best := INF
+		chosen = [0, 0]
+		var first: Array = options[0]
+		var second: Array = options[1]
+		for i in first.size():
+			var r1: Rect2 = first[i]["rect"]
+			for j in second.size():
+				var r2: Rect2 = second[j]["rect"]
+				var score := float(first[i]["score"]) + float(second[j]["score"])
+				if r1.grow(4.0 * _unit).intersects(r2):
+					score += 5000.0 + r1.intersection(r2).get_area()
+				if r1.grow(2.0).has_point(second[j]["tip"]) or r2.grow(2.0).has_point(first[j]["tip"]):
+					score += 800.0
+				if _tail_crosses(r1, first[i]["tip"], r2) or _tail_crosses(r2, second[j]["tip"], r1):
+					score += 1200.0
+				if score < best:
+					best = score
+					chosen = [i, j]
+
+	for i in active.size():
+		var b: Dictionary = active[i]["bubble"]
+		var index: int = chosen[i]
+		var option: Dictionary = options[i][index]
+		b["choice"] = int(option["index"])
+		if b["panel"] != option["rect"] or b["tip"] != option["tip"]:
+			b["panel"] = option["rect"]
+			b["tip"] = option["tip"]
 			_dirty = true
 	if _dirty:
 		queue_redraw()
 		_dirty = false
+
+
+func _tail_crosses(rect: Rect2, tip: Vector2, other: Rect2) -> bool:
+	var start := Vector2(clampf(tip.x, rect.position.x, rect.end.x), clampf(tip.y, rect.position.y, rect.end.y))
+	for t in [0.25, 0.5, 0.75]:
+		if other.has_point(start.lerp(tip, t)):
+			return true
+	return false
+
+
+func _placement_options(item: Dictionary, bodies: Array[Rect2], bounds: Rect2, zoom_rect: Rect2) -> Array:
+	var b: Dictionary = item["bubble"]
+	var f = b["speaker"]
+	var bs: Vector2 = b["size"]
+	var head: Vector2 = item["head"]
+	var feet: Vector2 = item["feet"]
+	var body: Rect2 = item["body"]
+	var gap := 11.0 * _unit
+	var overhead := head.y
+	var label = f.get("_name_label")
+	var bar = f.get("_hp_bar")
+	var plate := Rect2()
+	if label != null and is_instance_valid(label) and label.is_visible_in_tree():
+		var p := _point(f, label.position)
+		overhead = minf(overhead, p.y)
+		plate = Rect2(Vector2(head.x - 65.0 * _unit, p.y), Vector2(130.0 * _unit, maxf(1.0, head.y - p.y)))
+	if bar != null and is_instance_valid(bar) and bar.is_visible_in_tree():
+		overhead = minf(overhead, _point(f, bar.position).y)
+	var mid := (head.y + feet.y) * 0.5
+	var candidates: Array[Vector2] = [
+		Vector2(head.x - bs.x * 0.5, overhead - gap - bs.y),
+		Vector2(body.end.x + gap, mid - bs.y * 0.5),
+		Vector2(body.position.x - gap - bs.x, mid - bs.y * 0.5),
+		Vector2(head.x - bs.x * 0.5, feet.y + gap),
+		Vector2(body.end.x + gap, head.y - bs.y - gap * 0.5),
+		Vector2(body.position.x - gap - bs.x, head.y - bs.y - gap * 0.5),
+		Vector2(head.x - bs.x * 0.5, head.y - gap - bs.y),
+		Vector2(body.end.x + gap, feet.y + gap * 0.5),
+		Vector2(body.position.x - gap - bs.x, feet.y + gap * 0.5),
+		Vector2(head.x - bs.x * 0.5, overhead - gap * 2.0 - bs.y * 2.0),
+		Vector2(head.x - bs.x + 24.0 * _unit, head.y - gap - bs.y),
+		Vector2(head.x - 24.0 * _unit, head.y - gap - bs.y),
+		Vector2(head.x - bs.x + 24.0 * _unit, feet.y + gap),
+		Vector2(head.x - 24.0 * _unit, feet.y + gap),
+		Vector2(body.end.x + gap, head.y - bs.y * 0.5 - 35.0 * _unit),
+		Vector2(body.position.x - gap - bs.x, head.y - bs.y * 0.5 - 35.0 * _unit),
+	]
+	var result: Array = []
+	for i in candidates.size():
+		var pos := candidates[i]
+		pos.x = clampf(pos.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x - bs.x))
+		pos.y = clampf(pos.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - bs.y))
+		var rect := Rect2(pos, bs)
+		var tip := head
+		if rect.end.y <= head.y + 1.0:
+			tip = head
+			if plate.size.y > 0.0 and rect.end.y <= overhead + 1.0 and head.x >= rect.position.x and head.x <= rect.end.x:
+				tip = Vector2(head.x, overhead)
+		elif rect.position.y >= feet.y - 1.0:
+			tip = feet + Vector2(0, 2.0 * _unit)
+		elif rect.end.x <= body.get_center().x:
+			tip = Vector2(body.position.x, mid)
+		elif rect.position.x >= body.get_center().x:
+			tip = Vector2(body.end.x, mid)
+		var nearest := Vector2(clampf(tip.x, rect.position.x, rect.end.x), clampf(tip.y, rect.position.y, rect.end.y))
+		var score := nearest.distance_to(tip) * 1.4 / _unit
+		match i:
+			0:
+				score += 8.0
+			1, 2:
+				score += 18.0
+			3:
+				score += 30.0
+			4, 5:
+				score += 25.0
+			6:
+				score += 0.0
+			7, 8:
+				score += 40.0
+			9:
+				score += 65.0
+			_:
+				score += 35.0
+		if int(b.get("choice", -1)) == i:
+			score -= 15.0
+		if rect.intersects(zoom_rect):
+			score += 3000.0
+		for other_body in bodies:
+			if rect.intersects(other_body):
+				score += 900.0 + rect.intersection(other_body).get_area() * 0.1
+		for nearby_body in _nearby_bodies:
+			if rect.intersects(nearby_body):
+				score += 160.0
+		if plate.size.y > 0.0 and rect.intersects(plate):
+			score += 45.0
+		if rect.grow(1.0).has_point(tip):
+			score += 900.0
+		result.append({"rect": rect, "tip": tip, "score": score, "index": i})
+	return result
 
 
 func _draw() -> void:
@@ -722,6 +895,10 @@ func _draw() -> void:
 				var y := clampf(tip.y, rect.position.y + half + 6.0, rect.end.y - half - 6.0)
 				a = Vector2(rect.end.x - 2.0, y - half)
 				c = Vector2(rect.end.x - 2.0, y + half)
+			var base := (a + c) * 0.5
+			var max_tail := 20.0 * _unit
+			if base.distance_to(tip) > max_tail:
+				tip = base + (tip - base).normalized() * max_tail
 			draw_colored_polygon(PackedVector2Array([a, tip, c]), style.bg_color)
 			draw_line(a, tip, style.border_color, 2.0, true)
 			draw_line(c, tip, style.border_color, 2.0, true)
