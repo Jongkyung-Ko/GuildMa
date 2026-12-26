@@ -385,22 +385,37 @@ func _check_siege_combat(sr: Node, gs: Node) -> bool:
 	if not bool(buffed.get("ok", false)):
 		_fail("siege combat party buff %s" % str(buffed))
 		return false
-	var bomb: Dictionary = combat.use_combat_item("bomb_low")
-	if not bool(bomb.get("ok", false)):
-		_fail("siege combat bomb %s" % str(bomb))
+	gs.add_item("potion_hp_s", 1)
+	for iid in ["bomb_low", "bomb_mid", "bomb_high", "summon_goblin", "bot_mage", "elf_summon_dragon"]:
+		gs.add_item(iid, 1)
+		var before := int(gs.inventory_qty(iid))
+		var refused: Dictionary = combat.use_combat_item(iid)
+		if bool(refused.get("ok", false)) or int(gs.inventory_qty(iid)) != before:
+			_fail("siege combat should refuse %s without spending: %s" % [iid, str(refused)])
+			return false
+	var bar := combat.find_child("CombatItemSlots", true, false)
+	if bar == null:
+		_fail("siege combat item slots missing")
 		return false
-	var goblin: Dictionary = combat.use_combat_item("summon_goblin")
-	if not bool(goblin.get("ok", false)):
-		_fail("siege combat summon %s" % str(goblin))
+	var saved_shortcut := str(gs.combat_item_shortcut(9))
+	gs.set_combat_item_shortcut(9, "bomb_high")
+	bar.call("_load_shortcuts")
+	bar.call("refresh_qty")
+	bar.open_slot(9)
+	var picks: Array = bar.picker_item_ids()
+	if str(bar.assigned_id(9)) != "" or not bar.is_picker_open():
+		_fail("siege combat shows blocked shortcut")
 		return false
-	var found := false
-	for a in combat.get_allies():
-		if a != null and is_instance_valid(a) and str(a.get("summon_item_id")) == "summon_goblin" and not bool(a.is_dead):
-			found = true
-			break
-	if not found:
-		_fail("siege combat summon missing")
+	if picks.has("bomb_low") or picks.has("summon_goblin") or not picks.has("potion_hp_s"):
+		_fail("siege combat picker contents: %s" % str(picks))
 		return false
+	if str(gs.combat_item_shortcut(9)) != "bomb_high":
+		_fail("siege combat erased saved shortcut")
+		return false
+	bar.call("_close_picker")
+	gs.set_combat_item_shortcut(9, saved_shortcut)
+	bar.call("_load_shortcuts")
+	bar.call("refresh_qty")
 	print("OK siege")
 	return true
 

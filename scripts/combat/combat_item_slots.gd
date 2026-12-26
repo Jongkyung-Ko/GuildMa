@@ -5,6 +5,7 @@ extends Control
 ## Empty slot: click opens the owned-item list and registers the pick.
 ## Registered slot: click uses that item. Each registered slot has its own X to clear.
 
+const SiegeItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 const SLOT_COUNT := 10
 const SLOT_COLS := 5
 const SLOT_ROWS := 2
@@ -59,7 +60,17 @@ func tray_height() -> float:
 func assigned_id(index: int) -> String:
 	if index < 0 or index >= _assigned.size():
 		return ""
-	return str(_assigned[index])
+	var item_id := str(_assigned[index])
+	## Hide blocked shortcuts during siege boss battles, preserving them for other battles.
+	if item_id != "" and GameState != null and _blocked_here(GameState.get_item(item_id)):
+		return ""
+	return item_id
+
+
+func _blocked_here(item: Dictionary) -> bool:
+	return _manager != null and is_instance_valid(_manager) \
+		and _manager.has_method("is_siege_combat") and bool(_manager.is_siege_combat()) \
+		and SiegeItemRules.is_blocked(item)
 
 
 func is_picker_open() -> bool:
@@ -116,7 +127,7 @@ func refresh_qty() -> void:
 		var btn: Button = _slots[i]
 		var icon: TextureRect = btn.get_node("Icon")
 		var qty: Label = btn.get_node("Qty")
-		var item_id := str(_assigned[i])
+		var item_id := assigned_id(i)
 		var clear_btn: Button = btn.get_node_or_null("Clear")
 		if item_id == "" or GameState == null:
 			icon.texture = null
@@ -566,7 +577,7 @@ func _owned_usable() -> Array:
 
 
 func _is_usable(item: Dictionary) -> bool:
-	if item.is_empty():
+	if item.is_empty() or _blocked_here(item):
 		return false
 	return float(item.get("heal", 0)) > 0.0 \
 		or float(item.get("heal_mp", 0)) > 0.0 \

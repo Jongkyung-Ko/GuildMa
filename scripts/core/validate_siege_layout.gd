@@ -799,100 +799,58 @@ func _check_siege_party_items(scene, field) -> void:
 	gs.add_item("summon_goblin", 2)
 	gs.add_item("summon_demon_king", 1)
 	gs.add_item("party_invuln", 1)
+	gs.add_item("potion_grade_up", 1)
+	var blocked: Array = []
+	for def in gs.catalog_items:
+		var iid := str(def.get("id", ""))
+		if float(def.get("bomb_damage", 0)) > 0.0 or str(def.get("summon_role", "")) != "":
+			blocked.append(iid)
+			if int(gs.inventory_qty(iid)) <= 0:
+				gs.add_item(iid, 1)
 	var side = scene.get("_side_panels") if scene != null else null
 	if side != null and side.has_method("_rebuild_items_from_inventory"):
 		side.call("_rebuild_items_from_inventory")
 	var lord_gate := str(field.battle.lord_gate)
 	var foes: Array = []
-	var other_foe = null
 	for f in field.fighters.values():
 		if f == null or not is_instance_valid(f) or bool(f.is_dead):
 			continue
-		if str(f.siege_side) != "def":
-			continue
-		f.hp = float(f.hp_max)
-		if f.get("_hp_bar") != null:
-			f._hp_bar.value = f.hp
-		if str(f.gate_id) == lord_gate:
+		if str(f.siege_side) == "def":
 			foes.append(f)
-		elif other_foe == null:
-			other_foe = f
-	if foes.is_empty() or other_foe == null:
-		_fail("siege party items: need defenders on lord gate and another gate")
+	if foes.is_empty():
+		_fail("siege party items: need defenders")
 		return
-	var hp0 := float(foes[0].hp)
-	var other_hp0 := float(other_foe.hp)
-	var bag_bomb := int(gs.inventory_qty("bomb_low"))
-	var bomb_res: Dictionary = scene.call("_use_siege_item", "bomb_low")
-	if not bool(bomb_res.get("ok", false)):
-		_fail("siege bomb refused: %s" % str(bomb_res.get("reason", "")))
+	var foe_hp: Array = []
+	for f in foes:
+		foe_hp.append(float(f.hp))
+	var fighter_count: int = field.fighters.size()
+	for iid in blocked:
+		var before := int(gs.inventory_qty(iid))
+		var res: Dictionary = scene.call("_use_siege_item", iid)
+		if bool(res.get("ok", false)) or int(gs.inventory_qty(iid)) != before:
+			_fail("siege should refuse %s without spending: %s" % [iid, str(res)])
+			return
+	for i in foes.size():
+		if absf(float(foes[i].hp) - float(foe_hp[i])) > 0.01:
+			_fail("blocked siege item damaged a defender")
+			return
+	if field.fighters.size() != fighter_count:
+		_fail("blocked siege item spawned a fighter")
 		return
-	if int(gs.inventory_qty("bomb_low")) != bag_bomb - 1:
-		_fail("siege bomb did not spend bag")
-		return
-	if float(foes[0].hp) >= hp0 - 0.5:
-		_fail("siege bomb did not damage defender (%.0f→%.0f)" % [hp0, float(foes[0].hp)])
-		return
-	if not bool(foes[0].bomb_flicker_active()):
-		_fail("siege bomb did not flicker defender")
-		return
-	if absf(float(other_foe.hp) - other_hp0) > 0.5:
-		_fail("siege bomb hit a gate without the lord (%.0f→%.0f)" % [other_hp0, float(other_foe.hp)])
-		return
-	_pass("siege bomb damages only the lord gate and flickers (%.0f→%.0f)" % [hp0, float(foes[0].hp)])
-	## Restore defenders so later gate checks still have a living line.
-	for f2 in foes:
-		if f2 == null or not is_instance_valid(f2):
-			continue
-		f2.hp = float(f2.hp_max)
-		f2.is_dead = false
-		if f2.get("_hp_bar") != null:
-			f2._hp_bar.value = f2.hp
-	var bag_summon := int(gs.inventory_qty("summon_goblin"))
-	var sum_res: Dictionary = scene.call("_use_siege_item", "summon_goblin")
-	if not bool(sum_res.get("ok", false)):
-		_fail("siege summon refused: %s" % str(sum_res.get("reason", "")))
-		return
-	if int(gs.inventory_qty("summon_goblin")) != bag_summon - 1:
-		_fail("siege summon did not spend bag")
-		return
-	field.sync()
-	var found = null
-	for uid in field.fighters.keys():
-		var fighter = field.fighters[uid]
-		if fighter != null and is_instance_valid(fighter) and str(fighter.get("summon_item_id")) == "summon_goblin" and not bool(fighter.is_dead):
-			found = fighter
-			break
-	if found == null:
-		_fail("siege summon vanished after sync")
-		return
-	if str(found.siege_side) != "atk":
-		_fail("siege summon side %s" % str(found.siege_side))
-		return
-	var again: Dictionary = scene.call("_use_siege_item", "summon_goblin")
-	if bool(again.get("ok", false)) or int(gs.inventory_qty("summon_goblin")) != bag_summon - 1:
-		_fail("duplicate siege summon should refuse without spending")
-		return
-	_pass("siege summon stays on the field and duplicate use refuses")
-	var king: Dictionary = scene.call("_use_siege_item", "summon_demon_king")
-	if not bool(king.get("ok", false)):
-		_fail("timed siege summon refused: %s" % str(king.get("reason", "")))
-		return
-	var timed = null
-	for uid2 in field.fighters.keys():
-		var fighter2 = field.fighters[uid2]
-		if fighter2 != null and is_instance_valid(fighter2) and str(fighter2.get("summon_item_id")) == "summon_demon_king":
-			timed = fighter2
-			break
-	if timed == null or float(timed.get("summon_time_left")) <= 0.0:
-		_fail("timed siege summon missing duration")
-		return
-	timed.summon_time_left = 0.05
-	field.call("_tick_summons", 0.1)
-	if not bool(timed.is_dead):
-		_fail("timed siege summon did not expire")
-		return
-	_pass("timed siege summon expires")
+	_pass("siege refuses all %d bombs and summon items without spending" % blocked.size())
+	if side != null:
+		var shown: Array = []
+		for it in side.items:
+			shown.append(str(it.get("id", "")))
+		for iid in blocked + ["potion_grade_up"]:
+			if shown.has(iid):
+				_fail("unusable item shown in siege tray: %s" % iid)
+				return
+		for iid in ["potion_hp_s", "potion_mp_s", "party_invuln", "siege_trebuchet"]:
+			if not shown.has(iid):
+				_fail("usable item missing from siege tray: %s" % iid)
+				return
+		_pass("siege tray shows only usable items")
 	gs.add_item("party_atk_x2", 1)
 	gs.add_item("party_def_x2", 1)
 	var lord_ally = null
