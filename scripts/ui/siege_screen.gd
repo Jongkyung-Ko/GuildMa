@@ -543,8 +543,8 @@ func _build_hotspots() -> void:
 	_start_btn = Button.new()
 	_start_btn.name = "StartBattleButton"
 	_start_btn.text = "전투 시작"
-	_start_btn.position = Vector2(1188, 852)
-	_start_btn.size = Vector2(210, 52)
+	_start_btn.position = Vector2(1174, 856)
+	_start_btn.size = Vector2(184, 48)
 	_start_btn.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(_start_btn)
 	UIStyle.apply_font(_start_btn, 16)
@@ -942,11 +942,11 @@ func _open_deploy() -> void:
 
 func _build_bottom_live() -> void:
 	## Overlay live values on the locked bottom chrome without moving icons.
-	_bottom_reserve = _make_bottom_label(Rect2(198, 854, 96, 36), "0 / 50", Color(1.0, 0.86, 0.35))
+	_bottom_reserve = _make_bottom_label(Rect2(195, 864, 100, 35), "0 / 50", Color(1.0, 0.86, 0.35))
 	_bottom_gate = OptionButton.new()
 	_bottom_gate.name = "BottomGateSelect"
-	_bottom_gate.position = Vector2(448, 854)
-	_bottom_gate.size = Vector2(128, 40)
+	_bottom_gate.position = Vector2(472, 862)
+	_bottom_gate.size = Vector2(108, 38)
 	_bottom_gate.focus_mode = Control.FOCUS_NONE
 	_bottom_gate.z_index = 28
 	for g in ["서문", "중문", "동문"]:
@@ -970,7 +970,7 @@ func _make_bottom_label(rect: Rect2, text: String, color: Color) -> Label:
 	var cover := ColorRect.new()
 	cover.position = rect.position
 	cover.size = rect.size
-	cover.color = Color(0.07, 0.09, 0.12, 0.96)
+	cover.color = Color(0.055, 0.078, 0.11, 1.0)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.z_index = 27
 	_design.add_child(cover)
@@ -1026,9 +1026,10 @@ func _make_bottom_digit(rect: Rect2, text: String) -> Label:
 
 func _style_bottom_option(opt: OptionButton) -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.1, 0.14, 0.96)
+	sb.bg_color = Color(0.06, 0.09, 0.13, 1.0)
 	sb.border_color = Color(0.55, 0.6, 0.7, 0.7)
-	sb.set_border_width_all(1)
+	## The underlying bar already draws the selector border.
+	sb.set_border_width_all(0)
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8

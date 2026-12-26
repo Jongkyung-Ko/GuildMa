@@ -40,8 +40,8 @@ const TOWER_CORRIDOR := {
 }
 ## 중문 defenders used to stand on the plaza. Their chamber now starts below the keep.
 const CENTER_INSIDE_TOP := 1860.0
-## Tower HP plate sits in the lower part of the circle, below the garrison ring.
-const TOWER_HP_RECT := Rect2(2014, 1720, 280, 66)
+## Tower HP plate sits northwest of the circle, clear of combat areas.
+const TOWER_HP_RECT := Rect2(1686, 1060, 220, 58)
 
 
 static func gate_center(gate: String) -> Vector2:
@@ -262,8 +262,8 @@ static func clamp_point(point: Vector2, rects: Array) -> Vector2:
 
 
 ## Feet exclusion that also keeps character sprites off the tall statue artwork.
-const STATUE_CLEAR_CENTER := Vector2(2154, 1426)
-const STATUE_CLEAR_RADII := Vector2(145, 180)
+const STATUE_CLEAR_CENTER := Vector2(2154, 1418)
+const STATUE_CLEAR_RADII := Vector2(165, 192)
 
 
 static func statue_clear_distance(point: Vector2) -> float:

@@ -51,6 +51,7 @@ func setup(p_battle, p_actors: Node) -> void:
 	_ensure_doors()
 	## Run after fighter movement so one field pass can separate the crowd.
 	process_physics_priority = 64
+	RenderingServer.frame_pre_draw.connect(_guard_nameplates)
 
 
 func set_context(fighter) -> void:
@@ -1374,7 +1375,7 @@ func layout_nameplates() -> void:
 					if pass_index == 0:
 						off.x += base_shift
 					var rect := Rect2(f.position + Vector2(off.x - width * 0.5, off.y - 2.0), Vector2(width, 32.0))
-					if not Zones.rect_in_display_area(area, rect):
+					if area.is_empty() or not Zones.rect_in_display_area(area, rect):
 						continue
 					if has_view and not view_rect.encloses(rect):
 						continue
@@ -1404,7 +1405,7 @@ func layout_nameplates() -> void:
 			## Temporarily hide a label only when every nearby position would overlap
 			## another label, a boundary, or a character. It returns when space opens.
 			var show_label := best_hit < INF
-			if show_label and not clean and best_hit >= 4000.0:
+			if show_label and not clean and fighting and best_hit >= 4000.0:
 				show_label = false
 			if f.get("_name_label") != null:
 				f._name_label.visible = show_label
@@ -1412,6 +1413,49 @@ func layout_nameplates() -> void:
 				f._hp_bar.visible = show_label
 			if show_label:
 				placed.append(chosen_rect.grow(2.0))
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_guard_nameplates):
+		RenderingServer.frame_pre_draw.disconnect(_guard_nameplates)
+
+
+func _guard_nameplates() -> void:
+	## Movement after layout must not leave a label across a zone or another label.
+	var visible_rects: Array = []
+	for f in fighters.values():
+		if f == null or not is_instance_valid(f) or bool(f.is_dead) or not (f is FighterScript):
+			continue
+		var label = f.get("_name_label")
+		if label == null or not label.visible:
+			continue
+		var width := _name_width(f)
+		var rect := Rect2(
+			f.position + Vector2(label.position.x + 110.0 - width * 0.5, label.position.y - 2.0),
+			Vector2(width, 32.0)
+		)
+		var area := Zones.display_area(str(f.gate_id), f.position)
+		var invalid := area.is_empty() or not Zones.rect_in_display_area(area, rect)
+		if view_rect.size.x > 1.0 and not view_rect.encloses(rect):
+			invalid = true
+		if not invalid:
+			for key in _doors:
+				var chrome := _gate_chrome_rect(str(key))
+				if chrome.size.x > 0.0 and rect.intersects(chrome):
+					invalid = true
+					break
+		if not invalid:
+			for prev in visible_rects:
+				if rect.intersects(prev):
+					invalid = true
+					break
+		if invalid:
+			label.visible = false
+			if f.get("_hp_bar") != null:
+				f._hp_bar.visible = false
+			_plate_sig = ""
+		else:
+			visible_rects.append(rect)
 
 
 func _name_width(fighter) -> float:
@@ -1954,9 +1998,9 @@ func _ensure_tower() -> void:
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.z_as_relative = false
 	chip.z_index = 22
-	chip.size = Vector2(280, 66)
-	## Lower part of the circular keep, visible when the camera centers on the statue.
-	chip.position = Vector2(-140, 274)
+	chip.size = Vector2(220, 58)
+	## Northwest of the keep, outside all combat areas and entrance roads.
+	chip.position = Vector2(-468, -386)
 	chip.color = Color(0.04, 0.05, 0.08, 0.72)
 	tower.add_child(chip)
 	var bar_bg := ColorRect.new()
@@ -1964,8 +2008,8 @@ func _ensure_tower() -> void:
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_bg.z_as_relative = false
 	bar_bg.z_index = 22
-	bar_bg.size = Vector2(220, 18)
-	bar_bg.position = Vector2(-110, 316)
+	bar_bg.size = Vector2(200, 12)
+	bar_bg.position = Vector2(-458, -346)
 	bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
 	tower.add_child(bar_bg)
 	var bar := ColorRect.new()
@@ -1973,8 +2017,8 @@ func _ensure_tower() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.z_as_relative = false
 	bar.z_index = 22
-	bar.size = Vector2(220, 18)
-	bar.position = Vector2(-110, 316)
+	bar.size = Vector2(200, 12)
+	bar.position = Vector2(-458, -346)
 	bar.color = Color(0.72, 0.84, 0.95, 0.98)
 	tower.add_child(bar)
 	var lbl := Label.new()
@@ -1982,11 +2026,11 @@ func _ensure_tower() -> void:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.z_as_relative = false
 	lbl.z_index = 22
-	lbl.position = Vector2(-140, 274)
-	lbl.size = Vector2(280, 40)
+	lbl.position = Vector2(-468, -384)
+	lbl.size = Vector2(220, 36)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 30)
+	lbl.add_theme_font_size_override("font_size", 22)
 	lbl.add_theme_color_override("font_color", Color(0.86, 0.94, 1.0))
 	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.98))
 	lbl.add_theme_constant_override("outline_size", 8)
