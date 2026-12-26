@@ -18,6 +18,7 @@ const BGM_KEYS := {
 	"combat_boss": "res://assets/audio/music/boss_battle_bgm.mp3",
 	"credits": "res://assets/audio/music/ending_credits_bgm.mp3",
 	"town": "res://assets/audio/music/morning_dew_on_stone.mp3",
+	"castle": "res://assets/audio/music/the_heros_respite.mp3",
 }
 
 
