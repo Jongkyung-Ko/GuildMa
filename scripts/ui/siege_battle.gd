@@ -5,19 +5,30 @@ class_name SiegeBattle
 ## Defenders reuse existing guild member stats. Combat stays on the map (no separate scene).
 
 const GATES := ["서문", "중문", "동문"]
+const TOWER := "탑"
 const MAX_PER_GATE := 10
+const MAX_TOWER := 10
 ## Fallback when a castle has no occupying-guild row.
 const ENEMY_GUILD_FALLBACK := "아이언월"
 var ENEMY_GUILD: String = ENEMY_GUILD_FALLBACK
 var castle_id: String = ""
 ## Gate job mix from occupying-guild design: tank 2 / healer 2 / mage 2 / dps 4.
 const GATE_JOB_QUOTA := {"tank": 2, "healer": 2, "mage": 2, "dps": 4}
-## ~100s under ~10 early DPS/mage swingers (atk floor after GATE_DEF).
-const GATE_HP_MAX := 800.0
+## Eldria fallback when a castle row has no level band.
+const FALLBACK_SIEGE_LEVEL := 36
+## Unbuffed C-grade DPS chip at the castle level, times 4 swingers for ~80s.
+const GATE_SWINGERS := 4.0
+const GATE_SWING_ASPD := 1.2
+const GATE_TARGET_SEC := 80.0
+const TOWER_HP_MULT := 3.0
+var GATE_HP_MAX := 1850.0
+var TOWER_HP_MAX := 5550.0
 const GATE_DEF := 10.0
-## Capture every gate before this clock runs out.
+const TOWER_DEF := 10.0
+## Break one gate and the keep before this clock runs out.
 const TIME_LIMIT_SEC := 600.0
 const DEF_ARCHERS_PER_GATE := 3
+var siege_level: int = FALLBACK_SIEGE_LEVEL
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 ## Same painted passages as the lane mouths.
@@ -29,6 +40,7 @@ var defenders: Dictionary = {}
 var occupying_reserves: Array = []
 var _reserve_seq: int = 0
 var gate_hp: Dictionary = {}
+var tower_hp: float = 5550.0
 var lord_gate: String = "중문"
 var roster: Array = []
 var lord: Dictionary = {}
@@ -49,10 +61,9 @@ var outcome_reason: String = ""
 
 func setup() -> void:
 	attackers = {"서문": [], "중문": [], "동문": []}
-	defenders = {"서문": [], "중문": [], "동문": []}
+	defenders = {"서문": [], "중문": [], "동문": [], TOWER: []}
 	occupying_reserves = []
 	_reserve_seq = 0
-	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
 	incapacitated = {}
 	def_lord = {}
 	def_lord_gate = "중문"
@@ -63,11 +74,41 @@ func setup() -> void:
 	outcome_reason = ""
 	_load_roster()
 	_bind_occupying_guild()
+	_apply_structure_hp()
 	_spawn_defenders()
 	_spawn_def_lord()
-	log_line = "수성 길드 %s — 성문 격파 + 성 안 길드원 전멸이 승리 조건 · 예비 %d명 · 제한 %d분" % [
+	log_line = "수성 길드 %s — 성문 격파 후 중앙 탑 파괴가 승리 조건 · 예비 %d명 · 제한 %d분" % [
 		ENEMY_GUILD, occupying_reserves.size(), int(TIME_LIMIT_SEC / 60.0)
 	]
+
+
+static func gate_chip_for_level(level: int) -> float:
+	## Same door chip a C-grade DPS lands after GATE_DEF.
+	var atk := 28.0 + 2.0 * float(maxi(level, 1) - 1)
+	return maxf(1.0, atk * 0.1 - GATE_DEF * 0.5)
+
+
+static func gate_hp_for_level(level: int) -> float:
+	var raw := GATE_TARGET_SEC * GATE_SWINGERS * GATE_SWING_ASPD * gate_chip_for_level(level)
+	return roundf(raw / 50.0) * 50.0
+
+
+func _apply_structure_hp() -> void:
+	siege_level = _castle_siege_level()
+	GATE_HP_MAX = gate_hp_for_level(siege_level)
+	TOWER_HP_MAX = GATE_HP_MAX * TOWER_HP_MULT
+	gate_hp = {"서문": GATE_HP_MAX, "중문": GATE_HP_MAX, "동문": GATE_HP_MAX}
+	tower_hp = TOWER_HP_MAX
+
+
+func _castle_siege_level() -> int:
+	var gs := _game_state()
+	if gs != null and castle_id != "" and gs.has_method("get_occupying_guild"):
+		var guild: Dictionary = gs.call("get_occupying_guild", castle_id)
+		var lv := int(guild.get("level_max", 0))
+		if lv > 0:
+			return lv
+	return FALLBACK_SIEGE_LEVEL
 
 
 func _game_state() -> Node:
@@ -215,11 +256,37 @@ func _spawn_occupying_defenders(members: Array) -> void:
 				break
 			if not filled:
 				break
-	## Remaining occupying members stay inside and refill a gate when a slot opens.
+	_fill_tower_from_pools(pools)
+	## Remaining occupying members stay inside and refill the tower, then a gate.
 	for job in ["tank", "healer", "mage", "dps"]:
 		for leftover in pools[job]:
 			if typeof(leftover) == TYPE_DICTIONARY:
 				occupying_reserves.append(leftover)
+
+
+func _fill_tower_from_pools(pools: Dictionary) -> void:
+	## Keep garrison uses the same job mix as a gate.
+	var slot := 0
+	for job in ["tank", "healer", "mage", "dps"]:
+		var need := int(GATE_JOB_QUOTA.get(job, 0))
+		for _i in range(need):
+			if pools[job].is_empty():
+				break
+			var src: Dictionary = pools[job].pop_front()
+			defenders[TOWER].append(_make_unit(src, "def_tower_%d" % slot, "def"))
+			slot += 1
+	while slot < MAX_TOWER:
+		var filled := false
+		for job in ["dps", "tank", "healer", "mage"]:
+			if pools[job].is_empty():
+				continue
+			var extra: Dictionary = pools[job].pop_front()
+			defenders[TOWER].append(_make_unit(extra, "def_tower_%d" % slot, "def"))
+			slot += 1
+			filled = true
+			break
+		if not filled:
+			break
 
 
 func named_defender_count(gate: String) -> int:
@@ -236,7 +303,11 @@ func named_defender_count(gate: String) -> int:
 
 
 func reinforce_defenders() -> void:
-	## Design: 20 reserves fill empty named slots (max 10 per gate).
+	## Reserves refill the keep first, then empty named gate slots.
+	while named_defender_count(TOWER) < MAX_TOWER and not occupying_reserves.is_empty():
+		var tower_src: Dictionary = occupying_reserves.pop_front()
+		_reserve_seq += 1
+		defenders[TOWER].append(_make_unit(tower_src, "def_reserve_%d" % _reserve_seq, "def"))
 	for gate in GATES:
 		while named_defender_count(gate) < MAX_PER_GATE and not occupying_reserves.is_empty():
 			var src: Dictionary = occupying_reserves.pop_front()
@@ -249,6 +320,7 @@ func living_castle_defenders() -> int:
 	var n := occupying_reserves.size()
 	for gate in GATES:
 		n += living_count(defenders.get(gate, []))
+	n += living_count(defenders.get(TOWER, []))
 	if is_def_lord_alive():
 		n += 1
 	return n
@@ -268,6 +340,10 @@ func _spawn_mirrored_defenders() -> void:
 			n += 1
 			var unit := _make_unit(src, "def_%s_%d" % [gate, i], "def")
 			defenders[gate].append(unit)
+	for i in range(MAX_TOWER):
+		var tower_src: Dictionary = roster[n % roster.size()]
+		n += 1
+		defenders[TOWER].append(_make_unit(tower_src, "def_tower_%d" % i, "def"))
 
 
 func _defender_archer_level() -> int:
@@ -657,6 +733,17 @@ func all_gates_breached() -> bool:
 	return true
 
 
+func any_gate_breached() -> bool:
+	for gate in GATES:
+		if float(gate_hp.get(gate, 0.0)) <= 0.0:
+			return true
+	return false
+
+
+func tower_standing() -> bool:
+	return tower_hp > 0.0
+
+
 func is_lord_dead() -> bool:
 	if lord.is_empty():
 		return false
@@ -687,8 +774,8 @@ func tick(dt: float, _commands: Dictionary = {}, _buffs: Dictionary = {}) -> voi
 		_set_outcome("lose", "군주가 전사해 공성전이 패배했습니다.")
 		return
 	reinforce_defenders()
-	if all_gates_breached() and all_castle_defenders_defeated():
-		_set_outcome("win", "모든 성문을 격파하고 성 안의 길드원을 모두 쓰러뜨렸습니다.")
+	if any_gate_breached() and not tower_standing():
+		_set_outcome("win", "성문을 격파하고 중앙 탑을 파괴했습니다.")
 		return
 	if elapsed_sec >= TIME_LIMIT_SEC:
 		_set_outcome("lose", "제한 시간 10분이 지나 공성전이 패배했습니다.")
@@ -712,11 +799,15 @@ func slot_pos(gate: String, faction: String, index: int) -> Vector2:
 
 
 func lord_pos() -> Vector2:
+	if lord_gate == TOWER:
+		return Zones.TOWER_CENTER + Vector2(0, 150)
 	var base: Vector2 = ANCHOR.get(lord_gate, Vector2(2144, 1552))
 	return base + Vector2(0, -90)
 
 
 func def_lord_pos() -> Vector2:
+	if def_lord_gate == TOWER:
+		return Zones.TOWER_CENTER + Vector2(0, -150)
 	var base: Vector2 = ANCHOR.get(def_lord_gate, Vector2(2144, 1552))
 	return base + Vector2(0, 90)
 
@@ -729,4 +820,7 @@ func nearest_gate(plate: Vector2, max_dist: float = 220.0) -> String:
 		if d < best_d:
 			best_d = d
 			best = gate
+	var tower_d: float = plate.distance_to(Zones.TOWER_CENTER)
+	if tower_d < best_d and tower_d <= max_dist + 80.0:
+		return TOWER
 	return best

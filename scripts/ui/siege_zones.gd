@@ -20,6 +20,23 @@ const GATE_CENTER := {
 	"중문": Vector2(2145, 2160),
 	"동문": Vector2(3400, 1392),
 }
+## Central plaza / keep on the shared 4288×3104 plates.
+const TOWER := "탑"
+const TOWER_CENTER := Vector2(2154, 1446)
+## Walkable keep. South edge stays above the shortened 중문 chamber.
+const TOWER_RECT := Rect2(1840, 1140, 628, 600)
+## Statue plinth. Garrison slots stand on the ring around it.
+const TOWER_STATUE_RADIUS := 92.0
+const TOWER_SLOT_RADIUS := 258.0
+const TOWER_INNER_RADIUS := 168.0
+## Inner roads that join each gate chamber to the keep. Each rect overlaps both ends.
+const TOWER_CORRIDOR := {
+	"서문": Rect2(1600, 1300, 280, 184),
+	"동문": Rect2(2440, 1300, 200, 184),
+	"중문": Rect2(1960, 1710, 388, 90),
+}
+## 중문 defenders used to stand on the plaza. Their chamber now starts below the keep.
+const CENTER_INSIDE_TOP := 1768.0
 
 
 static func gate_center(gate: String) -> Vector2:
@@ -30,8 +47,12 @@ static func gates() -> PackedStringArray:
 	return PackedStringArray(["서문", "중문", "동문"])
 
 
+static func is_tower(gate: String) -> bool:
+	return gate == TOWER
+
+
 static func horizontal(gate: String) -> bool:
-	return gate != "중문"
+	return gate != "중문" and gate != TOWER
 
 
 static func outside_is_low(gate: String) -> bool:
@@ -76,9 +97,70 @@ static func _build_zone(gate: String) -> Dictionary:
 			var mouth := Rect2(center.x - MOUTH_SPAN * 0.5, center.y - MOUTH_DEPTH * 0.5, MOUTH_SPAN, MOUTH_DEPTH)
 			var inside_end := mouth.position.y + 120.0
 			var chamber_x := center.x - 339.5
-			var inside := Rect2(chamber_x, inside_end - 650.0, 679, 650)
+			## Leave the central plaza clear for the tower garrison.
+			var inside := Rect2(chamber_x, CENTER_INSIDE_TOP, 679, inside_end - CENTER_INSIDE_TOP)
 			var outside := Rect2(chamber_x, inside_end + STAGE_GAP, 679, 650)
 			return {"inside": inside, "mouth": mouth, "outside": outside}
+
+
+static func tower_zone() -> Dictionary:
+	return {
+		"keep": TOWER_RECT,
+		"center": TOWER_CENTER,
+		"corridors": TOWER_CORRIDOR,
+	}
+
+
+static func tower_corridor(gate: String) -> Rect2:
+	return TOWER_CORRIDOR.get(gate, Rect2())
+
+
+static func in_tower(point: Vector2) -> bool:
+	return TOWER_RECT.has_point(point)
+
+
+static func in_corridor(point: Vector2) -> bool:
+	for gate in TOWER_CORRIDOR.keys():
+		if (TOWER_CORRIDOR[gate] as Rect2).has_point(point):
+			return true
+	return false
+
+
+static func in_interior_link(point: Vector2) -> bool:
+	return in_tower(point) or in_corridor(point)
+
+
+static func tower_slot(index: int) -> Vector2:
+	## Two rings of five around the statue. The north road stays open for the keep HP plate.
+	## Support ranks (index >= 10) step farther out on the outer ring.
+	var start := deg_to_rad(-18.0)
+	var span := deg_to_rad(216.0)
+	var rank := int(index / 10)
+	var local := posmod(index, 10)
+	var on_outer := (local % 2) == 0
+	var k := int(local / 2)
+	var ang := start + span * float(k) / 4.0
+	if not on_outer:
+		ang += span / 8.0
+	var ring := TOWER_INNER_RADIUS
+	if on_outer:
+		ring = TOWER_SLOT_RADIUS + float(rank) * 28.0
+	elif rank > 0:
+		ring = TOWER_INNER_RADIUS + float(rank) * 28.0
+	var spot := TOWER_CENTER + Vector2(cos(ang), sin(ang)) * ring
+	return clamp_point(spot, [TOWER_RECT])
+
+
+static func tower_approach(gate: String, point: Vector2) -> Vector2:
+	## Step onto this gate's inner road before crossing the plaza.
+	if in_tower(point):
+		return TOWER_CENTER
+	var corridor := tower_corridor(gate)
+	if corridor.size.x > 1.0 and corridor.has_point(point):
+		return TOWER_CENTER
+	if corridor.size.x > 1.0:
+		return corridor.get_center()
+	return TOWER_CENTER
 
 
 static func outer_mouth(gate: String) -> Rect2:
@@ -99,24 +181,34 @@ static func inner_mouth(gate: String) -> Rect2:
 	return Rect2(mouth.position, Vector2(mouth.size.x, mouth.size.y * 0.55))
 
 
-static func allowed(gate: String, side: String, engaged: bool, breached: bool = false) -> Array:
+static func allowed(gate: String, side: String, engaged: bool, breached: bool = false, can_tower: bool = false) -> Array:
+	if is_tower(gate):
+		return [TOWER_RECT]
 	var z := of(gate)
+	var rects: Array = []
 	if not engaged:
 		if side == "def":
-			return [z.inside]
-		if side == "lord":
-			return [z.outside]
-		return [z.outside]
-	# Closed door: neither side may pass through the mouth.
-	# Attackers stay outside (can still reach the outer door edge).
-	# Defenders stay inside (ranged/magic fire over the wall).
-	if not breached:
+			rects = [z.inside]
+		else:
+			rects = [z.outside]
+	elif not breached:
+		# Closed door: neither side may pass through the mouth.
+		# Attackers stay outside (can still reach the outer door edge).
+		# Defenders stay inside (ranged/magic fire over the wall).
 		if side == "def":
-			return [z.inside]
-		return [z.outside]
-	if side == "def":
-		return [z.inside, z.mouth]
-	return [z.outside, z.mouth, z.inside]
+			rects = [z.inside]
+		else:
+			rects = [z.outside]
+	elif side == "def":
+		rects = [z.inside, z.mouth]
+	else:
+		rects = [z.outside, z.mouth, z.inside]
+	if can_tower:
+		var corridor := tower_corridor(gate)
+		if corridor.size.x > 1.0:
+			rects.append(corridor)
+		rects.append(TOWER_RECT)
+	return rects
 
 
 static func contains(rects: Array, point: Vector2) -> bool:
@@ -148,6 +240,12 @@ static func closest_on_rect(r: Rect2, point: Vector2) -> Vector2:
 
 
 static func chamber(gate: String, point: Vector2) -> String:
+	if is_tower(gate):
+		return "keep" if in_tower(point) else ""
+	if in_tower(point):
+		return "keep"
+	if tower_corridor(gate).has_point(point):
+		return "road"
 	var z := of(gate)
 	if (z.mouth as Rect2).has_point(point):
 		return "mouth"
@@ -159,8 +257,12 @@ static func chamber(gate: String, point: Vector2) -> String:
 
 
 static func needs_mouth(gate: String, a: Vector2, b: Vector2) -> bool:
+	if is_tower(gate):
+		return false
 	var ca := chamber(gate, a)
 	var cb := chamber(gate, b)
+	if ca == "keep" or cb == "keep" or ca == "road" or cb == "road":
+		return false
 	if ca == "" or cb == "":
 		return true
 	if ca == "mouth" or cb == "mouth":
@@ -169,11 +271,15 @@ static func needs_mouth(gate: String, a: Vector2, b: Vector2) -> bool:
 
 
 static func mouth_center(gate: String) -> Vector2:
+	if is_tower(gate):
+		return TOWER_CENTER
 	return (of(gate).mouth as Rect2).get_center()
 
 
 static func lord_appear(gate: String) -> Vector2:
 	## Attacker side of the mouth, so the lord pops in beside that gate.
+	if is_tower(gate):
+		return TOWER_CENTER + Vector2(0, 150)
 	var mouth: Rect2 = of(gate).mouth
 	if horizontal(gate):
 		if outside_is_low(gate):
@@ -184,6 +290,8 @@ static func lord_appear(gate: String) -> Vector2:
 
 static func def_lord_appear(gate: String) -> Vector2:
 	## Defender side of the mouth — fortress lord stands just inside the gate.
+	if is_tower(gate):
+		return TOWER_CENTER + Vector2(0, -150)
 	var mouth: Rect2 = of(gate).mouth
 	if horizontal(gate):
 		if outside_is_low(gate):
@@ -193,6 +301,8 @@ static func def_lord_appear(gate: String) -> Vector2:
 
 
 static func door_point(gate: String) -> Vector2:
+	if is_tower(gate):
+		return TOWER_CENTER
 	var mouth: Rect2 = of(gate).mouth
 	if horizontal(gate):
 		if outside_is_low(gate):

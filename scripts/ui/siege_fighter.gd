@@ -15,8 +15,11 @@ var gate_id: String = ""
 var siege_side: String = "atk"
 var field = null
 var home: Vector2 = Vector2.ZERO
+## Gate defenders walk to the keep while this is set.
+var supporting_tower: bool = false
 var _tint: Color = Color.WHITE
 var _hitting_gate: bool = false
+var _hitting_tower: bool = false
 var _last_attacker = null
 var _assist_focus = null
 var _assist_t: float = 0.0
@@ -129,6 +132,7 @@ func _physics_process(delta: float) -> void:
 			## signal can end the swing first and would otherwise drop _pending_damage.
 			_finish_attack_cycle()
 			_hitting_gate = false
+			_hitting_tower = false
 		return
 	if not _combat_on():
 		_hold(home, delta)
@@ -155,6 +159,14 @@ func _physics_process(delta: float) -> void:
 			return
 		_step_toward(door, delta)
 		return
+	if _should_break_tower():
+		var keep := Zones.TOWER_CENTER
+		if position.distance_to(keep) <= maxf(attack_range, 120.0):
+			_face_pos(keep)
+			_swing_at_tower()
+			return
+		_step_toward(keep, delta)
+		return
 	_hold(home, delta)
 
 
@@ -167,7 +179,30 @@ func _combat_on() -> bool:
 func _breached() -> bool:
 	if field == null:
 		return false
+	if Zones.is_tower(gate_id):
+		return bool(field.any_gate_breached())
 	return bool(field.is_breached(gate_id))
+
+
+func _can_enter_tower() -> bool:
+	if field == null:
+		return false
+	if Zones.is_tower(gate_id) or supporting_tower:
+		return true
+	if siege_side == "def":
+		return false
+	return bool(field.is_breached(gate_id))
+
+
+func _should_break_tower() -> bool:
+	if not _combat_on() or siege_side == "def":
+		return false
+	if field == null or not bool(field.any_gate_breached()) or not bool(field.is_breached(gate_id)):
+		return false
+	if float(field.tower_hp()) <= 0.0:
+		return false
+	var cmd := _command()
+	return cmd == "공격" or cmd == "성문 돌파"
 
 
 func _command() -> String:
@@ -187,10 +222,11 @@ func _allowed() -> Array:
 	var engaged := _combat_on()
 	var breached := _breached()
 	var side := "lord" if siege_side == "lord" else siege_side
-	var key := "%s|%s|%d|%d" % [gate_id, side, 1 if engaged else 0, 1 if breached else 0]
+	var can_tower := _can_enter_tower()
+	var key := "%s|%s|%d|%d|%d" % [gate_id, side, 1 if engaged else 0, 1 if breached else 0, 1 if can_tower else 0]
 	if key != _allow_key:
 		_allow_key = key
-		_allow_rects = Zones.allowed(gate_id, side, engaged, breached)
+		_allow_rects = Zones.allowed(gate_id, side, engaged, breached, can_tower)
 	return _allow_rects
 
 
@@ -237,7 +273,7 @@ func _pick_foe():
 	var best = null
 	var best_score := -INF
 	var gate_under_attack: bool = field != null and bool(field.is_gate_under_attack(gate_id))
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other == self or other.is_dead:
 			continue
 		if not _is_foe(other):
@@ -283,9 +319,12 @@ func _can_target_foe(other) -> bool:
 		if not _breached():
 			return false
 		return true
+	# Tower garrison fights anyone who has entered the keep or its roads.
+	if Zones.is_tower(gate_id) or supporting_tower or Zones.in_interior_link(position):
+		return Zones.in_interior_link(other.position) or Zones.chamber(str(other.gate_id), other.position) in ["in", "mouth", "keep", "road"]
 	# Defenders: hold the keep. Closed gate → only ranged/magic may fire outside.
 	var chamber := Zones.chamber(gate_id, other.position)
-	if chamber == "in" or chamber == "mouth":
+	if chamber == "in" or chamber == "mouth" or chamber == "keep" or chamber == "road":
 		return true
 	if chamber == "out":
 		if _breached():
@@ -312,7 +351,7 @@ func _hurt_friend():
 		return null
 	var best = null
 	var worst := 0.85
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other == self or other.is_dead or _is_foe(other):
 			continue
 		var ratio: float = other.hp_ratio()
@@ -324,7 +363,10 @@ func _hurt_friend():
 
 func _step_toward(goal: Vector2, delta: float) -> void:
 	var dest := goal
-	if Zones.needs_mouth(gate_id, position, goal):
+	if _can_enter_tower() and (Zones.in_tower(goal) or goal.distance_to(Zones.TOWER_CENTER) < 8.0):
+		if not Zones.in_tower(position) and not Zones.tower_corridor(gate_id).has_point(position):
+			dest = Zones.tower_approach(gate_id, position)
+	elif Zones.needs_mouth(gate_id, position, goal):
 		dest = Zones.mouth_center(gate_id)
 	var allowed: Array = _allowed()
 	var delta_pos := dest - position
@@ -378,7 +420,11 @@ var _name_shift: float = 0.0
 func set_name_lane(row: int) -> void:
 	## Place this fighter's name and HP bar on a dedicated row above the body.
 	## Keep each name close to its own body. A tall stack reads as a detached label.
-	var lift := 16.0 * float(posmod(row, 4))
+	## The keep packs more bodies, so those labels may step farther than a gate lane.
+	var keep := Zones.is_tower(gate_id) or supporting_tower
+	var step := 20.0 if keep else 16.0
+	var cap := 6 if keep else 3
+	var lift := step * float(clampi(row, 0, cap))
 	if _name_label:
 		_name_label.position = Vector2(-110.0 + _name_shift, -96.0 - lift)
 	if _hp_bar:
@@ -405,7 +451,7 @@ func _resolve_overlap() -> void:
 func _separate_once() -> void:
 	if field == null:
 		return
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other == self or other.is_dead:
 			continue
 		var away: Vector2 = position - other.position
@@ -448,7 +494,32 @@ func _apply_pending_damage() -> void:
 		_pending_damage = 0.0
 		_pending_target = null
 		return
+	if _hitting_tower and not _damage_applied:
+		var tower_dmg := _pending_damage
+		_hitting_tower = false
+		_damage_applied = true
+		if field != null and tower_dmg > 0.0:
+			field.damage_tower(tower_dmg)
+		_pending_damage = 0.0
+		_pending_target = null
+		return
 	super._apply_pending_damage()
+
+
+func _swing_at_tower() -> void:
+	if not _can_start_attack():
+		return
+	_hitting_tower = true
+	_arm_attack_cooldown()
+	_pending_target = null
+	_pending_damage = maxf(1.0, atk * 0.1)
+	_pending_heal = false
+	_damage_applied = false
+	_attack_elapsed = 0.0
+	_attack_timeout = maxf(1.2, attack_interval * 1.25)
+	_set_anim_state(AnimState.ATTACK_START)
+	_play_anim("attack", true)
+	_set_anim_state(AnimState.ATTACK_WINDUP)
 
 
 func _swing_at_gate() -> void:
@@ -485,6 +556,7 @@ func appear_at(spot: Vector2) -> void:
 	_atk_timer = 0.15
 	_hit_lock_t = 0.0
 	_hitting_gate = false
+	_hitting_tower = false
 	_end_skill_cast()
 	_set_anim_state(AnimState.IDLE)
 	_play_anim("idle")
@@ -644,6 +716,11 @@ func _blocked_by_closed_gate(attacker: CombatCharacter, opts: Dictionary) -> boo
 	## Closed gate:
 	## - Attackers cannot damage defenders at all (door swings use damage_gate).
 	## - Defenders may only land magic / ranged hits across the wall.
+	## Interior fights after a breach are not stopped by a closed door.
+	if Zones.is_tower(gate_id) or Zones.in_interior_link(position):
+		return false
+	if attacker is Object and "position" in attacker and Zones.in_interior_link(attacker.position):
+		return false
 	if _breached() or attacker == null or not is_instance_valid(attacker):
 		return false
 	if not ("siege_side" in attacker):
@@ -672,7 +749,7 @@ func friends() -> Array:
 	var out: Array = []
 	if field == null:
 		return out
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other.is_dead:
 			continue
 		if siege_side == "def":
@@ -687,7 +764,7 @@ func foes() -> Array:
 	var out: Array = []
 	if field == null:
 		return out
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other.is_dead or not _is_foe(other):
 			continue
 		out.append(other)

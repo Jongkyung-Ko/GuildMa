@@ -147,10 +147,25 @@ func _run() -> void:
 				_fail("%s %s named defenders %d" % [castle_id, gate, named])
 			if int(gate_jobs["tank"]) < 1 or int(gate_jobs["healer"]) < 1 or int(gate_jobs["mage"]) < 1 or int(gate_jobs["dps"]) < 1:
 				_fail("%s %s missing a job %s" % [castle_id, gate, str(gate_jobs)])
-		if deployed.size() != 30:
+		var tower_named := 0
+		var tower_jobs := {"tank": 0, "healer": 0, "mage": 0, "dps": 0}
+		for u in battle.defenders.get("탑", []):
+			tower_named += 1
+			var sid := str(u.get("source_id", ""))
+			if deployed.has(sid):
+				_fail("%s member %s deployed twice" % [castle_id, sid])
+			deployed[sid] = true
+			var uj := str(u.get("job", ""))
+			if tower_jobs.has(uj):
+				tower_jobs[uj] = int(tower_jobs[uj]) + 1
+		if tower_named != 10:
+			_fail("%s tower garrison %d" % [castle_id, tower_named])
+		elif int(tower_jobs["tank"]) < 1 or int(tower_jobs["healer"]) < 1 or int(tower_jobs["mage"]) < 1 or int(tower_jobs["dps"]) < 1:
+			_fail("%s tower missing a job %s" % [castle_id, str(tower_jobs)])
+		if deployed.size() != 40:
 			_fail("%s deployed %d" % [castle_id, deployed.size()])
 		else:
-			_pass("%s deployed 30 unique members" % castle_id)
+			_pass("%s deployed 40 unique members including the tower" % castle_id)
 
 	var packed := load("res://scenes/world_map/world_map.tscn") as PackedScene
 	if packed == null:

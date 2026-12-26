@@ -123,6 +123,7 @@ func _init_test_data() -> void:
 		"서문": {"atk": 12, "def": 15, "state": "공격 중", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 800, "gate_max": 800},
 		"중문": {"atk": 8, "def": 18, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 800, "gate_max": 800},
 		"동문": {"atk": 14, "def": 11, "state": "돌파", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 800, "gate_max": 800},
+		"탑": {"atk": 0, "def": 10, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 5550, "gate_max": 5550},
 	}
 	buffs = {
 		"atk": {"name": "공격력 증가", "active": false, "desc": "아군 공격 +15%"},
@@ -765,14 +766,14 @@ func _cover_right_lower(shell: Control) -> void:
 
 
 func _build_right_gates(shell: Control) -> void:
-	var title := UIStyle.label("성문 HP", 15, COL_GOLD)
+	var title := UIStyle.label("성문·탑 HP", 15, COL_GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place_on_right(shell, title, Rect2(20, 256, 488, 28))
-	var ys := [292.0, 340.0, 388.0]
+	_place_on_right(shell, title, Rect2(20, 252, 488, 24))
+	var ys := [280.0, 318.0, 356.0, 394.0]
 	var i := 0
-	for gate_name in ["서문", "중문", "동문"]:
+	for gate_name in ["서문", "중문", "동문", "탑"]:
 		var row := _make_hp_row(gate_name)
-		_place_on_right(shell, row, Rect2(18, ys[i], 492, 44))
+		_place_on_right(shell, row, Rect2(18, ys[i], 492, 36))
 		i += 1
 
 
@@ -787,7 +788,7 @@ func _build_right_stances(shell: Control) -> void:
 		UIStyle.apply_font(b, 13)
 		var cmd: String = cmds[i]
 		b.pressed.connect(func(): _set_all_commands(cmd))
-		_place_on_right(shell, b, Rect2(22 + i * 168, 448, 156, 52))
+		_place_on_right(shell, b, Rect2(22 + i * 168, 436, 156, 48))
 
 
 func _set_all_commands(cmd: String) -> void:
@@ -879,7 +880,7 @@ func _make_hp_row(gate_name: String) -> Control:
 	host_row.add_child(name_lbl)
 	var count_lbl := UIStyle.label("0/0", 11, COL_DIM)
 	count_lbl.name = "Count"
-	count_lbl.custom_minimum_size = Vector2(64, 0)
+	count_lbl.custom_minimum_size = Vector2(108, 0)
 	host_row.add_child(count_lbl)
 	var ours := _make_hp_gauge("OursHp", "", Color(0.35, 0.82, 0.38))
 	ours.size_flags_horizontal = Control.SIZE_EXPAND_FILL

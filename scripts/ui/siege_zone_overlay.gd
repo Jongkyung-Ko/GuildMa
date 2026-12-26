@@ -22,6 +22,10 @@ func _draw() -> void:
 		_stroke(z.outside, Color(0.45, 0.82, 1.0, 0.95), "공격 %s" % gate, font, font_size)
 		_stroke(z.inside, Color(1.0, 0.38, 0.42, 0.95), "수비 %s" % gate, font, font_size)
 		_stroke(z.mouth, Color(1.0, 0.86, 0.35, 0.98), "문", font, font_size)
+		var road: Rect2 = Zones.tower_corridor(gate)
+		if road.size.x > 1.0:
+			_stroke(road, Color(0.72, 0.86, 1.0, 0.9), "탑 길 %s" % gate, font, font_size)
+	_stroke(Zones.TOWER_RECT, Color(0.55, 0.82, 1.0, 0.98), "중앙 탑", font, font_size)
 
 
 func _stroke(rect: Rect2, color: Color, caption: String, font: Font, font_size: int) -> void:

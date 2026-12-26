@@ -231,14 +231,19 @@ func _run() -> void:
 				_fail("중문 missing unnamed archers (%d)" % archers)
 			else:
 				_pass("중문 has unnamed archers")
-			if absf(float(battle.GATE_HP_MAX) - 800.0) > 0.5 or absf(float(battle.gate_hp["서문"]) - 800.0) > 0.5:
-				_fail("gate HP should start near 800 (got max=%.0f hp=%.0f)" % [
-					float(battle.GATE_HP_MAX), float(battle.gate_hp["서문"])
+			var want_gate := float(battle.gate_hp_for_level(int(battle.siege_level)))
+			if absf(float(battle.GATE_HP_MAX) - want_gate) > 0.5 or absf(float(battle.gate_hp["서문"]) - want_gate) > 0.5:
+				_fail("gate HP should follow castle level (got max=%.0f hp=%.0f want %.0f)" % [
+					float(battle.GATE_HP_MAX), float(battle.gate_hp["서문"]), want_gate
 				])
 			elif absf(float(battle.GATE_DEF) - 10.0) > 0.5:
 				_fail("gate DEF should be 10 (got %.0f)" % float(battle.GATE_DEF))
+			elif absf(float(battle.tower_hp) - float(battle.GATE_HP_MAX) * 3.0) > 0.5:
+				_fail("tower HP should be 3x gate HP (tower %.0f gate %.0f)" % [float(battle.tower_hp), float(battle.GATE_HP_MAX)])
+			elif battle.defenders.get("탑", []).size() != 10:
+				_fail("tower garrison should be 10 (got %d)" % battle.defenders.get("탑", []).size())
 			else:
-				_pass("gate HP max 800 with DEF 10")
+				_pass("gate HP %.0f, tower HP %.0f, garrison 10" % [float(battle.GATE_HP_MAX), float(battle.tower_hp)])
 			if absf(float(battle.TIME_LIMIT_SEC) - 600.0) > 0.5:
 				_fail("siege time limit should be 600s (got %.0f)" % float(battle.TIME_LIMIT_SEC))
 			else:
@@ -247,14 +252,21 @@ func _run() -> void:
 			for g in battle.GATES:
 				battle.gate_hp[g] = 0.0
 			battle.tick(0.0)
-			if str(battle.outcome) != "win":
-				_fail("breaching all gates should win (got %s)" % str(battle.outcome))
+			if str(battle.outcome) == "win":
+				_fail("breaching gates should not win while the tower stands")
 			else:
-				_pass("all gates breached → win")
+				_pass("breached gates do not win while the tower stands")
+			battle.tower_hp = 0.0
+			battle.tick(0.0)
+			if str(battle.outcome) != "win":
+				_fail("gate breach + tower destroy should win (got %s)" % str(battle.outcome))
+			else:
+				_pass("gate breach and tower destroy → win")
 			battle.outcome = ""
 			battle.outcome_reason = ""
 			battle.started = true
 			battle.elapsed_sec = 0.0
+			battle.tower_hp = float(battle.TOWER_HP_MAX)
 			for g2 in battle.GATES:
 				battle.gate_hp[g2] = float(battle.GATE_HP_MAX)
 			battle.tick(601.0)
@@ -278,6 +290,7 @@ func _run() -> void:
 			battle.elapsed_sec = 0.0
 			if typeof(battle.lord) == TYPE_DICTIONARY:
 				battle.lord["hp"] = 100.0
+			battle.tower_hp = float(battle.TOWER_HP_MAX)
 			for g3 in battle.GATES:
 				battle.gate_hp[g3] = float(battle.GATE_HP_MAX)
 			var sid := str(battle.roster[0].get("id", ""))
@@ -389,9 +402,45 @@ func _run() -> void:
 				_check_siege_engine_use(scene, field)
 				_check_closed_gate_and_assist(field)
 				_check_bottom_live(scene)
+				_keep_battle_active(scene, field)
 				_check_settings_overlay_returns(scene, field)
 
 	_finish()
+
+
+func _keep_battle_active(scene, field) -> void:
+	## The combat sample leaves the lord alone at 동문, and gate mages can drop them.
+	## Later overlay checks still need this same fight, so restore the lord and clock.
+	if scene == null or field == null:
+		return
+	var battle = scene.get("_battle")
+	if battle == null:
+		return
+	var lord_f = field.fighters.get("lord")
+	var lord_up: bool = lord_f != null and is_instance_valid(lord_f) and not bool(lord_f.is_dead) and float(lord_f.hp) > 0.0
+	if str(battle.outcome) == "" and bool(battle.started) and lord_up and float(battle.lord.get("hp", 0.0)) > 0.0:
+		return
+	battle.outcome = ""
+	battle.outcome_reason = ""
+	battle.started = true
+	battle.clock_paused = false
+	if typeof(battle.lord) == TYPE_DICTIONARY:
+		var mx := float(battle.lord.get("max_hp", 0.0))
+		if mx <= 1.0:
+			mx = 220.0
+		battle.lord["max_hp"] = mx
+		battle.lord["hp"] = mx
+	scene.set("_outcome_shown", false)
+	var dlg = scene.get("_end_dialog")
+	if dlg != null and bool(dlg.visible):
+		dlg.hide()
+	field.fighting = true
+	if field.has_method("sync"):
+		field.sync()
+	lord_f = field.fighters.get("lord")
+	if lord_f != null and is_instance_valid(lord_f):
+		lord_f.is_dead = false
+		lord_f.hp = float(lord_f.hp_max)
 
 
 func _check_settings_overlay_returns(scene, field) -> void:
@@ -569,6 +618,18 @@ func _check_hp_totals(scene, field) -> void:
 		_fail("right-panel gate bar stuck (bar %.1f expected %.1f)" % [bar.value if bar else -1.0, expect])
 	else:
 		_pass("right-panel gate HP tracks the door (%.0f/%.0f)" % [door_hp, door_max])
+	var tower_row: Control = side.get("_hp_rows").get("탑") if side.get("_hp_rows") != null else null
+	var tower_live: Dictionary = side.gates.get("탑", {})
+	if tower_row == null:
+		_fail("right-panel tower HP row missing")
+	elif absf(float(tower_live.get("gate_hp", -1.0)) - float(field.battle.tower_hp)) > 1.0:
+		_fail("panel tower HP missing (panel %.0f tower %.0f)" % [
+			float(tower_live.get("gate_hp", -1.0)), float(field.battle.tower_hp)
+		])
+	else:
+		_pass("right-panel tower HP tracks the keep (%.0f/%.0f)" % [
+			float(field.battle.tower_hp), float(field.battle.TOWER_HP_MAX)
+		])
 
 
 func _check_siege_inventory_items(side) -> void:
@@ -895,11 +956,17 @@ func _check_gate_durability(field) -> void:
 	var period := 1.3
 	var swingers := 10.0
 	var dps := swingers * after / period
-	var eta := float(field.battle.GATE_HP_MAX) / maxf(0.01, dps)
-	if eta < 80.0 or eta > 130.0:
-		_fail("gate break ETA off target (%.0fs, want ~100s)" % eta)
+	var chip := float(field.battle.gate_chip_for_level(int(field.battle.siege_level)))
+	var castle_dps := 4.0 * 1.2 * chip
+	var eta := float(field.battle.GATE_HP_MAX) / maxf(0.01, castle_dps)
+	if eta < 70.0 or eta > 95.0:
+		_fail("gate break ETA off target (%.0fs, want ~80s)" % eta)
 	else:
-		_pass("gate lasts ~%.0fs under 10 early swingers (DEF cuts 6→1)" % eta)
+		_pass("gate lasts ~%.0fs under 4 castle-level DPS" % eta)
+	if absf(float(field.battle.tower_hp) - float(field.battle.GATE_HP_MAX) * 3.0) > 1.0:
+		_fail("tower HP is not 3x the gate")
+	else:
+		_pass("tower HP is 3x the gate")
 	## Command multipliers still apply before DEF, so 성문 돌파 remains faster.
 	field.commands["중문"] = "성문 돌파"
 	field.battle.lord_gate = "서문"  ## lord not on 중문 → only 1.35 mul
@@ -1067,6 +1134,39 @@ func _check_lane_area() -> void:
 				_fail("lanes overlap %s and %s" % [a, b])
 				return
 	_pass("gate lanes do not overlap")
+	var keep: Rect2 = zones.TOWER_RECT
+	if not plate.encloses(keep):
+		_fail("tower keep leaves the plate %s" % keep)
+	else:
+		_pass("tower keep stays on the plate")
+	var statue: Vector2 = zones.TOWER_CENTER
+	var north_clear := true
+	for i in range(10):
+		var slot: Vector2 = zones.tower_slot(i)
+		if not keep.has_point(slot):
+			_fail("tower slot %d leaves the keep %s" % [i, slot])
+			north_clear = false
+			break
+		if slot.distance_to(statue) < float(zones.TOWER_STATUE_RADIUS) + 24.0:
+			_fail("tower slot %d sits on the statue %s" % [i, slot])
+			north_clear = false
+			break
+		## Nameplates rise ~98px; keep HP chrome occupies the north road.
+		if slot.y < statue.y - 120.0:
+			_fail("tower slot %d stands under the keep HP plate %s" % [i, slot])
+			north_clear = false
+			break
+	if north_clear:
+		_pass("tower garrison slots ring the statue and leave the north HP plate clear")
+	for gate in ["서문", "중문", "동문"]:
+		var road: Rect2 = zones.tower_corridor(gate)
+		var inside: Rect2 = zones.of(gate).inside
+		if not road.intersects(inside, true):
+			_fail("%s keep road does not meet the inside chamber" % gate)
+		elif not road.intersects(keep, true):
+			_fail("%s keep road does not meet the tower" % gate)
+		else:
+			_pass("%s keep road joins the chamber to the tower" % gate)
 
 
 func _check_half_exchange(field) -> void:
