@@ -54,6 +54,7 @@ const ICON_HP := "res://assets/icons/stat/stat_hp.png"
 const ICON_MP := "res://assets/icons/siege/stat_mp.png"
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
+const ItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 ## Camera focus points on the 4288×3104 plate — painted gate passages.
 const GATE_CAM := Zones.GATE_CENTER
 
@@ -493,6 +494,8 @@ func _rebuild_items_from_inventory() -> void:
 		var qty := int(GameState.inventory_qty(iid))
 		if iid == "" or qty <= 0 or seen.has(iid):
 			continue
+		if not ItemRules.usable_on_siege_field(it):
+			continue
 		items.append({
 			"id": iid,
 			"name": str(it.get("name", iid)),
@@ -509,6 +512,8 @@ func _rebuild_items_from_inventory() -> void:
 			continue
 		var def: Dictionary = GameState.get_item(iid2)
 		if str(def.get("category", "")) != "consumable":
+			continue
+		if not ItemRules.usable_on_siege_field(def):
 			continue
 		items.append({
 			"id": iid2,
@@ -1528,6 +1533,7 @@ func _refresh_item_btn(idx: int) -> void:
 	var it: Dictionary = items[idx]
 	var count_lbl: Label = row.find_child("Count", true, false) as Label
 	var left := int(it.get("count", 0))
+	row.visible = left > 0
 	if count_lbl:
 		count_lbl.text = "×%d" % left
 	var icon: CanvasItem = row.find_child("Icon", true, false) as CanvasItem
