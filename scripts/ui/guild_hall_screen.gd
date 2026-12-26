@@ -1966,6 +1966,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 	card.add_child(vb)
 
 	var ids: Array = GameState.get_guild_party(kind)
+	var formation_slots: Array = GameState.get_guild_party_slots(kind)
 	var max_n: int = GameState.PARTY_SIZE_MAX
 	var party_pwr: Dictionary = GameState.compute_party_combat_power(ids)
 
@@ -2071,8 +2072,8 @@ func _make_party_card(kind: String) -> PanelContainer:
 		slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		slot.clip_contents = true
 		col.add_child(slot)
-		if i < ids.size():
-			var mem := GameState.get_member_by_id(str(ids[i]))
+		if i < formation_slots.size() and str(formation_slots[i]) != "":
+			var mem := GameState.get_member_by_id(str(formation_slots[i]))
 			var face_host := Control.new()
 			face_host.custom_minimum_size = Vector2(slot_sz - 4.0, slot_sz - 4.0)
 			face_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL

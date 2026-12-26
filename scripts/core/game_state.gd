@@ -2421,6 +2421,69 @@ func get_guild_party(kind: String) -> Array:
 	return ids.duplicate() if typeof(ids) == TYPE_ARRAY else []
 
 
+## member_ids remains the compact roster used by gameplay; formation_slots keeps gaps.
+func _compact_party_slots(slots: Array) -> Array:
+	var out: Array = []
+	for mid in slots:
+		if str(mid) != "":
+			out.append(str(mid))
+	return out
+
+
+func _trim_party_slots(slots: Array) -> Array:
+	var out: Array = []
+	for mid in slots:
+		out.append(str(mid))
+	while not out.is_empty() and str(out.back()) == "":
+		out.pop_back()
+	return out
+
+
+func _reconcile_party_slots(party: Dictionary, actual: Array) -> Array:
+	var roster: Array = _compact_party_slots(actual)
+	var stored = party.get("formation_slots", null)
+	if typeof(stored) != TYPE_ARRAY:
+		return roster
+	var slots: Array = []
+	var placed := {}
+	for raw in stored:
+		if slots.size() >= PARTY_SIZE_MAX:
+			break
+		var mid := str(raw)
+		if mid != "" and roster.has(mid) and not placed.has(mid):
+			slots.append(mid)
+			placed[mid] = true
+		else:
+			slots.append("")
+	for mid in roster:
+		if placed.has(mid):
+			continue
+		var hole := slots.find("")
+		if hole >= 0:
+			slots[hole] = mid
+		else:
+			slots.append(mid)
+		placed[mid] = true
+	return _trim_party_slots(slots)
+
+
+func _store_party_slots(party: Dictionary, slots: Array) -> void:
+	var trimmed := _trim_party_slots(slots)
+	if trimmed.has(""):
+		party["formation_slots"] = trimmed
+	else:
+		party.erase("formation_slots")
+
+
+func get_guild_party_slots(kind: String) -> Array:
+	_ensure_guild_parties()
+	var party := _party_by_id(resolve_party_id(kind))
+	if party.is_empty():
+		return []
+	var ids = party.get("member_ids", [])
+	return _reconcile_party_slots(party, ids if typeof(ids) == TYPE_ARRAY else [])
+
+
 func resolve_party_id(kind: String) -> String:
 	_ensure_guild_parties()
 	if kind == "" or kind == "hunt":
@@ -2564,6 +2627,7 @@ func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
 			continue
 		ids.append_array(picked)
 		party["member_ids"] = ids
+		_store_party_slots(party, _reconcile_party_slots(party, ids))
 		placed += picked.size()
 	var created := 0
 	while not pool.is_empty():
@@ -2740,7 +2804,11 @@ func member_party_kind(member_id: String) -> String:
 	return ""
 
 
-func set_guild_party(kind: String, ids: Array) -> bool:
+func save_guild_party_formation(kind: String, slots: Array) -> bool:
+	return set_guild_party(kind, slots, true)
+
+
+func set_guild_party(kind: String, ids: Array, formation_save: bool = false, open_party_if_needed: bool = false) -> bool:
 	_ensure_guild_parties()
 	var pid := resolve_party_id(kind)
 	if pid == "" or _party_index(pid) < 0:
@@ -2753,13 +2821,17 @@ func set_guild_party(kind: String, ids: Array) -> bool:
 	if str(party.get("duty_status", "idle")) == "running" or is_party_training(pid):
 		emit_message("%s는 업무 중이라 편성을 바꿀 수 없습니다." % guild_party_label(pid), true)
 		return false
+	var previous_slots := _reconcile_party_slots(party, party.get("member_ids", []))
 	var cleaned: Array = []
+	var explicit_slots: Array = []
 	var seen := {}
 	for raw in ids:
 		var mid := str(raw)
-		if mid == "" or seen.has(mid):
-			continue
-		if get_member_by_id(mid).is_empty():
+		if formation_save and explicit_slots.size() >= PARTY_SIZE_MAX:
+			break
+		if mid == "" or seen.has(mid) or get_member_by_id(mid).is_empty():
+			if formation_save:
+				explicit_slots.append("")
 			continue
 		var other_id := member_party_kind(mid)
 		if other_id != "" and other_id != pid:
@@ -2769,6 +2841,8 @@ func set_guild_party(kind: String, ids: Array) -> bool:
 				return false
 		seen[mid] = true
 		cleaned.append(mid)
+		if formation_save:
+			explicit_slots.append(mid)
 		if cleaned.size() >= PARTY_SIZE_MAX:
 			break
 	for other in guild_party_list:
@@ -2776,14 +2850,28 @@ func set_guild_party(kind: String, ids: Array) -> bool:
 			continue
 		if str(other.get("id", "")) == pid:
 			continue
+		var other_slots := _reconcile_party_slots(other, other.get("member_ids", []))
 		var kept: Array = []
 		for mid2 in other.get("member_ids", []):
 			if not cleaned.has(str(mid2)):
 				kept.append(str(mid2))
+		if kept.size() != (other.get("member_ids", []) as Array).size():
+			for j in other_slots.size():
+				if cleaned.has(str(other_slots[j])):
+					other_slots[j] = ""
+			_store_party_slots(other, other_slots)
 		other["member_ids"] = kept
 	party["member_ids"] = cleaned
+	if formation_save:
+		_store_party_slots(party, explicit_slots)
+	elif previous_slots.has(""):
+		var previous := {"formation_slots": previous_slots}
+		_store_party_slots(party, _reconcile_party_slots(previous, cleaned))
+	else:
+		party.erase("formation_slots")
 	_sync_hunt_in_party_flags()
-	ensure_open_party_slot()
+	if not formation_save or open_party_if_needed:
+		ensure_open_party_slot()
 	save_game()
 	state_changed.emit()
 	emit_message("%s 편성을 저장했습니다. (%d명)" % [guild_party_label(pid), cleaned.size()])
@@ -2795,16 +2883,20 @@ func toggle_member_in_party(kind: String, member_id: String) -> bool:
 	var pid := resolve_party_id(kind)
 	if pid == "" or get_member_by_id(member_id).is_empty():
 		return false
-	var current: Array = get_guild_party(pid).duplicate()
+	var current: Array = get_guild_party_slots(pid).duplicate()
 	var sid := str(member_id)
 	if current.has(sid):
-		current.erase(sid)
+		current[current.find(sid)] = ""
 	else:
-		if current.size() >= PARTY_SIZE_MAX:
+		if _compact_party_slots(current).size() >= PARTY_SIZE_MAX:
 			emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % PARTY_SIZE_MAX, true)
 			return false
-		current.append(sid)
-	return set_guild_party(pid, current)
+		var hole := current.find("")
+		if hole >= 0:
+			current[hole] = sid
+		else:
+			current.append(sid)
+	return set_guild_party(pid, current, true, true)
 
 
 ## Combat-derived preview — same formulas as CombatCharacter.setup_from_member,
@@ -3093,6 +3185,9 @@ func _load_guild_parties(raw) -> void:
 				if ids.size() >= PARTY_SIZE_MAX:
 					break
 			party["member_ids"] = ids
+			if typeof(entry.get("formation_slots", null)) == TYPE_ARRAY:
+				party["formation_slots"] = (entry["formation_slots"] as Array).duplicate()
+				_store_party_slots(party, _reconcile_party_slots(party, ids))
 			guild_party_list.append(party)
 	else:
 		var legacy = data.get("guild_parties", data if data.has("hunt") else null)

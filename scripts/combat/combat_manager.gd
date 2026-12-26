@@ -1525,6 +1525,15 @@ func _spawn_party() -> void:
 		party = GameState.members.duplicate()
 
 	var slots: Array = _combat_spawn_slots()
+	var saved_slots: Array = []
+	if is_hunt_combat() or is_mission_combat() or is_dungeon_combat():
+		var formation: Array = GameState.get_guild_party_slots(GameState.expedition_party_id)
+		if formation.has(""):
+			saved_slots = formation
+			for member in party:
+				if not formation.has(str(member.get("id", ""))):
+					saved_slots = []
+					break
 	var i := 0
 	for m in party:
 		if i >= 5:
@@ -1557,9 +1566,14 @@ func _spawn_party() -> void:
 			actor.commit_base_stats()
 		if actor.has_method("apply_saved_mp"):
 			actor.apply_saved_mp(m)
+		var spawn_slot := i
+		if not saved_slots.is_empty():
+			var saved_index := saved_slots.find(str(m.get("id", "")))
+			if saved_index >= 0 and saved_index < slots.size():
+				spawn_slot = saved_index
 		if actor.has_method("assign_formation"):
-			actor.assign_formation(i)
-		actor.global_position = CombatFieldBounds.clamp_point(slots[i], actor)
+			actor.assign_formation(spawn_slot)
+		actor.global_position = CombatFieldBounds.clamp_point(slots[spawn_slot], actor)
 		actor.died.connect(_on_combatant_died)
 		actor.hp_changed.connect(func(_c, _m): _ui.refresh())
 		_allies.append(actor)
