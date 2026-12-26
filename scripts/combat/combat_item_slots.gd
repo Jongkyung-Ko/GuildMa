@@ -5,8 +5,11 @@ extends Control
 ## Empty slot: click opens the owned-item list and registers the pick.
 ## Registered slot: click uses that item. Each registered slot has its own X to clear.
 
-const SLOT_COUNT := 4
+const SLOT_COUNT := 10
+const SLOT_COLS := 5
+const SLOT_ROWS := 2
 const SLOT_PX := 32
+const SLOT_GAP := 4
 const POTION_ORDER := [
 	"potion_hp_s", "potion_hp_m", "potion_hp_party",
 	"potion_mp_s", "potion_mp_m", "potion_mp_party",
@@ -26,7 +29,7 @@ const POTION_ORDER := [
 
 var _manager: Node = null
 var _slots: Array = []
-var _assigned: Array = ["", "", "", ""]
+var _assigned: Array = ["", "", "", "", "", "", "", "", "", ""]
 var _open_index: int = -1
 var _dim: ColorRect
 var _picker: PanelContainer
@@ -44,6 +47,10 @@ func setup(manager: Node) -> void:
 
 func slot_size() -> int:
 	return SLOT_PX
+
+
+func tray_height() -> float:
+	return float(SLOT_ROWS * SLOT_PX + (SLOT_ROWS - 1) * SLOT_GAP + 10)
 
 
 func assigned_id(index: int) -> String:
@@ -129,8 +136,8 @@ func set_bottom_pad(pad: float) -> void:
 func _apply_tray_offsets() -> void:
 	if _tray == null:
 		return
-	var tray_w := SLOT_COUNT * SLOT_PX + (SLOT_COUNT - 1) * 4 + 10
-	var tray_h := SLOT_PX + 10
+	var tray_w := SLOT_COLS * SLOT_PX + (SLOT_COLS - 1) * SLOT_GAP + 10
+	var tray_h := int(tray_height())
 	_tray.offset_left = -float(tray_w + 8)
 	_tray.offset_right = -8.0
 	_tray.offset_bottom = -_bottom_pad
@@ -174,14 +181,15 @@ func _build() -> void:
 	add_child(_tray)
 	_apply_tray_offsets()
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	row.alignment = BoxContainer.ALIGNMENT_END
-	_tray.add_child(row)
+	var grid := GridContainer.new()
+	grid.columns = SLOT_COLS
+	grid.add_theme_constant_override("h_separation", SLOT_GAP)
+	grid.add_theme_constant_override("v_separation", SLOT_GAP)
+	_tray.add_child(grid)
 
 	for i in SLOT_COUNT:
 		var btn := _make_slot(i)
-		row.add_child(btn)
+		grid.add_child(btn)
 		_slots.append(btn)
 
 	_picker = PanelContainer.new()
@@ -273,7 +281,9 @@ func _make_slot(index: int) -> Button:
 
 
 func _load_shortcuts() -> void:
-	_assigned = ["", "", "", ""]
+	_assigned = []
+	for _i in SLOT_COUNT:
+		_assigned.append("")
 	if GameState == null or not GameState.has_method("combat_item_shortcut"):
 		return
 	for i in SLOT_COUNT:

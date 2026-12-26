@@ -367,7 +367,10 @@ func _layout_chrome() -> void:
 	_bottom_row.offset_right = -278
 	_bottom_row.offset_bottom = -bottom_pad
 	_bottom_row.offset_top = -(bottom_pad + bottom_h)
-	_right_panel.offset_bottom = -(bottom_pad + bottom_h + 8.0)
+	var tray_clear := bottom_pad + 8.0
+	if _item_slots != null and is_instance_valid(_item_slots) and _item_slots.has_method("tray_height"):
+		tray_clear = bottom_pad + float(_item_slots.tray_height()) + 6.0
+	_right_panel.offset_bottom = -maxf(bottom_pad + bottom_h + 8.0, tray_clear)
 	if _ally_panel:
 		_ally_panel.custom_minimum_size = Vector2(250.0 if short else 268.0, 0)
 	if _log:

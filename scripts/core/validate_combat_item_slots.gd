@@ -36,7 +36,8 @@ func _run() -> void:
 		quit(1)
 		return
 	var slot: Button = _find(bar, "ItemSlot0")
-	if slot == null or int(slot.custom_minimum_size.x) != int(bar.slot_size()) or int(bar.slot_size()) != 32:
+	var slot9: Button = _find(bar, "ItemSlot9")
+	if slot == null or slot9 == null or int(slot.custom_minimum_size.x) != int(bar.slot_size()) or int(bar.slot_size()) != 32:
 		push_error("FAIL slot size %s" % str(slot.custom_minimum_size if slot else Vector2.ZERO))
 		quit(1)
 		return
@@ -172,13 +173,14 @@ func _run() -> void:
 		return
 	bar.assign_slot(0, "potion_hp_s")
 	bar.assign_slot(1, "potion_mp_s")
+	bar.assign_slot(9, "potion_hp_party")
 	gs.save_game()
-	gs.combat_item_shortcuts = ["", "", "", ""]
+	gs.combat_item_shortcuts = ["", "", "", "", "", "", "", "", "", ""]
 	if not gs.load_game():
 		push_error("FAIL reload shortcuts")
 		quit(1)
 		return
-	if str(gs.combat_item_shortcut(0)) != "potion_hp_s" or str(gs.combat_item_shortcut(1)) != "potion_mp_s":
+	if str(gs.combat_item_shortcut(0)) != "potion_hp_s" or str(gs.combat_item_shortcut(1)) != "potion_mp_s" or str(gs.combat_item_shortcut(9)) != "potion_hp_party":
 		push_error("FAIL shortcuts did not persist in save")
 		quit(1)
 		return
@@ -190,11 +192,11 @@ func _run() -> void:
 		if combat2 != null and combat2.has_method("get_allies"):
 			break
 	var bar2 := _find(combat2, "CombatItemSlots")
-	if bar2 == null or bar2.assigned_id(0) != "potion_hp_s" or bar2.assigned_id(1) != "potion_mp_s":
+	if bar2 == null or bar2.assigned_id(0) != "potion_hp_s" or bar2.assigned_id(1) != "potion_mp_s" or bar2.assigned_id(9) != "potion_hp_party":
 		push_error("FAIL next combat did not restore shortcuts")
 		quit(1)
 		return
-	print("PASS combat item slots size=32 picker=%s party potions ok" % str(ids))
+	print("PASS combat item slots size=32 count=10 picker=%s party potions ok" % str(ids))
 	quit(0)
 
 
