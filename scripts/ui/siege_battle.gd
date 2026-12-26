@@ -157,6 +157,12 @@ func _load_roster() -> void:
 			roster.append(m2)
 	if lord.is_empty():
 		lord = {"id": "m_lord", "name": "아렌", "job": "lord", "level": 1}
+	## Remove the death marker written to the guild member by older versions.
+	if lord.has("hp") and float(lord["hp"]) <= 0.0:
+		lord.erase("hp")
+	## Each siege tracks its own lord health without changing the saved guild member.
+	lord = lord.duplicate()
+	lord.erase("hp")
 
 
 func _fallback_members() -> Array:
