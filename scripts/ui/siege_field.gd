@@ -60,6 +60,7 @@ var _damage_physics: int = -1
 var _damage_process: int = -1
 var _damage_dirty: bool = true
 var _damage_widths: Dictionary = {}
+var _extended_name_candidates: Dictionary = {}
 ## Per physics tick, crowd separation may move a fighter at most this far.
 ## The 76px body gap is reached over several ticks instead of one snap.
 const SEP_STEP := 2.5
@@ -1443,17 +1444,23 @@ func layout_nameplates() -> void:
 				Vector2(-side, -16),
 				Vector2(side, -16),
 			]
+			## All candidate labels, including a reused previous label, fit in this area.
+			var reach_x := width * 1.5 + 100.0
+			if f._has_previous_name_offset:
+				reach_x = maxf(reach_x, absf(f._previous_name_offset.x) + width * 0.5 + 1.0)
+			var search_area := Rect2(f.position + Vector2(-reach_x, -201.0), Vector2(reach_x * 2.0, 352.0))
 			var hard: Array = [statue]
 			for c in chrome_all:
-				if (c as Rect2).grow(500.0).has_point(f.position):
+				if (c as Rect2).grow(500.0).has_point(f.position) and search_area.intersects(c):
 					hard.append(c)
 			for prev in placed:
-				if (prev as Rect2).get_center().distance_squared_to(f.position) < 650.0 * 650.0:
+				if (prev as Rect2).get_center().distance_squared_to(f.position) < 650.0 * 650.0 and search_area.intersects(prev):
 					hard.append(prev)
 			var bodies: Array = []
 			for other in all_bodies:
 				if other != f and (other.position as Vector2).distance_squared_to(f.position) < 500.0 * 500.0:
-					bodies.append(all_bodies[other])
+					if search_area.intersects(all_bodies[other]):
+						bodies.append(all_bodies[other])
 
 			var chosen := Vector2(base_shift, -96)
 			var chosen_rect := Rect2()
@@ -1481,26 +1488,30 @@ func layout_nameplates() -> void:
 					best_hit = 0.0
 					clean = true
 			for pass_index in 2:
-				if clean:
+				if clean or area.is_empty():
 					break
 				if pass_index == 1:
 					if clean or best_hit < 2000.0:
 						break
 					## Search farther around a crowded fighter for a free nameplate position.
-					candidates = []
-					for y in [-96.0, -130.0, 18.0, -164.0, 52.0, -62.0, -28.0, 86.0, -198.0, 120.0]:
-						for x in [0.0, -width * 0.5, width * 0.5, -width - 8.0, width + 8.0]:
-							candidates.append(Vector2(x, y))
-					candidates.sort_custom(func(a: Vector2, b: Vector2):
-						return (a + Vector2(0, 50)).length_squared() < (b + Vector2(0, 50)).length_squared()
-					)
+					if _extended_name_candidates.has(width):
+						candidates = _extended_name_candidates[width]
+					else:
+						candidates = []
+						for y in [-96.0, -130.0, 18.0, -164.0, 52.0, -62.0, -28.0, 86.0, -198.0, 120.0]:
+							for x in [0.0, -width * 0.5, width * 0.5, -width - 8.0, width + 8.0]:
+								candidates.append(Vector2(x, y))
+						candidates.sort_custom(func(a: Vector2, b: Vector2):
+							return (a + Vector2(0, 50)).length_squared() < (b + Vector2(0, 50)).length_squared()
+						)
+						if _extended_name_candidates.size() >= 256:
+							_extended_name_candidates.clear()
+						_extended_name_candidates[width] = candidates
 				for ci in candidates.size():
 					var off: Vector2 = candidates[ci]
 					if pass_index == 0:
 						off.x += base_shift
 					var rect := Rect2(f.position + Vector2(off.x - width * 0.5, off.y - 2.0), Vector2(width, 32.0))
-					if area.is_empty() or not Zones.rect_in_display_area(area, rect):
-						continue
 					if has_view and not view_rect.encloses(rect):
 						continue
 					var blocked := false
@@ -1508,7 +1519,7 @@ func layout_nameplates() -> void:
 						if rect.intersects(c):
 							blocked = true
 							break
-					if blocked:
+					if blocked or not Zones.rect_in_display_area(area, rect):
 						continue
 					var collision := 0.0
 					for body in bodies:

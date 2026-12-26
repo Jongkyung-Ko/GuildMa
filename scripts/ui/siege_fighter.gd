@@ -314,11 +314,9 @@ func _play_anim(anim: String, force: bool = false) -> void:
 
 
 func _sync_party_buff_fx() -> void:
-	if _offscreen_visuals and not is_dead:
-		if _party_sparkles != null and is_instance_valid(_party_sparkles):
-			_party_sparkles.visible = false
-		return
 	super._sync_party_buff_fx()
+	if _offscreen_visuals and _party_sparkles != null and is_instance_valid(_party_sparkles):
+		_party_sparkles.visible = false
 
 
 func _tick_party_buff_fx(delta: float) -> void:
