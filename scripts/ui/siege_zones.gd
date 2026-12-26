@@ -103,7 +103,8 @@ static func _build_zone(gate: String) -> Dictionary:
 			var inside_end := mouth.position.y + 120.0
 			var chamber_x := center.x - 339.5
 			## Leave the central plaza clear for the tower garrison.
-			var inside := Rect2(chamber_x, CENTER_INSIDE_TOP, 679, inside_end - CENTER_INSIDE_TOP)
+			## Widen the shorter chamber so its defenders and their names have room.
+			var inside := Rect2(center.x - 560.0, CENTER_INSIDE_TOP, 1120.0, inside_end - CENTER_INSIDE_TOP)
 			var outside := Rect2(chamber_x, inside_end + STAGE_GAP, 679, 650)
 			return {"inside": inside, "mouth": mouth, "outside": outside}
 
@@ -353,9 +354,9 @@ static func def_lord_appear(gate: String) -> Vector2:
 		if outside_is_low(gate):
 			return Vector2(mouth.end.x + 36.0, mouth.get_center().y)
 		return Vector2(mouth.position.x - 36.0, mouth.get_center().y)
-	## Stand between the two center-gate rows, inside the shortened chamber.
+	## The defending lord takes the left end of the upper row at the center gate.
 	var inside: Rect2 = of(gate).inside
-	return Vector2(inside.position.x + 48.0, inside.position.y + 160.0)
+	return Vector2(inside.position.x + inside.size.x * 0.5 / 8.0, inside.position.y + 116.0)
 
 
 static func door_point(gate: String) -> Vector2:
@@ -385,19 +386,19 @@ static func defender_slot(gate: String, index: int) -> Vector2:
 	var rect: Rect2 = of(gate).inside
 	if gate != "중문":
 		return slot(rect, index)
-	## The shortened center chamber spreads its defenders across three staggered rows.
+	## The shortened center chamber spreads its defenders across two horizontal rows.
+	## The upper row reserves its left end for the defending lord.
 	var i := posmod(index, 13)
-	var counts := [4, 5, 4]
-	var rows_y := [100.0, 154.0, 210.0]
-	var row := 0
-	var col := i
-	while col >= int(counts[row]):
-		col -= int(counts[row])
-		row += 1
-	var count: int = counts[row]
+	var row := 0 if i < 7 else 1
+	var col := i if row == 0 else i - 7
+	if row == 0:
+		return Vector2(
+			rect.position.x + rect.size.x * (float(col) + 1.5) / 8.0,
+			rect.position.y + 116.0
+		)
 	return Vector2(
-		rect.position.x + 90.0 + (rect.size.x - 90.0) * (float(col) + 0.5) / float(count),
-		rect.position.y + float(rows_y[row])
+		rect.position.x + rect.size.x * (float(col) + 0.5) / 6.0,
+		rect.position.y + 204.0
 	)
 
 

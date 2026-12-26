@@ -1790,9 +1790,9 @@ func _ensure_doors() -> void:
 		var bar_pos := Vector2(-110, -510)
 		var label_pos := Vector2(-120, -558)
 		if gate == "중문":
-			chip_pos = Vector2(-430, -39)
-			bar_pos = Vector2(-410, 11)
-			label_pos = Vector2(-420, -37)
+			chip_pos = Vector2(-430, -54)
+			bar_pos = Vector2(-410, -4)
+			label_pos = Vector2(-420, -52)
 		chip.position = chip_pos
 		chip.color = Color(0.04, 0.05, 0.08, 0.72)
 		door.add_child(chip)
