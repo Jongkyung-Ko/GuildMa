@@ -34,6 +34,7 @@ var _member_style: StyleBoxFlat
 var _unit: float = 1.0
 var _dirty: bool = true
 var _nearby_bodies: Array[Rect2] = []
+var _gate_obstacles: Array[Rect2] = []
 
 
 func setup(p_screen, p_field) -> void:
@@ -710,6 +711,14 @@ func _layout_full() -> void:
 			if _nearby_bodies.size() >= 24:
 				break
 
+	_gate_obstacles.clear()
+	if not active.is_empty() and field.actors != null:
+		var to_local := get_global_transform().affine_inverse() * (field.actors as CanvasItem).get_global_transform()
+		for gate in field.battle.GATES:
+			var chrome: Rect2 = field._gate_chrome_rect(str(gate))
+			if chrome.size.x > 0.0:
+				_gate_obstacles.append(to_local * chrome)
+
 	var options: Array = []
 	for item in active:
 		var candidates := _placement_options(item, bodies, bounds, zoom_rect)
@@ -818,7 +827,8 @@ func _placement_options(item: Dictionary, bodies: Array[Rect2], bounds: Rect2, z
 		elif rect.position.x >= body.get_center().x:
 			tip = Vector2(body.end.x, mid)
 		var nearest := Vector2(clampf(tip.x, rect.position.x, rect.end.x), clampf(tip.y, rect.position.y, rect.end.y))
-		var score := nearest.distance_to(tip) * 1.4 / _unit
+		var distance := nearest.distance_to(tip) / _unit
+		var score := distance * 2.0 + maxf(0.0, distance - 24.0) * 3.0
 		match i:
 			0:
 				score += 8.0
@@ -846,6 +856,11 @@ func _placement_options(item: Dictionary, bodies: Array[Rect2], bounds: Rect2, z
 		for nearby_body in _nearby_bodies:
 			if rect.intersects(nearby_body):
 				score += 160.0
+			if not nearby_body.has_point(body.get_center()) and _tail_crosses(rect, tip, nearby_body):
+				score += 180.0
+		for gate_rect in _gate_obstacles:
+			if rect.intersects(gate_rect):
+				score += 700.0
 		if plate.size.y > 0.0 and rect.intersects(plate):
 			score += 45.0
 		if rect.grow(1.0).has_point(tip):
@@ -855,6 +870,18 @@ func _placement_options(item: Dictionary, bodies: Array[Rect2], bounds: Rect2, z
 
 
 func _draw() -> void:
+	## Mark each speaker at their feet so nearby characters are not mistaken for the speaker.
+	for b in bubbles:
+		if not bool(b["visible"]) or not _alive(b["speaker"]):
+			continue
+		var feet := _point(b["speaker"], Vector2.ZERO)
+		var ring := PackedVector2Array()
+		for i in 25:
+			var angle := TAU * float(i) / 24.0
+			ring.append(feet + Vector2(cos(angle) * 23.0, sin(angle) * 8.0) * _unit)
+		var ring_color := Color(1.0, 0.80, 0.30, 1.0) if bool(b["lord"]) else Color(1.0, 0.97, 0.86, 1.0)
+		draw_polyline(ring, Color(0.08, 0.06, 0.04, 0.75), 5.0 * _unit, true)
+		draw_polyline(ring, ring_color, 2.5 * _unit, true)
 	for b in bubbles:
 		if not bool(b["visible"]):
 			continue
