@@ -127,6 +127,45 @@ func _run() -> void:
 				_check(sprite != null and plate.position.y >= sprite.position.y, tag + " name is below character")
 		await _capture("selected_" + tag)
 
+		var third := host.get_child(2) as Control
+		var third_rect := third.get_global_rect()
+		var third_pos := root.get_final_transform() * (third_rect.position + third_rect.size * Vector2(0.5, 0.15))
+		var move := InputEventMouseMotion.new()
+		move.position = third_pos
+		move.global_position = third_pos
+		Input.parse_input_event(move)
+		await process_frame
+		for pressed in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = pressed
+			ev.position = third_pos
+			ev.global_position = third_pos
+			Input.parse_input_event(ev)
+			await process_frame
+			if pressed:
+				hall.call("_refresh_party_cards")
+				await _wait(3)
+		await _wait()
+		_check(str(hall.get("_hall_party_id")) == "p3", tag + " click survives card refresh")
+
+		var original: Array = (parties[0]["member_ids"] as Array).duplicate()
+		var full: Array = original.duplicate()
+		full.append(parties[2]["member_ids"][0])
+		full.append(parties[2]["member_ids"][1])
+		var removed: Array = parties[2]["member_ids"].slice(0, 2)
+		parties[2]["member_ids"] = parties[2]["member_ids"].slice(2)
+		parties[0]["member_ids"] = full
+		hall.call("_select_hall_party", "p1")
+		hall.call("_refresh_all")
+		await _wait()
+		_check(_actors(hall).size() == 5, tag + " full party shows five members")
+		await _capture("full_" + tag)
+		parties[0]["member_ids"] = original
+		parties[2]["member_ids"] = removed + parties[2]["member_ids"]
+		hall.call("_refresh_all")
+		await _wait()
+
 		scroll.scroll_horizontal = int(bar.max_value)
 		await _wait()
 		var last := host.get_child(5) as Control
@@ -135,6 +174,7 @@ func _run() -> void:
 		_check(last_rect.end.x <= scroll_rect.end.x + 2.0 and last_rect.position.x >= scroll_rect.position.x - 2.0, tag + " last party reachable by scrolling")
 		await _click(last, Vector2(0.5, 0.15))
 		_check(str(hall.get("_hall_party_id")) == "p6" and _actors(hall).is_empty(), tag + " empty party selection clears hall")
+		await _capture("empty_" + tag)
 		var saved_scroll := scroll.scroll_horizontal
 		hall.call("_refresh_all")
 		await _wait()
