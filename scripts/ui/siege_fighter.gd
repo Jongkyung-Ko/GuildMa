@@ -366,9 +366,10 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 	if _can_enter_tower() and (Zones.in_tower(goal) or goal.distance_to(Zones.TOWER_CENTER) < 8.0):
 		if not Zones.in_tower(position) and not Zones.in_road(gate_id, position):
 			var here := Zones.chamber(gate_id, position)
-			if here == "out" or here == "mouth":
+			var inside_camp: Rect2 = Zones.of(gate_id).get("inside", Rect2())
+			if (here == "out" or here == "mouth") and not inside_camp.has_point(position):
 				## Cross the breached gate before following its inner road.
-				var inside: Rect2 = Zones.of(gate_id).inside
+				var inside: Rect2 = inside_camp
 				var entry := Zones.mouth_center(gate_id)
 				match gate_id:
 					"서문":
