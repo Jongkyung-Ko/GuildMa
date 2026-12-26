@@ -501,7 +501,7 @@
       "category": "consumable",
       "rarity": "common",
       "price": 400,
-      "desc": "살아 있는 적 전체에게 피해를 준다. 공성 전장에서는 군주가 있는 성문의 적에게만 적용된다. 파티 레벨에 따라 위력이 오른다.",
+      "desc": "살아 있는 적 전체에게 피해를 준다. 공성전에서는 사용할 수 없다. 파티 레벨에 따라 위력이 오른다.",
       "bomb_damage": 40,
       "slot": "",
       "icon": "res://assets/items/bomb_low.png"
@@ -512,7 +512,7 @@
       "category": "consumable",
       "rarity": "uncommon",
       "price": 900,
-      "desc": "살아 있는 적 전체에게 중간 피해를 준다. 공성 전장에서는 군주가 있는 성문의 적에게만 적용된다. 파티 레벨에 따라 위력이 오른다.",
+      "desc": "살아 있는 적 전체에게 중간 피해를 준다. 공성전에서는 사용할 수 없다. 파티 레벨에 따라 위력이 오른다.",
       "bomb_damage": 90,
       "slot": "",
       "icon": "res://assets/items/bomb_mid.png"
@@ -523,7 +523,7 @@
       "category": "consumable",
       "rarity": "rare",
       "price": 1800,
-      "desc": "살아 있는 적 전체에게 큰 피해를 준다. 공성 전장에서는 군주가 있는 성문의 적에게만 적용된다. 파티 레벨에 따라 위력이 오른다.",
+      "desc": "살아 있는 적 전체에게 큰 피해를 준다. 공성전에서는 사용할 수 없다. 파티 레벨에 따라 위력이 오른다.",
       "bomb_damage": 180,
       "slot": "",
       "icon": "res://assets/items/bomb_high.png"

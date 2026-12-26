@@ -2,6 +2,8 @@ extends Node2D
 
 ## Combat orchestrator: party + hunt/dungeon encounters, wave fill, boss kits, rewards.
 
+const SiegeItemRules := preload("res://scripts/combat/siege_item_rules.gd")
+
 enum Phase { FIGHTING, PAUSED, VICTORY, DEFEAT }
 
 ## Party-wide tactics (D3). Auto-combat stays on; these only remint AI priorities.
@@ -631,6 +633,8 @@ func use_combat_item(item_id: String) -> Dictionary:
 	var party_buff := str(item.get("party_buff", ""))
 	var bomb := float(item.get("bomb_damage", 0))
 	var summon_role := str(item.get("summon_role", ""))
+	if is_siege_combat() and SiegeItemRules.is_blocked(item):
+		return {"ok": false, "reason": SiegeItemRules.BLOCKED_MESSAGE}
 	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0 and party_buff == "" and bomb <= 0.0 and summon_role == "":
 		return {"ok": false, "reason": "전투에서 쓸 수 없는 아이템"}
 	if party_buff != "" or bomb > 0.0 or summon_role != "":
