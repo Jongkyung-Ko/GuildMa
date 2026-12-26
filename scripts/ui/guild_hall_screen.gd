@@ -927,6 +927,7 @@ func _sync_member_message(showing: bool) -> void:
 		msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		msg.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		msg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		msg.z_index = 8
 		nav_host.add_child(msg)
 	if msg != null:
 		msg.visible = showing

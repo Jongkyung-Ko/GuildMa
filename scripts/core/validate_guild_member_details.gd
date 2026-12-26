@@ -196,6 +196,8 @@ func _run() -> void:
 		await _press(panel, "DemoSkill_SK_TNK_002")
 		_check(str(panel.get("_selected_skill")) == "SK_TNK_002", tag + " animation skill changes")
 		await create_timer(0.3).timeout
+		var member_message := hall.find_child("MemberMessage", true, false) as Label
+		_check(member_message != null and member_message.is_visible_in_tree() and member_message.text.contains("장착"), tag + " equipment notification appears in navigation rail")
 		await _capture(tag + "_skill_animation")
 		panel.call("_set_animation", false)
 		await _frames()
@@ -235,6 +237,7 @@ func _run() -> void:
 		await _frames()
 		await _press(panel, "CloseMemberInfo")
 		_check(not panel.visible, tag + " close button closes screen")
+		_check((hall.get("_toast") as Label).visible, tag + " closing restores default notifications")
 
 	print("=== GUILD MEMBER DETAILS RESULT: %s (%d pass / %d fail) ===" % ["PASS" if _failed == 0 else "FAIL", _passed, _failed])
 	quit(1 if _failed > 0 else 0)
