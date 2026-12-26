@@ -451,15 +451,13 @@ func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
 		portrait_host.custom_minimum_size = Vector2(70, 0)
 		portrait_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		content.add_child(portrait_host)
-		var info := _box(true, 0)
+		var info := _box(true, -4)
 		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		content.add_child(info)
-		info.add_child(_single(_text(str(m.get("name", "")), 13, 19, INK, true)))
-		var meta := _box(false, 6)
-		meta.add_child(_single(_text("%s %s" % [UIStyle.job_name(job), level], 12, 17, INK_DIM)))
-		meta.add_child(_text(cp, 12, 17, GOLD_BRIGHT))
-		info.add_child(meta)
+		info.add_child(_single(_text(str(m.get("name", "")), 13, 18, INK, true)))
+		info.add_child(_single(_text("%s %s" % [UIStyle.job_name(job), level], 12, 16, INK_DIM)))
+		info.add_child(_single(_text(cp, 12, 16, GOLD_BRIGHT)))
 	else:
 		content = _box(true, 2)
 		portrait_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -858,7 +856,7 @@ func _update_demo_description() -> void:
 	if is_instance_valid(_demo_view):
 		var desc := _demo_view.get_node_or_null("DemoDescription") as Label
 		if desc:
-			desc.text = SkillCatalog.description(_selected_skill)
+			desc.text = _keep_korean_words(SkillCatalog.description(_selected_skill))
 
 
 func _set_animation(show_animation: bool) -> void:

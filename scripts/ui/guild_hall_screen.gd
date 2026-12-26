@@ -909,6 +909,37 @@ func _on_state() -> void:
 func _on_message(text: String, is_error: bool) -> void:
 	_toast.add_theme_color_override("font_color", UIStyle.DANGER if is_error else UIStyle.OK)
 	_toast.text = text
+	if _member_info and is_instance_valid(_member_info) and _member_info.visible:
+		_sync_member_message(true)
+
+
+func _sync_member_message(showing: bool) -> void:
+	## The member browser uses the empty lower part of the navigation rail
+	## so notifications do not overlap its panels.
+	var nav_host := _body_host.get_node_or_null("NavHost") as Control
+	if nav_host == null or _toast == null:
+		return
+	var msg := nav_host.get_node_or_null("MemberMessage") as Label
+	if msg == null and showing:
+		msg = UIStyle.label("", 13, UIStyle.OK)
+		msg.name = "MemberMessage"
+		msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		msg.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		msg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nav_host.add_child(msg)
+	if msg != null:
+		msg.visible = showing
+		msg.text = _toast.text
+		msg.add_theme_color_override("font_color", _toast.get_theme_color("font_color"))
+		var mobile := _member_info != null and bool(_member_info.get("_dense"))
+		msg.add_theme_font_size_override("font_size", 17 if mobile else 13)
+		msg.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+		msg.offset_left = 10
+		msg.offset_right = -10
+		msg.offset_top = -150
+		msg.offset_bottom = -12
+	_toast.visible = not showing
 
 
 func _on_save_parties() -> void:
@@ -2368,6 +2399,7 @@ func _fit_member_info() -> void:
 	## Allow pinned demo/footer to remain visible; upper detail content scrolls instead.
 	_pin_panel_beside_nav(_member_info, Vector2(nav_w + gap, 0), Vector2(info_w, maxf(200.0, area.y)))
 	_member_info.clip_contents = false
+	_sync_member_message(_member_info.visible)
 	if _member_info.has_method("_apply_size_targets"):
 		_member_info.call("_apply_size_targets")
 
@@ -2454,6 +2486,7 @@ func _on_duty_panel_closed() -> void:
 
 func _hide_member_info() -> void:
 	_set_member_info_nav_mode(false)
+	_sync_member_message(false)
 	if _member_info and is_instance_valid(_member_info):
 		_member_info.visible = false
 	var covered := (_formation and _formation.visible) or _duty_panel_open()
