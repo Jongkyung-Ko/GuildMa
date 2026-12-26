@@ -1123,6 +1123,14 @@ func _layout_skill_cast(sprite: AnimatedSprite2D) -> void:
 	var sc := minf(avail_w / maxf(float(tex.get_width()), 1.0), avail_h / maxf(float(tex.get_height()), 1.0)) * 0.8
 	sprite.scale = Vector2(sc, sc)
 	sprite.position = Vector2(host_w * 0.5, host_h * 0.52)
+	var member := _lookup_member(_focus_id)
+	var meta := SkillCatalog.cast_meta(_selected_skill, LookCatalogScript.draw_dir(member))
+	var bounds: Variant = meta.get("preview_bounds", [])
+	if bounds is Array and (bounds as Array).size() == 4:
+		var region := Rect2(float(bounds[0]), float(bounds[1]), float(bounds[2]), float(bounds[3]))
+		sc = minf(avail_w / maxf(region.size.x, 1.0), avail_h / maxf(region.size.y, 1.0)) * 0.88
+		sprite.scale = Vector2(sc, sc)
+		sprite.position = Vector2(host_w * 0.5, host_h * 0.52) + (tex.get_size() * 0.5 - region.get_center()) * sc
 
 
 func _layout_skill_act(act: TextureRect) -> void:
@@ -1148,6 +1156,8 @@ func _play_skill_demo() -> void:
 		return
 	for c in _demo_host.get_children():
 		if c is AnimatedSprite2D or str(c.name) == "SkillAct":
+			# Free the name now so the replacement keeps the name used for layout.
+			_demo_host.remove_child(c)
 			c.queue_free()
 	_demo_sprite = null
 	_demo_fx = null

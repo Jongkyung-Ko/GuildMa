@@ -190,11 +190,14 @@ func _run() -> void:
 		panel.call("_rebuild")
 		await _frames()
 
+		_check(panel.find_child("ManageEquipment", true, false) == null, tag + " equipment management shortcut removed")
 		await _press(panel, "ShowSkillAnimation")
 		var demo_view := panel.find_child("SkillAnimationView", true, false) as Control
 		_check(demo_view != null and demo_view.visible, tag + " animation view opens")
 		await _press(panel, "DemoSkill_SK_TNK_002")
 		_check(str(panel.get("_selected_skill")) == "SK_TNK_002", tag + " animation skill changes")
+		var demo_sprite := panel.get("_demo_sprite") as AnimatedSprite2D
+		_check(demo_sprite != null and str(demo_sprite.name) == "SkillCast", tag + " switched skill animation keeps layout name")
 		await create_timer(0.3).timeout
 		var member_message := hall.find_child("MemberMessage", true, false) as Label
 		_check(member_message != null and member_message.is_visible_in_tree() and member_message.text.replace("\u2060", "").contains("장착"), tag + " equipment notification appears in navigation rail")
