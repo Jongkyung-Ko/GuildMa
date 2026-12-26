@@ -40,8 +40,8 @@ const TOWER_CORRIDOR := {
 }
 ## 중문 defenders used to stand on the plaza. Their chamber now starts below the keep.
 const CENTER_INSIDE_TOP := 1860.0
-## Tower HP plate sits northwest of the circle, clear of combat areas.
-const TOWER_HP_RECT := Rect2(1686, 1060, 220, 58)
+## Tower HP plate sits in the lower part of the circle, below the garrison ring.
+const TOWER_HP_RECT := Rect2(2014, 1720, 280, 66)
 
 
 static func gate_center(gate: String) -> Vector2:
