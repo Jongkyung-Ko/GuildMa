@@ -1147,6 +1147,16 @@ func _set_demo_caption() -> void:
 		caption.name = "DemoCaption"
 		caption.z_index = 4
 		caption.position = Vector2(8, 6)
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var caption_bg := StyleBoxFlat.new()
+		caption_bg.bg_color = Color(0.04, 0.05, 0.10, 0.88)
+		caption_bg.set_corner_radius_all(4)
+		caption_bg.content_margin_left = 6
+		caption_bg.content_margin_right = 6
+		caption_bg.content_margin_top = 2
+		caption_bg.content_margin_bottom = 2
+		caption.add_theme_stylebox_override("normal", caption_bg)
+		caption.add_theme_font_size_override("font_size", 16 if _dense else 13)
 		_demo_host.add_child(caption)
 	caption.text = _skill_label(_selected_skill) if _selected_skill != "" else "—"
 

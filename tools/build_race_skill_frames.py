@@ -290,6 +290,68 @@ def effects(sid, frame, height, muzzle):
     return back, front
 
 
+def clean_body(body, look_id, job):
+    from collections import deque
+
+    out = body.copy()
+    if job in ["mage", "healer"]:
+        # Some source frames contain detached weapon or effect fragments.
+        mask = out[..., 3] > 20
+        seen = np.zeros(mask.shape, dtype=bool)
+        h, w = mask.shape
+        largest = []
+        for y, x in zip(*np.where(mask)):
+            if seen[y, x]:
+                continue
+            seen[y, x] = True
+            queue = deque([(int(y), int(x))])
+            component = []
+            while queue:
+                cy, cx = queue.popleft()
+                component.append((cy, cx))
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        yy, xx = cy+dy, cx+dx
+                        if 0 <= yy < h and 0 <= xx < w and mask[yy, xx] and not seen[yy, xx]:
+                            seen[yy, xx] = True
+                            queue.append((yy, xx))
+            if len(component) > len(largest):
+                largest = component
+        keep = np.zeros(mask.shape, dtype=bool)
+        if largest:
+            ys, xs = zip(*largest)
+            keep[list(ys), list(xs)] = True
+        # Retain faint antialiased pixels adjacent to the main body.
+        padded = np.pad(keep, 1)
+        adjacent = np.zeros_like(keep)
+        for dy in range(3):
+            for dx in range(3):
+                adjacent |= padded[dy:dy+h, dx:dx+w]
+        out[~(keep | (adjacent & ~mask))] = 0
+    if look_id == "orc_dps_blade":
+        rgb = out[..., :3].astype(np.int16)
+        r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        fringe = (out[..., 3] > 0) & (r > 80) & (b > 60) & (r-g > 35) & (b-g > 35)
+        gray = np.clip((r*.3+g*.4+b*.3)*.8, 0, 255).astype(np.uint8)
+        for channel in range(3):
+            out[..., channel][fringe] = gray[fringe]
+    return out
+
+
+def lean_body(body, pivot_y, amount):
+    out = np.zeros_like(body)
+    w = body.shape[1]
+    for y in range(body.shape[0]):
+        dx = int(round(amount * max(0, pivot_y-y) / max(pivot_y, 1)))
+        if dx > 0:
+            out[y, dx:] = body[y, :w-dx]
+        elif dx < 0:
+            out[y, :dx] = body[y, -dx:]
+        else:
+            out[y] = body[y]
+    return out
+
+
 def main():
     looks = json.loads((ROOT/"data/combat/look_kits.json").read_text())["kits"]
     pivots = json.loads((ROOT/"data/combat/sprite_pivots.json").read_text())["members"]
@@ -310,6 +372,7 @@ def main():
             "-f", "rawvideo", "-pix_fmt", "rgba", "-"
         ])
         bodies = np.frombuffer(raw, np.uint8).reshape(-1, sh, sw, 4)
+        bodies = np.stack([clean_body(body, look_id, look["job"]) for body in bodies])
         px, py = pivot["pivot"]
         job = look["job"]
         owned = manifest["members"].setdefault(look_id, {})
@@ -326,10 +389,15 @@ def main():
                 shift = 0
                 if kind == "dash":
                     shift = [0, 0, -3, -5, 5, 13, 20, 22, 18, 12, 5, 0][frame]
+                body = bodies[body_index]
+                if job == "mage":
+                    # The idle frame holds an intact staff; other source poses break it apart.
+                    lean = [0, -1, -2, -3, -3, 2, 5, 6, 4, 2, 1, 0][frame]
+                    body = lean_body(bodies[0], py, lean)
                 muzzle = (FX+pivot["muzzle"][0]+shift, FY+pivot["muzzle"][1])
                 back, front = effects(sid, frame, pivot["body_height"], muzzle)
                 image = back.image.copy()
-                blend(image, bodies[body_index], int(FX-px+shift), int(FY-py))
+                blend(image, body, int(FX-px+shift), int(FY-py))
                 blend(image, front.image)
                 name = f"frame_{frame:02d}.png"
                 write_png(out/name, image)
