@@ -48,6 +48,7 @@ var _battle = null
 var _deploy: Control = null
 var _actors: Control = null
 var _field = null
+var _speech = null
 var _start_btn: Button = null
 var _press_origin := Vector2.ZERO
 var _drag_moved := false
@@ -361,6 +362,8 @@ func patch_breached_gate(gate: String) -> bool:
 func _on_gate_breached(gate: String) -> void:
 	patch_breached_gate(gate)
 	_spawn_gate_breach_fx(gate)
+	if _speech:
+		_speech.gate_breached(gate)
 	if AudioManager:
 		AudioManager.play_sfx("gate_breach", 1.0)
 
@@ -433,6 +436,11 @@ func _build_ui() -> void:
 	_field.gate_breached.connect(_on_gate_breached)
 	_side_panels.use_item = Callable(self, "_use_siege_item")
 	_side_panels.set_lord_policy = Callable(self, "_set_lord_policy")
+	_speech = preload("res://scripts/ui/siege_speech.gd").new()
+	_map_clip.add_child(_speech)
+	_speech.setup(self, _field)
+	_side_panels.speech_command = Callable(_speech, "command_changed")
+	_side_panels.speech_buff = Callable(_speech, "buff_changed")
 
 	_deploy = DeployScript.new()
 	_deploy.name = "DeployOverlay"
@@ -768,6 +776,9 @@ func _process(delta: float) -> void:
 	if _side_panels.has_method("move_faction_dots") and _field:
 		_side_panels.move_faction_dots(_field.average("atk"), _field.average("def"), _field.lord_position())
 	_side_panels.set_lord_gate(_battle.lord_gate)
+	if _speech:
+		var speech_paused: bool = (_siege_menu != null and is_instance_valid(_siege_menu)) or (_settings_overlay != null and is_instance_valid(_settings_overlay))
+		_speech.tick(delta, speech_paused)
 
 
 func _panel_control_state() -> Array:
@@ -819,6 +830,12 @@ func _use_siege_item(item_id: String) -> Dictionary:
 		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
 	var result: Dictionary = _field.use_bag_item(item_id)
 	_refresh_panels()
+	if _speech and bool(result.get("ok", false)):
+		var item: Dictionary = GameState.get_item(item_id)
+		var category := str(item.get("category", ""))
+		if category != "siege" and (float(item.get("heal", 0)) > 0.0 or float(item.get("heal_mp", 0)) > 0.0):
+			category = "heal"
+		_speech.item_used(category)
 	return result
 
 
@@ -846,6 +863,8 @@ func _begin_combat() -> void:
 	_refresh_timer_hud()
 	_refresh_troop_hud()
 	_toast("성문을 열고 중앙 탑을 파괴하면 승리합니다. 제한 시간 10분.")
+	if _speech:
+		_speech.battle_started()
 
 
 func _build_timer_hud() -> void:
@@ -1170,6 +1189,8 @@ func _check_battle_outcome() -> void:
 	elif kind == "win":
 		_apply_siege_victory_occupation()
 	_toast(str(_battle.outcome_reason))
+	if _speech:
+		_speech.battle_ended(kind)
 	if _end_dialog:
 		_end_dialog.dialog_text = str(_battle.outcome_reason)
 		_end_dialog.popup_centered()
@@ -1228,6 +1249,8 @@ func _load_siege_display() -> void:
 	if not names or not health:
 		_field.set_overhead_display(names, health)
 	_field.set_performance_mode(str(cfg.get_value("display", "performance_mode", "auto")))
+	if _speech:
+		_speech.set_enabled(bool(cfg.get_value("display", "speech_bubbles", true)))
 
 
 func _set_siege_display(names: bool, health: bool) -> void:
@@ -1243,9 +1266,19 @@ func _save_siege_display() -> void:
 	cfg.set_value("display", "nameplates", bool(_field.show_nameplates))
 	cfg.set_value("display", "hp_bars", bool(_field.show_hp_bars))
 	cfg.set_value("display", "performance_mode", str(_field.performance_mode))
+	if _speech:
+		cfg.set_value("display", "speech_bubbles", bool(_speech.enabled))
 	var err := cfg.save(SIEGE_DISPLAY_CONFIG)
 	if err != OK:
 		push_warning("Could not save siege display settings: %s" % error_string(err))
+
+
+func _on_speech_choice(shown: bool) -> void:
+	if _speech == null:
+		return
+	_speech.set_enabled(shown)
+	_save_siege_display()
+	call_deferred("_build_siege_menu_content")
 
 
 func _on_performance_choice(mode: String) -> void:
@@ -1377,6 +1410,29 @@ func _build_siege_menu_content() -> void:
 
 	_add_display_row(box, "이름표", "Nameplates", bool(_field.show_nameplates), true)
 	_add_display_row(box, "HP 막대", "HpBars", bool(_field.show_hp_bars), false)
+	if _speech:
+		var speech_row := HBoxContainer.new()
+		speech_row.add_theme_constant_override("separation", 14)
+		box.add_child(speech_row)
+		var speech_label := UIStyle.label("말풍선", 28, UIStyle.TEXT)
+		speech_label.custom_minimum_size = Vector2(200, 64)
+		speech_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		speech_row.add_child(speech_label)
+		for value in [true, false]:
+			var shown: bool = value
+			var b := _siege_menu_button("표시" if shown else "숨기기", "Speech" + ("Show" if shown else "Hide"), _on_speech_choice.bind(shown))
+			b.toggle_mode = true
+			b.button_pressed = bool(_speech.enabled) == shown
+			if b.button_pressed:
+				var selected := UIStyle.button_pressed()
+				selected.bg_color = Color(0.43, 0.31, 0.12, 1.0)
+				selected.border_color = UIStyle.GOLD_BRIGHT
+				selected.set_border_width_all(3)
+				b.add_theme_stylebox_override("normal", selected)
+				b.add_theme_stylebox_override("hover", selected)
+				b.add_theme_stylebox_override("pressed", selected)
+				b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+			speech_row.add_child(b)
 	_add_performance_row(box)
 	var hint := UIStyle.label("성능 모드는 데미지 숫자와 전투 효과를 줄입니다. 자동은 화면이 느려질 때 켜집니다.", 21, UIStyle.TEXT_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1651,6 +1707,7 @@ func _move_lord(gate: String) -> void:
 			return
 	elif not _battle.ANCHOR.has(gate):
 		return
+	var previous_gate := str(_battle.lord_gate)
 	_battle.lord_gate = gate
 	if _side_panels:
 		_side_panels.set_lord_gate(gate)
@@ -1660,12 +1717,17 @@ func _move_lord(gate: String) -> void:
 	_camera_center_on(focus)
 	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), ZonesForMembers.display_name(gate)])
 	_refresh_panels()
+	if _speech:
+		_speech.lord_moved(previous_gate)
 
 
 func _set_lord_policy(policy: String) -> bool:
+	var previous := str(_field.lord_policy) if _field != null else ""
 	if _field == null or not _field.set_lord_policy(policy):
 		return false
 	_refresh_panels()
+	if _speech and previous != policy:
+		_speech.lord_policy_changed(policy)
 	return true
 
 

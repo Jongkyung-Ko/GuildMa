@@ -74,6 +74,7 @@ const FIELD_SEPARATION_ITERS := 3
 const SEPARATION_INTERVAL := 1.0 / 30.0
 const SYNC_INTERVAL := 0.1
 var effects = null
+var speech = null
 var _separation_elapsed: float = 0.0
 var _separation_scale: float = 1.0
 var _sep_grid: Dictionary = {}
