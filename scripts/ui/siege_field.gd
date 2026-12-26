@@ -2024,6 +2024,10 @@ func teleport_lord(gate: String) -> void:
 	lord.gate_id = gate
 	_invalidate_gate_cache()
 	lord.siege_side = "lord"
+	if lord_policy == "rear":
+		var support: Dictionary = lord.rear_support_position()
+		if not support.is_empty():
+			spot = support["position"]
 	if lord.has_method("appear_at"):
 		lord.appear_at(spot)
 	else:

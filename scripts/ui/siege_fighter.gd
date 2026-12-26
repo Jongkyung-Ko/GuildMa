@@ -15,6 +15,7 @@ var gate_id: String = ""
 var siege_side: String = "atk"
 var field = null
 var home: Vector2 = Vector2.ZERO
+var _rear_following: bool = false
 ## Gate defenders walk to the keep while this is set.
 var supporting_tower: bool = false
 var _support_arrived: bool = false
@@ -156,7 +157,10 @@ func _physics_process(delta: float) -> void:
 			_hitting_tower = false
 		return
 	if not _combat_on():
-		_hold(home, delta)
+		if is_rear_lord():
+			_follow_allies_from_rear(delta)
+		else:
+			_hold(home, delta)
 		return
 	## Supporting defenders spread into their assigned places before joining the fight.
 	if not supporting_tower:
@@ -175,7 +179,7 @@ func _physics_process(delta: float) -> void:
 				return
 	if siege_side == "lord" and field != null:
 		if str(field.lord_policy) == "rear":
-			_hold(home, delta)
+			_follow_allies_from_rear(delta)
 			return
 		var enemy = _pick_foe()
 		if enemy != null:
@@ -520,6 +524,92 @@ func _resolve_assist_target():
 
 func is_rear_lord() -> bool:
 	return siege_side == "lord" and field != null and str(field.lord_policy) == "rear"
+
+
+## Find a support position behind the tanks and damage dealers at this gate.
+func rear_support_position() -> Dictionary:
+	if field == null:
+		return {}
+	var front: Array = []
+	var others: Array = []
+	for f in field.fighters_on(gate_id):
+		if f == null or not is_instance_valid(f) or f.is_queued_for_deletion():
+			continue
+		if f == self or bool(f.is_dead) or str(f.siege_side) != "atk" or str(f.gate_id) != gate_id:
+			continue
+		if str(f.job) == "tank" or str(f.job) == "dps":
+			front.append(f)
+		else:
+			others.append(f)
+	var group: Array = front if not front.is_empty() else others
+	if group.is_empty():
+		return {}
+
+	var center := Vector2.ZERO
+	var in_keep := 0
+	var fastest := 0.0
+	for f in group:
+		center += f.position
+		fastest = maxf(fastest, float(f.move_speed))
+		if Zones.in_tower(f.position):
+			in_keep += 1
+	center /= float(group.size())
+
+	var forward := Vector2.UP
+	match gate_id:
+		"서문":
+			forward = Vector2.RIGHT
+		"동문":
+			forward = Vector2.LEFT
+		"중문":
+			forward = Vector2.UP
+	var keep_group := in_keep * 2 > group.size()
+	if keep_group or Zones.is_tower(gate_id):
+		var to_keep: Vector2 = Zones.TOWER_CENTER - center
+		if to_keep.length() > 1.0:
+			forward = to_keep.normalized()
+
+	## Use the back half of the group so the lord stays behind most front-line allies,
+	## while one newly deployed ally does not pull him all the way back.
+	var depths: Array[float] = []
+	for f in group:
+		depths.append((f.position as Vector2).dot(forward))
+	depths.sort()
+	var rear_depth := minf(center.dot(forward), depths[int((depths.size() - 1) / 3)])
+	var anchor := center + forward * (rear_depth - center.dot(forward))
+	var spot := anchor - forward * 110.0
+	if keep_group:
+		spot = Zones.clamp_point(spot, [Zones.TOWER_RECT])
+	spot = Zones.clamp_point(spot, _allowed())
+	return {"position": spot, "center": center, "speed": fastest}
+
+
+func _follow_allies_from_rear(delta: float) -> void:
+	var support := rear_support_position()
+	if support.is_empty():
+		## With no allies, retreat if the lord was fighting at the front.
+		_hold(home, delta)
+		return
+	var spot: Vector2 = support["position"]
+	var dist := position.distance_to(spot)
+	if not _rear_following and dist <= 36.0:
+		_set_anim_state(AnimState.IDLE)
+		_play_anim("idle")
+		_face_pos(support["center"])
+		return
+	if dist <= 16.0:
+		_rear_following = false
+		_set_anim_state(AnimState.IDLE)
+		_play_anim("idle")
+		_face_pos(support["center"])
+		return
+	_rear_following = true
+	var base_speed := move_speed
+	## Catch up when the group has moved ahead or the lord changes gates.
+	if dist > 80.0:
+		move_speed = maxf(base_speed, float(support["speed"])) * 1.25
+	_step_toward(spot, delta)
+	move_speed = base_speed
 
 
 func cancel_lord_attack() -> void:
