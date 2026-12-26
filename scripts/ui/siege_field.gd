@@ -18,6 +18,7 @@ signal gate_breached(gate: String)
 var battle = null
 var actors: Node = null
 var fighters: Dictionary = {}
+var death_revision: int = 0
 var commands: Dictionary = {}
 var buffs: Dictionary = {}
 var fighting: bool = false

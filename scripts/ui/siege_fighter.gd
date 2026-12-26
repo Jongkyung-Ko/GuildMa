@@ -847,6 +847,8 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	if field != null and is_instance_valid(field):
+		field.death_revision += 1
 	_death_fx_playing = true
 	velocity = Vector2.ZERO
 	_pending_target = null
