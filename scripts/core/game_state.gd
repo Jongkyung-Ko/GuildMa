@@ -3928,6 +3928,11 @@ func get_dungeon_floor_def(dungeon_id: String, floor: int) -> Dictionary:
 	return floors.get(str(floor), {})
 
 
+func dungeon_ascends(dungeon_id: String) -> bool:
+	## Demon-king castle climbs upward. Floor 1 stays the entrance; higher floors are above.
+	return bool(get_dungeon_def(dungeon_id).get("ascend", false))
+
+
 func dungeon_current_floor(dungeon_id: String) -> int:
 	return int(ensure_dungeon_progress(dungeon_id).get("current_floor", 1))
 
