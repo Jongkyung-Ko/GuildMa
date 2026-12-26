@@ -59,6 +59,13 @@ var _deploy_gate: String = "서문"
 var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
+var _attacker_count_label: Label = null
+var _defender_count_label: Label = null
+var _attacker_counts := Vector2i(-1, -1)
+var _defender_counts := Vector2i(-1, -1)
+const ATTACKER_COUNT_RECT := Rect2i(406, 17, 86, 30)
+const DEFENDER_COUNT_RECT := Rect2i(620, 17, 85, 30)
+
 var _tower_hud_value: Label = null
 var _tower_hud_fill: ColorRect = null
 const TOWER_HUD_BAR := Rect2(956, 39, 400, 10)
@@ -371,6 +378,7 @@ func _build_ui() -> void:
 	_build_bottom_live()
 	_build_timer_hud()
 	_build_tower_hud()
+	_build_troop_hud()
 	_end_dialog = AcceptDialog.new()
 	_end_dialog.title = "공성전 결과"
 	_end_dialog.confirmed.connect(_leave_to_map)
@@ -687,10 +695,11 @@ func _process(delta: float) -> void:
 
 
 func _panel_control_state() -> Array:
-	var state: Array = [str(_battle.lord_gate), str(_battle.outcome), _battle.roster.size()]
+	var state: Array = [str(_battle.lord_gate), str(_battle.outcome), _battle.roster.size(), _battle.occupying_reserves.size(), _battle.defenders.get(_battle.TOWER, []).size()]
 	if _field:
 		state.append(bool(_field.fighting))
 		state.append(_field.fighters.size())
+		state.append(_field.death_revision)
 	for gate in _battle.GATES:
 		state.append(_battle.attackers[gate].size())
 		state.append(_battle.defenders[gate].size())
@@ -707,6 +716,7 @@ func _refresh_panels() -> void:
 	_panel_state = _panel_control_state()
 	_refresh_timer_hud()
 	_refresh_tower_hud()
+	_refresh_troop_hud()
 	_push_gate_status()
 	_push_members_if_needed()
 	_refresh_bottom_live()
@@ -753,6 +763,7 @@ func _begin_combat() -> void:
 		_start_btn.text = "전투 중"
 		_start_btn.disabled = true
 	_refresh_timer_hud()
+	_refresh_troop_hud()
 	_toast("성문을 열고 중앙 탑을 파괴하면 승리합니다. 제한 시간 10분.")
 
 
@@ -938,6 +949,111 @@ func _refresh_tower_hud() -> void:
 	_tower_hud_fill.color = Color(0.72, 0.84, 0.95, 1.0) if ratio > 0.35 else UIStyle.DANGER
 
 
+func _build_troop_hud() -> void:
+	## Remove only the baked numbers, preserving the faction icons, names and borders.
+	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
+	if bar != null and bar.texture != null:
+		var img := bar.texture.get_image()
+		if img != null:
+			for rect in [ATTACKER_COUNT_RECT, DEFENDER_COUNT_RECT]:
+				var r: Rect2i = rect
+				for y in range(r.position.y, r.end.y):
+					var left := img.get_pixel(r.position.x - 1, y)
+					var right := img.get_pixel(r.end.x, y)
+					for x in range(r.position.x, r.end.x):
+						var t := float(x - r.position.x + 1) / float(r.size.x + 1)
+						img.set_pixel(x, y, left.lerp(right, t))
+			bar.texture = ImageTexture.create_from_image(img)
+
+	_attacker_count_label = _make_troop_count_label(
+		"AttackerCountHud", Rect2(413, 17, 79, 30), Color8(190, 244, 248),
+		"공격군: 전장에 있는 생존 인원 / 남은 전체 인원(예비 병력 포함)\n군주를 포함하며 소환수는 제외합니다."
+	)
+	_defender_count_label = _make_troop_count_label(
+		"DefenderCountHud", Rect2(625, 17, 80, 30), Color8(250, 220, 196),
+		"수비군: 전장에 있는 생존 인원 / 남은 전체 인원(예비 병력 포함)\n성문과 중앙 탑의 수비군, 무명 궁수, 군주를 포함합니다."
+	)
+	_refresh_troop_hud()
+
+
+func _make_troop_count_label(node_name: String, rect: Rect2, color: Color, tip: String) -> Label:
+	var lab := Label.new()
+	lab.name = node_name
+	lab.position = rect.position
+	lab.size = rect.size
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.z_index = 31
+	lab.mouse_filter = Control.MOUSE_FILTER_PASS
+	lab.tooltip_text = tip
+	lab.add_theme_color_override("font_color", color)
+	UIStyle.apply_font(lab, 22)
+	if UIStyle.ui_font_bold != null:
+		lab.add_theme_font_override("font", UIStyle.ui_font_bold)
+	_design.add_child(lab)
+	return lab
+
+
+func _troop_unit_alive(uid: String, unit: Dictionary) -> bool:
+	if unit.is_empty() or float(unit.get("hp", 1.0)) <= 0.0:
+		return false
+	if _field != null:
+		var fighter = _field.fighters.get(uid)
+		if fighter != null and is_instance_valid(fighter):
+			return not bool(fighter.is_dead) and float(fighter.hp) > 0.0
+	return true
+
+
+func _count_troop_units(groups: Dictionary, attacking: bool) -> int:
+	var seen: Dictionary = {}
+	var count := 0
+	for units in groups.values():
+		for u in units:
+			var uid := str(u.get("uid", ""))
+			if seen.has(uid) or bool(u.get("summon", false)):
+				continue
+			seen[uid] = true
+			if attacking and _battle.is_incapacitated(str(u.get("source_id", ""))):
+				continue
+			if _troop_unit_alive(uid, u):
+				count += 1
+	return count
+
+
+func _refresh_troop_hud() -> void:
+	if _battle == null or _attacker_count_label == null or _defender_count_label == null:
+		return
+	var atk := _count_troop_units(_battle.attackers, true)
+	var def := _count_troop_units(_battle.defenders, false)
+	if _troop_unit_alive("lord", _battle.lord):
+		atk += 1
+	if _troop_unit_alive("def_lord", _battle.def_lord):
+		def += 1
+	var atk_counts := Vector2i(atk, atk + int(_battle.reserve_count()))
+	var def_counts := Vector2i(def, def + _battle.occupying_reserves.size())
+	if atk_counts != _attacker_counts:
+		_attacker_counts = atk_counts
+		_set_troop_count(_attacker_count_label, atk_counts)
+	if def_counts != _defender_counts:
+		_defender_counts = def_counts
+		_set_troop_count(_defender_count_label, def_counts)
+
+
+func _set_troop_count(lab: Label, counts: Vector2i) -> void:
+	var text := "%d / %d" % [counts.x, counts.y]
+	var font := lab.get_theme_font("font")
+	var font_size := 22
+	if font != null:
+		while font_size > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > lab.size.x:
+			font_size -= 1
+		## Very large rosters still need to fit inside the existing faction panel.
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > lab.size.x:
+			text = "%d/%d" % [counts.x, counts.y]
+	if lab.get_theme_font_size("font_size") != font_size:
+		lab.add_theme_font_size_override("font_size", font_size)
+	lab.text = text
+
+
 func _refresh_timer_hud() -> void:
 	if _timer_label == null or _battle == null:
 		return
@@ -969,6 +1085,8 @@ func _check_battle_outcome() -> void:
 		_start_btn.text = "승리" if kind == "win" else "패배"
 		_start_btn.disabled = true
 	_refresh_timer_hud()
+	_refresh_tower_hud()
+	_refresh_troop_hud()
 	if kind == "lose":
 		_apply_siege_defeat_injuries()
 	elif kind == "win":
