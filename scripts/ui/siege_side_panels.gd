@@ -61,6 +61,8 @@ const GATE_CAM := Zones.GATE_CENTER
 var host: Control ## Design1648x928
 var camera_goto: Callable ## func(center_on_plate: Vector2)
 var toast: Callable ## func(msg: String)
+var speech_command: Callable
+var speech_buff: Callable
 
 var gates: Dictionary = {} ## name -> {atk, def, state, atk_hp, atk_max, def_hp, def_max}
 var buffs: Dictionary = {} ## id -> {name, active, desc}
@@ -927,7 +929,10 @@ func _build_right_stances(shell: Control) -> void:
 func _set_all_commands(cmd: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
+	var changed := false
 	for gate_name in ["서문", "중문", "동문"]:
+		if str(commands.get(gate_name, "")) != cmd:
+			changed = true
 		commands[gate_name] = cmd
 		var opt: OptionButton = _cmd_opts.get(gate_name) as OptionButton
 		if opt == null:
@@ -939,6 +944,8 @@ func _set_all_commands(cmd: String) -> void:
 				break
 		opt.set_block_signals(false)
 	toast.call("전 성문 지휘 → %s" % cmd)
+	if changed and speech_command.is_valid():
+		speech_command.call("", cmd, true)
 
 
 func _build_right_members(shell: Control) -> void:
@@ -1586,6 +1593,8 @@ func _on_buff_clicked(buff_id: String) -> void:
 	var info: Dictionary = buffs[buff_id]
 	var on := bool(info.get("active", false))
 	toast.call("%s %s" % [str(info.get("name", "")), "활성화" if on else "해제"])
+	if on and speech_buff.is_valid():
+		speech_buff.call(buff_id)
 
 
 func _on_item_clicked(idx: int) -> void:
@@ -1643,8 +1652,11 @@ func engage_all_gates() -> void:
 func _on_command_selected(gate_name: String, cmd: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
+	var changed := str(commands.get(gate_name, "")) != cmd
 	commands[gate_name] = cmd
 	toast.call("%s 지휘 → %s" % [Zones.display_name(gate_name), cmd])
+	if changed and speech_command.is_valid():
+		speech_command.call(gate_name, cmd, false)
 
 
 func _on_member_clicked(idx: int) -> void:

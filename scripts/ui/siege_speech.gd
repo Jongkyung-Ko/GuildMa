@@ -1,0 +1,738 @@
+extends Control
+
+## Event-driven siege dialogue. Two reusable bubble slots, limited to the lord's location.
+
+const Zones := preload("res://scripts/ui/siege_zones.gd")
+const DATA_PATH := "res://data/combat/siege_barks.json"
+const MAX_VISIBLE := 2
+const REPLY_DELAY := 0.85
+
+var field = null
+var screen = null
+var enabled: bool = true
+var bubbles: Array = []
+var situation: String = ""
+
+var _data: Dictionary = {}
+var _bags: Dictionary = {}
+var _last_pick: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+var _pending: Dictionary = {}
+var _reply_wait: float = 0.0
+var _queue: Array = []
+var _location: String = ""
+var _priority: int = 0
+var _age: float = 0.0
+var _ambient_wait: float = 5.0
+var _deaths: Dictionary = {}
+var _announced: Dictionary = {}
+var _ended: bool = false
+var _font: Font
+var _bold: Font
+var _lord_style: StyleBoxFlat
+var _member_style: StyleBoxFlat
+var _unit: float = 1.0
+var _dirty: bool = true
+
+
+func setup(p_screen, p_field) -> void:
+	screen = p_screen
+	field = p_field
+	name = "SiegeSpeech"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	z_as_relative = false
+	z_index = 95
+	set_process(false)
+	_rng.randomize()
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	if parsed is Dictionary:
+		_data = parsed
+	var ui := get_node_or_null("/root/UIStyle")
+	_font = ui.draw_font() if ui != null else ThemeDB.fallback_font
+	_bold = ui.ui_font_bold if ui != null and ui.ui_font_bold != null else _font
+	_lord_style = _style(Color(0.16, 0.11, 0.06, 0.96), Color(1.0, 0.80, 0.30, 1.0), 3)
+	_member_style = _style(Color(0.98, 0.95, 0.87, 0.95), Color(0.35, 0.45, 0.55, 1.0), 2)
+	_location = _lord_location()
+	field.speech = self
+
+
+func _style(fill: Color, border: Color, width: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(10)
+	s.shadow_color = Color(0, 0, 0, 0.28)
+	s.shadow_size = 3
+	s.shadow_offset = Vector2(0, 2)
+	return s
+
+
+func set_enabled(value: bool) -> void:
+	enabled = value
+	if not enabled:
+		clear()
+		_queue.clear()
+		_deaths.clear()
+
+
+func clear() -> void:
+	bubbles.clear()
+	_pending.clear()
+	_reply_wait = 0.0
+	situation = ""
+	_priority = 0
+	_age = 0.0
+	_dirty = true
+	queue_redraw()
+
+
+func _lord_location() -> String:
+	if field == null or field.battle == null:
+		return ""
+	return str(field.battle.lord_gate)
+
+
+func _alive(f) -> bool:
+	return f != null and is_instance_valid(f) and not f.is_queued_for_deletion() and not bool(f.is_dead)
+
+
+func _lord():
+	if field == null:
+		return null
+	return field.fighters.get("lord")
+
+
+func same_location(f) -> bool:
+	var lord = _lord()
+	if not _alive(f) or not _alive(lord):
+		return false
+	if f == lord:
+		return true
+	var loc := _lord_location()
+	var f_tower := Zones.in_tower(f.position)
+	var lord_tower := Zones.in_tower(lord.position)
+	if loc == Zones.TOWER:
+		return str(f.gate_id) == Zones.TOWER or f_tower
+	if lord_tower and f_tower:
+		return true
+	if str(f.gate_id) != loc:
+		return false
+	## Fighters who have already entered the keep are elsewhere if the lord stayed outside.
+	return not f_tower
+
+
+func _on_screen(f) -> bool:
+	if not _alive(f) or not f.is_visible_in_tree():
+		return false
+	var p := _point(f, Vector2(0, -40))
+	return Rect2(Vector2.ZERO, size).has_point(p)
+
+
+func _eligible(f) -> bool:
+	return same_location(f) and _on_screen(f)
+
+
+func _point(f, offset: Vector2) -> Vector2:
+	return get_global_transform().affine_inverse() * (f.get_global_transform() * offset)
+
+
+func _local_fighters() -> Array:
+	var out: Array = []
+	var loc := _lord_location()
+	var lord = _lord()
+	if not _alive(lord):
+		return out
+	var source: Array = field.fighters_on(loc)
+	if loc == Zones.TOWER or Zones.in_tower(lord.position):
+		source = field.fighters.values()
+	for f in source:
+		if f == lord or not _alive(f):
+			continue
+		if str(f.summon_item_id) != "":
+			continue
+		if _eligible(f):
+			out.append(f)
+	return out
+
+
+func _pick_member(local: Array, preferred: String = "", exclude = null, enemy: bool = false):
+	var lord = _lord()
+	var candidates: Array = []
+	var preferred_candidates: Array = []
+	for f in local:
+		if f == exclude or not _eligible(f):
+			continue
+		var is_enemy := str(f.siege_side) == "def"
+		if is_enemy != enemy:
+			continue
+		if not enemy and str(f.siege_side) != "atk":
+			continue
+		candidates.append(f)
+		if preferred != "" and str(f.job) == preferred:
+			preferred_candidates.append(f)
+	if not preferred_candidates.is_empty():
+		candidates = preferred_candidates
+	if candidates.is_empty():
+		return null
+	## Prefer nearby speakers so a conversation stays readable.
+	var origin: Vector2 = lord.position
+	if exclude != null and is_instance_valid(exclude):
+		origin = exclude.position
+	candidates.sort_custom(func(a, b): return a.position.distance_squared_to(origin) < b.position.distance_squared_to(origin))
+	return candidates[_rng.randi_range(0, mini(2, candidates.size() - 1))]
+
+
+func _pick(key: String, entries: Array) -> Array:
+	if entries.is_empty():
+		return []
+	var bag: Array = _bags.get(key, [])
+	if bag.is_empty():
+		for i in entries.size():
+			bag.append(i)
+		for i in range(bag.size() - 1, 0, -1):
+			var j := _rng.randi_range(0, i)
+			var tmp = bag[i]
+			bag[i] = bag[j]
+			bag[j] = tmp
+		if bag.size() > 1 and int(bag[-1]) == int(_last_pick.get(key, -1)):
+			var swap = bag[0]
+			bag[0] = bag[-1]
+			bag[-1] = swap
+	var index := int(bag.pop_back())
+	_bags[key] = bag
+	_last_pick[key] = index
+	return entries[index]
+
+
+func _busy() -> bool:
+	return not bubbles.is_empty() or not _pending.is_empty()
+
+
+func _can_speak() -> bool:
+	return enabled and field != null and field.battle != null and _alive(_lord()) and not _ended
+
+
+func _sync_location() -> void:
+	var loc := _lord_location()
+	if loc != _location:
+		_location = loc
+		clear()
+		_deaths.clear()
+
+
+func lord_moved(previous: String) -> void:
+	if not _can_speak():
+		return
+	_location = _lord_location()
+	if previous == _location and situation.begins_with("arrive") and _busy():
+		return
+	clear()
+	_deaths.clear()
+	_queue.clear()
+	var key := "arrive"
+	if _location == Zones.TOWER:
+		key = "arrive_tower"
+	elif field.is_breached(_location):
+		key = "arrive_breached"
+	say_lord(key, _location, 3)
+
+
+func lord_policy_changed(policy: String) -> void:
+	if _can_speak():
+		say_lord("policy_" + policy, _lord_location(), 3)
+
+
+func command_changed(gate: String, cmd: String, all_gates: bool = false) -> void:
+	if not _can_speak():
+		return
+	var suffix := ""
+	match cmd:
+		"공격":
+			suffix = "attack"
+		"방어":
+			suffix = "defend"
+		"성문 돌파":
+			suffix = "breach"
+		"지원":
+			suffix = "support"
+		_:
+			return
+	if all_gates:
+		say_lord("all_" + suffix, _lord_location(), 3)
+		return
+	var key := "cmd_" + suffix
+	if (suffix == "attack" or suffix == "breach") and field.is_breached(gate):
+		key = "cmd_inside"
+	var local := gate == _lord_location()
+	say_lord(key, gate, 3, local)
+
+
+func gate_breached(gate: String) -> void:
+	if not _can_speak():
+		return
+	_sync_location()
+	var key := "breach"
+	if _lord_location() == Zones.TOWER:
+		key = "breach_tower"
+	elif gate != _lord_location():
+		key = "breach_remote"
+	if _busy() and _priority >= 3 and _age < 1.5:
+		if _queue.size() >= 2:
+			_queue.pop_front()
+		_queue.append({"key": key, "gate": gate, "wait": 1.5 - _age})
+		return
+	say_lord(key, gate, 4)
+
+
+func battle_started() -> void:
+	if _can_speak():
+		_location = _lord_location()
+		say_lord("start", _lord_location(), 3)
+		_ambient_wait = 6.0
+
+
+func buff_changed(id: String) -> void:
+	if _can_speak() and id in ["atk", "def", "rally"]:
+		say_lord("buff_" + id, _lord_location(), 3)
+
+
+func item_used(category: String) -> void:
+	if _can_speak():
+		var key := "item_support"
+		if category == "siege":
+			key = "item_siege"
+		elif category == "heal":
+			key = "item_heal"
+		say_lord(key, _lord_location(), 3)
+
+
+func notify_death(f) -> void:
+	if not enabled or _ended or f == null:
+		return
+	if f == _lord():
+		clear()
+		_queue.clear()
+		return
+	if str(f.siege_side) == "def" and field.fighters.get("def_lord") == f:
+		_deaths["enemy_lord_down"] = true
+	elif _death_is_local(f):
+		if str(f.siege_side) == "def":
+			_deaths["enemy_down"] = true
+		elif str(f.siege_side) == "atk":
+			_deaths["ally_down"] = true
+
+
+func _death_is_local(f) -> bool:
+	var lord = _lord()
+	if not _alive(lord):
+		return false
+	var loc := _lord_location()
+	if loc == Zones.TOWER:
+		return str(f.gate_id) == Zones.TOWER or Zones.in_tower(f.position)
+	return str(f.gate_id) == loc and (not Zones.in_tower(f.position) or Zones.in_tower(lord.position))
+
+
+func battle_ended(kind: String) -> void:
+	if _ended:
+		return
+	clear()
+	_queue.clear()
+	if enabled and _alive(_lord()):
+		var key := "victory" if kind == "win" else "defeat"
+		var line := _pick(key, _data.get("lord", {}).get(key, []))
+		if not line.is_empty():
+			situation = key
+			_show(_lord(), str(line[0]), 4.0)
+	_ended = true
+
+
+func say_lord(key: String, gate: String, priority: int = 3, reply: bool = true) -> bool:
+	if not _can_speak():
+		return false
+	_sync_location()
+	var line := _pick(key, _data.get("lord", {}).get(key, []))
+	if line.is_empty():
+		return false
+	clear()
+	situation = key
+	_priority = priority
+	_ambient_wait = _rng.randf_range(5.5, 8.0)
+	var lord = _lord()
+	_show(lord, str(line[0]).replace("{gate}", Zones.display_name(gate)), 3.6)
+	if reply and line.size() > 1:
+		var preferred := ""
+		match key:
+			"cmd_defend", "all_defend", "lord_low":
+				preferred = "tank"
+			"ally_low", "item_heal":
+				preferred = "healer"
+		var member = _pick_member(_local_fighters(), preferred)
+		if member != null:
+			_pending = {"speaker": member, "text": str(line[1]).replace("{gate}", Zones.display_name(gate))}
+			_reply_wait = REPLY_DELAY
+	_layout()
+	return true
+
+
+func _member_conversation() -> bool:
+	var local := _local_fighters()
+	if local.is_empty():
+		return false
+	var opener = _pick_member(local)
+	if _rng.randf() < 0.2:
+		var enemy = _pick_member(local, "", null, true)
+		if enemy != null:
+			opener = enemy
+	if opener == null:
+		return false
+	var enemy_opener := str(opener.siege_side) == "def"
+	var key := str(opener.job)
+	if enemy_opener:
+		key = "def_inside" if field.is_breached(_lord_location()) else "def"
+	var entries: Array = _data.get("members", {}).get(key, [])
+	var line := _pick("member_" + key, entries)
+	if line.is_empty():
+		return false
+	clear()
+	situation = "member"
+	_priority = 1
+	_show(opener, str(line[0]), 3.4)
+	var responder = null
+	if str(line[1]) == "lord":
+		responder = _lord()
+	else:
+		responder = _pick_member(local, str(line[1]), opener, enemy_opener)
+	if responder != null and responder != opener:
+		_pending = {"speaker": responder, "text": str(line[2])}
+		_reply_wait = REPLY_DELAY
+	_layout()
+	return true
+
+
+func tick(delta: float, paused: bool = false) -> void:
+	if not enabled or field == null:
+		return
+	_sync_location()
+	if not paused and delta > 0.0:
+		_age += delta
+		for i in range(bubbles.size() - 1, -1, -1):
+			bubbles[i]["life"] = float(bubbles[i]["life"]) - delta
+		if not _pending.is_empty():
+			_reply_wait -= delta
+			if _reply_wait <= 0.0:
+				var responder = _pending.get("speaker")
+				var text := str(_pending.get("text", ""))
+				_pending.clear()
+				if _eligible(responder):
+					_show(responder, text, 2.9)
+	for i in range(bubbles.size() - 1, -1, -1):
+		var b: Dictionary = bubbles[i]
+		var f = b.get("speaker")
+		if float(b["life"]) <= 0.0 or not same_location(f):
+			bubbles.remove_at(i)
+			_dirty = true
+	if paused:
+		_layout()
+		return
+	if not _ended:
+		if not _queue.is_empty():
+			var next: Dictionary = _queue[0]
+			next["wait"] = float(next["wait"]) - delta
+			if float(next["wait"]) <= 0.0:
+				_queue.pop_front()
+				var gate := str(next["gate"])
+				var key := "breach"
+				if _lord_location() == Zones.TOWER:
+					key = "breach_tower"
+				elif gate != _lord_location():
+					key = "breach_remote"
+				say_lord(key, gate, 4)
+		if not _busy():
+			_priority = 0
+			situation = ""
+		if bool(field.fighting):
+			_ambient_wait -= delta
+			if _ambient_wait <= 0.0:
+				_ambient_wait = _rng.randf_range(6.0, 9.0)
+				if bool(field.reduced_effects):
+					_ambient_wait += 3.0
+				if not _busy():
+					_ambient()
+	_layout()
+
+
+func _ambient() -> void:
+	var lord = _lord()
+	if not _can_speak() or not _on_screen(lord):
+		_deaths.clear()
+		return
+	var loc := _lord_location()
+	var battle = field.battle
+	if _deaths.has("enemy_lord_down"):
+		_deaths.clear()
+		say_lord("enemy_lord_down", loc, 2)
+		return
+	if float(lord.hp_ratio()) <= 0.35 and not _announced.has("lord_low"):
+		_announced["lord_low"] = true
+		say_lord("lord_low", loc, 2)
+		return
+	if float(lord.hp_ratio()) > 0.6:
+		_announced.erase("lord_low")
+	if loc == Zones.TOWER or Zones.in_tower(lord.position):
+		if float(battle.tower_hp) > 0.0 and float(battle.tower_hp) <= float(battle.TOWER_HP_MAX) * 0.35 and not _announced.has("tower_weak"):
+			_announced["tower_weak"] = true
+			say_lord("tower_weak", loc, 2)
+			return
+	else:
+		var hp := float(battle.gate_hp.get(loc, 0.0))
+		if hp > 0.0 and hp <= float(battle.GATE_HP_MAX) * 0.35 and not _announced.has("weak_" + loc):
+			_announced["weak_" + loc] = true
+			say_lord("gate_weak", loc, 2)
+			return
+	var local := _local_fighters()
+	var wounded := 0
+	for f in local:
+		if str(f.siege_side) == "atk" and float(f.hp_ratio()) <= 0.35:
+			wounded += 1
+	if wounded >= 2 and _rng.randf() < 0.6:
+		say_lord("ally_low", loc, 2)
+		return
+	if _deaths.has("ally_down"):
+		_deaths.clear()
+		say_lord("ally_down", loc, 2)
+		return
+	if _deaths.has("enemy_down") and _rng.randf() < 0.5:
+		_deaths.clear()
+		say_lord("enemy_down", loc, 2)
+		return
+	_deaths.clear()
+	if _rng.randf() < 0.55:
+		_member_conversation()
+		return
+	var cmd := str(field.command_of(loc))
+	var key := "ambient_attack"
+	if cmd == "방어" or cmd == "지원":
+		key = "ambient_defend"
+	elif loc == Zones.TOWER or field.is_breached(loc):
+		key = "ambient_inside"
+	elif cmd == "성문 돌파":
+		key = "ambient_breach"
+	say_lord(key, loc, 1)
+
+
+func _show(f, text: String, duration: float) -> void:
+	if not _alive(f) or not same_location(f):
+		return
+	for i in range(bubbles.size() - 1, -1, -1):
+		if bubbles[i].get("speaker") == f:
+			bubbles.remove_at(i)
+	while bubbles.size() >= MAX_VISIBLE:
+		bubbles.pop_front()
+	var is_lord: bool = f == _lord()
+	bubbles.append({
+		"speaker": f,
+		"text": text,
+		"lord": is_lord,
+		"enemy": str(f.siege_side) == "def",
+		"job": str(f.job),
+		"life": duration,
+		"lines": PackedStringArray(),
+		"font_size": 0,
+		"panel": Rect2(),
+		"tip": Vector2.ZERO,
+		"visible": false,
+	})
+	_dirty = true
+
+
+func _update_scale() -> void:
+	var s := get_global_transform_with_canvas().get_scale().x
+	var vp := get_viewport()
+	if vp != null:
+		s *= vp.get_final_transform().get_scale().x
+	s = maxf(s, 0.1)
+	## Keep text readable on a short landscape screen without making PC bubbles oversized.
+	var target_px := lerpf(13.0, 18.0, clampf((s - 0.42) / (0.83 - 0.42), 0.0, 1.0))
+	var unit := target_px / 22.0 / s
+	if absf(unit - _unit) > 0.005:
+		_unit = unit
+		_dirty = true
+		for b in bubbles:
+			b["font_size"] = 0
+
+
+func _measure(b: Dictionary) -> void:
+	var fs := int(round((24.0 if bool(b["lord"]) else 22.0) * _unit))
+	if int(b["font_size"]) == fs:
+		return
+	var font: Font = _bold if bool(b["lord"]) else _font
+	var max_w := minf(390.0 * _unit, maxf(120.0, size.x - 40.0))
+	var lines := PackedStringArray()
+	var current := ""
+	for word in str(b["text"]).split(" "):
+		var candidate := word if current == "" else current + " " + word
+		if current != "" and font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
+			lines.append(current)
+			current = word
+		else:
+			current = candidate
+	if current != "":
+		lines.append(current)
+	## Balance two-line bubbles to avoid a single short word on the second line.
+	if lines.size() == 2:
+		var words := str(b["text"]).split(" ")
+		var best := INF
+		for i in range(1, words.size()):
+			var a := " ".join(words.slice(0, i))
+			var c := " ".join(words.slice(i))
+			var wa := font.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var wc := font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if maxf(wa, wc) <= max_w and maxf(wa, wc) < best:
+				best = maxf(wa, wc)
+				lines = PackedStringArray([a, c])
+	var width := 0.0
+	for line in lines:
+		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var line_h := font.get_height(fs)
+	var header := (18.0 * _unit) if bool(b["lord"]) else 0.0
+	b["font_size"] = fs
+	b["lines"] = lines
+	b["line_h"] = line_h
+	b["header"] = header
+	b["size"] = Vector2(ceilf(width + 24.0 * _unit), ceilf(line_h * lines.size() + 14.0 * _unit + header))
+	_dirty = true
+
+
+func _layout() -> void:
+	if bubbles.is_empty():
+		if _dirty:
+			queue_redraw()
+			_dirty = false
+		return
+	_update_scale()
+	var placed: Array[Rect2] = []
+	var bounds := Rect2(Vector2(8, 8) * _unit, size - Vector2(16, 16) * _unit)
+	var zoom_rect := Rect2(size.x - 124.0, 0.0, 124.0, 124.0)
+	for b in bubbles:
+		var f = b["speaker"]
+		var show := _eligible(f) and _on_screen(_lord())
+		if screen != null and screen.get("_deploy") != null and bool(screen.get("_deploy").visible):
+			show = false
+		if bool(b["visible"]) != show:
+			b["visible"] = show
+			_dirty = true
+		if not show:
+			continue
+		_measure(b)
+		var bs: Vector2 = b["size"]
+		var head := _point(f, Vector2(0, -78))
+		var feet := _point(f, Vector2.ZERO)
+		var tail := 12.0 * _unit
+		var overhead := head.y
+		var label = f.get("_name_label")
+		var bar = f.get("_hp_bar")
+		if label != null and is_instance_valid(label) and label.is_visible_in_tree():
+			overhead = minf(overhead, _point(f, label.position).y)
+		if bar != null and is_instance_valid(bar) and bar.is_visible_in_tree():
+			overhead = minf(overhead, _point(f, bar.position).y)
+		var candidates: Array[Vector2] = [
+			Vector2(head.x - bs.x * 0.5, overhead - tail - bs.y),
+			Vector2(head.x - bs.x * 0.5, head.y - tail - bs.y),
+			Vector2(head.x + 30.0 * _unit, head.y - bs.y * 0.65),
+			Vector2(head.x - 30.0 * _unit - bs.x, head.y - bs.y * 0.65),
+			Vector2(head.x - bs.x * 0.5, overhead - tail * 2.0 - bs.y * 2.0),
+			Vector2(feet.x - bs.x * 0.5, feet.y + 18.0 * _unit),
+			Vector2(head.x + 30.0 * _unit, overhead - tail - bs.y),
+			Vector2(head.x - 30.0 * _unit - bs.x, overhead - tail - bs.y),
+		]
+		var best_rect := Rect2()
+		var best_score := INF
+		for i in candidates.size():
+			var pos := candidates[i]
+			pos.x = clampf(pos.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x - bs.x))
+			pos.y = clampf(pos.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - bs.y))
+			var rect := Rect2(pos, bs)
+			var score := float(i) * 8.0 + pos.distance_to(candidates[i]) * 0.15
+			if rect.intersects(zoom_rect):
+				score += 2000.0
+			for other in placed:
+				if rect.grow(5.0 * _unit).intersects(other):
+					score += 3000.0 + rect.intersection(other).get_area()
+			var body := Rect2(Vector2(feet.x - 18.0 * _unit, head.y), Vector2(36.0 * _unit, maxf(1.0, feet.y - head.y)))
+			if rect.intersects(body):
+				score += 180.0
+			if score < best_score:
+				best_score = score
+				best_rect = rect
+		placed.append(best_rect)
+		var tip := head
+		if best_rect.position.y >= feet.y:
+			tip = feet + Vector2(0, 4.0 * _unit)
+		elif best_rect.end.y <= overhead + 1.0:
+			tip = Vector2(head.x, overhead)
+		if b["panel"] != best_rect or b["tip"] != tip:
+			b["panel"] = best_rect
+			b["tip"] = tip
+			_dirty = true
+	if _dirty:
+		queue_redraw()
+		_dirty = false
+
+
+func _draw() -> void:
+	for b in bubbles:
+		if not bool(b["visible"]):
+			continue
+		var rect: Rect2 = b["panel"]
+		var tip: Vector2 = b["tip"]
+		var is_lord := bool(b["lord"])
+		var style: StyleBoxFlat = _lord_style if is_lord else _member_style
+		if not is_lord:
+			var border := Color(0.30, 0.48, 0.72, 1.0)
+			match str(b["job"]):
+				"dps":
+					border = Color(0.72, 0.34, 0.28, 1.0)
+				"healer":
+					border = Color(0.25, 0.55, 0.34, 1.0)
+				"mage":
+					border = Color(0.48, 0.34, 0.70, 1.0)
+			if bool(b["enemy"]):
+				border = Color(0.75, 0.18, 0.16, 1.0)
+			style.border_color = border
+		draw_style_box(style, rect)
+		if not rect.grow(1.0).has_point(tip):
+			var half := 8.0 * _unit
+			var a := Vector2.ZERO
+			var c := Vector2.ZERO
+			if tip.y >= rect.end.y:
+				var x := clampf(tip.x, rect.position.x + half + 8.0, rect.end.x - half - 8.0)
+				a = Vector2(x - half, rect.end.y - 2.0)
+				c = Vector2(x + half, rect.end.y - 2.0)
+			elif tip.y <= rect.position.y:
+				var x := clampf(tip.x, rect.position.x + half + 8.0, rect.end.x - half - 8.0)
+				a = Vector2(x - half, rect.position.y + 2.0)
+				c = Vector2(x + half, rect.position.y + 2.0)
+			elif tip.x < rect.position.x:
+				var y := clampf(tip.y, rect.position.y + half + 6.0, rect.end.y - half - 6.0)
+				a = Vector2(rect.position.x + 2.0, y - half)
+				c = Vector2(rect.position.x + 2.0, y + half)
+			else:
+				var y := clampf(tip.y, rect.position.y + half + 6.0, rect.end.y - half - 6.0)
+				a = Vector2(rect.end.x - 2.0, y - half)
+				c = Vector2(rect.end.x - 2.0, y + half)
+			draw_colored_polygon(PackedVector2Array([a, tip, c]), style.bg_color)
+			draw_line(a, tip, style.border_color, 2.0, true)
+			draw_line(c, tip, style.border_color, 2.0, true)
+		var fs := int(b["font_size"])
+		var font: Font = _bold if is_lord else _font
+		var y := rect.position.y + 7.0 * _unit
+		if is_lord:
+			var hs := int(round(16.0 * _unit))
+			draw_string(_bold, Vector2(rect.position.x + 12.0 * _unit, y + _bold.get_ascent(hs)), "군주", HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(1.0, 0.80, 0.30))
+			y += float(b["header"])
+		var color := Color(1.0, 0.97, 0.88) if is_lord else Color(0.13, 0.11, 0.09)
+		for line in b["lines"]:
+			draw_string(font, Vector2(rect.position.x, y + font.get_ascent(fs)), str(line), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, color)
+			y += float(b["line_h"])
