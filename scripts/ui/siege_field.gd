@@ -620,6 +620,9 @@ func separate_fighters() -> void:
 					if offset == Vector2i.ZERO and j <= i:
 						continue
 					var b = units[j]
+					var delta_pos: Vector2 = a.position - b.position
+					if absf(delta_pos.x) >= 78.0 or absf(delta_pos.y) >= 96.0:
+						continue
 					## Units from different gates share the plaza once a door is open.
 					if a.gate_id != b.gate_id and not (interior[i] and interior[j]):
 						continue

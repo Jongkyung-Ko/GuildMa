@@ -325,16 +325,18 @@ func _prepare_breach_overlay(gate: String) -> bool:
 	return true
 
 
+var _breach_prepare_failed: Dictionary = {}
+
+
 func _prepare_next_breach(all_gates: bool = false) -> void:
 	if _map_plate_img == null or _map_tex == null:
 		return
 	for gate in _breach_patches:
-		if not _prepared_breaches.has(gate):
-			var ok := _prepare_breach_overlay(str(gate))
+		if not _prepared_breaches.has(gate) and not _breach_prepare_failed.has(gate):
+			if not _prepare_breach_overlay(str(gate)):
+				_breach_prepare_failed[gate] = true
 			if not all_gates:
 				return
-			if not ok:
-				continue
 
 
 func patch_breached_gate(gate: String) -> bool:
@@ -743,7 +745,7 @@ func _process(delta: float) -> void:
 			_perf_last_usec = now
 		else:
 			_perf_last_usec = now if _field.fighting else 0
-	if _prepared_breaches.size() < _breach_patches.size():
+	if _prepared_breaches.size() + _breach_prepare_failed.size() < _breach_patches.size():
 		_prepare_next_breach()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)

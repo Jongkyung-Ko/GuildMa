@@ -199,6 +199,7 @@ func run_size(sz: Vector2i) -> void:
 	## Tower reserves enter in small batches.
 	battle.gate_hp["서문"] = 0.0
 	field._refresh_door("서문")
+	battle.tower_hp = float(battle.TOWER_HP_MAX) * 0.8
 	var reserve_template: Dictionary = battle.defenders["서문"][0].get("source", {})
 	battle.occupying_reserves.clear()
 	for i in 5:
