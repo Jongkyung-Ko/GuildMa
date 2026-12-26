@@ -532,16 +532,22 @@ func rear_support_position() -> Dictionary:
 		return {}
 	var front: Array = []
 	var others: Array = []
+	var summoned: Array = []
 	for f in field.fighters_on(gate_id):
 		if f == null or not is_instance_valid(f) or f.is_queued_for_deletion():
 			continue
 		if f == self or bool(f.is_dead) or str(f.siege_side) != "atk" or str(f.gate_id) != gate_id:
 			continue
-		if str(f.job) == "tank" or str(f.job) == "dps":
+		var summon_id = f.get("summon_item_id")
+		if summon_id != null and str(summon_id) != "":
+			summoned.append(f)
+		elif str(f.job) == "tank" or str(f.job) == "dps":
 			front.append(f)
 		else:
 			others.append(f)
 	var group: Array = front if not front.is_empty() else others
+	if group.is_empty():
+		group = summoned
 	if group.is_empty():
 		return {}
 
@@ -580,6 +586,19 @@ func rear_support_position() -> Dictionary:
 	var spot := anchor - forward * 110.0
 	if keep_group:
 		spot = Zones.clamp_point(spot, [Zones.TOWER_RECT])
+	elif not Zones.is_tower(gate_id) and _breached():
+		## Follow the gateway passage near the wall so the lord is not hidden by it.
+		var gate_center := Zones.gate_center(gate_id)
+		var center_depth := (center - gate_center).dot(forward)
+		var spot_depth := (spot - gate_center).dot(forward)
+		if center_depth > 100.0 and spot_depth < 300.0:
+			spot_depth = maxf(spot_depth, minf(300.0, center_depth - 80.0))
+		var lateral := Vector2(-forward.y, forward.x)
+		var side_offset := (spot - gate_center).dot(lateral)
+		var passage_weight := 1.0 - clampf((absf(spot_depth) - 180.0) / 220.0, 0.0, 1.0)
+		var passage_offset := clampf(side_offset, -65.0, 65.0)
+		side_offset = lerpf(side_offset, passage_offset, passage_weight)
+		spot = gate_center + forward * spot_depth + lateral * side_offset
 	spot = Zones.clamp_point(spot, _allowed())
 	return {"position": spot, "center": center, "speed": fastest}
 
