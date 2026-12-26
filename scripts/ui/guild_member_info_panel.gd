@@ -373,7 +373,7 @@ func _rebuild() -> void:
 	_detail_host.size_flags_stretch_ratio = 0.47 if _dense else 0.415
 	_root.add_child(_detail_host)
 	_detail_panel = _framed_panel(true)
-	_detail_panel.add_theme_stylebox_override("panel", _style(Color("121729"), GOLD, 2, _v(11, 11), _v(10, 9)))
+	_detail_panel.add_theme_stylebox_override("panel", _style(Color("121729"), GOLD, 2, _v(11, 11), _v(10, 6)))
 	_detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_host.add_child(_detail_panel)
 
@@ -652,7 +652,7 @@ func _populate_detail(body: VBoxContainer) -> void:
 	skill_head.add_child(_spacer())
 	var anim := _button("애니메이션 보기", func(): _set_animation(true), false, 12, 16)
 	anim.name = "ShowSkillAnimation"
-	anim.custom_minimum_size.y = _v(24, 28)
+	anim.custom_minimum_size.y = _v(24, 25)
 	anim.disabled = skills.is_empty()
 	skill_head.add_child(anim)
 
@@ -666,7 +666,7 @@ func _populate_detail(body: VBoxContainer) -> void:
 		var key := str(raw)
 		var skill := SkillCatalog.get_skill(key)
 		var selected := key == _selected_skill
-		var card := _panel(Color("22283e") if selected else CARD_BG, GOLD if selected else CARD_BORDER, 1, _v(8, 8), _v(5, 3))
+		var card := _panel(Color("22283e") if selected else CARD_BG, GOLD if selected else CARD_BORDER, 1, _v(8, 8), _v(5, 1))
 		card.name = "Skill_" + key
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var row := _box(false, int(_v(9, 9)))
@@ -815,7 +815,7 @@ func _select_skill(skill_name: String) -> void:
 		var card := _skill_cards[key] as PanelContainer
 		if is_instance_valid(card):
 			var selected: bool = str(key) == skill_name
-			card.add_theme_stylebox_override("panel", _style(Color("22283e") if selected else CARD_BG, GOLD if selected else CARD_BORDER, 1, _v(8, 8), _v(5, 3)))
+			card.add_theme_stylebox_override("panel", _style(Color("22283e") if selected else CARD_BG, GOLD if selected else CARD_BORDER, 1, _v(8, 8), _v(5, 1)))
 	if is_instance_valid(_demo_view):
 		for b in _demo_view.find_children("DemoSkill_*", "Button", true, false):
 			var active: bool = str(b.get_meta("skill", "")) == skill_name
