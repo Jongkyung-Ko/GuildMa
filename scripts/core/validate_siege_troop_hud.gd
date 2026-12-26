@@ -58,6 +58,28 @@ func verify(stage: String) -> void:
 			var width := lab.get_theme_font("font").get_string_size(lab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lab.get_theme_font_size("font_size")).x
 			check(width <= lab.size.x, "%s %s text fits (%s)" % [stage, side, lab.text])
 
+func verify_timer_background() -> void:
+	var bar := scene.find_child("TopInfoBar", true, false) as TextureRect
+	var img := bar.texture.get_image()
+	var source := (load("res://assets/backgrounds/siege/siege_ui_layout_ref.png") as Texture2D).get_image()
+	if source.get_width() != 1648 or source.get_height() != 928:
+		source.resize(1648, 928, Image.INTERPOLATE_LANCZOS)
+	var remnants := 0
+	for y in range(13, 54):
+		for x in range(750, 903):
+			var c := img.get_pixel(x, y)
+			if maxf(c.r, maxf(c.g, c.b)) > 0.3:
+				remnants += 1
+	check(remnants == 0, "timer background has no baked clock or digits (%d)" % remnants)
+	var changed_frame := 0
+	for y in [8, 9, 57, 58]:
+		for x in range(755, 915):
+			var a := img.get_pixel(x, y)
+			var b := source.get_pixel(x, y)
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.03:
+				changed_frame += 1
+	check(changed_frame == 0, "timer frame remains intact (%d)" % changed_frame)
+
 func kill(uid: String) -> void:
 	var f = field.fighters.get(uid)
 	if f == null:
@@ -97,6 +119,7 @@ func _run() -> void:
 		scene.call("_fit_design")
 		await settle()
 		verify("before deployment")
+		verify_timer_background()
 		check(parse("atk").x == 1, "only the attacking lord starts on the battlefield")
 		await save("before", size)
 
