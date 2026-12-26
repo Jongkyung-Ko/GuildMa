@@ -987,7 +987,7 @@ func _build_placement_column() -> Control:
 	title_row.add_child(_icon(ICON_PARTY, 20))
 	title_row.add_child(_lbl("현재 파티 배치", 14 if not _dense else 12, GOLD_BRIGHT))
 	vb.add_child(title_row)
-	vb.add_child(_lbl("ⓘ 두 멤버를 차례로 누르면 위치를 바꿉니다. X는 파티에서 제외합니다.", 10 if not _dense else 9, INK_DIM))
+	vb.add_child(_lbl("ⓘ 두 멤버 선택: 위치 교환 · X: 파티에서 제외", 11 if not _dense else 10, INK))
 
 	var stage := Control.new()
 	stage.name = "FormationStage"
@@ -1405,14 +1405,15 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	glow_style.set_expand_margin_all(2)
 	glow_style.set_corner_radius_all(5)
 	glow_style.shadow_color = Color(0.0, 0.9, 1.0, 0.85)
-	glow_style.shadow_size = 9
+	glow_style.shadow_size = 6
 	selection.add_theme_stylebox_override("panel", glow_style)
 	selection.visible = false
 	host.add_child(selection)
+	# Keep the nameplate above the selection glow.
+	host.move_child(selection, nameplate.get_index())
 
 	var remove := Button.new()
 	remove.name = "RemoveMemberButton"
-	remove.text = "X"
 	remove.tooltip_text = "파티에서 제외"
 	remove.focus_mode = Control.FOCUS_NONE
 	remove.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1434,7 +1435,13 @@ func _make_slot(index: int, is_front: bool) -> Control:
 		remove.add_theme_stylebox_override(state_name, rs)
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		remove.add_theme_color_override(color_name, Color.WHITE)
-	remove.add_theme_font_size_override("font_size", 12)
+	remove.add_theme_font_size_override("font_size", 1)
+	remove.draw.connect(func():
+		var c := remove.size * 0.5
+		var d := 4.5 if _dense else 5.0
+		remove.draw_line(c + Vector2(-d, -d), c + Vector2(d, d), Color.WHITE, 2.0, true)
+		remove.draw_line(c + Vector2(-d, d), c + Vector2(d, -d), Color.WHITE, 2.0, true)
+	)
 	remove.pressed.connect(func(): _on_remove_slot(index))
 	remove.visible = false
 	host.add_child(remove)
@@ -1800,6 +1807,13 @@ func _refresh_slots() -> void:
 		if badge and wrap:
 			var badge_w := maxf(badge.size.x, badge.get_combined_minimum_size().x)
 			badge.position = Vector2(wrap.size.x - badge_w, 0)
+		if frame:
+			var frame_style := frame.get_theme_stylebox("panel") as StyleBoxFlat
+			if frame_style:
+				frame_style = frame_style.duplicate() as StyleBoxFlat
+				frame_style.border_color = GOLD_BRIGHT if occupied else Color(0.62, 0.56, 0.42, 0.85)
+				frame_style.bg_color = Color(0.05, 0.05, 0.08, 0.95 if occupied else 0.65)
+				frame.add_theme_stylebox_override("panel", frame_style)
 		if occupied:
 			var m: Dictionary = GameState.get_member_by_id(str(_draft_ids[i]))
 			if port:
@@ -1816,7 +1830,7 @@ func _refresh_slots() -> void:
 				port.texture = null
 				port.visible = false
 			if frame:
-				frame.visible = false
+				frame.visible = true
 			if empty:
 				empty.visible = true
 			if name_l:

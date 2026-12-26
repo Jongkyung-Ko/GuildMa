@@ -136,13 +136,25 @@ func _run() -> void:
 		var remove := _slot(panel, 1).get_node("RemoveMemberButton") as Button
 		var frame := _slot(panel, 1).find_child("PortraitFrame", true, false) as Control
 		_check(remove.visible and remove.get_global_rect().position.distance_to(frame.get_global_rect().position) < 2.0, tag + " X is at upper left of portrait")
+		# Capture removal from the original arrangement for a direct visual comparison.
+		panel.set("_draft_ids", original.duplicate())
+		panel.call("_refresh_all")
+		await _click(remove)
+		var original_removed: Array = original.duplicate()
+		original_removed[1] = ""
+		_check(panel.get("_draft_ids") == original_removed, tag + " removal preserves original positions")
+		await _capture("removed_" + tag)
+		panel.set("_draft_ids", swapped.duplicate())
+		panel.call("_refresh_all")
+		await _wait()
+
 		await _click(remove)
 		var removed: Array = swapped.duplicate()
 		removed[1] = ""
 		_check(panel.get("_draft_ids") == removed, tag + " X clears only its slot")
 		_check(not remove.visible, tag + " empty slot hides X")
 		_check(not (gs.call("get_member_by_id", str(swapped[1])) as Dictionary).is_empty(), tag + " removed member remains in guild")
-		await _capture("removed_" + tag)
+		_check(absf(remove.size.x - remove.size.y) < 1.0, tag + " X button is square (%s)" % str(remove.size))
 
 		var before_close := _closed
 		var done: Button = null
