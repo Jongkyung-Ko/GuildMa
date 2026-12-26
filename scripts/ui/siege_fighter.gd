@@ -17,6 +17,8 @@ var field = null
 var home: Vector2 = Vector2.ZERO
 ## Gate defenders walk to the keep while this is set.
 var supporting_tower: bool = false
+var _support_arrived: bool = false
+var _support_inside_time: float = 0.0
 var _tint: Color = Color.WHITE
 var _hitting_gate: bool = false
 var _hitting_tower: bool = false
@@ -137,6 +139,21 @@ func _physics_process(delta: float) -> void:
 	if not _combat_on():
 		_hold(home, delta)
 		return
+	## Supporting defenders spread into their assigned places before joining the fight.
+	if not supporting_tower:
+		_support_arrived = false
+		_support_inside_time = 0.0
+	elif not _support_arrived:
+		if Zones.in_tower(position) and position.distance_to(home) <= 60.0:
+			_support_arrived = true
+		else:
+			if Zones.in_tower(position):
+				_support_inside_time += delta
+			if _support_inside_time >= 3.0:
+				_support_arrived = true
+			else:
+				_step_toward(home, delta)
+				return
 	if job == "healer" and siege_side != "def" and _can_start_attack():
 		var hurt = _hurt_friend()
 		if hurt != null and position.distance_to(hurt.position) <= attack_range * 3.2:
@@ -161,7 +178,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _should_break_tower():
 		var keep := Zones.TOWER_CENTER
-		if position.distance_to(keep) <= maxf(attack_range, 120.0):
+		if position.distance_to(keep) <= maxf(attack_range, 120.0) or (Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12):
 			_face_pos(keep)
 			_swing_at_tower()
 			return
@@ -364,10 +381,27 @@ func _hurt_friend():
 func _step_toward(goal: Vector2, delta: float) -> void:
 	var dest := goal
 	if _can_enter_tower() and (Zones.in_tower(goal) or goal.distance_to(Zones.TOWER_CENTER) < 8.0):
-		if not Zones.in_tower(position) and not Zones.tower_corridor(gate_id).has_point(position):
-			dest = Zones.tower_approach(gate_id, position)
+		if not Zones.in_tower(position) and not Zones.in_road(gate_id, position):
+			var here := Zones.chamber(gate_id, position)
+			var inside_camp: Rect2 = Zones.of(gate_id).get("inside", Rect2())
+			if (here == "out" or here == "mouth") and not inside_camp.has_point(position):
+				## Cross the breached gate before following its inner road.
+				var inside: Rect2 = inside_camp
+				var entry := Zones.mouth_center(gate_id)
+				match gate_id:
+					"서문":
+						entry.x = inside.position.x + 24.0
+					"동문":
+						entry.x = inside.end.x - 24.0
+					"중문":
+						entry.y = inside.end.y - 24.0
+				dest = entry
+			else:
+				dest = Zones.tower_approach(gate_id, position)
 	elif Zones.needs_mouth(gate_id, position, goal):
 		dest = Zones.mouth_center(gate_id)
+	if Zones.in_tower(position) and Zones.in_tower(dest):
+		dest = _around_statue(dest)
 	var allowed: Array = _allowed()
 	var delta_pos := dest - position
 	if delta_pos.length() <= 8.0:
@@ -379,6 +413,41 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 	_face_pos(position)
 	_set_anim_state(AnimState.WALK)
 	_play_anim("walk")
+
+
+func _around_statue(dest: Vector2) -> Vector2:
+	## Walk around the statue and its plinth when the straight path crosses them.
+	var target_point := dest
+	if Zones.statue_clear_distance(dest) < 1.0:
+		target_point = Zones.clamp_point(dest, [Zones.TOWER_RECT])
+		if dest.distance_to(Zones.TOWER_CENTER) < 8.0:
+			var direction := (position - Zones.STATUE_CLEAR_CENTER) / Zones.STATUE_CLEAR_RADII
+			if direction.length() < 0.001:
+				direction = Vector2.DOWN
+			target_point = Zones.STATUE_CLEAR_CENTER + direction.normalized() * 1.02 * Zones.STATUE_CLEAR_RADII
+			target_point = Zones.clamp_point(target_point, [Zones.TOWER_RECT])
+	for shape in [
+		[Zones.STATUE_CLEAR_CENTER, Zones.STATUE_CLEAR_RADII],
+		[Zones.STATUE_HEAD_CENTER, Zones.STATUE_HEAD_RADII],
+	]:
+		var c: Vector2 = shape[0]
+		var radii: Vector2 = shape[1]
+		var from := (position - c) / radii
+		if from.length() < 0.001:
+			from = Vector2.DOWN
+		var target := (target_point - c) / radii
+		var nearest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, from, target)
+		if nearest.length() >= 1.0:
+			continue
+		var a := from.angle()
+		var b := target.angle()
+		var diff := wrapf(b - a, -PI, PI)
+		var turn := 1.0 if diff >= 0.0 else -1.0
+		var step := turn * minf(absf(diff), deg_to_rad(35.0))
+		var radius := maxf(1.15, minf(from.length(), 1.35))
+		var waypoint := c + Vector2(cos(a + step), sin(a + step)) * radius * radii
+		return Zones.clamp_point(waypoint, [Zones.TOWER_RECT])
+	return target_point
 
 
 func _hold(spot: Vector2, delta: float) -> void:
@@ -417,26 +486,13 @@ func _door_approach(door: Vector2) -> Vector2:
 var _name_shift: float = 0.0
 
 
-func set_name_lane(row: int) -> void:
-	## Place this fighter's name and HP bar on a dedicated row above the body.
-	## Keep each name close to its own body. A tall stack reads as a detached label.
-	## The keep packs more bodies, so those labels may step farther than a gate lane.
-	var keep := Zones.is_tower(gate_id) or supporting_tower
-	var step := 20.0 if keep else 16.0
-	var cap := 6 if keep else 3
-	var lift := step * float(clampi(row, 0, cap))
+func set_name_offset(offset: Vector2) -> void:
+	## offset.x is the horizontal center; offset.y is the top of the name.
+	_name_shift = offset.x
 	if _name_label:
-		_name_label.position = Vector2(-110.0 + _name_shift, -96.0 - lift)
+		_name_label.position = Vector2(-110.0 + offset.x, offset.y)
 	if _hp_bar:
-		_hp_bar.position = Vector2(-28.0 + _name_shift, -76.0 - lift)
-
-
-func set_name_shift(shift: float) -> void:
-	_name_shift = shift
-	if _name_label:
-		_name_label.position.x = -110.0 + _name_shift
-	if _hp_bar:
-		_hp_bar.position.x = -28.0 + _name_shift
+		_hp_bar.position = Vector2(-28.0 + offset.x, offset.y + 24.0)
 
 
 func _resolve_overlap() -> void:
@@ -594,7 +650,13 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	if audio and audio.has_method("play_hit"):
 		audio.play_hit()
 	var parent_node: Node = get_parent()
-	CombatFx.spawn_number(parent_node if parent_node else self, global_position, int(round(amount)), kind)
+	var parent_fx := parent_node if parent_node else self
+	CombatFx.spawn_number(parent_fx, global_position, int(round(amount)), kind)
+	if field != null and parent_fx.get_child_count() > 0:
+		var number = parent_fx.get_child(parent_fx.get_child_count() - 1)
+		if number is FloatingText:
+			number.siege_field = field
+			field.place_damage_number(number, str(int(round(amount))), number._font_size)
 	_flash_t = 0.12
 	if _sprite:
 		_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)

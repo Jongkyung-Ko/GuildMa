@@ -315,6 +315,26 @@ func reinforce_defenders() -> void:
 			defenders[gate].append(_make_unit(src, "def_reserve_%d" % _reserve_seq, "def"))
 
 
+func send_reserves_to_tower() -> int:
+	## Remaining reserves join the tower defense through a breached gate's inner road.
+	var open_gates: Array = []
+	for gate in GATES:
+		if float(gate_hp.get(gate, 0.0)) <= 0.0:
+			open_gates.append(gate)
+	if open_gates.is_empty() or tower_hp <= 0.0:
+		return 0
+	var count := 0
+	while not occupying_reserves.is_empty():
+		var src: Dictionary = occupying_reserves.pop_front()
+		_reserve_seq += 1
+		var gate = open_gates[count % open_gates.size()]
+		var unit := _make_unit(src, "def_reserve_%d" % _reserve_seq, "def")
+		unit["tower_reserve"] = true
+		defenders[gate].append(unit)
+		count += 1
+	return count
+
+
 func living_castle_defenders() -> int:
 	## Guild members still inside + unnamed archers + defending lord.
 	var n := occupying_reserves.size()

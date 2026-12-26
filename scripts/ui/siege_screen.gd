@@ -23,6 +23,7 @@ const LEFT_W := 356.0
 const CENTER_W := 936.0
 const RIGHT_W := 356.0
 const MAIN_H := 776.0
+const MAP_MESSAGE_H := 30.0
 
 ## zoom 1.0 → viewport shows ~1/16 of plate (1072×776 of 4288×3104).
 ## zoom 0.25 → entire plate fits the center view; higher = closer.
@@ -54,6 +55,11 @@ var _deploy_gate: String = "서문"
 var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
+var _tower_hud_value: Label = null
+var _tower_hud_fill: ColorRect = null
+const TOWER_HUD_BAR := Rect2(956, 39, 400, 10)
+
+
 var _timer_label: Label = null
 var _timer_icon: TextureRect = null
 var _outcome_shown: bool = false
@@ -355,6 +361,7 @@ func _build_ui() -> void:
 	_build_hotspots()
 	_build_bottom_live()
 	_build_timer_hud()
+	_build_tower_hud()
 	_end_dialog = AcceptDialog.new()
 	_end_dialog.title = "공성전 결과"
 	_end_dialog.confirmed.connect(_leave_to_map)
@@ -406,6 +413,8 @@ func _build_center_viewport() -> void:
 	_map_clip = Control.new()
 	_map_clip.name = "MapClip"
 	_map_clip.set_anchors_preset(PRESET_FULL_RECT)
+	## Reserve the bottom of the central area for status and control messages.
+	_map_clip.offset_bottom = -MAP_MESSAGE_H
 	_map_clip.clip_contents = true
 	_map_clip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_map_host.add_child(_map_clip)
@@ -434,17 +443,27 @@ func _build_center_viewport() -> void:
 
 	_map_clip.gui_input.connect(_on_map_gui_input)
 
+	var message_bg := ColorRect.new()
+	message_bg.name = "MapMessageBackground"
+	message_bg.position = Vector2(0, MAIN_H - MAP_MESSAGE_H)
+	message_bg.size = Vector2(CENTER_W, MAP_MESSAGE_H)
+	message_bg.color = Color(0.07, 0.06, 0.05, 1.0)
+	message_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_host.add_child(message_bg)
+
 	var hint := Label.new()
+	hint.name = "MapControlHint"
 	hint.text = "마우스 드래그로 전장 이동 / 휠·버튼으로 확대·축소"
-	hint.anchor_left = 0.5
-	hint.anchor_right = 0.5
+	hint.anchor_left = 1.0
+	hint.anchor_right = 1.0
 	hint.anchor_top = 1.0
 	hint.anchor_bottom = 1.0
-	hint.offset_left = -260
-	hint.offset_right = 260
-	hint.offset_top = -30
-	hint.offset_bottom = -6
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.offset_left = -300
+	hint.offset_right = -10
+	hint.offset_top = -MAP_MESSAGE_H + 2
+	hint.offset_bottom = -2
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", Color(0.95, 0.95, 0.9))
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	hint.add_theme_constant_override("outline_size", 4)
@@ -530,8 +549,8 @@ func _build_hotspots() -> void:
 	_start_btn = Button.new()
 	_start_btn.name = "StartBattleButton"
 	_start_btn.text = "전투 시작"
-	_start_btn.position = Vector2(1188, 852)
-	_start_btn.size = Vector2(210, 52)
+	_start_btn.position = Vector2(1174, 856)
+	_start_btn.size = Vector2(184, 48)
 	_start_btn.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(_start_btn)
 	UIStyle.apply_font(_start_btn, 16)
@@ -540,8 +559,11 @@ func _build_hotspots() -> void:
 	_design.add_child(_start_btn)
 
 	_status_toast = Label.new()
-	_status_toast.position = Vector2(LEFT_W + 16, TOP_H + MAIN_H - 34)
-	_status_toast.size = Vector2(720, 24)
+	_status_toast.position = Vector2(LEFT_W + 10, TOP_H + MAIN_H - MAP_MESSAGE_H + 2)
+	_status_toast.size = Vector2(CENTER_W - 322, MAP_MESSAGE_H - 4)
+	_status_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_status_toast.clip_text = true
+	_status_toast.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status_toast.add_theme_color_override("font_color", Color(1, 0.92, 0.45))
 	_status_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_status_toast.add_theme_constant_override("outline_size", 3)
@@ -627,7 +649,11 @@ func _process(delta: float) -> void:
 	if _field:
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
-		_field.view_rect = Rect2(_cam, _visible_map_size())
+		_field.view_rect = Rect2(_cam, Vector2(MAP_VIEW.x, MAP_VIEW.y - MAP_MESSAGE_H) / _zoom)
+		_field.zoom_controls_rect = Rect2(_cam + Vector2(CENTER_W - 122.0, 6.0) / _zoom, Vector2(116.0, 110.0) / _zoom)
+		var zone_lines := _map_root.get_node_or_null("SiegeZoneLines")
+		if zone_lines != null:
+			zone_lines.set_zoom_controls_rect(_field.zoom_controls_rect)
 		_field.sync()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)
@@ -636,6 +662,7 @@ func _process(delta: float) -> void:
 		if _field.has_method("tick_tower_support"):
 			_field.tick_tower_support(delta)
 	_refresh_timer_hud()
+	_refresh_tower_hud()
 	_check_battle_outcome()
 	_push_gate_status()
 	_push_members_if_needed()
@@ -791,6 +818,70 @@ func _stamp_stopwatch_icon(img: Image, center: Vector2, radius: float) -> void:
 			img.set_pixel(x, y, col)
 
 
+func _build_tower_hud() -> void:
+	## The existing top objective panel shows the tower that must be destroyed.
+	## Keeping this display outside the map leaves the battlefield clear.
+	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
+	if bar != null and bar.texture != null:
+		var img := bar.texture.get_image()
+		if img != null:
+			img.fill_rect(Rect2i(950, 5, 415, 52), Color(0.082, 0.11, 0.14, 1.0))
+			bar.texture = ImageTexture.create_from_image(img)
+
+	var hud := Control.new()
+	hud.name = "TowerHealthHud"
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.z_index = 31
+	_design.add_child(hud)
+
+	var title := Label.new()
+	title.text = "중앙 탑 HP"
+	title.position = Vector2(956, 6)
+	title.size = Vector2(190, 29)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_theme_color_override("font_color", UIStyle.TEXT)
+	UIStyle.apply_font(title, 20)
+	hud.add_child(title)
+
+	_tower_hud_value = Label.new()
+	_tower_hud_value.name = "TowerHealthValue"
+	_tower_hud_value.position = Vector2(1150, 6)
+	_tower_hud_value.size = Vector2(206, 29)
+	_tower_hud_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tower_hud_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tower_hud_value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tower_hud_value.add_theme_color_override("font_color", UIStyle.TEXT)
+	UIStyle.apply_font(_tower_hud_value, 20)
+	hud.add_child(_tower_hud_value)
+
+	var bg := ColorRect.new()
+	bg.position = TOWER_HUD_BAR.position
+	bg.size = TOWER_HUD_BAR.size
+	bg.color = Color(0.03, 0.04, 0.06, 1.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(bg)
+
+	_tower_hud_fill = ColorRect.new()
+	_tower_hud_fill.name = "TowerHealthFill"
+	_tower_hud_fill.position = TOWER_HUD_BAR.position
+	_tower_hud_fill.size = TOWER_HUD_BAR.size
+	_tower_hud_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(_tower_hud_fill)
+	_refresh_tower_hud()
+
+
+func _refresh_tower_hud() -> void:
+	if _battle == null or _tower_hud_value == null or _tower_hud_fill == null:
+		return
+	var hp := float(_battle.tower_hp)
+	var mx := float(_battle.TOWER_HP_MAX)
+	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
+	_tower_hud_value.text = "%d / %d" % [int(round(hp)), int(round(mx))]
+	_tower_hud_fill.size = Vector2(TOWER_HUD_BAR.size.x * ratio, TOWER_HUD_BAR.size.y)
+	_tower_hud_fill.color = Color(0.72, 0.84, 0.95, 1.0) if ratio > 0.35 else UIStyle.DANGER
+
+
 func _refresh_timer_hud() -> void:
 	if _timer_label == null or _battle == null:
 		return
@@ -926,11 +1017,11 @@ func _open_deploy() -> void:
 
 func _build_bottom_live() -> void:
 	## Overlay live values on the locked bottom chrome without moving icons.
-	_bottom_reserve = _make_bottom_label(Rect2(198, 854, 96, 36), "0 / 50", Color(1.0, 0.86, 0.35))
+	_bottom_reserve = _make_bottom_label(Rect2(195, 864, 100, 35), "0 / 50", Color(1.0, 0.86, 0.35))
 	_bottom_gate = OptionButton.new()
 	_bottom_gate.name = "BottomGateSelect"
-	_bottom_gate.position = Vector2(448, 854)
-	_bottom_gate.size = Vector2(128, 40)
+	_bottom_gate.position = Vector2(472, 862)
+	_bottom_gate.size = Vector2(108, 38)
 	_bottom_gate.focus_mode = Control.FOCUS_NONE
 	_bottom_gate.z_index = 28
 	for g in ["서문", "중문", "동문"]:
@@ -954,7 +1045,7 @@ func _make_bottom_label(rect: Rect2, text: String, color: Color) -> Label:
 	var cover := ColorRect.new()
 	cover.position = rect.position
 	cover.size = rect.size
-	cover.color = Color(0.07, 0.09, 0.12, 0.96)
+	cover.color = Color(0.055, 0.078, 0.11, 1.0)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.z_index = 27
 	_design.add_child(cover)
@@ -1010,9 +1101,10 @@ func _make_bottom_digit(rect: Rect2, text: String) -> Label:
 
 func _style_bottom_option(opt: OptionButton) -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.1, 0.14, 0.96)
+	sb.bg_color = Color(0.06, 0.09, 0.13, 1.0)
 	sb.border_color = Color(0.55, 0.6, 0.7, 0.7)
-	sb.set_border_width_all(1)
+	## The underlying bar already draws the selector border.
+	sb.set_border_width_all(0)
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
