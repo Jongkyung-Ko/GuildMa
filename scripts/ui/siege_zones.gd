@@ -127,7 +127,7 @@ static func in_tower(point: Vector2) -> bool:
 
 
 static func corridor_gate(rect: Rect2) -> String:
-	for gate in TOWER_CORRIDOR.keys():
+	for gate in TOWER_CORRIDOR:
 		if TOWER_CORRIDOR[gate] == rect:
 			return str(gate)
 	return ""
@@ -139,8 +139,8 @@ static func in_road(gate: String, point: Vector2) -> bool:
 
 
 static func in_corridor(point: Vector2) -> bool:
-	for gate in TOWER_CORRIDOR.keys():
-		if in_road(str(gate), point):
+	for gate in TOWER_CORRIDOR:
+		if (TOWER_CORRIDOR[gate] as Rect2).has_point(point) and in_road(str(gate), point):
 			return true
 	return false
 
@@ -223,12 +223,14 @@ static func allowed(gate: String, side: String, engaged: bool, breached: bool = 
 
 static func area_has(rect: Rect2, point: Vector2) -> bool:
 	if rect == TOWER_RECT:
-		var d := point.distance_to(TOWER_CENTER)
-		return d <= TOWER_RADIUS and d >= TOWER_STATUE_RADIUS and statue_clear_distance(point) >= 1.0
+		var d := point.distance_squared_to(TOWER_CENTER)
+		return d <= TOWER_RADIUS * TOWER_RADIUS and d >= TOWER_STATUE_RADIUS * TOWER_STATUE_RADIUS and statue_clear_distance(point) >= 1.0
+	if not rect.has_point(point):
+		return false
 	var road := corridor_gate(rect)
 	if road != "":
-		return in_road(road, point)
-	return rect.has_point(point)
+		return not in_tower(point)
+	return true
 
 
 static func contains(rects: Array, point: Vector2) -> bool:

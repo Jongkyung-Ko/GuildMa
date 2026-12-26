@@ -29,6 +29,11 @@ func _run() -> void:
 		battle.gate_hp[gate] = 0.0
 		field.damage_tower(10.0)
 		field.tick_tower_support(0.1)
+		for _frame in 100:
+			if battle.occupying_reserves.is_empty():
+				break
+			await process_frame
+			field.tick_tower_support(0.1)
 		print("GATE ", gate, " reserves left ", battle.occupying_reserves.size())
 		var tested := 0
 		for uid in field.fighters.keys():

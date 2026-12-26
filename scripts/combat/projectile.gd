@@ -35,8 +35,24 @@ func setup(
 	_build_visual()
 
 
+func _siege_fx():
+	if _manager != null and is_instance_valid(_manager) and _attacker != null and is_instance_valid(_attacker):
+		return _attacker._siege_fx()
+	return null
+
+
 func _build_visual() -> void:
-	if kind == "arrow":
+	var siege_fx = _siege_fx()
+	var hidden := false
+	if siege_fx != null and is_instance_valid(siege_fx):
+		hidden = not siege_fx.in_view(_start, 220.0)
+		if target != null and is_instance_valid(target) and siege_fx.in_view(target.global_position, 220.0):
+			hidden = false
+	if hidden:
+		## Preserve the random sequence used by arrow variants.
+		if kind == "arrow":
+			randi()
+	elif kind == "arrow":
 		_build_arrow_visual()
 	else:
 		_build_magic_visual()
@@ -107,27 +123,33 @@ func _impact() -> void:
 	if not _alive:
 		return
 	_alive = false
-	var boom := AnimatedSprite2D.new()
-	boom.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	boom.centered = true
-	boom.z_index = 55
-	boom.scale = Vector2(1.35, 1.35) if kind == "arrow" else Vector2(1.6, 1.6)
-	boom.sprite_frames = SpriteFactory.vfx_frames("hit")
-	var parent_node := get_parent()
-	if parent_node:
-		parent_node.add_child(boom)
-		boom.global_position = global_position
+	var siege_fx = null
+	if _manager != null and is_instance_valid(_manager):
+		siege_fx = _manager.get("effects")
+	if siege_fx != null and is_instance_valid(siege_fx):
+		siege_fx.show_effect("hit", global_position, 1.35 if kind == "arrow" else 1.6, 55, 0.45)
 	else:
-		add_child(boom)
-	if boom.sprite_frames and boom.sprite_frames.has_animation("play"):
-		boom.play("play")
-	boom.animation_finished.connect(boom.queue_free)
-	var boom_life := Timer.new()
-	boom_life.wait_time = 0.45
-	boom_life.one_shot = true
-	boom.add_child(boom_life)
-	boom_life.timeout.connect(boom.queue_free)
-	boom_life.start()
+		var boom := AnimatedSprite2D.new()
+		boom.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		boom.centered = true
+		boom.z_index = 55
+		boom.scale = Vector2(1.35, 1.35) if kind == "arrow" else Vector2(1.6, 1.6)
+		boom.sprite_frames = SpriteFactory.vfx_frames("hit")
+		var parent_node := get_parent()
+		if parent_node:
+			parent_node.add_child(boom)
+			boom.global_position = global_position
+		else:
+			add_child(boom)
+		if boom.sprite_frames and boom.sprite_frames.has_animation("play"):
+			boom.play("play")
+		boom.animation_finished.connect(boom.queue_free)
+		var boom_life := Timer.new()
+		boom_life.wait_time = 0.45
+		boom_life.one_shot = true
+		boom.add_child(boom_life)
+		boom_life.timeout.connect(boom.queue_free)
+		boom_life.start()
 
 	if target != null and is_instance_valid(target) and not target.is_dead and damage > 0.0:
 		var is_magic := kind != "arrow"

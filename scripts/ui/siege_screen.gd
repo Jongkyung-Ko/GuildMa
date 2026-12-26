@@ -252,9 +252,12 @@ func _plate_fit(src_w: int, src_h: int) -> Dictionary:
 	return {"dw": dw, "dh": dh, "ox": ox, "oy": oy}
 
 
-func patch_breached_gate(gate: String) -> bool:
-	## Stamp only this gate's collapsed art onto the live plate. Other gates stay intact.
-	if bool(_breached_gates.get(gate, false)):
+var _prepared_breaches: Dictionary = {}
+var _perf_last_usec: int = 0
+
+
+func _prepare_breach_overlay(gate: String) -> bool:
+	if _prepared_breaches.has(gate):
 		return true
 	if _map_plate_img == null or not _breach_patches.has(gate):
 		return false
@@ -284,11 +287,73 @@ func patch_breached_gate(gate: String) -> bool:
 	var ph := maxi(1, py2 - py)
 	var scaled := patch.duplicate()
 	scaled.resize(pw, ph, Image.INTERPOLATE_LANCZOS)
-	_map_plate_img.blend_rect(scaled, Rect2i(0, 0, pw, ph), Vector2i(px, py))
-	if _map_plate_tex is ImageTexture:
-		(_map_plate_tex as ImageTexture).update(_map_plate_img)
+	var region := Rect2i(px, py, pw, ph)
+	var combined := _map_plate_img.get_region(region)
+	combined.blend_rect(scaled, Rect2i(0, 0, pw, ph), Vector2i.ZERO)
+	var texture := ImageTexture.create_from_image(combined)
+	var overlay := TextureRect.new()
+	overlay.name = "BreachedGate_%s" % gate
+	overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	overlay.stretch_mode = TextureRect.STRETCH_SCALE
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.texture = texture
+	overlay.position = Vector2(px, py)
+	overlay.size = Vector2(pw, ph)
+	overlay.visible = false
 	if _map_tex != null:
-		_map_tex.texture = _map_plate_tex
+		_map_tex.add_child(overlay)
+	var mini: TextureRect = null
+	if _side_panels != null:
+		var minimap = _side_panels.get("_minimap_tex")
+		if minimap is TextureRect and is_instance_valid(minimap):
+			mini = TextureRect.new()
+			mini.name = "BreachedGate_%s" % gate
+			mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mini.stretch_mode = TextureRect.STRETCH_SCALE
+			mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mini.texture = texture
+			minimap.add_child(mini)
+			mini.anchor_left = float(px) / MAP_FULL.x
+			mini.anchor_top = float(py) / MAP_FULL.y
+			mini.anchor_right = float(px + pw) / MAP_FULL.x
+			mini.anchor_bottom = float(py + ph) / MAP_FULL.y
+			mini.offset_left = 0
+			mini.offset_top = 0
+			mini.offset_right = 0
+			mini.offset_bottom = 0
+			mini.visible = false
+	_prepared_breaches[gate] = {"overlay": overlay, "minimap": mini, "image": combined, "region": region}
+	return true
+
+
+var _breach_prepare_failed: Dictionary = {}
+
+
+func _prepare_next_breach(all_gates: bool = false) -> void:
+	if _map_plate_img == null or _map_tex == null:
+		return
+	for gate in _breach_patches:
+		if not _prepared_breaches.has(gate) and not _breach_prepare_failed.has(gate):
+			if not _prepare_breach_overlay(str(gate)):
+				_breach_prepare_failed[gate] = true
+			if not all_gates:
+				return
+
+
+func patch_breached_gate(gate: String) -> bool:
+	## Show only this gate's prepared collapsed art. Other gates stay intact.
+	if bool(_breached_gates.get(gate, false)):
+		return true
+	if not _prepare_breach_overlay(gate):
+		return false
+	var prepared: Dictionary = _prepared_breaches[gate]
+	var overlay: TextureRect = prepared["overlay"]
+	if overlay.get_parent() == null and _map_tex != null:
+		_map_tex.add_child(overlay)
+	overlay.visible = true
+	var mini = prepared["minimap"]
+	if mini != null and is_instance_valid(mini):
+		mini.visible = true
 	_breached_gates[gate] = true
 	return true
 
@@ -673,8 +738,17 @@ func _process(delta: float) -> void:
 		var zone_lines := _map_root.get_node_or_null("SiegeZoneLines")
 		if zone_lines != null:
 			zone_lines.set_zoom_controls_rect(_field.zoom_controls_rect)
-		_field.sync()
+		_field.stagger_reserves = true
+		_field.sync_frame(delta)
 		_field.update_offscreen_visuals()
+		var now := Time.get_ticks_usec()
+		if _perf_last_usec > 0 and _field.fighting:
+			_field.sample_performance(float(now - _perf_last_usec) / 1000000.0)
+			_perf_last_usec = now
+		else:
+			_perf_last_usec = now if _field.fighting else 0
+	if _prepared_breaches.size() + _breach_prepare_failed.size() < _breach_patches.size():
+		_prepare_next_breach()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)
 		if _field.has_method("tick_def_lord"):
@@ -714,6 +788,8 @@ func _refresh_panels() -> void:
 	_panel_input_pending = false
 	if not is_inside_tree() or _battle == null or _side_panels == null:
 		return
+	if _field != null and _field._sync_elapsed > 0.0:
+		_field.sync()
 	_panel_elapsed = 0.0
 	_panel_state = _panel_control_state()
 	_refresh_timer_hud()
@@ -755,7 +831,10 @@ func _begin_combat() -> void:
 		_side_panels.engage_all_gates()
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
+	_prepare_next_breach(true)
 	_field.fighting = true
+	_field.stagger_reserves = true
+	_perf_last_usec = 0
 	_frame_combat_camera()
 	if _battle != null and _battle.has_method("begin_clock"):
 		_battle.begin_clock()
@@ -1078,6 +1157,7 @@ func _check_battle_outcome() -> void:
 		return
 	_outcome_shown = true
 	if _field:
+		_field.sync()
 		_field.fighting = false
 	if _start_btn:
 		_start_btn.text = "승리" if kind == "win" else "패배"
@@ -1147,18 +1227,59 @@ func _load_siege_display() -> void:
 	var health := bool(cfg.get_value("display", "hp_bars", true))
 	if not names or not health:
 		_field.set_overhead_display(names, health)
+	_field.set_performance_mode(str(cfg.get_value("display", "performance_mode", "auto")))
 
 
 func _set_siege_display(names: bool, health: bool) -> void:
 	if _field == null:
 		return
 	_field.set_overhead_display(names, health)
+	_save_siege_display()
+
+
+func _save_siege_display() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("display", "nameplates", names)
-	cfg.set_value("display", "hp_bars", health)
+	cfg.load(SIEGE_DISPLAY_CONFIG)
+	cfg.set_value("display", "nameplates", bool(_field.show_nameplates))
+	cfg.set_value("display", "hp_bars", bool(_field.show_hp_bars))
+	cfg.set_value("display", "performance_mode", str(_field.performance_mode))
 	var err := cfg.save(SIEGE_DISPLAY_CONFIG)
 	if err != OK:
 		push_warning("Could not save siege display settings: %s" % error_string(err))
+
+
+func _on_performance_choice(mode: String) -> void:
+	if _field == null:
+		return
+	_field.set_performance_mode(mode)
+	_save_siege_display()
+	call_deferred("_build_siege_menu_content")
+
+
+func _add_performance_row(box: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	var lab := UIStyle.label("성능 모드", 28, UIStyle.TEXT)
+	lab.custom_minimum_size = Vector2(200, 64)
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lab)
+	for option in [["auto", "자동"], ["on", "켜기"], ["off", "끄기"]]:
+		var mode := str(option[0])
+		var b := _siege_menu_button(str(option[1]), "Performance_" + mode, _on_performance_choice.bind(mode))
+		b.toggle_mode = true
+		var selected_mode: bool = str(_field.performance_mode) == mode
+		b.button_pressed = selected_mode
+		if selected_mode:
+			var selected := UIStyle.button_pressed()
+			selected.bg_color = Color(0.43, 0.31, 0.12, 1.0)
+			selected.border_color = UIStyle.GOLD_BRIGHT
+			selected.set_border_width_all(3)
+			b.add_theme_stylebox_override("normal", selected)
+			b.add_theme_stylebox_override("hover", selected)
+			b.add_theme_stylebox_override("pressed", selected)
+			b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		row.add_child(b)
 
 
 func _pause_for_settings() -> void:
@@ -1256,7 +1377,8 @@ func _build_siege_menu_content() -> void:
 
 	_add_display_row(box, "이름표", "Nameplates", bool(_field.show_nameplates), true)
 	_add_display_row(box, "HP 막대", "HpBars", bool(_field.show_hp_bars), false)
-	var hint := UIStyle.label("이름표와 HP 막대를 모두 숨기면 전투 화면이 더 빨라질 수 있습니다.", 21, UIStyle.TEXT_DIM)
+	_add_performance_row(box)
+	var hint := UIStyle.label("성능 모드는 데미지 숫자와 전투 효과를 줄입니다. 자동은 화면이 느려질 때 켜집니다.", 21, UIStyle.TEXT_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	box.add_child(HSeparator.new())
@@ -1787,6 +1909,8 @@ func _toast(msg: String) -> void:
 
 
 func _leave_to_map() -> void:
+	if _field:
+		_field.sync()
 	if AudioManager:
 		AudioManager.play_ui_click()
 	SceneRouter.go_world_map()

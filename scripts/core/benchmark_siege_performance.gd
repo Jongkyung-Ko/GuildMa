@@ -46,6 +46,11 @@ func _run() -> void:
 				battle.attackers[gate].append(extra)
 				i += 1
 	field.sync()
+	if OS.get_environment("SIEGE_HIDE_OVERHEAD") == "1":
+		field.set_overhead_display(false, false)
+	var mode := OS.get_environment("SIEGE_PERFORMANCE_MODE")
+	if mode != "" and field.has_method("set_performance_mode"):
+		field.set_performance_mode(mode)
 	for f in field.fighters.values():
 		if is_instance_valid(f):
 			f.hp = 99999.0
@@ -130,6 +135,33 @@ func _measure(label: String, scene: Node, field) -> void:
 			if is_instance_valid(f) and not f.is_dead:
 				f._pick_foe()
 	results["targeting"] = float(Time.get_ticks_usec() - t) / 10000.0
+
+	t = Time.get_ticks_usec()
+	for i in 10:
+		if field.has_method("sync_frame"):
+			field.sync_frame(1.0 / 60.0)
+		else:
+			field.sync()
+	results["sync"] = float(Time.get_ticks_usec() - t) / 10000.0
+
+	t = Time.get_ticks_usec()
+	for i in 10:
+		for f in field.fighters.values():
+			if is_instance_valid(f) and not f.is_dead:
+				f._physics_process(1.0 / 60.0)
+	results["fighters"] = float(Time.get_ticks_usec() - t) / 10000.0
+
+	t = Time.get_ticks_usec()
+	for f in field.fighters.values():
+		if is_instance_valid(f) and not f.is_dead:
+			f._spawn_skill_fx(f, "hit")
+	results["skill_effects"] = float(Time.get_ticks_usec() - t) / 1000.0
+
+	t = Time.get_ticks_usec()
+	for f in field.fighters.values():
+		if is_instance_valid(f) and not f.is_dead:
+			f.take_damage(2.0)
+	results["hit_numbers"] = float(Time.get_ticks_usec() - t) / 1000.0
 
 	t = Time.get_ticks_usec()
 	for i in 10:
