@@ -146,7 +146,26 @@ func _label(pos: Vector2, caption: String, color: Color, font: Font, font_size: 
 		draw_string(font, pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
+static var _caption_cache: Dictionary = {}
+static var _caption_font: Font = null
+
+
 static func camp_caption_rect(gate: String, key: String) -> Rect2:
+	var current_font := ThemeDB.fallback_font
+	if current_font != _caption_font:
+		_caption_cache.clear()
+		_caption_font = current_font
+	var cached_gate: Dictionary = _caption_cache.get(gate, {})
+	if cached_gate.has(key):
+		return cached_gate[key]
+	var result := _build_camp_caption_rect(gate, key)
+	if not _caption_cache.has(gate):
+		_caption_cache[gate] = {}
+	_caption_cache[gate][key] = result
+	return result
+
+
+static func _build_camp_caption_rect(gate: String, key: String) -> Rect2:
 	var camp: Rect2 = Zones.of(gate)[key]
 	var caption := ("공격 %s" if key == "outside" else "수비 %s") % gate
 	var font := ThemeDB.fallback_font

@@ -1023,14 +1023,24 @@ func _update_member_cell(host_cell: Node, idx: int) -> void:
 
 
 func _set_bar_value(host_cell: Node, bar_name: String, cur: float, mx: float) -> void:
-	var row := host_cell.find_child(bar_name, true, false)
-	if row == null:
-		return
-	var bar := row.get_node_or_null("Bar") as ProgressBar
+	var cache_key := "cached_" + bar_name
+	var bar: ProgressBar = null
+	if host_cell.has_meta(cache_key):
+		var cached = host_cell.get_meta(cache_key)
+		if cached != null and is_instance_valid(cached):
+			bar = cached as ProgressBar
 	if bar == null:
-		return
+		var row := host_cell.find_child(bar_name, true, false)
+		if row == null:
+			return
+		bar = row.get_node_or_null("Bar") as ProgressBar
+		if bar == null:
+			return
+		host_cell.set_meta(cache_key, bar)
 	var ceiling := maxf(mx, cur)
-	bar.value = 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0) * 100.0
+	var value := 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0) * 100.0
+	if bar.value != value:
+		bar.value = value
 
 
 func _make_member_cell(idx: int) -> Control:

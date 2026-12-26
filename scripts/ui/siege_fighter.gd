@@ -27,7 +27,9 @@ var _assist_focus = null
 var _assist_t: float = 0.0
 var _death_fx_playing: bool = false
 var _death_mat: ShaderMaterial = null
-var _allow_key: String = ""
+var _allow_flags: int = -1
+var _allow_gate: String = ""
+var _allow_side: String = ""
 var _allow_rects: Array = []
 
 
@@ -88,6 +90,7 @@ func _physics_process(delta: float) -> void:
 	z_index = 8 + clampi(int((position.y - 900.0) / 80.0), 0, 12)
 	if field != null:
 		field.set_context(self)
+	update_offscreen_visuals()
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
 	_tick_skill_state(delta)
@@ -98,6 +101,7 @@ func _physics_process(delta: float) -> void:
 		_set_anim_state(AnimState.IDLE)
 		_play_anim("idle")
 	_apply_lane_buffs()
+	_foe_timer = maxf(0.0, _foe_timer - delta)
 	if _assist_t > 0.0:
 		_assist_t = maxf(0.0, _assist_t - delta)
 		if _assist_t <= 0.0:
@@ -240,15 +244,91 @@ func _allowed() -> Array:
 	var breached := _breached()
 	var side := "lord" if siege_side == "lord" else siege_side
 	var can_tower := _can_enter_tower()
-	var key := "%s|%s|%d|%d|%d" % [gate_id, side, 1 if engaged else 0, 1 if breached else 0, 1 if can_tower else 0]
-	if key != _allow_key:
-		_allow_key = key
+	var flags := (1 if engaged else 0) | (2 if breached else 0) | (4 if can_tower else 0)
+	if flags != _allow_flags or gate_id != _allow_gate or side != _allow_side:
+		_allow_flags = flags
+		_allow_gate = gate_id
+		_allow_side = side
 		_allow_rects = Zones.allowed(gate_id, side, engaged, breached, can_tower)
 	return _allow_rects
 
 
+var _offscreen_visuals: bool = false
+var _offscreen_anim_paused: bool = false
+
+
+func update_offscreen_visuals() -> void:
+	if is_dead:
+		return
+	var offscreen := false
+	if field != null and is_instance_valid(field):
+		var view = field.get("view_rect")
+		if view is Rect2 and (view as Rect2).size.x > 1.0:
+			## Include a margin for tall sprites and effects near the edge.
+			offscreen = not (view as Rect2).grow(220.0).has_point(position)
+	if offscreen == _offscreen_visuals:
+		if offscreen and _sprite != null and not _is_attacking():
+			_pause_offscreen_loop()
+		return
+	_offscreen_visuals = offscreen
+	if offscreen:
+		if _party_sparkles != null and is_instance_valid(_party_sparkles):
+			_party_sparkles.visible = false
+		_pause_offscreen_loop()
+	else:
+		if _offscreen_anim_paused:
+			_offscreen_anim_paused = false
+			if _sprite != null and not _is_attacking() and str(_sprite.animation) in ["idle", "walk"]:
+				_sprite.play()
+		super._sync_party_buff_fx()
+		super._tick_party_buff_fx(0.0)
+
+
+func _pause_offscreen_loop() -> void:
+	## Attack and hit animations continue because their signals drive combat.
+	if _sprite == null or _is_attacking():
+		return
+	if str(_sprite.animation) in ["idle", "walk"] and _sprite.is_playing():
+		_sprite.pause()
+		_offscreen_anim_paused = true
+
+
+func _play_anim(anim: String, force: bool = false) -> void:
+	if _offscreen_visuals and not is_dead and anim in ["idle", "walk"]:
+		if _sprite == null or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(anim):
+			return
+		if str(_sprite.animation) != anim:
+			_sprite.animation = anim
+			_sprite.frame = 0
+			_apply_sprite_pivot()
+		if _sprite.is_playing():
+			_sprite.pause()
+		_offscreen_anim_paused = true
+		return
+	if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(anim):
+		if _offscreen_anim_paused:
+			_offscreen_anim_paused = false
+			super._play_anim(anim, true)
+			return
+	super._play_anim(anim, force)
+
+
+func _sync_party_buff_fx() -> void:
+	super._sync_party_buff_fx()
+	if _offscreen_visuals and _party_sparkles != null and is_instance_valid(_party_sparkles):
+		_party_sparkles.visible = false
+
+
+func _tick_party_buff_fx(delta: float) -> void:
+	if _offscreen_visuals:
+		return
+	super._tick_party_buff_fx(delta)
+
+
 func _boost_party_buff_sparkles() -> void:
 	## Map zoom shrinks the shared 7px motes until the rainbow buff disappears in the crowd.
+	if _offscreen_visuals:
+		return
 	if _party_sparkles == null or not is_instance_valid(_party_sparkles):
 		return
 	_party_sparkles.scale = Vector2(2.6, 2.6)
@@ -281,12 +361,65 @@ func _is_ranged_unit() -> bool:
 	return job == "dps" and sub_job == "archer"
 
 
+var _cached_foe = null
+var _foe_searched: bool = false
+var _foe_timer: float = 0.0
+var _foe_breach: int = -1
+var _foe_gate: String = ""
+var _foe_support: bool = false
+var _foe_target_gate: String = ""
+var _foe_cycle: int = 0
+var _previous_assist = null
+
+
 func _pick_foe():
 	if field == null or not _combat_on():
 		return null
 	var assist = _resolve_assist_target()
+	if _previous_assist != null:
+		if not is_instance_valid(_previous_assist) or _previous_assist.is_dead:
+			_foe_timer = 0.0
+		_previous_assist = null
 	if assist != null:
+		_previous_assist = assist
 		return assist
+	var breach := 0
+	if field.has_method("breach_mask"):
+		breach = int(field.breach_mask())
+	else:
+		breach = 1 if _breached() else 0
+	if (
+		_foe_searched and _foe_timer > 0.0
+		and breach == _foe_breach
+		and gate_id == _foe_gate
+		and supporting_tower == _foe_support
+	):
+		if _cached_foe == null:
+			return null
+		if (
+			is_instance_valid(_cached_foe)
+			and not _cached_foe.is_dead
+			and not _cached_foe.is_queued_for_deletion()
+			and str(_cached_foe.gate_id) == _foe_target_gate
+			and _is_foe(_cached_foe)
+			and _can_target_foe(_cached_foe)
+		):
+			return _cached_foe
+	var found = _search_foe()
+	_cached_foe = found
+	_foe_searched = true
+	_foe_breach = breach
+	_foe_gate = gate_id
+	_foe_support = supporting_tower
+	_foe_target_gate = str(found.gate_id) if found != null else ""
+	## Spread searches across ticks without consuming the combat random sequence.
+	_foe_cycle += 1
+	var phase := posmod(get_instance_id() * 7 + _foe_cycle * 3, 11)
+	_foe_timer = 0.15 + 0.01 * float(phase)
+	return found
+
+
+func _search_foe():
 	var best = null
 	var best_score := -INF
 	var gate_under_attack: bool = field != null and bool(field.is_gate_under_attack(gate_id))
@@ -484,6 +617,12 @@ func _door_approach(door: Vector2) -> Vector2:
 
 
 var _name_shift: float = 0.0
+var _cached_name_width: float = -1.0
+var _cached_name_text: String = ""
+var _cached_name_size: int = -1
+var _cached_name_font: Font = null
+var _previous_name_offset := Vector2.ZERO
+var _has_previous_name_offset: bool = false
 
 
 func set_name_offset(offset: Vector2) -> void:
@@ -600,6 +739,8 @@ func _clamp_to_field() -> void:
 
 
 func appear_at(spot: Vector2) -> void:
+	_foe_searched = false
+	_cached_foe = null
 	home = spot
 	position = spot
 	reset_physics_interpolation()

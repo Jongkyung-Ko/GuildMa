@@ -51,6 +51,10 @@ var _start_btn: Button = null
 var _press_origin := Vector2.ZERO
 var _drag_moved := false
 var _member_sig := ""
+const PANEL_INTERVAL := 0.125
+var _panel_elapsed: float = PANEL_INTERVAL
+var _panel_state: Array = []
+var _panel_input_pending: bool = false
 var _deploy_gate: String = "서문"
 var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
@@ -655,27 +659,74 @@ func _process(delta: float) -> void:
 		if zone_lines != null:
 			zone_lines.set_zoom_controls_rect(_field.zoom_controls_rect)
 		_field.sync()
+		_field.update_offscreen_visuals()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)
 		if _field.has_method("tick_def_lord"):
 			_field.tick_def_lord(delta)
 		if _field.has_method("tick_tower_support"):
 			_field.tick_tower_support(delta)
-	_refresh_timer_hud()
-	_refresh_tower_hud()
+	var outcome_before := _outcome_shown
 	_check_battle_outcome()
-	_push_gate_status()
-	_push_members_if_needed()
-	_refresh_bottom_live()
+	_panel_elapsed += delta
+	var control_state := _panel_control_state()
+	if (
+		_panel_elapsed >= PANEL_INTERVAL
+		or control_state != _panel_state
+		or outcome_before != _outcome_shown
+	):
+		_refresh_panels()
 	if _side_panels.has_method("move_faction_dots") and _field:
 		_side_panels.move_faction_dots(_field.average("atk"), _field.average("def"), _field.lord_position())
 	_side_panels.set_lord_gate(_battle.lord_gate)
 
 
+func _panel_control_state() -> Array:
+	var state: Array = [str(_battle.lord_gate), str(_battle.outcome), _battle.roster.size()]
+	if _field:
+		state.append(bool(_field.fighting))
+		state.append(_field.fighters.size())
+	for gate in _battle.GATES:
+		state.append(_battle.attackers[gate].size())
+		state.append(_battle.defenders[gate].size())
+		state.append(float(_battle.gate_hp.get(gate, 0.0)) <= 0.0)
+		state.append(str(_side_panels.commands.get(gate, "")))
+	return state
+
+
+func _refresh_panels() -> void:
+	_panel_input_pending = false
+	if not is_inside_tree() or _battle == null or _side_panels == null:
+		return
+	_panel_elapsed = 0.0
+	_panel_state = _panel_control_state()
+	_refresh_timer_hud()
+	_refresh_tower_hud()
+	_push_gate_status()
+	_push_members_if_needed()
+	_refresh_bottom_live()
+
+
+func _input(event: InputEvent) -> void:
+	## Refresh after the GUI has handled a click or key, before the next draw.
+	var action := false
+	if event is InputEventMouseButton:
+		action = true
+	elif event is InputEventKey:
+		action = event.pressed
+	elif event is InputEventScreenTouch:
+		action = true
+	if action and not _panel_input_pending:
+		_panel_input_pending = true
+		call_deferred("_refresh_panels")
+
+
 func _use_siege_item(item_id: String) -> Dictionary:
 	if _field == null or not _field.has_method("use_bag_item"):
 		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
-	return _field.use_bag_item(item_id)
+	var result: Dictionary = _field.use_bag_item(item_id)
+	_refresh_panels()
+	return result
 
 
 func _begin_combat() -> void:
@@ -1166,6 +1217,7 @@ func _move_lord(gate: String) -> void:
 	var focus: Vector2 = _battle.ANCHOR[gate] if _battle.ANCHOR.has(gate) else Vector2(2154, 1446)
 	_camera_center_on(focus)
 	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), gate])
+	_refresh_panels()
 
 
 func _push_gate_status() -> void:
