@@ -931,7 +931,7 @@ func _sync_member_message(showing: bool) -> void:
 		nav_host.add_child(msg)
 	if msg != null:
 		msg.visible = showing
-		msg.text = _toast.text
+		msg.text = str(_member_info.call("_keep_korean_words", _toast.text)) if _member_info != null else _toast.text
 		msg.add_theme_color_override("font_color", _toast.get_theme_color("font_color"))
 		var mobile := _member_info != null and bool(_member_info.get("_dense"))
 		msg.add_theme_font_size_override("font_size", 17 if mobile else 13)

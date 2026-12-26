@@ -845,6 +845,11 @@ func _build_animation_view() -> void:
 		choices.add_child(b)
 	_build_demo_section(_demo_view)
 	_demo_host.custom_minimum_size = Vector2(0, 120)
+	for child in _demo_host.get_children():
+		if child is Panel:
+			var frame := (child as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+			if frame != null:
+				frame.set_border_width_all(2)
 	var demo_bg := _demo_host.get_node_or_null("DemoBg") as TextureRect
 	if demo_bg != null and demo_bg.texture != null:
 		demo_bg.set_meta("original_texture", demo_bg.texture)
