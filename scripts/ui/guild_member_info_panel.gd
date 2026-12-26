@@ -544,10 +544,6 @@ func _actions() -> HBoxContainer:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 5)
 	actions.alignment = BoxContainer.ALIGNMENT_END
-	var equip := _button("장비 관리", func(): SceneRouter.go_facility("blacksmith"), false, 12, 16)
-	equip.name = "ManageEquipment"
-	equip.custom_minimum_size.y = _v(26, 29)
-	actions.add_child(equip)
 	var close := _button("닫기", func(): closed.emit(), false, 12, 16)
 	close.name = "CloseMemberInfo"
 	close.custom_minimum_size.y = _v(26, 29)

@@ -1253,6 +1253,1662 @@
         ],
         "scale": 0.3333
       }
+    },
+    "elf_lord_crown": {
+      "SK_LRD_001": {
+        "name": "지휘",
+        "dir": "res://assets/sprites/skills/frames/members/elf_lord_crown/SK_LRD_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          40,
+          202,
+          117
+        ]
+      },
+      "SK_LRD_002": {
+        "name": "수비",
+        "dir": "res://assets/sprites/skills/frames/members/elf_lord_crown/SK_LRD_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          40,
+          202,
+          120
+        ]
+      },
+      "SK_LRD_003": {
+        "name": "돌격",
+        "dir": "res://assets/sprites/skills/frames/members/elf_lord_crown/SK_LRD_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          36,
+          46,
+          213,
+          116
+        ]
+      }
+    },
+    "elf_lord_fur": {
+      "SK_LRD_001": {
+        "name": "지휘",
+        "dir": "res://assets/sprites/skills/frames/members/elf_lord_fur/SK_LRD_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          40,
+          202,
+          117
+        ]
+      },
+      "SK_LRD_002": {
+        "name": "수비",
+        "dir": "res://assets/sprites/skills/frames/members/elf_lord_fur/SK_LRD_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          40,
+          202,
+          120
+        ]
+      },
+      "SK_LRD_003": {
+        "name": "돌격",
+        "dir": "res://assets/sprites/skills/frames/members/elf_lord_fur/SK_LRD_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          36,
+          46,
+          213,
+          116
+        ]
+      }
+    },
+    "elf_tank_heavy": {
+      "SK_TNK_001": {
+        "name": "방패 막기",
+        "dir": "res://assets/sprites/skills/frames/members/elf_tank_heavy/SK_TNK_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          47,
+          57,
+          195,
+          91
+        ]
+      },
+      "SK_TNK_002": {
+        "name": "도발",
+        "dir": "res://assets/sprites/skills/frames/members/elf_tank_heavy/SK_TNK_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          20,
+          57,
+          193,
+          104
+        ]
+      },
+      "SK_TNK_003": {
+        "name": "견고함",
+        "dir": "res://assets/sprites/skills/frames/members/elf_tank_heavy/SK_TNK_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          47,
+          46,
+          148,
+          114
+        ]
+      }
+    },
+    "elf_tank_guard": {
+      "SK_TNK_001": {
+        "name": "방패 막기",
+        "dir": "res://assets/sprites/skills/frames/members/elf_tank_guard/SK_TNK_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          83,
+          42,
+          159,
+          106
+        ]
+      },
+      "SK_TNK_002": {
+        "name": "도발",
+        "dir": "res://assets/sprites/skills/frames/members/elf_tank_guard/SK_TNK_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          21,
+          42,
+          192,
+          119
+        ]
+      },
+      "SK_TNK_003": {
+        "name": "견고함",
+        "dir": "res://assets/sprites/skills/frames/members/elf_tank_guard/SK_TNK_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          26,
+          101,
+          136
+        ]
+      }
+    },
+    "elf_dps_blade": {
+      "SK_DPS_001": {
+        "name": "연속 베기",
+        "dir": "res://assets/sprites/skills/frames/members/elf_dps_blade/SK_DPS_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          73,
+          38,
+          175,
+          117
+        ]
+      },
+      "SK_DPS_002": {
+        "name": "급습",
+        "dir": "res://assets/sprites/skills/frames/members/elf_dps_blade/SK_DPS_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          35,
+          38,
+          234,
+          117
+        ]
+      },
+      "SK_DPS_003": {
+        "name": "일섬",
+        "dir": "res://assets/sprites/skills/frames/members/elf_dps_blade/SK_DPS_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          73,
+          33,
+          190,
+          123
+        ]
+      }
+    },
+    "elf_healer_light": {
+      "SK_HLR_001": {
+        "name": "치유",
+        "dir": "res://assets/sprites/skills/frames/members/elf_healer_light/SK_HLR_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          38,
+          101,
+          119
+        ]
+      },
+      "SK_HLR_002": {
+        "name": "축복",
+        "dir": "res://assets/sprites/skills/frames/members/elf_healer_light/SK_HLR_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          21,
+          183,
+          136
+        ]
+      },
+      "SK_HLR_003": {
+        "name": "보호막",
+        "dir": "res://assets/sprites/skills/frames/members/elf_healer_light/SK_HLR_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          40,
+          101,
+          120
+        ]
+      }
+    },
+    "elf_healer_elder": {
+      "SK_HLR_001": {
+        "name": "치유",
+        "dir": "res://assets/sprites/skills/frames/members/elf_healer_elder/SK_HLR_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          38,
+          101,
+          119
+        ]
+      },
+      "SK_HLR_002": {
+        "name": "축복",
+        "dir": "res://assets/sprites/skills/frames/members/elf_healer_elder/SK_HLR_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          21,
+          183,
+          136
+        ]
+      },
+      "SK_HLR_003": {
+        "name": "보호막",
+        "dir": "res://assets/sprites/skills/frames/members/elf_healer_elder/SK_HLR_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          39,
+          101,
+          122
+        ]
+      }
+    },
+    "elf_mage_adept": {
+      "SK_MAG_001": {
+        "name": "마력탄",
+        "dir": "res://assets/sprites/skills/frames/members/elf_mage_adept/SK_MAG_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          81,
+          37,
+          177,
+          111
+        ]
+      },
+      "SK_MAG_002": {
+        "name": "화염구",
+        "dir": "res://assets/sprites/skills/frames/members/elf_mage_adept/SK_MAG_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          81,
+          37,
+          214,
+          119
+        ]
+      },
+      "SK_MAG_003": {
+        "name": "냉기탄",
+        "dir": "res://assets/sprites/skills/frames/members/elf_mage_adept/SK_MAG_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          81,
+          37,
+          178,
+          111
+        ]
+      }
+    },
+    "elf_mage_elder": {
+      "SK_MAG_001": {
+        "name": "마력탄",
+        "dir": "res://assets/sprites/skills/frames/members/elf_mage_elder/SK_MAG_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          87,
+          34,
+          173,
+          114
+        ]
+      },
+      "SK_MAG_002": {
+        "name": "화염구",
+        "dir": "res://assets/sprites/skills/frames/members/elf_mage_elder/SK_MAG_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          87,
+          34,
+          208,
+          122
+        ]
+      },
+      "SK_MAG_003": {
+        "name": "냉기탄",
+        "dir": "res://assets/sprites/skills/frames/members/elf_mage_elder/SK_MAG_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          87,
+          34,
+          173,
+          114
+        ]
+      }
+    },
+    "orc_lord_crown": {
+      "SK_LRD_001": {
+        "name": "지휘",
+        "dir": "res://assets/sprites/skills/frames/members/orc_lord_crown/SK_LRD_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          40,
+          202,
+          117
+        ]
+      },
+      "SK_LRD_002": {
+        "name": "수비",
+        "dir": "res://assets/sprites/skills/frames/members/orc_lord_crown/SK_LRD_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          40,
+          202,
+          120
+        ]
+      },
+      "SK_LRD_003": {
+        "name": "돌격",
+        "dir": "res://assets/sprites/skills/frames/members/orc_lord_crown/SK_LRD_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          36,
+          46,
+          213,
+          116
+        ]
+      }
+    },
+    "orc_lord_fur": {
+      "SK_LRD_001": {
+        "name": "지휘",
+        "dir": "res://assets/sprites/skills/frames/members/orc_lord_fur/SK_LRD_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          40,
+          202,
+          117
+        ]
+      },
+      "SK_LRD_002": {
+        "name": "수비",
+        "dir": "res://assets/sprites/skills/frames/members/orc_lord_fur/SK_LRD_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          40,
+          202,
+          120
+        ]
+      },
+      "SK_LRD_003": {
+        "name": "돌격",
+        "dir": "res://assets/sprites/skills/frames/members/orc_lord_fur/SK_LRD_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          36,
+          46,
+          213,
+          116
+        ]
+      }
+    },
+    "orc_tank_heavy": {
+      "SK_TNK_001": {
+        "name": "방패 막기",
+        "dir": "res://assets/sprites/skills/frames/members/orc_tank_heavy/SK_TNK_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          47,
+          57,
+          195,
+          91
+        ]
+      },
+      "SK_TNK_002": {
+        "name": "도발",
+        "dir": "res://assets/sprites/skills/frames/members/orc_tank_heavy/SK_TNK_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          20,
+          57,
+          193,
+          104
+        ]
+      },
+      "SK_TNK_003": {
+        "name": "견고함",
+        "dir": "res://assets/sprites/skills/frames/members/orc_tank_heavy/SK_TNK_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          47,
+          46,
+          148,
+          114
+        ]
+      }
+    },
+    "orc_tank_guard": {
+      "SK_TNK_001": {
+        "name": "방패 막기",
+        "dir": "res://assets/sprites/skills/frames/members/orc_tank_guard/SK_TNK_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          83,
+          42,
+          159,
+          106
+        ]
+      },
+      "SK_TNK_002": {
+        "name": "도발",
+        "dir": "res://assets/sprites/skills/frames/members/orc_tank_guard/SK_TNK_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          21,
+          42,
+          192,
+          119
+        ]
+      },
+      "SK_TNK_003": {
+        "name": "견고함",
+        "dir": "res://assets/sprites/skills/frames/members/orc_tank_guard/SK_TNK_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          26,
+          101,
+          136
+        ]
+      }
+    },
+    "orc_dps_blade": {
+      "SK_DPS_001": {
+        "name": "연속 베기",
+        "dir": "res://assets/sprites/skills/frames/members/orc_dps_blade/SK_DPS_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          75,
+          40,
+          173,
+          116
+        ]
+      },
+      "SK_DPS_002": {
+        "name": "급습",
+        "dir": "res://assets/sprites/skills/frames/members/orc_dps_blade/SK_DPS_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          36,
+          40,
+          231,
+          116
+        ]
+      },
+      "SK_DPS_003": {
+        "name": "일섬",
+        "dir": "res://assets/sprites/skills/frames/members/orc_dps_blade/SK_DPS_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          75,
+          35,
+          188,
+          122
+        ]
+      }
+    },
+    "orc_healer_light": {
+      "SK_HLR_001": {
+        "name": "치유",
+        "dir": "res://assets/sprites/skills/frames/members/orc_healer_light/SK_HLR_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          38,
+          101,
+          119
+        ]
+      },
+      "SK_HLR_002": {
+        "name": "축복",
+        "dir": "res://assets/sprites/skills/frames/members/orc_healer_light/SK_HLR_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          21,
+          183,
+          136
+        ]
+      },
+      "SK_HLR_003": {
+        "name": "보호막",
+        "dir": "res://assets/sprites/skills/frames/members/orc_healer_light/SK_HLR_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          40,
+          101,
+          120
+        ]
+      }
+    },
+    "orc_healer_elder": {
+      "SK_HLR_001": {
+        "name": "치유",
+        "dir": "res://assets/sprites/skills/frames/members/orc_healer_elder/SK_HLR_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          38,
+          101,
+          119
+        ]
+      },
+      "SK_HLR_002": {
+        "name": "축복",
+        "dir": "res://assets/sprites/skills/frames/members/orc_healer_elder/SK_HLR_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          25,
+          21,
+          183,
+          136
+        ]
+      },
+      "SK_HLR_003": {
+        "name": "보호막",
+        "dir": "res://assets/sprites/skills/frames/members/orc_healer_elder/SK_HLR_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          66,
+          39,
+          101,
+          122
+        ]
+      }
+    },
+    "orc_mage_adept": {
+      "SK_MAG_001": {
+        "name": "마력탄",
+        "dir": "res://assets/sprites/skills/frames/members/orc_mage_adept/SK_MAG_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          81,
+          37,
+          177,
+          111
+        ]
+      },
+      "SK_MAG_002": {
+        "name": "화염구",
+        "dir": "res://assets/sprites/skills/frames/members/orc_mage_adept/SK_MAG_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          81,
+          37,
+          214,
+          119
+        ]
+      },
+      "SK_MAG_003": {
+        "name": "냉기탄",
+        "dir": "res://assets/sprites/skills/frames/members/orc_mage_adept/SK_MAG_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          81,
+          37,
+          178,
+          111
+        ]
+      }
+    },
+    "orc_mage_elder": {
+      "SK_MAG_001": {
+        "name": "마력탄",
+        "dir": "res://assets/sprites/skills/frames/members/orc_mage_elder/SK_MAG_001",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          87,
+          34,
+          173,
+          114
+        ]
+      },
+      "SK_MAG_002": {
+        "name": "화염구",
+        "dir": "res://assets/sprites/skills/frames/members/orc_mage_elder/SK_MAG_002",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          87,
+          34,
+          208,
+          122
+        ]
+      },
+      "SK_MAG_003": {
+        "name": "냉기탄",
+        "dir": "res://assets/sprites/skills/frames/members/orc_mage_elder/SK_MAG_003",
+        "frames": [
+          "frame_00.png",
+          "frame_01.png",
+          "frame_02.png",
+          "frame_03.png",
+          "frame_04.png",
+          "frame_05.png",
+          "frame_06.png",
+          "frame_07.png",
+          "frame_08.png",
+          "frame_09.png",
+          "frame_10.png",
+          "frame_11.png"
+        ],
+        "impact_frame": 7,
+        "anchor": [
+          0.3625,
+          0.9024390243902439
+        ],
+        "scale": 1.0,
+        "preview_bounds": [
+          87,
+          34,
+          173,
+          114
+        ]
+      }
     }
   }
 }

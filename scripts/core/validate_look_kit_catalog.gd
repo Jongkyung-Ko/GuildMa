@@ -214,19 +214,29 @@ func _check_kit_sheets() -> void:
 
 
 func _check_kit_casts() -> void:
-	## Shared job casts draw the human lead. Look kits keep their combat sheet until a kit cast exists.
-	var kit_dir := "res://assets/sprites/characters/look_kits/elf_healer_light"
-	var kit_cast: Dictionary = SkillCatalogScript.cast_meta("SK_HLR_003", kit_dir)
-	if not kit_cast.is_empty():
-		_fail("elf_healer_light cast fell through to %s" % str(kit_cast.get("dir", "")))
+	## Shared job casts draw the human lead. Elf and orc kits use their own casts.
+	var kits: Dictionary = LookCatalogScript.kits()
+	for look_id in kits:
+		var kit: Dictionary = kits[look_id]
+		if str(kit.get("race", "")) not in ["elf", "orc"] or str(kit.get("art_status", "")) != "ready":
+			continue
+		var kit_dir := str(kit["combat_dir"])
+		for skill in SkillCatalogScript.job_kit(str(kit["job"])):
+			var sid := SkillCatalogScript.resolve_id(str(skill))
+			var expected := "res://assets/sprites/skills/frames/members/%s/%s" % [str(look_id), sid]
+			var kit_cast: Dictionary = SkillCatalogScript.cast_meta(sid, kit_dir)
+			var frames: SpriteFrames = SkillCatalogScript.cast_frames(sid, kit_dir)
+			if str(kit_cast.get("dir", "")) != expected or frames == null or frames.get_frame_count("play") != 12:
+				_fail("%s %s missing dedicated race cast" % [str(look_id), sid])
+			else:
+				_pass("%s %s dedicated race cast" % [str(look_id), sid])
+	var missing_cast: Dictionary = SkillCatalogScript.cast_meta(
+		"SK_HLR_003", "res://assets/sprites/characters/look_kits/unknown_kit"
+	)
+	if not missing_cast.is_empty():
+		_fail("unknown look kit fell through to shared human cast")
 	else:
-		_pass("elf_healer_light keeps combat sheet on cast")
-	var orc_dir := "res://assets/sprites/characters/look_kits/orc_healer_elder"
-	var orc_cast: Dictionary = SkillCatalogScript.cast_meta("SK_HLR_003", orc_dir)
-	if not orc_cast.is_empty():
-		_fail("orc_healer_elder cast fell through to %s" % str(orc_cast.get("dir", "")))
-	else:
-		_pass("orc_healer_elder keeps combat sheet on cast")
+		_pass("unknown look kit does not use shared human cast")
 	var shared: Dictionary = SkillCatalogScript.cast_meta("SK_HLR_003", "")
 	if str(shared.get("dir", "")) != "res://assets/sprites/skills/frames/SK_HLR_003":
 		_fail("shared healer cast %s" % str(shared.get("dir", "")))

@@ -1123,6 +1123,14 @@ func _layout_skill_cast(sprite: AnimatedSprite2D) -> void:
 	var sc := minf(avail_w / maxf(float(tex.get_width()), 1.0), avail_h / maxf(float(tex.get_height()), 1.0)) * 0.8
 	sprite.scale = Vector2(sc, sc)
 	sprite.position = Vector2(host_w * 0.5, host_h * 0.52)
+	var member := _lookup_member(_focus_id)
+	var meta := SkillCatalog.cast_meta(_selected_skill, LookCatalogScript.draw_dir(member))
+	var bounds: Variant = meta.get("preview_bounds", [])
+	if bounds is Array and (bounds as Array).size() == 4:
+		var region := Rect2(float(bounds[0]), float(bounds[1]), float(bounds[2]), float(bounds[3]))
+		sc = minf(avail_w / maxf(region.size.x, 1.0), avail_h / maxf(region.size.y, 1.0)) * 0.88
+		sprite.scale = Vector2(sc, sc)
+		sprite.position = Vector2(host_w * 0.5, host_h * 0.52) + (tex.get_size() * 0.5 - region.get_center()) * sc
 
 
 func _layout_skill_act(act: TextureRect) -> void:
@@ -1139,6 +1147,16 @@ func _set_demo_caption() -> void:
 		caption.name = "DemoCaption"
 		caption.z_index = 4
 		caption.position = Vector2(8, 6)
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var caption_bg := StyleBoxFlat.new()
+		caption_bg.bg_color = Color(0.04, 0.05, 0.10, 0.88)
+		caption_bg.set_corner_radius_all(4)
+		caption_bg.content_margin_left = 6
+		caption_bg.content_margin_right = 6
+		caption_bg.content_margin_top = 2
+		caption_bg.content_margin_bottom = 2
+		caption.add_theme_stylebox_override("normal", caption_bg)
+		caption.add_theme_font_size_override("font_size", 16 if _dense else 13)
 		_demo_host.add_child(caption)
 	caption.text = _skill_label(_selected_skill) if _selected_skill != "" else "—"
 
@@ -1148,6 +1166,8 @@ func _play_skill_demo() -> void:
 		return
 	for c in _demo_host.get_children():
 		if c is AnimatedSprite2D or str(c.name) == "SkillAct":
+			# Free the name now so the replacement keeps the name used for layout.
+			_demo_host.remove_child(c)
 			c.queue_free()
 	_demo_sprite = null
 	_demo_fx = null
