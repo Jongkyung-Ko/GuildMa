@@ -1279,6 +1279,10 @@ func layout_nameplates() -> void:
 				chrome_all.append(Rect2(camp.position + Vector2(12, 4), Vector2(ts.x + 8, 32)))
 	var statue := Rect2(Zones.TOWER_CENTER + Vector2(-90, -190), Vector2(180, 255))
 	var placed: Array = []
+	var all_bodies: Dictionary = {}
+	for other in fighters.values():
+		if other != null and is_instance_valid(other) and not bool(other.is_dead):
+			all_bodies[other] = _body_rect(other)
 	for gate in lanes:
 		var units: Array = _nameplate_units(str(gate))
 		units.sort_custom(func(a, b):
@@ -1286,9 +1290,6 @@ func layout_nameplates() -> void:
 				return a.position.y < b.position.y
 			return a.position.x < b.position.x
 		)
-		var bodies: Array = []
-		for other in units:
-			bodies.append(_body_rect(other))
 		for i in units.size():
 			var f = units[i]
 			var body_in_view := view_rect.size.x <= 1.0 or view_rect.grow(12.0).has_point(f.position)
@@ -1319,34 +1320,65 @@ func layout_nameplates() -> void:
 				Vector2(-side, 18),
 				Vector2(side, 18),
 			]
+			var bodies: Array = []
+			for other in all_bodies:
+				if other != f and (other.position as Vector2).distance_squared_to(f.position) < 600.0 * 600.0:
+					bodies.append(all_bodies[other])
+			var nearby_plates: Array = []
+			for prev in placed:
+				if (prev as Rect2).get_center().distance_squared_to(f.position) < 700.0 * 700.0:
+					nearby_plates.append(prev)
+
 			var chosen := Vector2(base_shift, -96)
 			var chosen_rect := Rect2()
 			var best_hit := INF
-			for ci in candidates.size():
-				var off: Vector2 = candidates[ci]
-				off.x += base_shift
-				var rect := Rect2(f.position + Vector2(off.x - width * 0.5, off.y - 2.0), Vector2(width, 30.0))
-				var hit_area := float(ci) * 8.0
-				if not Zones.rect_in_display_area(area, rect):
-					hit_area += 20000.0
-				for c in chrome_all:
-					if rect.intersects(c):
-						hit_area += 100000.0 + rect.intersection(c).get_area()
-				if rect.intersects(statue):
-					hit_area += 15000.0 + rect.intersection(statue).get_area()
-				for b in bodies.size():
-					if b == i:
-						continue
-					if rect.intersects(bodies[b]):
-						hit_area += rect.intersection(bodies[b]).get_area()
-				for prev in placed:
-					if rect.intersects(prev):
-						hit_area += 3000.0 + rect.intersection(prev).get_area()
-				if hit_area < best_hit:
-					best_hit = hit_area
-					chosen = off
-					chosen_rect = rect
-				if hit_area <= float(ci) * 8.0:
+			var clean := false
+			for pass_index in 2:
+				if pass_index == 1:
+					if clean:
+						break
+					## Search farther around a crowded fighter for a free nameplate position.
+					candidates = []
+					for y in [-96.0, -130.0, 18.0, -164.0, 52.0, -62.0, -28.0, 86.0, -198.0, 120.0, -232.0, 154.0]:
+						for x in [0.0, -width * 0.5, width * 0.5, -width - 8.0, width + 8.0, -width * 1.5 - 8.0, width * 1.5 + 8.0]:
+							candidates.append(Vector2(x, y))
+					candidates.sort_custom(func(a: Vector2, b: Vector2):
+						return (a + Vector2(0, 50)).length_squared() < (b + Vector2(0, 50)).length_squared()
+					)
+				for ci in candidates.size():
+					var off: Vector2 = candidates[ci]
+					if pass_index == 0:
+						off.x += base_shift
+					var rect := Rect2(f.position + Vector2(off.x - width * 0.5, off.y - 2.0), Vector2(width, 32.0))
+					var penalty := 0.0
+					if pass_index == 1:
+						penalty = 150.0 + (off + Vector2(0, 50)).length() * 2.0
+					else:
+						penalty = float(ci) * 8.0
+					var collision := 0.0
+					if not Zones.rect_in_display_area(area, rect):
+						collision += 20000.0
+					for c in chrome_all:
+						if rect.intersects(c):
+							collision += 100000.0 + rect.intersection(c).get_area()
+					if rect.intersects(statue):
+						collision += 15000.0 + rect.intersection(statue).get_area()
+					for b in bodies:
+						if rect.intersects(b):
+							collision += 1000.0 + rect.intersection(b).get_area()
+					for prev in nearby_plates:
+						if rect.intersects(prev):
+							collision += 30000.0 + rect.intersection(prev).get_area()
+					var hit_area := penalty + collision
+					if hit_area < best_hit:
+						best_hit = hit_area
+						chosen = off
+						chosen_rect = rect
+					if collision <= 0.0:
+						clean = true
+						break
+				## A small overlap with a body is less important than keeping the name nearby.
+				if not clean and best_hit < 1500.0:
 					break
 			f.set_name_offset(chosen)
 			placed.append(chosen_rect.grow(2.0))

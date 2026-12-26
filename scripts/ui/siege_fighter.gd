@@ -462,7 +462,7 @@ func set_name_offset(offset: Vector2) -> void:
 	if _name_label:
 		_name_label.position = Vector2(-110.0 + offset.x, offset.y)
 	if _hp_bar:
-		_hp_bar.position = Vector2(-28.0 + offset.x, offset.y + 20.0)
+		_hp_bar.position = Vector2(-28.0 + offset.x, offset.y + 24.0)
 
 
 func _resolve_overlap() -> void:
