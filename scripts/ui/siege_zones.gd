@@ -262,14 +262,15 @@ static func clamp_point(point: Vector2, rects: Array) -> Vector2:
 
 
 ## Feet exclusion that also keeps character sprites off the tall statue artwork.
-const STATUE_CLEAR_CENTER := Vector2(2154, 1431)
-const STATUE_CLEAR_RADII := Vector2(120, 165)
+const STATUE_CLEAR_CENTER := Vector2(2154, 1426)
+const STATUE_CLEAR_RADII := Vector2(145, 180)
 
 
 static func statue_clear_distance(point: Vector2) -> float:
 	return ((point - STATUE_CLEAR_CENTER) / STATUE_CLEAR_RADII).length()
 
 
+## Keep the upper part of a northern fighter inside the circular boundary.
 static func closest_on_rect(r: Rect2, point: Vector2) -> Vector2:
 	if r == TOWER_RECT:
 		var offset := point - TOWER_CENTER
