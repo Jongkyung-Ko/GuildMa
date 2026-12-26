@@ -128,6 +128,7 @@ func _run() -> void:
 		verify("attacker death")
 
 		var def_before := parse("def")
+		var reserves_before: int = battle.occupying_reserves.size()
 		var tower_uid := str(battle.defenders["탑"][0]["uid"])
 		kill(tower_uid)
 		await settle(1)
@@ -135,7 +136,7 @@ func _run() -> void:
 		field.retire_fighter(field.fighters[tower_uid])
 		field.sync()
 		await settle(2)
-		check(battle.occupying_reserves.size() == 1, "one defending reserve reinforces the tower")
+		check(battle.occupying_reserves.size() == reserves_before - 1, "one defending reserve reinforces the tower")
 		check(parse("def") == Vector2i(def_before.x, def_before.y - 1), "reinforcement increases battlefield count and keeps remaining total")
 		verify("reinforcement")
 
@@ -147,10 +148,11 @@ func _run() -> void:
 		verify("tower support and summon")
 
 		battle.gate_hp["서문"] = 0.0
+		var remaining_reserves: int = battle.occupying_reserves.size()
 		var sent: int = battle.send_reserves_to_tower()
 		field.sync()
 		await settle(2)
-		check(sent == 1, "remaining defending reserve sent to tower")
+		check(sent > 0 and sent == remaining_reserves, "remaining defending reserves sent to tower")
 		verify("reserves sent")
 
 		kill("def_lord")
