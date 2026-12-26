@@ -1000,7 +1000,10 @@ func apply_engine_gate_damage(gate: String, raw: float) -> void:
 		return
 	if float(battle.gate_hp.get(gate, 0.0)) <= 0.0:
 		return
-	var mitigated := _mitigate_gate_damage(raw)
+	## Scale engine damage against structures with the castle's gate HP.
+	var base_hp: float = battle.gate_hp_for_level(battle.FALLBACK_SIEGE_LEVEL)
+	var scale_factor: float = float(battle.GATE_HP_MAX) / maxf(base_hp, 1.0)
+	var mitigated := _mitigate_gate_damage(raw) * scale_factor
 	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - mitigated)
 	_refresh_door(gate)
 	var door = _doors.get(gate)
@@ -1254,11 +1257,18 @@ func _nameplate_units(gate: String) -> Array:
 
 
 func layout_nameplates() -> void:
-	## Neighboring fighters get different name rows so labels stay off each other.
+	## Place each name and HP bar near its fighter, inside the fighter's own area.
 	if battle == null:
 		return
 	var lanes: Array = battle.GATES.duplicate()
 	lanes.append(str(battle.TOWER))
+	var chrome_all: Array = []
+	for key in _doors.keys():
+		var chrome := _gate_chrome_rect(str(key))
+		if chrome.size.x > 0.0:
+			chrome_all.append(chrome.grow(4.0))
+	var statue := Rect2(Zones.TOWER_CENTER + Vector2(-90, -190), Vector2(180, 255))
+	var placed: Array = []
 	for gate in lanes:
 		var units: Array = _nameplate_units(str(gate))
 		units.sort_custom(func(a, b):
@@ -1269,17 +1279,51 @@ func layout_nameplates() -> void:
 		var bodies: Array = []
 		for other in units:
 			bodies.append(_body_rect(other))
-		var chrome := _gate_chrome_rect(str(gate))
-		var placed: Array = []
 		for i in units.size():
 			var f = units[i]
-			var row := 0
-			var chosen := _name_rect(f, 0)
+			var body_in_view := view_rect.size.x <= 1.0 or view_rect.grow(12.0).has_point(f.position)
+			if f.get("_name_label") != null:
+				f._name_label.visible = body_in_view
+			if f.get("_hp_bar") != null:
+				f._hp_bar.visible = body_in_view
+			if not (f is FighterScript):
+				continue
+			var width := _name_width(f)
+			var area := Zones.display_area(str(f.gate_id), f.position)
+			var base_shift := _name_shift_into_view(f) if body_in_view else 0.0
+			var side := width * 0.5 + 40.0
+			var candidates: Array = [
+				Vector2(0, -96),
+				Vector2(0, 18),
+				Vector2(-side * 0.5, -96),
+				Vector2(side * 0.5, -96),
+				Vector2(-side * 0.5, 18),
+				Vector2(side * 0.5, 18),
+				Vector2(0, -126),
+				Vector2(-side, -50),
+				Vector2(side, -50),
+				Vector2(0, 48),
+				Vector2(-side, -126),
+				Vector2(side, -126),
+				Vector2(0, -156),
+				Vector2(-side, 18),
+				Vector2(side, 18),
+			]
+			var chosen := Vector2(base_shift, -96)
+			var chosen_rect := Rect2()
 			var best_hit := INF
-			var rows := 7 if Zones.is_tower(str(gate)) else 4
-			for candidate in rows:
-				var rect := _name_rect(f, candidate, 20.0 if Zones.is_tower(str(gate)) else 16.0)
-				var hit_area := 0.0
+			for ci in candidates.size():
+				var off: Vector2 = candidates[ci]
+				off.x += base_shift
+				var rect := Rect2(f.position + Vector2(off.x - width * 0.5, off.y - 2.0), Vector2(width, 30.0))
+				var hit_area := float(ci) * 8.0
+				if not Zones.rect_in_display_area(area, rect):
+					hit_area += 20000.0
+				for c in chrome_all:
+					if rect.intersects(c):
+						hit_area += 100000.0 + rect.intersection(c).get_area()
+				if rect.intersects(statue):
+					hit_area += 15000.0 + rect.intersection(statue).get_area()
 				for b in bodies.size():
 					if b == i:
 						continue
@@ -1287,28 +1331,27 @@ func layout_nameplates() -> void:
 						hit_area += rect.intersection(bodies[b]).get_area()
 				for prev in placed:
 					if rect.intersects(prev):
-						hit_area += rect.intersection(prev).get_area()
-				if chrome.size.x > 0.0 and rect.intersects(chrome):
-					hit_area += 100000.0 + rect.intersection(chrome).get_area()
-				if hit_area <= 0.0:
-					row = candidate
-					chosen = rect
-					best_hit = 0.0
-					break
+						hit_area += 3000.0 + rect.intersection(prev).get_area()
 				if hit_area < best_hit:
 					best_hit = hit_area
-					row = candidate
-					chosen = rect
-			if f.has_method("set_name_lane"):
-				f.set_name_lane(row)
-			var body_in_view := view_rect.size.x <= 1.0 or view_rect.grow(12.0).has_point(f.position)
-			if f.get("_name_label") != null:
-				f._name_label.visible = body_in_view
-			if f.get("_hp_bar") != null:
-				f._hp_bar.visible = body_in_view
-			if f.has_method("set_name_shift"):
-				f.set_name_shift(_name_shift_into_view(f) if body_in_view else 0.0)
-			placed.append(chosen)
+					chosen = off
+					chosen_rect = rect
+				if hit_area <= float(ci) * 8.0:
+					break
+			f.set_name_offset(chosen)
+			placed.append(chosen_rect.grow(2.0))
+
+
+func _name_width(fighter) -> float:
+	var label = fighter.get("_name_label")
+	if label == null:
+		return 220.0
+	var font: Font = label.get_theme_font("font")
+	if font == null:
+		return 220.0
+	var fs: int = label.get_theme_font_size("font_size")
+	var w := font.get_string_size(str(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	return maxf(60.0, w + 8.0)
 
 
 func _name_shift_into_view(fighter) -> float:
@@ -1322,12 +1365,6 @@ func _name_shift_into_view(fighter) -> float:
 		shift = (view_rect.end.x - 6.0 - 220.0) - left
 	## A long shift parks the name on empty ground beside a body that is barely in view.
 	return clampf(shift, -48.0, 48.0)
-
-
-func _name_rect(fighter, row: int, step: float = 16.0) -> Rect2:
-	## Match the drawn nameplate: 220px label plus the HP bar under it.
-	var lift := step * float(row)
-	return Rect2(fighter.position + Vector2(-110.0, -98.0 - lift), Vector2(220.0, 42.0))
 
 
 func _body_rect(fighter) -> Rect2:
@@ -1465,23 +1502,9 @@ func tick_def_lord(delta: float) -> void:
 		if score > best_score:
 			best_score = score
 			best = str(gate)
-	if any_gate_breached() and float(battle.tower_hp) > 0.0:
-		var tower_score := 2.0
-		if float(battle.tower_hp) < float(battle.TOWER_HP_MAX) - 0.5:
-			tower_score += 8.0
-		var intruders := 0
-		for f in fighters.values():
-			if f == null or not is_instance_valid(f) or bool(f.is_dead):
-				continue
-			if str(f.siege_side) == "def":
-				continue
-			if Zones.in_interior_link(f.position):
-				intruders += 1
-		tower_score += float(intruders) * 2.2
-		if str(battle.def_lord_gate) == str(battle.TOWER):
-			tower_score += 0.5
-		if tower_score > best_score:
-			best = str(battle.TOWER)
+	if any_gate_breached() and float(battle.tower_hp) > 0.0 and float(battle.tower_hp) < float(battle.TOWER_HP_MAX) - 0.5:
+		## Once the tower itself is damaged, the defending lord prioritizes it.
+		best = str(battle.TOWER)
 	if best != "" and best != str(battle.def_lord_gate):
 		teleport_def_lord(best)
 
@@ -1500,6 +1523,9 @@ func tick_tower_support(_delta: float) -> void:
 			if str(f.siege_side) != "def" and Zones.in_interior_link(f.position):
 				threatened = true
 				break
+	if threatened and battle.has_method("send_reserves_to_tower") and not battle.occupying_reserves.is_empty():
+		if battle.send_reserves_to_tower() > 0:
+			sync()
 	## Garrison already occupies the inner ring (slots 0–9). Supporters take the outer ranks.
 	var slot := 10
 	for gate in battle.GATES:
@@ -1534,7 +1560,7 @@ func tick_tower_support(_delta: float) -> void:
 				slot += 1
 			else:
 				var idx := living.find(f)
-				f.home = Zones.clamp_point(Zones.slot(Zones.of(str(gate)).inside, maxi(idx, 0)), f._allowed())
+				f.home = Zones.clamp_point(Zones.defender_slot(str(gate), maxi(idx, 0)), f._allowed())
 
 
 func retire_fighter(fighter) -> void:
@@ -1857,9 +1883,8 @@ func _ensure_tower() -> void:
 	chip.z_as_relative = false
 	chip.z_index = 22
 	chip.size = Vector2(280, 78)
-	## North road above the statue ring: on screen when the camera holds the keep,
-	## and clear of the garrison nameplates.
-	chip.position = Vector2(-140, -348)
+	## Lower part of the circular keep, visible when the camera centers on the statue.
+	chip.position = Vector2(-140, 274)
 	chip.color = Color(0.04, 0.05, 0.08, 0.72)
 	tower.add_child(chip)
 	var bar_bg := ColorRect.new()
@@ -1868,7 +1893,7 @@ func _ensure_tower() -> void:
 	bar_bg.z_as_relative = false
 	bar_bg.z_index = 22
 	bar_bg.size = Vector2(220, 22)
-	bar_bg.position = Vector2(-110, -298)
+	bar_bg.position = Vector2(-110, 324)
 	bar_bg.color = Color(0.06, 0.06, 0.08, 0.95)
 	tower.add_child(bar_bg)
 	var bar := ColorRect.new()
@@ -1877,7 +1902,7 @@ func _ensure_tower() -> void:
 	bar.z_as_relative = false
 	bar.z_index = 22
 	bar.size = Vector2(220, 22)
-	bar.position = Vector2(-110, -298)
+	bar.position = Vector2(-110, 324)
 	bar.color = Color(0.72, 0.84, 0.95, 0.98)
 	tower.add_child(bar)
 	var lbl := Label.new()
@@ -1885,7 +1910,7 @@ func _ensure_tower() -> void:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.z_as_relative = false
 	lbl.z_index = 22
-	lbl.position = Vector2(-140, -346)
+	lbl.position = Vector2(-140, 276)
 	lbl.size = Vector2(280, 44)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1938,7 +1963,7 @@ func _home(spec: Dictionary) -> Vector2:
 	if side == "def" and bool(spec.get("support", false)):
 		return Zones.tower_slot(index)
 	if side == "def":
-		return Zones.slot(z.inside, index)
+		return Zones.defender_slot(gate, index)
 	if side == "lord":
 		return Zones.lord_appear(gate)
 	return Zones.slot(z.outside, index)

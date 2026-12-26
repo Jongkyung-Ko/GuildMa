@@ -1140,33 +1140,94 @@ func _check_lane_area() -> void:
 	else:
 		_pass("tower keep stays on the plate")
 	var statue: Vector2 = zones.TOWER_CENTER
-	var north_clear := true
+	var ring_ok := true
+	if statue != Vector2(2154, 1446) or not is_equal_approx(float(zones.TOWER_RADIUS), 400.0):
+		_fail("tower does not match the proposed circular plaza")
+		ring_ok = false
 	for i in range(10):
 		var slot: Vector2 = zones.tower_slot(i)
-		if not keep.has_point(slot):
+		if not zones.in_tower(slot):
 			_fail("tower slot %d leaves the keep %s" % [i, slot])
-			north_clear = false
-			break
+			ring_ok = false
+		if absf(slot.distance_to(statue) - float(zones.TOWER_SLOT_RADIUS)) > 1.0:
+			_fail("tower slot %d is not on the garrison ring %s" % [i, slot])
+			ring_ok = false
 		if slot.distance_to(statue) < float(zones.TOWER_STATUE_RADIUS) + 24.0:
 			_fail("tower slot %d sits on the statue %s" % [i, slot])
-			north_clear = false
-			break
-		## Nameplates rise ~98px; keep HP chrome occupies the north road.
-		if slot.y < statue.y - 120.0:
-			_fail("tower slot %d stands under the keep HP plate %s" % [i, slot])
-			north_clear = false
-			break
-	if north_clear:
-		_pass("tower garrison slots ring the statue and leave the north HP plate clear")
+			ring_ok = false
+		var next: Vector2 = zones.tower_slot((i + 1) % 10)
+		var first: Vector2 = zones.tower_slot(0)
+		var second: Vector2 = zones.tower_slot(1)
+		if absf(slot.distance_to(next) - first.distance_to(second)) > 1.0:
+			_fail("tower slots are not evenly spaced")
+			ring_ok = false
+	if ring_ok:
+		_pass("ten tower garrison slots form one even ring around the statue")
+	var center_inside: Rect2 = zones.of("중문").inside
+	if is_equal_approx(center_inside.position.y, 1860.0):
+		_pass("center gate inside starts at y 1860")
+	else:
+		_fail("center gate inside starts at %.0f, expected 1860" % center_inside.position.y)
 	for gate in ["서문", "중문", "동문"]:
 		var road: Rect2 = zones.tower_corridor(gate)
 		var inside: Rect2 = zones.of(gate).inside
-		if not road.intersects(inside, true):
-			_fail("%s keep road does not meet the inside chamber" % gate)
-		elif not road.intersects(keep, true):
-			_fail("%s keep road does not meet the tower" % gate)
+		var joined := false
+		match gate:
+			"서문":
+				joined = is_equal_approx(road.position.x, inside.end.x)
+			"동문":
+				joined = is_equal_approx(road.end.x, inside.position.x)
+			"중문":
+				joined = is_equal_approx(road.end.y, inside.position.y)
+		if not joined or not road.intersects(keep, true):
+			_fail("%s keep road does not join the chamber to the tower" % gate)
 		else:
 			_pass("%s keep road joins the chamber to the tower" % gate)
+		var approach: Vector2 = zones.tower_approach(gate, inside.get_center())
+		if not zones.in_road(gate, approach):
+			_fail("%s approach is not on its road %s" % [gate, approach])
+		for i in range(13):
+			var dslot: Vector2 = zones.defender_slot(gate, i)
+			if not inside.has_point(dslot):
+				_fail("%s defender slot %d leaves its chamber %s" % [gate, i, dslot])
+
+	## Sample the displayed areas: no point may belong to two of them.
+	var overlay = load("res://scripts/ui/siege_zone_overlay.gd")
+	var polygons: Array = []
+	for gate in ["서문", "중문", "동문"]:
+		var z: Dictionary = zones.of(gate)
+		for key in ["outside", "inside"]:
+			polygons.append(overlay._rect_poly(z[key]))
+		polygons.append(overlay._rect_poly(zones.displayed_mouth(gate)))
+		polygons.append(overlay.road_polygon(gate))
+	var circle := PackedVector2Array()
+	for i in 128:
+		var ang := TAU * float(i) / 128.0
+		circle.append(statue + Vector2(cos(ang), sin(ang)) * float(zones.TOWER_RADIUS))
+	polygons.append(circle)
+	var overlaps := 0
+	for i in polygons.size():
+		for j in range(i + 1, polygons.size()):
+			var pieces := Geometry2D.intersect_polygons(polygons[i], polygons[j])
+			for piece in pieces:
+				var area := 0.0
+				for k in piece.size():
+					area += piece[k].cross(piece[(k + 1) % piece.size()])
+				if absf(area) * 0.5 > 1.0:
+					overlaps += 1
+					_fail("displayed siege areas %d and %d overlap (%.1f)" % [i, j, absf(area) * 0.5])
+	if overlaps == 0:
+		_pass("displayed siege areas do not overlap")
+	var hp_area := ["tower", keep]
+	if zones.rect_in_display_area(hp_area, zones.TOWER_HP_RECT):
+		_pass("tower HP plate stays inside the tower border")
+	else:
+		_fail("tower HP plate crosses the tower border")
+	var clamped: Vector2 = zones.clamp_point(statue, [keep])
+	if clamped.distance_to(statue) >= float(zones.TOWER_STATUE_RADIUS):
+		_pass("statue plinth remains clear")
+	else:
+		_fail("clamp allows standing on the statue")
 
 
 func _check_half_exchange(field) -> void:

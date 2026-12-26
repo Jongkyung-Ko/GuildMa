@@ -364,10 +364,26 @@ func _hurt_friend():
 func _step_toward(goal: Vector2, delta: float) -> void:
 	var dest := goal
 	if _can_enter_tower() and (Zones.in_tower(goal) or goal.distance_to(Zones.TOWER_CENTER) < 8.0):
-		if not Zones.in_tower(position) and not Zones.tower_corridor(gate_id).has_point(position):
-			dest = Zones.tower_approach(gate_id, position)
+		if not Zones.in_tower(position) and not Zones.in_road(gate_id, position):
+			var here := Zones.chamber(gate_id, position)
+			if here == "out" or here == "mouth":
+				## Cross the breached gate before following its inner road.
+				var inside: Rect2 = Zones.of(gate_id).inside
+				var entry := Zones.mouth_center(gate_id)
+				match gate_id:
+					"서문":
+						entry.x = inside.position.x + 24.0
+					"동문":
+						entry.x = inside.end.x - 24.0
+					"중문":
+						entry.y = inside.end.y - 24.0
+				dest = entry
+			else:
+				dest = Zones.tower_approach(gate_id, position)
 	elif Zones.needs_mouth(gate_id, position, goal):
 		dest = Zones.mouth_center(gate_id)
+	if Zones.in_tower(position) and Zones.in_tower(dest):
+		dest = _around_statue(dest)
 	var allowed: Array = _allowed()
 	var delta_pos := dest - position
 	if delta_pos.length() <= 8.0:
@@ -379,6 +395,28 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 	_face_pos(position)
 	_set_anim_state(AnimState.WALK)
 	_play_anim("walk")
+
+
+func _around_statue(dest: Vector2) -> Vector2:
+	## Walk around the central plinth when the straight path crosses it.
+	var c := Zones.TOWER_CENTER
+	var target := dest
+	if target.distance_to(c) < Zones.TOWER_STATUE_RADIUS + 2.0:
+		var from := position - c
+		if from.length() < 0.01:
+			from = Vector2.DOWN
+		target = c + from.normalized() * (Zones.TOWER_STATUE_RADIUS + 2.0)
+		return target
+	var nearest := Geometry2D.get_closest_point_to_segment(c, position, target)
+	if nearest.distance_to(c) >= Zones.TOWER_STATUE_RADIUS:
+		return target
+	var a := (position - c).angle()
+	var b := (target - c).angle()
+	var diff := wrapf(b - a, -PI, PI)
+	var turn := 1.0 if diff >= 0.0 else -1.0
+	var step := turn * minf(absf(diff), deg_to_rad(40.0))
+	var radius := maxf(Zones.TOWER_STATUE_RADIUS + 30.0, minf(position.distance_to(c), 140.0))
+	return c + Vector2(cos(a + step), sin(a + step)) * radius
 
 
 func _hold(spot: Vector2, delta: float) -> void:
@@ -417,26 +455,13 @@ func _door_approach(door: Vector2) -> Vector2:
 var _name_shift: float = 0.0
 
 
-func set_name_lane(row: int) -> void:
-	## Place this fighter's name and HP bar on a dedicated row above the body.
-	## Keep each name close to its own body. A tall stack reads as a detached label.
-	## The keep packs more bodies, so those labels may step farther than a gate lane.
-	var keep := Zones.is_tower(gate_id) or supporting_tower
-	var step := 20.0 if keep else 16.0
-	var cap := 6 if keep else 3
-	var lift := step * float(clampi(row, 0, cap))
+func set_name_offset(offset: Vector2) -> void:
+	## offset.x is the horizontal center; offset.y is the top of the name.
+	_name_shift = offset.x
 	if _name_label:
-		_name_label.position = Vector2(-110.0 + _name_shift, -96.0 - lift)
+		_name_label.position = Vector2(-110.0 + offset.x, offset.y)
 	if _hp_bar:
-		_hp_bar.position = Vector2(-28.0 + _name_shift, -76.0 - lift)
-
-
-func set_name_shift(shift: float) -> void:
-	_name_shift = shift
-	if _name_label:
-		_name_label.position.x = -110.0 + _name_shift
-	if _hp_bar:
-		_hp_bar.position.x = -28.0 + _name_shift
+		_hp_bar.position = Vector2(-28.0 + offset.x, offset.y + 20.0)
 
 
 func _resolve_overlap() -> void:

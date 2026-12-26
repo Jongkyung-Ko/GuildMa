@@ -23,20 +23,25 @@ const GATE_CENTER := {
 ## Central plaza / keep on the shared 4288×3104 plates.
 const TOWER := "탑"
 const TOWER_CENTER := Vector2(2154, 1446)
-## Walkable keep. South edge stays above the shortened 중문 chamber.
-const TOWER_RECT := Rect2(1840, 1140, 628, 600)
-## Statue plinth. Garrison slots stand on the ring around it.
-const TOWER_STATUE_RADIUS := 92.0
-const TOWER_SLOT_RADIUS := 258.0
-const TOWER_INNER_RADIUS := 168.0
-## Inner roads that join each gate chamber to the keep. Each rect overlaps both ends.
+const TOWER_RADIUS := 400.0
+## Bounding box of the circular keep. The walkable keep itself is the circle.
+const TOWER_RECT := Rect2(1754, 1046, 800, 800)
+## Statue plinth. Garrison slots stand on one ring around it.
+const TOWER_STATUE_RADIUS := 90.0
+const TOWER_SLOT_RADIUS := 250.0
+const TOWER_INNER_RADIUS := 155.0
+## Inner roads join each gate chamber to the keep.
+## These bounding boxes reach the curved keep edge; the circle itself is excluded,
+## so roads and keep meet without overlapping.
 const TOWER_CORRIDOR := {
-	"서문": Rect2(1600, 1300, 280, 184),
-	"동문": Rect2(2440, 1300, 200, 184),
-	"중문": Rect2(1960, 1710, 388, 90),
+	"서문": Rect2(1637, 1296, 147, 192),
+	"동문": Rect2(2524, 1296, 89, 192),
+	"중문": Rect2(2058, 1834, 192, 26),
 }
 ## 중문 defenders used to stand on the plaza. Their chamber now starts below the keep.
-const CENTER_INSIDE_TOP := 1768.0
+const CENTER_INSIDE_TOP := 1860.0
+## Tower HP plate sits in the lower part of the circle, below the garrison ring.
+const TOWER_HP_RECT := Rect2(2014, 1720, 280, 78)
 
 
 static func gate_center(gate: String) -> Vector2:
@@ -116,12 +121,24 @@ static func tower_corridor(gate: String) -> Rect2:
 
 
 static func in_tower(point: Vector2) -> bool:
-	return TOWER_RECT.has_point(point)
+	return point.distance_squared_to(TOWER_CENTER) <= TOWER_RADIUS * TOWER_RADIUS
+
+
+static func corridor_gate(rect: Rect2) -> String:
+	for gate in TOWER_CORRIDOR.keys():
+		if TOWER_CORRIDOR[gate] == rect:
+			return str(gate)
+	return ""
+
+
+static func in_road(gate: String, point: Vector2) -> bool:
+	var road := tower_corridor(gate)
+	return road.size.x > 1.0 and road.has_point(point) and not in_tower(point)
 
 
 static func in_corridor(point: Vector2) -> bool:
 	for gate in TOWER_CORRIDOR.keys():
-		if (TOWER_CORRIDOR[gate] as Rect2).has_point(point):
+		if in_road(str(gate), point):
 			return true
 	return false
 
@@ -131,35 +148,36 @@ static func in_interior_link(point: Vector2) -> bool:
 
 
 static func tower_slot(index: int) -> Vector2:
-	## Two rings of five around the statue. The north road stays open for the keep HP plate.
-	## Support ranks (index >= 10) step farther out on the outer ring.
-	var start := deg_to_rad(-18.0)
-	var span := deg_to_rad(216.0)
+	## Ten garrison members stand on a single ring around the statue.
+	## Support members use the outer and inner rings.
 	var rank := int(index / 10)
 	var local := posmod(index, 10)
-	var on_outer := (local % 2) == 0
-	var k := int(local / 2)
-	var ang := start + span * float(k) / 4.0
-	if not on_outer:
-		ang += span / 8.0
-	var ring := TOWER_INNER_RADIUS
-	if on_outer:
-		ring = TOWER_SLOT_RADIUS + float(rank) * 28.0
-	elif rank > 0:
-		ring = TOWER_INNER_RADIUS + float(rank) * 28.0
+	var rings := [TOWER_SLOT_RADIUS, 345.0, TOWER_INNER_RADIUS, 385.0, 300.0]
+	var ring: float = rings[mini(rank, rings.size() - 1)]
+	var ang := deg_to_rad(-72.0) + TAU * float(local) / 10.0
+	if rank % 2 == 1:
+		ang += TAU / 20.0
 	var spot := TOWER_CENTER + Vector2(cos(ang), sin(ang)) * ring
+	if rank > 0:
+		## Keep support bodies and their default nameplates off the tower HP plate.
+		for attempt in 10:
+			var body := Rect2(spot + Vector2(-60, -98), Vector2(120, 116))
+			if not body.intersects(TOWER_HP_RECT.grow(6)):
+				break
+			var shift := float(int(attempt / 2) + 1) * deg_to_rad(12.0)
+			if attempt % 2 == 1:
+				shift = -shift
+			spot = TOWER_CENTER + Vector2(cos(ang + shift), sin(ang + shift)) * ring
 	return clamp_point(spot, [TOWER_RECT])
 
 
 static func tower_approach(gate: String, point: Vector2) -> Vector2:
 	## Step onto this gate's inner road before crossing the plaza.
-	if in_tower(point):
+	if in_tower(point) or in_road(gate, point):
 		return TOWER_CENTER
 	var corridor := tower_corridor(gate)
-	if corridor.size.x > 1.0 and corridor.has_point(point):
-		return TOWER_CENTER
 	if corridor.size.x > 1.0:
-		return corridor.get_center()
+		return closest_on_rect(corridor, corridor.get_center())
 	return TOWER_CENTER
 
 
@@ -211,9 +229,19 @@ static func allowed(gate: String, side: String, engaged: bool, breached: bool = 
 	return rects
 
 
+static func area_has(rect: Rect2, point: Vector2) -> bool:
+	if rect == TOWER_RECT:
+		var d := point.distance_to(TOWER_CENTER)
+		return d <= TOWER_RADIUS and d >= TOWER_STATUE_RADIUS
+	var road := corridor_gate(rect)
+	if road != "":
+		return in_road(road, point)
+	return rect.has_point(point)
+
+
 static func contains(rects: Array, point: Vector2) -> bool:
 	for r in rects:
-		if (r as Rect2).has_point(point):
+		if area_has(r as Rect2, point):
 			return true
 	return false
 
@@ -233,6 +261,34 @@ static func clamp_point(point: Vector2, rects: Array) -> Vector2:
 
 
 static func closest_on_rect(r: Rect2, point: Vector2) -> Vector2:
+	if r == TOWER_RECT:
+		var offset := point - TOWER_CENTER
+		var d := offset.length()
+		if d < 0.001:
+			offset = Vector2.DOWN
+			d = 1.0
+		var limited := clampf(offset.length(), TOWER_STATUE_RADIUS + 2.0, TOWER_RADIUS - 8.0)
+		return TOWER_CENTER + offset / d * limited
+	var road := corridor_gate(r)
+	if road != "":
+		var inset_y := minf(8.0, r.size.y * 0.25)
+		var q := Vector2(
+			clampf(point.x, r.position.x + 8.0, r.end.x - 8.0),
+			clampf(point.y, r.position.y + inset_y, r.end.y - inset_y)
+		)
+		var clear := TOWER_RADIUS + 2.0
+		if q.distance_to(TOWER_CENTER) < clear:
+			match road:
+				"서문":
+					var dy := q.y - TOWER_CENTER.y
+					q.x = TOWER_CENTER.x - sqrt(maxf(0.0, clear * clear - dy * dy))
+				"동문":
+					var dy := q.y - TOWER_CENTER.y
+					q.x = TOWER_CENTER.x + sqrt(maxf(0.0, clear * clear - dy * dy))
+				"중문":
+					var dx := q.x - TOWER_CENTER.x
+					q.y = TOWER_CENTER.y + sqrt(maxf(0.0, clear * clear - dx * dx))
+		return q
 	return Vector2(
 		clampf(point.x, r.position.x + 8.0, r.end.x - 8.0),
 		clampf(point.y, r.position.y + 8.0, r.end.y - 8.0)
@@ -244,7 +300,7 @@ static func chamber(gate: String, point: Vector2) -> String:
 		return "keep" if in_tower(point) else ""
 	if in_tower(point):
 		return "keep"
-	if tower_corridor(gate).has_point(point):
+	if in_road(gate, point):
 		return "road"
 	var z := of(gate)
 	if (z.mouth as Rect2).has_point(point):
@@ -321,6 +377,88 @@ static func slot(rect: Rect2, index: int) -> Vector2:
 	var x := origin.x + span.x * (float(row) + 0.5) / 2.0
 	var y := origin.y + span.y * (float(col) + 0.5) / 5.0
 	return Vector2(x, y)
+
+
+static func defender_slot(gate: String, index: int) -> Vector2:
+	var rect: Rect2 = of(gate).inside
+	if gate != "중문":
+		return slot(rect, index)
+	## The shortened center chamber spreads its defenders across two horizontal rows.
+	var i := posmod(index, 13)
+	var row := 0 if i < 7 else 1
+	var col := i if row == 0 else i - 7
+	var count := 7 if row == 0 else 6
+	return Vector2(
+		rect.position.x + rect.size.x * (float(col) + 0.5) / float(count),
+		rect.position.y + (116.0 if row == 0 else 204.0)
+	)
+
+
+## Gate mouths overlap the camps for movement. Draw only the passage between camps.
+static func displayed_mouth(gate: String) -> Rect2:
+	var z := of(gate)
+	var mouth: Rect2 = z.mouth
+	var inside: Rect2 = z.inside
+	var outside: Rect2 = z.outside
+	match gate:
+		"서문":
+			return Rect2(outside.end.x, mouth.position.y, inside.position.x - outside.end.x, mouth.size.y)
+		"동문":
+			return Rect2(inside.end.x, mouth.position.y, outside.position.x - inside.end.x, mouth.size.y)
+		_:
+			return Rect2(mouth.position.x, inside.end.y, mouth.size.x, outside.position.y - inside.end.y)
+
+
+## Displayed area containing a fighter. Mouth extensions inside camps belong to the camp.
+static func display_area(gate: String, point: Vector2) -> Array:
+	if in_tower(point):
+		return ["tower", TOWER_RECT]
+	for g in gates():
+		if in_road(str(g), point):
+			return ["road_" + str(g), tower_corridor(str(g))]
+	var order: Array = []
+	if gate in gates():
+		order.append(gate)
+	for g in gates():
+		if not order.has(str(g)):
+			order.append(str(g))
+	for g in order:
+		var z := of(str(g))
+		for key in ["inside", "outside"]:
+			if (z[key] as Rect2).has_point(point):
+				return ["rect", z[key]]
+		var mouth := displayed_mouth(str(g))
+		if mouth.has_point(point):
+			return ["rect", mouth]
+	return []
+
+
+static func rect_in_display_area(area: Array, rect: Rect2) -> bool:
+	if area.is_empty():
+		return true
+	var kind := str(area[0])
+	var bounds: Rect2 = area[1]
+	var corners := [
+		rect.position,
+		Vector2(rect.end.x, rect.position.y),
+		rect.end,
+		Vector2(rect.position.x, rect.end.y),
+	]
+	if kind == "tower":
+		for c in corners:
+			if (c as Vector2).distance_to(TOWER_CENTER) > TOWER_RADIUS - 10.0:
+				return false
+		return true
+	if not bounds.grow(-9.0).encloses(rect):
+		return false
+	if kind.begins_with("road_"):
+		var nearest := Vector2(
+			clampf(TOWER_CENTER.x, rect.position.x, rect.end.x),
+			clampf(TOWER_CENTER.y, rect.position.y, rect.end.y)
+		)
+		if nearest.distance_to(TOWER_CENTER) < TOWER_RADIUS + 10.0:
+			return false
+	return true
 
 
 static func staging_gap(gate: String) -> float:
