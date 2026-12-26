@@ -35,6 +35,13 @@ var _def_lord_retarget_t: float = 0.0
 ## gate -> Array of fighters. Rebuilt only when roster or gate assignment changes.
 var _gate_cache: Dictionary = {}
 var _gate_cache_dirty: bool = true
+var _peers_cache: Dictionary = {}
+var _peers_linked: Array = []
+var _peers_linked_ready: bool = false
+var _peers_physics: int = -1
+var _peers_process: int = -1
+var _peers_breach: int = -1
+var _peers_count: int = -1
 var _attack_stamp: int = -1
 var _attack_cache: Dictionary = {}
 var _door_sig: Dictionary = {}
@@ -43,6 +50,16 @@ var _breach_announced: Dictionary = {}
 var view_rect := Rect2()
 var zoom_controls_rect := Rect2()
 var _plate_sig := ""
+## Automatic layouts run 12.5 times per second; direct calls remain immediate.
+const NAMEPLATE_INTERVAL_USEC := 80000
+var _plate_layout_usec: int = -1
+var _plate_layout_count: int = -1
+var _damage_obstacles: Array = []
+var _damage_plates: Array = []
+var _damage_physics: int = -1
+var _damage_process: int = -1
+var _damage_dirty: bool = true
+var _damage_widths: Dictionary = {}
 ## Per physics tick, crowd separation may move a fighter at most this far.
 ## The 76px body gap is reached over several ticks instead of one snap.
 const SEP_STEP := 2.5
@@ -402,36 +419,72 @@ func fighters_on(gate: String) -> Array:
 	return cached
 
 
+func breach_mask() -> int:
+	var mask := 0
+	if battle != null:
+		var bit := 1
+		for gate in battle.gate_hp:
+			if float(battle.gate_hp[gate]) <= 0.0:
+				mask |= bit
+			bit <<= 1
+	return mask
+
+
 func combat_peers(fighter) -> Array:
 	## Same-lane units, plus anyone who has walked into the keep after a breach.
+	## Units with the same gate and connection state share one list for the tick.
 	if fighter == null or not is_instance_valid(fighter):
 		return []
+	var physics := Engine.get_physics_frames()
+	var process := Engine.get_process_frames()
+	var mask := breach_mask()
+	if physics != _peers_physics or process != _peers_process or mask != _peers_breach or _gate_cache_dirty or fighters.size() != _peers_count:
+		_peers_cache.clear()
+		_peers_linked.clear()
+		_peers_linked_ready = false
+		_peers_physics = physics
+		_peers_process = process
+		_peers_breach = mask
+		_peers_count = fighters.size()
+	var gate := str(fighter.gate_id)
+	var linked: bool = any_gate_breached() and (
+		Zones.is_tower(gate)
+		or bool(fighter.get("supporting_tower"))
+		or Zones.in_interior_link(fighter.position)
+		or is_breached(gate)
+	)
+	var slot := 1 if linked else 0
+	var by_gate: Array = _peers_cache.get(gate, [])
+	if by_gate.is_empty():
+		by_gate = [null, null]
+		_peers_cache[gate] = by_gate
+	if by_gate[slot] != null:
+		return by_gate[slot]
 	var seen: Dictionary = {}
 	var out: Array = []
-	for other in fighters_on(str(fighter.gate_id)):
+	for other in fighters_on(gate):
 		if other == null or not is_instance_valid(other):
 			continue
 		seen[other.get_instance_id()] = true
 		out.append(other)
-	var linked: bool = any_gate_breached() and (
-		Zones.is_tower(str(fighter.gate_id))
-		or bool(fighter.get("supporting_tower"))
-		or Zones.in_interior_link(fighter.position)
-		or is_breached(str(fighter.gate_id))
-	)
-	if not linked:
-		return out
-	for other in fighters.values():
-		if other == null or not is_instance_valid(other) or seen.has(other.get_instance_id()):
-			continue
-		var other_linked: bool = (
-			Zones.is_tower(str(other.gate_id))
-			or bool(other.get("supporting_tower"))
-			or Zones.in_interior_link(other.position)
-			or (is_breached(str(other.gate_id)) and str(other.siege_side) != "def")
-		)
-		if other_linked:
-			out.append(other)
+	if linked:
+		if not _peers_linked_ready:
+			for other in fighters.values():
+				if other == null or not is_instance_valid(other):
+					continue
+				var other_linked: bool = (
+					Zones.is_tower(str(other.gate_id))
+					or bool(other.get("supporting_tower"))
+					or Zones.in_interior_link(other.position)
+					or (is_breached(str(other.gate_id)) and str(other.siege_side) != "def")
+				)
+				if other_linked:
+					_peers_linked.append(other)
+			_peers_linked_ready = true
+		for other in _peers_linked:
+			if not seen.has(other.get_instance_id()):
+				out.append(other)
+	by_gate[slot] = out
 	return out
 
 
@@ -449,11 +502,23 @@ func _rebuild_gate_cache() -> void:
 
 func _invalidate_gate_cache() -> void:
 	_gate_cache_dirty = true
+	_peers_physics = -1
+
+
+func update_offscreen_visuals() -> void:
+	for f in fighters.values():
+		if f != null and is_instance_valid(f) and f is FighterScript and not f.is_dead:
+			f.update_offscreen_visuals()
 
 
 func _physics_process(delta: float) -> void:
 	_tick_summons(delta)
 	separate_fighters()
+
+
+const SEP_CELL := 100.0
+## Half of the neighboring cells, so each pair is visited once.
+const SEP_NEIGHBORS := [Vector2i(0, 0), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]
 
 
 func separate_fighters() -> void:
@@ -463,58 +528,77 @@ func separate_fighters() -> void:
 		_rebuild_gate_cache()
 	var gap: float = FighterScript.BODY_GAP
 	var iters: int = FighterScript.SEPARATION_ITERS
+	var units: Array = []
+	var interior: Array[bool] = []
+	var before: Dictionary = {}
+	var breached := any_gate_breached()
 	for gate in _gate_cache.keys():
-		var units: Array = []
 		for f in _gate_cache[gate]:
 			if f == null or not is_instance_valid(f) or bool(f.is_dead):
 				continue
 			units.append(f)
-		if units.size() < 2:
-			continue
-		var before: Dictionary = {}
-		for f in units:
 			before[f] = f.position
-		for _iter in iters:
-			var moved := false
-			## Each pair is resolved once. The old sweep also pushed the reverse pair.
-			for i in units.size():
-				var a = units[i]
-				for j in range(i + 1, units.size()):
-					if _separate_pair(a, units[j], gap):
+			interior.append(breached and (
+				Zones.in_interior_link(f.position)
+				or Zones.is_tower(str(f.gate_id))
+				or bool(f.get("supporting_tower"))
+			))
+	var count := units.size()
+	if count < 2:
+		return
+	var cell_size := maxf(SEP_CELL, gap)
+	for _iter in iters:
+		var grid: Dictionary = {}
+		var cells: Array[Vector2i] = []
+		cells.resize(count)
+		for i in count:
+			var p: Vector2 = units[i].position
+			var cell := Vector2i(floori(p.x / cell_size), floori(p.y / cell_size))
+			cells[i] = cell
+			if grid.has(cell):
+				grid[cell].append(i)
+			else:
+				grid[cell] = [i]
+		var moved := false
+		for i in count:
+			var a = units[i]
+			var cell := cells[i]
+			for offset in SEP_NEIGHBORS:
+				var neighbors = grid.get(cell + offset)
+				if neighbors == null:
+					continue
+				for j in neighbors:
+					if offset == Vector2i.ZERO and j <= i:
+						continue
+					var b = units[j]
+					## Units from different gates share the plaza once a door is open.
+					if a.gate_id != b.gate_id and not (interior[i] and interior[j]):
+						continue
+					var corrected := false
+					if i < j:
+						corrected = _separate_pair(a, b, gap)
+					else:
+						corrected = _separate_pair(b, a, gap)
+					if corrected:
 						moved = true
-			if not moved:
-				break
-		_cap_separation(units, before)
-	## Units from different gates share the plaza once a door is open.
-	if any_gate_breached():
-		var interior: Array = []
-		for f in fighters.values():
-			if f == null or not is_instance_valid(f) or bool(f.is_dead):
-				continue
-			if Zones.in_interior_link(f.position) or Zones.is_tower(str(f.gate_id)) or bool(f.get("supporting_tower")):
-				interior.append(f)
-		if interior.size() >= 2:
-			var before_i: Dictionary = {}
-			for f in interior:
-				before_i[f] = f.position
-			for _iter in iters:
-				var moved_i := false
-				for i in interior.size():
-					for j in range(i + 1, interior.size()):
-						if _separate_pair(interior[i], interior[j], gap):
-							moved_i = true
-				if not moved_i:
-					break
-			_cap_separation(interior, before_i)
+		if not moved:
+			break
+	## The interior previously received both a gate pass and a shared pass.
+	_cap_separation(units, before, interior)
 
 
-func _cap_separation(units: Array, before: Dictionary) -> void:
-	for f in units:
+func _cap_separation(units: Array, before: Dictionary, interior: Array[bool] = []) -> void:
+	var center_inside: Rect2 = Zones.of("중문").inside
+	for i in units.size():
+		var f = units[i]
 		var start: Vector2 = before[f]
 		var moved: Vector2 = f.position - start
 		var dist := moved.length()
-		var center_inside: Rect2 = Zones.of("중문").inside
+		if dist <= 0.001:
+			continue
 		var limit := 6.0 if Zones.in_interior_link(start) or center_inside.has_point(start) else SEP_STEP
+		if not interior.is_empty() and interior[i]:
+			limit *= 2.0
 		if dist <= limit or dist <= 0.001:
 			continue
 		f.position = Zones.clamp_point(start + moved * (limit / dist), f._allowed())
@@ -522,6 +606,11 @@ func _cap_separation(units: Array, before: Dictionary) -> void:
 
 func _separate_pair(a, b, gap: float) -> bool:
 	var away: Vector2 = a.position - b.position
+	## Reject distant pairs before checking which battlefield area contains them.
+	if absf(away.x) >= maxf(78.0, gap) or absf(away.y) >= maxf(96.0, gap):
+		return false
+	if away.length_squared() >= gap * gap and (away / Vector2(78.0, 96.0)).length_squared() >= 1.0:
+		return false
 	## Tower sprites are taller than they are wide; separate them vertically as well.
 	var center_inside: Rect2 = Zones.of("중문").inside
 	var a_inner: bool = Zones.in_interior_link(a.position) or center_inside.has_point(a.position)
@@ -1220,8 +1309,14 @@ func sync() -> void:
 				var sid := str(unit.get("source_id", ""))
 				if sid != "" and battle.has_method("mark_incapacitated"):
 					battle.mark_incapacitated(sid, unit)
-	if _nameplates_dirty():
-		layout_nameplates()
+	var now := Time.get_ticks_usec()
+	if (
+		_plate_layout_usec < 0
+		or now - _plate_layout_usec >= NAMEPLATE_INTERVAL_USEC
+		or _plate_layout_count != fighters.size()
+	):
+		if _nameplates_dirty():
+			layout_nameplates()
 
 
 func _nameplates_dirty() -> bool:
@@ -1284,6 +1379,9 @@ func layout_nameplates() -> void:
 	## Place each name and HP bar near its fighter, inside the fighter's own area.
 	if battle == null:
 		return
+	_plate_layout_usec = Time.get_ticks_usec()
+	_plate_layout_count = fighters.size()
+	_damage_dirty = true
 	var lanes: Array = battle.GATES.duplicate()
 	lanes.append(str(battle.TOWER))
 	var chrome_all: Array = []
@@ -1361,7 +1459,30 @@ func layout_nameplates() -> void:
 			var chosen_rect := Rect2()
 			var best_hit := INF
 			var clean := false
+			if f._has_previous_name_offset:
+				var previous: Vector2 = f._previous_name_offset
+				var previous_rect := Rect2(f.position + Vector2(previous.x - width * 0.5, previous.y - 2.0), Vector2(width, 32.0))
+				var reusable := not area.is_empty() and Zones.rect_in_display_area(area, previous_rect)
+				if reusable and has_view and not view_rect.encloses(previous_rect):
+					reusable = false
+				if reusable:
+					for c in hard:
+						if previous_rect.intersects(c):
+							reusable = false
+							break
+				if reusable:
+					for body in bodies:
+						if previous_rect.intersects(body):
+							reusable = false
+							break
+				if reusable:
+					chosen = previous
+					chosen_rect = previous_rect
+					best_hit = 0.0
+					clean = true
 			for pass_index in 2:
+				if clean:
+					break
 				if pass_index == 1:
 					if clean or best_hit < 2000.0:
 						break
@@ -1412,7 +1533,9 @@ func layout_nameplates() -> void:
 				f._name_label.visible = show_label
 			if f.get("_hp_bar") != null:
 				f._hp_bar.visible = show_label
+			f._has_previous_name_offset = show_label
 			if show_label:
+				f._previous_name_offset = chosen
 				placed.append(chosen_rect.grow(2.0))
 
 
@@ -1424,10 +1547,30 @@ func _exit_tree() -> void:
 func _guard_nameplates() -> void:
 	## Movement after layout must not leave a label across a zone or another label.
 	var visible_rects: Array = []
+	var obstacles: Array = [STATUE_ART_RECT]
+	for key in _doors:
+		var chrome := _gate_chrome_rect(str(key))
+		if chrome.size.x > 0.0:
+			obstacles.append(chrome)
+	for g in Zones.gates():
+		for key in ["outside", "inside"]:
+			obstacles.append(ZoneOverlay.camp_caption_rect(str(g), key))
+	if zoom_controls_rect.size.x > 0.0:
+		obstacles.append(zoom_controls_rect)
+	var bodies: Array = []
+	var body_positions: Array[Vector2] = []
+	var body_ids: Array = []
+	for other in fighters.values():
+		if other == null or not is_instance_valid(other) or bool(other.is_dead):
+			continue
+		bodies.append(_body_rect(other))
+		body_positions.append(other.position)
+		body_ids.append(other)
+	_damage_dirty = true
 	for f in fighters.values():
 		if f == null or not is_instance_valid(f) or bool(f.is_dead) or not (f is FighterScript):
 			continue
-		var label = f.get("_name_label")
+		var label = f._name_label
 		if label == null or not label.visible:
 			continue
 		var width := _name_width(f)
@@ -1439,29 +1582,16 @@ func _guard_nameplates() -> void:
 		var invalid := area.is_empty() or not Zones.rect_in_display_area(area, rect)
 		if view_rect.size.x > 1.0 and not view_rect.encloses(rect):
 			invalid = true
-		if rect.intersects(STATUE_ART_RECT):
-			invalid = true
-		if zoom_controls_rect.size.x > 0.0 and rect.intersects(zoom_controls_rect):
-			invalid = true
 		if not invalid:
-			for key in _doors:
-				var chrome := _gate_chrome_rect(str(key))
-				if chrome.size.x > 0.0 and rect.intersects(chrome):
+			for obstacle in obstacles:
+				if rect.intersects(obstacle):
 					invalid = true
 					break
 		if not invalid:
-			for g in Zones.gates():
-				for key in ["outside", "inside"]:
-					if rect.intersects(ZoneOverlay.camp_caption_rect(str(g), key)):
-						invalid = true
-						break
-				if invalid:
-					break
-		if not invalid:
-			for other in fighters.values():
-				if other == f or other == null or not is_instance_valid(other) or bool(other.is_dead):
+			for i in bodies.size():
+				if body_ids[i] == f:
 					continue
-				if (other.position as Vector2).distance_squared_to(f.position) < 500.0 * 500.0 and rect.intersects(_body_rect(other)):
+				if rect.intersects(bodies[i]) and body_positions[i].distance_squared_to(f.position) < 500.0 * 500.0:
 					invalid = true
 					break
 		if not invalid:
@@ -1471,7 +1601,7 @@ func _guard_nameplates() -> void:
 					break
 		if invalid:
 			label.visible = false
-			if f.get("_hp_bar") != null:
+			if f._hp_bar != null:
 				f._hp_bar.visible = false
 			_plate_sig = ""
 		else:
@@ -1487,22 +1617,42 @@ func place_damage_number(number: Node2D, text: String, font_size: int) -> void:
 	if view_rect.size.x > 1.0 and not view_rect.grow(40.0).has_point(local):
 		return
 	var font: Font = ThemeDB.fallback_font
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var blocked: Array = [STATUE_ART_RECT]
-	for key in _doors:
-		var chrome := _gate_chrome_rect(str(key))
-		if chrome.size.x > 0.0:
-			blocked.append(chrome)
-	for f in fighters.values():
-		if f == null or not is_instance_valid(f) or bool(f.is_dead) or not (f is FighterScript):
-			continue
-		var label = f.get("_name_label")
-		if label == null or not label.visible:
-			continue
-		if (f.position as Vector2).distance_squared_to(local) > 400.0 * 400.0:
-			continue
-		var w := _name_width(f)
-		blocked.append(Rect2(f.position + Vector2(label.position.x + 110.0 - w * 0.5, label.position.y - 2.0), Vector2(w, 32.0)))
+	var physics := Engine.get_physics_frames()
+	var process := Engine.get_process_frames()
+	if _damage_dirty or physics != _damage_physics or process != _damage_process:
+		_damage_dirty = false
+		_damage_physics = physics
+		_damage_process = process
+		_damage_obstacles = [STATUE_ART_RECT]
+		for key in _doors:
+			var chrome := _gate_chrome_rect(str(key))
+			if chrome.size.x > 0.0:
+				_damage_obstacles.append(chrome)
+		_damage_plates = []
+		for f in fighters.values():
+			if f == null or not is_instance_valid(f) or bool(f.is_dead) or not (f is FighterScript):
+				continue
+			var label = f._name_label
+			if label == null or not label.visible:
+				continue
+			var w := _name_width(f)
+			_damage_plates.append([
+				f.position,
+				Rect2(f.position + Vector2(label.position.x + 110.0 - w * 0.5, label.position.y - 2.0), Vector2(w, 32.0))
+			])
+	var width_key := "%d:%d:%s" % [font.get_instance_id(), font_size, text]
+	var width := 0.0
+	if _damage_widths.has(width_key):
+		width = float(_damage_widths[width_key])
+	else:
+		if _damage_widths.size() >= 512:
+			_damage_widths.clear()
+		width = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		_damage_widths[width_key] = width
+	var blocked: Array = _damage_obstacles.duplicate()
+	for plate in _damage_plates:
+		if (plate[0] as Vector2).distance_squared_to(local) <= 400.0 * 400.0:
+			blocked.append(plate[1])
 	for offset in [Vector2.ZERO, Vector2(0, 28), Vector2(36, 0), Vector2(-36, 0), Vector2(0, -28), Vector2(36, 32), Vector2(-36, 32), Vector2(0, 56)]:
 		var candidate: Vector2 = local + offset
 		var rect := Rect2(candidate + Vector2(-12, -font_size - 2), Vector2(width + 8, font_size + 8))
@@ -1526,7 +1676,22 @@ func _name_width(fighter) -> float:
 	if font == null:
 		return 220.0
 	var fs: int = label.get_theme_font_size("font_size")
-	var w := font.get_string_size(str(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var text := str(label.text)
+	if fighter is FighterScript:
+		if (
+			fighter._cached_name_width >= 0.0
+			and fighter._cached_name_text == text
+			and fighter._cached_name_size == fs
+			and fighter._cached_name_font == font
+		):
+			return fighter._cached_name_width
+		var measured := maxf(60.0, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0)
+		fighter._cached_name_width = measured
+		fighter._cached_name_text = text
+		fighter._cached_name_size = fs
+		fighter._cached_name_font = font
+		return measured
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	return maxf(60.0, w + 8.0)
 
 
@@ -1730,7 +1895,7 @@ func tick_tower_support(_delta: float) -> void:
 					slot += 1
 				continue
 			f.supporting_tower = should_support
-			f._allow_key = ""
+			f._allow_flags = -1
 			if should_support:
 				f.home = Zones.tower_slot(slot)
 				slot += 1
