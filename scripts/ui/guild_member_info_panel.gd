@@ -544,11 +544,54 @@ func _actions() -> HBoxContainer:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 5)
 	actions.alignment = BoxContainer.ALIGNMENT_END
+	var dismiss := _button("해고", _on_dismiss_member, false, 12, 16)
+	dismiss.name = "DismissMemberButton"
+	dismiss.custom_minimum_size.y = _v(26, 29)
+	dismiss.add_theme_color_override("font_color", Color(1.0, 0.76, 0.70))
+	var reason := GameState.member_dismiss_block_reason(_focus_id)
+	dismiss.tooltip_text = reason if reason != "" else "선택한 길드원을 해고합니다."
+	actions.add_child(dismiss)
 	var close := _button("닫기", func(): closed.emit(), false, 12, 16)
 	close.name = "CloseMemberInfo"
 	close.custom_minimum_size.y = _v(26, 29)
 	actions.add_child(close)
 	return actions
+
+
+func _on_dismiss_member() -> void:
+	var mid := _focus_id
+	var m := _lookup_member(mid)
+	var dialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
+	var reason := GameState.member_dismiss_block_reason(mid)
+	if reason != "":
+		dialog.open(self, "길드원 해고", reason, "", false, Callable())
+		return
+	var message := "%s 길드원을 해고할까요?\n장착한 장비는 길드에 남습니다.\n여관에서 계약금을 내고 다시 고용할 수 있으며,\n레벨과 능력치는 유지됩니다." % str(m.get("name", mid))
+	dialog.open(self, "길드원 해고", message, "해고", true, func(): _confirm_dismiss(mid))
+
+
+func _confirm_dismiss(mid: String) -> void:
+	var visible_members := _visible_members()
+	var idx := 0
+	for i in visible_members.size():
+		if str(visible_members[i].get("id", "")) == mid:
+			idx = i
+			break
+	if not GameState.dismiss_guild_member(mid):
+		_rebuild()
+		return
+	var remaining := _visible_members()
+	_focus_id = ""
+	if not remaining.is_empty():
+		_focus_id = str(remaining[clampi(idx, 0, remaining.size() - 1)].get("id", ""))
+	elif not GameState.members.is_empty():
+		_job_filter = ""
+		_focus_id = str(GameState.members[0].get("id", ""))
+	if _focus_id != "":
+		GameState.select_guild_member(_focus_id)
+	_selected_skill = ""
+	_show_animation = false
+	_rebuild()
 
 
 func _populate_detail(body: VBoxContainer) -> void:

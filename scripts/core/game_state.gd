@@ -2,6 +2,7 @@ extends Node
 
 signal state_changed
 signal message_emitted(text: String, is_error: bool)
+signal guild_roster_removed
 
 const SAVE_PATH := "user://guildmaster_save.json"
 const CombatPowerCalculatorScript = preload("res://scripts/combat/combat_power_calculator.gd")
@@ -87,6 +88,8 @@ var active_quests: Array = []
 ## Per-village quest instances: { village_id: [ quest_dict, ... ] }.
 var village_quests: Dictionary = {}
 var recruited_ids: Array = []
+## Dismissed guild members, keyed by member id, waiting at inns to be rehired.
+var dismissed_members: Dictionary = {}
 ## Separate from hunting-ground exploration. Keyed by dungeon id.
 var dungeon_progress: Dictionary = {}
 ## Hunting-ground maze runs. Keyed by hunt id. Separate from dungeon floors.
@@ -197,6 +200,8 @@ func inn_adventurers_for_village(village_id: String = "") -> Array:
 	for adv in adventurer_pool:
 		if typeof(adv) != TYPE_DICTIONARY:
 			continue
+		if dismissed_members.has(str(adv.get("id", ""))):
+			continue
 		var adv_vid := str(adv.get("village_id", ""))
 		# Legacy rows without village_id belong to the starting village.
 		if adv_vid == "":
@@ -211,7 +216,33 @@ func inn_adventurers_for_village(village_id: String = "") -> Array:
 			return ja < jb
 		return int(a.get("level", 0)) < int(b.get("level", 0))
 	)
-	return out
+	var returning: Array = []
+	for key in dismissed_members.keys():
+		var fid := str(key)
+		if get_member_by_id(fid).is_empty():
+			returning.append(_dismissed_adventurer(fid))
+	returning.append_array(out)
+	return returning
+
+
+func _dismissed_adventurer(member_id: String) -> Dictionary:
+	if not dismissed_members.has(member_id):
+		return {}
+	var m: Dictionary = (dismissed_members[member_id] as Dictionary).duplicate(true)
+	var original: Dictionary = {}
+	for adv in adventurer_pool:
+		if typeof(adv) == TYPE_DICTIONARY and str(adv.get("id", "")) == member_id:
+			original = adv
+			break
+	var stats: Dictionary = m.get("stats", {}) if typeof(m.get("stats", {})) == TYPE_DICTIONARY else {}
+	for attr in ["str", "vit", "agi", "int", "wis"]:
+		m[attr] = int(stats.get(attr, original.get(attr, 5)))
+	m["id"] = member_id
+	m["contract"] = int(original.get("contract", 200))
+	m["req_reputation"] = 0
+	m["rarity"] = str(original.get("rarity", m.get("grade", "C")))
+	m["dismissed"] = true
+	return m
 
 
 func inn_adventurers_for_current_village() -> Array:
@@ -256,6 +287,7 @@ func new_game() -> void:
 	active_quests = []
 	village_quests = {}
 	recruited_ids = []
+	dismissed_members = {}
 	dungeon_progress = {}
 	hunt_progress = {}
 	bosses_cleared = {}
@@ -1058,7 +1090,7 @@ func add_gold(amount: int) -> void:
 
 
 func can_recruit(adv_id: String) -> bool:
-	if recruited_ids.has(adv_id):
+	if recruited_ids.has(adv_id) or not get_member_by_id(adv_id).is_empty():
 		return false
 	var adv := get_adventurer_by_id(adv_id)
 	if adv.is_empty():
@@ -1067,6 +1099,8 @@ func can_recruit(adv_id: String) -> bool:
 
 
 func get_adventurer_by_id(adv_id: String) -> Dictionary:
+	if dismissed_members.has(adv_id):
+		return _dismissed_adventurer(adv_id)
 	for adv in adventurer_pool:
 		if typeof(adv) == TYPE_DICTIONARY and str(adv.get("id", "")) == adv_id:
 			return adv
@@ -1128,16 +1162,39 @@ func _village_scout_cp_bounds(village_id: String) -> Dictionary:
 
 func recruit_adventurer(adv: Dictionary) -> bool:
 	var adv_id: String = str(adv.get("id", ""))
-	if recruited_ids.has(adv_id):
+	if recruited_ids.has(adv_id) or not get_member_by_id(adv_id).is_empty():
 		emit_message("이미 영입한 모험가입니다.", true)
 		return false
 	if members.size() >= int(balance.get("max_members", 50)):
 		emit_message("길드 인원이 가득 찼습니다.", true)
 		return false
+	if dismissed_members.has(adv_id):
+		adv = _dismissed_adventurer(adv_id)
+	elif bool(adv.get("dismissed", false)):
+		emit_message("다시 고용할 모험가를 찾을 수 없습니다.", true)
+		return false
 	var need_rep := adventurer_req_reputation(adv)
 	if reputation < need_rep:
 		emit_message("명성이 부족합니다. (필요 %d / 현재 %d)" % [need_rep, reputation], true)
 		return false
+	if dismissed_members.has(adv_id):
+		var restored: Dictionary = (dismissed_members[adv_id] as Dictionary).duplicate(true)
+		restored["in_party"] = false
+		restored["equipment"] = {"weapon": "", "armor": "", "accessory": ""}
+		## Update the roster before spending, because spending notifies listeners.
+		var rehire_fee := int(adv.get("contract", 0))
+		if gold < rehire_fee:
+			emit_message("골드가 부족합니다.", true)
+			return false
+		gold -= rehire_fee
+		dismissed_members.erase(adv_id)
+		members.append(restored)
+		recruited_ids.append(adv_id)
+		ensure_open_party_slot()
+		emit_message("%s 을(를) 다시 영입했습니다." % str(restored.get("name", adv_id)))
+		save_game()
+		state_changed.emit()
+		return true
 	var fee: int = int(adv.get("contract", 0))
 	if not spend_gold(fee):
 		return false
@@ -2228,6 +2285,7 @@ func save_game() -> void:
 		"active_quests": active_quests,
 		"village_quests": village_quests,
 		"recruited_ids": recruited_ids,
+		"dismissed_members": dismissed_members,
 		"dungeon_progress": dungeon_progress,
 		"hunt_progress": hunt_progress,
 		"bosses_cleared": bosses_cleared,
@@ -2287,6 +2345,14 @@ func load_game() -> bool:
 	grant_starter_siege_weapons(3)
 	grant_starter_basic_potions(3)
 	recruited_ids = data.get("recruited_ids", [])
+	dismissed_members = {}
+	var saved_dismissed = data.get("dismissed_members", {})
+	if typeof(saved_dismissed) == TYPE_DICTIONARY:
+		for key in saved_dismissed.keys():
+			var former = saved_dismissed[key]
+			var fid := str(key)
+			if typeof(former) == TYPE_DICTIONARY and fid != "" and get_member_by_id(fid).is_empty():
+				dismissed_members[fid] = former
 	dungeon_progress = data.get("dungeon_progress", {})
 	if typeof(dungeon_progress) != TYPE_DICTIONARY:
 		dungeon_progress = {}
@@ -2726,6 +2792,99 @@ func create_guild_party(announce: bool = true) -> String:
 	if announce:
 		emit_message("%s를 만들었습니다." % guild_party_label(pid))
 	return pid
+
+
+func _party_removal_block_reason(pid: String) -> String:
+	if pid == "" or _party_index(pid) < 0:
+		return ""
+	var party := _party_by_id(pid)
+	if str(party.get("duty_status", "")) == "running" or is_party_training(pid):
+		return "%s는 업무 또는 훈련 중입니다. 종료한 뒤 다시 시도하세요." % guild_party_label(pid)
+	if is_mine_party(pid):
+		return "%s는 광산에서 작업 중입니다. 광산에서 복귀시킨 뒤 다시 시도하세요." % guild_party_label(pid)
+	return ""
+
+
+func party_disband_block_reason(pid: String) -> String:
+	_ensure_guild_parties()
+	if pid == "" or _party_index(pid) < 0:
+		return "파티를 찾을 수 없습니다."
+	return _party_removal_block_reason(pid)
+
+
+## Remove a party and leave its members in the guild as unassigned members.
+## The lord's expedition party stays as an empty slot so the lord can form it again.
+func disband_guild_party(pid: String) -> bool:
+	var reason := party_disband_block_reason(pid)
+	if reason != "":
+		emit_message(reason, true)
+		return false
+	var idx := _party_index(pid)
+	var label := guild_party_label(pid)
+	if pid == expedition_party_id:
+		guild_party_list[idx] = _blank_party(pid)
+	else:
+		guild_party_list.remove_at(idx)
+		## Party ids can be reused; keep old reports from attaching to a new party.
+		for report in duty_reports:
+			if typeof(report) == TYPE_DICTIONARY and str(report.get("party_id", "")) == pid:
+				report["party_id"] = ""
+	_sync_hunt_in_party_flags()
+	_sync_mine_workers()
+	guild_roster_removed.emit()
+	emit_message("%s를 해산했습니다. 소속 길드원은 대기 상태입니다." % label)
+	save_game()
+	state_changed.emit()
+	return true
+
+
+func member_dismiss_block_reason(member_id: String) -> String:
+	var m := get_member_by_id(member_id)
+	if m.is_empty():
+		return "길드원을 찾을 수 없습니다."
+	if str(m.get("job", "")) == "lord" or member_id == "m_lord":
+		return "군주는 해고할 수 없습니다."
+	return _party_removal_block_reason(member_party_kind(member_id))
+
+
+func dismiss_guild_member(member_id: String) -> bool:
+	var reason := member_dismiss_block_reason(member_id)
+	if reason != "":
+		emit_message(reason, true)
+		return false
+	var m := get_member_by_id(member_id)
+	var former := m.duplicate(true)
+	## Worn gear remains in the inventory; clearing the slots makes it available again.
+	former["equipment"] = {"weapon": "", "armor": "", "accessory": ""}
+	former["in_party"] = false
+	dismissed_members[member_id] = former
+	members.erase(m)
+	recruited_ids.erase(member_id)
+	for party in guild_party_list:
+		if typeof(party) != TYPE_DICTIONARY:
+			continue
+		var ids: Array = party.get("member_ids", [])
+		var kept: Array = []
+		for raw in ids:
+			if str(raw) != member_id:
+				kept.append(str(raw))
+		if kept.size() != ids.size():
+			var slots := _reconcile_party_slots(party, ids)
+			for i in slots.size():
+				if str(slots[i]) == member_id:
+					slots[i] = ""
+			party["member_ids"] = kept
+			_store_party_slots(party, slots)
+	mine_workers.erase(member_id)
+	if selected_guild_member_id == member_id:
+		selected_guild_member_id = str(members[0].get("id", "")) if not members.is_empty() else ""
+	_sync_hunt_in_party_flags()
+	_sync_mine_workers()
+	guild_roster_removed.emit()
+	emit_message("%s 을(를) 해고했습니다. 여관에서 다시 고용할 수 있습니다." % str(former.get("name", member_id)))
+	save_game()
+	state_changed.emit()
+	return true
 
 
 ## When every party is full and recruits are still waiting, open the next party.

@@ -172,6 +172,7 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	_build_shell()
 	GameState.state_changed.connect(_on_state)
+	GameState.guild_roster_removed.connect(_on_guild_roster_removed)
 	GameState.message_emitted.connect(_on_message)
 	var win := get_window()
 	if win and not win.size_changed.is_connected(_on_window_resized):
@@ -950,6 +951,16 @@ func _fit_overlay() -> void:
 
 func _on_state() -> void:
 	_refresh_all()
+
+
+func _on_guild_roster_removed() -> void:
+	## Discard cached drafts so removed members or reused party ids cannot return.
+	_formation_state = {}
+	if _formation and is_instance_valid(_formation) and not _formation.visible:
+		var pid := str(_formation.get("party_kind"))
+		if not GameState.list_guild_party_ids().has(pid):
+			pid = GameState.expedition_party_id
+		_formation.call("setup", pid)
 
 
 func _on_message(text: String, is_error: bool) -> void:
@@ -2512,7 +2523,7 @@ func _open_formation(kind: String) -> void:
 		_body_host.add_child(_formation)
 		_formation.closed.connect(_on_formation_closed)
 		_formation.saved.connect(func(_k): _refresh_party_cards())
-		_formation.result_requested.connect(_open_party_duty_result)
+		_formation.disbanded.connect(func(k: String): _assign_kind = k)
 	_formation.visible = true
 	# Avoid duplicate bottom chrome while formation shows its own party strip + actions.
 	if _footer:

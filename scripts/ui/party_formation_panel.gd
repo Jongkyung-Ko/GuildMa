@@ -7,7 +7,7 @@ class_name PartyFormationPanel
 
 signal closed
 signal saved(kind: String)
-signal result_requested(party_id: String)
+signal disbanded(party_id: String)
 
 const SORT_CP_DESC := "cp_desc"
 const SORT_LEVEL_DESC := "level_desc"
@@ -258,8 +258,6 @@ func _rebuild() -> void:
 	_pin_root()
 
 	root.add_child(_build_tabs_row())
-	if _dense:
-		root.add_child(_build_duty_row())
 
 	var mid := HBoxContainer.new()
 	mid.name = "FormationMid"
@@ -314,6 +312,14 @@ func _build_tabs_row() -> Control:
 			_switch_kind(picked)
 	)
 	row.add_child(kind_opt)
+	var disband := Button.new()
+	disband.name = "DisbandPartyButton"
+	disband.text = "파티 해산"
+	disband.custom_minimum_size = Vector2(80, 28 if _dense else 32)
+	UIStyle.apply_button(disband)
+	disband.add_theme_color_override("font_color", Color(1.0, 0.76, 0.70))
+	disband.pressed.connect(_on_disband_party)
+	row.add_child(disband)
 	var close_b := Button.new()
 	close_b.text = "닫기"
 	close_b.custom_minimum_size = Vector2(64, 28 if _dense else 32)
@@ -323,178 +329,45 @@ func _build_tabs_row() -> Control:
 	return row
 
 
-func _build_duty_row() -> Control:
-	var wrap := VBoxContainer.new()
-	wrap.name = "DutyBlock"
-	wrap.add_theme_constant_override("separation", 4)
-	var row := HBoxContainer.new()
-	row.name = "DutyRow"
-	row.custom_minimum_size = Vector2(0, 28 if _dense else 32)
-	row.add_theme_constant_override("separation", 6)
-	var cap := _lbl("수행 업무", 12 if not _dense else 10, GOLD_BRIGHT)
-	row.add_child(cap)
-	var duty_opt := OptionButton.new()
-	duty_opt.name = "DutyOption"
-	duty_opt.custom_minimum_size = Vector2(88 if _dense else 100, 26)
-	row.add_child(duty_opt)
-	var target_opt := OptionButton.new()
-	target_opt.name = "DutyTargetOption"
-	target_opt.custom_minimum_size = Vector2(120 if _dense else 160, 26)
-	target_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(target_opt)
-	var start_b := Button.new()
-	start_b.name = "DutyStartButton"
-	start_b.text = "업무 시작"
-	start_b.custom_minimum_size = Vector2(72 if _dense else 84, 26)
-	UIStyle.apply_button(start_b)
-	start_b.pressed.connect(_on_start_duty)
-	row.add_child(start_b)
-	var status := _lbl("", 11 if not _dense else 10, INK_DIM)
-	status.name = "DutyStatusLabel"
-	status.custom_minimum_size = Vector2(108 if _dense else 150, 0)
-	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status.clip_text = true
-	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	row.add_child(status)
-	duty_opt.item_selected.connect(func(_i: int): _on_duty_picked())
-	target_opt.item_selected.connect(func(_i: int): _on_duty_picked())
-	wrap.add_child(row)
-	return wrap
-
-
-func _party_record() -> Dictionary:
-	for entry in GameState.guild_party_list:
-		if typeof(entry) == TYPE_DICTIONARY and str(entry.get("id", "")) == party_kind:
-			return entry
-	return {}
-
-
-func _sync_duty_controls() -> void:
-	var duty_opt := find_child("DutyOption", true, false) as OptionButton
-	var target_opt := find_child("DutyTargetOption", true, false) as OptionButton
-	var start_b := find_child("DutyStartButton", true, false) as Button
-	var status := find_child("DutyStatusLabel", true, false) as Label
-	if duty_opt == null or target_opt == null:
+func _sync_disband_button() -> void:
+	var b := find_child("DisbandPartyButton", true, false) as Button
+	if b == null:
 		return
-	var expedition := party_kind == GameState.expedition_party_id
-	var party := _party_record()
-	var running := str(party.get("duty_status", "")) == "running"
-	duty_opt.clear()
-	target_opt.clear()
-	if expedition:
-		duty_opt.add_item("직접 출정")
-		duty_opt.disabled = true
-		target_opt.add_item("군주파티")
-		target_opt.disabled = true
-		if start_b:
-			start_b.disabled = true
-			start_b.text = "군주파티"
-		if status:
-			status.text = "위임 파티를 고른 뒤 업무를 지정합니다."
-		return
-	duty_opt.disabled = running
-	target_opt.disabled = running
-	duty_opt.add_item("대기")
-	duty_opt.set_item_metadata(0, "")
-	var duties := ["hunt", "mission", "dungeon", "train"]
-	var selected := 0
-	var current_duty := str(party.get("duty", ""))
-	for i in duties.size():
-		duty_opt.add_item(GameState.duty_label(duties[i]))
-		duty_opt.set_item_metadata(i + 1, duties[i])
-		if duties[i] == current_duty:
-			selected = i + 1
-	duty_opt.select(selected)
-	_fill_duty_targets(target_opt, current_duty, str(party.get("duty_target", "")))
-	var done := str(party.get("duty_status", "")) == "done"
-	if start_b:
-		start_b.disabled = running or (current_duty == "" and not done)
-		if running:
-			start_b.text = "진행 중"
-		elif done:
-			start_b.text = "결과 보기"
-		else:
-			start_b.text = "업무 시작"
-	if status:
-		if running:
-			var repeat_txt := " · 반복" if bool(party.get("duty_repeat", false)) else ""
-			status.text = "%s · %s%s" % [GameState.duty_progress_text(party), GameState.duty_remaining_text(party).replace("남은 ", ""), repeat_txt]
-		elif done:
-			status.text = "완료 · 결과 보기"
-		else:
-			status.text = GameState.guild_party_purpose(party_kind)
+	var reason := GameState.party_disband_block_reason(party_kind)
+	b.tooltip_text = reason if reason != "" else "현재 파티를 해산하고 길드원을 대기 상태로 돌립니다."
 
 
-func _fill_duty_targets(target_opt: OptionButton, duty: String, current: String) -> void:
-	target_opt.clear()
-	var vid := GameState.current_village_town_id()
-	var link := GameState.get_village_boss_link(vid)
-	var pick := 0
-	match duty:
-		"hunt":
-			var hid := str(link.get("hunt_id", ""))
-			var hunt := GameState.get_hunt_def(hid)
-			target_opt.add_item(str(hunt.get("name", "사냥터")))
-			target_opt.set_item_metadata(0, hid)
-		"dungeon":
-			var did := str(link.get("dungeon_id", ""))
-			var dungeon := GameState.get_dungeon_def(did)
-			target_opt.add_item(str(dungeon.get("name", "던전")))
-			target_opt.set_item_metadata(0, did)
-		"mission":
-			var choices: Array = GameState.mission_duty_choices(vid)
-			if choices.is_empty():
-				target_opt.add_item("수락한 의뢰 없음")
-				target_opt.set_item_metadata(0, "")
-			else:
-				for i in choices.size():
-					var row: Dictionary = choices[i]
-					target_opt.add_item(str(row.get("name", "")))
-					target_opt.set_item_metadata(i, str(row.get("id", "")))
-					if str(row.get("id", "")) == current:
-						pick = i
-		"train":
-			target_opt.add_item("훈련장")
-			target_opt.set_item_metadata(0, "training")
-		_:
-			target_opt.add_item("대상 없음")
-			target_opt.set_item_metadata(0, "")
-	if target_opt.item_count > 0:
-		target_opt.select(pick)
+func _on_disband_party() -> void:
+	var pid := party_kind
+	var reason := GameState.party_disband_block_reason(pid)
+	var label := GameState.guild_party_label(pid)
+	var dialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
+	if reason != "":
+		dialog.open(self, "파티 해산", reason, "", false, Callable())
+		return
+	var count := GameState.get_guild_party(pid).size()
+	var message := "%s를 해산할까요?\n소속 길드원 %d명은 길드에 남아 대기 상태가 됩니다." % [label, count]
+	if pid == GameState.expedition_party_id:
+		message += "\n군주파티는 빈 파티로 유지되며 다시 편성할 수 있습니다."
+	if not _draft_matches_saved():
+		message += "\n저장하지 않은 편성 변경은 취소됩니다."
+	dialog.open(self, "파티 해산", message, "해산", true, func(): _confirm_disband(pid))
 
 
-func _on_duty_picked() -> void:
-	if party_kind == GameState.expedition_party_id:
+func _confirm_disband(pid: String) -> void:
+	var ids := GameState.list_guild_party_ids()
+	var idx := ids.find(pid)
+	if not GameState.disband_guild_party(pid):
 		return
-	var duty_opt := find_child("DutyOption", true, false) as OptionButton
-	var target_opt := find_child("DutyTargetOption", true, false) as OptionButton
-	if duty_opt == null or target_opt == null:
-		return
-	var duty := str(duty_opt.get_item_metadata(duty_opt.selected))
-	var party := _party_record()
-	if str(party.get("duty_status", "")) == "running":
-		return
-	## Refresh targets when the duty itself changes.
-	if duty != str(party.get("duty", "")):
-		_fill_duty_targets(target_opt, duty, "")
-	var target := ""
-	if target_opt.item_count > 0:
-		target = str(target_opt.get_item_metadata(target_opt.selected))
-	if duty == "mission" and target == "":
-		GameState.emit_message("이 마을에서 수락한 의뢰가 없습니다.", true)
-		_sync_duty_controls()
-		return
-	GameState.set_party_duty(party_kind, duty, target)
-	_sync_duty_controls()
-
-
-func _on_start_duty() -> void:
-	var party := _party_record()
-	if str(party.get("duty_status", "")) == "done":
-		result_requested.emit(party_kind)
-		return
-	if GameState.start_party_duty(party_kind):
-		_sync_duty_controls()
+	var remaining := GameState.list_guild_party_ids()
+	if remaining.has(pid):
+		party_kind = pid
+	else:
+		party_kind = str(remaining[clampi(idx, 0, remaining.size() - 1)])
+	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
+	_selected_slot = -1
+	_rebuild()
+	disbanded.emit(party_kind)
 
 
 func _on_new_party() -> void:
@@ -529,7 +402,7 @@ func _style_kind_buttons() -> void:
 		if str(opt.get_item_metadata(i)) == party_kind:
 			opt.select(i)
 			break
-	_sync_duty_controls()
+	_sync_disband_button()
 
 
 # ---------------------------------------------------------------------------
@@ -615,7 +488,6 @@ func _build_left_stack() -> Control:
 	col.size_flags_stretch_ratio = maxf(_ratio_list, 0.5)
 	col.add_theme_constant_override("separation", 8)
 	if not _dense:
-		col.add_child(_build_duty_row())
 		col.add_child(_build_summary_strip())
 	col.add_child(_build_member_column())
 	return col

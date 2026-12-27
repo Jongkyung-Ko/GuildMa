@@ -224,7 +224,7 @@ class InnPanelRoot extends Control:
 			btn.text = "명성 부족 %d" % need_rep
 			btn.disabled = true
 		else:
-			btn.text = "영입 %d G" % price
+			btn.text = ("재고용 %d G" if bool(adv.get("dismissed", false)) else "영입 %d G") % price
 			btn.disabled = false
 		btn.custom_minimum_size = Vector2(0, 26)
 		UIStyle.apply_button(btn)
