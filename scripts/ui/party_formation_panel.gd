@@ -234,8 +234,10 @@ func _pin_root() -> void:
 
 func _rebuild() -> void:
 	_rebuild_guard = true
+	# Keep the control that emitted the current signal alive until it finishes.
 	for c in get_children():
-		c.free()
+		remove_child(c)
+		c.queue_free()
 	_kind_buttons.clear()
 	_filter_buttons.clear()
 	_slot_hosts.clear()
@@ -819,7 +821,8 @@ func _populate_members() -> void:
 	if _member_grid == null:
 		return
 	for c in _member_grid.get_children():
-		c.free()
+		_member_grid.remove_child(c)
+		c.queue_free()
 	var list: Array = []
 	for m in GameState.members:
 		if typeof(m) != TYPE_DICTIONARY:

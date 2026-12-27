@@ -12,7 +12,8 @@ const NPC_LINES := [
 
 static func mount(parent: Control, host: Node) -> void:
 	for c in parent.get_children():
-		c.free()
+		parent.remove_child(c)
+		c.queue_free()
 	var root := ShopPanelRoot.new()
 	root.host = host
 	parent.add_child(root)
@@ -37,6 +38,7 @@ class ShopPanelRoot extends Control:
 	var _cat_buttons: Dictionary = {}
 	var _mode_buy: Button
 	var _mode_sell: Button
+	var _rendered_state: Array = []
 
 	func build() -> void:
 		set_anchors_preset(PRESET_FULL_RECT)
@@ -45,7 +47,7 @@ class ShopPanelRoot extends Control:
 		_confirm = AcceptDialog.new()
 		_confirm.title = "구매 확인"
 		add_child(_confirm)
-		GameState.state_changed.connect(_refresh)
+		GameState.state_changed.connect(_on_state_changed)
 		_rebuild_layout()
 		resized.connect(_on_resized)
 		_on_resized()
@@ -60,7 +62,8 @@ class ShopPanelRoot extends Control:
 		for c in get_children():
 			if c == _confirm:
 				continue
-			c.free()
+			remove_child(c)
+			c.queue_free()
 		_cat_buttons.clear()
 		var scroll := ScrollContainer.new()
 		scroll.set_anchors_preset(PRESET_FULL_RECT)
@@ -251,18 +254,42 @@ class ShopPanelRoot extends Control:
 		if lab:
 			lab.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT if active else UIStyle.TEXT)
 
-	func _refresh() -> void:
-		if _gold_chip == null:
-			return
+	func _shop_state() -> Array:
+		var items: Array = GameState.shop_items_by_category(category)
+		var inventory: Array = GameState.inventory if mode == "sell" else []
+		return [
+			GameState.gold,
+			GameState.current_village_town_id(),
+			items.duplicate(true),
+			inventory.duplicate(true),
+			mode, category, selected_id, selected_enhance, buy_qty,
+		]
+
+	func _update_header() -> void:
 		_gold_chip.text = "골드 %d G" % GameState.gold
 		var lvl := 1
 		if GameState.members.size() > 0:
 			lvl = int(GameState.members[0].get("level", 1))
 		_level_chip.text = "군주 Lv.%d" % lvl
+
+	func _on_state_changed() -> void:
+		if _gold_chip == null:
+			return
+		_update_header()
+		# Game clock updates must not replace a button while the player is clicking it.
+		if not _rendered_state.is_empty() and _rendered_state == _shop_state():
+			return
+		_refresh()
+
+	func _refresh() -> void:
+		if _gold_chip == null:
+			return
+		_update_header()
 		_style_active_buttons()
 		_ensure_selection()
 		_populate_grid()
 		_populate_detail()
+		_rendered_state = _shop_state()
 
 	func _ensure_selection() -> void:
 		if selected_id != "" and GameState.get_item(selected_id):
@@ -289,7 +316,8 @@ class ShopPanelRoot extends Control:
 
 	func _populate_grid() -> void:
 		for c in _grid.get_children():
-			c.free()
+			_grid.remove_child(c)
+			c.queue_free()
 		if mode == "buy":
 			for item in GameState.shop_items_by_category(category):
 				_grid.add_child(_make_buy_card(item))
@@ -353,8 +381,10 @@ class ShopPanelRoot extends Control:
 		return cell
 
 	func _populate_detail() -> void:
+		# The clicked button may still be emitting its signal.
 		for c in _detail.get_children():
-			c.free()
+			_detail.remove_child(c)
+			c.queue_free()
 		_detail.add_child(UIStyle.label("상세 정보", 16, UIStyle.GOLD_BRIGHT))
 		if selected_id == "":
 			_detail.add_child(UIStyle.label("아이템을 선택하세요.", 13, UIStyle.TEXT_DIM))
