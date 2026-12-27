@@ -322,7 +322,7 @@ func _rebuild() -> void:
 	if _dismiss_notice != "":
 		var notice := _single(_text(_dismiss_notice, 13, 17, Color(0.55, 0.95, 0.62)))
 		notice.name = "DismissNotice"
-		notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		head.add_child(notice)
 	else:
 		head.add_child(_spacer())
