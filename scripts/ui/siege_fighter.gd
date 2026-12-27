@@ -192,9 +192,9 @@ func _physics_process(delta: float) -> void:
 				_step_toward(_approach_goal(enemy.position), delta)
 			return
 		if not _breached():
-			var closed_door := _door_approach(Zones.door_point(gate_id))
+			var closed_door := _door_approach(Zones.door_front(gate_id))
 			if position.distance_to(closed_door) <= attack_range:
-				_face_pos(closed_door)
+				_face_pos(Zones.gate_center(gate_id))
 				_swing_at_gate()
 			else:
 				_step_toward(closed_door, delta)
@@ -225,17 +225,19 @@ func _physics_process(delta: float) -> void:
 			_face_pos(Zones.TOWER_CENTER)
 			_swing_at_tower()
 			return
-	if _is_ranged_unit() and eng != null and position.distance_to(eng.position) <= eng_range:
-		var foe_close := foe != null and position.distance_to(foe.position) <= attack_range * 0.5
-		if not foe_close:
-			_face_pos(eng.position)
-			_swing_at_engine(eng)
-			return
-	if foe != null and position.distance_to(foe.position) <= attack_range:
+	## People at the gate beat siege engines. Closed-gate mages/archers use over-wall range.
+	if _in_foe_range(foe):
 		_face_pos(foe.position)
 		_attack_or_skill(foe)
 		return
+	if _is_ranged_unit() and eng != null and position.distance_to(eng.position) <= eng_range:
+		_face_pos(eng.position)
+		_swing_at_engine(eng)
+		return
 	if foe != null:
+		if siege_side == "def" and not _breached() and not Zones.is_tower(gate_id):
+			_step_toward(_over_wall_post(), delta)
+			return
 		_step_toward(_approach_goal(foe.position), delta)
 		return
 	if eng != null and position.distance_to(eng.position) <= eng_range:
@@ -246,10 +248,10 @@ func _physics_process(delta: float) -> void:
 		_step_toward(_approach_goal(eng.position), delta)
 		return
 	if _should_break_gate():
-		var door := _door_approach(Zones.door_point(gate_id))
+		var door := _door_approach(Zones.door_front(gate_id))
 		var reach := _structure_range() if _is_ranged_unit() else attack_range
 		if position.distance_to(door) <= reach:
-			_face_pos(door)
+			_face_pos(Zones.gate_center(gate_id))
 			_swing_at_gate()
 			return
 		_step_toward(door, delta)
@@ -457,6 +459,23 @@ func _structure_range() -> float:
 	if _is_ranged_unit():
 		return maxf(attack_range * 1.85, 380.0)
 	return attack_range
+
+
+func _foe_range() -> float:
+	## Closed-gate defenders shoot over the wall at the same reach as structure shots.
+	if _is_ranged_unit() and siege_side == "def" and not _breached() and not Zones.is_tower(gate_id):
+		return _structure_range()
+	return attack_range
+
+
+func _in_foe_range(foe) -> bool:
+	if foe == null or not is_instance_valid(foe) or bool(foe.is_dead):
+		return false
+	return position.distance_to(foe.position) <= _foe_range()
+
+
+func _over_wall_post() -> Vector2:
+	return Zones.clamp_point(Zones.door_front(gate_id), _allowed())
 
 
 func _tower_aim() -> Vector2:
@@ -933,13 +952,21 @@ func _approach_goal(goal: Vector2) -> Vector2:
 
 
 func _door_approach(door: Vector2) -> Vector2:
-	## Stagger across the mouth so gate-breakers do not stack on door_point.
+	## Stagger along the painted door. Extra rows stack back toward camp, not through the gate.
+	var inward := Vector2.UP
+	match gate_id:
+		"서문":
+			inward = Vector2.RIGHT
+		"동문":
+			inward = Vector2.LEFT
+		"중문":
+			inward = Vector2.UP
+	var along := Vector2(-inward.y, inward.x)
 	var idx := _crowd_index()
-	var along := Vector2(0.0, 1.0) if Zones.horizontal(gate_id) else Vector2(1.0, 0.0)
-	var depth := Vector2(1.0, 0.0) if Zones.horizontal(gate_id) else Vector2(0.0, 1.0)
 	var col := float((idx % 5) - 2)
 	var row := float(idx % 3)
-	return door + along * (DOOR_SPREAD * col) + depth * (BODY_GAP * 0.55 * row)
+	var spot := door + along * (DOOR_SPREAD * col) - inward * (BODY_GAP * 0.42 * row)
+	return Zones.clamp_point(spot, _allowed())
 
 
 var _name_shift: float = 0.0
@@ -1079,7 +1106,7 @@ func _launch_structure_shot(aim: Vector2, dmg: float, kind: String, on_hit: Call
 	var origin := position + (muzzle_global() - global_position)
 	var dist := origin.distance_to(aim)
 	var travel := clampf(dist / 380.0, 0.55, 0.92)
-	bolt.setup_point(origin, aim, dmg, self, field, travel, kind, on_hit, 4.4)
+	bolt.setup_point(origin, aim, dmg, self, field, travel, kind, on_hit, 1.0)
 	attacks_landed += 1
 	projectiles_fired += 1
 	if kind == "magic" and has_method("_after_magic_cast"):
