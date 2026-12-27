@@ -54,7 +54,10 @@ func in_view(world_pos: Vector2, margin: float = 120.0) -> bool:
 	if actors == null or not is_instance_valid(actors):
 		return false
 	var local: Vector2 = (actors as CanvasItem).get_global_transform().affine_inverse() * world_pos
-	return view.grow(margin).has_point(local)
+	if view.grow(margin).has_point(local):
+		return true
+	## Structure shots store plate-local coords; those already match view_rect.
+	return view.grow(margin).has_point(world_pos)
 
 
 func _wake() -> void:

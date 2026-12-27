@@ -100,12 +100,14 @@ var _sync_revision: int = 0
 var _sync_saved_revision: int = -1
 ## gate/engine id -> last dust msec (throttle overlapping puffs).
 var _dust_at: Dictionary = {}
+var _tower_collapsed: bool = false
 
 
 func setup(p_battle, p_actors: Node) -> void:
 	battle = p_battle
 	actors = p_actors
 	_sync_ready = false
+	_tower_collapsed = false
 	if effects == null:
 		effects = EffectsScript.new()
 		effects.name = "SiegeEffects"
@@ -309,7 +311,18 @@ func damage_tower(raw: float) -> void:
 	if battle != null:
 		tower_def = float(battle.TOWER_DEF)
 	var mitigated := maxf(1.0, raw * mul - tower_def * get_def_mitigation())
-	battle.tower_hp = maxf(0.0, float(battle.tower_hp) - mitigated)
+	var before := float(battle.tower_hp)
+	battle.tower_hp = maxf(0.0, before - mitigated)
+	var aim := Zones.TOWER_CENTER + Vector2(0, -24)
+	spawn_structure_dust(aim, "tower")
+	if actors != null and is_instance_valid(actors):
+		var world := aim
+		if actors is CanvasItem:
+			world = (actors as CanvasItem).get_global_transform() * aim
+		CombatFx.spawn_number(actors, world, int(round(mitigated)), "damage")
+	if before > 0.0 and float(battle.tower_hp) <= 0.0 and not _tower_collapsed:
+		_tower_collapsed = true
+		spawn_structure_breach(Zones.TOWER_CENTER)
 
 
 func report_hit(victim, attacker) -> void:

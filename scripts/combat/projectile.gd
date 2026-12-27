@@ -53,7 +53,7 @@ func setup_point(
 	on_hit: Callable = Callable(),
 	p_scale: float = 1.0
 ) -> void:
-	## Fly to a world point (gate / siege engine) instead of a living CombatCharacter.
+	## Fly to a world point (gate / keep / siege engine) instead of a living CombatCharacter.
 	_use_aim_point = true
 	_aim_point = to
 	_on_hit = on_hit
@@ -89,6 +89,8 @@ func _build_visual() -> void:
 	if siege_fx != null and is_instance_valid(siege_fx):
 		hidden = not siege_fx.in_view(_start, 220.0)
 		if target != null and is_instance_valid(target) and siege_fx.in_view(target.global_position, 220.0):
+			hidden = false
+		if _use_aim_point and siege_fx.in_view(_aim_point, 220.0):
 			hidden = false
 	if hidden:
 		## Preserve the random sequence used by arrow variants.

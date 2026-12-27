@@ -115,6 +115,50 @@ func _run() -> void:
 	await create_timer(0.85).timeout
 	_snap("tower_06_after_destroy")
 
+	## Central keep (중앙 탑) shots after a gate is open.
+	var Zones := preload("res://scripts/ui/siege_zones.gd")
+	if battle != null:
+		battle.gate_hp["중문"] = 0.0
+		battle.lord_gate = str(battle.TOWER) if "TOWER" in battle else "탑"
+	if field != null:
+		field.fighting = true
+		field.commands["중문"] = "공격"
+	## Set zoom first so center-on uses the same visible size.
+	scene.set("_zoom", 1.15)
+	scene.call("_camera_center_on", Zones.TOWER_CENTER)
+	var keep_actors: Node = scene.get("_actors")
+	if keep_actors != null:
+		for c in keep_actors.get_children():
+			if c is CombatProjectile:
+				c.queue_free()
+	await process_frame
+	var keep_archer = _make_ranged(field, keep_actors, "archer", Zones.TOWER_CENTER + Vector2(140, 220))
+	var keep_mage = _make_ranged(field, keep_actors, "mage", Zones.TOWER_CENTER + Vector2(-150, 180))
+	if keep_archer.has_method("_face_pos"):
+		keep_archer._face_pos(Zones.TOWER_CENTER)
+	if keep_mage.has_method("_face_pos"):
+		keep_mage._face_pos(Zones.TOWER_CENTER)
+	keep_archer._hitting_tower = true
+	keep_archer._pending_damage = 20.0
+	keep_archer._damage_applied = false
+	keep_archer._apply_pending_damage()
+	keep_mage._hitting_tower = true
+	keep_mage._pending_damage = 24.0
+	keep_mage._damage_applied = false
+	keep_mage._apply_pending_damage()
+	await create_timer(0.12).timeout
+	_snap("keep_01_shots")
+	await create_timer(0.9).timeout
+	if field != null:
+		field.damage_tower(80.0)
+	await create_timer(0.2).timeout
+	_snap("keep_02_hit_dust")
+	if field != null and battle != null:
+		field.damage_tower(float(battle.tower_hp) + 40.0)
+	await process_frame
+	await create_timer(0.22).timeout
+	_snap("keep_03_destroy")
+
 	print("=== capture_siege_tower_fx done ===")
 	quit(0)
 
