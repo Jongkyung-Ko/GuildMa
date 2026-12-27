@@ -214,7 +214,7 @@ func _run() -> void:
 			panel.call("_toggle_draft", str(unassigned[0]["id"]))
 			panel.call("_on_confirm")
 			panel.call("_on_new_party")
-			_check(gs.call("list_guild_party_ids").size() == 3, tag + " creation allowed after empty party is filled")
+			_check(gs.call("list_guild_party_ids").size() == 2, tag + " partially filled party still blocks creation")
 
 		# Transferring a member leaves a gap in the source party.
 		var source: Array = gs.call("get_guild_party_slots", "p1")

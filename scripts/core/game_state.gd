@@ -115,6 +115,9 @@ const DUTY_MINUTES := {"hunt": 360, "mission": 480, "dungeon": 480, "train": 240
 var duty_force_success: int = -1 ## test hook: 1 success, 0 fail, -1 roll
 var _combat_balance: Dictionary = {}
 var has_save: bool = false
+var _duty_batch := false
+var _duty_batch_save := false
+var _duty_batch_changed := false
 var is_playing: bool = false
 var message_log: Array = []
 var _time_accum: float = 0.0
@@ -1045,7 +1048,7 @@ func spend_gold(amount: int) -> bool:
 		emit_message("골드가 부족합니다.", true)
 		return false
 	gold -= amount
-	state_changed.emit()
+	_notify_duty_state_changed()
 	return true
 
 
@@ -2208,6 +2211,9 @@ func emit_message(text: String, is_error: bool = false) -> void:
 
 
 func save_game() -> void:
+	if _duty_batch:
+		_duty_batch_save = true
+		return
 	var data := {
 		"gold": gold,
 		"reputation": reputation,
@@ -2619,7 +2625,7 @@ func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
 		var ids: Array = []
 		var raw_ids = party.get("member_ids", [])
 		if typeof(raw_ids) == TYPE_ARRAY:
-			ids = raw_ids.duplicate()
+			ids = _compact_party_slots(raw_ids)
 		if ids.size() >= PARTY_SIZE_MAX or pool.is_empty():
 			continue
 		var picked := _pick_balanced_ids(pool, PARTY_SIZE_MAX - ids.size())
@@ -2632,6 +2638,8 @@ func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
 	var created := 0
 	while not pool.is_empty():
 		var pid := create_guild_party(false)
+		if pid == "":
+			break
 		var picked_new := _pick_balanced_ids(pool, PARTY_SIZE_MAX)
 		if picked_new.is_empty():
 			break
@@ -2644,39 +2652,19 @@ func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
 	save_game()
 	state_changed.emit()
 	if announce:
-		if created > 0:
+		if not pool.is_empty():
+			var open_id := party_id_with_open_slot()
+			emit_message("%d명을 배치했습니다. %s의 업무가 끝나면 남은 %d명을 배치할 수 있습니다." % [placed, guild_party_label(open_id), pool.size()], true)
+		elif created > 0:
 			emit_message("미배정 %d명을 배치하고 파티 %d개를 만들었습니다." % [placed, created])
 		else:
 			emit_message("미배정 %d명을 빈 자리에 배치했습니다." % placed)
 	return placed > 0
 
 
-## Leave existing parties as they are and place unassigned members into new parties.
+## Fill existing parties before creating new ones for unassigned members.
 func assign_unassigned_to_new_parties(announce: bool = true) -> bool:
-	_ensure_guild_parties()
-	var pool := _sorted_unassigned_pool()
-	if pool.is_empty():
-		if announce:
-			emit_message("미배정 길드원이 없습니다.", true)
-		return false
-	var created := 0
-	var placed := 0
-	while not pool.is_empty():
-		var pid := create_guild_party(false)
-		var picked := _pick_balanced_ids(pool, PARTY_SIZE_MAX)
-		if picked.is_empty():
-			break
-		var party := _party_by_id(pid)
-		party["member_ids"] = picked
-		created += 1
-		placed += picked.size()
-	_sync_hunt_in_party_flags()
-	ensure_open_party_slot()
-	save_game()
-	state_changed.emit()
-	if announce:
-		emit_message("미배정 길드원 %d명을 신규 파티 %d개에 배치했습니다." % [placed, created])
-	return created > 0
+	return assign_unassigned_members_to_parties(announce)
 
 
 ## Stop a running delegated duty. Repeat stops with it. Assigned duty stays so it can start again.
@@ -2711,7 +2699,7 @@ func party_id_with_open_slot(exclude_id: String = "") -> String:
 		if pid == "" or pid == exclude_id:
 			continue
 		var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
-		if ids.size() < PARTY_SIZE_MAX:
+		if _compact_party_slots(ids).size() < PARTY_SIZE_MAX:
 			return pid
 	return ""
 
@@ -2725,6 +2713,11 @@ func _next_party_id() -> String:
 
 func create_guild_party(announce: bool = true) -> String:
 	_ensure_guild_parties()
+	var open_id := party_id_with_open_slot()
+	if open_id != "":
+		if announce:
+			emit_message("%s의 인원이 가득 차지 않아 새 파티를 만들 수 없습니다." % guild_party_label(open_id), true)
+		return ""
 	var pid := _next_party_id()
 	guild_party_list.append(_blank_party(pid))
 	_refresh_legacy_party_mirror()
@@ -3354,7 +3347,7 @@ func set_party_duty(party_id: String, duty: String, target: String = "", village
 	if duty == "":
 		party["duty_repeat"] = false
 	save_game()
-	state_changed.emit()
+	_notify_duty_state_changed()
 	emit_message("%s 업무: %s" % [guild_party_label(pid), duty_label(duty) if duty != "" else "대기"])
 	return true
 
@@ -3422,6 +3415,13 @@ func _continue_party_duty_if_repeating(party: Dictionary) -> void:
 	save_game()
 
 
+func _notify_duty_state_changed() -> void:
+	if _duty_batch:
+		_duty_batch_changed = true
+		return
+	state_changed.emit()
+
+
 func distribute_party_duties_evenly() -> bool:
 	_ensure_guild_parties()
 	var vid := current_village_town_id()
@@ -3453,6 +3453,7 @@ func distribute_party_duties_evenly() -> bool:
 		if str(party.get("duty_status", "")) == "running" or is_party_training(pid):
 			continue
 		var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
+		ids = _compact_party_slots(ids)
 		if ids.size() < PARTY_DUTY_MIN or _party_has_injured(ids):
 			continue
 		eligible.append(pid)
@@ -3460,6 +3461,7 @@ func distribute_party_duties_evenly() -> bool:
 		emit_message("균등 배분할 위임 파티가 없습니다. 4명 이상이고 부상자가 없어야 합니다.", true)
 		return false
 	var started := 0
+	_duty_batch = true
 	for i in eligible.size():
 		var pid := str(eligible[i])
 		var duty := str(duties[i % duties.size()])
@@ -3485,6 +3487,13 @@ func distribute_party_duties_evenly() -> bool:
 			started += 1
 		else:
 			party["duty_repeat"] = false
+	_duty_batch = false
+	if _duty_batch_save:
+		_duty_batch_save = false
+		save_game()
+	if _duty_batch_changed:
+		_duty_batch_changed = false
+		state_changed.emit()
 	if started <= 0:
 		emit_message("균등 배분을 시작하지 못했습니다.", true)
 		return false
@@ -3533,7 +3542,7 @@ func start_party_duty(party_id: String) -> bool:
 	party["duty_total_min"] = training_duration_min() if duty == "train" else int(DUTY_MINUTES.get(duty, 360))
 	party["duty_left_min"] = int(party["duty_total_min"])
 	save_game()
-	state_changed.emit()
+	_notify_duty_state_changed()
 	emit_message("%s이(가) %s 업무를 시작했습니다." % [guild_party_label(pid), duty_label(duty)])
 	return true
 

@@ -495,19 +495,22 @@ func _on_start_duty() -> void:
 
 
 func _on_new_party() -> void:
-	var empty_id := ""
-	if _draft_members().is_empty():
-		empty_id = party_kind
+	var open_id := ""
+	if _draft_members().size() < GameState.PARTY_SIZE_MAX:
+		open_id = party_kind
 	else:
-		for existing in GameState.list_guild_party_ids():
-			if GameState.get_guild_party(str(existing)).is_empty():
-				empty_id = str(existing)
-				break
-	if empty_id != "":
+		open_id = GameState.party_id_with_open_slot()
+	if open_id != "":
 		_style_kind_buttons()
-		GameState.emit_message("빈 파티(%s)가 있어 새 파티를 만들 수 없습니다." % GameState.guild_party_label(empty_id), true)
+		if open_id == party_kind and _draft_members().size() >= GameState.PARTY_SIZE_MAX:
+			GameState.emit_message("현재 편성을 저장한 뒤 새 파티를 만드세요.", true)
+		else:
+			GameState.emit_message("%s의 인원이 가득 차지 않아 새 파티를 만들 수 없습니다." % GameState.guild_party_label(open_id), true)
 		return
 	var pid := GameState.create_guild_party(true)
+	if pid == "":
+		_style_kind_buttons()
+		return
 	party_kind = pid
 	_draft_ids = []
 	_selected_slot = -1

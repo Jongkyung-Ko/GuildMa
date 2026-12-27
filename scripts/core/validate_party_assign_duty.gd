@@ -124,7 +124,7 @@ func _run() -> void:
 		for pid in snap.keys():
 			var now: Array = gs.call("get_guild_party", str(pid))
 			var old: Array = snap[pid]
-			if now.size() != old.size():
+			if now.size() < old.size():
 				kept = false
 				break
 			for i in old.size():
@@ -132,14 +132,18 @@ func _run() -> void:
 					kept = false
 					break
 		var party_n2 := (gs.call("list_guild_party_ids") as Array).size()
+		var partial := 0
+		for pid2 in gs.call("list_guild_party_ids"):
+			if (gs.call("get_guild_party", str(pid2)) as Array).size() < int(gs.get("PARTY_SIZE_MAX")):
+				partial += 1
 		if not kept:
-			_fail("existing parties changed during new-party assign")
-		elif party_n2 <= party_n:
-			_fail("new parties were not created")
+			_fail("existing party members changed during automatic assign")
+		elif partial > 1:
+			_fail("automatic assign left %d partial parties" % partial)
 		elif int(gs.call("unassigned_member_count")) != 0:
 			_fail("unassigned members remain after new-party assign")
 		else:
-			_pass("unassigned members moved into new parties (%d → %d)" % [party_n, party_n2])
+			_pass("unassigned members filled existing parties before new ones (%d → %d)" % [party_n, party_n2])
 
 	var duty_id := ""
 	for pid in gs.call("list_guild_party_ids"):

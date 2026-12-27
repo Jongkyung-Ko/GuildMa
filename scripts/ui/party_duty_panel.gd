@@ -81,8 +81,10 @@ func _party(pid: String) -> Dictionary:
 
 
 func _rebuild() -> void:
+	# Keep the button that emitted the current signal alive until it finishes.
 	for c in get_children():
-		c.free()
+		remove_child(c)
+		c.queue_free()
 	_signature = _party_signature()
 	var root := PanelContainer.new()
 	root.name = "DutyRoot"
