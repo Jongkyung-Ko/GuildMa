@@ -10,6 +10,7 @@ const MAX_MAGE_FOOT_ERR := 2.0
 const JOBS := ["mage", "healer", "dps", "tank", "lord"]
 const A_THRESH := 0.03
 const MEMBER_ROOT := "res://assets/sprites/characters/motion_drafts"
+const LOOK_KIT_ROOT := "res://assets/sprites/characters/look_kits"
 const MAX_MEMBER_FOOT_ERR := 2.0
 ## Tallest ally over shortest once the bench scale is applied. Dwarves stay shorter.
 const MAX_HEIGHT_RATIO := 1.15
@@ -157,37 +158,39 @@ func _check_member_sizes(meta: Dictionary) -> int:
 		var tall := float(lead.get_used_rect().size.y)
 		lo = minf(lo, tall)
 		hi = maxf(hi, tall)
-	var dir := DirAccess.open(MEMBER_ROOT)
-	if dir == null:
-		print("FAIL: cannot open ", MEMBER_ROOT)
-		return 1
-	for who in dir.get_directories():
-		var sheet := "%s/%s/combat_00.png" % [MEMBER_ROOT, who]
-		var img := Image.new()
-		if img.load(ProjectSettings.globalize_path(sheet)) != OK:
-			continue
-		if not members.has(who):
-			print("FAIL: no member pivot for ", who)
+	for root in [MEMBER_ROOT, LOOK_KIT_ROOT]:
+		var dir := DirAccess.open(root)
+		if dir == null:
+			print("FAIL: cannot open ", root)
 			failed += 1
 			continue
-		var entry: Dictionary = members[who]
-		var piv: Array = entry.get("pivot", [])
-		var used := img.get_used_rect()
-		var scale := float(entry.get("scale", 0.0))
-		if piv.size() < 2 or scale <= 0.0:
-			print("FAIL: incomplete member entry for ", who)
-			failed += 1
-			continue
-		var tall := float(used.size.y) * scale
-		print("  %s pivot=%s scale=%.3f height=%.1f" % [who, str(piv), scale, tall])
-		if absf(float(piv[1]) - float(used.end.y)) > MAX_MEMBER_FOOT_ERR:
-			print("FAIL: member foot Y off the sheet bottom: ", who)
-			failed += 1
-		if float(piv[0]) < float(used.position.x) or float(piv[0]) > float(used.end.x):
-			print("FAIL: member foot X outside the body: ", who)
-			failed += 1
-		lo = minf(lo, tall)
-		hi = maxf(hi, tall)
+		for who in dir.get_directories():
+			var sheet := "%s/%s/combat_00.png" % [root, who]
+			var img := Image.new()
+			if img.load(ProjectSettings.globalize_path(sheet)) != OK:
+				continue
+			if not members.has(who):
+				print("FAIL: no member pivot for ", who)
+				failed += 1
+				continue
+			var entry: Dictionary = members[who]
+			var piv: Array = entry.get("pivot", [])
+			var used := img.get_used_rect()
+			var scale := float(entry.get("scale", 0.0))
+			if piv.size() < 2 or scale <= 0.0:
+				print("FAIL: incomplete member entry for ", who)
+				failed += 1
+				continue
+			var tall := float(used.size.y) * scale
+			print("  %s pivot=%s scale=%.3f height=%.1f" % [who, str(piv), scale, tall])
+			if absf(float(piv[1]) - float(used.end.y)) > MAX_MEMBER_FOOT_ERR:
+				print("FAIL: member foot Y off the sheet bottom: ", who)
+				failed += 1
+			if float(piv[0]) < float(used.position.x) or float(piv[0]) > float(used.end.x):
+				print("FAIL: member foot X outside the body: ", who)
+				failed += 1
+			lo = minf(lo, tall)
+			hi = maxf(hi, tall)
 	print("  ally standing height %.1f..%.1f sheet px (ratio %.2f)" % [lo, hi, hi / lo])
 	if hi / lo > MAX_HEIGHT_RATIO:
 		print("FAIL: ally heights differ by more than %.2fx" % MAX_HEIGHT_RATIO)

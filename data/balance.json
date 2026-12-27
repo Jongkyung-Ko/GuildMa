@@ -10,6 +10,7 @@
   "recruit_fee_multiplier": 1.0,
   "train_exp_gain": 25,
   "train_gold_cost": 50,
+  "train_duration_min": 240,
   "heal_gold_cost": 80,
   "minutes_per_real_second": 2,
   "sell_price_ratio": 0.4,

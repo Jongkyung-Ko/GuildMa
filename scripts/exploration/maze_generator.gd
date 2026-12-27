@@ -329,9 +329,17 @@ static func _monsters_for(hunt: Dictionary, rtype: String, rng: RandomNumberGene
 	if rtype == "start":
 		target = clampi(target, 1, maxi(3, cmin / 2))
 	var out: Array = []
+	## Elite rooms keep two elites and fill the rest from the normal pool.
+	## A full elite pack made the elite room last longer than the hunt boss.
+	var elite_slots := 2 if rtype == "elite" else 0
 	for _i in target:
-		var use_elite := rtype == "elite" or rng.randf() < elite_chance
-		if use_elite and elite.size() > 0:
+		var use_elite := false
+		if elite_slots > 0 and elite.size() > 0:
+			use_elite = true
+			elite_slots -= 1
+		elif rtype != "elite" and rng.randf() < elite_chance and elite.size() > 0:
+			use_elite = true
+		if use_elite:
 			out.append(str(elite[rng.randi_range(0, elite.size() - 1)]))
 		else:
 			out.append(str(pool[rng.randi_range(0, pool.size() - 1)]))

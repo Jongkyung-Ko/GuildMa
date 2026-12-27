@@ -42,6 +42,7 @@ const COMBAT_KEYS := [
 const MP3_EXPECT := {
 	"title": "res://assets/audio/music/sovereign_of_the_keep.mp3",
 	"town": "res://assets/audio/music/morning_dew_on_stone.mp3",
+	"castle": "res://assets/audio/music/the_heros_respite.mp3",
 	"world_map": "res://assets/audio/music/world_map_bgm.mp3",
 	## Hunting grounds exploration. Non-boss fights use the restored battle MP3.
 	"hunt": "res://assets/audio/music/hunting_ground_bgm.mp3",
@@ -457,6 +458,46 @@ func _run() -> void:
 		failed += 1
 	else:
 		_pass("Town BGM restored after combat")
+
+	# Castle hub uses The Hero's Respite, not the village theme.
+	root.set_meta("hub_kind", "castle")
+	audio.call("on_enter_castle")
+	await _wait_bgm_ready(audio)
+	var castle_player: AudioStreamPlayer = audio.get("_bgm")
+	if str(audio.call("get_current_bgm")) != "castle":
+		print("FAIL: on_enter_castle expected castle got ", audio.call("get_current_bgm"))
+		failed += 1
+	elif not str(paths.get("castle", "")).ends_with("the_heros_respite.mp3"):
+		print("FAIL: castle path is not the_heros_respite.mp3: ", paths.get("castle", ""))
+		failed += 1
+	elif castle_player == null or not (castle_player.stream is AudioStreamMP3):
+		print("FAIL: castle stream is not AudioStreamMP3")
+		failed += 1
+	elif not bool((castle_player.stream as AudioStreamMP3).loop):
+		print("FAIL: castle MP3 is not looping")
+		failed += 1
+	else:
+		_pass("Castle entry → looping the_heros_respite.mp3")
+	var castle_pos: float = float(audio.call("get_bgm_playback_position"))
+	audio.call("on_enter_facility")
+	await process_frame
+	var castle_pos_after: float = float(audio.call("get_bgm_playback_position"))
+	if str(audio.call("get_current_bgm")) != "castle":
+		print("FAIL: castle facility switched off castle BGM (got %s)" % str(audio.call("get_current_bgm")))
+		failed += 1
+	elif castle_pos > 0.05 and castle_pos_after + 0.05 < castle_pos:
+		print("FAIL: castle facility restarted BGM (%.3f → %.3f)" % [castle_pos, castle_pos_after])
+		failed += 1
+	else:
+		_pass("Castle facility keeps castle BGM (%.3f → %.3f)" % [castle_pos, castle_pos_after])
+	root.set_meta("hub_kind", "town")
+	audio.call("on_enter_town")
+	await process_frame
+	if str(audio.call("get_current_bgm")) != "town":
+		print("FAIL: returning to town did not restore town BGM (got %s)" % str(audio.call("get_current_bgm")))
+		failed += 1
+	else:
+		_pass("Town BGM restored after castle hub")
 
 	# Single BGM player — no second player spawned
 	var bgm_count := 0

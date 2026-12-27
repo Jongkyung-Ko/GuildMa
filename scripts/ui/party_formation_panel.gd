@@ -68,6 +68,7 @@ var _sort_mode: String = SORT_CP_DESC
 var _filter_job: String = "all"
 var _filter_outside_party: bool = false
 var _focus_id: String = ""
+var _selected_slot: int = -1
 var _dense: bool = false
 var _layouting_board: bool = false
 var _shell_lock: Vector2 = Vector2.ZERO
@@ -104,11 +105,12 @@ func _apply_shell_size(fsize: Vector2) -> void:
 
 
 func setup(kind: String = "p1") -> void:
+	_selected_slot = -1
 	GameState.ensure_open_party_slot()
 	party_kind = GameState.resolve_party_id(kind)
 	if party_kind == "" or GameState.resolve_party_id(party_kind) == "":
 		party_kind = GameState.expedition_party_id
-	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 	_focus_id = str(GameState.selected_guild_member_id)
 	if _focus_id == "" and not GameState.members.is_empty():
 		_focus_id = str(GameState.members[0].get("id", ""))
@@ -127,6 +129,7 @@ func restore_view_state(state: Dictionary) -> void:
 	var draft = state.get("draft_ids", _draft_ids)
 	if typeof(draft) == TYPE_ARRAY:
 		_draft_ids = draft.duplicate()
+	_selected_slot = int(state.get("selected_slot", -1))
 	_rebuild()
 
 
@@ -134,6 +137,7 @@ func view_state() -> Dictionary:
 	return {
 		"sort_mode": _sort_mode,
 		"focus_id": _focus_id,
+		"selected_slot": _selected_slot,
 		"party_kind": party_kind,
 		"draft_ids": _draft_ids.duplicate(),
 		"filter_job": _filter_job,
@@ -230,8 +234,10 @@ func _pin_root() -> void:
 
 func _rebuild() -> void:
 	_rebuild_guard = true
+	# Keep the control that emitted the current signal alive until it finishes.
 	for c in get_children():
-		c.free()
+		remove_child(c)
+		c.queue_free()
 	_kind_buttons.clear()
 	_filter_buttons.clear()
 	_slot_hosts.clear()
@@ -375,11 +381,11 @@ func _sync_duty_controls() -> void:
 	if expedition:
 		duty_opt.add_item("직접 출정")
 		duty_opt.disabled = true
-		target_opt.add_item("군주 파티")
+		target_opt.add_item("군주파티")
 		target_opt.disabled = true
 		if start_b:
 			start_b.disabled = true
-			start_b.text = "출정 파티"
+			start_b.text = "군주파티"
 		if status:
 			status.text = "위임 파티를 고른 뒤 업무를 지정합니다."
 		return
@@ -387,7 +393,7 @@ func _sync_duty_controls() -> void:
 	target_opt.disabled = running
 	duty_opt.add_item("대기")
 	duty_opt.set_item_metadata(0, "")
-	var duties := ["hunt", "mission", "dungeon", "train", "defend"]
+	var duties := ["hunt", "mission", "dungeon", "train"]
 	var selected := 0
 	var current_duty := str(party.get("duty", ""))
 	for i in duties.size():
@@ -447,9 +453,6 @@ func _fill_duty_targets(target_opt: OptionButton, duty: String, current: String)
 		"train":
 			target_opt.add_item("훈련장")
 			target_opt.set_item_metadata(0, "training")
-		"defend":
-			target_opt.add_item("길드 거점")
-			target_opt.set_item_metadata(0, "guild")
 		_:
 			target_opt.add_item("대상 없음")
 			target_opt.set_item_metadata(0, "")
@@ -492,9 +495,22 @@ func _on_start_duty() -> void:
 
 
 func _on_new_party() -> void:
+	var empty_id := ""
+	if _draft_members().is_empty():
+		empty_id = party_kind
+	else:
+		for existing in GameState.list_guild_party_ids():
+			if GameState.get_guild_party(str(existing)).is_empty():
+				empty_id = str(existing)
+				break
+	if empty_id != "":
+		_style_kind_buttons()
+		GameState.emit_message("빈 파티(%s)가 있어 새 파티를 만들 수 없습니다." % GameState.guild_party_label(empty_id), true)
+		return
 	var pid := GameState.create_guild_party(true)
 	party_kind = pid
 	_draft_ids = []
+	_selected_slot = -1
 	_rebuild()
 
 
@@ -664,7 +680,7 @@ func _build_member_column() -> Control:
 	assign_row.add_theme_constant_override("separation", 6)
 	var outside_b := Button.new()
 	outside_b.name = "OutsidePartyButton"
-	outside_b.text = "현재 파티 외"
+	outside_b.text = "미배정 인원"
 	outside_b.toggle_mode = true
 	outside_b.focus_mode = Control.FOCUS_NONE
 	outside_b.button_pressed = _filter_outside_party
@@ -679,6 +695,18 @@ func _build_member_column() -> Control:
 	fill_b.clip_text = false
 	fill_b.custom_minimum_size = Vector2(112 if _dense else 124, 28)
 	UIStyle.apply_button(fill_b)
+	for state_name in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var blue := _panel_style(Color(0.08, 0.36, 0.82, 1.0), Color(0.35, 0.72, 1.0, 1.0), 4)
+		if state_name == "hover":
+			blue.bg_color = Color(0.12, 0.46, 0.95, 1.0)
+			blue.border_color = Color(0.65, 0.87, 1.0, 1.0)
+		elif state_name in ["pressed", "hover_pressed"]:
+			blue.bg_color = Color(0.05, 0.25, 0.62, 1.0)
+		blue.shadow_color = Color(0.10, 0.45, 1.0, 0.45)
+		blue.shadow_size = 4
+		fill_b.add_theme_stylebox_override(state_name, blue)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		fill_b.add_theme_color_override(color_name, Color.WHITE)
 	fill_b.pressed.connect(_on_fill_party)
 	assign_row.add_child(fill_b)
 	var hint_text := "미배정만 배치" if _dense else "미배정 길드원으로 모든 파티를 구성합니다."
@@ -793,7 +821,8 @@ func _populate_members() -> void:
 	if _member_grid == null:
 		return
 	for c in _member_grid.get_children():
-		c.free()
+		_member_grid.remove_child(c)
+		c.queue_free()
 	var list: Array = []
 	for m in GameState.members:
 		if typeof(m) != TYPE_DICTIONARY:
@@ -810,11 +839,11 @@ func _populate_members() -> void:
 	var total := GameState.members.size()
 	_style_outside_button()
 	if _filter_outside_party and _filter_job != "all":
-		_lbl_member_title.text = "현재 파티 외 (%d/%d명 · %s)" % [
+		_lbl_member_title.text = "미배정 인원 (%d/%d명 · %s)" % [
 			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
 		]
 	elif _filter_outside_party:
-		_lbl_member_title.text = "현재 파티 외 (%d/%d명)" % [list.size(), total]
+		_lbl_member_title.text = "미배정 인원 (%d/%d명)" % [list.size(), total]
 	elif _filter_job != "all":
 		_lbl_member_title.text = "보유 길드원 목록 (%d/%d명 · %s)" % [
 			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
@@ -826,11 +855,10 @@ func _populate_members() -> void:
 
 
 func _member_has_no_party(member_id: String) -> bool:
-	## Working formation: current draft counts as this party, other parties stay saved.
+	## Show only members absent from both the working draft and every saved party.
 	if _draft_ids.has(member_id):
 		return false
-	var assigned := str(GameState.member_party_kind(member_id))
-	return assigned == "" or assigned == party_kind
+	return str(GameState.member_party_kind(member_id)) == ""
 
 
 func _member_sort_key(m: Dictionary) -> float:
@@ -970,7 +998,7 @@ func _build_placement_column() -> Control:
 	title_row.add_child(_icon(ICON_PARTY, 20))
 	title_row.add_child(_lbl("현재 파티 배치", 14 if not _dense else 12, GOLD_BRIGHT))
 	vb.add_child(title_row)
-	vb.add_child(_lbl("ⓘ 파티 멤버는 편성 순서대로 1번부터 배치됩니다.", 10 if not _dense else 9, INK_DIM))
+	vb.add_child(_lbl("ⓘ 두 멤버 선택: 위치 교환 · X: 파티에서 제외", 11 if not _dense else 10, INK))
 
 	var stage := Control.new()
 	stage.name = "FormationStage"
@@ -1048,10 +1076,10 @@ func _refresh_policies() -> void:
 		var opt := host.get_node_or_null("CombatPolicyOption") as OptionButton
 		if opt == null:
 			continue
-		if i >= _draft_ids.size():
+		var mid := _slot_member(i)
+		if mid == "":
 			opt.visible = false
 			continue
-		var mid := str(_draft_ids[i])
 		var m: Dictionary = GameState.get_member_by_id(mid)
 		opt.visible = true
 		opt.tooltip_text = "%s 전투방침" % str(m.get("name", mid))
@@ -1324,6 +1352,7 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	frame.add_child(port)
 
 	var badge := PanelContainer.new()
+	badge.name = "SlotNumber"
 	badge.position = Vector2(0, 0)
 	var bs := StyleBoxFlat.new()
 	bs.bg_color = Color(0.92, 0.72, 0.18, 1)
@@ -1374,6 +1403,59 @@ func _make_slot(index: int, is_front: bool) -> Control:
 	hit.size = Vector2(pad_w, name_y + name_h)
 	hit.pressed.connect(func(): _on_slot_pressed(index))
 	host.add_child(hit)
+
+	var selection := Panel.new()
+	selection.name = "SelectionGlow"
+	selection.position = frame_wrap.position
+	selection.size = frame_wrap.size
+	selection.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glow_style := StyleBoxFlat.new()
+	glow_style.draw_center = false
+	glow_style.border_color = Color(0.15, 1.0, 1.0, 1.0)
+	glow_style.set_border_width_all(3)
+	glow_style.set_expand_margin_all(2)
+	glow_style.set_corner_radius_all(5)
+	glow_style.shadow_color = Color(0.0, 0.9, 1.0, 0.85)
+	glow_style.shadow_size = 6
+	selection.add_theme_stylebox_override("panel", glow_style)
+	selection.visible = false
+	host.add_child(selection)
+	# Keep the nameplate above the selection glow.
+	host.move_child(selection, nameplate.get_index())
+
+	var remove := Button.new()
+	remove.name = "RemoveMemberButton"
+	remove.tooltip_text = "파티에서 제외"
+	remove.focus_mode = Control.FOCUS_NONE
+	remove.mouse_filter = Control.MOUSE_FILTER_STOP
+	var remove_side := 20.0 if _dense else 22.0
+	remove.custom_minimum_size = Vector2(remove_side, remove_side)
+	remove.position = frame_wrap.position
+	remove.size = Vector2(remove_side, remove_side)
+	for state_name in ["normal", "hover", "pressed", "focus"]:
+		var rs := StyleBoxFlat.new()
+		rs.bg_color = Color(0.55, 0.08, 0.12, 0.98)
+		if state_name == "hover":
+			rs.bg_color = Color(0.82, 0.13, 0.18, 1.0)
+		elif state_name == "pressed":
+			rs.bg_color = Color(0.38, 0.04, 0.08, 1.0)
+		rs.border_color = Color(1.0, 0.85, 0.82, 1.0)
+		rs.set_border_width_all(1)
+		rs.set_corner_radius_all(4)
+		rs.set_content_margin_all(0)
+		remove.add_theme_stylebox_override(state_name, rs)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		remove.add_theme_color_override(color_name, Color.WHITE)
+	remove.add_theme_font_size_override("font_size", 1)
+	remove.draw.connect(func():
+		var c := remove.size * 0.5
+		var d := 4.5 if _dense else 5.0
+		remove.draw_line(c + Vector2(-d, -d), c + Vector2(d, d), Color.WHITE, 2.0, true)
+		remove.draw_line(c + Vector2(-d, d), c + Vector2(d, -d), Color.WHITE, 2.0, true)
+	)
+	remove.pressed.connect(func(): _on_remove_slot(index))
+	remove.visible = false
+	host.add_child(remove)
 
 	var policy := OptionButton.new()
 	policy.name = "CombatPolicyOption"
@@ -1442,13 +1524,62 @@ func _style_policy_option(policy: OptionButton) -> void:
 		popup.add_theme_stylebox_override("panel", panel)
 
 
-func _on_slot_pressed(index: int) -> void:
+func _slot_member(index: int) -> String:
 	if index < 0 or index >= _draft_ids.size():
+		return ""
+	return str(_draft_ids[index])
+
+
+func _draft_members() -> Array:
+	var out: Array = []
+	for mid in _draft_ids:
+		if str(mid) != "":
+			out.append(str(mid))
+	return out
+
+
+func _normalized_slots(slots: Array) -> Array:
+	var out: Array = []
+	for mid in slots:
+		out.append(str(mid))
+	while not out.is_empty() and str(out.back()) == "":
+		out.pop_back()
+	return out
+
+
+func _on_slot_pressed(index: int) -> void:
+	if index < 0 or index >= GameState.PARTY_SIZE_MAX:
 		return
-	var mid := str(_draft_ids[index])
-	_focus_id = mid
-	GameState.select_guild_member(mid)
-	_toggle_draft(mid)
+	var mid := _slot_member(index)
+	if _selected_slot >= 0 and _slot_member(_selected_slot) == "":
+		_selected_slot = -1
+	if _selected_slot == index:
+		_selected_slot = -1
+	elif _selected_slot >= 0:
+		while _draft_ids.size() <= maxi(index, _selected_slot):
+			_draft_ids.append("")
+		var previous := str(_draft_ids[_selected_slot])
+		_draft_ids[_selected_slot] = mid
+		_draft_ids[index] = previous
+		_selected_slot = -1
+		_draft_ids = _normalized_slots(_draft_ids)
+	elif mid != "":
+		_selected_slot = index
+		_focus_id = mid
+	_refresh_all()
+
+
+func _remove_draft_slot(index: int) -> void:
+	if _slot_member(index) == "":
+		return
+	_draft_ids[index] = ""
+	_draft_ids = _normalized_slots(_draft_ids)
+	if _selected_slot == index:
+		_selected_slot = -1
+
+
+func _on_remove_slot(index: int) -> void:
+	_remove_draft_slot(index)
 	_refresh_all()
 
 
@@ -1457,22 +1588,17 @@ func _on_slot_pressed(index: int) -> void:
 # ---------------------------------------------------------------------------
 
 func _draft_matches_saved() -> bool:
-	var saved: Array = GameState.get_guild_party(party_kind)
-	if saved.size() != _draft_ids.size():
-		return false
-	for i in saved.size():
-		if str(saved[i]) != str(_draft_ids[i]):
-			return false
-	return true
+	return _normalized_slots(GameState.get_guild_party_slots(party_kind)) == _normalized_slots(_draft_ids)
 
 
 func _toggle_draft(member_id: String) -> void:
 	var sid := str(member_id)
-	if _draft_ids.has(sid):
-		_draft_ids.erase(sid)
+	var existing := _draft_ids.find(sid)
+	if existing >= 0:
+		_remove_draft_slot(existing)
 		return
 	var max_n: int = GameState.PARTY_SIZE_MAX
-	if _draft_ids.size() >= max_n:
+	if _draft_members().size() >= max_n:
 		## Full party: move the recruit onto a party that still has a seat.
 		if not _draft_matches_saved():
 			GameState.emit_message("현재 편성을 저장한 뒤 다른 파티에 추가하세요.", true)
@@ -1485,41 +1611,50 @@ func _toggle_draft(member_id: String) -> void:
 			GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
 			return
 		party_kind = dest
-		_draft_ids = GameState.get_guild_party(dest).duplicate()
+		_draft_ids = GameState.get_guild_party_slots(dest).duplicate()
+		_selected_slot = -1
 		GameState.emit_message("파티가 가득 차 %s에 추가합니다." % GameState.guild_party_label(dest))
 	var other := GameState.member_party_kind(sid)
 	if other != "" and other != party_kind:
 		GameState.emit_message("저장 시 다른 파티(%s)에서 해제됩니다." % GameState.guild_party_label(other))
-	if _draft_ids.size() >= max_n:
+	if _draft_members().size() >= max_n:
 		GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
 		return
-	_draft_ids.append(sid)
+	var hole := _draft_ids.find("")
+	if hole >= 0:
+		_draft_ids[hole] = sid
+	else:
+		_draft_ids.append(sid)
 
 
 func _switch_kind(kind: String) -> void:
 	if kind == party_kind:
 		return
 	party_kind = GameState.resolve_party_id(kind)
-	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
+	_selected_slot = -1
 	_style_kind_buttons()
 	_refresh_all()
 
 
 func _on_confirm() -> void:
-	if GameState.set_guild_party(party_kind, _draft_ids):
+	if GameState.save_guild_party_formation(party_kind, _draft_ids):
+		_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
+		_selected_slot = -1
 		saved.emit(party_kind)
-		closed.emit()
+		_refresh_all()
 
 
 func _on_clear_all() -> void:
 	_draft_ids.clear()
+	_selected_slot = -1
 	_refresh_all()
 
 
 func _commit_draft_if_needed() -> bool:
 	if _draft_matches_saved():
 		return true
-	return GameState.set_guild_party(party_kind, _draft_ids)
+	return GameState.save_guild_party_formation(party_kind, _draft_ids)
 
 
 func _on_fill_party() -> void:
@@ -1527,13 +1662,13 @@ func _on_fill_party() -> void:
 	if not _commit_draft_if_needed():
 		return
 	if not GameState.assign_unassigned_members_to_parties(true):
-		_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+		_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 		_refresh_all()
 		return
 	party_kind = GameState.resolve_party_id(party_kind)
 	if party_kind == "":
 		party_kind = GameState.expedition_party_id
-	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 	_rebuild()
 
 
@@ -1546,19 +1681,19 @@ func _on_auto_form() -> void:
 	party_kind = GameState.resolve_party_id(party_kind)
 	if party_kind == "":
 		party_kind = GameState.expedition_party_id
-	_draft_ids = GameState.get_guild_party(party_kind).duplicate()
+	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 	_rebuild()
 
 
 func _on_reorder_formation() -> void:
 	## Re-sort current draft into front/back by job role (진형 변경).
-	if _draft_ids.is_empty():
+	if _draft_members().is_empty():
 		GameState.emit_message("편성된 멤버가 없습니다.", true)
 		return
 	var front: Array = []
 	var back: Array = []
 	var other: Array = []
-	for mid in _draft_ids:
+	for mid in _draft_members():
 		var m: Dictionary = GameState.get_member_by_id(str(mid))
 		var job := str(m.get("job", ""))
 		if job in FRONT_JOBS and front.size() < 3:
@@ -1573,6 +1708,7 @@ func _on_reorder_formation() -> void:
 			break
 		if not _draft_ids.has(mid):
 			_draft_ids.append(mid)
+	_selected_slot = -1
 	_refresh_all()
 	GameState.emit_message("전열/후열 배치를 정리했습니다.")
 
@@ -1588,7 +1724,8 @@ func _populate_party_strip() -> void:
 
 func _update_summary_labels() -> void:
 	var max_n: int = GameState.PARTY_SIZE_MAX
-	var n := _draft_ids.size()
+	var assigned := _draft_members()
+	var n := assigned.size()
 	if _lbl_count:
 		_lbl_count.text = "%d / %d" % [n, max_n]
 		## Also keep compact form for validators that expect 5/5
@@ -1600,6 +1737,8 @@ func _update_summary_labels() -> void:
 	var front_n := 0
 	var back_n := 0
 	for i in _draft_ids.size():
+		if _slot_member(i) == "":
+			continue
 		var m: Dictionary = GameState.get_member_by_id(str(_draft_ids[i]))
 		cp_sum += int(GameState.get_member_combat_power_value(m))
 		var job := str(m.get("job", ""))
@@ -1623,16 +1762,17 @@ func _update_summary_labels() -> void:
 			avg.text = "—"
 		else:
 			var lv_sum := 0
-			for mid in _draft_ids:
+			for mid in assigned:
 				lv_sum += int(GameState.get_member_by_id(str(mid)).get("level", 1))
 			avg.text = "Lv.%d" % int(round(float(lv_sum) / float(n)))
 
 
 func _party_type_label() -> String:
-	if _draft_ids.is_empty():
+	var assigned := _draft_members()
+	if assigned.is_empty():
 		return "—"
 	var jobs: Dictionary = {}
-	for mid in _draft_ids:
+	for mid in assigned:
 		var job := str(GameState.get_member_by_id(str(mid)).get("job", ""))
 		jobs[job] = int(jobs.get(job, 0)) + 1
 	if jobs.size() >= 4:
@@ -1666,7 +1806,26 @@ func _refresh_slots() -> void:
 		var port := host.find_child("Portrait", true, false) as TextureRect
 		var empty := host.find_child("EmptyMark", true, false) as Label
 		var name_l := host.find_child("NameLabel", true, false) as Label
-		if i < _draft_ids.size():
+		var occupied := _slot_member(i) != ""
+		var remove := host.get_node_or_null("RemoveMemberButton") as Button
+		if remove:
+			remove.visible = occupied
+		var selection := host.get_node_or_null("SelectionGlow") as Control
+		if selection:
+			selection.visible = occupied and i == _selected_slot
+		var badge := host.find_child("SlotNumber", true, false) as Control
+		var wrap := host.get_node_or_null("PortraitWrap") as Control
+		if badge and wrap:
+			var badge_w := maxf(badge.size.x, badge.get_combined_minimum_size().x)
+			badge.position = Vector2(wrap.size.x - badge_w, 0)
+		if frame:
+			var frame_style := frame.get_theme_stylebox("panel") as StyleBoxFlat
+			if frame_style:
+				frame_style = frame_style.duplicate() as StyleBoxFlat
+				frame_style.border_color = GOLD_BRIGHT if occupied else Color(0.62, 0.56, 0.42, 0.85)
+				frame_style.bg_color = Color(0.05, 0.05, 0.08, 0.95 if occupied else 0.65)
+				frame.add_theme_stylebox_override("panel", frame_style)
+		if occupied:
 			var m: Dictionary = GameState.get_member_by_id(str(_draft_ids[i]))
 			if port:
 				port.texture = _slot_portrait_tex(str(m.get("job", "dps")), m)
@@ -1682,7 +1841,7 @@ func _refresh_slots() -> void:
 				port.texture = null
 				port.visible = false
 			if frame:
-				frame.visible = false
+				frame.visible = true
 			if empty:
 				empty.visible = true
 			if name_l:
@@ -1690,6 +1849,8 @@ func _refresh_slots() -> void:
 
 
 func _refresh_all() -> void:
+	if _selected_slot >= 0 and _slot_member(_selected_slot) == "":
+		_selected_slot = -1
 	_style_kind_buttons()
 	_update_summary_labels()
 	_populate_members()

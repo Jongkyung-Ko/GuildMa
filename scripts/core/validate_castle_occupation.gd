@@ -58,10 +58,10 @@ func _run() -> void:
 	root.set_meta("siege_castle_id", "eldria")
 	var battle = BattleScript.new()
 	battle.setup()
-	if battle.occupying_reserves.size() != 20:
-		_fail("eldria reserves %d (want 20)" % battle.occupying_reserves.size())
+	if battle.occupying_reserves.size() != 10:
+		_fail("eldria reserves %d (want 10)" % battle.occupying_reserves.size())
 	else:
-		_pass("eldria keeps 20 occupying reserves inside")
+		_pass("eldria keeps 10 occupying reserves inside")
 	var named := 0
 	for gate in battle.GATES:
 		named += battle.named_defender_count(gate)
@@ -69,6 +69,10 @@ func _run() -> void:
 		_fail("named defenders %d" % named)
 	else:
 		_pass("30 named defenders deployed")
+	if battle.named_defender_count("탑") != 10:
+		_fail("tower garrison %d" % battle.named_defender_count("탑"))
+	else:
+		_pass("10 named defenders hold the central tower")
 
 	## Drop one named defender; a reserve should fill that gate.
 	var west: Array = battle.defenders["서문"]
@@ -85,7 +89,7 @@ func _run() -> void:
 	battle.reinforce_defenders()
 	if battle.named_defender_count("서문") != 10:
 		_fail("reserve did not refill west gate")
-	elif battle.occupying_reserves.size() != 19:
+	elif battle.occupying_reserves.size() != 9:
 		_fail("reserve count after refill %d" % battle.occupying_reserves.size())
 	else:
 		_pass("fallen gate slot filled from reserves")
@@ -95,16 +99,16 @@ func _run() -> void:
 		battle.gate_hp[gate] = 0.0
 	battle.tick(0.1)
 	if str(battle.outcome) == "win":
-		_fail("gates alone should not win while defenders live")
+		_fail("gates alone should not win while the tower stands")
 	else:
-		_pass("breaching gates is not enough while defenders remain")
+		_pass("breaching gates is not enough while the tower stands")
 
-	_wipe_gate_defenders(battle)
+	battle.tower_hp = 0.0
 	battle.tick(0.1)
 	if str(battle.outcome) != "win":
-		_fail("win missing after gates + defenders cleared: %s" % str(battle.outcome))
+		_fail("win missing after a gate and the tower fell: %s" % str(battle.outcome))
 	else:
-		_pass("win after all gates and castle defenders fall")
+		_pass("win after a gate breach and tower destroy")
 
 	if gs.player_owns_castle("eldria"):
 		_fail("eldria should start AI-owned")

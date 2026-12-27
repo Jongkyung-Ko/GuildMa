@@ -15,23 +15,44 @@ var gate_id: String = ""
 var siege_side: String = "atk"
 var field = null
 var home: Vector2 = Vector2.ZERO
+var _rear_following: bool = false
+## Gate defenders walk to the keep while this is set.
+var supporting_tower: bool = false
+var _support_arrived: bool = false
+var _support_inside_time: float = 0.0
 var _tint: Color = Color.WHITE
 var _hitting_gate: bool = false
 var _pending_engine = null
+var _hitting_tower: bool = false
 var _last_attacker = null
 var _assist_focus = null
 var _assist_t: float = 0.0
 var _death_fx_playing: bool = false
 var _death_mat: ShaderMaterial = null
-var _allow_key: String = ""
+var _allow_flags: int = -1
+var _allow_gate: String = ""
+var _allow_side: String = ""
 var _allow_rects: Array = []
 
 
 func _ready() -> void:
 	super._ready()
+	if _name_label:
+		_name_label.visibility_changed.connect(_enforce_overhead_display)
+	if _hp_bar:
+		_hp_bar.visibility_changed.connect(_enforce_overhead_display)
 	collision_layer = 0
 	collision_mask = 0
 	motion_mode = MOTION_MODE_FLOATING
+
+
+func _enforce_overhead_display() -> void:
+	if field == null or not is_instance_valid(field):
+		return
+	if _name_label != null and _name_label.visible and field.get("show_nameplates") == false:
+		_name_label.visible = false
+	if _hp_bar != null and _hp_bar.visible and field.get("show_hp_bars") == false:
+		_hp_bar.visible = false
 
 
 func mark_identity(enemy_guild: String) -> void:
@@ -81,9 +102,12 @@ func mark_identity(enemy_guild: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	## Stay above the gate house (z 6) so the door art cannot hide the body while the name still draws.
-	z_index = 8 + clampi(int((position.y - 900.0) / 80.0), 0, 12)
+	var depth := 8 + clampi(int((position.y - 900.0) / 80.0), 0, 12)
+	if z_index != depth:
+		z_index = depth
 	if field != null:
 		field.set_context(self)
+	update_offscreen_visuals()
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
 	_tick_skill_state(delta)
@@ -94,6 +118,9 @@ func _physics_process(delta: float) -> void:
 		_set_anim_state(AnimState.IDLE)
 		_play_anim("idle")
 	_apply_lane_buffs()
+	_foe_timer = maxf(0.0, _foe_timer - delta)
+	_heal_search_timer = maxf(0.0, _heal_search_timer - delta)
+	_skill_search_timer = maxf(0.0, _skill_search_timer - delta)
 	if _assist_t > 0.0:
 		_assist_t = maxf(0.0, _assist_t - delta)
 		if _assist_t <= 0.0:
@@ -107,12 +134,10 @@ func _physics_process(delta: float) -> void:
 			_set_anim_state(AnimState.IDLE)
 			_play_anim("idle")
 		return
-	if _sprite and _flash_t <= 0.0 and not bomb_flicker_active():
-		_sprite.modulate = _tint
 	if _flash_t > 0.0:
 		_flash_t -= delta
 	_tick_bomb_flicker(delta)
-	if _sprite and not bomb_flicker_active() and _flash_t <= 0.0:
+	if _sprite and _flash_t <= 0.0 and not bomb_flicker_active() and _sprite.modulate != _tint:
 		_sprite.modulate = _tint
 	_sync_party_buff_fx()
 	_tick_party_buff_fx(delta)
@@ -131,8 +156,57 @@ func _physics_process(delta: float) -> void:
 			_finish_attack_cycle()
 			_hitting_gate = false
 			_pending_engine = null
+			_hitting_tower = false
 		return
 	if not _combat_on():
+		if is_rear_lord():
+			_follow_allies_from_rear(delta)
+		else:
+			_hold(home, delta)
+		return
+	## Supporting defenders spread into their assigned places before joining the fight.
+	if not supporting_tower:
+		_support_arrived = false
+		_support_inside_time = 0.0
+	elif not _support_arrived:
+		if Zones.in_tower(position) and position.distance_to(home) <= 60.0:
+			_support_arrived = true
+		else:
+			if Zones.in_tower(position):
+				_support_inside_time += delta
+			if _support_inside_time >= 3.0:
+				_support_arrived = true
+			else:
+				_step_toward(home, delta)
+				return
+	if siege_side == "lord" and field != null:
+		if str(field.lord_policy) == "rear":
+			_follow_allies_from_rear(delta)
+			return
+		var enemy = _pick_foe()
+		if enemy != null:
+			if position.distance_to(enemy.position) <= attack_range:
+				_face_pos(enemy.position)
+				_attack_or_skill(enemy)
+			else:
+				_step_toward(_approach_goal(enemy.position), delta)
+			return
+		if not _breached():
+			var closed_door := _door_approach(Zones.door_point(gate_id))
+			if position.distance_to(closed_door) <= attack_range:
+				_face_pos(closed_door)
+				_swing_at_gate()
+			else:
+				_step_toward(closed_door, delta)
+			return
+		if _can_enter_tower() and float(field.tower_hp()) > 0.0:
+			var keep_center: Vector2 = Zones.TOWER_CENTER
+			if position.distance_to(keep_center) <= maxf(attack_range, 120.0) or (Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12):
+				_face_pos(keep_center)
+				_swing_at_tower()
+			else:
+				_step_toward(keep_center, delta)
+			return
 		_hold(home, delta)
 		return
 	if job == "healer" and siege_side != "def" and _can_start_attack():
@@ -173,6 +247,14 @@ func _physics_process(delta: float) -> void:
 			return
 		_step_toward(door, delta)
 		return
+	if _should_break_tower():
+		var keep := Zones.TOWER_CENTER
+		if position.distance_to(keep) <= maxf(attack_range, 120.0) or (Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12):
+			_face_pos(keep)
+			_swing_at_tower()
+			return
+		_step_toward(keep, delta)
+		return
 	_hold(home, delta)
 
 
@@ -185,7 +267,30 @@ func _combat_on() -> bool:
 func _breached() -> bool:
 	if field == null:
 		return false
+	if Zones.is_tower(gate_id):
+		return bool(field.any_gate_breached())
 	return bool(field.is_breached(gate_id))
+
+
+func _can_enter_tower() -> bool:
+	if field == null:
+		return false
+	if Zones.is_tower(gate_id) or supporting_tower:
+		return true
+	if siege_side == "def":
+		return false
+	return bool(field.is_breached(gate_id))
+
+
+func _should_break_tower() -> bool:
+	if not _combat_on() or siege_side == "def":
+		return false
+	if field == null or not bool(field.any_gate_breached()) or not bool(field.is_breached(gate_id)):
+		return false
+	if float(field.tower_hp()) <= 0.0:
+		return false
+	var cmd := _command()
+	return cmd == "공격" or cmd == "성문 돌파"
 
 
 func _command() -> String:
@@ -205,20 +310,107 @@ func _allowed() -> Array:
 	var engaged := _combat_on()
 	var breached := _breached()
 	var side := "lord" if siege_side == "lord" else siege_side
-	var key := "%s|%s|%d|%d" % [gate_id, side, 1 if engaged else 0, 1 if breached else 0]
-	if key != _allow_key:
-		_allow_key = key
-		_allow_rects = Zones.allowed(gate_id, side, engaged, breached)
+	var can_tower := _can_enter_tower()
+	var flags := (1 if engaged else 0) | (2 if breached else 0) | (4 if can_tower else 0)
+	if flags != _allow_flags or gate_id != _allow_gate or side != _allow_side:
+		_allow_flags = flags
+		_allow_gate = gate_id
+		_allow_side = side
+		_allow_rects = Zones.allowed(gate_id, side, engaged, breached, can_tower)
 	return _allow_rects
+
+
+var _offscreen_visuals: bool = false
+var _offscreen_anim_paused: bool = false
+
+
+func update_offscreen_visuals() -> void:
+	if is_dead:
+		return
+	var offscreen := false
+	if field != null and is_instance_valid(field):
+		var view = field.get("view_rect")
+		if view is Rect2 and (view as Rect2).size.x > 1.0:
+			## Include a margin for tall sprites and effects near the edge.
+			offscreen = not (view as Rect2).grow(220.0).has_point(position)
+	if offscreen == _offscreen_visuals:
+		if offscreen and _sprite != null and not _is_attacking():
+			_pause_offscreen_loop()
+		return
+	_offscreen_visuals = offscreen
+	if offscreen:
+		if _party_sparkles != null and is_instance_valid(_party_sparkles):
+			_party_sparkles.visible = false
+		_pause_offscreen_loop()
+	else:
+		if _offscreen_anim_paused:
+			_offscreen_anim_paused = false
+			if _sprite != null and not _is_attacking() and str(_sprite.animation) in ["idle", "walk"]:
+				_sprite.play()
+		_foe_timer = minf(_foe_timer, 0.15)
+		_sync_party_buff_fx()
+		_tick_party_buff_fx(0.0)
+
+
+func _pause_offscreen_loop() -> void:
+	## Attack and hit animations continue because their signals drive combat.
+	if _sprite == null or _is_attacking():
+		return
+	if str(_sprite.animation) in ["idle", "walk"] and _sprite.is_playing():
+		_sprite.pause()
+		_offscreen_anim_paused = true
+
+
+func _play_anim(anim: String, force: bool = false) -> void:
+	if _offscreen_visuals and not is_dead and anim in ["idle", "walk"]:
+		if _sprite == null or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(anim):
+			return
+		if str(_sprite.animation) != anim:
+			_sprite.animation = anim
+			_sprite.frame = 0
+			_apply_sprite_pivot()
+		if _sprite.is_playing():
+			_sprite.pause()
+		_offscreen_anim_paused = true
+		return
+	if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(anim):
+		if _offscreen_anim_paused:
+			_offscreen_anim_paused = false
+			super._play_anim(anim, true)
+			return
+	super._play_anim(anim, force)
+
+
+func _sync_party_buff_fx() -> void:
+	## Most siege fighters have no item buff; avoid resetting their materials every tick.
+	if (
+		_party_buff_mat == null
+		and (_party_sparkles == null or not is_instance_valid(_party_sparkles))
+		and not _has_party_item_buff()
+		and not (_sprite != null and _sprite.material == null and _uses_grade_shader())
+	):
+		return
+	super._sync_party_buff_fx()
+	if (_offscreen_visuals or _reduced_siege_effects()) and _party_sparkles != null and is_instance_valid(_party_sparkles):
+		_party_sparkles.visible = false
+
+
+func _tick_party_buff_fx(delta: float) -> void:
+	if _offscreen_visuals or _reduced_siege_effects():
+		return
+	super._tick_party_buff_fx(delta)
 
 
 func _boost_party_buff_sparkles() -> void:
 	## Map zoom shrinks the shared 7px motes until the rainbow buff disappears in the crowd.
+	if _offscreen_visuals or _reduced_siege_effects():
+		return
 	if _party_sparkles == null or not is_instance_valid(_party_sparkles):
 		return
-	_party_sparkles.scale = Vector2(2.6, 2.6)
-	_party_sparkles.z_as_relative = false
-	_party_sparkles.z_index = 32
+	if _party_sparkles.scale != Vector2(2.6, 2.6):
+		_party_sparkles.scale = Vector2(2.6, 2.6)
+		_party_sparkles.z_as_relative = false
+		_party_sparkles.z_index = 32
 
 
 func _apply_lane_buffs() -> void:
@@ -286,16 +478,71 @@ func _pick_engine():
 	return best
 
 
+var _cached_foe = null
+var _foe_searched: bool = false
+var _foe_timer: float = 0.0
+var _foe_breach: int = -1
+var _foe_gate: String = ""
+var _foe_support: bool = false
+var _foe_target_gate: String = ""
+var _foe_cycle: int = 0
+var _previous_assist = null
+
+
 func _pick_foe():
 	if field == null or not _combat_on():
 		return null
 	var assist = _resolve_assist_target()
+	if _previous_assist != null:
+		if not is_instance_valid(_previous_assist) or _previous_assist.is_dead:
+			_foe_timer = 0.0
+		_previous_assist = null
 	if assist != null:
+		_previous_assist = assist
 		return assist
+	var breach := 0
+	if field.has_method("breach_mask"):
+		breach = int(field.breach_mask())
+	else:
+		breach = 1 if _breached() else 0
+	if (
+		_foe_searched and _foe_timer > 0.0
+		and breach == _foe_breach
+		and gate_id == _foe_gate
+		and supporting_tower == _foe_support
+	):
+		if _cached_foe == null:
+			return null
+		if (
+			is_instance_valid(_cached_foe)
+			and not _cached_foe.is_dead
+			and not _cached_foe.is_queued_for_deletion()
+			and str(_cached_foe.gate_id) == _foe_target_gate
+			and _is_foe(_cached_foe)
+			and _can_target_foe(_cached_foe)
+		):
+			return _cached_foe
+	var found = _search_foe()
+	_cached_foe = found
+	_foe_searched = true
+	_foe_breach = breach
+	_foe_gate = gate_id
+	_foe_support = supporting_tower
+	_foe_target_gate = str(found.gate_id) if found != null else ""
+	## Spread searches across ticks without consuming the combat random sequence.
+	_foe_cycle += 1
+	var phase := posmod(get_instance_id() * 7 + _foe_cycle * 3, 11)
+	_foe_timer = 0.15 + 0.01 * float(phase)
+	if _offscreen_visuals:
+		_foe_timer = 0.20 + 0.01 * float(phase)
+	return found
+
+
+func _search_foe():
 	var best = null
 	var best_score := -INF
 	var gate_under_attack: bool = field != null and bool(field.is_gate_under_attack(gate_id))
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other == self or other.is_dead:
 			continue
 		if not _is_foe(other):
@@ -333,6 +580,135 @@ func _resolve_assist_target():
 	return null
 
 
+func is_rear_lord() -> bool:
+	return siege_side == "lord" and field != null and str(field.lord_policy) == "rear"
+
+
+## Find a support position behind the tanks and damage dealers at this gate.
+func rear_support_position() -> Dictionary:
+	if field == null:
+		return {}
+	var front: Array = []
+	var others: Array = []
+	var summoned: Array = []
+	for f in field.fighters_on(gate_id):
+		if f == null or not is_instance_valid(f) or f.is_queued_for_deletion():
+			continue
+		if f == self or bool(f.is_dead) or str(f.siege_side) != "atk" or str(f.gate_id) != gate_id:
+			continue
+		var summon_id = f.get("summon_item_id")
+		if summon_id != null and str(summon_id) != "":
+			summoned.append(f)
+		elif str(f.job) == "tank" or str(f.job) == "dps":
+			front.append(f)
+		else:
+			others.append(f)
+	var group: Array = front if not front.is_empty() else others
+	if group.is_empty():
+		group = summoned
+	if group.is_empty():
+		return {}
+
+	var center := Vector2.ZERO
+	var in_keep := 0
+	var fastest := 0.0
+	for f in group:
+		center += f.position
+		fastest = maxf(fastest, float(f.move_speed))
+		if Zones.in_tower(f.position):
+			in_keep += 1
+	center /= float(group.size())
+
+	var forward := Vector2.UP
+	match gate_id:
+		"서문":
+			forward = Vector2.RIGHT
+		"동문":
+			forward = Vector2.LEFT
+		"중문":
+			forward = Vector2.UP
+	var keep_group := in_keep * 2 > group.size()
+	if keep_group or Zones.is_tower(gate_id):
+		var to_keep: Vector2 = Zones.TOWER_CENTER - center
+		if to_keep.length() > 1.0:
+			forward = to_keep.normalized()
+
+	## Use the back half of the group so the lord stays behind most front-line allies,
+	## while one newly deployed ally does not pull him all the way back.
+	var depths: Array[float] = []
+	for f in group:
+		depths.append((f.position as Vector2).dot(forward))
+	depths.sort()
+	var rear_depth := minf(center.dot(forward), depths[int((depths.size() - 1) / 3)])
+	var anchor := center + forward * (rear_depth - center.dot(forward))
+	var spot := anchor - forward * 110.0
+	if keep_group:
+		spot = Zones.clamp_point(spot, [Zones.TOWER_RECT])
+	elif not Zones.is_tower(gate_id) and _breached():
+		## Follow the gateway passage near the wall so the lord is not hidden by it.
+		var gate_center := Zones.gate_center(gate_id)
+		var center_depth := (center - gate_center).dot(forward)
+		var spot_depth := (spot - gate_center).dot(forward)
+		if center_depth > 100.0 and spot_depth < 300.0:
+			spot_depth = maxf(spot_depth, minf(300.0, center_depth - 80.0))
+		var lateral := Vector2(-forward.y, forward.x)
+		var side_offset := (spot - gate_center).dot(lateral)
+		var passage_weight := 1.0 - clampf((absf(spot_depth) - 180.0) / 220.0, 0.0, 1.0)
+		var passage_offset := clampf(side_offset, -65.0, 65.0)
+		side_offset = lerpf(side_offset, passage_offset, passage_weight)
+		spot = gate_center + forward * spot_depth + lateral * side_offset
+	spot = Zones.clamp_point(spot, _allowed())
+	return {"position": spot, "center": center, "speed": fastest}
+
+
+func _follow_allies_from_rear(delta: float) -> void:
+	var support := rear_support_position()
+	if support.is_empty():
+		## With no allies, retreat if the lord was fighting at the front.
+		_hold(home, delta)
+		return
+	var spot: Vector2 = support["position"]
+	var dist := position.distance_to(spot)
+	if not _rear_following and dist <= 36.0:
+		_set_anim_state(AnimState.IDLE)
+		_play_anim("idle")
+		_face_pos(support["center"])
+		return
+	if dist <= 16.0:
+		_rear_following = false
+		_set_anim_state(AnimState.IDLE)
+		_play_anim("idle")
+		_face_pos(support["center"])
+		return
+	_rear_following = true
+	var base_speed := move_speed
+	## Catch up when the group has moved ahead or the lord changes gates.
+	if dist > 80.0:
+		move_speed = maxf(base_speed, float(support["speed"])) * 1.25
+	_step_toward(spot, delta)
+	move_speed = base_speed
+
+
+func cancel_lord_attack() -> void:
+	if is_dead:
+		return
+	_pending_target = null
+	_pending_damage = 0.0
+	_pending_heal = false
+	_damage_applied = true
+	_attack_elapsed = 0.0
+	_hitting_gate = false
+	_hitting_tower = false
+	_foe_searched = false
+	_cached_foe = null
+	_assist_focus = null
+	_last_attacker = null
+	velocity = Vector2.ZERO
+	_end_skill_cast()
+	_set_anim_state(AnimState.IDLE)
+	_play_anim("idle")
+
+
 func _can_target_foe(other) -> bool:
 	if other == null or not is_instance_valid(other):
 		return false
@@ -341,9 +717,12 @@ func _can_target_foe(other) -> bool:
 		if not _breached():
 			return false
 		return true
+	# Tower garrison fights anyone who has entered the keep or its roads.
+	if Zones.is_tower(gate_id) or supporting_tower or Zones.in_interior_link(position):
+		return Zones.in_interior_link(other.position) or Zones.chamber(str(other.gate_id), other.position) in ["in", "mouth", "keep", "road"]
 	# Defenders: hold the keep. Closed gate → only ranged/magic may fire outside.
 	var chamber := Zones.chamber(gate_id, other.position)
-	if chamber == "in" or chamber == "mouth":
+	if chamber == "in" or chamber == "mouth" or chamber == "keep" or chamber == "road":
 		return true
 	if chamber == "out":
 		if _breached():
@@ -354,7 +733,9 @@ func _can_target_foe(other) -> bool:
 
 func _is_foe(other) -> bool:
 	if siege_side == "def":
-		return other.siege_side == "atk" or other.siege_side == "lord"
+		if other.siege_side == "lord":
+			return field == null or str(field.lord_policy) != "rear"
+		return other.siege_side == "atk"
 	return other.siege_side == "def"
 
 
@@ -365,25 +746,101 @@ func call_assist(attacker) -> void:
 	_assist_t = 4.0
 
 
+var _heal_search_timer: float = 0.0
+var _heal_cached = null
+var _heal_searched: bool = false
+var _skill_search_timer: float = 0.0
+var _skill_order: Array = []
+var _skill_order_source: Array = []
+var _skill_order_stance: String = ""
+
+
 func _hurt_friend():
 	if field == null:
 		return null
+	if _offscreen_visuals and _heal_searched and _heal_search_timer > 0.0:
+		if _heal_cached == null:
+			return null
+		if (
+			is_instance_valid(_heal_cached) and not _heal_cached.is_dead
+			and not _heal_cached.is_queued_for_deletion()
+			and _heal_cached.hp_ratio() < 0.85
+			and position.distance_to(_heal_cached.position) <= attack_range * 3.2
+		):
+			return _heal_cached
 	var best = null
 	var worst := 0.85
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other == self or other.is_dead or _is_foe(other):
 			continue
 		var ratio: float = other.hp_ratio()
 		if ratio < worst:
 			worst = ratio
 			best = other
+	_heal_cached = best
+	_heal_searched = true
+	_heal_search_timer = 0.20 + 0.01 * float(posmod(get_instance_id(), 11))
 	return best
+
+
+func _skill_ids_for_stance() -> Array:
+	var stance := _party_stance()
+	if _skill_order != [] and stance == _skill_order_stance and _skill_order_source == _skill_ids:
+		return _skill_order
+	_skill_order = super._skill_ids_for_stance()
+	_skill_order_source = _skill_ids.duplicate()
+	_skill_order_stance = stance
+	return _skill_order
+
+
+func _try_cast_ready_skill(target: CombatCharacter) -> bool:
+	if _skill_ids.is_empty():
+		return false
+	if _offscreen_visuals and _skill_search_timer > 0.0:
+		return false
+	var cast := super._try_cast_ready_skill(target)
+	if _offscreen_visuals and not cast:
+		## Retry unavailable skills shortly; successful casts never delay the next check.
+		_skill_search_timer = 0.20 + 0.01 * float(posmod(get_instance_id(), 6))
+	else:
+		_skill_search_timer = 0.0
+	return cast
+
+
+func _siege_fx():
+	if field != null and is_instance_valid(field):
+		return field.get("effects")
+	return null
+
+
+func _reduced_siege_effects() -> bool:
+	return field != null and is_instance_valid(field) and field.get("reduced_effects") == true
 
 
 func _step_toward(goal: Vector2, delta: float) -> void:
 	var dest := goal
-	if Zones.needs_mouth(gate_id, position, goal):
+	if _can_enter_tower() and (Zones.in_tower(goal) or goal.distance_to(Zones.TOWER_CENTER) < 8.0):
+		if not Zones.in_tower(position) and not Zones.in_road(gate_id, position):
+			var here := Zones.chamber(gate_id, position)
+			var inside_camp: Rect2 = Zones.of(gate_id).get("inside", Rect2())
+			if (here == "out" or here == "mouth") and not inside_camp.has_point(position):
+				## Cross the breached gate before following its inner road.
+				var inside: Rect2 = inside_camp
+				var entry := Zones.mouth_center(gate_id)
+				match gate_id:
+					"서문":
+						entry.x = inside.position.x + 24.0
+					"동문":
+						entry.x = inside.end.x - 24.0
+					"중문":
+						entry.y = inside.end.y - 24.0
+				dest = entry
+			else:
+				dest = Zones.tower_approach(gate_id, position)
+	elif Zones.needs_mouth(gate_id, position, goal):
 		dest = Zones.mouth_center(gate_id)
+	if Zones.in_tower(position) and Zones.in_tower(dest):
+		dest = _around_statue(dest)
 	var allowed: Array = _allowed()
 	var delta_pos := dest - position
 	if delta_pos.length() <= 8.0:
@@ -395,6 +852,41 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 	_face_pos(position)
 	_set_anim_state(AnimState.WALK)
 	_play_anim("walk")
+
+
+func _around_statue(dest: Vector2) -> Vector2:
+	## Walk around the statue and its plinth when the straight path crosses them.
+	var target_point := dest
+	if Zones.statue_clear_distance(dest) < 1.0:
+		target_point = Zones.clamp_point(dest, [Zones.TOWER_RECT])
+		if dest.distance_to(Zones.TOWER_CENTER) < 8.0:
+			var direction := (position - Zones.STATUE_CLEAR_CENTER) / Zones.STATUE_CLEAR_RADII
+			if direction.length() < 0.001:
+				direction = Vector2.DOWN
+			target_point = Zones.STATUE_CLEAR_CENTER + direction.normalized() * 1.02 * Zones.STATUE_CLEAR_RADII
+			target_point = Zones.clamp_point(target_point, [Zones.TOWER_RECT])
+	for shape in [
+		[Zones.STATUE_CLEAR_CENTER, Zones.STATUE_CLEAR_RADII],
+		[Zones.STATUE_HEAD_CENTER, Zones.STATUE_HEAD_RADII],
+	]:
+		var c: Vector2 = shape[0]
+		var radii: Vector2 = shape[1]
+		var from := (position - c) / radii
+		if from.length() < 0.001:
+			from = Vector2.DOWN
+		var target := (target_point - c) / radii
+		var nearest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, from, target)
+		if nearest.length() >= 1.0:
+			continue
+		var a := from.angle()
+		var b := target.angle()
+		var diff := wrapf(b - a, -PI, PI)
+		var turn := 1.0 if diff >= 0.0 else -1.0
+		var step := turn * minf(absf(diff), deg_to_rad(35.0))
+		var radius := maxf(1.15, minf(from.length(), 1.35))
+		var waypoint := c + Vector2(cos(a + step), sin(a + step)) * radius * radii
+		return Zones.clamp_point(waypoint, [Zones.TOWER_RECT])
+	return target_point
 
 
 func _hold(spot: Vector2, delta: float) -> void:
@@ -431,24 +923,24 @@ func _door_approach(door: Vector2) -> Vector2:
 
 
 var _name_shift: float = 0.0
+var _cached_name_width: float = -1.0
+var _cached_name_text: String = ""
+var _cached_name_size: int = -1
+var _cached_name_font: Font = null
+var _previous_name_offset := Vector2.ZERO
+var _has_previous_name_offset: bool = false
 
 
-func set_name_lane(row: int) -> void:
-	## Place this fighter's name and HP bar on a dedicated row above the body.
-	## Keep each name close to its own body. A tall stack reads as a detached label.
-	var lift := 16.0 * float(posmod(row, 4))
+func set_name_offset(offset: Vector2) -> void:
+	## offset.x is the horizontal center; offset.y is the top of the name.
+	_name_shift = offset.x
 	if _name_label:
-		_name_label.position = Vector2(-110.0 + _name_shift, -96.0 - lift)
+		_name_label.position = Vector2(-110.0 + offset.x, offset.y)
 	if _hp_bar:
-		_hp_bar.position = Vector2(-28.0 + _name_shift, -76.0 - lift)
-
-
-func set_name_shift(shift: float) -> void:
-	_name_shift = shift
-	if _name_label:
-		_name_label.position.x = -110.0 + _name_shift
-	if _hp_bar:
-		_hp_bar.position.x = -28.0 + _name_shift
+		var hp_y := offset.y + 24.0
+		if field != null and field.get("show_nameplates") == false:
+			hp_y = offset.y
+		_hp_bar.position = Vector2(-28.0 + offset.x, hp_y)
 
 
 func _resolve_overlap() -> void:
@@ -463,7 +955,7 @@ func _resolve_overlap() -> void:
 func _separate_once() -> void:
 	if field == null:
 		return
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other == self or other.is_dead:
 			continue
 		var away: Vector2 = position - other.position
@@ -518,7 +1010,16 @@ func _apply_pending_damage() -> void:
 		if eng != null and is_instance_valid(eng) and eng.has_method("take_damage"):
 			eng.take_damage(dmg, self, {"ranged": false})
 		elif hitting_gate and field != null and dmg > 0.0:
-			field.damage_gate(gate_id, dmg)
+			field.damage_gate(gate_id, dmg, siege_side == "lord" and str(field.lord_policy) == "attack")
+		return
+	if _hitting_tower and not _damage_applied:
+		var tower_dmg := _pending_damage
+		_hitting_tower = false
+		_damage_applied = true
+		_pending_damage = 0.0
+		_pending_target = null
+		if field != null and tower_dmg > 0.0:
+			field.damage_tower(tower_dmg)
 		return
 	super._apply_pending_damage()
 
@@ -529,7 +1030,7 @@ func _gate_aim() -> Vector2:
 
 func _on_gate_shot_hit(dmg: float) -> void:
 	if field != null and dmg > 0.0:
-		field.damage_gate(gate_id, dmg)
+		field.damage_gate(gate_id, dmg, siege_side == "lord" and str(field.lord_policy) == "attack")
 
 
 func _on_engine_shot_hit(eng, dmg: float) -> void:
@@ -558,6 +1059,22 @@ func _launch_structure_shot(aim: Vector2, dmg: float, kind: String, on_hit: Call
 	projectiles_fired += 1
 	if kind == "magic" and has_method("_after_magic_cast"):
 		_after_magic_cast()
+
+
+func _swing_at_tower() -> void:
+	if not _can_start_attack():
+		return
+	_hitting_tower = true
+	_arm_attack_cooldown()
+	_pending_target = null
+	_pending_damage = maxf(1.0, atk * 0.1)
+	_pending_heal = false
+	_damage_applied = false
+	_attack_elapsed = 0.0
+	_attack_timeout = maxf(1.2, attack_interval * 1.25)
+	_set_anim_state(AnimState.ATTACK_START)
+	_play_anim("attack", true)
+	_set_anim_state(AnimState.ATTACK_WINDUP)
 
 
 func _swing_at_gate() -> void:
@@ -604,6 +1121,10 @@ func _clamp_to_field() -> void:
 
 
 func appear_at(spot: Vector2) -> void:
+	_foe_searched = false
+	_heal_searched = false
+	_skill_search_timer = 0.0
+	_cached_foe = null
 	home = spot
 	position = spot
 	reset_physics_interpolation()
@@ -617,6 +1138,7 @@ func appear_at(spot: Vector2) -> void:
 	_hit_lock_t = 0.0
 	_hitting_gate = false
 	_pending_engine = null
+	_hitting_tower = false
 	_end_skill_cast()
 	_set_anim_state(AnimState.IDLE)
 	_play_anim("idle")
@@ -629,6 +1151,9 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	if is_dead:
 		return
 	if _item_invulnerable:
+		return
+	## The lord commanding from the rear stays out of direct combat.
+	if is_rear_lord() and attacker != null:
 		return
 	if _blocked_by_closed_gate(attacker, opts):
 		return
@@ -654,7 +1179,17 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	if audio and audio.has_method("play_hit"):
 		audio.play_hit()
 	var parent_node: Node = get_parent()
-	CombatFx.spawn_number(parent_node if parent_node else self, global_position, int(round(amount)), kind)
+	var parent_fx := parent_node if parent_node else self
+	var fx = _siege_fx()
+	if fx != null and is_instance_valid(fx):
+		fx.show_number(self, global_position, int(round(amount)), kind, siege_side == "lord" or job == "lord")
+	else:
+		CombatFx.spawn_number(parent_fx, global_position, int(round(amount)), kind)
+		if field != null and parent_fx.get_child_count() > 0:
+			var number = parent_fx.get_child(parent_fx.get_child_count() - 1)
+			if number is FloatingText:
+				number.siege_field = field
+				field.place_damage_number(number, str(int(round(amount))), number._font_size)
 	_flash_t = 0.12
 	if _sprite:
 		_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)
@@ -688,6 +1223,10 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	if field != null and is_instance_valid(field):
+		field.death_revision += 1
+		if field.speech != null:
+			field.speech.notify_death(self)
 	_death_fx_playing = true
 	velocity = Vector2.ZERO
 	_pending_target = null
@@ -777,6 +1316,11 @@ func _blocked_by_closed_gate(attacker: CombatCharacter, opts: Dictionary) -> boo
 	## Closed gate:
 	## - Attackers cannot damage defenders at all (door swings use damage_gate).
 	## - Defenders may only land magic / ranged hits across the wall.
+	## Interior fights after a breach are not stopped by a closed door.
+	if Zones.is_tower(gate_id) or Zones.in_interior_link(position):
+		return false
+	if attacker is Object and "position" in attacker and Zones.in_interior_link(attacker.position):
+		return false
 	if _breached() or attacker == null or not is_instance_valid(attacker):
 		return false
 	if not ("siege_side" in attacker):
@@ -805,7 +1349,7 @@ func friends() -> Array:
 	var out: Array = []
 	if field == null:
 		return out
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other.is_dead:
 			continue
 		if siege_side == "def":
@@ -820,7 +1364,7 @@ func foes() -> Array:
 	var out: Array = []
 	if field == null:
 		return out
-	for other in field.fighters_on(gate_id):
+	for other in field.combat_peers(self):
 		if other.is_dead or not _is_foe(other):
 			continue
 		out.append(other)

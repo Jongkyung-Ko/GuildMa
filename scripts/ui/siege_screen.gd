@@ -15,6 +15,7 @@ const MAP_TEX_PATH_ELF := "res://assets/backgrounds/siege/siege_battlefield_map_
 const MAP_TEX_PATH_ORC := "res://assets/backgrounds/siege/siege_battlefield_map_orc.png"
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BREACH_PATCH_PATH := "res://data/siege/gate_breach_patches.json"
+const ZonesForMembers := preload("res://scripts/ui/siege_zones.gd")
 const BreachFxScript := preload("res://scripts/ui/siege_gate_breach_fx.gd")
 
 const TOP_H := 64.0
@@ -23,6 +24,7 @@ const LEFT_W := 356.0
 const CENTER_W := 936.0
 const RIGHT_W := 356.0
 const MAIN_H := 776.0
+const MAP_MESSAGE_H := 30.0
 
 ## zoom 1.0 → viewport shows ~1/16 of plate (1072×776 of 4288×3104).
 ## zoom 0.25 → entire plate fits the center view; higher = closer.
@@ -46,20 +48,41 @@ var _battle = null
 var _deploy: Control = null
 var _actors: Control = null
 var _field = null
+var _speech = null
 var _start_btn: Button = null
 var _press_origin := Vector2.ZERO
 var _drag_moved := false
 var _member_sig := ""
+const PANEL_INTERVAL := 0.125
+var _panel_elapsed: float = PANEL_INTERVAL
+var _panel_state: Array = []
+var _panel_input_pending: bool = false
 var _deploy_gate: String = "서문"
 var _bottom_reserve: Label = null
 var _bottom_gate: OptionButton = null
 var _bottom_jobs: Dictionary = {}
+var _attacker_count_label: Label = null
+var _defender_count_label: Label = null
+var _attacker_counts := Vector2i(-1, -1)
+var _defender_counts := Vector2i(-1, -1)
+const ATTACKER_COUNT_RECT := Rect2i(406, 17, 86, 30)
+const DEFENDER_COUNT_RECT := Rect2i(620, 17, 85, 30)
+
+var _tower_hud_value: Label = null
+var _tower_hud_fill: ColorRect = null
+const TOWER_HUD_BAR := Rect2(956, 39, 400, 10)
+
+
 var _timer_label: Label = null
 var _timer_icon: TextureRect = null
 var _outcome_shown: bool = false
 var _end_dialog: AcceptDialog = null
 var _settings_overlay: Control = null
 var _settings_saved_fighting: bool = false
+var _siege_menu: Control = null
+var _siege_menu_panel: PanelContainer = null
+var _retreat_confirming: bool = false
+const SIEGE_DISPLAY_CONFIG := "user://siege_display.cfg"
 
 ## Camera: top-left of viewport in map-local pixels at zoom=1 plate space.
 var _cam := Vector2(400, 840)
@@ -84,6 +107,7 @@ const ZoneOverlayScript := preload("res://scripts/ui/siege_zone_overlay.gd")
 func _ready() -> void:
 	_read_context()
 	_build_ui()
+	_load_siege_display()
 	resized.connect(_fit_design)
 	call_deferred("_fit_design")
 	call_deferred("_apply_camera")
@@ -229,9 +253,12 @@ func _plate_fit(src_w: int, src_h: int) -> Dictionary:
 	return {"dw": dw, "dh": dh, "ox": ox, "oy": oy}
 
 
-func patch_breached_gate(gate: String) -> bool:
-	## Stamp only this gate's collapsed art onto the live plate. Other gates stay intact.
-	if bool(_breached_gates.get(gate, false)):
+var _prepared_breaches: Dictionary = {}
+var _perf_last_usec: int = 0
+
+
+func _prepare_breach_overlay(gate: String) -> bool:
+	if _prepared_breaches.has(gate):
 		return true
 	if _map_plate_img == null or not _breach_patches.has(gate):
 		return false
@@ -261,11 +288,73 @@ func patch_breached_gate(gate: String) -> bool:
 	var ph := maxi(1, py2 - py)
 	var scaled := patch.duplicate()
 	scaled.resize(pw, ph, Image.INTERPOLATE_LANCZOS)
-	_map_plate_img.blend_rect(scaled, Rect2i(0, 0, pw, ph), Vector2i(px, py))
-	if _map_plate_tex is ImageTexture:
-		(_map_plate_tex as ImageTexture).update(_map_plate_img)
+	var region := Rect2i(px, py, pw, ph)
+	var combined := _map_plate_img.get_region(region)
+	combined.blend_rect(scaled, Rect2i(0, 0, pw, ph), Vector2i.ZERO)
+	var texture := ImageTexture.create_from_image(combined)
+	var overlay := TextureRect.new()
+	overlay.name = "BreachedGate_%s" % gate
+	overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	overlay.stretch_mode = TextureRect.STRETCH_SCALE
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.texture = texture
+	overlay.position = Vector2(px, py)
+	overlay.size = Vector2(pw, ph)
+	overlay.visible = false
 	if _map_tex != null:
-		_map_tex.texture = _map_plate_tex
+		_map_tex.add_child(overlay)
+	var mini: TextureRect = null
+	if _side_panels != null:
+		var minimap = _side_panels.get("_minimap_tex")
+		if minimap is TextureRect and is_instance_valid(minimap):
+			mini = TextureRect.new()
+			mini.name = "BreachedGate_%s" % gate
+			mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mini.stretch_mode = TextureRect.STRETCH_SCALE
+			mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mini.texture = texture
+			minimap.add_child(mini)
+			mini.anchor_left = float(px) / MAP_FULL.x
+			mini.anchor_top = float(py) / MAP_FULL.y
+			mini.anchor_right = float(px + pw) / MAP_FULL.x
+			mini.anchor_bottom = float(py + ph) / MAP_FULL.y
+			mini.offset_left = 0
+			mini.offset_top = 0
+			mini.offset_right = 0
+			mini.offset_bottom = 0
+			mini.visible = false
+	_prepared_breaches[gate] = {"overlay": overlay, "minimap": mini, "image": combined, "region": region}
+	return true
+
+
+var _breach_prepare_failed: Dictionary = {}
+
+
+func _prepare_next_breach(all_gates: bool = false) -> void:
+	if _map_plate_img == null or _map_tex == null:
+		return
+	for gate in _breach_patches:
+		if not _prepared_breaches.has(gate) and not _breach_prepare_failed.has(gate):
+			if not _prepare_breach_overlay(str(gate)):
+				_breach_prepare_failed[gate] = true
+			if not all_gates:
+				return
+
+
+func patch_breached_gate(gate: String) -> bool:
+	## Show only this gate's prepared collapsed art. Other gates stay intact.
+	if bool(_breached_gates.get(gate, false)):
+		return true
+	if not _prepare_breach_overlay(gate):
+		return false
+	var prepared: Dictionary = _prepared_breaches[gate]
+	var overlay: TextureRect = prepared["overlay"]
+	if overlay.get_parent() == null and _map_tex != null:
+		_map_tex.add_child(overlay)
+	overlay.visible = true
+	var mini = prepared["minimap"]
+	if mini != null and is_instance_valid(mini):
+		mini.visible = true
 	_breached_gates[gate] = true
 	return true
 
@@ -273,6 +362,8 @@ func patch_breached_gate(gate: String) -> bool:
 func _on_gate_breached(gate: String) -> void:
 	patch_breached_gate(gate)
 	_spawn_gate_breach_fx(gate)
+	if _speech:
+		_speech.gate_breached(gate)
 	if AudioManager:
 		AudioManager.play_sfx("gate_breach", 1.0)
 
@@ -345,6 +436,12 @@ func _build_ui() -> void:
 	_field.gate_breached.connect(_on_gate_breached)
 	_side_panels.use_item = Callable(self, "_use_siege_item")
 	_side_panels.replace_member = Callable(self, "_on_replace_member")
+	_side_panels.set_lord_policy = Callable(self, "_set_lord_policy")
+	_speech = preload("res://scripts/ui/siege_speech.gd").new()
+	_map_clip.add_child(_speech)
+	_speech.setup(self, _field)
+	_side_panels.speech_command = Callable(_speech, "command_changed")
+	_side_panels.speech_buff = Callable(_speech, "buff_changed")
 
 	_deploy = DeployScript.new()
 	_deploy.name = "DeployOverlay"
@@ -356,6 +453,8 @@ func _build_ui() -> void:
 	_build_hotspots()
 	_build_bottom_live()
 	_build_timer_hud()
+	_build_tower_hud()
+	_build_troop_hud()
 	_end_dialog = AcceptDialog.new()
 	_end_dialog.title = "공성전 결과"
 	_end_dialog.confirmed.connect(_leave_to_map)
@@ -407,6 +506,8 @@ func _build_center_viewport() -> void:
 	_map_clip = Control.new()
 	_map_clip.name = "MapClip"
 	_map_clip.set_anchors_preset(PRESET_FULL_RECT)
+	## Reserve the bottom of the central area for status and control messages.
+	_map_clip.offset_bottom = -MAP_MESSAGE_H
 	_map_clip.clip_contents = true
 	_map_clip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_map_host.add_child(_map_clip)
@@ -435,17 +536,27 @@ func _build_center_viewport() -> void:
 
 	_map_clip.gui_input.connect(_on_map_gui_input)
 
+	var message_bg := ColorRect.new()
+	message_bg.name = "MapMessageBackground"
+	message_bg.position = Vector2(0, MAIN_H - MAP_MESSAGE_H)
+	message_bg.size = Vector2(CENTER_W, MAP_MESSAGE_H)
+	message_bg.color = Color(0.07, 0.06, 0.05, 1.0)
+	message_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_host.add_child(message_bg)
+
 	var hint := Label.new()
+	hint.name = "MapControlHint"
 	hint.text = "마우스 드래그로 전장 이동 / 휠·버튼으로 확대·축소"
-	hint.anchor_left = 0.5
-	hint.anchor_right = 0.5
+	hint.anchor_left = 1.0
+	hint.anchor_right = 1.0
 	hint.anchor_top = 1.0
 	hint.anchor_bottom = 1.0
-	hint.offset_left = -260
-	hint.offset_right = 260
-	hint.offset_top = -30
-	hint.offset_bottom = -6
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.offset_left = -300
+	hint.offset_right = -10
+	hint.offset_top = -MAP_MESSAGE_H + 2
+	hint.offset_bottom = -2
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", Color(0.95, 0.95, 0.9))
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	hint.add_theme_constant_override("outline_size", 4)
@@ -525,14 +636,14 @@ func _refresh_zoom_controls() -> void:
 
 func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵"))
-	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_settings)
+	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_siege_menu)
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
 	_start_btn = Button.new()
 	_start_btn.name = "StartBattleButton"
 	_start_btn.text = "전투 시작"
-	_start_btn.position = Vector2(1188, 852)
-	_start_btn.size = Vector2(210, 52)
+	_start_btn.position = Vector2(1174, 856)
+	_start_btn.size = Vector2(184, 48)
 	_start_btn.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(_start_btn)
 	UIStyle.apply_font(_start_btn, 16)
@@ -541,8 +652,11 @@ func _build_hotspots() -> void:
 	_design.add_child(_start_btn)
 
 	_status_toast = Label.new()
-	_status_toast.position = Vector2(LEFT_W + 16, TOP_H + MAIN_H - 34)
-	_status_toast.size = Vector2(720, 24)
+	_status_toast.position = Vector2(LEFT_W + 10, TOP_H + MAIN_H - MAP_MESSAGE_H + 2)
+	_status_toast.size = Vector2(CENTER_W - 322, MAP_MESSAGE_H - 4)
+	_status_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_status_toast.clip_text = true
+	_status_toast.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status_toast.add_theme_color_override("font_color", Color(1, 0.92, 0.45))
 	_status_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_status_toast.add_theme_constant_override("outline_size", 3)
@@ -628,26 +742,102 @@ func _process(delta: float) -> void:
 	if _field:
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
-		_field.view_rect = Rect2(_cam, _visible_map_size())
-		_field.sync()
+		_field.view_rect = Rect2(_cam, Vector2(MAP_VIEW.x, MAP_VIEW.y - MAP_MESSAGE_H) / _zoom)
+		_field.zoom_controls_rect = Rect2(_cam + Vector2(CENTER_W - 122.0, 6.0) / _zoom, Vector2(116.0, 110.0) / _zoom)
+		var zone_lines := _map_root.get_node_or_null("SiegeZoneLines")
+		if zone_lines != null:
+			zone_lines.set_zoom_controls_rect(_field.zoom_controls_rect)
+		_field.stagger_reserves = true
+		_field.sync_frame(delta)
+		_field.update_offscreen_visuals()
+		var now := Time.get_ticks_usec()
+		if _perf_last_usec > 0 and _field.fighting:
+			_field.sample_performance(float(now - _perf_last_usec) / 1000000.0)
+			_perf_last_usec = now
+		else:
+			_perf_last_usec = now if _field.fighting else 0
+	if _prepared_breaches.size() + _breach_prepare_failed.size() < _breach_patches.size():
+		_prepare_next_breach()
 	if _field and _field.fighting and _battle.has_method("tick"):
 		_battle.tick(delta)
 		if _field.has_method("tick_def_lord"):
 			_field.tick_def_lord(delta)
-	_refresh_timer_hud()
+		if _field.has_method("tick_tower_support"):
+			_field.tick_tower_support(delta)
+	var outcome_before := _outcome_shown
 	_check_battle_outcome()
-	_push_gate_status()
-	_push_members_if_needed()
-	_refresh_bottom_live()
+	_panel_elapsed += delta
+	var control_state := _panel_control_state()
+	if (
+		_panel_elapsed >= PANEL_INTERVAL
+		or control_state != _panel_state
+		or outcome_before != _outcome_shown
+	):
+		_refresh_panels()
 	if _side_panels.has_method("move_faction_dots") and _field:
 		_side_panels.move_faction_dots(_field.average("atk"), _field.average("def"), _field.lord_position())
 	_side_panels.set_lord_gate(_battle.lord_gate)
+	if _speech:
+		var speech_paused: bool = (_siege_menu != null and is_instance_valid(_siege_menu)) or (_settings_overlay != null and is_instance_valid(_settings_overlay))
+		_speech.tick(delta, speech_paused)
+
+
+func _panel_control_state() -> Array:
+	var state: Array = [str(_battle.lord_gate), str(_battle.outcome), _battle.roster.size(), _battle.occupying_reserves.size(), _battle.defenders.get(_battle.TOWER, []).size()]
+	if _field:
+		state.append(bool(_field.fighting))
+		state.append(_field.fighters.size())
+		state.append(_field.death_revision)
+	for gate in _battle.GATES:
+		state.append(_battle.attackers[gate].size())
+		state.append(_battle.defenders[gate].size())
+		state.append(float(_battle.gate_hp.get(gate, 0.0)) <= 0.0)
+		state.append(str(_side_panels.commands.get(gate, "")))
+	return state
+
+
+func _refresh_panels() -> void:
+	_panel_input_pending = false
+	if not is_inside_tree() or _battle == null or _side_panels == null:
+		return
+	if _field != null and _field._sync_elapsed > 0.0:
+		_field.sync()
+	_panel_elapsed = 0.0
+	_panel_state = _panel_control_state()
+	_refresh_timer_hud()
+	_refresh_tower_hud()
+	_refresh_troop_hud()
+	_push_gate_status()
+	_push_members_if_needed()
+	_refresh_bottom_live()
+
+
+func _input(event: InputEvent) -> void:
+	## Refresh after the GUI has handled a click or key, before the next draw.
+	var action := false
+	if event is InputEventMouseButton:
+		action = true
+	elif event is InputEventKey:
+		action = event.pressed
+	elif event is InputEventScreenTouch:
+		action = true
+	if action and not _panel_input_pending:
+		_panel_input_pending = true
+		call_deferred("_refresh_panels")
 
 
 func _use_siege_item(item_id: String) -> Dictionary:
 	if _field == null or not _field.has_method("use_bag_item"):
 		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
-	return _field.use_bag_item(item_id)
+	var result: Dictionary = _field.use_bag_item(item_id)
+	_refresh_panels()
+	if _speech and bool(result.get("ok", false)):
+		var item: Dictionary = GameState.get_item(item_id)
+		var category := str(item.get("category", ""))
+		if category != "siege" and (float(item.get("heal", 0)) > 0.0 or float(item.get("heal_mp", 0)) > 0.0):
+			category = "heal"
+		_speech.item_used(category)
+	return result
 
 
 func _on_replace_member(source_id: String) -> void:
@@ -674,7 +864,10 @@ func _begin_combat() -> void:
 		_side_panels.engage_all_gates()
 		_field.commands = _side_panels.commands
 		_field.buffs = _side_panels.buffs
+	_prepare_next_breach(true)
 	_field.fighting = true
+	_field.stagger_reserves = true
+	_perf_last_usec = 0
 	_frame_combat_camera()
 	if _battle != null and _battle.has_method("begin_clock"):
 		_battle.begin_clock()
@@ -684,7 +877,10 @@ func _begin_combat() -> void:
 		_start_btn.text = "전투 중"
 		_start_btn.disabled = true
 	_refresh_timer_hud()
-	_toast("세 성문에서 동시에 전투를 시작합니다. 제한 시간 10분.")
+	_refresh_troop_hud()
+	_toast("성문을 열고 중앙 탑을 파괴하면 승리합니다. 제한 시간 10분.")
+	if _speech:
+		_speech.battle_started()
 
 
 func _build_timer_hud() -> void:
@@ -694,7 +890,7 @@ func _build_timer_hud() -> void:
 	_timer_icon = TextureRect.new()
 	_timer_icon.name = "SiegeTimerIcon"
 	## Inset from the timer-well left/top chrome so the full rim + crown stay visible.
-	_timer_icon.position = Vector2(770, 16)
+	_timer_icon.position = Vector2(770, 10)
 	_timer_icon.size = Vector2(42, 40)
 	_timer_icon.custom_minimum_size = Vector2(42, 40)
 	_timer_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -707,7 +903,7 @@ func _build_timer_hud() -> void:
 	_timer_label = Label.new()
 	_timer_label.name = "SiegeTimerHud"
 	_timer_label.position = Vector2(814, 16)
-	_timer_label.size = Vector2(86, 32)
+	_timer_label.size = Vector2(96, 34)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_timer_label.z_index = 31
@@ -715,30 +911,26 @@ func _build_timer_hud() -> void:
 	_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_timer_label.add_theme_constant_override("outline_size", 3)
-	UIStyle.apply_font(_timer_label, 20)
+	UIStyle.apply_font(_timer_label, 24)
 	_design.add_child(_timer_label)
 	_refresh_timer_hud()
 
 
 func _patch_top_bar_timer_digits() -> void:
 	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
-	if bar == null:
+	if bar == null or bar.texture == null:
 		return
-	var path := "res://assets/backgrounds/siege/siege_ui_layout_ref.png"
-	var full := Image.new()
-	if full.load(path) != OK:
+	## Use the loaded texture: exported builds do not include the original PNG file.
+	var img := bar.texture.get_image()
+	if img == null or img.is_empty():
 		return
-	if full.get_width() != int(DESIGN.x) or full.get_height() != int(DESIGN.y):
-		full.resize(int(DESIGN.x), int(DESIGN.y), Image.INTERPOLATE_LANCZOS)
-	if full.get_format() != Image.FORMAT_RGBA8:
-		full.convert(Image.FORMAT_RGBA8)
-	var img := full.get_region(Rect2i(0, 0, int(DESIGN.x), int(TOP_H)))
-	var fill := Color(0.055, 0.07, 0.09, 1.0)
-	## Wipe the timer well interior (keep the metal frame at ~744 / ~910).
-	for y in range(6, 58):
-		for x in range(748, 908):
-			if x < img.get_width() and y < img.get_height():
-				img.set_pixel(x, y, fill)
+	## Clear only the baked clock and digits, preserving the entire metal frame.
+	for y in range(13, 54):
+		var left := img.get_pixel(749, y)
+		var right := img.get_pixel(903, y)
+		for x in range(750, 903):
+			var t := float(x - 749) / float(903 - 749)
+			img.set_pixel(x, y, left.lerp(right, t))
 	bar.texture = ImageTexture.create_from_image(img)
 
 
@@ -805,6 +997,175 @@ func _stamp_stopwatch_icon(img: Image, center: Vector2, radius: float) -> void:
 			img.set_pixel(x, y, col)
 
 
+func _build_tower_hud() -> void:
+	## The existing top objective panel shows the tower that must be destroyed.
+	## Keeping this display outside the map leaves the battlefield clear.
+	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
+	if bar != null and bar.texture != null:
+		var img := bar.texture.get_image()
+		if img != null:
+			img.fill_rect(Rect2i(950, 5, 415, 52), Color(0.082, 0.11, 0.14, 1.0))
+			bar.texture = ImageTexture.create_from_image(img)
+
+	var hud := Control.new()
+	hud.name = "TowerHealthHud"
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.z_index = 31
+	_design.add_child(hud)
+
+	var title := Label.new()
+	title.text = "중앙 탑 HP"
+	title.position = Vector2(956, 6)
+	title.size = Vector2(190, 29)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_theme_color_override("font_color", UIStyle.TEXT)
+	UIStyle.apply_font(title, 20)
+	hud.add_child(title)
+
+	_tower_hud_value = Label.new()
+	_tower_hud_value.name = "TowerHealthValue"
+	_tower_hud_value.position = Vector2(1150, 6)
+	_tower_hud_value.size = Vector2(206, 29)
+	_tower_hud_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tower_hud_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tower_hud_value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tower_hud_value.add_theme_color_override("font_color", UIStyle.TEXT)
+	UIStyle.apply_font(_tower_hud_value, 20)
+	hud.add_child(_tower_hud_value)
+
+	var bg := ColorRect.new()
+	bg.position = TOWER_HUD_BAR.position
+	bg.size = TOWER_HUD_BAR.size
+	bg.color = Color(0.03, 0.04, 0.06, 1.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(bg)
+
+	_tower_hud_fill = ColorRect.new()
+	_tower_hud_fill.name = "TowerHealthFill"
+	_tower_hud_fill.position = TOWER_HUD_BAR.position
+	_tower_hud_fill.size = TOWER_HUD_BAR.size
+	_tower_hud_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(_tower_hud_fill)
+	_refresh_tower_hud()
+
+
+func _refresh_tower_hud() -> void:
+	if _battle == null or _tower_hud_value == null or _tower_hud_fill == null:
+		return
+	var hp := float(_battle.tower_hp)
+	var mx := float(_battle.TOWER_HP_MAX)
+	var ratio := 0.0 if mx <= 0.0 else clampf(hp / mx, 0.0, 1.0)
+	_tower_hud_value.text = "%d / %d" % [int(round(hp)), int(round(mx))]
+	_tower_hud_fill.size = Vector2(TOWER_HUD_BAR.size.x * ratio, TOWER_HUD_BAR.size.y)
+	_tower_hud_fill.color = Color(0.72, 0.84, 0.95, 1.0) if ratio > 0.35 else UIStyle.DANGER
+
+
+func _build_troop_hud() -> void:
+	## Remove only the baked numbers, preserving the faction icons, names and borders.
+	var bar := _design.get_node_or_null("TopInfoBar") as TextureRect
+	if bar != null and bar.texture != null:
+		var img := bar.texture.get_image()
+		if img != null:
+			for rect in [ATTACKER_COUNT_RECT, DEFENDER_COUNT_RECT]:
+				var r: Rect2i = rect
+				for y in range(r.position.y, r.end.y):
+					var left := img.get_pixel(r.position.x - 1, y)
+					var right := img.get_pixel(r.end.x, y)
+					for x in range(r.position.x, r.end.x):
+						var t := float(x - r.position.x + 1) / float(r.size.x + 1)
+						img.set_pixel(x, y, left.lerp(right, t))
+			bar.texture = ImageTexture.create_from_image(img)
+
+	_attacker_count_label = _make_troop_count_label(
+		"AttackerCountHud", Rect2(413, 17, 79, 30), Color8(190, 244, 248),
+		"공격군: 전장에 있는 생존 인원 / 남은 전체 인원(예비 병력 포함)\n군주를 포함하며 소환수는 제외합니다."
+	)
+	_defender_count_label = _make_troop_count_label(
+		"DefenderCountHud", Rect2(625, 17, 80, 30), Color8(250, 220, 196),
+		"수비군: 전장에 있는 생존 인원 / 남은 전체 인원(예비 병력 포함)\n성문과 중앙 탑의 수비군, 무명 궁수, 군주를 포함합니다."
+	)
+	_refresh_troop_hud()
+
+
+func _make_troop_count_label(node_name: String, rect: Rect2, color: Color, tip: String) -> Label:
+	var lab := Label.new()
+	lab.name = node_name
+	lab.position = rect.position
+	lab.size = rect.size
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.z_index = 31
+	lab.mouse_filter = Control.MOUSE_FILTER_PASS
+	lab.tooltip_text = tip
+	lab.add_theme_color_override("font_color", color)
+	UIStyle.apply_font(lab, 22)
+	if UIStyle.ui_font_bold != null:
+		lab.add_theme_font_override("font", UIStyle.ui_font_bold)
+	_design.add_child(lab)
+	return lab
+
+
+func _troop_unit_alive(uid: String, unit: Dictionary) -> bool:
+	if unit.is_empty() or float(unit.get("hp", 1.0)) <= 0.0:
+		return false
+	if _field != null:
+		var fighter = _field.fighters.get(uid)
+		if fighter != null and is_instance_valid(fighter):
+			return not bool(fighter.is_dead) and float(fighter.hp) > 0.0
+	return true
+
+
+func _count_troop_units(groups: Dictionary, attacking: bool) -> int:
+	var seen: Dictionary = {}
+	var count := 0
+	for units in groups.values():
+		for u in units:
+			var uid := str(u.get("uid", ""))
+			if seen.has(uid) or bool(u.get("summon", false)):
+				continue
+			seen[uid] = true
+			if attacking and _battle.is_incapacitated(str(u.get("source_id", ""))):
+				continue
+			if _troop_unit_alive(uid, u):
+				count += 1
+	return count
+
+
+func _refresh_troop_hud() -> void:
+	if _battle == null or _attacker_count_label == null or _defender_count_label == null:
+		return
+	var atk := _count_troop_units(_battle.attackers, true)
+	var def := _count_troop_units(_battle.defenders, false)
+	if _troop_unit_alive("lord", _battle.lord):
+		atk += 1
+	if _troop_unit_alive("def_lord", _battle.def_lord):
+		def += 1
+	var atk_counts := Vector2i(atk, atk + int(_battle.reserve_count()))
+	var def_counts := Vector2i(def, def + _battle.occupying_reserves.size())
+	if atk_counts != _attacker_counts:
+		_attacker_counts = atk_counts
+		_set_troop_count(_attacker_count_label, atk_counts)
+	if def_counts != _defender_counts:
+		_defender_counts = def_counts
+		_set_troop_count(_defender_count_label, def_counts)
+
+
+func _set_troop_count(lab: Label, counts: Vector2i) -> void:
+	var text := "%d / %d" % [counts.x, counts.y]
+	var font := lab.get_theme_font("font")
+	var font_size := 22
+	if font != null:
+		while font_size > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > lab.size.x:
+			font_size -= 1
+		## Very large rosters still need to fit inside the existing faction panel.
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > lab.size.x:
+			text = "%d/%d" % [counts.x, counts.y]
+	if lab.get_theme_font_size("font_size") != font_size:
+		lab.add_theme_font_size_override("font_size", font_size)
+	lab.text = text
+
+
 func _refresh_timer_hud() -> void:
 	if _timer_label == null or _battle == null:
 		return
@@ -831,16 +1192,21 @@ func _check_battle_outcome() -> void:
 		return
 	_outcome_shown = true
 	if _field:
+		_field.sync()
 		_field.fighting = false
 	if _start_btn:
 		_start_btn.text = "승리" if kind == "win" else "패배"
 		_start_btn.disabled = true
 	_refresh_timer_hud()
+	_refresh_tower_hud()
+	_refresh_troop_hud()
 	if kind == "lose":
 		_apply_siege_defeat_injuries()
 	elif kind == "win":
 		_apply_siege_victory_occupation()
 	_toast(str(_battle.outcome_reason))
+	if _speech:
+		_speech.battle_ended(kind)
 	if _end_dialog:
 		_end_dialog.dialog_text = str(_battle.outcome_reason)
 		_end_dialog.popup_centered()
@@ -888,15 +1254,286 @@ func _apply_siege_victory_occupation() -> void:
 		GameState.set_castle_owner(cid, "player")
 
 
-func _open_settings() -> void:
-	## Overlay settings on the live siege so Back restores the in-progress battle.
-	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+func _load_siege_display() -> void:
+	if _field == null:
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(SIEGE_DISPLAY_CONFIG) != OK:
+		return
+	var names := bool(cfg.get_value("display", "nameplates", true))
+	var health := bool(cfg.get_value("display", "hp_bars", true))
+	if not names or not health:
+		_field.set_overhead_display(names, health)
+	_field.set_performance_mode(str(cfg.get_value("display", "performance_mode", "auto")))
+	if _speech:
+		_speech.set_enabled(bool(cfg.get_value("display", "speech_bubbles", true)))
+
+
+func _set_siege_display(names: bool, health: bool) -> void:
+	if _field == null:
+		return
+	_field.set_overhead_display(names, health)
+	_save_siege_display()
+
+
+func _save_siege_display() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SIEGE_DISPLAY_CONFIG)
+	cfg.set_value("display", "nameplates", bool(_field.show_nameplates))
+	cfg.set_value("display", "hp_bars", bool(_field.show_hp_bars))
+	cfg.set_value("display", "performance_mode", str(_field.performance_mode))
+	if _speech:
+		cfg.set_value("display", "speech_bubbles", bool(_speech.enabled))
+	var err := cfg.save(SIEGE_DISPLAY_CONFIG)
+	if err != OK:
+		push_warning("Could not save siege display settings: %s" % error_string(err))
+
+
+func _on_speech_choice(shown: bool) -> void:
+	if _speech == null:
+		return
+	_speech.set_enabled(shown)
+	_save_siege_display()
+	call_deferred("_build_siege_menu_content")
+
+
+func _on_performance_choice(mode: String) -> void:
+	if _field == null:
+		return
+	_field.set_performance_mode(mode)
+	_save_siege_display()
+	call_deferred("_build_siege_menu_content")
+
+
+func _add_performance_row(box: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	var lab := UIStyle.label("성능 모드", 28, UIStyle.TEXT)
+	lab.custom_minimum_size = Vector2(200, 64)
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lab)
+	for option in [["auto", "자동"], ["on", "켜기"], ["off", "끄기"]]:
+		var mode := str(option[0])
+		var b := _siege_menu_button(str(option[1]), "Performance_" + mode, _on_performance_choice.bind(mode))
+		b.toggle_mode = true
+		var selected_mode: bool = str(_field.performance_mode) == mode
+		b.button_pressed = selected_mode
+		if selected_mode:
+			var selected := UIStyle.button_pressed()
+			selected.bg_color = Color(0.43, 0.31, 0.12, 1.0)
+			selected.border_color = UIStyle.GOLD_BRIGHT
+			selected.set_border_width_all(3)
+			b.add_theme_stylebox_override("normal", selected)
+			b.add_theme_stylebox_override("hover", selected)
+			b.add_theme_stylebox_override("pressed", selected)
+			b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		row.add_child(b)
+
+
+func _pause_for_settings() -> void:
+	if (_siege_menu != null and is_instance_valid(_siege_menu)) or (_settings_overlay != null and is_instance_valid(_settings_overlay)):
 		return
 	_settings_saved_fighting = _field != null and bool(_field.fighting)
 	if _field:
 		_field.fighting = false
 	if _battle:
 		_battle.clock_paused = true
+
+
+func _open_siege_menu() -> void:
+	if _siege_menu != null and is_instance_valid(_siege_menu):
+		return
+	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+		return
+	_pause_for_settings()
+	_siege_menu = Control.new()
+	_siege_menu.name = "SiegeSettingsMenu"
+	_siege_menu.z_as_relative = false
+	_siege_menu.z_index = 110
+	_siege_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+	_siege_menu.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_design.add_child(_siege_menu)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.62)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_siege_menu.add_child(shade)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_siege_menu.add_child(center)
+	_siege_menu_panel = PanelContainer.new()
+	_siege_menu_panel.name = "MenuPanel"
+	_siege_menu_panel.custom_minimum_size = Vector2(760, 0)
+	var style := UIStyle.panel_style(true)
+	style.bg_color = Color(0.10, 0.11, 0.16, 1.0)
+	style.content_margin_left = 36
+	style.content_margin_right = 36
+	style.content_margin_top = 28
+	style.content_margin_bottom = 28
+	_siege_menu_panel.add_theme_stylebox_override("panel", style)
+	center.add_child(_siege_menu_panel)
+	_retreat_confirming = false
+	_build_siege_menu_content()
+
+
+func _siege_menu_button(text: String, node_name: String, callback: Callable) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(b)
+	UIStyle.apply_font(b, 26)
+	b.custom_minimum_size = Vector2(180, 64)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(callback)
+	return b
+
+
+func _build_siege_menu_content() -> void:
+	if _siege_menu_panel == null or not is_instance_valid(_siege_menu_panel):
+		return
+	for child in _siege_menu_panel.get_children():
+		_siege_menu_panel.remove_child(child)
+		child.queue_free()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 22)
+	_siege_menu_panel.add_child(box)
+	var title := UIStyle.label("공성전 철수" if _retreat_confirming else "공성전 설정", 36, UIStyle.GOLD_BRIGHT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	if _retreat_confirming:
+		var message := "공성전에서 철수하면 패배로 처리됩니다.\n철수한 뒤 지도로 돌아갑니다."
+		if _battle != null and str(_battle.outcome) != "":
+			message = "공성전 화면을 닫고 지도로 돌아갑니다."
+		elif _battle != null and not bool(_battle.started):
+			message = "아직 전투가 시작되지 않았습니다.\n철수하면 패배 처리 없이 지도로 돌아갑니다."
+		var info := UIStyle.label(message, 26, UIStyle.TEXT)
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.custom_minimum_size = Vector2(0, 110)
+		info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		box.add_child(info)
+		var actions := HBoxContainer.new()
+		actions.add_theme_constant_override("separation", 18)
+		box.add_child(actions)
+		actions.add_child(_siege_menu_button("취소", "RetreatCancel", _set_retreat_confirmation.bind(false)))
+		var confirm := _siege_menu_button("철수 확인", "RetreatConfirm", _confirm_retreat)
+		confirm.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
+		actions.add_child(confirm)
+		return
+
+	_add_display_row(box, "이름표", "Nameplates", bool(_field.show_nameplates), true)
+	_add_display_row(box, "HP 막대", "HpBars", bool(_field.show_hp_bars), false)
+	if _speech:
+		var speech_row := HBoxContainer.new()
+		speech_row.add_theme_constant_override("separation", 14)
+		box.add_child(speech_row)
+		var speech_label := UIStyle.label("말풍선", 28, UIStyle.TEXT)
+		speech_label.custom_minimum_size = Vector2(200, 64)
+		speech_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		speech_row.add_child(speech_label)
+		for value in [true, false]:
+			var shown: bool = value
+			var b := _siege_menu_button("표시" if shown else "숨기기", "Speech" + ("Show" if shown else "Hide"), _on_speech_choice.bind(shown))
+			b.toggle_mode = true
+			b.button_pressed = bool(_speech.enabled) == shown
+			if b.button_pressed:
+				var selected := UIStyle.button_pressed()
+				selected.bg_color = Color(0.43, 0.31, 0.12, 1.0)
+				selected.border_color = UIStyle.GOLD_BRIGHT
+				selected.set_border_width_all(3)
+				b.add_theme_stylebox_override("normal", selected)
+				b.add_theme_stylebox_override("hover", selected)
+				b.add_theme_stylebox_override("pressed", selected)
+				b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+			speech_row.add_child(b)
+	_add_performance_row(box)
+	var hint := UIStyle.label("성능 모드는 데미지 숫자와 전투 효과를 줄입니다. 자동은 화면이 느려질 때 켜집니다.", 21, UIStyle.TEXT_DIM)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+	box.add_child(HSeparator.new())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	box.add_child(row)
+	row.add_child(_siege_menu_button("일반 설정", "GeneralSettings", _open_settings))
+	var retreat := _siege_menu_button("철수", "Retreat", _set_retreat_confirmation.bind(true))
+	retreat.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
+	row.add_child(retreat)
+	box.add_child(_siege_menu_button("닫기", "CloseMenu", _close_siege_menu))
+
+
+func _add_display_row(box: VBoxContainer, text: String, key: String, enabled: bool, is_name: bool) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	var lab := UIStyle.label(text, 28, UIStyle.TEXT)
+	lab.custom_minimum_size = Vector2(200, 64)
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lab)
+	for value in [true, false]:
+		var shown: bool = value
+		var b := _siege_menu_button("표시" if shown else "숨기기", key + ("Show" if shown else "Hide"), _on_display_choice.bind(is_name, shown))
+		b.toggle_mode = true
+		b.button_pressed = shown == enabled
+		if shown == enabled:
+			var selected := UIStyle.button_pressed()
+			selected.bg_color = Color(0.43, 0.31, 0.12, 1.0)
+			selected.border_color = UIStyle.GOLD_BRIGHT
+			selected.set_border_width_all(3)
+			b.add_theme_stylebox_override("normal", selected)
+			b.add_theme_stylebox_override("hover", selected)
+			b.add_theme_stylebox_override("pressed", selected)
+			b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		row.add_child(b)
+
+
+func _on_display_choice(is_name: bool, shown: bool) -> void:
+	if _field == null:
+		return
+	var names: bool = shown if is_name else bool(_field.show_nameplates)
+	var health: bool = bool(_field.show_hp_bars) if is_name else shown
+	_set_siege_display(names, health)
+	## Rebuild after the button finishes emitting its signal.
+	call_deferred("_build_siege_menu_content")
+
+
+func _set_retreat_confirmation(confirming: bool) -> void:
+	_retreat_confirming = confirming
+	call_deferred("_build_siege_menu_content")
+
+
+func _confirm_retreat() -> void:
+	if _battle == null:
+		return
+	if str(_battle.outcome) == "" and bool(_battle.started):
+		_battle._set_outcome("lose", "공성전에서 철수했습니다.")
+		_outcome_shown = true
+		if _field:
+			_field.fighting = false
+		_apply_siege_defeat_injuries()
+	elif str(_battle.outcome) != "" and not _outcome_shown:
+		_check_battle_outcome()
+	if _field:
+		_field.fighting = false
+	_leave_to_map()
+
+
+func _close_siege_menu() -> void:
+	if _siege_menu != null and is_instance_valid(_siege_menu):
+		_siege_menu.queue_free()
+	_siege_menu = null
+	_siege_menu_panel = null
+	_retreat_confirming = false
+	_resume_after_settings()
+
+
+func _open_settings() -> void:
+	## Overlay settings on the live siege so Back restores the in-progress battle.
+	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+		return
+	_pause_for_settings()
 	get_tree().root.set_meta("settings_from_title", false)
 	get_tree().root.set_meta("settings_return", "siege")
 	var packed := load("res://scenes/title/settings.tscn") as PackedScene
@@ -909,6 +1546,8 @@ func _open_settings() -> void:
 	_settings_overlay.z_index = 120
 	_settings_overlay.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_settings_overlay)
+	if _siege_menu != null and is_instance_valid(_siege_menu):
+		_siege_menu.visible = false
 
 
 func close_settings_overlay() -> void:
@@ -916,6 +1555,9 @@ func close_settings_overlay() -> void:
 		_settings_overlay.queue_free()
 	_settings_overlay = null
 	get_tree().root.set_meta("settings_return", "")
+	if _siege_menu != null and is_instance_valid(_siege_menu):
+		_siege_menu.visible = true
+		return
 	_resume_after_settings()
 
 
@@ -940,15 +1582,15 @@ func _open_deploy() -> void:
 
 func _build_bottom_live() -> void:
 	## Overlay live values on the locked bottom chrome without moving icons.
-	_bottom_reserve = _make_bottom_label(Rect2(198, 854, 96, 36), "0 / 50", Color(1.0, 0.86, 0.35))
+	_bottom_reserve = _make_bottom_label(Rect2(195, 864, 100, 35), "0 / 50", Color(1.0, 0.86, 0.35))
 	_bottom_gate = OptionButton.new()
 	_bottom_gate.name = "BottomGateSelect"
-	_bottom_gate.position = Vector2(448, 854)
-	_bottom_gate.size = Vector2(128, 40)
+	_bottom_gate.position = Vector2(472, 862)
+	_bottom_gate.size = Vector2(108, 38)
 	_bottom_gate.focus_mode = Control.FOCUS_NONE
 	_bottom_gate.z_index = 28
 	for g in ["서문", "중문", "동문"]:
-		_bottom_gate.add_item(g)
+		_bottom_gate.add_item(ZonesForMembers.display_name(g))
 	_bottom_gate.selected = 0
 	_style_bottom_option(_bottom_gate)
 	_bottom_gate.item_selected.connect(_on_bottom_gate_selected)
@@ -968,7 +1610,7 @@ func _make_bottom_label(rect: Rect2, text: String, color: Color) -> Label:
 	var cover := ColorRect.new()
 	cover.position = rect.position
 	cover.size = rect.size
-	cover.color = Color(0.07, 0.09, 0.12, 0.96)
+	cover.color = Color(0.055, 0.078, 0.11, 1.0)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.z_index = 27
 	_design.add_child(cover)
@@ -1024,9 +1666,10 @@ func _make_bottom_digit(rect: Rect2, text: String) -> Label:
 
 func _style_bottom_option(opt: OptionButton) -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.1, 0.14, 0.96)
+	sb.bg_color = Color(0.06, 0.09, 0.13, 1.0)
 	sb.border_color = Color(0.55, 0.6, 0.7, 0.7)
-	sb.set_border_width_all(1)
+	## The underlying bar already draws the selector border.
+	sb.set_border_width_all(0)
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
@@ -1041,11 +1684,11 @@ func _style_bottom_option(opt: OptionButton) -> void:
 func _on_bottom_gate_selected(idx: int) -> void:
 	if idx < 0 or idx >= _bottom_gate.item_count:
 		return
-	_deploy_gate = _bottom_gate.get_item_text(idx)
+	_deploy_gate = ["서문", "중문", "동문"][idx]
 	_refresh_bottom_live()
 	if _battle != null and _battle.ANCHOR.has(_deploy_gate):
 		_camera_center_on(_battle.ANCHOR[_deploy_gate])
-		_toast("투입 지역: %s" % _deploy_gate)
+		_toast("투입 지역: %s" % ZonesForMembers.display_name(_deploy_gate))
 
 
 func _refresh_bottom_live() -> void:
@@ -1054,7 +1697,7 @@ func _refresh_bottom_live() -> void:
 	if _bottom_reserve != null:
 		_bottom_reserve.text = "%d / %d" % [_battle.reserve_count(), _battle.force_cap()]
 	if _bottom_gate != null:
-		var want := _deploy_gate
+		var want := ZonesForMembers.display_name(_deploy_gate)
 		for i in range(_bottom_gate.item_count):
 			if _bottom_gate.get_item_text(i) == want and _bottom_gate.selected != i:
 				_bottom_gate.select(i)
@@ -1071,15 +1714,37 @@ func _refresh_bottom_live() -> void:
 
 
 func _move_lord(gate: String) -> void:
-	if _battle == null or not _battle.ANCHOR.has(gate):
+	if _battle == null:
 		return
+	var tower := str(_battle.TOWER) if "TOWER" in _battle else "탑"
+	if gate == tower:
+		if _battle.has_method("any_gate_breached") and not bool(_battle.any_gate_breached()):
+			_toast("성문을 연 뒤에 중앙 탑으로 갈 수 있습니다.")
+			return
+	elif not _battle.ANCHOR.has(gate):
+		return
+	var previous_gate := str(_battle.lord_gate)
 	_battle.lord_gate = gate
 	if _side_panels:
 		_side_panels.set_lord_gate(gate)
 	if _field:
 		_field.teleport_lord(gate)
-	_camera_center_on(_battle.ANCHOR[gate])
-	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), gate])
+	var focus: Vector2 = _battle.ANCHOR[gate] if _battle.ANCHOR.has(gate) else Vector2(2154, 1446)
+	_camera_center_on(focus)
+	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), ZonesForMembers.display_name(gate)])
+	_refresh_panels()
+	if _speech:
+		_speech.lord_moved(previous_gate)
+
+
+func _set_lord_policy(policy: String) -> bool:
+	var previous := str(_field.lord_policy) if _field != null else ""
+	if _field == null or not _field.set_lord_policy(policy):
+		return false
+	_refresh_panels()
+	if _speech and previous != policy:
+		_speech.lord_policy_changed(policy)
+	return true
 
 
 func _push_gate_status() -> void:
@@ -1108,6 +1773,25 @@ func _push_gate_status() -> void:
 		for u in _battle.defenders[gate]:
 			if float(u.get("hp", 0)) > 0.0:
 				def_cp += int(u.get("cp", 0))
+	var tower_totals := {"atk_hp": 0.0, "atk_max": 0.0, "def_hp": 0.0, "def_max": 0.0, "atk_n": 0, "def_n": 0}
+	if _field and _field.has_method("hp_totals"):
+		tower_totals = _field.hp_totals(str(_battle.TOWER))
+	var tower_hp := float(_battle.tower_hp)
+	var tower_state := "파괴" if tower_hp <= 0.0 else ("교전" if int(tower_totals.get("atk_n", 0)) > 0 else "정상")
+	live[str(_battle.TOWER)] = {
+		"atk": int(tower_totals.get("atk_n", 0)),
+		"def": int(tower_totals.get("def_n", _battle.living_count(_battle.defenders.get(_battle.TOWER, [])))),
+		"state": tower_state,
+		"atk_hp": float(tower_totals.get("atk_hp", 0.0)),
+		"atk_max": float(tower_totals.get("atk_max", 0.0)),
+		"def_hp": float(tower_totals.get("def_hp", 0.0)),
+		"def_max": float(tower_totals.get("def_max", 0.0)),
+		"gate_hp": tower_hp,
+		"gate_max": float(_battle.TOWER_HP_MAX),
+	}
+	for u in _battle.defenders.get(_battle.TOWER, []):
+		if float(u.get("hp", 0)) > 0.0:
+			def_cp += int(u.get("cp", 0))
 	## Before anyone is deployed, show full guild CP from roster.
 	if atk_cp <= 0 and _battle.has_method("_cp_of"):
 		for m in _battle.roster:
@@ -1121,69 +1805,45 @@ func _push_gate_status() -> void:
 
 
 func _push_members_if_needed() -> void:
-	var parts: PackedStringArray = []
-	for gate in _battle.GATES:
-		for u in _battle.attackers[gate]:
-			parts.append("%s:%s:%d:%d:%d" % [
-				str(u.get("uid", "")),
-				gate,
-				int(u.get("hp", 0)),
-				int(u.get("mp", 0)),
-				1 if float(u.get("hp", 0)) > 0.0 else 0,
-			])
-	var sig := "|".join(parts)
-	## Include roster / 빈사 / reserves so 교체하기 appears as soon as a slot opens.
-	var inc_n := 0
-	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
-		inc_n = _battle.incapacitated.size()
-	sig = "%s#r%d#i%d#v%d" % [sig, _battle.roster.size(), inc_n, _battle.reserve_count()]
-	if sig == _member_sig:
-		return
-	_member_sig = sig
+	var selected := str(_battle.lord_gate)
+	var tower := str(_battle.TOWER)
 	var rows: Array = []
-	var seen: Dictionary = {}
-	## 빈사 first so fallen guildmates stay visible for this siege.
-	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
-		for sid in _battle.incapacitated.keys():
-			var fallen_id := str(sid)
-			var fallen: Dictionary = _battle.incapacitated[sid]
-			seen[fallen_id] = true
-			var job_f := str(fallen.get("job", "dps"))
-			var can_rep = _battle.has_method("can_replace_incapacitated") and bool(_battle.can_replace_incapacitated(fallen_id))
-			rows.append({
-				"id": fallen_id,
-				"source_id": fallen_id,
-				"name": str(fallen.get("name", "")),
-				"job": job_f,
-				"job_name": UIStyle.job_name(job_f),
-				"hp": 0,
-				"max_hp": int(fallen.get("max_hp", 1)),
-				"mp": int(fallen.get("mp", 0)),
-				"max_mp": int(fallen.get("max_mp", 1)),
-				"level": int(fallen.get("level", 1)),
-				"cp": int(fallen.get("cp", 0)),
-				"portrait": str(fallen.get("portrait", "")),
-				"state": "빈사",
-				"can_replace": can_rep,
-				"replaced": bool(fallen.get("replaced", false)),
-				"gate": str(fallen.get("gate", "")),
-				"color": Color(0.55, 0.28, 0.32),
-			})
+	var fallen_rows: Array = []
+	var seen := {}
 	for gate in _battle.GATES:
 		for u in _battle.attackers[gate]:
-			var sid := str(u.get("source_id", u.get("uid", "")))
-			if seen.has(sid):
+			var uid := str(u.get("uid", ""))
+			var f = _field.fighters.get(uid) if _field != null else null
+			if f != null and not is_instance_valid(f):
+				f = null
+			var here := str(gate) == selected
+			if selected == tower:
+				here = f != null and not bool(f.is_dead) and ZonesForMembers.in_interior_link(f.position)
+			if not here:
 				continue
+			var sid := str(u.get("source_id", uid))
 			seen[sid] = true
-			var alive := float(u.get("hp", 0)) > 0.0
+			var alive := float(u.get("hp", 0)) > 0.0 and (f == null or not bool(f.is_dead))
 			var st := "대기"
 			if not alive:
 				st = "빈사"
 			elif _battle.gate_state(gate, str(_side_panels.commands.get(gate, ""))) != "정상":
 				st = "전투 중"
 			var job := str(u.get("job", "dps"))
+			var buffed := false
+			if alive and f != null:
+				buffed = bool(_field._lord_supports(f))
+				for buff_id in ["atk", "def"]:
+					if bool(_field.buffs.get(buff_id, {}).get("active", false)):
+						buffed = true
+				if not buffed:
+					for b in f.get("_buffs"):
+						if str(b.get("id", "")).begins_with("item_"):
+							buffed = true
+							break
 			var can_rep = (not alive) and _battle.has_method("can_replace_incapacitated") and bool(_battle.can_replace_incapacitated(sid))
-			rows.append({
+			var row := {
+				"uid": uid,
 				"id": sid,
 				"source_id": sid,
 				"name": str(u.get("name", "")),
@@ -1197,39 +1857,62 @@ func _push_members_if_needed() -> void:
 				"cp": int(u.get("cp", 0)),
 				"portrait": str(u.get("portrait", "")),
 				"state": st,
+				"buffed": buffed,
 				"can_replace": can_rep,
 				"gate": gate,
 				"color": Color(0.35, 0.55, 0.9) if alive else Color(0.55, 0.28, 0.32),
+			}
+			if alive:
+				rows.append(row)
+			else:
+				fallen_rows.append(row)
+	## Keep fallen guildmates visible at the gate where they were deployed.
+	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
+		for sid in _battle.incapacitated.keys():
+			if seen.has(str(sid)):
+				continue
+			var fallen: Dictionary = _battle.incapacitated[sid]
+			if str(fallen.get("gate", "")) != selected:
+				continue
+			var fallen_id := str(sid)
+			var job_f := str(fallen.get("job", "dps"))
+			var can_rep = _battle.has_method("can_replace_incapacitated") and bool(_battle.can_replace_incapacitated(fallen_id))
+			fallen_rows.append({
+				"uid": fallen_id,
+				"id": fallen_id,
+				"source_id": fallen_id,
+				"name": str(fallen.get("name", "")),
+				"job": job_f,
+				"job_name": UIStyle.job_name(job_f),
+				"hp": 0,
+				"max_hp": int(fallen.get("max_hp", 1)),
+				"mp": int(fallen.get("mp", 0)),
+				"max_mp": int(fallen.get("max_mp", 1)),
+				"level": int(fallen.get("level", 1)),
+				"cp": int(fallen.get("cp", 0)),
+				"portrait": str(fallen.get("portrait", "")),
+				"state": "빈사",
+				"buffed": false,
+				"can_replace": can_rep,
+				"replaced": bool(fallen.get("replaced", false)),
+				"gate": str(fallen.get("gate", "")),
+				"color": Color(0.55, 0.28, 0.32),
 			})
-	## Fill remaining slots from roster so the 3×5 grid can show up to 15.
-	for m in _battle.roster:
-		if rows.size() >= 18:
-			break
-		var mid := str(m.get("id", ""))
-		if seen.has(mid):
-			continue
-		var job2 := str(m.get("job", "dps"))
-		var level := int(m.get("level", 1))
-		var cp := int(_battle._cp_of(m)) if _battle.has_method("_cp_of") else (80 + level * 35)
-		var mp := int(_battle._mp_of(job2, level)) if _battle.has_method("_mp_of") else (40 + level * 12)
-		rows.append({
-			"id": mid,
-			"source_id": mid,
-			"name": str(m.get("name", "")),
-			"job": job2,
-			"job_name": UIStyle.job_name(job2),
-			"hp": 100,
-			"max_hp": 100,
-			"mp": mp,
-			"max_mp": mp,
-			"level": level,
-			"cp": cp,
-			"portrait": str(_battle._portrait_of(m)) if _battle.has_method("_portrait_of") else "",
-			"state": "대기",
-			"can_replace": false,
-			"color": Color(0.45, 0.5, 0.62),
-		})
+	rows.append_array(fallen_rows)
+	var parts := PackedStringArray([selected])
+	for r in rows:
+		parts.append("%s:%s:%d:%d:%s:%s:%s:%s" % [
+			str(r.get("uid", r.get("source_id", ""))), str(r.get("name", "")),
+			int(r.get("hp", 0)), int(r.get("mp", 0)),
+			str(r.get("state", "")), str(r.get("buffed", false)),
+			str(r.get("can_replace", false)), str(r.get("replaced", false)),
+		])
+	var sig := "|".join(parts)
+	if sig == _member_sig:
+		return
+	_member_sig = sig
 	_side_panels.members = rows
+	_side_panels.set_member_gate(selected)
 	_side_panels._rebuild_members()
 
 
@@ -1317,6 +2000,8 @@ func _toast(msg: String) -> void:
 
 
 func _leave_to_map() -> void:
+	if _field:
+		_field.sync()
 	if AudioManager:
 		AudioManager.play_ui_click()
 	SceneRouter.go_world_map()
@@ -1324,5 +2009,13 @@ func _leave_to_map() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		if _siege_menu != null and is_instance_valid(_siege_menu):
+			if _settings_overlay == null or not is_instance_valid(_settings_overlay):
+				if _retreat_confirming:
+					_set_retreat_confirmation(false)
+				else:
+					_close_siege_menu()
+			get_viewport().set_input_as_handled()
+			return
 		_leave_to_map()
 		get_viewport().set_input_as_handled()
