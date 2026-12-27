@@ -435,6 +435,7 @@ func _build_ui() -> void:
 	_field.setup(_battle, _actors)
 	_field.gate_breached.connect(_on_gate_breached)
 	_side_panels.use_item = Callable(self, "_use_siege_item")
+	_side_panels.replace_member = Callable(self, "_on_replace_member")
 	_side_panels.set_lord_policy = Callable(self, "_set_lord_policy")
 	_speech = preload("res://scripts/ui/siege_speech.gd").new()
 	_map_clip.add_child(_speech)
@@ -837,6 +838,21 @@ func _use_siege_item(item_id: String) -> Dictionary:
 			category = "heal"
 		_speech.item_used(category)
 	return result
+
+
+func _on_replace_member(source_id: String) -> void:
+	if _battle == null or not _battle.has_method("replace_incapacitated"):
+		_toast("교체할 수 없습니다")
+		return
+	var err := str(_battle.replace_incapacitated(source_id))
+	if err != "":
+		_toast(err)
+		return
+	_member_sig = ""
+	_push_members_if_needed()
+	_sync_tokens()
+	_refresh_bottom_live()
+	_toast(str(_battle.log_line))
 
 
 func _begin_combat() -> void:
@@ -1825,8 +1841,11 @@ func _push_members_if_needed() -> void:
 						if str(b.get("id", "")).begins_with("item_"):
 							buffed = true
 							break
+			var can_rep = (not alive) and _battle.has_method("can_replace_incapacitated") and bool(_battle.can_replace_incapacitated(sid))
 			var row := {
 				"uid": uid,
+				"id": sid,
+				"source_id": sid,
 				"name": str(u.get("name", "")),
 				"job": job,
 				"job_name": UIStyle.job_name(job),
@@ -1839,6 +1858,8 @@ func _push_members_if_needed() -> void:
 				"portrait": str(u.get("portrait", "")),
 				"state": st,
 				"buffed": buffed,
+				"can_replace": can_rep,
+				"gate": gate,
 				"color": Color(0.35, 0.55, 0.9) if alive else Color(0.55, 0.28, 0.32),
 			}
 			if alive:
@@ -1853,9 +1874,13 @@ func _push_members_if_needed() -> void:
 			var fallen: Dictionary = _battle.incapacitated[sid]
 			if str(fallen.get("gate", "")) != selected:
 				continue
+			var fallen_id := str(sid)
 			var job_f := str(fallen.get("job", "dps"))
+			var can_rep = _battle.has_method("can_replace_incapacitated") and bool(_battle.can_replace_incapacitated(fallen_id))
 			fallen_rows.append({
-				"uid": str(sid),
+				"uid": fallen_id,
+				"id": fallen_id,
+				"source_id": fallen_id,
 				"name": str(fallen.get("name", "")),
 				"job": job_f,
 				"job_name": UIStyle.job_name(job_f),
@@ -1868,15 +1893,19 @@ func _push_members_if_needed() -> void:
 				"portrait": str(fallen.get("portrait", "")),
 				"state": "빈사",
 				"buffed": false,
+				"can_replace": can_rep,
+				"replaced": bool(fallen.get("replaced", false)),
+				"gate": str(fallen.get("gate", "")),
 				"color": Color(0.55, 0.28, 0.32),
 			})
 	rows.append_array(fallen_rows)
 	var parts := PackedStringArray([selected])
 	for r in rows:
-		parts.append("%s:%s:%d:%d:%s:%s" % [
-			str(r.get("uid", "")), str(r.get("name", "")),
+		parts.append("%s:%s:%d:%d:%s:%s:%s:%s" % [
+			str(r.get("uid", r.get("source_id", ""))), str(r.get("name", "")),
 			int(r.get("hp", 0)), int(r.get("mp", 0)),
 			str(r.get("state", "")), str(r.get("buffed", false)),
+			str(r.get("can_replace", false)), str(r.get("replaced", false)),
 		])
 	var sig := "|".join(parts)
 	if sig == _member_sig:
