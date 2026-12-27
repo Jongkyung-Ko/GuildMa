@@ -6,6 +6,7 @@ const ItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
 const EngineScript := preload("res://scripts/ui/siege_engine.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
+const BreachFxScript := preload("res://scripts/ui/siege_gate_breach_fx.gd")
 const ZoneOverlay := preload("res://scripts/ui/siege_zone_overlay.gd")
 ## Full painted statue and plinth, including the head above the plinth.
 const STATUE_ART_RECT := Rect2(2042, 1172, 200, 322)
@@ -97,6 +98,8 @@ var _sync_state: Array = []
 var _sync_death: int = -1
 var _sync_revision: int = 0
 var _sync_saved_revision: int = -1
+## gate/engine id -> last dust msec (throttle overlapping puffs).
+var _dust_at: Dictionary = {}
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -262,6 +265,10 @@ func damage_gate(gate: String, raw: float, by_lord: bool = false) -> void:
 	var mitigated := _mitigate_gate_damage(raw * mul)
 	battle.gate_hp[gate] = maxf(0.0, float(battle.gate_hp[gate]) - mitigated)
 	_refresh_door(gate)
+	var door = _doors.get(gate)
+	if door != null and is_instance_valid(door):
+		CombatFx.spawn_number(door, door.global_position + Vector2(0, -40), int(round(mitigated)), "damage")
+	spawn_structure_dust(Zones.gate_center(gate), "gate:%s" % gate)
 
 
 func _mitigate_gate_damage(raw: float) -> float:
@@ -1099,6 +1106,7 @@ func apply_engine_gate_damage(gate: String, raw: float) -> void:
 			effects.show_number(door, door.global_position + Vector2(0, -40), int(round(mitigated)), "damage", true)
 		else:
 			CombatFx.spawn_number(door, door.global_position + Vector2(0, -40), int(round(mitigated)), "damage")
+	spawn_structure_dust(Zones.gate_center(gate), "gate:%s" % gate)
 
 
 func apply_engine_foe_damage(gate: String, raw: float, aoe: bool, pellets: int) -> void:
@@ -1148,9 +1156,55 @@ func _has_active_engine(item_id: String) -> bool:
 func active_engines() -> Array:
 	var out: Array = []
 	for eng in _engines:
-		if eng != null and is_instance_valid(eng):
+		if eng != null and is_instance_valid(eng) and not bool(eng.get("is_dead")):
 			out.append(eng)
 	return out
+
+
+func engines_on(gate: String) -> Array:
+	var out: Array = []
+	for eng in _engines:
+		if eng == null or not is_instance_valid(eng):
+			continue
+		if bool(eng.get("is_dead")):
+			continue
+		if str(eng.gate_id) != gate:
+			continue
+		if eng.has_method("is_attackable") and not bool(eng.is_attackable()):
+			continue
+		out.append(eng)
+	return out
+
+
+func spawn_structure_dust(pos: Vector2, key: String = "") -> void:
+	if actors == null:
+		return
+	if key != "":
+		var now := Time.get_ticks_msec()
+		if int(_dust_at.get(key, 0)) + 110 > now:
+			return
+		_dust_at[key] = now
+	var fx: Node2D = BreachFxScript.new()
+	fx.mode = "dust"
+	fx.name = "HitDust_%d" % Time.get_ticks_msec()
+	actors.add_child(fx)
+	fx.position = pos
+	fx.scale = Vector2(1.55, 1.55)
+	fx.z_as_relative = false
+	fx.z_index = 45
+
+
+func spawn_structure_breach(pos: Vector2) -> void:
+	if actors == null:
+		return
+	var fx: Node2D = BreachFxScript.new()
+	fx.mode = "breach"
+	fx.name = "EngineBreachFx_%d" % Time.get_ticks_msec()
+	actors.add_child(fx)
+	fx.position = pos
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio and audio.has_method("play_sfx"):
+		audio.play_sfx("gate_breach", 1.0)
 
 
 func _most_wounded_ally():

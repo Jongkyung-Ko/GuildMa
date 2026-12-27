@@ -1,19 +1,33 @@
 extends Node2D
 
 ## Soft smoke burst and a short flash when a siege gate collapses.
+## mode "dust" is a smaller hit puff (no orange flash) reused on structure chips.
 
 const LIFE_SEC := 1.7
 
+var mode: String = "breach"
 var _t := 0.0
+var _life_sec := LIFE_SEC
 var _puffs: Array = []
 var _flecks: Array = []
+var _dust_only := false
 
 
 func _ready() -> void:
 	z_as_relative = false
 	z_index = 40
+	_dust_only = mode == "dust"
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	if _dust_only:
+		_life_sec = 0.78
+		_spawn_dust(rng)
+	else:
+		_spawn_breach(rng)
+	set_process(true)
+
+
+func _spawn_breach(rng: RandomNumberGenerator) -> void:
 	for i in range(18):
 		var ang := rng.randf_range(0.0, TAU)
 		var dist := rng.randf_range(6.0, 78.0)
@@ -34,24 +48,51 @@ func _ready() -> void:
 			"life": rng.randf_range(0.45, 0.9),
 			"shade": rng.randf_range(0.28, 0.5),
 		})
-	set_process(true)
+
+
+func _spawn_dust(rng: RandomNumberGenerator) -> void:
+	_life_sec = 0.95
+	for i in range(12):
+		var ang := rng.randf_range(0.0, TAU)
+		var dist := rng.randf_range(8.0, 46.0)
+		_puffs.append({
+			"pos": Vector2(cos(ang), sin(ang) * 0.62) * dist,
+			"radius": rng.randf_range(36.0, 78.0),
+			"delay": rng.randf_range(0.0, 0.1),
+			"life": rng.randf_range(0.5, 0.88),
+			"rise": rng.randf_range(28.0, 72.0),
+			"drift": rng.randf_range(-28.0, 28.0),
+			"shade": rng.randf_range(0.42, 0.7),
+		})
+	for i in range(8):
+		var ang := rng.randf_range(-PI, 0.0)
+		_flecks.append({
+			"vel": Vector2(cos(ang), sin(ang)) * rng.randf_range(55.0, 140.0),
+			"size": rng.randf_range(4.0, 9.0),
+			"life": rng.randf_range(0.28, 0.52),
+			"shade": rng.randf_range(0.3, 0.5),
+		})
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	queue_redraw()
-	if _t >= LIFE_SEC:
+	if _t >= _life_sec:
 		queue_free()
 
 
 func _draw() -> void:
-	if _t < 0.32:
+	if not _dust_only and _t < 0.32:
 		var flash := 1.0 - (_t / 0.32)
 		_draw_soft(Vector2.ZERO, 78.0 + _t * 300.0, Color(1.0, 0.58, 0.18, 0.62 * flash))
 		_draw_soft(Vector2(0, -10), 32.0 + _t * 150.0, Color(1.0, 0.95, 0.80, 0.85 * flash))
-	if _t < 1.05:
+	if not _dust_only and _t < 1.05:
 		var core := 1.0 - (_t / 1.05)
 		_draw_soft(Vector2(0, -24.0 - _t * 40.0), 100.0 + _t * 80.0, Color(0.42, 0.40, 0.37, 0.72 * core))
+	elif _dust_only and _t < 0.4:
+		var puff := 1.0 - (_t / 0.4)
+		_draw_soft(Vector2.ZERO, 34.0 + _t * 160.0, Color(0.42, 0.39, 0.35, 0.82 * puff))
+		_draw_soft(Vector2(8, -12), 22.0 + _t * 90.0, Color(0.5, 0.47, 0.42, 0.55 * puff))
 	for puff in _puffs:
 		var local := _t - float(puff.delay)
 		var life := float(puff.life)
