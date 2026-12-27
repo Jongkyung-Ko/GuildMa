@@ -2881,7 +2881,7 @@ func dismiss_guild_member(member_id: String) -> bool:
 	_sync_hunt_in_party_flags()
 	_sync_mine_workers()
 	guild_roster_removed.emit()
-	emit_message("%s 을(를) 해고했습니다. 여관에서 다시 고용할 수 있습니다." % str(former.get("name", member_id)))
+	emit_message("%s 해고 완료" % str(former.get("name", member_id)))
 	save_game()
 	state_changed.emit()
 	return true

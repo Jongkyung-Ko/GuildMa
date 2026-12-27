@@ -14,9 +14,11 @@ var _reset_list_scroll := false
 var _resize_pending := false
 var _demo_view: VBoxContainer
 var _skill_cards: Dictionary = {}
+var _dismiss_notice := ""
 
 
 func setup(member_id: String = "") -> void:
+	_dismiss_notice = ""
 	_job_filter = ""
 	_show_animation = false
 	_reset_list_scroll = true
@@ -266,6 +268,7 @@ func _select_member(member_id: String) -> void:
 	if member_id == _focus_id:
 		return
 	_focus_id = member_id
+	_dismiss_notice = ""
 	GameState.select_guild_member(member_id)
 	_selected_skill = ""
 	_rebuild()
@@ -316,7 +319,13 @@ func _rebuild() -> void:
 	var count := _text("%d / %d명" % [members.size(), _all_members().size()], 12, 16, INK_DIM)
 	count.name = "MemberCount"
 	head.add_child(count)
-	head.add_child(_spacer())
+	if _dismiss_notice != "":
+		var notice := _single(_text(_dismiss_notice, 13, 17, Color(0.55, 0.95, 0.62)))
+		notice.name = "DismissNotice"
+		notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		head.add_child(notice)
+	else:
+		head.add_child(_spacer())
 	head.add_child(_text("정렬", 12, 16, INK_DIM))
 	var sorts := _box(false, 4)
 	head.add_child(sorts)
@@ -577,9 +586,11 @@ func _confirm_dismiss(mid: String) -> void:
 		if str(visible_members[i].get("id", "")) == mid:
 			idx = i
 			break
+	var dismissed_name := str(GameState.get_member_by_id(mid).get("name", mid))
 	if not GameState.dismiss_guild_member(mid):
 		_rebuild()
 		return
+	_dismiss_notice = "%s 해고 완료 · 여관에서 재고용 가능" % dismissed_name
 	var remaining := _visible_members()
 	_focus_id = ""
 	if not remaining.is_empty():

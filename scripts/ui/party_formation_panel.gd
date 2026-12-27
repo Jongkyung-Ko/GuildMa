@@ -69,6 +69,7 @@ var _filter_job: String = "all"
 var _filter_outside_party: bool = false
 var _focus_id: String = ""
 var _selected_slot: int = -1
+var _disband_notice: String = ""
 var _dense: bool = false
 var _layouting_board: bool = false
 var _shell_lock: Vector2 = Vector2.ZERO
@@ -107,6 +108,7 @@ func _apply_shell_size(fsize: Vector2) -> void:
 
 
 func setup(kind: String = "p1") -> void:
+	_disband_notice = ""
 	_selected_slot = -1
 	GameState.ensure_open_party_slot()
 	party_kind = GameState.resolve_party_id(kind)
@@ -123,6 +125,7 @@ func setup(kind: String = "p1") -> void:
 
 
 func restore_view_state(state: Dictionary) -> void:
+	_disband_notice = ""
 	_sort_mode = str(state.get("sort_mode", _sort_mode))
 	_filter_job = str(state.get("filter_job", _filter_job))
 	_filter_outside_party = bool(state.get("filter_outside_party", _filter_outside_party))
@@ -288,6 +291,14 @@ func _build_tabs_row() -> Control:
 	row.add_theme_constant_override("separation", 8)
 	row.add_child(_icon(ICON_COMBAT, 22 if not _dense else 18))
 	var title := _lbl("길드 파티 편성", 16 if not _dense else 13, GOLD_BRIGHT)
+	title.name = "FormationTitle"
+	if _disband_notice != "":
+		title.text = _disband_notice
+		title.add_theme_font_size_override("font_size", 20 if _dense else 16)
+		title.add_theme_color_override("font_color", Color(0.55, 0.95, 0.62))
+		title.clip_text = true
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		title.tooltip_text = _disband_notice
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
 	var kind_opt := OptionButton.new()
@@ -355,15 +366,13 @@ func _on_disband_party() -> void:
 
 
 func _confirm_disband(pid: String) -> void:
-	var ids := GameState.list_guild_party_ids()
-	var idx := ids.find(pid)
+	var label := GameState.guild_party_label(pid)
+	var count := GameState.get_guild_party(pid).size()
 	if not GameState.disband_guild_party(pid):
 		return
-	var remaining := GameState.list_guild_party_ids()
-	if remaining.has(pid):
-		party_kind = pid
-	else:
-		party_kind = str(remaining[clampi(idx, 0, remaining.size() - 1)])
+	## Show the lord's party, whose name differs from the renumbered remaining parties.
+	party_kind = GameState.expedition_party_id
+	_disband_notice = "%s 해산 완료 · 길드원 %d명 대기 · 현재 %s" % [label, count, GameState.guild_party_label(party_kind)]
 	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 	_selected_slot = -1
 	_rebuild()
@@ -1523,6 +1532,14 @@ func _toggle_draft(member_id: String) -> void:
 func _switch_kind(kind: String) -> void:
 	if kind == party_kind:
 		return
+	if _disband_notice != "":
+		_disband_notice = ""
+		var title := find_child("FormationTitle", true, false) as Label
+		if title:
+			title.text = "길드 파티 편성"
+			title.tooltip_text = ""
+			title.add_theme_font_size_override("font_size", 14 if _dense else 16)
+			title.add_theme_color_override("font_color", GOLD_BRIGHT)
 	party_kind = GameState.resolve_party_id(kind)
 	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 	_selected_slot = -1
