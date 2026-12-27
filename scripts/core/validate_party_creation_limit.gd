@@ -180,6 +180,9 @@ func _run() -> void:
 		var listener := func(): changes["count"] = int(changes["count"]) + 1
 		gs.connect("state_changed", listener)
 		var button := duty.find_child("DutyEvenButton", true, false) as Button
+		# Pause the clock so only the distribution itself changes state.
+		var was_playing := bool(gs.get("is_playing"))
+		gs.set("is_playing", false)
 		var started_at := Time.get_ticks_msec()
 		if DisplayServer.get_name() == "headless":
 			button.pressed.emit()
@@ -187,6 +190,7 @@ func _run() -> void:
 			await _click(button)
 		print("distribution ms ", Time.get_ticks_msec() - started_at)
 		gs.disconnect("state_changed", listener)
+		gs.set("is_playing", was_playing)
 		await _wait()
 
 		var running := 0
@@ -219,6 +223,7 @@ func _run() -> void:
 		hall.call("_open_formation", "p10")
 		await _wait()
 		panel = hall.get("_formation")
+		panel.call("setup", "p10")
 		_check(_parties().size() == 10, tag + " opening full parties without recruits adds nothing")
 		_select_new(panel)
 		await _wait()
