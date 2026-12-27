@@ -201,7 +201,7 @@ func _physics_process(delta: float) -> void:
 			return
 		if _can_enter_tower() and float(field.tower_hp()) > 0.0:
 			var keep_center: Vector2 = Zones.TOWER_CENTER
-			if position.distance_to(keep_center) <= maxf(attack_range, 120.0) or (Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12):
+			if _in_keep_strike_range():
 				_face_pos(keep_center)
 				_swing_at_tower()
 			else:
@@ -218,6 +218,13 @@ func _physics_process(delta: float) -> void:
 	var foe = _pick_foe()
 	var eng = _pick_engine()
 	var eng_range := _structure_range()
+	## Keep shots beat distant garrison fights so archers/mages still fire at the statue.
+	if _is_ranged_unit() and _should_break_tower() and _in_keep_strike_range():
+		var foe_on_keep := foe != null and position.distance_to(foe.position) <= attack_range * 0.5
+		if not foe_on_keep:
+			_face_pos(Zones.TOWER_CENTER)
+			_swing_at_tower()
+			return
 	if _is_ranged_unit() and eng != null and position.distance_to(eng.position) <= eng_range:
 		var foe_close := foe != null and position.distance_to(foe.position) <= attack_range * 0.5
 		if not foe_close:
@@ -249,7 +256,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _should_break_tower():
 		var keep := Zones.TOWER_CENTER
-		if position.distance_to(keep) <= maxf(attack_range, 120.0) or (Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12):
+		if _in_keep_strike_range():
 			_face_pos(keep)
 			_swing_at_tower()
 			return
@@ -450,6 +457,19 @@ func _structure_range() -> float:
 	if _is_ranged_unit():
 		return maxf(attack_range * 1.85, 380.0)
 	return attack_range
+
+
+func _tower_aim() -> Vector2:
+	return Zones.TOWER_CENTER + Vector2(0, -48)
+
+
+func _in_keep_strike_range() -> bool:
+	var keep := Zones.TOWER_CENTER
+	if _is_ranged_unit():
+		return position.distance_to(keep) <= _structure_range() or Zones.in_tower(position)
+	return position.distance_to(keep) <= maxf(attack_range, 120.0) or (
+		Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12
+	)
 
 
 func _pick_engine():
@@ -988,38 +1008,38 @@ func _face_pos(where: Vector2) -> void:
 
 
 func _apply_pending_damage() -> void:
-	## Gate / engine swings have no CombatCharacter target, so the base apply would no-op.
-	if (_hitting_gate or _pending_engine != null) and not _damage_applied:
+	## Gate / engine / keep swings have no CombatCharacter target, so the base apply would no-op.
+	if (_hitting_gate or _pending_engine != null or _hitting_tower) and not _damage_applied:
 		var dmg := _pending_damage
 		var eng = _pending_engine
 		var hitting_gate := _hitting_gate
+		var hitting_tower := _hitting_tower
 		var kind := _structure_shot_kind()
 		_hitting_gate = false
 		_pending_engine = null
+		_hitting_tower = false
 		_damage_applied = true
 		_pending_damage = 0.0
 		_pending_target = null
 		if kind != "":
 			var aim := _gate_aim()
 			var hit := Callable(self, "_on_gate_shot_hit").bind(dmg)
-			if eng != null and is_instance_valid(eng):
+			if hitting_tower:
+				aim = _tower_aim()
+				hit = Callable(self, "_on_tower_shot_hit").bind(dmg)
+			elif eng != null and is_instance_valid(eng):
 				aim = eng.position + Vector2(0, -42)
 				hit = Callable(self, "_on_engine_shot_hit").bind(eng, dmg)
 			_launch_structure_shot(aim, dmg, kind, hit)
+			return
+		if hitting_tower:
+			if field != null and dmg > 0.0:
+				field.damage_tower(dmg)
 			return
 		if eng != null and is_instance_valid(eng) and eng.has_method("take_damage"):
 			eng.take_damage(dmg, self, {"ranged": false})
 		elif hitting_gate and field != null and dmg > 0.0:
 			field.damage_gate(gate_id, dmg, siege_side == "lord" and str(field.lord_policy) == "attack")
-		return
-	if _hitting_tower and not _damage_applied:
-		var tower_dmg := _pending_damage
-		_hitting_tower = false
-		_damage_applied = true
-		_pending_damage = 0.0
-		_pending_target = null
-		if field != null and tower_dmg > 0.0:
-			field.damage_tower(tower_dmg)
 		return
 	super._apply_pending_damage()
 
@@ -1036,6 +1056,11 @@ func _on_gate_shot_hit(dmg: float) -> void:
 func _on_engine_shot_hit(eng, dmg: float) -> void:
 	if eng != null and is_instance_valid(eng) and eng.has_method("take_damage") and dmg > 0.0:
 		eng.take_damage(dmg, self, {"ranged": true, "magic": job == "mage"})
+
+
+func _on_tower_shot_hit(dmg: float) -> void:
+	if field != null and dmg > 0.0:
+		field.damage_tower(dmg)
 
 
 func _launch_structure_shot(aim: Vector2, dmg: float, kind: String, on_hit: Callable) -> void:
@@ -1065,9 +1090,13 @@ func _swing_at_tower() -> void:
 	if not _can_start_attack():
 		return
 	_hitting_tower = true
+	_pending_engine = null
+	_hitting_gate = false
 	_arm_attack_cooldown()
 	_pending_target = null
 	_pending_damage = maxf(1.0, atk * 0.1)
+	if job == "mage":
+		_pending_damage = maxf(1.0, matk * 0.12)
 	_pending_heal = false
 	_damage_applied = false
 	_attack_elapsed = 0.0

@@ -181,6 +181,7 @@ func _run() -> void:
 	else:
 		_pass("destroy smoke spawned")
 
+	await _test_keep_shots(field, battle, actors)
 	_finish()
 
 
@@ -237,6 +238,72 @@ func _make_ranged(field, actors: Node, kind: String):
 	f.position = Vector2(2145, 2400)
 	f.global_position = f.position
 	return f
+
+
+func _test_keep_shots(field, battle, actors: Node) -> void:
+	## Central keep (중앙 탑) must fire the same visible bolts as a gate.
+	battle.gate_hp["중문"] = 0.0
+	field.commands["중문"] = "공격"
+	field.fighting = true
+	for leftover in actors.get_children():
+		var n := str(leftover.name)
+		if leftover is CombatProjectile or n.begins_with("HitDust") or n.begins_with("EngineBreachFx"):
+			leftover.queue_free()
+	await process_frame
+	var keep_archer = _make_ranged(field, actors, "archer")
+	keep_archer.name = "KeepArcher"
+	keep_archer.position = Vector2(2154, 1680)
+	keep_archer.global_position = keep_archer.position
+	var keep_mage = _make_ranged(field, actors, "mage")
+	keep_mage.name = "KeepMage"
+	keep_mage.position = Vector2(2000, 1600)
+	keep_mage.global_position = keep_mage.position
+	keep_archer._hitting_tower = true
+	keep_archer._pending_damage = 18.0
+	keep_archer._damage_applied = false
+	keep_archer._apply_pending_damage()
+	keep_mage._hitting_tower = true
+	keep_mage._pending_damage = 22.0
+	keep_mage._damage_applied = false
+	keep_mage._apply_pending_damage()
+	await process_frame
+	var bolts := _count_combat_projectiles(actors)
+	if bolts < 2:
+		_fail("keep archer/mage shots missing (saw %d)" % bolts)
+	else:
+		_pass("keep archer+mage shots=%d" % bolts)
+	var hp_before := float(battle.tower_hp)
+	var shot = _find_combat_projectile(actors)
+	if shot != null and shot.has_method("_impact"):
+		shot._impact()
+	else:
+		field.damage_tower(18.0)
+	await process_frame
+	if float(battle.tower_hp) >= hp_before - 0.5:
+		_fail("keep shot did not chip tower HP")
+	else:
+		_pass("keep shot chipped tower HP %.0f→%.0f" % [hp_before, float(battle.tower_hp)])
+	if _count_named(actors, "HitDust") <= 0:
+		_fail("keep hit dust missing")
+	else:
+		_pass("keep hit dust spawned")
+	field.damage_tower(float(battle.tower_hp) + 50.0)
+	await process_frame
+	await process_frame
+	if float(battle.tower_hp) > 0.0:
+		_fail("keep survived lethal damage (hp=%.0f)" % float(battle.tower_hp))
+	else:
+		_pass("keep collapsed on 0 HP")
+	var smoke := 0
+	for c in actors.get_children():
+		if c.get_script() == BreachFxScript:
+			smoke += 1
+		elif str(c.name).begins_with("EngineBreachFx") or str(c.name).begins_with("GateBreachFx"):
+			smoke += 1
+	if smoke <= 0:
+		_fail("keep destroy smoke missing")
+	else:
+		_pass("keep destroy smoke spawned (%d)" % smoke)
 
 
 func _finish() -> void:
