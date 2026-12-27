@@ -84,6 +84,8 @@ var _member_grid: GridContainer
 var _slot_hosts: Array = []  ## Controls for slots 0..4
 var _lbl_count: Label
 var _lbl_cp: Label
+var _lbl_live_cp: Label
+var _lbl_live_cp_delta: Label
 var _lbl_front: Label
 var _lbl_back: Label
 var _lbl_type: Label
@@ -154,6 +156,7 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	resized.connect(_on_resized)
+	GameState.state_changed.connect(_on_cp_state_changed)
 
 
 func _on_resized() -> void:
@@ -933,7 +936,9 @@ func _make_member_card(m: Dictionary) -> Control:
 	var cp_row := HBoxContainer.new()
 	cp_row.add_theme_constant_override("separation", 2)
 	cp_row.add_child(_icon(ICON_COMBAT, 11))
-	cp_row.add_child(_lbl("CP %s" % GameState.format_combat_power(cp), 10 if _dense else 9, GOLD_BRIGHT))
+	var cp_label := _lbl("CP %s" % GameState.format_combat_power(cp), 10 if _dense else 9, GOLD_BRIGHT)
+	cp_label.name = "MemberCP"
+	cp_row.add_child(cp_label)
 	vb.add_child(cp_row)
 
 	var btn := Button.new()
@@ -999,7 +1004,20 @@ func _build_placement_column() -> Control:
 
 	var title_row := HBoxContainer.new()
 	title_row.add_child(_icon(ICON_PARTY, 20))
-	title_row.add_child(_lbl("현재 파티 배치", 14 if not _dense else 12, GOLD_BRIGHT))
+	var placement_title := _lbl("현재 파티 배치", 14 if not _dense else 12, GOLD_BRIGHT)
+	placement_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(placement_title)
+	_lbl_live_cp = _lbl("파티 CP 0", 18 if not _dense else 13, GOLD_BRIGHT)
+	_lbl_live_cp.name = "FormationLiveCP"
+	_lbl_live_cp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_live_cp.mouse_filter = Control.MOUSE_FILTER_PASS
+	title_row.add_child(_lbl_live_cp)
+	_lbl_live_cp_delta = _lbl("", 14 if not _dense else 12, INK_DIM)
+	_lbl_live_cp_delta.name = "FormationLiveCPDelta"
+	_lbl_live_cp_delta.mouse_filter = Control.MOUSE_FILTER_PASS
+	_lbl_live_cp_delta.tooltip_text = "저장된 편성과 비교한 CP 변화"
+	_lbl_live_cp_delta.visible = false
+	title_row.add_child(_lbl_live_cp_delta)
 	vb.add_child(title_row)
 	vb.add_child(_lbl("ⓘ 두 멤버 선택: 위치 교환 · X: 파티에서 제외", 11 if not _dense else 10, INK))
 
@@ -1736,14 +1754,12 @@ func _update_summary_labels() -> void:
 			_lbl_count.text = "%d/%d" % [n, max_n]
 		elif n == 0:
 			_lbl_count.text = "0/%d" % max_n
-	var cp_sum := 0
 	var front_n := 0
 	var back_n := 0
 	for i in _draft_ids.size():
 		if _slot_member(i) == "":
 			continue
 		var m: Dictionary = GameState.get_member_by_id(str(_draft_ids[i]))
-		cp_sum += int(GameState.get_member_combat_power_value(m))
 		var job := str(m.get("job", ""))
 		if i < 3:
 			front_n += 1
@@ -1751,8 +1767,7 @@ func _update_summary_labels() -> void:
 			back_n += 1
 		if job in BACK_JOBS and i < 3:
 			pass
-	if _lbl_cp:
-		_lbl_cp.text = GameState.format_combat_power(cp_sum) if n > 0 else "0"
+	_update_live_cp()
 	if _lbl_front:
 		_lbl_front.text = "%d 명" % mini(front_n, 3)
 	if _lbl_back:
@@ -1768,6 +1783,45 @@ func _update_summary_labels() -> void:
 			for mid in assigned:
 				lv_sum += int(GameState.get_member_by_id(str(mid)).get("level", 1))
 			avg.text = "Lv.%d" % int(round(float(lv_sum) / float(n)))
+
+
+## Show the same party CP as the guild hall, using the unsaved draft.
+func _update_live_cp() -> void:
+	var assigned := _draft_members()
+	var power: Dictionary = GameState.compute_party_combat_power(assigned)
+	var cp := int(power.get("party_cp", 0))
+	var saved_cp := int(GameState.compute_party_combat_power(GameState.get_guild_party(party_kind)).get("party_cp", 0))
+	var delta := cp - saved_cp
+	var tip := "개인 CP 합계 %s · 조합 보너스 %s" % [
+		GameState.format_combat_power(int(power.get("sum_cp", 0))),
+		PartyPowerCalculator.format_bonus_percent(float(power.get("bonus_frac", 0.0))),
+	]
+	if _lbl_cp and is_instance_valid(_lbl_cp):
+		_lbl_cp.text = GameState.format_combat_power(cp)
+		_lbl_cp.tooltip_text = tip
+	if _lbl_live_cp and is_instance_valid(_lbl_live_cp):
+		_lbl_live_cp.text = "파티 CP %s" % GameState.format_combat_power(cp)
+		_lbl_live_cp.tooltip_text = tip
+	if _lbl_live_cp_delta and is_instance_valid(_lbl_live_cp_delta):
+		_lbl_live_cp_delta.visible = delta != 0
+		var sign_text := "+" if delta > 0 else "-"
+		_lbl_live_cp_delta.text = "(%s%s)" % [sign_text, GameState.format_combat_power(absi(delta))]
+		_lbl_live_cp_delta.add_theme_color_override(
+			"font_color",
+			Color(0.45, 0.90, 0.55) if delta > 0 else Color(1.0, 0.48, 0.43)
+		)
+
+
+func _on_cp_state_changed() -> void:
+	if not is_visible_in_tree() or get_child_count() == 0:
+		return
+	_update_live_cp()
+	if _member_grid and is_instance_valid(_member_grid):
+		for card in _member_grid.get_children():
+			var cp_label := card.find_child("MemberCP", true, false) as Label
+			if cp_label:
+				var m: Dictionary = GameState.get_member_by_id(str(card.get_meta("member_id", "")))
+				cp_label.text = "CP %s" % GameState.format_combat_power(int(GameState.get_member_combat_power_value(m)))
 
 
 func _party_type_label() -> String:
