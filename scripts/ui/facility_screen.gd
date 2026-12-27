@@ -447,7 +447,7 @@ func _build_inn() -> void:
 			btn.text = "명성 부족 (%d)" % need_rep
 			btn.disabled = true
 		else:
-			btn.text = "영입 (%d G)" % int(adv.get("contract"))
+			btn.text = ("재고용 (%d G)" if bool(adv.get("dismissed", false)) else "영입 (%d G)") % int(adv.get("contract"))
 			btn.disabled = false
 		UIStyle.apply_button(btn)
 		var adv_copy: Dictionary = adv.duplicate(true)

@@ -96,17 +96,14 @@ func _run() -> void:
 		if hall == null:
 			printerr("hall missing ", tag)
 			continue
-		hall.call("_open_formation", dispatch)
+		hall.call("_open_duty_panel")
 		for _f in 12:
 			await process_frame
-		var panel = hall.get("_formation")
-		if panel and panel.has_method("_sync_duty_controls"):
-			panel.call("_sync_duty_controls")
-		var start_b := hall.find_child("DutyStartButton", true, false) as Button
-		if start_b == null:
-			printerr("missing formation result button ", tag)
+		var duty_panel = hall.get("_duty_panel")
+		if duty_panel == null:
+			printerr("missing duty panel ", tag)
 		else:
-			start_b.emit_signal("pressed")
+			duty_panel.emit_signal("result_requested", dispatch)
 		for _r in 8:
 			await process_frame
 		await create_timer(0.15).timeout

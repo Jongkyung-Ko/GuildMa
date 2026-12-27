@@ -204,12 +204,7 @@ func _run() -> void:
 
 		panel.call("_switch_kind", "p2")
 		await _wait()
-		var duty := panel.find_child("DutyOption", true, false) as OptionButton
-		var has_defend := false
-		for i in duty.item_count:
-			if str(duty.get_item_metadata(i)) == "defend":
-				has_defend = true
-		_check(not has_defend and duty.item_count == 5, tag + " formation duty list excludes defense")
+		_check(panel.find_child("DutyBlock", true, false) == null and panel.find_child("DutyOption", true, false) == null, tag + " formation has no duty assignment controls")
 		_check(not bool(gs.call("set_party_duty", "p2", "defend", "guild")), tag + " defense duty cannot be assigned")
 		await _capture("formation_" + tag)
 

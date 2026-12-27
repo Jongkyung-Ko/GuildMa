@@ -58,10 +58,10 @@ func _check_panel_mount() -> void:
 		return
 	_pass("formation panel visible")
 
-	if panel.find_child("SummaryTiles", true, false) == null and panel.find_child("DutyRow", true, false) == null:
-		_fail("summary strip missing")
+	if panel.find_child("FormationLiveCP", true, false) == null:
+		_fail("live CP missing")
 	else:
-		_pass("summary or duty row mounted")
+		_pass("live CP mounted")
 	if panel.find_child("FormationStage", true, false) == null:
 		_fail("formation stage missing")
 	else:
@@ -76,10 +76,10 @@ func _check_panel_mount() -> void:
 		_pass("member card portrait present")
 
 	var count_l := panel.find_child("PartyCountValue", true, false) as Label
-	if count_l == null and panel.find_child("DutyRow", true, false) == null:
-		_fail("party count label missing")
+	if count_l == null and bool(panel.get("_dense")):
+		_pass("dense formation uses live CP")
 	elif count_l == null:
-		_pass("dense formation uses duty row instead of summary count")
+		_fail("party count label missing")
 	else:
 		_pass("party count label present (%s)" % count_l.text)
 
