@@ -19,6 +19,7 @@ const DETAIL_ICON_OF_TILE := 1.58
 const SLOT_OF_TILE := 0.90
 const BOTTOM_FACE_OF_TILE := 0.84
 const COLS := 8
+const FILTERS := ["all", "weapon", "armor", "accessory", "consumable", "material", "siege"]
 
 
 static func mount(parent: Control, host: Node) -> void:
@@ -37,6 +38,7 @@ class WarehousePanelRoot extends Control:
 	var selected_sockets: Array = []
 	var member_id: String = ""
 	var focus_slot: String = ""
+	var category: String = "all"
 	var _grid: GridContainer
 	var _detail_body: VBoxContainer
 	var _detail_panel: PanelContainer
@@ -73,7 +75,10 @@ class WarehousePanelRoot extends Control:
 	var _name_fs: int = 13
 	var _body_fs: int = 13
 	var _title_fs: int = 18
+	var _filter_fs: int = 15
+	var _filter_h: float = 34.0
 	var _grid_center: CenterContainer
+	var _filter_buttons: Dictionary = {}
 
 	func build() -> void:
 		name = "WarehousePanelRoot"
@@ -148,8 +153,10 @@ class WarehousePanelRoot extends Control:
 		_gap = 4 if short else 6
 		_hsep = _gap
 		_cols = COLS
-		_name_fs = 12 if short else 15
-		_name_h = 16.0 if short else 20.0
+		_name_fs = 14 if short else 15
+		_name_h = 18.0 if short else 20.0
+		_filter_h = 34.0 if short else 42.0
+		_filter_fs = 16 if short else 19
 		# Wide expanded canvases get a wider detail column so the item grid
 		# does not open huge gaps between the eight tiles.
 		var detail_frac := 0.246 if panel.x < 1180.0 else 0.28
@@ -166,7 +173,7 @@ class WarehousePanelRoot extends Control:
 			_bottom_face_sz = maxf(36.0, floorf(tile * BOTTOM_FACE_OF_TILE))
 			_slot = maxf(32.0, floorf(tile * SLOT_OF_TILE))
 			var bottom_h := maxf(_bottom_face_sz, _slot) + 8.0
-			var grid_h := panel.y - (_strip_h + 10.0) - bottom_h - float(_gap) * 2.0 - 2.0
+			var grid_h := panel.y - (_strip_h + 10.0) - (_filter_h + 4.0) - bottom_h - float(_gap) * 3.0 - 2.0
 			var tile_h: float = floorf((grid_h - 16.0 - float(_gap) * (rows_want - 1.0)) / rows_want)
 			var tile_w: float = floorf((grid_w - float(_gap) * float(COLS - 1)) / float(COLS))
 			tile = minf(tile_w, tile_h)
@@ -182,10 +189,10 @@ class WarehousePanelRoot extends Control:
 		_bottom_face_sz = maxf(36.0, floorf(_tile * BOTTOM_FACE_OF_TILE))
 		_slot = maxf(32.0, floorf(_tile * SLOT_OF_TILE))
 		_hole = maxf(18.0, floorf(_tile * 0.34))
-		_name_fs = 12 if short or _tile < 74.0 else 15
+		_name_fs = 14 if short else (15 if _tile < 74.0 else 16)
 		_body_fs = 15 if _detail_w >= 250.0 else 13
 		_title_fs = 22 if _detail_w >= 250.0 else 17
-		_fit_key = "%d:%d:%d:%d:%d:%d:%d" % [int(panel.x), int(panel.y), int(_tile), int(_card_w), _hsep, int(_detail_w), _badge_fs()]
+		_fit_key = "%d:%d:%d:%d:%d:%d:%d:%d" % [int(panel.x), int(panel.y), int(_tile), int(_card_w), _hsep, int(_detail_w), _badge_fs(), int(_filter_h)]
 
 	func _on_resized() -> void:
 		if _fitting:
@@ -221,6 +228,7 @@ class WarehousePanelRoot extends Control:
 		left.add_theme_constant_override("separation", _gap)
 		mid.add_child(left)
 		left.add_child(_build_member_strip())
+		left.add_child(_build_filter_row())
 		left.add_child(_build_grid_panel())
 		mid.add_child(_build_detail_panel())
 		root.add_child(_build_bottom_bar())
@@ -263,6 +271,79 @@ class WarehousePanelRoot extends Control:
 		_member_scroll.add_child(_member_list)
 		panel.add_child(_member_scroll)
 		return panel
+
+	func _build_filter_row() -> Control:
+		var row := HBoxContainer.new()
+		row.name = "WarehouseCategoryRow"
+		row.add_theme_constant_override("separation", 6 if _filter_h < 36.0 else 8)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.custom_minimum_size = Vector2(0, _filter_h)
+		_filter_buttons.clear()
+		for cat in FILTERS:
+			var cat_id := str(cat)
+			var btn := Button.new()
+			btn.name = "WarehouseCat_%s" % cat_id
+			btn.text = ItemUI.category_label(cat_id)
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.custom_minimum_size = Vector2(0, _filter_h)
+			btn.clip_text = false
+			UIStyle.apply_button(btn)
+			btn.custom_minimum_size = Vector2(0, _filter_h)
+			btn.add_theme_font_size_override("font_size", _filter_fs)
+			var picked := cat_id
+			btn.pressed.connect(func():
+				_set_category(picked)
+			)
+			_filter_buttons[cat_id] = btn
+			row.add_child(btn)
+		_paint_filters()
+		return row
+
+	func _filter_style(selected: bool) -> StyleBoxFlat:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.72, 0.54, 0.22, 1) if selected else Color(0.07, 0.07, 0.11, 1)
+		s.border_color = Color(0.86, 0.68, 0.30, 1) if selected else Color(0.62, 0.48, 0.22, 1)
+		s.set_border_width_all(2)
+		s.set_corner_radius_all(10)
+		s.content_margin_left = 4
+		s.content_margin_right = 4
+		s.content_margin_top = 2
+		s.content_margin_bottom = 2
+		return s
+
+	func _paint_filters() -> void:
+		for cat in _filter_buttons.keys():
+			var btn: Button = _filter_buttons[cat]
+			if btn == null or not is_instance_valid(btn):
+				continue
+			var on := str(cat) == category
+			var style := _filter_style(on)
+			btn.add_theme_stylebox_override("normal", style)
+			btn.add_theme_stylebox_override("hover", _filter_style(true) if on else style)
+			btn.add_theme_stylebox_override("pressed", _filter_style(true))
+			btn.add_theme_stylebox_override("focus", style)
+			btn.add_theme_color_override("font_color", Color(0.12, 0.08, 0.03) if on else UIStyle.TEXT)
+			btn.add_theme_color_override("font_hover_color", Color(0.12, 0.08, 0.03) if on else UIStyle.GOLD_BRIGHT)
+			btn.add_theme_color_override("font_pressed_color", Color(0.12, 0.08, 0.03))
+			btn.add_theme_font_size_override("font_size", _filter_fs)
+
+	func _set_category(cat: String) -> void:
+		if category == cat:
+			return
+		category = cat
+		if selected_id != "" and not _item_matches_filter(selected_id):
+			selected_id = ""
+			selected_enhance = 0
+			selected_sockets = []
+		focus_slot = ""
+		call_deferred("_refresh")
+
+	func _item_matches_filter(item_id: String) -> bool:
+		if category == "" or category == "all":
+			return true
+		var item := GameState.get_item(item_id)
+		return str(item.get("category", "")) == category
 
 	func _build_grid_panel() -> Control:
 		var panel := PanelContainer.new()
@@ -407,6 +488,7 @@ class WarehousePanelRoot extends Control:
 		_refreshing = true
 		_remember_scroll()
 		_ensure_selection()
+		_paint_filters()
 		_populate_members()
 		_populate_slots()
 		_populate_grid()
@@ -417,7 +499,7 @@ class WarehousePanelRoot extends Control:
 		call_deferred("_apply_tile_sizes")
 
 	func _ensure_selection() -> void:
-		if selected_id != "" and GameState.inventory_qty(selected_id, selected_enhance) > 0:
+		if selected_id != "" and GameState.inventory_qty(selected_id, selected_enhance) > 0 and _item_matches_filter(selected_id):
 			selected_sockets = _inventory_sockets(selected_id, selected_enhance)
 			return
 		selected_id = ""
@@ -426,7 +508,10 @@ class WarehousePanelRoot extends Control:
 		for e in GameState.inventory:
 			if int(e.get("qty", 0)) <= 0:
 				continue
-			selected_id = str(e.get("id", ""))
+			var item_id := str(e.get("id", ""))
+			if not _item_matches_filter(item_id):
+				continue
+			selected_id = item_id
 			selected_enhance = int(e.get("enhance", 0))
 			selected_sockets = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
 			return
@@ -594,6 +679,8 @@ class WarehousePanelRoot extends Control:
 			var item := GameState.get_item(str(e.get("id", "")))
 			if item.is_empty():
 				continue
+			if not _item_matches_filter(str(item.get("id", ""))):
+				continue
 			any = true
 			var id := str(item.get("id", ""))
 			var enhance := int(e.get("enhance", 0))
@@ -603,7 +690,8 @@ class WarehousePanelRoot extends Control:
 			var socks: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
 			_grid.add_child(_make_tile(item, enhance, qty, socks, serial))
 		if not any:
-			_grid.add_child(UIStyle.label("보관 중인 아이템이 없습니다.", 13, UIStyle.TEXT_DIM))
+			var empty := "보관 중인 아이템이 없습니다." if category == "all" else "이 종류의 아이템이 없습니다."
+			_grid.add_child(UIStyle.label(empty, 13, UIStyle.TEXT_DIM))
 
 	func _make_tile(item: Dictionary, enhance: int, qty: int, sockets: Array, serial: int) -> Control:
 		var id := str(item.get("id", ""))

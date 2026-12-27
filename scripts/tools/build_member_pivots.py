@@ -18,14 +18,19 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 DRAFTS = ROOT / "assets/sprites/characters/motion_drafts"
+LOOK_KITS = ROOT / "assets/sprites/characters/look_kits"
 PIVOTS = ROOT / "data/combat/sprite_pivots.json"
 
 ALPHA = 40
 # Head-to-foot height every bench member is scaled to, in sheet px. The lord
 # sheet stands 91 px tall, so the bench lines up with the party leader.
 TARGET_BODY = 92.0
-# Dwarves stay shorter, like the lead tank (82 px).
-TARGET_OVERRIDE = {"tank_orin": 84.0}
+# Dwarves stay shorter, like the lead tank (82 px). Heavy look-kit tanks reuse that short sheet.
+TARGET_OVERRIDE = {
+	"tank_orin": 84.0,
+	"elf_tank_heavy": 84.0,
+	"orc_tank_heavy": 84.0,
+}
 FOOT_ROWS = 4
 # Cast origin: the leading edge of the upper body (staff head, torch, raised hand).
 MUZZLE_BAND = 0.6
@@ -85,11 +90,16 @@ def measure(folder: Path) -> dict:
 def main() -> None:
 	doc = json.loads(PIVOTS.read_text(encoding="utf-8"))
 	members = {}
-	for folder in sorted(p for p in DRAFTS.iterdir() if (p / "combat_00.png").exists()):
+	folders = []
+	if DRAFTS.is_dir():
+		folders.extend(p for p in DRAFTS.iterdir() if (p / "combat_00.png").exists())
+	if LOOK_KITS.is_dir():
+		folders.extend(p for p in LOOK_KITS.iterdir() if (p / "combat_00.png").exists())
+	for folder in sorted(folders, key=lambda p: p.name):
 		row = measure(folder)
 		members[folder.name] = row
 		print(
-			f"{folder.name:14s} pivot {row['pivot']} body {row['body_height']:3d} "
+			f"{folder.name:16s} pivot {row['pivot']} body {row['body_height']:3d} "
 			f"scale {row['scale']} muzzle {row['muzzle']}"
 		)
 	doc["version"] = max(int(doc.get("version", 0)), 8)

@@ -175,6 +175,9 @@ func go_mission(quest_id: String) -> Dictionary:
 
 ## Hunting-ground maze expedition (node graph). Separate from dungeon floors.
 func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> void:
+	if GameState != null and GameState.is_party_training(GameState.expedition_party_id):
+		GameState.emit_message("군주파티가 훈련 중입니다.", true)
+		return
 	current_facility = ""
 	_clear_combat_metas()
 	get_tree().root.set_meta("hunt_id", hunt_id)
@@ -190,6 +193,9 @@ func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> vo
 ## Village/gate entry: go straight into combat at the current floor (hunt-like UX).
 ## Vertical ↑/↓ travel happens inside combat; hub is optional debug/legacy only.
 func go_dungeon(dungeon_id: String = "shadow_crypt") -> void:
+	if GameState != null and GameState.is_party_training(GameState.expedition_party_id):
+		GameState.emit_message("군주파티가 훈련 중입니다.", true)
+		return
 	current_facility = ""
 	GameState.ensure_dungeon_progress(dungeon_id)
 	var floor := GameState.dungeon_current_floor(dungeon_id)
@@ -242,9 +248,10 @@ func go_castle(castle_id: String = "eldria") -> void:
 		go_castle_town(castle_id)
 		return
 	get_tree().root.set_meta("castle_id", castle_id)
+	get_tree().root.set_meta("hub_kind", "castle")
 	_clear_combat_metas()
 	if AudioManager:
-		AudioManager.on_enter_facility()
+		AudioManager.on_enter_castle()
 	get_tree().change_scene_to_file(CASTLE_SIEGE)
 
 
@@ -260,7 +267,7 @@ func go_castle_town(castle_id: String = "eldria") -> void:
 	get_tree().root.set_meta("hub_kind", "castle")
 	_clear_combat_metas()
 	if AudioManager:
-		AudioManager.on_enter_town()
+		AudioManager.on_enter_castle()
 	get_tree().change_scene_to_file(CASTLE_TOWN)
 
 

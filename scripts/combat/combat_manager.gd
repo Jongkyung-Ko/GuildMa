@@ -2,6 +2,8 @@ extends Node2D
 
 ## Combat orchestrator: party + hunt/dungeon encounters, wave fill, boss kits, rewards.
 
+const SiegeItemRules := preload("res://scripts/combat/siege_item_rules.gd")
+
 enum Phase { FIGHTING, PAUSED, VICTORY, DEFEAT }
 
 ## Party-wide tactics (D3). Auto-combat stays on; these only remint AI priorities.
@@ -42,6 +44,10 @@ var _cam_home: Vector2 = Vector2(640, 360)
 var dungeon_id: String = ""
 var dungeon_floor: int = 0
 var _floor_cleared_reported: bool = false
+## Mid/final boss clear: auto-move must not start the next fight.
+var _dungeon_boss_hold: bool = false
+## Final boss clear: this run is over. Map reset is for the next entry only.
+var _dungeon_run_finished: bool = false
 ## Hunting-ground maze run id (empty = legacy phase test or dungeon).
 var hunt_id: String = ""
 var _hunt_clear_reported: bool = false
@@ -627,6 +633,8 @@ func use_combat_item(item_id: String) -> Dictionary:
 	var party_buff := str(item.get("party_buff", ""))
 	var bomb := float(item.get("bomb_damage", 0))
 	var summon_role := str(item.get("summon_role", ""))
+	if is_siege_combat() and SiegeItemRules.is_blocked(item):
+		return {"ok": false, "reason": SiegeItemRules.BLOCKED_MESSAGE}
 	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0 and party_buff == "" and bomb <= 0.0 and summon_role == "":
 		return {"ok": false, "reason": "전투에서 쓸 수 없는 아이템"}
 	if party_buff != "" or bomb > 0.0 or summon_role != "":
@@ -637,7 +645,7 @@ func use_combat_item(item_id: String) -> Dictionary:
 	if bomb > 0.0 and _living_enemies().is_empty():
 		return {"ok": false, "reason": "피해를 줄 적이 없습니다"}
 	if summon_role != "":
-		if _living_summon(item_id) != null:
+		if _living_summon(_summon_kind(item)) != null:
 			return {"ok": false, "reason": "이미 소환되어 있습니다"}
 		if phase == Phase.DEFEAT:
 			return {"ok": false, "reason": "지금은 소환할 수 없습니다"}
@@ -723,9 +731,19 @@ func _living_enemies() -> Array:
 	return out
 
 
-func _living_summon(item_id: String) -> Node:
+func _summon_kind(item: Dictionary) -> String:
+	var kind := str(item.get("summon_kind", ""))
+	return kind if kind != "" else str(item.get("id", ""))
+
+
+func _living_summon(kind: String) -> Node:
 	for a in _allies:
-		if a != null and is_instance_valid(a) and not bool(a.is_dead) and str(a.get("summon_item_id")) == item_id:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		var live_kind := str(a.get("summon_kind"))
+		if live_kind == "":
+			live_kind = str(a.get("summon_item_id"))
+		if live_kind == kind or str(a.get("summon_item_id")) == kind:
 			return a
 	return null
 
@@ -839,6 +857,7 @@ func _spawn_item_summon(item: Dictionary) -> void:
 	var data := {
 		"id": str(item.get("id", "")),
 		"summon_item_id": str(item.get("id", "")),
+		"summon_kind": _summon_kind(item),
 		"name": str(item.get("name", "소환")),
 		"job": str(item.get("summon_job", "dps")),
 		"sub_job": str(item.get("summon_sub_job", "")),
@@ -1060,6 +1079,14 @@ func is_dungeon_combat() -> bool:
 	return dungeon_id != "" and dungeon_floor > 0
 
 
+func dungeon_run_finished() -> bool:
+	return _dungeon_run_finished
+
+
+func dungeon_boss_hold() -> bool:
+	return _dungeon_boss_hold
+
+
 func is_hunt_combat() -> bool:
 	return (
 		hunt_id != ""
@@ -1186,6 +1213,10 @@ func travel_dungeon_floor(delta: int) -> void:
 		log_combat("전투 중에는 층을 이동할 수 없습니다")
 		GameState.emit_message("전투 종료 후 이동 가능합니다.", true)
 		return
+	if _dungeon_run_finished:
+		log_combat("최종 보스 격파 — 이번 탐험은 종료. 마을로 돌아가세요")
+		GameState.emit_message("최종 보스를 격파했습니다. 마을로 돌아가세요.", true)
+		return
 	var target := dungeon_floor + delta
 	if delta > 0 and not GameState.dungeon_can_go_next(dungeon_id):
 		GameState.emit_message("이 층의 적을 모두 처치해야 아래층으로 갈 수 있습니다.", true)
@@ -1196,6 +1227,8 @@ func travel_dungeon_floor(delta: int) -> void:
 	get_tree().root.set_meta("dungeon_floor", dungeon_floor)
 	get_tree().root.set_meta("combat_hunt_id", "dungeon_%s_f%d" % [dungeon_id, dungeon_floor])
 	_floor_cleared_reported = false
+	## Player chose to leave the boss floor. Later normal floors may auto-advance again.
+	_dungeon_boss_hold = false
 	_reload_dungeon_floor_encounter()
 
 
@@ -1267,6 +1300,8 @@ func _can_auto_move_now() -> bool:
 			return true
 		return false
 	if is_dungeon_combat():
+		if _dungeon_run_finished or _dungeon_boss_hold:
+			return false
 		return GameState.dungeon_can_go_next(dungeon_id)
 	if is_hunt_combat():
 		return GameState.hunt_next_auto_move_room() != ""
@@ -1490,6 +1525,15 @@ func _spawn_party() -> void:
 		party = GameState.members.duplicate()
 
 	var slots: Array = _combat_spawn_slots()
+	var saved_slots: Array = []
+	if is_hunt_combat() or is_mission_combat() or is_dungeon_combat():
+		var formation: Array = GameState.get_guild_party_slots(GameState.expedition_party_id)
+		if formation.has(""):
+			saved_slots = formation
+			for member in party:
+				if not formation.has(str(member.get("id", ""))):
+					saved_slots = []
+					break
 	var i := 0
 	for m in party:
 		if i >= 5:
@@ -1522,9 +1566,14 @@ func _spawn_party() -> void:
 			actor.commit_base_stats()
 		if actor.has_method("apply_saved_mp"):
 			actor.apply_saved_mp(m)
+		var spawn_slot := i
+		if not saved_slots.is_empty():
+			var saved_index := saved_slots.find(str(m.get("id", "")))
+			if saved_index >= 0 and saved_index < slots.size():
+				spawn_slot = saved_index
 		if actor.has_method("assign_formation"):
-			actor.assign_formation(i)
-		actor.global_position = CombatFieldBounds.clamp_point(slots[i], actor)
+			actor.assign_formation(spawn_slot)
+		actor.global_position = CombatFieldBounds.clamp_point(slots[spawn_slot], actor)
 		actor.died.connect(_on_combatant_died)
 		actor.hp_changed.connect(func(_c, _m): _ui.refresh())
 		_allies.append(actor)
@@ -1694,6 +1743,9 @@ func _apply_content_level_bonus(data: Dictionary) -> Dictionary:
 			rebuilt["content_level_bonus"] = bonus
 			if data.has("boss_id"):
 				rebuilt["boss_id"] = data.get("boss_id")
+			if data.has("color"):
+				rebuilt["color"] = data.get("color")
+			rebuilt["tier"] = tier
 			return rebuilt
 	if bonus <= 0:
 		return data
@@ -2248,17 +2300,21 @@ func _on_dungeon_victory() -> void:
 		return
 	_floor_cleared_reported = true
 	var kills := _enemies.size()
-	var info: Dictionary = GameState.mark_dungeon_floor_cleared(dungeon_id, dungeon_floor, kills)
+	var cleared_floor := dungeon_floor
+	var floor_def: Dictionary = GameState.get_dungeon_floor_def(dungeon_id, cleared_floor)
+	var boss_kind := str(floor_def.get("boss", ""))
+	var info: Dictionary = GameState.mark_dungeon_floor_cleared(dungeon_id, cleared_floor, kills)
 	var dname := str(GameState.get_dungeon_def(dungeon_id).get("name", dungeon_id))
 	if bool(info.get("final_reset", false)):
+		_dungeon_run_finished = true
+		_dungeon_boss_hold = true
+		_auto_move_t = -1.0
 		_last_reward_exp += int(info.get("completion_exp", 0))
 		log_combat("%s 최종 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % [
 			dname, int(info.get("level_bonus", 0)),
 		])
-		## Progress was reset to floor 1 — keep combat session in sync.
-		dungeon_floor = 1
-		get_tree().root.set_meta("dungeon_floor", 1)
-		get_tree().root.set_meta("combat_hunt_id", "dungeon_%s_f1" % dungeon_id)
+		## Progress resets to floor 1 for the next entry. Keep this session on the
+		## cleared boss floor so victory does not open the next run.
 		if _battle_result.is_empty():
 			_battle_result = _build_battle_result_payload(
 				"victory",
@@ -2278,8 +2334,14 @@ func _on_dungeon_victory() -> void:
 			"map_reset": true,
 			"content_kind": "dungeon",
 		})
+	elif boss_kind != "":
+		_dungeon_boss_hold = true
+		_auto_move_t = -1.0
+		log_combat("%s %d층 보스 격파 — 다음 층은 직접 이동하세요" % [dname, cleared_floor])
 	else:
 		log_combat("%s %d층 클리어 기록 — 위/아래 층으로 이동하세요" % [dname, dungeon_floor])
+	## Victory already paid out. Remove defeated bodies so the floor reads as cleared.
+	_clear_living_enemies_quiet()
 	## Keep current combat bed; next-floor travel refreshes intensity without a hard restart.
 
 

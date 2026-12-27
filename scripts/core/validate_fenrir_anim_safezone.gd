@@ -39,7 +39,7 @@ func _run() -> void:
 
 	_check_assets()
 	_check_sprite_frames()
-	_check_other_bosses_idle_only()
+	_check_other_bosses_anim_packs()
 	_check_safezone_dynamic()
 	_check_safezone_viewports()
 	await _check_combat_runtime(gs)
@@ -106,17 +106,24 @@ func _check_sprite_frames() -> void:
 		_pass("fenrir attack hitframe index=2")
 
 
-func _check_other_bosses_idle_only() -> void:
-	for bid in ["malkav", "malachi", "gorgon", "lilith", "bone_golem", "behemoth", "vorak", "morgana"]:
-		if SpriteFactory.has_boss_anim_pack(bid):
-			_fail("%s unexpectedly has anim pack" % bid)
+func _check_other_bosses_anim_packs() -> void:
+	var others := [
+		"malkav", "malachi", "gorgon", "lilith", "bone_golem", "behemoth",
+		"vorak", "morgana", "volcano_warden", "demon_king",
+	]
+	for bid in others:
+		if not SpriteFactory.has_boss_anim_pack(bid):
+			_fail("%s missing anim pack" % bid)
 			return
 		var sf: SpriteFrames = SpriteFactory.enemy_frames("bosses/%s" % bid)
-		# Idle-reuse: single frame per anim.
-		if sf.get_frame_count("attack") != 1 or sf.get_frame_count("hit") != 1:
-			_fail("%s should stay idle-reuse (attack/hit single frame)" % bid)
+		for anim in ["attack", "hit", "death"]:
+			if sf.get_frame_count(anim) != 4:
+				_fail("%s %s frames %d != 4" % [bid, anim, sf.get_frame_count(anim)])
+				return
+		if SpriteFactory.attack_active_frame_for_enemy("bosses/%s" % bid) != 2:
+			_fail("%s attack hitframe != 2" % bid)
 			return
-	_pass("other 8 bosses remain idle-reuse")
+	_pass("other 10 bosses have attack/hit/death 4-frame packs")
 
 
 func _check_safezone_dynamic() -> void:

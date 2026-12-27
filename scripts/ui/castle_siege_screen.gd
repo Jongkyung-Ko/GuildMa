@@ -19,7 +19,7 @@ func _ready() -> void:
 	_build()
 	_refresh()
 	if AudioManager:
-		AudioManager.on_enter_facility()
+		AudioManager.on_enter_castle()
 
 
 func _build() -> void:

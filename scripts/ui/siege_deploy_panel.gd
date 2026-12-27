@@ -79,7 +79,7 @@ func _ready() -> void:
 	root.add_child(gates)
 	for g in GATES:
 		var b := Button.new()
-		b.text = g
+		b.text = SiegeZones.display_name(g)
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(120, 36)
 		UIStyle.apply_button(b)
@@ -229,7 +229,7 @@ func _rebuild() -> void:
 		rows = filtered
 	rows.sort_custom(_cmp)
 	var placed: int = int(battle.attackers[_gate].size()) if battle.attackers.has(_gate) else 0
-	_status.text = "%s 배치 %d / %d" % [_gate, placed, 10]
+	_status.text = "%s 배치 %d / %d" % [SiegeZones.display_name(_gate), placed, 10]
 	for m in rows:
 		_list.add_child(_row(m))
 
@@ -275,7 +275,7 @@ func _row(m: Dictionary) -> Control:
 		mark = "광산"
 		col = Color(0.72, 0.82, 0.95)
 	elif assigned != "":
-		mark = "%s 배치됨" % assigned
+		mark = "%s 배치됨" % SiegeZones.display_name(assigned)
 		col = Color(0.95, 0.55, 0.35)
 	row.add_child(UIStyle.label(mark, 13, col))
 	var sp := Control.new()
@@ -291,7 +291,7 @@ func _row(m: Dictionary) -> Control:
 	elif assigned == _gate:
 		b.text = "해제"
 	elif assigned != "":
-		b.text = "%s으로" % _gate
+		b.text = "%s으로" % SiegeZones.display_name(_gate)
 	else:
 		b.text = "배치"
 	b.custom_minimum_size = Vector2(110, 32)

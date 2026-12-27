@@ -12,7 +12,7 @@ const GOLD := Color(0.82, 0.68, 0.32)
 const GOLD_BRIGHT := Color(1.0, 0.88, 0.45)
 const INK := Color(0.97, 0.95, 0.90)
 const INK_DIM := Color(0.74, 0.72, 0.66)
-const DUTIES := ["hunt", "mission", "dungeon", "train", "defend"]
+const DUTIES := ["hunt", "mission", "dungeon", "train"]
 
 var _dense: bool = false
 var _shell_lock: Vector2 = Vector2.ZERO
@@ -164,7 +164,7 @@ func _party_card(pid: String) -> Control:
 	vb.add_child(live)
 
 	if expedition:
-		vb.add_child(_lbl("군주가 직접 이끄는 출정 파티입니다. 위임 업무는 다른 파티에 할당합니다.", 10 if not _dense else 9, INK_DIM))
+		vb.add_child(_lbl("군주가 직접 이끄는 파티입니다. 위임 업무는 다른 파티에 할당합니다.", 10 if not _dense else 9, INK_DIM))
 		return card
 
 	var row := HBoxContainer.new()
@@ -236,7 +236,11 @@ func _party_card(pid: String) -> Control:
 
 func _status_text(pid: String, party: Dictionary) -> String:
 	if pid == GameState.expedition_party_id:
+		if GameState.is_party_training(pid):
+			return GameState.party_training_time_text(pid)
 		return "직접 출정"
+	if GameState.is_party_training(pid) and str(party.get("train_status", "")) == "running":
+		return GameState.party_training_time_text(pid)
 	var status := str(party.get("duty_status", "idle"))
 	var duty := str(party.get("duty", ""))
 	var repeat := " · 반복" if bool(party.get("duty_repeat", false)) else ""
@@ -295,9 +299,6 @@ func _fill_targets(target_opt: OptionButton, duty: String, current: String) -> v
 		"train":
 			target_opt.add_item("훈련장")
 			target_opt.set_item_metadata(0, "training")
-		"defend":
-			target_opt.add_item("길드 거점")
-			target_opt.set_item_metadata(0, "guild")
 		_:
 			target_opt.add_item("대상 없음")
 			target_opt.set_item_metadata(0, "")

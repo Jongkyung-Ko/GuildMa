@@ -136,7 +136,7 @@ func _build() -> void:
 
 	_auto_move_btn = Button.new()
 	_auto_move_btn.focus_mode = Control.FOCUS_NONE
-	_auto_move_btn.tooltip_text = "자동 이동 — 전투 승리 후 3초 뒤 다음 장소로 이동합니다. 다시 누르면 해제. 사냥/미션/던전 공통."
+	_auto_move_btn.tooltip_text = "자동 이동 — 전투 승리 후 3초 뒤 다음 장소로 이동합니다. 던전 보스 층에서는 멈춥니다. 다시 누르면 해제."
 	UIStyle.apply_button(_auto_move_btn)
 	_auto_move_btn.pressed.connect(_on_auto_move_toggle)
 	top_row.add_child(_auto_move_btn)
@@ -367,7 +367,10 @@ func _layout_chrome() -> void:
 	_bottom_row.offset_right = -278
 	_bottom_row.offset_bottom = -bottom_pad
 	_bottom_row.offset_top = -(bottom_pad + bottom_h)
-	_right_panel.offset_bottom = -(bottom_pad + bottom_h + 8.0)
+	var tray_clear := bottom_pad + 8.0
+	if _item_slots != null and is_instance_valid(_item_slots) and _item_slots.has_method("tray_height"):
+		tray_clear = bottom_pad + float(_item_slots.tray_height()) + 6.0
+	_right_panel.offset_bottom = -maxf(bottom_pad + bottom_h + 8.0, tray_clear)
 	if _ally_panel:
 		_ally_panel.custom_minimum_size = Vector2(250.0 if short else 268.0, 0)
 	if _log:
@@ -462,7 +465,12 @@ func refresh() -> void:
 			_pause_btn.text = "재개 (Esc)"
 		"victory":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
-				_status.text = "승리! — 층 클리어 (위/아래로 이동)"
+				if _manager.has_method("dungeon_run_finished") and bool(_manager.dungeon_run_finished()):
+					_status.text = "승리! — 최종 보스 격파 (마을로)"
+				elif _manager.has_method("dungeon_boss_hold") and bool(_manager.dungeon_boss_hold()):
+					_status.text = "승리! — 보스 격파 (다음 층은 직접 이동)"
+				else:
+					_status.text = "승리! — 층 클리어 (위/아래로 이동)"
 			elif _manager.has_method("is_mission_combat") and _manager.is_mission_combat():
 				_status.text = _mission_status_text(true)
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
@@ -544,7 +552,8 @@ func _refresh_floor_pad(pname: String) -> void:
 		return
 	var dungeon: bool = _manager != null and _manager.has_method("is_dungeon_combat") and bool(_manager.is_dungeon_combat())
 	var result_open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
-	var show: bool = dungeon and pname == "victory" and not result_open
+	var run_done := _manager != null and _manager.has_method("dungeon_run_finished") and bool(_manager.dungeon_run_finished())
+	var show: bool = dungeon and pname == "victory" and not result_open and not run_done
 	if _floor_pad.has_method("refresh"):
 		_floor_pad.refresh(show)
 
@@ -771,6 +780,8 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 		name_color = UIStyle.GOLD_BRIGHT
 	elif is_selected and not dead:
 		name_color = Color(0.55, 0.88, 1.0)
+	elif not is_ally and not dead and u.has_method("_grade_name_color"):
+		name_color = u._grade_name_color()
 	var name_l := UIStyle.label(dname, 11, name_color)
 	name_l.clip_text = true
 	name_l.custom_minimum_size.x = 78 if is_ally else 70

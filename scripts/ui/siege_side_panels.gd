@@ -54,12 +54,15 @@ const ICON_HP := "res://assets/icons/stat/stat_hp.png"
 const ICON_MP := "res://assets/icons/siege/stat_mp.png"
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
+const ItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 ## Camera focus points on the 4288×3104 plate — painted gate passages.
 const GATE_CAM := Zones.GATE_CENTER
 
 var host: Control ## Design1648x928
 var camera_goto: Callable ## func(center_on_plate: Vector2)
 var toast: Callable ## func(msg: String)
+var speech_command: Callable
+var speech_buff: Callable
 
 var gates: Dictionary = {} ## name -> {atk, def, state, atk_hp, atk_max, def_hp, def_max}
 var buffs: Dictionary = {} ## id -> {name, active, desc}
@@ -103,6 +106,13 @@ var _member_cell_sig: String = ""
 var _gate_style_idle: StyleBoxFlat = null
 var _gate_style_attack: StyleBoxFlat = null
 var _lord_gate_shown: String = ""
+var lord_policy: String = "rear"
+var set_lord_policy: Callable
+var _support_btns: Dictionary = {}
+var _policy_btns: Dictionary = {}
+var _member_title: Label
+var _member_empty: Label
+var _rainbow: Control
 
 
 func setup(p_host: Control, map_tex: Texture2D, p_camera_goto: Callable, p_toast: Callable, p_get_cam: Callable, p_get_zoom: Callable) -> void:
@@ -123,6 +133,7 @@ func _init_test_data() -> void:
 		"서문": {"atk": 12, "def": 15, "state": "공격 중", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 800, "gate_max": 800},
 		"중문": {"atk": 8, "def": 18, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 800, "gate_max": 800},
 		"동문": {"atk": 14, "def": 11, "state": "돌파", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 800, "gate_max": 800},
+		"탑": {"atk": 0, "def": 10, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 5550, "gate_max": 5550},
 	}
 	buffs = {
 		"atk": {"name": "공격력 증가", "active": false, "desc": "아군 공격 +15%"},
@@ -222,12 +233,6 @@ func _build_left() -> void:
 	plate.custom_minimum_size = plate_size
 	shell.add_child(plate)
 
-	## Hit targets sit on the reference labels without redrawing them.
-	## 서문 공격 / 중문 방어 / 동문 돌파
-	_add_ref_hotspot(shell, Rect2(0.025, 0.548, 0.31, 0.085), func(): _apply_ref_gate("서문", "공격"))
-	_add_ref_hotspot(shell, Rect2(0.345, 0.548, 0.31, 0.085), func(): _apply_ref_gate("중문", "방어"))
-	_add_ref_hotspot(shell, Rect2(0.665, 0.548, 0.31, 0.085), func(): _apply_ref_gate("동문", "성문 돌파"))
-
 	## Live CP / HP sit where the plate's baked numbers were.
 	_live_cp["atk"] = _plate_label(shell, Rect2(268, 176, 322, 70), 30, Color(0.95, 0.80, 0.45))
 	_live_hp["atk"] = _plate_label(shell, Rect2(300, 276, 260, 42), 16, Color(0.93, 0.90, 0.84))
@@ -236,7 +241,9 @@ func _build_left() -> void:
 	_live_fill["atk"] = _plate_bar(shell, Rect2(286, 252, 316, 14), Color(0.12, 0.50, 0.95))
 	_live_fill["def"] = _plate_bar(shell, Rect2(286, 500, 326, 13), Color(0.90, 0.24, 0.14))
 	_refresh_left_live()
+	_mount_lord_controls(shell)
 	_mount_item_grid(shell)
+	shell.move_child(shell.get_node("LordControls"), -1)
 
 
 func _plate_scale() -> float:
@@ -306,40 +313,6 @@ func _paint_side_live(side: String) -> void:
 			w = maxf(w, fill.size.y)
 		fill.size.x = w
 		fill.visible = w > 0.5
-
-
-func _add_ref_hotspot(parent: Control, norm: Rect2, cb: Callable) -> void:
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.modulate = Color(1, 1, 1, 0.01)
-	var src := Rect2(norm.position * REF_PLATE, norm.size * REF_PLATE)
-	var local := _plate_to_local(src)
-	b.position = local.position
-	b.size = local.size
-	b.pressed.connect(cb)
-	parent.add_child(b)
-
-
-func _apply_ref_gate(gate_name: String, cmd: String) -> void:
-	if AudioManager:
-		AudioManager.play_ui_click()
-	commands[gate_name] = cmd
-	var opt: OptionButton = _cmd_opts.get(gate_name) as OptionButton
-	if opt != null:
-		opt.set_block_signals(true)
-		for i in range(opt.item_count):
-			if opt.get_item_text(i) == cmd:
-				opt.select(i)
-				break
-		opt.set_block_signals(false)
-	if lord_goto.is_valid():
-		lord_goto.call(gate_name)
-	else:
-		var focus: Vector2 = GATE_CAM.get(gate_name, Vector2(2144, 1552))
-		if camera_goto.is_valid():
-			camera_goto.call(focus)
-	toast.call("%s %s" % [gate_name, cmd])
 
 
 func _make_faction_card(side: String, title: String, icon_path: String, accent: Color) -> Control:
@@ -452,7 +425,7 @@ func _make_gate_attack_btn(gate_name: String) -> Control:
 	icon.texture = _load_tex(str(GATE_ATTACK_ICON.get(gate_name, ICON_GATE)))
 	col.add_child(icon)
 
-	var lbl := UIStyle.label("%s공격" % gate_name, 11, COL_GOLD)
+	var lbl := UIStyle.label("%s공격" % Zones.display_name(gate_name), 11, COL_GOLD)
 	lbl.name = "Label"
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(lbl)
@@ -488,7 +461,7 @@ func _on_gate_attack_pressed(gate_name: String) -> void:
 		opt.set_block_signals(false)
 	_refresh_gate_row(gate_name)
 	_on_gate_clicked(gate_name)
-	toast.call("%s공격 지시" % gate_name)
+	toast.call("%s공격 지시" % Zones.display_name(gate_name))
 
 
 func _make_buff_btn(buff_id: String) -> Button:
@@ -523,6 +496,8 @@ func _rebuild_items_from_inventory() -> void:
 		var qty := int(GameState.inventory_qty(iid))
 		if iid == "" or qty <= 0 or seen.has(iid):
 			continue
+		if not ItemRules.usable_on_siege_field(it):
+			continue
 		items.append({
 			"id": iid,
 			"name": str(it.get("name", iid)),
@@ -540,6 +515,8 @@ func _rebuild_items_from_inventory() -> void:
 		var def: Dictionary = GameState.get_item(iid2)
 		if str(def.get("category", "")) != "consumable":
 			continue
+		if not ItemRules.usable_on_siege_field(def):
+			continue
 		items.append({
 			"id": iid2,
 			"name": str(def.get("name", iid2)),
@@ -551,14 +528,173 @@ func _rebuild_items_from_inventory() -> void:
 		seen[iid2] = true
 
 
+func _lord_controls_top() -> float:
+	return _plate_to_local(Rect2(0, 580, 10, 10)).position.y
+
+
+func _lord_controls_bottom() -> float:
+	return _lord_controls_top() + 208.0
+
+
+func _lord_control_style(selected: bool, hover: bool = false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.36, 0.25, 0.09, 1.0) if selected else Color(0.13, 0.085, 0.05, 1.0)
+	if hover:
+		sb.bg_color = sb.bg_color.lightened(0.12)
+	sb.border_color = COL_GOLD if selected else Color(0.82, 0.68, 0.32, 0.9)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(5)
+	return sb
+
+
+func _style_lord_control(b: Button, selected: bool) -> void:
+	b.add_theme_stylebox_override("normal", _lord_control_style(selected))
+	b.add_theme_stylebox_override("hover", _lord_control_style(selected, true))
+	b.add_theme_stylebox_override("pressed", _lord_control_style(true, true))
+	b.add_theme_stylebox_override("disabled", _lord_control_style(selected))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_color_override("font_color", COL_GOLD if selected else COL_TEXT)
+	b.add_theme_color_override("font_hover_color", COL_GOLD)
+	b.add_theme_color_override("font_pressed_color", COL_GOLD)
+
+
+func _lord_button(parent: Control, node_name: String, rect: Rect2) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.position = rect.position
+	b.size = rect.size
+	b.focus_mode = Control.FOCUS_NONE
+	parent.add_child(b)
+	_style_lord_control(b, false)
+	return b
+
+
+func _lord_heading(parent: Control, text: String, y: float) -> void:
+	var l := UIStyle.label(text, 17, COL_GOLD)
+	l.position = Vector2(0, y)
+	l.size = Vector2(parent.size.x, 28)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UIStyle.ui_font_bold != null:
+		l.add_theme_font_override("font", UIStyle.ui_font_bold)
+	parent.add_child(l)
+
+
+func _mount_lord_controls(shell: Control) -> void:
+	var panel := Panel.new()
+	panel.name = "LordControls"
+	panel.position = Vector2(6, _lord_controls_top())
+	panel.size = Vector2(LEFT_W - 12, 208)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.10, 0.065, 0.04, 1.0)
+	bg.set_corner_radius_all(6)
+	panel.add_theme_stylebox_override("panel", bg)
+	shell.add_child(panel)
+
+	_lord_heading(panel, "군주 지원", 1)
+	var icons := {"서문": "west", "중문": "south", "동문": "east"}
+	var w := (panel.size.x - 12.0 - 12.0) / 3.0
+	var i := 0
+	for g in ["서문", "중문", "동문"]:
+		var b := _lord_button(panel, "LordSupport_%s" % icons[g], Rect2(6.0 + float(i) * (w + 6.0), 32, w, 48))
+		var icon := TextureRect.new()
+		icon.name = "Icon"
+		icon.position = Vector2(5, 4)
+		icon.size = Vector2(40, 40)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		icon.texture = _load_tex("res://assets/icons/siege/lord_support_%s.png" % icons[g])
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(icon)
+		var l := UIStyle.label(Zones.display_name(g), 18, COL_TEXT)
+		l.position = Vector2(47, 0)
+		l.size = Vector2(w - 50, 48)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if UIStyle.ui_font_bold != null:
+			l.add_theme_font_override("font", UIStyle.ui_font_bold)
+		b.add_child(l)
+		b.tooltip_text = "%s으로 군주를 이동해 지원합니다." % Zones.display_name(g)
+		b.pressed.connect(_on_lord_support_pressed.bind(g))
+		_support_btns[g] = b
+		i += 1
+
+	_lord_heading(panel, "군주 방침", 86)
+	var pw := panel.size.x - 12.0
+	var policies := [
+		["attack", "전진공격", "직접 공격 · 전사 가능"],
+		["rear", "후방지휘", "공격 +25% · 피해 -15%"],
+	]
+	for j in policies.size():
+		var policy: Array = policies[j]
+		var id := str(policy[0])
+		var b := _lord_button(panel, "LordPolicy_%s" % id, Rect2(6.0, 118.0 + float(j) * 44.0, pw, 40))
+		var title := UIStyle.label(str(policy[1]), 18, COL_TEXT)
+		title.position = Vector2(12, 0)
+		title.size = Vector2(100, 40)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if UIStyle.ui_font_bold != null:
+			title.add_theme_font_override("font", UIStyle.ui_font_bold)
+		b.add_child(title)
+		var desc := UIStyle.label(str(policy[2]), 17, COL_TEXT)
+		desc.position = Vector2(116, 0)
+		desc.size = Vector2(pw - 128, 40)
+		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(desc)
+		b.tooltip_text = "%s: %s" % [str(policy[1]), str(policy[2])]
+		b.pressed.connect(_on_lord_policy_pressed.bind(id))
+		_policy_btns[id] = b
+	_refresh_lord_controls()
+
+
+func _on_lord_support_pressed(gate_name: String) -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	if lord_goto.is_valid():
+		lord_goto.call(gate_name)
+	elif camera_goto.is_valid():
+		camera_goto.call(GATE_CAM.get(gate_name, Vector2(2144, 1552)))
+
+
+func _on_lord_policy_pressed(policy: String) -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	if set_lord_policy.is_valid():
+		if not bool(set_lord_policy.call(policy)):
+			toast.call("지금은 군주 방침을 바꿀 수 없습니다.")
+			return
+	lord_policy = policy
+	_refresh_lord_controls()
+	if policy == "attack":
+		toast.call("군주 방침: 전진공격 — 적 멤버를 직접 공격합니다.")
+	else:
+		toast.call("군주 방침: 후방지휘 — 후방에서 같은 성문의 아군에게 버프를 줍니다.")
+
+
+func _refresh_lord_controls() -> void:
+	for g in _support_btns.keys():
+		_style_lord_control(_support_btns[g], str(g) == _lord_gate_shown)
+	for id in _policy_btns.keys():
+		_style_lord_control(_policy_btns[id], str(id) == lord_policy)
+
+
 func _mount_item_grid(shell: Control) -> void:
 	_rebuild_items_from_inventory()
 	## Replace the baked item art. Icons stay square; fewer per row.
-	var top := _plate_to_local(Rect2(0, 820, 10, 10)).position.y
+	var top := _lord_controls_bottom() + 4.0
 	var cover := Panel.new()
 	cover.name = "ItemGridCover"
-	cover.position = Vector2(6, top)
-	cover.size = Vector2(LEFT_W - 12, MAIN_H - top - 6)
+	## Overlap the lord controls so the baked plate cannot show through the gap.
+	cover.position = Vector2(6, top - 12.0)
+	cover.size = Vector2(LEFT_W - 12, MAIN_H - top + 6.0)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.10, 0.065, 0.04, 1.0)
@@ -573,7 +709,7 @@ func _mount_item_grid(shell: Control) -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 8
-	box.offset_top = 2
+	box.offset_top = 14
 	box.offset_right = -8
 	box.offset_bottom = -4
 	box.add_theme_constant_override("separation", 4)
@@ -765,14 +901,14 @@ func _cover_right_lower(shell: Control) -> void:
 
 
 func _build_right_gates(shell: Control) -> void:
-	var title := UIStyle.label("성문 HP", 15, COL_GOLD)
+	var title := UIStyle.label("성문·탑 HP", 15, COL_GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place_on_right(shell, title, Rect2(20, 256, 488, 28))
-	var ys := [292.0, 340.0, 388.0]
+	_place_on_right(shell, title, Rect2(20, 252, 488, 24))
+	var ys := [280.0, 318.0, 356.0, 394.0]
 	var i := 0
-	for gate_name in ["서문", "중문", "동문"]:
+	for gate_name in ["서문", "중문", "동문", "탑"]:
 		var row := _make_hp_row(gate_name)
-		_place_on_right(shell, row, Rect2(18, ys[i], 492, 44))
+		_place_on_right(shell, row, Rect2(18, ys[i], 492, 36))
 		i += 1
 
 
@@ -787,13 +923,16 @@ func _build_right_stances(shell: Control) -> void:
 		UIStyle.apply_font(b, 13)
 		var cmd: String = cmds[i]
 		b.pressed.connect(func(): _set_all_commands(cmd))
-		_place_on_right(shell, b, Rect2(22 + i * 168, 448, 156, 52))
+		_place_on_right(shell, b, Rect2(22 + i * 168, 436, 156, 48))
 
 
 func _set_all_commands(cmd: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
+	var changed := false
 	for gate_name in ["서문", "중문", "동문"]:
+		if str(commands.get(gate_name, "")) != cmd:
+			changed = true
 		commands[gate_name] = cmd
 		var opt: OptionButton = _cmd_opts.get(gate_name) as OptionButton
 		if opt == null:
@@ -805,10 +944,13 @@ func _set_all_commands(cmd: String) -> void:
 				break
 		opt.set_block_signals(false)
 	toast.call("전 성문 지휘 → %s" % cmd)
+	if changed and speech_command.is_valid():
+		speech_command.call("", cmd, true)
 
 
 func _build_right_members(shell: Control) -> void:
 	var title := UIStyle.label("길드원 상태", 13, COL_GOLD)
+	_member_title = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.clip_text = true
@@ -823,6 +965,21 @@ func _build_right_members(shell: Control) -> void:
 	_member_grid.position = grid_rect.position
 	_member_grid.size = grid_rect.size
 	shell.add_child(_member_grid)
+	_member_empty = UIStyle.label("이 성문에 배치된 길드원이 없습니다.", 17, COL_TEXT)
+	_member_empty.position = grid_rect.position + Vector2(0, 12)
+	_member_empty.size = Vector2(grid_rect.size.x, 30)
+	_member_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_member_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_member_empty.visible = false
+	shell.add_child(_member_empty)
+	var rainbow := RainbowOverlay.new()
+	rainbow.name = "MemberBuffRainbow"
+	rainbow.grid = _member_grid
+	rainbow.position = grid_rect.position
+	rainbow.size = grid_rect.size
+	rainbow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shell.add_child(rainbow)
+	_rainbow = rainbow
 	_rebuild_members()
 
 	_detail_panel = PanelContainer.new()
@@ -874,12 +1031,12 @@ func _place_dot(dot: ColorRect, plate_pos: Vector2) -> void:
 func _make_hp_row(gate_name: String) -> Control:
 	var host_row := HBoxContainer.new()
 	host_row.add_theme_constant_override("separation", 6)
-	var name_lbl := UIStyle.label(gate_name, 13, COL_TEXT)
+	var name_lbl := UIStyle.label(Zones.display_name(gate_name), 13, COL_TEXT)
 	name_lbl.custom_minimum_size = Vector2(40, 0)
 	host_row.add_child(name_lbl)
 	var count_lbl := UIStyle.label("0/0", 11, COL_DIM)
 	count_lbl.name = "Count"
-	count_lbl.custom_minimum_size = Vector2(64, 0)
+	count_lbl.custom_minimum_size = Vector2(108, 0)
 	host_row.add_child(count_lbl)
 	var ours := _make_hp_gauge("OursHp", "", Color(0.35, 0.82, 0.38))
 	ours.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -948,7 +1105,7 @@ func _set_hp_gauge(row: Control, node_name: String, cur: float, mx: float) -> vo
 func _make_command_row(gate_name: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
-	row.add_child(UIStyle.label(gate_name, 11, COL_TEXT))
+	row.add_child(UIStyle.label(Zones.display_name(gate_name), 11, COL_TEXT))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
@@ -981,12 +1138,33 @@ func _make_command_row(gate_name: String) -> Control:
 	return row
 
 
+func set_member_gate(gate: String) -> void:
+	if _member_title != null:
+		var next := "길드원 상태 (%s)" % Zones.display_name(gate)
+		if _member_title.text != next and _detail_panel != null:
+			_detail_panel.visible = false
+		_member_title.text = next
+
+
 func _rebuild_members() -> void:
 	if _member_grid == null:
 		return
 	var n := mini(members.size(), MEMBER_VISIBLE_MAX)
+	if _member_empty != null:
+		_member_empty.visible = n == 0
+	if _rainbow != null:
+		var flags: Array = []
+		for i in range(n):
+			flags.append(bool(members[i].get("buffed", false)))
+		_rainbow.set_flags(flags)
+	## Wider cards fit the members of one gate and keep their names readable.
+	var cols := 2 if n <= 12 else MEMBER_COLS
+	var cols_changed := _member_grid.columns != cols
+	_member_grid.columns = cols
+	var grid_size := _right_local(Rect2(12, 548, 504, 580)).size
+	_member_cell_size = Vector2((grid_size.x - 4.0 * float(cols - 1)) / float(cols), (grid_size.y - 20.0) / 6.0)
 	var id_sig := _member_identity_sig(n)
-	if id_sig == _member_cell_sig and _member_grid.get_child_count() == n:
+	if not cols_changed and id_sig == _member_cell_sig and _member_grid.get_child_count() == n:
 		for i in range(n):
 			_update_member_cell(_member_grid.get_child(i), i)
 		return
@@ -1002,7 +1180,8 @@ func _member_identity_sig(n: int) -> String:
 	var parts: PackedStringArray = []
 	for i in range(n):
 		var m: Dictionary = members[i]
-		parts.append("%s:%s:%s:%d" % [
+		parts.append("%s:%s:%s:%s:%d" % [
+			str(m.get("uid", "")),
 			str(m.get("name", "")),
 			str(m.get("job", "")),
 			str(m.get("portrait", "")),
@@ -1022,14 +1201,24 @@ func _update_member_cell(host_cell: Node, idx: int) -> void:
 
 
 func _set_bar_value(host_cell: Node, bar_name: String, cur: float, mx: float) -> void:
-	var row := host_cell.find_child(bar_name, true, false)
-	if row == null:
-		return
-	var bar := row.get_node_or_null("Bar") as ProgressBar
+	var cache_key := "cached_" + bar_name
+	var bar: ProgressBar = null
+	if host_cell.has_meta(cache_key):
+		var cached = host_cell.get_meta(cache_key)
+		if cached != null and is_instance_valid(cached):
+			bar = cached as ProgressBar
 	if bar == null:
-		return
+		var row := host_cell.find_child(bar_name, true, false)
+		if row == null:
+			return
+		bar = row.get_node_or_null("Bar") as ProgressBar
+		if bar == null:
+			return
+		host_cell.set_meta(cache_key, bar)
 	var ceiling := maxf(mx, cur)
-	bar.value = 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0) * 100.0
+	var value := 0.0 if ceiling <= 0.01 else clampf(cur / ceiling, 0.0, 1.0) * 100.0
+	if bar.value != value:
+		bar.value = value
 
 
 func _make_member_cell(idx: int) -> Control:
@@ -1045,10 +1234,10 @@ func _make_member_cell(idx: int) -> Control:
 	psb.border_color = Color(0.72, 0.56, 0.28, 0.7)
 	psb.set_border_width_all(1)
 	psb.set_corner_radius_all(4)
-	psb.content_margin_left = 3
-	psb.content_margin_right = 4
-	psb.content_margin_top = 3
-	psb.content_margin_bottom = 3
+	psb.content_margin_left = 6
+	psb.content_margin_right = 6
+	psb.content_margin_top = 4
+	psb.content_margin_bottom = 4
 	host_cell.add_theme_stylebox_override("panel", psb)
 	if str(m.get("state", "")) == "빈사":
 		host_cell.modulate = Color(0.72, 0.55, 0.55, 1.0)
@@ -1057,14 +1246,14 @@ func _make_member_cell(idx: int) -> Control:
 	row.add_theme_constant_override("separation", 3)
 	host_cell.add_child(row)
 
-	var face_px := clampf(cell.x * 0.32, 30.0, 36.0)
+	var face_px := 36.0
 	var face := TextureRect.new()
 	face.name = "Face"
 	face.custom_minimum_size = Vector2(face_px, face_px)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	face.texture = _load_tex(str(m.get("portrait", "")))
 	if face.texture == null:
@@ -1080,10 +1269,10 @@ func _make_member_cell(idx: int) -> Control:
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 2)
 	col.add_child(name_row)
-	var lv := UIStyle.label("[%d]" % int(m.get("level", 1)), 9, COL_GOLD)
+	var lv := UIStyle.label("[%d]" % int(m.get("level", 1)), 13, COL_GOLD)
 	lv.name = "Level"
 	name_row.add_child(lv)
-	var name_lbl := UIStyle.label(str(m.get("name", "")), 10, COL_TEXT)
+	var name_lbl := UIStyle.label(str(m.get("name", "")), 16, COL_TEXT)
 	name_lbl.clip_text = true
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	name_lbl.custom_minimum_size = Vector2(8, 0)
@@ -1091,7 +1280,7 @@ func _make_member_cell(idx: int) -> Control:
 	name_row.add_child(name_lbl)
 	var job_icon := TextureRect.new()
 	job_icon.name = "JobIcon"
-	job_icon.custom_minimum_size = Vector2(12, 12)
+	job_icon.custom_minimum_size = Vector2(16, 16)
 	job_icon.size_flags_horizontal = Control.SIZE_SHRINK_END
 	job_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	job_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1164,6 +1353,7 @@ func set_lord_gate(gate: String) -> void:
 	if gate == _lord_gate_shown:
 		return
 	_lord_gate_shown = gate
+	_refresh_lord_controls()
 	for g in _lord_btns.keys():
 		var b: Button = _lord_btns[g]
 		if b == null:
@@ -1350,6 +1540,7 @@ func _refresh_item_btn(idx: int) -> void:
 	var it: Dictionary = items[idx]
 	var count_lbl: Label = row.find_child("Count", true, false) as Label
 	var left := int(it.get("count", 0))
+	row.visible = left > 0
 	if count_lbl:
 		count_lbl.text = "×%d" % left
 	var icon: CanvasItem = row.find_child("Icon", true, false) as CanvasItem
@@ -1388,7 +1579,7 @@ func _on_gate_clicked(gate_name: String) -> void:
 			camera_goto.call(focus)
 	var g: Dictionary = gates.get(gate_name, {})
 	toast.call("군주가 %s에 나타났습니다 — 공격 %d / 수비 %d" % [
-		gate_name, int(g.get("atk", 0)), int(g.get("def", 0)),
+		Zones.display_name(gate_name), int(g.get("atk", 0)), int(g.get("def", 0)),
 	])
 
 
@@ -1402,6 +1593,8 @@ func _on_buff_clicked(buff_id: String) -> void:
 	var info: Dictionary = buffs[buff_id]
 	var on := bool(info.get("active", false))
 	toast.call("%s %s" % [str(info.get("name", "")), "활성화" if on else "해제"])
+	if on and speech_buff.is_valid():
+		speech_buff.call(buff_id)
 
 
 func _on_item_clicked(idx: int) -> void:
@@ -1459,8 +1652,11 @@ func engage_all_gates() -> void:
 func _on_command_selected(gate_name: String, cmd: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
+	var changed := str(commands.get(gate_name, "")) != cmd
 	commands[gate_name] = cmd
-	toast.call("%s 지휘 → %s" % [gate_name, cmd])
+	toast.call("%s 지휘 → %s" % [Zones.display_name(gate_name), cmd])
+	if changed and speech_command.is_valid():
+		speech_command.call(gate_name, cmd, false)
 
 
 func _on_member_clicked(idx: int) -> void:
@@ -1518,3 +1714,56 @@ func _load_tex(path: String) -> Texture2D:
 		if img != null and not img.is_empty():
 			return ImageTexture.create_from_image(img)
 	return null
+
+
+## One overlay animates every buffed member card; battlefield units need no extra effects.
+class RainbowOverlay extends Control:
+	var grid: GridContainer
+	var flags: Array = []
+	var _elapsed := 0.0
+
+	func _init() -> void:
+		set_process(false)
+
+	func set_flags(next: Array) -> void:
+		flags = next
+		var any := flags.has(true)
+		visible = any
+		set_process(any)
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= 0.05:
+			_elapsed = 0.0
+			queue_redraw()
+
+	func _draw() -> void:
+		if grid == null or not is_instance_valid(grid):
+			return
+		var t := float(Time.get_ticks_msec()) / 1000.0
+		for i in mini(flags.size(), grid.get_child_count()):
+			if not bool(flags[i]):
+				continue
+			var cell := grid.get_child(i) as Control
+			if cell == null or not cell.visible:
+				continue
+			var r := Rect2(grid.position - position + cell.position, cell.size).grow(-1.0)
+			var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+			for edge in 4:
+				var a: Vector2 = corners[edge]
+				var b: Vector2 = corners[(edge + 1) % 4]
+				for k in 4:
+					var p0 := a.lerp(b, float(k) / 4.0)
+					var p1 := a.lerp(b, float(k + 1) / 4.0)
+					var hue := fposmod(t * 0.35 + float(edge) * 0.25 + float(k) / 16.0, 1.0)
+					draw_line(p0, p1, Color.from_hsv(hue, 0.65, 1.0, 0.95), 2.0, true)
+			for k in 3:
+				var phase := t * 3.0 + float(k) * 2.1 + float(i) * 0.4
+				var pulse := 0.5 + 0.5 * sin(phase)
+				var spots := [Vector2(r.end.x - 5, r.position.y + 5), Vector2(r.position.x + 5, r.end.y - 5), Vector2(r.end.x - 5, r.end.y - 5)]
+				var c: Vector2 = spots[k]
+				var radius := 1.5 + 2.5 * pulse
+				var col := Color.from_hsv(fposmod(t * 0.35 + float(k) / 3.0, 1.0), 0.45, 1.0, 0.45 + 0.55 * pulse)
+				draw_line(c - Vector2(radius, 0), c + Vector2(radius, 0), col, 1.5, true)
+				draw_line(c - Vector2(0, radius), c + Vector2(0, radius), col, 1.5, true)
