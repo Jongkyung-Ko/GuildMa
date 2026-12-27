@@ -1007,12 +1007,12 @@ func _build_placement_column() -> Control:
 	var placement_title := _lbl("현재 파티 배치", 14 if not _dense else 12, GOLD_BRIGHT)
 	placement_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(placement_title)
-	_lbl_live_cp = _lbl("파티 CP 0", 18 if not _dense else 13, GOLD_BRIGHT)
+	_lbl_live_cp = _lbl("파티 CP 0", 18 if not _dense else 22, GOLD_BRIGHT)
 	_lbl_live_cp.name = "FormationLiveCP"
 	_lbl_live_cp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_lbl_live_cp.mouse_filter = Control.MOUSE_FILTER_PASS
 	title_row.add_child(_lbl_live_cp)
-	_lbl_live_cp_delta = _lbl("", 14 if not _dense else 12, INK_DIM)
+	_lbl_live_cp_delta = _lbl("", 14 if not _dense else 19, INK_DIM)
 	_lbl_live_cp_delta.name = "FormationLiveCPDelta"
 	_lbl_live_cp_delta.mouse_filter = Control.MOUSE_FILTER_PASS
 	_lbl_live_cp_delta.tooltip_text = "저장된 편성과 비교한 CP 변화"
@@ -1808,7 +1808,7 @@ func _update_live_cp() -> void:
 		_lbl_live_cp_delta.text = "(%s%s)" % [sign_text, GameState.format_combat_power(absi(delta))]
 		_lbl_live_cp_delta.add_theme_color_override(
 			"font_color",
-			Color(0.45, 0.90, 0.55) if delta > 0 else Color(1.0, 0.48, 0.43)
+			Color(0.45, 0.90, 0.55) if delta > 0 else Color(1.0, 0.70, 0.64)
 		)
 
 
