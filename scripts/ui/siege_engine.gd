@@ -5,8 +5,10 @@ extends Node2D
 ## otherwise swap to sprite_attack. Flying shots use sprite_projectile_frames when present.
 
 signal finished(engine)
+signal destroyed(engine)
 
 const Zones := preload("res://scripts/ui/siege_zones.gd")
+const BreachFxScript := preload("res://scripts/ui/siege_gate_breach_fx.gd")
 const ATTACK_POSE_SEC := 0.55
 const ATTACK_FRAME_SEC := 0.10
 const RELEASE_FRAME := 3
@@ -49,6 +51,12 @@ var _frame_left: float = 0.0
 var _release_pending: bool = false
 var _release_aim: Vector2 = Vector2.ZERO
 var _facing_right: bool = false
+var hp: float = 0.0
+var hp_max: float = 0.0
+var is_dead: bool = false
+var _hp_bg: ColorRect = null
+var _hp_fill: ColorRect = null
+var _flash_t: float = 0.0
 
 
 func setup(p_field, p_gate: String, item: Dictionary) -> void:
@@ -76,6 +84,9 @@ func setup(p_field, p_gate: String, item: Dictionary) -> void:
 		hit_gate = atk > 0.0
 	if item.has("shots"):
 		shots_left = maxi(1, int(item.get("shots", 1)))
+	hp_max = maxf(0.0, float(item.get("structure_hp", 0)))
+	hp = hp_max
+	is_dead = false
 	_build_visual(item)
 	z_index = 8
 
@@ -112,6 +123,20 @@ func _build_visual(item: Dictionary) -> void:
 	_label.add_theme_constant_override("outline_size", 4)
 	_label.text = display_name
 	add_child(_label)
+	if hp_max > 0.0:
+		_hp_bg = ColorRect.new()
+		_hp_bg.position = Vector2(-56, -52)
+		_hp_bg.size = Vector2(112, 8)
+		_hp_bg.color = Color(0.08, 0.07, 0.06, 0.88)
+		_hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_hp_bg)
+		_hp_fill = ColorRect.new()
+		_hp_fill.position = Vector2(-54, -50)
+		_hp_fill.size = Vector2(108, 4)
+		_hp_fill.color = Color(0.92, 0.72, 0.28, 0.98)
+		_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_hp_fill)
+	_refresh_hp_chrome()
 	_face_gate()
 
 
@@ -160,9 +185,17 @@ func _face_gate() -> void:
 	_sprite.flip_h = _facing_right
 
 
+func is_attackable() -> bool:
+	return not is_dead and hp_max > 0.0 and hp > 0.0
+
+
 func _process(delta: float) -> void:
-	if field == null:
+	if field == null or is_dead:
 		return
+	if _flash_t > 0.0:
+		_flash_t = maxf(0.0, _flash_t - delta)
+		if _flash_t <= 0.0 and _sprite != null:
+			_sprite.modulate = Color.WHITE
 	ttl -= delta
 	tick_left -= delta
 	if _frame_index >= 0:
@@ -181,7 +214,10 @@ func _process(delta: float) -> void:
 			_sprite.texture = _tex_move
 			_sprite.scale = _body_scale()
 	if _label:
-		_label.text = "%s %.0fs" % [display_name, maxf(0.0, ttl)]
+		if hp_max > 0.0:
+			_label.text = "%s  %d  %.0fs" % [display_name, int(round(hp)), maxf(0.0, ttl)]
+		else:
+			_label.text = "%s %.0fs" % [display_name, maxf(0.0, ttl)]
 	if tick_left <= 0.0 and shots_left != 0:
 		tick_left = tick_every
 		_fire()
@@ -189,12 +225,70 @@ func _process(delta: float) -> void:
 			shots_left -= 1
 	## Shot-limited engines keep their mount until duration ends (e.g. 대장군전).
 	if ttl <= 0.0:
-		finished.emit(self)
-		queue_free()
+		_despawn_timer()
+
+
+func _despawn_timer() -> void:
+	if is_dead:
+		return
+	finished.emit(self)
+	queue_free()
+
+
+func take_damage(amount: float, _attacker = null, _opts: Dictionary = {}) -> void:
+	if is_dead or hp_max <= 0.0 or amount <= 0.0:
+		return
+	hp = maxf(0.0, hp - amount)
+	_refresh_hp_chrome()
+	_flash_t = 0.14
+	if _sprite:
+		_sprite.modulate = Color(1.9, 1.7, 1.45, 1.0)
+	var host: Node = get_parent()
+	CombatFx.spawn_number(host if host else self, global_position + Vector2(0, -36), int(round(amount)), "damage")
+	if field != null and field.has_method("spawn_structure_dust"):
+		field.spawn_structure_dust(position + Vector2(0, -24), str(get_instance_id()))
+	if hp <= 0.0:
+		_collapse()
+
+
+func _refresh_hp_chrome() -> void:
+	if _hp_fill == null:
+		return
+	var ratio := 0.0 if hp_max <= 0.0 else clampf(hp / hp_max, 0.0, 1.0)
+	_hp_fill.size.x = 108.0 * ratio
+	_hp_fill.color = Color(0.92, 0.72, 0.28, 0.98) if ratio > 0.35 else Color(0.92, 0.32, 0.28, 0.98)
+
+
+func _collapse() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	hp = 0.0
+	_refresh_hp_chrome()
+	if field != null and field.has_method("spawn_structure_breach"):
+		field.spawn_structure_breach(position)
+	else:
+		_spawn_local_breach()
+	destroyed.emit(self)
+	finished.emit(self)
+	queue_free()
+
+
+func _spawn_local_breach() -> void:
+	var host: Node = get_parent()
+	if host == null:
+		host = self
+	var fx: Node2D = BreachFxScript.new()
+	fx.mode = "breach"
+	host.add_child(fx)
+	fx.position = position if host != self else Vector2.ZERO
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio and audio.has_method("play_sfx"):
+		audio.play_sfx("gate_breach", 1.0)
 
 
 func _fire() -> void:
-	if field == null:
+	if field == null or is_dead:
 		return
 	_play_attack_vfx()
 	if hit_gate and not bool(field.is_breached(gate_id)):
@@ -309,9 +403,13 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 	var proj := Sprite2D.new()
 	proj.centered = true
 	proj.texture = _tex_projectile
-	proj.scale = PROJ_SCALE
-	proj.z_index = z_index + 2
-	proj.modulate = Color(1, 1, 1, 0)
+	var shot_scale := PROJ_SCALE
+	if _projectile_kind in ["bolt", "arrow"]:
+		shot_scale = Vector2(0.95, 0.95)
+	proj.scale = shot_scale
+	proj.z_as_relative = false
+	proj.z_index = 28
+	proj.modulate = Color(1, 1, 1, 1)
 	host.add_child(proj)
 	var start: Vector2 = _sling_point()
 	var end: Vector2 = aim + Vector2(lateral_spread, -8.0 + absf(lateral_spread) * 0.15)
@@ -335,8 +433,7 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 	var tw := proj.create_tween()
 	if delay > 0.0:
 		tw.tween_interval(delay)
-	tw.tween_property(proj, "modulate:a", 1.0, 0.05)
-	tw.parallel().tween_method(_update_projectile_flight.bind(state), 0.0, 1.0, flight).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_method(_update_projectile_flight.bind(state), 0.0, 1.0, flight).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(_finish_projectile_flight.bind(proj))
 
 
@@ -344,6 +441,10 @@ func _sling_point() -> Vector2:
 	## Leave from the throwing side, then the flight tween carries the shot to the gate.
 	var aim := _visual_aim()
 	var to_gate := aim - position
+	if item_id == "siege_tower":
+		## Archers stand on the ladder deck, not at the wheel sling.
+		var side := 1.0 if _facing_right else -1.0
+		return position + Vector2(side * 14.0, -118.0)
 	if absf(to_gate.x) <= 16.0:
 		## 중문: gate is above the engine, so the stone leaves upward.
 		return position + Vector2(0.0, (SLING_LIFT - 10.0) * _sling_scale())
@@ -372,6 +473,8 @@ func _finish_projectile_flight(proj: Sprite2D) -> void:
 	if proj == null or not is_instance_valid(proj):
 		return
 	_flash_impact(proj.position)
+	if field != null and field.has_method("spawn_structure_dust"):
+		field.spawn_structure_dust(proj.position, "gate:%s" % gate_id)
 	proj.queue_free()
 
 
@@ -403,7 +506,8 @@ func _flash_impact(world_pos: Vector2) -> void:
 	flash.texture = _tex_projectile
 	flash.scale = PROJ_SCALE * 0.55
 	flash.modulate = Color(1.0, 0.92, 0.55, 0.9)
-	flash.z_index = z_index + 3
+	flash.z_as_relative = false
+	flash.z_index = 30
 	host.add_child(flash)
 	flash.position = world_pos
 	var tw := flash.create_tween()

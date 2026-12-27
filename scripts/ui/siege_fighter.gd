@@ -17,6 +17,7 @@ var field = null
 var home: Vector2 = Vector2.ZERO
 var _tint: Color = Color.WHITE
 var _hitting_gate: bool = false
+var _pending_engine = null
 var _last_attacker = null
 var _assist_focus = null
 var _assist_t: float = 0.0
@@ -125,10 +126,11 @@ func _physics_process(delta: float) -> void:
 			else:
 				anim_dead = _sprite == null or _sprite.animation != "attack" or not _sprite.is_playing()
 		if anim_dead or _attack_elapsed >= _attack_timeout:
-			## Gate damage is applied inside _apply_pending_damage. The attack-finished
+			## Gate/engine damage is applied inside _apply_pending_damage. The attack-finished
 			## signal can end the swing first and would otherwise drop _pending_damage.
 			_finish_attack_cycle()
 			_hitting_gate = false
+			_pending_engine = null
 		return
 	if not _combat_on():
 		_hold(home, delta)
@@ -140,6 +142,14 @@ func _physics_process(delta: float) -> void:
 			_perform_heal(hurt)
 			return
 	var foe = _pick_foe()
+	var eng = _pick_engine()
+	var eng_range := _structure_range()
+	if _is_ranged_unit() and eng != null and position.distance_to(eng.position) <= eng_range:
+		var foe_close := foe != null and position.distance_to(foe.position) <= attack_range * 0.5
+		if not foe_close:
+			_face_pos(eng.position)
+			_swing_at_engine(eng)
+			return
 	if foe != null and position.distance_to(foe.position) <= attack_range:
 		_face_pos(foe.position)
 		_attack_or_skill(foe)
@@ -147,9 +157,17 @@ func _physics_process(delta: float) -> void:
 	if foe != null:
 		_step_toward(_approach_goal(foe.position), delta)
 		return
+	if eng != null and position.distance_to(eng.position) <= eng_range:
+		_face_pos(eng.position)
+		_swing_at_engine(eng)
+		return
+	if eng != null:
+		_step_toward(_approach_goal(eng.position), delta)
+		return
 	if _should_break_gate():
 		var door := _door_approach(Zones.door_point(gate_id))
-		if position.distance_to(door) <= attack_range:
+		var reach := _structure_range() if _is_ranged_unit() else attack_range
+		if position.distance_to(door) <= reach:
 			_face_pos(door)
 			_swing_at_gate()
 			return
@@ -226,6 +244,46 @@ func _is_ranged_unit() -> bool:
 	if job == "mage":
 		return true
 	return job == "dps" and sub_job == "archer"
+
+
+func _structure_shot_kind() -> String:
+	if job == "mage":
+		return "magic"
+	if job == "dps" and sub_job == "archer":
+		return "arrow"
+	return ""
+
+
+func _structure_range() -> float:
+	if _is_ranged_unit():
+		return maxf(attack_range * 1.85, 380.0)
+	return attack_range
+
+
+func _pick_engine():
+	if field == null or not _combat_on():
+		return null
+	if siege_side != "def":
+		return null
+	if not _is_ranged_unit() and not _breached():
+		return null
+	if not field.has_method("engines_on"):
+		return null
+	var best = null
+	var best_score := -INF
+	for eng in field.engines_on(gate_id):
+		if eng == null or not is_instance_valid(eng):
+			continue
+		if bool(eng.get("is_dead")):
+			continue
+		var d: float = position.distance_to(eng.position)
+		var score := 1400.0 - d
+		if str(eng.get("item_id")) == "siege_tower":
+			score += 500.0
+		if score > best_score:
+			best_score = score
+			best = eng
+	return best
 
 
 func _pick_foe():
@@ -438,27 +496,100 @@ func _face_pos(where: Vector2) -> void:
 
 
 func _apply_pending_damage() -> void:
-	## A gate swing has no unit target, so the base apply returns without dealing damage.
-	if _hitting_gate and not _damage_applied:
+	## Gate / engine swings have no CombatCharacter target, so the base apply would no-op.
+	if (_hitting_gate or _pending_engine != null) and not _damage_applied:
 		var dmg := _pending_damage
+		var eng = _pending_engine
+		var hitting_gate := _hitting_gate
+		var kind := _structure_shot_kind()
 		_hitting_gate = false
+		_pending_engine = null
 		_damage_applied = true
-		if field != null and dmg > 0.0:
-			field.damage_gate(gate_id, dmg)
 		_pending_damage = 0.0
 		_pending_target = null
+		if kind != "":
+			var aim := _gate_aim()
+			var hit := Callable(self, "_on_gate_shot_hit").bind(dmg)
+			if eng != null and is_instance_valid(eng):
+				aim = eng.position + Vector2(0, -42)
+				hit = Callable(self, "_on_engine_shot_hit").bind(eng, dmg)
+			_launch_structure_shot(aim, dmg, kind, hit)
+			return
+		if eng != null and is_instance_valid(eng) and eng.has_method("take_damage"):
+			eng.take_damage(dmg, self, {"ranged": false})
+		elif hitting_gate and field != null and dmg > 0.0:
+			field.damage_gate(gate_id, dmg)
 		return
 	super._apply_pending_damage()
+
+
+func _gate_aim() -> Vector2:
+	return Zones.gate_center(gate_id) + Vector2(0, -18)
+
+
+func _on_gate_shot_hit(dmg: float) -> void:
+	if field != null and dmg > 0.0:
+		field.damage_gate(gate_id, dmg)
+
+
+func _on_engine_shot_hit(eng, dmg: float) -> void:
+	if eng != null and is_instance_valid(eng) and eng.has_method("take_damage") and dmg > 0.0:
+		eng.take_damage(dmg, self, {"ranged": true, "magic": job == "mage"})
+
+
+func _launch_structure_shot(aim: Vector2, dmg: float, kind: String, on_hit: Callable) -> void:
+	var audio := get_node_or_null("/root/AudioManager")
+	if kind == "magic":
+		if audio and audio.has_method("play_magic"):
+			audio.play_magic()
+	elif audio and audio.has_method("play_ui_click"):
+		audio.play_ui_click()
+	var bolt := CombatProjectile.new()
+	var parent_node: Node = get_parent()
+	if parent_node:
+		parent_node.add_child(bolt)
+	else:
+		add_child(bolt)
+	var origin := position + (muzzle_global() - global_position)
+	var dist := origin.distance_to(aim)
+	var travel := clampf(dist / 380.0, 0.55, 0.92)
+	bolt.setup_point(origin, aim, dmg, self, field, travel, kind, on_hit, 4.4)
+	attacks_landed += 1
+	projectiles_fired += 1
+	if kind == "magic" and has_method("_after_magic_cast"):
+		_after_magic_cast()
 
 
 func _swing_at_gate() -> void:
 	if not _can_start_attack():
 		return
 	_hitting_gate = true
+	_pending_engine = null
 	_arm_attack_cooldown()
 	_pending_target = null
 	## Physical chip only; gate DEF is applied in field.damage_gate.
 	_pending_damage = maxf(1.0, atk * 0.1)
+	if job == "mage":
+		_pending_damage = maxf(1.0, matk * 0.12)
+	_pending_heal = false
+	_damage_applied = false
+	_attack_elapsed = 0.0
+	_attack_timeout = maxf(1.2, attack_interval * 1.25)
+	_set_anim_state(AnimState.ATTACK_START)
+	_play_anim("attack", true)
+	_set_anim_state(AnimState.ATTACK_WINDUP)
+
+
+func _swing_at_engine(eng) -> void:
+	if not _can_start_attack() or eng == null or not is_instance_valid(eng):
+		return
+	_hitting_gate = false
+	_pending_engine = eng
+	_arm_attack_cooldown()
+	_pending_target = null
+	_pending_damage = maxf(6.0, atk * 0.28)
+	if job == "mage":
+		_pending_damage = maxf(8.0, matk * 0.32)
 	_pending_heal = false
 	_damage_applied = false
 	_attack_elapsed = 0.0
@@ -485,6 +616,7 @@ func appear_at(spot: Vector2) -> void:
 	_atk_timer = 0.15
 	_hit_lock_t = 0.0
 	_hitting_gate = false
+	_pending_engine = null
 	_end_skill_cast()
 	_set_anim_state(AnimState.IDLE)
 	_play_anim("idle")
@@ -563,6 +695,7 @@ func _die() -> void:
 	_pending_heal = false
 	_damage_applied = true
 	_hitting_gate = false
+	_pending_engine = null
 	_assist_focus = null
 	_assist_t = 0.0
 	_flash_t = 0.0

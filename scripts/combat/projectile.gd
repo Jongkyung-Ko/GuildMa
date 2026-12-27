@@ -13,6 +13,10 @@ var _sprite: Node2D
 var _alive: bool = true
 var _attacker: CombatCharacter = null
 var _manager: Node = null
+var _aim_point: Vector2 = Vector2.ZERO
+var _use_aim_point: bool = false
+var _on_hit: Callable = Callable()
+var _visual_scale: float = 1.0
 
 
 func setup(
@@ -24,6 +28,9 @@ func setup(
 	duration: float = 0.35,
 	p_kind: String = "magic"
 ) -> void:
+	_use_aim_point = false
+	_on_hit = Callable()
+	_visual_scale = 1.0
 	_start = from
 	global_position = from
 	target = tgt
@@ -33,6 +40,41 @@ func setup(
 	kind = p_kind if p_kind != "" else "magic"
 	travel_time = clampf(duration, 0.22, 0.45)
 	_build_visual()
+
+
+func setup_point(
+	from: Vector2,
+	to: Vector2,
+	dmg: float,
+	attacker: CombatCharacter,
+	manager: Node,
+	duration: float = 0.4,
+	p_kind: String = "magic",
+	on_hit: Callable = Callable(),
+	p_scale: float = 1.0
+) -> void:
+	## Fly to a world point (gate / siege engine) instead of a living CombatCharacter.
+	_use_aim_point = true
+	_aim_point = to
+	_on_hit = on_hit
+	_visual_scale = maxf(1.0, p_scale)
+	_start = from
+	target = null
+	damage = dmg
+	_attacker = attacker
+	_manager = manager
+	kind = p_kind if p_kind != "" else "magic"
+	travel_time = clampf(duration, 0.22, 0.9)
+	z_as_relative = false
+	z_index = 55
+	## Structure shots live under the siege plate; keep them in parent-local space
+	## so zoom/pan cannot flip the flight path.
+	position = from
+	_build_visual()
+	if _sprite:
+		_sprite.z_as_relative = false
+		_sprite.z_index = 56
+		_sprite.scale *= _visual_scale
 
 
 func _build_visual() -> void:
@@ -91,10 +133,15 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	var t := clampf(_elapsed / travel_time, 0.0, 1.0)
 	var end := _start + Vector2(80, -20)
-	if target != null and is_instance_valid(target) and not target.is_dead:
+	if _use_aim_point:
+		end = _aim_point
+	elif target != null and is_instance_valid(target) and not target.is_dead:
 		end = target.global_position + Vector2(0, -18)
 	var ease_t := 1.0 - pow(1.0 - t, 2.0)
-	global_position = _start.lerp(end, ease_t)
+	if _use_aim_point:
+		position = _start.lerp(end, ease_t)
+	else:
+		global_position = _start.lerp(end, ease_t)
 	rotation = (_start.direction_to(end).angle()) if end != _start else 0.0
 	# Magic orb spins; arrows keep a stable tip-forward orientation.
 	if kind != "arrow" and _sprite is AnimatedSprite2D:
@@ -119,6 +166,10 @@ func _impact() -> void:
 		boom.global_position = global_position
 	else:
 		add_child(boom)
+	if _visual_scale > 1.01:
+		boom.scale *= clampf(_visual_scale * 0.55, 1.0, 2.4)
+		boom.z_as_relative = false
+		boom.z_index = 58
 	if boom.sprite_frames and boom.sprite_frames.has_animation("play"):
 		boom.play("play")
 	boom.animation_finished.connect(boom.queue_free)
@@ -128,6 +179,13 @@ func _impact() -> void:
 	boom.add_child(boom_life)
 	boom_life.timeout.connect(boom.queue_free)
 	boom_life.start()
+
+	if _on_hit.is_valid():
+		_on_hit.call()
+		if _attacker != null and is_instance_valid(_attacker):
+			_attacker.damage_hits += 1
+		queue_free()
+		return
 
 	if target != null and is_instance_valid(target) and not target.is_dead and damage > 0.0:
 		var is_magic := kind != "arrow"
