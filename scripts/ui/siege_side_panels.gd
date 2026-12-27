@@ -80,6 +80,7 @@ var _cmd_opts: Dictionary = {}
 var _lord_btns: Dictionary = {}
 var lord_goto: Callable
 var use_item: Callable ## func(item_id: String) -> Dictionary {ok, reason, message}
+var replace_member: Callable ## func(source_id: String) -> void
 var _member_grid: GridContainer
 var _detail_panel: PanelContainer
 var _detail_body: Label
@@ -1002,11 +1003,15 @@ func _member_identity_sig(n: int) -> String:
 	var parts: PackedStringArray = []
 	for i in range(n):
 		var m: Dictionary = members[i]
-		parts.append("%s:%s:%s:%d" % [
+		parts.append("%s:%s:%s:%d:%s:%d:%d:%s" % [
+			str(m.get("source_id", m.get("id", ""))),
 			str(m.get("name", "")),
 			str(m.get("job", "")),
-			str(m.get("portrait", "")),
 			int(m.get("level", 1)),
+			str(m.get("state", "")),
+			1 if bool(m.get("can_replace", false)) else 0,
+			1 if bool(m.get("replaced", false)) else 0,
+			str(m.get("portrait", "")),
 		])
 	return "|".join(parts)
 
@@ -1019,6 +1024,11 @@ func _update_member_cell(host_cell: Node, idx: int) -> void:
 	_set_bar_value(host_cell, "HpBar", float(m.get("hp", 0)), float(m.get("max_hp", 1)))
 	var fallen := str(m.get("state", "")) == "빈사"
 	host_cell.modulate = Color(0.72, 0.55, 0.55, 1.0) if fallen else Color(1, 1, 1, 1)
+	var btn := host_cell.find_child("ReplaceBtn", true, false) as Button
+	if btn != null:
+		btn.visible = fallen
+		btn.disabled = not bool(m.get("can_replace", false))
+		btn.text = "교체됨" if bool(m.get("replaced", false)) else "교체하기"
 
 
 func _set_bar_value(host_cell: Node, bar_name: String, cur: float, mx: float) -> void:
@@ -1105,13 +1115,55 @@ func _make_member_cell(idx: int) -> Control:
 	hp.custom_minimum_size = Vector2(0, 6)
 	col.add_child(hp)
 
+	var fallen := str(m.get("state", "")) == "빈사"
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hit.flat = true
 	hit.focus_mode = Control.FOCUS_NONE
+	## 빈사 cells need the 교체하기 button to receive clicks.
+	hit.mouse_filter = Control.MOUSE_FILTER_IGNORE if fallen else Control.MOUSE_FILTER_STOP
 	hit.modulate = Color(1, 1, 1, 0.01)
 	hit.pressed.connect(func(): _on_member_clicked(idx))
 	host_cell.add_child(hit)
+
+	if fallen:
+		## Overlay the bars so the compact 3×6 cell still shows 교체하기.
+		var b := Button.new()
+		b.name = "ReplaceBtn"
+		b.text = "교체됨" if bool(m.get("replaced", false)) else "교체하기"
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		b.offset_left = face_px + 5.0
+		b.offset_right = -3.0
+		b.offset_top = -20.0
+		b.offset_bottom = -3.0
+		b.add_theme_font_size_override("font_size", 10)
+		b.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
+		b.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.9))
+		b.add_theme_color_override("font_disabled_color", Color(0.62, 0.55, 0.5))
+		var nsb := StyleBoxFlat.new()
+		nsb.bg_color = Color(0.52, 0.16, 0.12, 0.98)
+		nsb.border_color = Color(0.98, 0.72, 0.38, 1.0)
+		nsb.set_border_width_all(1)
+		nsb.set_corner_radius_all(3)
+		nsb.content_margin_left = 3
+		nsb.content_margin_right = 3
+		nsb.content_margin_top = 1
+		nsb.content_margin_bottom = 1
+		var hsb := nsb.duplicate() as StyleBoxFlat
+		hsb.bg_color = Color(0.64, 0.22, 0.14, 0.98)
+		var dsb := nsb.duplicate() as StyleBoxFlat
+		dsb.bg_color = Color(0.22, 0.14, 0.12, 0.95)
+		dsb.border_color = Color(0.42, 0.32, 0.28, 0.8)
+		b.add_theme_stylebox_override("normal", nsb)
+		b.add_theme_stylebox_override("hover", hsb)
+		b.add_theme_stylebox_override("pressed", hsb)
+		b.add_theme_stylebox_override("disabled", dsb)
+		b.disabled = not bool(m.get("can_replace", false))
+		var sid := str(m.get("source_id", m.get("id", "")))
+		b.pressed.connect(func(): _on_replace_pressed(sid))
+		host_cell.add_child(b)
 	return host_cell
 
 
@@ -1461,6 +1513,17 @@ func _on_command_selected(gate_name: String, cmd: String) -> void:
 		AudioManager.play_ui_click()
 	commands[gate_name] = cmd
 	toast.call("%s 지휘 → %s" % [gate_name, cmd])
+
+
+func _on_replace_pressed(source_id: String) -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	if source_id == "":
+		return
+	if replace_member.is_valid():
+		replace_member.call(source_id)
+	elif toast.is_valid():
+		toast.call("교체할 수 없습니다")
 
 
 func _on_member_clicked(idx: int) -> void:

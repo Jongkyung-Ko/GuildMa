@@ -344,6 +344,7 @@ func _build_ui() -> void:
 	_field.setup(_battle, _actors)
 	_field.gate_breached.connect(_on_gate_breached)
 	_side_panels.use_item = Callable(self, "_use_siege_item")
+	_side_panels.replace_member = Callable(self, "_on_replace_member")
 
 	_deploy = DeployScript.new()
 	_deploy.name = "DeployOverlay"
@@ -647,6 +648,21 @@ func _use_siege_item(item_id: String) -> Dictionary:
 	if _field == null or not _field.has_method("use_bag_item"):
 		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
 	return _field.use_bag_item(item_id)
+
+
+func _on_replace_member(source_id: String) -> void:
+	if _battle == null or not _battle.has_method("replace_incapacitated"):
+		_toast("교체할 수 없습니다")
+		return
+	var err := str(_battle.replace_incapacitated(source_id))
+	if err != "":
+		_toast(err)
+		return
+	_member_sig = ""
+	_push_members_if_needed()
+	_sync_tokens()
+	_refresh_bottom_live()
+	_toast(str(_battle.log_line))
 
 
 func _begin_combat() -> void:
@@ -1116,8 +1132,11 @@ func _push_members_if_needed() -> void:
 				1 if float(u.get("hp", 0)) > 0.0 else 0,
 			])
 	var sig := "|".join(parts)
-	## Include roster size so the empty-attacker case still refreshes once.
-	sig = "%s#r%d" % [sig, _battle.roster.size()]
+	## Include roster / 빈사 / reserves so 교체하기 appears as soon as a slot opens.
+	var inc_n := 0
+	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
+		inc_n = _battle.incapacitated.size()
+	sig = "%s#r%d#i%d#v%d" % [sig, _battle.roster.size(), inc_n, _battle.reserve_count()]
 	if sig == _member_sig:
 		return
 	_member_sig = sig
@@ -1126,10 +1145,14 @@ func _push_members_if_needed() -> void:
 	## 빈사 first so fallen guildmates stay visible for this siege.
 	if typeof(_battle.incapacitated) == TYPE_DICTIONARY:
 		for sid in _battle.incapacitated.keys():
+			var fallen_id := str(sid)
 			var fallen: Dictionary = _battle.incapacitated[sid]
-			seen[str(sid)] = true
+			seen[fallen_id] = true
 			var job_f := str(fallen.get("job", "dps"))
+			var can_rep = _battle.has_method("can_replace_incapacitated") and bool(_battle.can_replace_incapacitated(fallen_id))
 			rows.append({
+				"id": fallen_id,
+				"source_id": fallen_id,
 				"name": str(fallen.get("name", "")),
 				"job": job_f,
 				"job_name": UIStyle.job_name(job_f),
@@ -1141,11 +1164,16 @@ func _push_members_if_needed() -> void:
 				"cp": int(fallen.get("cp", 0)),
 				"portrait": str(fallen.get("portrait", "")),
 				"state": "빈사",
+				"can_replace": can_rep,
+				"replaced": bool(fallen.get("replaced", false)),
+				"gate": str(fallen.get("gate", "")),
 				"color": Color(0.55, 0.28, 0.32),
 			})
 	for gate in _battle.GATES:
 		for u in _battle.attackers[gate]:
 			var sid := str(u.get("source_id", u.get("uid", "")))
+			if seen.has(sid):
+				continue
 			seen[sid] = true
 			var alive := float(u.get("hp", 0)) > 0.0
 			var st := "대기"
@@ -1154,7 +1182,10 @@ func _push_members_if_needed() -> void:
 			elif _battle.gate_state(gate, str(_side_panels.commands.get(gate, ""))) != "정상":
 				st = "전투 중"
 			var job := str(u.get("job", "dps"))
+			var can_rep = (not alive) and _battle.has_method("can_replace_incapacitated") and bool(_battle.can_replace_incapacitated(sid))
 			rows.append({
+				"id": sid,
+				"source_id": sid,
 				"name": str(u.get("name", "")),
 				"job": job,
 				"job_name": UIStyle.job_name(job),
@@ -1166,6 +1197,8 @@ func _push_members_if_needed() -> void:
 				"cp": int(u.get("cp", 0)),
 				"portrait": str(u.get("portrait", "")),
 				"state": st,
+				"can_replace": can_rep,
+				"gate": gate,
 				"color": Color(0.35, 0.55, 0.9) if alive else Color(0.55, 0.28, 0.32),
 			})
 	## Fill remaining slots from roster so the 3×5 grid can show up to 15.
@@ -1180,6 +1213,8 @@ func _push_members_if_needed() -> void:
 		var cp := int(_battle._cp_of(m)) if _battle.has_method("_cp_of") else (80 + level * 35)
 		var mp := int(_battle._mp_of(job2, level)) if _battle.has_method("_mp_of") else (40 + level * 12)
 		rows.append({
+			"id": mid,
+			"source_id": mid,
 			"name": str(m.get("name", "")),
 			"job": job2,
 			"job_name": UIStyle.job_name(job2),
@@ -1191,6 +1226,7 @@ func _push_members_if_needed() -> void:
 			"cp": cp,
 			"portrait": str(_battle._portrait_of(m)) if _battle.has_method("_portrait_of") else "",
 			"state": "대기",
+			"can_replace": false,
 			"color": Color(0.45, 0.5, 0.62),
 		})
 	_side_panels.members = rows

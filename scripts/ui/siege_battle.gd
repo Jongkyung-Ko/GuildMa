@@ -427,6 +427,8 @@ func deploy(gate: String, source_id: String) -> String:
 		return ""
 	if current != "":
 		_remove_attacker(source_id)
+	elif participant_count() >= force_cap():
+		return "참가 인원이 가득 찼습니다 (최대 %d명)" % force_cap()
 	if attackers[gate].size() >= MAX_PER_GATE:
 		return "%s 배치가 가득 찼습니다 (최대 %d)" % [gate, MAX_PER_GATE]
 	attackers[gate].append(_make_unit(src, "atk_%s_%s" % [gate, source_id], "atk"))
@@ -544,6 +546,11 @@ func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
 	var portrait := str(info.get("portrait", src.get("portrait", snap.get("portrait", ""))))
 	if portrait == "" and not src.is_empty():
 		portrait = _portrait_of(src)
+	var gate := str(info.get("gate", ""))
+	if gate == "":
+		gate = gate_of(source_id)
+	if gate == "":
+		gate = str(snap.get("gate", ""))
 	incapacitated[source_id] = {
 		"id": source_id,
 		"name": name,
@@ -556,6 +563,7 @@ func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
 		"cp": cp,
 		"portrait": portrait,
 		"state": "빈사",
+		"gate": gate,
 	}
 	log_line = "%s 빈사 — 이번 공성전에서 재출전 불가" % name
 
@@ -608,6 +616,72 @@ func reserve_count() -> int:
 
 func force_cap() -> int:
 	return 50
+
+
+func participant_ids() -> Dictionary:
+	## Unique guild attackers who have entered this siege (on the field or 빈사).
+	var ids: Dictionary = {}
+	for sid in deployed_source_ids().keys():
+		ids[str(sid)] = true
+	for sid in incapacitated.keys():
+		ids[str(sid)] = true
+	return ids
+
+
+func participant_count() -> int:
+	return participant_ids().size()
+
+
+func pick_replacement(fallen_id: String) -> String:
+	## Same job, highest CP. If none, any unused member by CP.
+	if not is_incapacitated(fallen_id):
+		return ""
+	if bool(incapacitated[fallen_id].get("replaced", false)):
+		return ""
+	if participant_count() >= force_cap():
+		return ""
+	var job := str(incapacitated[fallen_id].get("job", ""))
+	var pick := _best_unassigned(job)
+	if pick == "":
+		pick = _best_unassigned("")
+	return pick
+
+
+func can_replace_incapacitated(fallen_id: String) -> bool:
+	return pick_replacement(fallen_id) != ""
+
+
+func replace_incapacitated(fallen_id: String) -> String:
+	## Swap a 빈사 attacker for a reserve. Fallen stays 빈사; replacement takes the gate slot.
+	if not is_incapacitated(fallen_id):
+		return "빈사 멤버가 아닙니다"
+	var snap: Dictionary = incapacitated[fallen_id]
+	if bool(snap.get("replaced", false)):
+		return "이미 교체했습니다"
+	var pick := pick_replacement(fallen_id)
+	if pick == "":
+		if participant_count() >= force_cap():
+			return "참가 인원이 가득 찼습니다 (최대 %d명)" % force_cap()
+		return "교체할 예비 멤버가 없습니다"
+	var gate := str(snap.get("gate", ""))
+	if not attackers.has(gate):
+		gate = _gate_with_room()
+	if gate == "":
+		return "배치할 성문이 없습니다"
+	_remove_attacker(fallen_id)
+	var err := deploy(gate, pick)
+	if err != "":
+		return err
+	var src := _find_roster(pick)
+	var how := "동직" if str(src.get("job", "")) == str(snap.get("job", "")) else "CP순"
+	incapacitated[fallen_id]["replaced"] = true
+	log_line = "%s 빈사 → %s 교체 (%s · %s)" % [
+		str(snap.get("name", "")),
+		str(src.get("name", pick)),
+		how,
+		gate,
+	]
+	return ""
 
 
 func job_deployed_counts(gate: String) -> Dictionary:
