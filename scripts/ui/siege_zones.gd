@@ -13,6 +13,9 @@ const STAGE_GAP := 120.0
 const MOUTH_DEPTH := 400.0
 ## How wide the walkable mouth is (perpendicular to travel). Was 96; now 2×.
 const MOUTH_SPAN := 192.0
+## Distance from gate_center to the attacker-side door face (closed-gate melee).
+## Matches the 148px E/W door plank (half ≈ 74) so tanks swing on the painted door.
+const DOOR_FACE := 72.0
 ## Painted gate passages on the current 4288×3104 plates (human / elf / orc share the layout).
 ## 서문/동문 sit on the east-west road through the lower gate pair, not the upper wall walk.
 const GATE_CENTER := {
@@ -202,13 +205,13 @@ static func allowed(gate: String, side: String, engaged: bool, breached: bool = 
 		else:
 			rects = [z.outside]
 	elif not breached:
-		# Closed door: neither side may pass through the mouth.
-		# Attackers stay outside (can still reach the outer door edge).
+		# Closed door: neither side may pass the painted door (mouth center).
+		# Attackers may stand on the outer door face and swing there.
 		# Defenders stay inside (ranged/magic fire over the wall).
 		if side == "def":
 			rects = [z.inside]
 		else:
-			rects = [z.outside]
+			rects = [z.outside, strike_mouth(gate)]
 	elif side == "def":
 		rects = [z.inside, z.mouth]
 	else:
@@ -400,6 +403,35 @@ static func door_point(gate: String) -> Vector2:
 			return Vector2(mouth.position.x + 16.0, mouth.get_center().y)
 		return Vector2(mouth.end.x - 16.0, mouth.get_center().y)
 	return Vector2(mouth.get_center().x, mouth.end.y - 16.0)
+
+
+static func door_front(gate: String) -> Vector2:
+	## Attacker-side face of the painted door. Melee stands here while the gate holds.
+	var c := gate_center(gate)
+	if is_tower(gate):
+		return c
+	match gate:
+		"서문":
+			return c + Vector2(-DOOR_FACE, 0.0)
+		"동문":
+			return c + Vector2(DOOR_FACE, 0.0)
+		_:
+			return c + Vector2(0.0, DOOR_FACE)
+
+
+static func strike_mouth(gate: String) -> Rect2:
+	## Outer mouth up to the door face. Does not include mouth center (the door itself).
+	var mouth: Rect2 = of(gate).mouth
+	var c := gate_center(gate)
+	var face := DOOR_FACE - 8.0
+	if horizontal(gate):
+		if outside_is_low(gate):
+			var w := (c.x - face) - mouth.position.x
+			return Rect2(mouth.position, Vector2(maxf(w, 8.0), mouth.size.y))
+		var x0 := c.x + face
+		return Rect2(x0, mouth.position.y, maxf(mouth.end.x - x0, 8.0), mouth.size.y)
+	var y0 := c.y + face
+	return Rect2(mouth.position.x, y0, mouth.size.x, maxf(mouth.end.y - y0, 8.0))
 
 
 static func slot(rect: Rect2, index: int) -> Vector2:

@@ -136,6 +136,14 @@ func _run() -> void:
 		_fail("archer/mage structure shots missing (saw %d)" % bolts)
 	else:
 		_pass("archer+mage structure shots=%d" % bolts)
+	var oversized := 0
+	for c in actors.get_children():
+		if c is CombatProjectile and float(c._visual_scale) > 1.05:
+			oversized += 1
+	if oversized > 0:
+		_fail("structure shots larger than character bolts (oversized=%d)" % oversized)
+	else:
+		_pass("structure shots match character bolt scale")
 
 	for leftover in actors.get_children():
 		if leftover is CombatProjectile:
