@@ -17,6 +17,7 @@ const BUILDINGS := [
 ]
 
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
+const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 ## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
 const COMPACT_PARTY_MIN := 7
 const COMPACT_COLS := 6
@@ -292,10 +293,7 @@ func _build_hud() -> void:
 	var save_btn := Button.new()
 	save_btn.text = "저장"
 	UIStyle.apply_button(save_btn)
-	save_btn.pressed.connect(func():
-		GameState.save_game()
-		GameState.emit_message("게임을 저장했습니다.")
-	)
+	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
 	row.add_child(save_btn)
 
 	var settings_btn := Button.new()

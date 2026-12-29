@@ -8,6 +8,7 @@ const MAP_HUMAN := "res://assets/backgrounds/siege/siege_battlefield_map.png"
 const MAP_ELF := "res://assets/backgrounds/siege/siege_battlefield_map_elf.png"
 const MAP_ORC := "res://assets/backgrounds/siege/siege_battlefield_map_orc.png"
 const MAP_SIZE := Vector2(1671, 941)
+const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 
 ## Pixel hotspots on the 1671×941 castle plate.
 const HOTSPOTS := [
@@ -209,10 +210,7 @@ func _build_hud() -> void:
 	var save_btn := Button.new()
 	save_btn.text = "저장"
 	UIStyle.apply_button(save_btn)
-	save_btn.pressed.connect(func():
-		GameState.save_game()
-		GameState.emit_message("게임을 저장했습니다.")
-	)
+	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
 	row.add_child(save_btn)
 
 	var toast_bar := UIStyle.make_panel()

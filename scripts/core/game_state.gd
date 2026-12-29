@@ -4,7 +4,12 @@ signal state_changed
 signal message_emitted(text: String, is_error: bool)
 signal guild_roster_removed
 
-const SAVE_PATH := "user://guildmaster_save.json"
+const SAVE_SLOT_COUNT := 10
+const SAVE_DIR := "user://saves"
+## Small per-slot summaries, so the slot window never has to parse whole saves.
+const SAVE_INDEX_PATH := "user://saves/index.json"
+## The single save from before slots. Moved into slot 1 at startup.
+const LEGACY_SAVE_PATH := "user://guildmaster_save.json"
 ## Saves below this version are from before villages were locked behind guild wars. They start over.
 const SAVE_VERSION := 2
 const OLD_SAVE_PATH := "user://guildmaster_save_old.json"
@@ -121,6 +126,9 @@ const DUTY_MINUTES := {"hunt": 360, "mission": 480, "dungeon": 480, "train": 240
 var duty_force_success: int = -1 ## test hook: 1 success, 0 fail, -1 roll
 var _combat_balance: Dictionary = {}
 var has_save: bool = false
+## The slot this game is played in. Automatic saves go here. Saving by hand to another slot leaves a copy there.
+var current_slot: int = 1
+var _save_index: Dictionary = {} ## { "1": summary }
 ## True for this session when an outdated save was set aside at startup.
 var save_was_reset: bool = false
 ## Villages opened by winning their guild war: { village_id: true }.
@@ -136,7 +144,7 @@ var _time_accum: float = 0.0
 func _ready() -> void:
 	_load_static_data()
 	_set_aside_old_save()
-	has_save = FileAccess.file_exists(SAVE_PATH)
+	_init_save_slots()
 
 
 func _process(delta: float) -> void:
@@ -281,7 +289,8 @@ func _read_json(path: String) -> Dictionary:
 	return data
 
 
-func new_game() -> void:
+func new_game(slot: int = 1) -> void:
+	current_slot = clampi(slot, 1, SAVE_SLOT_COUNT)
 	gold = int(balance.get("starting_gold", 5000))
 	reputation = int(balance.get("starting_reputation", 10))
 	guild_name = str(balance.get("guild_name_default", "라이온하트"))
@@ -420,7 +429,11 @@ func _member(id: String, name: String, job: String, level: int, stats: Dictionar
 
 
 func time_text() -> String:
-	return "%s %d일 %02d:%02d" % [season, day, hour, minute]
+	return _format_time(season, day, hour, minute)
+
+
+func _format_time(s: String, d: int, h: int, m: int) -> String:
+	return "%s %d일 %02d:%02d" % [s, d, h, m]
 
 
 func member_count_text() -> String:
@@ -2289,10 +2302,17 @@ func emit_message(text: String, is_error: bool = false) -> void:
 	message_emitted.emit(text, is_error)
 
 
+## Automatic save into the slot being played.
 func save_game() -> void:
 	if _duty_batch:
 		_duty_batch_save = true
 		return
+	save_to_slot(current_slot)
+
+
+func save_to_slot(slot: int) -> bool:
+	if slot < 1 or slot > SAVE_SLOT_COUNT:
+		return false
 	var data := {
 		"save_version": SAVE_VERSION,
 		"gold": gold,
@@ -2332,38 +2352,149 @@ func save_game() -> void:
 		"combat_item_shortcuts": combat_item_shortcuts.duplicate(),
 		"message_log": message_log,
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f == null:
+	if not _write_text(slot_path(slot), JSON.stringify(data, "\t")):
 		push_error("Save failed")
-		return
-	f.store_string(JSON.stringify(data, "\t"))
+		return false
+	_save_index[str(slot)] = _slot_summary_of(data, int(Time.get_unix_time_from_system()))
+	_write_save_index()
 	has_save = true
+	return true
+
+
+# --- Save slots ---
+
+func slot_path(slot: int) -> String:
+	return "%s/slot_%02d.json" % [SAVE_DIR, slot]
+
+
+func slot_exists(slot: int) -> bool:
+	return _save_index.has(str(slot))
+
+
+## Summary written with the save. Empty for an empty slot.
+func slot_summary(slot: int) -> Dictionary:
+	return _save_index.get(str(slot), {})
+
+
+## 0 when every slot is used.
+func first_empty_slot() -> int:
+	for slot in range(1, SAVE_SLOT_COUNT + 1):
+		if not slot_exists(slot):
+			return slot
+	return 0
+
+
+## The slot saved last, or 0 when there is none.
+func latest_slot() -> int:
+	var best := 0
+	for slot in range(1, SAVE_SLOT_COUNT + 1):
+		if slot_exists(slot) and (best == 0 or int(slot_summary(slot).get("saved_at", 0)) > int(slot_summary(best).get("saved_at", 0))):
+			best = slot
+	return best
+
+
+func _slot_summary_of(data: Dictionary, saved_at: int) -> Dictionary:
+	if data.is_empty():
+		return {"damaged": true, "saved_at": saved_at}
+	var rows = data.get("members", [])
+	return {
+		"time_text": _format_time(str(data.get("season", "봄")), int(data.get("day", 1)), int(data.get("hour", 8)), int(data.get("minute", 0))),
+		"member_count": rows.size() if typeof(rows) == TYPE_ARRAY else 0,
+		"guild_level": int(data.get("guild_level", 1)),
+		"saved_at": saved_at,
+	}
+
+
+func _read_save(path: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+
+
+func _write_text(path: String, text: String) -> bool:
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(text)
+	var ok := f.get_error() == OK
+	## Closing the file is also what makes the web build copy user:// to IndexedDB.
+	f.close()
+	return ok
+
+
+func _write_save_index() -> void:
+	if not _write_text(SAVE_INDEX_PATH, JSON.stringify({"slots": _save_index}, "\t")):
+		push_error("Save index failed")
+
+
+## Runs once at startup. Whole saves are read only when their summary is missing.
+func _init_save_slots() -> void:
+	_save_index = {}
+	var stored: Variant = _read_save(SAVE_INDEX_PATH).get("slots", {}) if FileAccess.file_exists(SAVE_INDEX_PATH) else {}
+	if typeof(stored) != TYPE_DICTIONARY:
+		stored = {}
+	var changed := false
+	for slot in range(1, SAVE_SLOT_COUNT + 1):
+		var row: Variant = stored.get(str(slot), null)
+		var has_row := typeof(row) == TYPE_DICTIONARY
+		if FileAccess.file_exists(slot_path(slot)):
+			if not has_row:
+				row = _slot_summary_of(_read_save(slot_path(slot)), int(FileAccess.get_modified_time(slot_path(slot))))
+				changed = true
+			_save_index[str(slot)] = row
+		elif has_row:
+			changed = true
+	if changed:
+		_write_save_index()
+	_move_legacy_save()
+	has_save = not _save_index.is_empty()
+
+
+## The original is removed only after slot 1 reads back the same.
+func _move_legacy_save() -> void:
+	if slot_exists(1) or not FileAccess.file_exists(LEGACY_SAVE_PATH):
+		return
+	var data := _read_save(LEGACY_SAVE_PATH)
+	if data.is_empty():
+		return
+	var text := FileAccess.get_file_as_string(LEGACY_SAVE_PATH)
+	var saved_at := int(FileAccess.get_modified_time(LEGACY_SAVE_PATH))
+	if not _write_text(slot_path(1), text) or FileAccess.get_file_as_string(slot_path(1)) != text:
+		push_error("Moving the old save failed")
+		DirAccess.remove_absolute(slot_path(1))
+		return
+	_save_index["1"] = _slot_summary_of(data, saved_at)
+	DirAccess.remove_absolute(LEGACY_SAVE_PATH)
+	_write_save_index()
 
 
 ## Move an outdated save out of the way instead of deleting it.
 func _set_aside_old_save() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(LEGACY_SAVE_PATH):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEGACY_SAVE_PATH))
 	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("save_version", 1)) >= SAVE_VERSION:
 		return
 	if FileAccess.file_exists(OLD_SAVE_PATH):
 		DirAccess.remove_absolute(OLD_SAVE_PATH)
-	save_was_reset = DirAccess.rename_absolute(SAVE_PATH, OLD_SAVE_PATH) == OK
+	save_was_reset = DirAccess.rename_absolute(LEGACY_SAVE_PATH, OLD_SAVE_PATH) == OK
 
 
-func load_game() -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
+## Loads the slot being played unless another one is given, which then becomes the one being played.
+func load_game(slot: int = 0) -> bool:
+	if slot == 0:
+		slot = current_slot
+	if not FileAccess.file_exists(slot_path(slot)):
 		emit_message("저장 데이터가 없습니다.", true)
 		return false
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
+	var data := _read_save(slot_path(slot))
+	if data.is_empty():
 		emit_message("저장 파일이 손상되었습니다.", true)
 		return false
 	if int(data.get("save_version", 1)) < SAVE_VERSION:
 		emit_message("이전 버전의 저장 데이터는 불러올 수 없습니다.", true)
 		return false
+	current_slot = slot
 	gold = int(data.get("gold", 0))
 	reputation = int(data.get("reputation", 0))
 	guild_name = str(data.get("guild_name", "라이온하트"))

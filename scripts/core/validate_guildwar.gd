@@ -321,12 +321,13 @@ func _check_village_lock() -> void:
 		await create_timer(1.8).timeout
 		sc.free()
 	## Outdated save.
-	var f := FileAccess.open(gs.SAVE_PATH, FileAccess.WRITE)
-	f.store_string('{"gold": 77}')
-	f.close()
+	for path in [gs.slot_path(gs.current_slot), gs.LEGACY_SAVE_PATH]:
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string('{"gold": 77}')
+		f.close()
 	_check(not gs.load_game(), "an old save is not loaded")
 	gs._set_aside_old_save()
-	_check(gs.save_was_reset and not FileAccess.file_exists(gs.SAVE_PATH) and FileAccess.file_exists(gs.OLD_SAVE_PATH), "an old save is set aside")
+	_check(gs.save_was_reset and not FileAccess.file_exists(gs.LEGACY_SAVE_PATH) and FileAccess.file_exists(gs.OLD_SAVE_PATH), "an old save is set aside")
 	gs.new_game()
 	gs.save_was_reset = false
 	gs._set_aside_old_save()

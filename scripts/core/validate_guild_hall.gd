@@ -161,7 +161,7 @@ func _run() -> void:
 		"active_hunt_id": "",
 		"message_log": [],
 	}
-	var f := FileAccess.open("user://guildmaster_save.json", FileAccess.WRITE)
+	var f := FileAccess.open(gs.slot_path(gs.current_slot), FileAccess.WRITE)
 	f.store_string(JSON.stringify(legacy))
 	f = null
 	if not bool(gs.call("load_game")):

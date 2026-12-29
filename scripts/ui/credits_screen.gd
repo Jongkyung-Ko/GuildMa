@@ -94,11 +94,11 @@ func _add_members() -> void:
 		grid.add_child(cell)
 
 
-## Opened from a fresh title screen no game is loaded yet, so read the members from the save.
+## Opened from a fresh title screen no game is loaded yet, so read the members from the latest save.
 func _guild_members() -> Array:
 	if not GameState.members.is_empty() or not GameState.has_save:
 		return GameState.members
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(GameState.SAVE_PATH))
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(GameState.slot_path(GameState.latest_slot())))
 	var out: Array = []
 	if typeof(data) == TYPE_DICTIONARY:
 		for m in data.get("members", []):
