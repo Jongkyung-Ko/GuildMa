@@ -1,6 +1,7 @@
 extends Control
 
 const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
+const GAME_INTRO_URL := "https://jongkyung-ko.github.io/GuildMa/home/"
 
 var _toast: Label
 
@@ -56,6 +57,7 @@ func _build() -> void:
 	var cont := _menu_btn("이어하기", _on_continue)
 	cont.disabled = not GameState.has_save
 	box.add_child(cont)
+	box.add_child(_menu_btn("게임 소개", _on_game_intro))
 	box.add_child(_menu_btn("설정", func(): SceneRouter.go_settings(true)))
 	box.add_child(_menu_btn("크레딧", func(): SceneRouter.go_credits()))
 	box.add_child(_menu_btn("게임 종료", func(): get_tree().quit()))
@@ -98,6 +100,13 @@ func _on_continue() -> void:
 	if AudioManager:
 		AudioManager.unlock_audio()
 	SaveSlotPanelScript.open(self, "load").slot_chosen.connect(_load_slot)
+
+
+func _on_game_intro() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.open(%s, '_blank')" % JSON.stringify(GAME_INTRO_URL), true)
+	else:
+		OS.shell_open(GAME_INTRO_URL)
 
 
 ## A failed load says why through message_emitted.
