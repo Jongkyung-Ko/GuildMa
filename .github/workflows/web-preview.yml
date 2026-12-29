@@ -65,6 +65,17 @@ jobs:
           ls -lah build/web
           python3 scripts/ci/cache_bust_web.py validate --root build/web --short-sha "$SHORT"
 
+      - name: Copy homepage to build/web/home
+        run: |
+          set -euo pipefail
+          if [ -e build/web/home ]; then
+            echo "FAIL: build/web/home already exists" >&2
+            exit 1
+          fi
+          mkdir -p build/web/home
+          cp index.html build/web/home/index.html
+          cp -a webpage build/web/home/webpage
+
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
