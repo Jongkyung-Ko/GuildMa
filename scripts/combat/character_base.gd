@@ -2383,7 +2383,8 @@ func _begin_skill_swing() -> void:
 func _begin_skill_cast(skill_id: String) -> bool:
 	## Play the dedicated cast sequence in place of the generic attack anim.
 	var meta := SkillCatalog.cast_meta(skill_id, sprite_dir)
-	var frames := SkillCatalog.cast_frames(skill_id, sprite_dir, false, int(meta.get("combat_from", 0)))
+	var cast := SkillCatalog.combat_cast(skill_id, sprite_dir)
+	var frames: SpriteFrames = cast.get("frames")
 	if frames == null or not frames.has_animation("play"):
 		return false
 	var count := frames.get_frame_count("play")
@@ -2419,9 +2420,8 @@ func _begin_skill_cast(skill_id: String) -> bool:
 	## Cast body must stay fully opaque — never inherit a faded modulate.
 	_skill_cast.modulate = Color(1, 1, 1, 1)
 	_skill_cast.self_modulate = Color(1, 1, 1, 1)
-	var tex := frames.get_frame_texture("play", 0)
-	var w := float(tex.get_width()) if tex != null else 1.0
-	var h := float(tex.get_height()) if tex != null else 1.0
+	var full: Vector2 = cast.size
+	var shift: Vector2 = cast.offset
 	var anchor: Variant = meta.get("anchor", [0.5, 0.95])
 	var ax := 0.5
 	var ay := 0.95
@@ -2431,9 +2431,9 @@ func _begin_skill_cast(skill_id: String) -> bool:
 	var sc := float(meta.get("scale", SKILL_CAST_DEFAULT_SCALE))
 	if sc <= 0.0:
 		sc = SKILL_CAST_DEFAULT_SCALE
-	_skill_cast.scale = Vector2(sc, sc)
+	_skill_cast.scale = Vector2(sc, sc) * float(cast.shrink)
 	## Foot pixel lands on VisualPivot origin (same contract as combat sheets).
-	_skill_cast.position = Vector2(-ax * w * sc, -ay * h * sc)
+	_skill_cast.position = Vector2(shift.x - ax * full.x, shift.y - ay * full.y) * sc
 	if _visual_root != null:
 		_visual_root.add_child(_skill_cast)
 	else:

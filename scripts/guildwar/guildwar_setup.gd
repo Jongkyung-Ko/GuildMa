@@ -6,9 +6,15 @@ extends RefCounted
 const RULES_PATH := "res://data/combat/guildwar_rules.json"
 
 
+static var _rules: Dictionary = {}
+
+
+## Read once. Callers must not change the returned table.
 static func rules() -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(RULES_PATH))
-	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+	if _rules.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(RULES_PATH))
+		_rules = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+	return _rules
 
 
 ## Castles in design order, taken from the villages that belong to them.

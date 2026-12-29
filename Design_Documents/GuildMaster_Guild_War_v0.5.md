@@ -220,6 +220,7 @@
   - 멤버 상태: 파티별 한 줄. 초상화, 직업, HP, MP, 상태 아이콘(최대 2개). HP 30% 이하는 빨간 테두리, 빈사는 흑백
   - 전투 아이템: 회복, 강화, 소환 순서로 한 줄에 4칸
 - 아래쪽: 파티별 전방·지원·후방, 군주 초상화와 방침, 전원 전방, 퇴각
+- 전장: 사냥터 그림체의 풀밭에 이끼 낀 바위와 고사리(`assets/backgrounds/guildwar/meadow.jpg`). 바위와 풀은 장식이라 길을 막지 않아요.
 - 코드는 `scripts/guildwar/guildwar_hud.gd`에 있어요.
 
 ## 14. 구현 현황
@@ -228,3 +229,10 @@
 - 참전한 파티가 모두 후방이 되는 명령을 내리면 퇴각 확인 창이 떠요.
 - 간격, 치유 배율(0.5, 공성전과 같음), 상대 군주의 교대 기준 같은 수치는 `data/combat/guildwar_rules.json`에 있는 **임시값**이에요.
 - 아직 없는 것: 마을 진입 제한, 저장 데이터 초기화, 승리한 마을 기록.
+
+### 14.1 끊김을 줄이는 구조
+- 스킬 그림: 시전마다 12장을 읽지 않고, 스킬별로 묶은 시트 한 장을 읽어 메모리에 두고 다시 써요. 사냥·던전·공성전에도 같이 적용돼요.
+  - 시트: `assets/sprites/skills/cast_sheets/`, 목록: `data/skills/cast_sheets.json`
+  - `assets/sprites/skills/frames/`의 그림을 바꾸면 `python3 tools/build_skill_cast_sheets.py`를 다시 실행해야 게임에 반영돼요.
+- 메뉴: 따로 그려 둔 그림을 쓰고, 값이 바뀔 때만 다시 그려요(`guildwar_hud_layer.gd`).
+- 전투 준비: 참전 파티를 고르는 동안 조금씩 나눠서 해요(`guildwar_warmup.gd`). 덜 끝났으면 "전투 준비 중"을 보여줘요.

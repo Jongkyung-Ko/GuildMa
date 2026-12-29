@@ -11,13 +11,15 @@ signal retreat_pressed
 signal speed_pressed
 ## `target` is null when the item picks its own target.
 signal item_used(item_id: String, target)
+## The picture changed and has to be shown again.
+signal repainted
 
 const TOP_H := 60.0
 const BOTTOM_H := 176.0
 const LEFT_RATIO := 0.216 ## Same share of the screen as the siege side panel.
 const ITEM_COLS := 4
 const ITEM_ROWS := 3
-const REDRAW_SEC := 0.1
+const CHECK_SEC := 0.1
 
 const GOLD := Color(0.72, 0.58, 0.29)
 const GOLD_LIT := Color(1.0, 0.85, 0.3)
@@ -74,7 +76,9 @@ var _hits: Array = [] ## [{rect, id, args}] in paint order.
 var _pressed_id := ""
 var _notice := ""
 var _notice_t := 0.0
-var _redraw_t := 0.0
+var _check_t := 0.0
+var _seen := 0 ## Hash of what the last picture showed.
+static var _baked: Dictionary = {} ## Prepared pictures, shared between fights.
 var _boxes: Dictionary = {}
 
 
@@ -88,24 +92,30 @@ func setup(p_field, ally_name: String, enemy_name: String, title: String, colors
 	_title = title
 	_colors = colors
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	z_index = 100 ## Above fighters, below bubbles and dialogs.
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for p in range(field.orders.atk.size()):
 		_roster.append(field.members_of("atk", p))
 	for key in ICONS:
-		_tex[key] = _bake(ICONS[key], 112, "frame")
+		_tex[key] = bake(ICONS[key], 112, "frame")
 	for row in _roster:
 		for f in row:
 			_tex["face_%s" % f.member_id] = _face(f)
 	_slots = _build_slots()
-	field.orders_changed.connect(queue_redraw)
-	queue_redraw()
+	field.orders_changed.connect(refresh)
+	refresh()
 
 
 # --- Pictures ---
 
+static func bake(path: String, px: int, mode: String) -> Texture2D:
+	var key := "%s|%d|%s" % [path, px, mode]
+	if not _baked.has(key):
+		_baked[key] = _bake(path, px, mode)
+	return _baked[key]
+
+
 ## "frame" trims the soft edge around framed icons, "item" lifts art off its black card.
-func _bake(path: String, px: int, mode: String) -> Texture2D:
+static func _bake(path: String, px: int, mode: String) -> Texture2D:
 	if path == "" or not ResourceLoader.exists(path):
 		return null
 	var tex := load(path) as Texture2D
@@ -135,7 +145,7 @@ func _bake(path: String, px: int, mode: String) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-func _drop_black(img: Image) -> void:
+static func _drop_black(img: Image) -> void:
 	var corner := img.get_pixel(1, 1)
 	if corner.a < 0.9 or corner.v > 0.1:
 		return
@@ -146,12 +156,15 @@ func _drop_black(img: Image) -> void:
 
 
 func _face(f) -> Texture2D:
-	var path := ""
-	if GameState:
-		path = str(GameState.get_member_by_id(f.member_id).get("portrait", ""))
-	if path == "" or not ResourceLoader.exists(path):
-		path = FACE_DIR + str(FACE_BY_JOB.get(f.job, FACE_BY_JOB.dps))
-	return _bake(path, 128, "face")
+	var m: Dictionary = GameState.get_member_by_id(f.member_id) if GameState else {}
+	return bake(face_path(m if not m.is_empty() else {"job": f.job}), 128, "face")
+
+
+static func face_path(m: Dictionary) -> String:
+	var path := str(m.get("portrait", ""))
+	if path != "" and ResourceLoader.exists(path):
+		return path
+	return FACE_DIR + str(FACE_BY_JOB.get(str(m.get("job", "")), FACE_BY_JOB.dps))
 
 
 # --- Item tray ---
@@ -175,7 +188,7 @@ func _build_slots() -> Array:
 		for i in range(maxi(ITEM_COLS, int(ceil(row.size() / float(ITEM_COLS))) * ITEM_COLS)):
 			if i < row.size():
 				var id := str(row[i].id)
-				_tex["item_%s" % id] = _bake(str(row[i].get("icon", "")), 112, "item")
+				_tex["item_%s" % id] = bake(str(row[i].get("icon", "")), 112, "item")
 				out.append({"id": id, "name": _short(str(row[i].get("name", id))), "kind": kind})
 			else:
 				out.append({"id": "", "name": "", "kind": kind})
@@ -203,7 +216,7 @@ func press_item(item_id: String) -> void:
 	else:
 		armed_item = ""
 		item_used.emit(item_id, null)
-	queue_redraw()
+	refresh()
 
 
 func press_member(f) -> void:
@@ -212,23 +225,67 @@ func press_member(f) -> void:
 	var id := armed_item
 	armed_item = ""
 	item_used.emit(id, f)
-	queue_redraw()
+	refresh()
 
 
 func notice(text: String) -> void:
 	_notice = text
 	_notice_t = 2.2
-	queue_redraw()
+	refresh()
 
 
 func _process(delta: float) -> void:
 	_notice_t = maxf(0.0, _notice_t - delta)
-	_redraw_t += delta
-	if _redraw_t >= REDRAW_SEC:
-		_redraw_t = 0.0
-		if field != null and field.outcome != "":
-			armed_item = ""
-		queue_redraw()
+	_check_t += delta
+	if _check_t < CHECK_SEC or field == null:
+		return
+	_check_t = 0.0
+	if field.outcome != "":
+		armed_item = ""
+	var now := _state_hash()
+	if now != _seen:
+		_seen = now
+		refresh()
+
+
+func refresh() -> void:
+	queue_redraw()
+	repainted.emit()
+
+
+## Everything the picture depends on, rounded to what a bar can show.
+func _state_hash() -> int:
+	var row: Array = [armed_item, page, _pressed_id, _notice if _notice_t > 0.0 else "", field.speed, size]
+	for side in ["atk", "def"]:
+		var now := 0.0
+		var full := 0.0
+		var alive := 0
+		for f in field.members_of(side):
+			full += f.hp_max
+			if f.is_dead:
+				continue
+			now += f.hp
+			alive += 1
+		row.append_array([alive, int(now / maxf(1.0, full) * 200.0)])
+	for party in _roster:
+		for f in party:
+			row.append_array([f.is_dead, int(f.hp_ratio() * 40.0), int(f.mp / maxf(1.0, f.mp_max) * 40.0), status_icons(f)])
+	for slot in _slots:
+		if str(slot.id) != "":
+			row.append(GameState.inventory_qty(str(slot.id)))
+	return row.hash()
+
+
+## Screen areas that carry paint.
+func painted_rects() -> Array:
+	var left := left_width(size)
+	var out: Array = [
+		Rect2(0, 0, size.x, TOP_H), Rect2(0, TOP_H, left, size.y - TOP_H - BOTTOM_H),
+		Rect2(0, size.y - BOTTOM_H, size.x, BOTTOM_H),
+	]
+	if armed_item != "" or _notice_t > 0.0:
+		out.append(Rect2(left, size.y - BOTTOM_H - 80.0, minf(560.0, size.x - left), 80.0))
+	return out
 
 
 # --- Input ---
@@ -241,10 +298,13 @@ func _has_point(p: Vector2) -> bool:
 
 
 func _gui_input(event: InputEvent) -> void:
+	handle_input(event)
+
+
+func handle_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
 		return
-	accept_event()
 	var hit := _hit_at(click.position)
 	if click.pressed:
 		_pressed_id = str(hit.get("key", ""))
@@ -252,7 +312,7 @@ func _gui_input(event: InputEvent) -> void:
 		if _pressed_id != "" and _pressed_id == str(hit.get("key", "")):
 			_activate(hit)
 		_pressed_id = ""
-	queue_redraw()
+	refresh()
 
 
 func _hit_at(p: Vector2) -> Dictionary:

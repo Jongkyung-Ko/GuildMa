@@ -1,0 +1,2000 @@
+{
+ "version": 1,
+ "sheets": {
+  "res://assets/sprites/skills/frames/SK_TNK_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_TNK_001.png",
+   "count": 12,
+   "cols": 8,
+   "pad": 1,
+   "cell": [
+    249,
+    178
+   ],
+   "size": [
+    503,
+    360
+   ],
+   "offset": [
+    2,
+    2
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_TNK_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_TNK_002.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    267,
+    178
+   ],
+   "size": [
+    544,
+    360
+   ],
+   "offset": [
+    2,
+    2
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_TNK_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_TNK_003.png",
+   "count": 7,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    195,
+    178
+   ],
+   "size": [
+    394,
+    360
+   ],
+   "offset": [
+    2,
+    2
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_DPS_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_DPS_001.png",
+   "count": 12,
+   "cols": 8,
+   "pad": 1,
+   "cell": [
+    245,
+    178
+   ],
+   "size": [
+    494,
+    360
+   ],
+   "offset": [
+    2,
+    2
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_DPS_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_DPS_002.png",
+   "count": 12,
+   "cols": 3,
+   "pad": 1,
+   "cell": [
+    520,
+    176
+   ],
+   "size": [
+    1049,
+    360
+   ],
+   "offset": [
+    4,
+    4
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_DPS_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_DPS_003.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    194,
+    176
+   ],
+   "size": [
+    395,
+    360
+   ],
+   "offset": [
+    4,
+    4
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_HLR_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_HLR_001.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    212,
+    176
+   ],
+   "size": [
+    432,
+    360
+   ],
+   "offset": [
+    4,
+    4
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_HLR_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_HLR_002.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    157,
+    179
+   ],
+   "size": [
+    315,
+    360
+   ],
+   "offset": [
+    2,
+    0
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_HLR_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_HLR_003.png",
+   "count": 12,
+   "cols": 8,
+   "pad": 1,
+   "cell": [
+    239,
+    176
+   ],
+   "size": [
+    485,
+    360
+   ],
+   "offset": [
+    4,
+    4
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_MAG_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_MAG_001.png",
+   "count": 12,
+   "cols": 6,
+   "pad": 1,
+   "cell": [
+    296,
+    176
+   ],
+   "size": [
+    600,
+    360
+   ],
+   "offset": [
+    4,
+    4
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_MAG_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_MAG_002.png",
+   "count": 12,
+   "cols": 6,
+   "pad": 1,
+   "cell": [
+    309,
+    174
+   ],
+   "size": [
+    630,
+    360
+   ],
+   "offset": [
+    6,
+    6
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_MAG_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_MAG_003.png",
+   "count": 12,
+   "cols": 5,
+   "pad": 1,
+   "cell": [
+    367,
+    174
+   ],
+   "size": [
+    745,
+    360
+   ],
+   "offset": [
+    6,
+    6
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_LRD_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_LRD_001.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    182,
+    162
+   ],
+   "size": [
+    379,
+    339
+   ],
+   "offset": [
+    8,
+    8
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_LRD_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_LRD_002.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    158,
+    140
+   ],
+   "size": [
+    331,
+    295
+   ],
+   "offset": [
+    8,
+    8
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/SK_LRD_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/SK_LRD_003.png",
+   "count": 12,
+   "cols": 5,
+   "pad": 1,
+   "cell": [
+    371,
+    142
+   ],
+   "size": [
+    750,
+    299
+   ],
+   "offset": [
+    0,
+    8
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_bram/SK_TNK_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_bram__SK_TNK_001.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    170,
+    159
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    164,
+    180
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_bram/SK_TNK_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_bram__SK_TNK_002.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    150,
+    162
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    132,
+    176
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_bram/SK_TNK_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_bram__SK_TNK_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    158,
+    208
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    112,
+    104
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_nera/SK_DPS_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_nera__SK_DPS_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    150,
+    170
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    160,
+    176
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_nera/SK_DPS_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_nera__SK_DPS_002.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    278,
+    164
+   ],
+   "size": [
+    780,
+    520
+   ],
+   "offset": [
+    0,
+    176
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_nera/SK_DPS_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_nera__SK_DPS_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    136,
+    186
+   ],
+   "size": [
+    620,
+    540
+   ],
+   "offset": [
+    114,
+    148
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_mira/SK_HLR_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_mira__SK_HLR_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    145,
+    190
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    180,
+    120
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_mira/SK_HLR_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_mira__SK_HLR_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    206,
+    251
+   ],
+   "size": [
+    620,
+    640
+   ],
+   "offset": [
+    160,
+    118
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_mira/SK_HLR_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_mira__SK_HLR_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    129,
+    201
+   ],
+   "size": [
+    640,
+    520
+   ],
+   "offset": [
+    110,
+    118
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_ysolde/SK_MAG_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_ysolde__SK_MAG_001.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    255,
+    169
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    88,
+    162
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_ysolde/SK_MAG_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_ysolde__SK_MAG_002.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    255,
+    169
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    88,
+    162
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_ysolde/SK_MAG_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_ysolde__SK_MAG_003.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    255,
+    169
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    88,
+    162
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_hilda/SK_TNK_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_hilda__SK_TNK_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    161,
+    159
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    174,
+    180
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_hilda/SK_TNK_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_hilda__SK_TNK_002.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    151,
+    160
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    130,
+    180
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_hilda/SK_TNK_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_hilda__SK_TNK_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    158,
+    208
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    112,
+    104
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_orin/SK_TNK_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_orin__SK_TNK_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    163,
+    143
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    172,
+    212
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_orin/SK_TNK_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_orin__SK_TNK_002.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    151,
+    150
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    132,
+    206
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/tank_orin/SK_TNK_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/tank_orin__SK_TNK_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    160,
+    188
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    110,
+    144
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_voss/SK_DPS_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_voss__SK_DPS_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    153,
+    166
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    154,
+    182
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_voss/SK_DPS_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_voss__SK_DPS_002.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    278,
+    155
+   ],
+   "size": [
+    780,
+    520
+   ],
+   "offset": [
+    0,
+    194
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_voss/SK_DPS_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_voss__SK_DPS_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    138,
+    182
+   ],
+   "size": [
+    620,
+    540
+   ],
+   "offset": [
+    114,
+    156
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_soren/SK_DPS_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_soren__SK_DPS_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    154,
+    171
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    154,
+    174
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_soren/SK_DPS_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_soren__SK_DPS_002.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    279,
+    168
+   ],
+   "size": [
+    780,
+    520
+   ],
+   "offset": [
+    0,
+    168
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/dps_soren/SK_DPS_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/dps_soren__SK_DPS_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    139,
+    192
+   ],
+   "size": [
+    620,
+    540
+   ],
+   "offset": [
+    112,
+    136
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_lune/SK_HLR_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_lune__SK_HLR_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    151,
+    190
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    172,
+    120
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_lune/SK_HLR_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_lune__SK_HLR_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    213,
+    251
+   ],
+   "size": [
+    620,
+    640
+   ],
+   "offset": [
+    152,
+    118
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_lune/SK_HLR_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_lune__SK_HLR_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    136,
+    201
+   ],
+   "size": [
+    640,
+    520
+   ],
+   "offset": [
+    102,
+    118
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_theo/SK_HLR_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_theo__SK_HLR_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    135,
+    182
+   ],
+   "size": [
+    580,
+    520
+   ],
+   "offset": [
+    188,
+    136
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_theo/SK_HLR_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_theo__SK_HLR_002.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    197,
+    233
+   ],
+   "size": [
+    620,
+    640
+   ],
+   "offset": [
+    168,
+    154
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/healer_theo/SK_HLR_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/healer_theo__SK_HLR_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    120,
+    181
+   ],
+   "size": [
+    640,
+    520
+   ],
+   "offset": [
+    118,
+    158
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_quill/SK_MAG_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_quill__SK_MAG_001.png",
+   "count": 12,
+   "cols": 8,
+   "pad": 1,
+   "cell": [
+    240,
+    173
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    108,
+    154
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_quill/SK_MAG_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_quill__SK_MAG_002.png",
+   "count": 12,
+   "cols": 8,
+   "pad": 1,
+   "cell": [
+    240,
+    173
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    108,
+    154
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_quill/SK_MAG_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_quill__SK_MAG_003.png",
+   "count": 12,
+   "cols": 8,
+   "pad": 1,
+   "cell": [
+    240,
+    173
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    108,
+    154
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_nia/SK_MAG_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_nia__SK_MAG_001.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    262,
+    148
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    80,
+    204
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_nia/SK_MAG_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_nia__SK_MAG_002.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    273,
+    149
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    58,
+    202
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/mage_nia/SK_MAG_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/mage_nia__SK_MAG_003.png",
+   "count": 12,
+   "cols": 7,
+   "pad": 1,
+   "cell": [
+    272,
+    149
+   ],
+   "size": [
+    760,
+    520
+   ],
+   "offset": [
+    58,
+    202
+   ],
+   "shrink": 2
+  },
+  "res://assets/sprites/skills/frames/members/elf_lord_crown/SK_LRD_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_lord_crown__SK_LRD_001.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    204,
+    118
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_lord_crown/SK_LRD_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_lord_crown__SK_LRD_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    204,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_lord_crown/SK_LRD_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_lord_crown__SK_LRD_003.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    214,
+    116
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    36,
+    46
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_lord_fur/SK_LRD_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_lord_fur__SK_LRD_001.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    204,
+    118
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_lord_fur/SK_LRD_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_lord_fur__SK_LRD_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    204,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_lord_fur/SK_LRD_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_lord_fur__SK_LRD_003.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    214,
+    116
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    36,
+    46
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_tank_heavy/SK_TNK_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_tank_heavy__SK_TNK_001.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    196,
+    92
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    46,
+    56
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_tank_heavy/SK_TNK_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_tank_heavy__SK_TNK_002.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    194,
+    106
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    20,
+    56
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_tank_heavy/SK_TNK_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_tank_heavy__SK_TNK_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    150,
+    114
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    46,
+    46
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_tank_guard/SK_TNK_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_tank_guard__SK_TNK_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    160,
+    106
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    82,
+    42
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_tank_guard/SK_TNK_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_tank_guard__SK_TNK_002.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    194,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    20,
+    42
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_tank_guard/SK_TNK_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_tank_guard__SK_TNK_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    136
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    26
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_dps_blade/SK_DPS_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_dps_blade__SK_DPS_001.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    176,
+    118
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    72,
+    38
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_dps_blade/SK_DPS_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_dps_blade__SK_DPS_002.png",
+   "count": 12,
+   "cols": 8,
+   "pad": 1,
+   "cell": [
+    236,
+    118
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    34,
+    38
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_dps_blade/SK_DPS_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_dps_blade__SK_DPS_003.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    192,
+    124
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    72,
+    32
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_healer_light/SK_HLR_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_healer_light__SK_HLR_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    38
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_healer_light/SK_HLR_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_healer_light__SK_HLR_002.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    184,
+    138
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    20
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_healer_light/SK_HLR_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_healer_light__SK_HLR_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_healer_elder/SK_HLR_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_healer_elder__SK_HLR_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    38
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_healer_elder/SK_HLR_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_healer_elder__SK_HLR_002.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    184,
+    138
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    20
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_healer_elder/SK_HLR_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_healer_elder__SK_HLR_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    124
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    38
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_mage_adept/SK_MAG_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_mage_adept__SK_MAG_001.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    178,
+    112
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    80,
+    36
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_mage_adept/SK_MAG_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_mage_adept__SK_MAG_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    216,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    80,
+    36
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_mage_adept/SK_MAG_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_mage_adept__SK_MAG_003.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    180,
+    112
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    80,
+    36
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_mage_elder/SK_MAG_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_mage_elder__SK_MAG_001.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    174,
+    114
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    86,
+    34
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_mage_elder/SK_MAG_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_mage_elder__SK_MAG_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    210,
+    122
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    86,
+    34
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/elf_mage_elder/SK_MAG_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/elf_mage_elder__SK_MAG_003.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    174,
+    114
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    86,
+    34
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_lord_crown/SK_LRD_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_lord_crown__SK_LRD_001.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    204,
+    118
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_lord_crown/SK_LRD_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_lord_crown__SK_LRD_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    204,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_lord_crown/SK_LRD_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_lord_crown__SK_LRD_003.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    214,
+    116
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    36,
+    46
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_lord_fur/SK_LRD_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_lord_fur__SK_LRD_001.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    204,
+    118
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_lord_fur/SK_LRD_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_lord_fur__SK_LRD_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    204,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_lord_fur/SK_LRD_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_lord_fur__SK_LRD_003.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    214,
+    116
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    36,
+    46
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_tank_heavy/SK_TNK_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_tank_heavy__SK_TNK_001.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    196,
+    92
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    46,
+    56
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_tank_heavy/SK_TNK_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_tank_heavy__SK_TNK_002.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    194,
+    106
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    20,
+    56
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_tank_heavy/SK_TNK_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_tank_heavy__SK_TNK_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    150,
+    114
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    46,
+    46
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_tank_guard/SK_TNK_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_tank_guard__SK_TNK_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    160,
+    106
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    82,
+    42
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_tank_guard/SK_TNK_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_tank_guard__SK_TNK_002.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    194,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    20,
+    42
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_tank_guard/SK_TNK_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_tank_guard__SK_TNK_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    136
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    26
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_dps_blade/SK_DPS_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_dps_blade__SK_DPS_001.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    174,
+    116
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    74,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_dps_blade/SK_DPS_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_dps_blade__SK_DPS_002.png",
+   "count": 12,
+   "cols": 8,
+   "pad": 1,
+   "cell": [
+    232,
+    116
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    36,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_dps_blade/SK_DPS_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_dps_blade__SK_DPS_003.png",
+   "count": 12,
+   "cols": 10,
+   "pad": 1,
+   "cell": [
+    190,
+    124
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    74,
+    34
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_healer_light/SK_HLR_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_healer_light__SK_HLR_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    38
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_healer_light/SK_HLR_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_healer_light__SK_HLR_002.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    184,
+    138
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    20
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_healer_light/SK_HLR_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_healer_light__SK_HLR_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    40
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_healer_elder/SK_HLR_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_healer_elder__SK_HLR_001.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    38
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_healer_elder/SK_HLR_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_healer_elder__SK_HLR_002.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    184,
+    138
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    24,
+    20
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_healer_elder/SK_HLR_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_healer_elder__SK_HLR_003.png",
+   "count": 12,
+   "cols": 12,
+   "pad": 1,
+   "cell": [
+    102,
+    124
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    66,
+    38
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_mage_adept/SK_MAG_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_mage_adept__SK_MAG_001.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    178,
+    112
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    80,
+    36
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_mage_adept/SK_MAG_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_mage_adept__SK_MAG_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    216,
+    120
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    80,
+    36
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_mage_adept/SK_MAG_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_mage_adept__SK_MAG_003.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    180,
+    112
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    80,
+    36
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_mage_elder/SK_MAG_001": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_mage_elder__SK_MAG_001.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    174,
+    114
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    86,
+    34
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_mage_elder/SK_MAG_002": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_mage_elder__SK_MAG_002.png",
+   "count": 12,
+   "cols": 9,
+   "pad": 1,
+   "cell": [
+    210,
+    122
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    86,
+    34
+   ],
+   "shrink": 1
+  },
+  "res://assets/sprites/skills/frames/members/orc_mage_elder/SK_MAG_003": {
+   "sheet": "res://assets/sprites/skills/cast_sheets/orc_mage_elder__SK_MAG_003.png",
+   "count": 12,
+   "cols": 11,
+   "pad": 1,
+   "cell": [
+    174,
+    114
+   ],
+   "size": [
+    320,
+    164
+   ],
+   "offset": [
+    86,
+    34
+   ],
+   "shrink": 1
+  }
+ }
+}

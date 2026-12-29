@@ -260,6 +260,65 @@ static func cast_meta(key: String, sprite_dir: String = "") -> Dictionary:
 	return _cast_row(sid, sprite_dir)
 
 
+## Combat casts, one small sheet each. Built by tools/build_skill_cast_sheets.py.
+const CAST_SHEET_PATH := "res://data/skills/cast_sheets.json"
+const CAST_CACHE_MAX := 48
+static var _sheet_doc: Dictionary = {}
+static var _cast_cache: Dictionary = {} ## frame folder -> cast, oldest use first
+
+
+## {frames, size, offset, shrink}: size and offset are in source-frame pixels, and one
+## sheet pixel covers `shrink` of them. Kept in memory so a cast never waits on loading.
+static func combat_cast(key: String, sprite_dir: String = "") -> Dictionary:
+	var row := cast_meta(key, sprite_dir)
+	if row.is_empty():
+		return {}
+	var folder := str(row.get("dir", ""))
+	if _cast_cache.has(folder):
+		var hit: Dictionary = _cast_cache[folder]
+		_cast_cache.erase(folder)
+		_cast_cache[folder] = hit
+		return hit
+	var cast := _sheet_cast(folder)
+	if cast.is_empty():
+		var frames := cast_frames(key, sprite_dir, false, int(row.get("combat_from", 0)))
+		if frames == null:
+			return {}
+		var tex := frames.get_frame_texture("play", 0)
+		cast = {"frames": frames, "size": tex.get_size(), "offset": Vector2.ZERO, "shrink": 1.0}
+	if _cast_cache.size() >= CAST_CACHE_MAX:
+		_cast_cache.erase(_cast_cache.keys()[0])
+	_cast_cache[folder] = cast
+	return cast
+
+
+static func _sheet_cast(folder: String) -> Dictionary:
+	if _sheet_doc.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CAST_SHEET_PATH))
+		_sheet_doc = parsed.get("sheets", {}) if typeof(parsed) == TYPE_DICTIONARY else {}
+	var info: Dictionary = _sheet_doc.get(folder, {})
+	if info.is_empty() or not ResourceLoader.exists(str(info.sheet)):
+		return {}
+	var sheet := load(str(info.sheet)) as Texture2D
+	if sheet == null or int(info.count) < 2:
+		return {}
+	var pad := float(info.pad)
+	var cell := Vector2(info.cell[0], info.cell[1])
+	var sf := SpriteFrames.new()
+	sf.add_animation("play")
+	sf.set_animation_speed("play", float(_frames().get("fps", 12)))
+	sf.set_animation_loop("play", false)
+	for i in range(int(info.count)):
+		var part := AtlasTexture.new()
+		part.atlas = sheet
+		part.region = Rect2(Vector2(i % int(info.cols), i / int(info.cols)) * (cell + Vector2(pad, pad) * 2.0) + Vector2(pad, pad), cell)
+		sf.add_frame("play", part)
+	return {
+		"frames": sf, "size": Vector2(info.size[0], info.size[1]),
+		"offset": Vector2(info.offset[0], info.offset[1]), "shrink": float(info.shrink),
+	}
+
+
 static func cast_frames(key: String, sprite_dir: String = "", loop: bool = true, from_frame: int = 0) -> SpriteFrames:
 	## Transparent cast sequence for the member-info preview / hunt cast. Empty when missing.
 	var row := cast_meta(key, sprite_dir)

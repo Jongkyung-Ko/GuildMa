@@ -8,6 +8,7 @@ var party: int = 0
 var field = null
 var spot: int = 0 ## Row inside the party, spreads the line vertically.
 var _tint: Color = Color.WHITE
+var died_ring: Sprite2D = null ## Party ring, hidden once the fighter falls.
 
 
 func side_dir() -> float:
@@ -209,6 +210,8 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		_on_gear_struck(attacker)
 	if hp <= 0.0:
 		_die()
+		if died_ring != null:
+			died_ring.visible = false
 		if field != null:
 			field.on_fallen(self)
 		return

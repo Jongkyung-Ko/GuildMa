@@ -25,20 +25,37 @@ var _rules: Dictionary = {}
 var _balance: Dictionary = {}
 var _ctx = null
 var _think := 0.0
-var _grass: Array = []
 
 
 func setup(player_parties: Array, enemy_parties: Array, p_rect: Rect2) -> void:
-	_rules = GuildwarSetup.rules()
+	for step in setup_steps(player_parties, enemy_parties, p_rect):
+		step.call()
+
+
+## The same setup in small pieces, one fighter each, for a screen that must keep moving.
+func setup_steps(player_parties: Array, enemy_parties: Array, p_rect: Rect2) -> Array:
+	var steps: Array = [func(): _prepare(player_parties.size(), enemy_parties.size(), p_rect)]
+	for side in ["atk", "def"]:
+		var parties: Array = player_parties if side == "atk" else enemy_parties
+		for p in range(parties.size()):
+			var row: Array = parties[p].get("members", [])
+			for i in range(row.size()):
+				steps.append(func(): _spawn_member(side, p, i, row[i]))
+	steps.append(_take_posts)
+	return steps
+
+
+func _prepare(mine: int, theirs: int, p_rect: Rect2) -> void:
+	_rules = GuildwarSetup.rules().duplicate(true)
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/combat/balance_combat.json"))
 	_balance = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 	rect = p_rect
 	process_physics_priority = 64
-	_seed_grass()
-	_spawn_guild("atk", player_parties)
-	_spawn_guild("def", enemy_parties)
-	orders.atk = _opening_orders(player_parties.size())
-	orders.def = _opening_orders(enemy_parties.size())
+	orders.atk = _opening_orders(mine)
+	orders.def = _opening_orders(theirs)
+
+
+func _take_posts() -> void:
 	for f in fighters:
 		f.position = post_for(f)
 		f.reset_physics_interpolation()
@@ -54,29 +71,26 @@ func _opening_orders(count: int) -> Array:
 	return ["rear", "front", "support"]
 
 
-func _spawn_guild(side: String, parties: Array) -> void:
-	for p in range(parties.size()):
-		var row: Array = parties[p].get("members", [])
-		for i in range(row.size()):
-			var src: Dictionary = row[i]
-			var f = FighterScript.new()
-			f.siege_side = side
-			f.party = p
-			f.set_meta("level", int(src.get("level", 1)))
-			f.spot = i
-			f.field = self
-			add_child(f)
-			f.bind_manager(self)
-			f.setup_from_member(src, _balance)
-			if side == "atk":
-				_apply_gear(f, src)
-			f.commit_base_stats()
-			if f.is_ranged():
-				f.attack_range = maxf(f.attack_range, 230.0)
-			else:
-				f.attack_range = maxf(f.attack_range, 62.0)
-			f.dress()
-			fighters.append(f)
+func _spawn_member(side: String, p: int, i: int, src: Dictionary) -> void:
+	var f = FighterScript.new()
+	f.siege_side = side
+	f.party = p
+	f.set_meta("level", int(src.get("level", 1)))
+	f.spot = i
+	f.field = self
+	add_child(f)
+	f.bind_manager(self)
+	f.setup_from_member(src, _balance)
+	if side == "atk":
+		_apply_gear(f, src)
+	f.commit_base_stats()
+	if f.is_ranged():
+		f.attack_range = maxf(f.attack_range, 230.0)
+	else:
+		f.attack_range = maxf(f.attack_range, 62.0)
+	f.dress()
+	fighters.append(f)
+	_add_ring(f)
 
 
 ## An item summon joins the front line at the average level of the members who came.
@@ -108,6 +122,7 @@ func _spawn_summon(item: Dictionary) -> void:
 	f.move_speed = maxf(f.move_speed, 140.0)
 	f.attack_range = maxf(f.attack_range, 230.0 if f.is_ranged() else 78.0)
 	f.dress()
+	_add_ring(f)
 	fighters.append(f)
 	f.position = clamp_point(Vector2(front_x("atk") - 60.0, rect.get_center().y))
 	f.reset_physics_interpolation()
@@ -529,7 +544,6 @@ func _physics_process(delta: float) -> void:
 		if _think >= float(_rules.get("ai", {}).get("think_sec", 2.0)):
 			_think = 0.0
 			_enemy_lord_think()
-	queue_redraw()
 
 
 ## The opponent rotates parties like the player: tired front out, fresh party in.
@@ -588,45 +602,34 @@ func _separate() -> void:
 			b.position = clamp_point(b.position + push)
 
 
-# --- Drawing: grass plain and party rings under the feet ---
+# --- Party rings under the feet ---
 
-func _seed_grass() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	_grass.clear()
-	for i in range(420):
-		_grass.append({
-			"p": Vector2(rng.randf(), rng.randf()), "k": rng.randi_range(0, 9),
-			"s": rng.randf_range(0.7, 1.4),
-		})
+static var _ring_tex: Texture2D = null
 
 
-func _draw() -> void:
-	var area := Rect2(Vector2.ZERO, get_viewport_rect().size)
-	draw_rect(area, Color(0.36, 0.56, 0.27))
-	for i in range(0, int(area.size.x / 160.0) + 1, 2):
-		draw_rect(Rect2(i * 160.0, 0, 160.0, area.size.y), Color(0.39, 0.60, 0.29))
-	for g in _grass:
-		var p: Vector2 = g.p * area.size
-		var s: float = g.s
-		if g.k < 2:
-			draw_circle(p, 26.0 * s, Color(0.31, 0.50, 0.24, 0.35))
-		elif g.k == 9:
-			draw_circle(p, 2.6 * s, Color(0.98, 0.94, 0.72))
-		else:
-			var c := Color(0.27, 0.46, 0.20)
-			draw_line(p, p + Vector2(-4, -9) * s, c, 2.0)
-			draw_line(p, p + Vector2(0, -11) * s, c, 2.0)
-			draw_line(p, p + Vector2(4, -9) * s, c, 2.0)
-	for f in fighters:
-		if f.is_dead:
-			continue
-		var tone := Color(0.95, 0.3, 0.25)
-		if f.is_summon:
-			tone = Color(0.72, 0.55, 1.0)
-		elif f.siege_side == "atk":
-			tone = PARTY_COLORS[f.party % 3]
-		draw_set_transform(f.position + Vector2(0, 2), 0.0, Vector2(1.0, 0.42))
-		draw_circle(Vector2.ZERO, 22.0, Color(tone.r, tone.g, tone.b, 0.32))
-		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 28, tone, 3.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+## One shared picture for every ring. It moves with the fighter, so nothing is redrawn.
+func _add_ring(f) -> void:
+	if _ring_tex == null:
+		var img := Image.create(96, 42, false, Image.FORMAT_RGBA8)
+		for y in range(42):
+			for x in range(96):
+				var d := Vector2((x - 47.5) / 47.0, (y - 20.5) / 20.0).length()
+				var edge := clampf((1.0 - d) * 24.0, 0.0, 1.0)
+				img.set_pixel(x, y, Color(1, 1, 1, edge * (1.0 if d > 0.86 else 0.32)))
+		_ring_tex = ImageTexture.create_from_image(img)
+	var ring := Sprite2D.new()
+	ring.name = "PartyRing"
+	ring.texture = _ring_tex
+	ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ring.scale = Vector2(0.48, 0.48)
+	ring.position = Vector2(0, 2)
+	ring.z_as_relative = false
+	ring.z_index = 5 ## Below every fighter.
+	if f.is_summon:
+		ring.modulate = Color(0.72, 0.55, 1.0)
+	elif f.siege_side == "atk":
+		ring.modulate = PARTY_COLORS[f.party % 3]
+	else:
+		ring.modulate = Color(0.95, 0.3, 0.25)
+	f.add_child(ring)
+	f.died_ring = ring

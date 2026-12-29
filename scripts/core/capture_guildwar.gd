@@ -51,7 +51,7 @@ func _run() -> void:
 				scene._toggle_party(row.id)
 		await create_timer(0.4).timeout
 		_save("%s_1_setup" % tag)
-		scene.start_battle()
+		await scene.start_battle()
 		await create_timer(2.0).timeout
 		_save("%s_2_opening" % tag)
 		scene.field.set_lord_policy("atk", "attack")

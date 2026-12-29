@@ -214,8 +214,8 @@ func _check_actors(gs: Node) -> void:
 		var lead_tex: Texture2D = null
 		if lead_cast != null and lead_cast.sprite_frames != null:
 			lead_tex = lead_cast.sprite_frames.get_frame_texture(&"play", 0)
-		var lead_path := lead_tex.resource_path if lead_tex != null else ""
-		if lead_path.contains("/frames/SK_TNK_002/") and not lead_path.contains("/members/"):
+		var lead_path := _art_path(lead_tex)
+		if lead_path.get_file() == "SK_TNK_002.png" or (lead_path.contains("/frames/SK_TNK_002/") and not lead_path.contains("/members/")):
 			_pass("lead tank cast uses shared frames")
 		else:
 			_fail("lead tank cast path %s" % lead_path)
@@ -238,9 +238,16 @@ func _check_actors(gs: Node) -> void:
 		var bench_tex: Texture2D = null
 		if bench_cast != null and bench_cast.sprite_frames != null:
 			bench_tex = bench_cast.sprite_frames.get_frame_texture(&"play", 0)
-		var bench_path := bench_tex.resource_path if bench_tex != null else ""
+		var bench_path := _art_path(bench_tex)
 		if bench_path.contains("tank_bram") and bench_cast.sprite_frames.get_frame_count(&"play") >= 12:
 			_pass("bench tank cast uses own frames")
 		else:
 			_fail("bench tank cast path %s" % bench_path)
 	host.queue_free()
+
+
+## Combat casts are cut from a sheet, so the file name is on the atlas.
+func _art_path(tex: Texture2D) -> String:
+	if tex is AtlasTexture and (tex as AtlasTexture).atlas != null:
+		return (tex as AtlasTexture).atlas.resource_path
+	return tex.resource_path if tex != null else ""

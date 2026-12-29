@@ -93,6 +93,7 @@ func _run() -> void:
 	_check(f.lord_of("atk").attacks_started == 0, "rear lord only commands")
 	f.free()
 
+	_check_cast_sheets()
 	await _check_damage_and_items()
 	await _check_hud()
 
@@ -252,3 +253,21 @@ func _tap(hud, id: String, args: Array) -> void:
 				hud._gui_input(e)
 			return
 	_check(false, "no touch area for %s %s" % [id, args])
+
+
+## Every cast the hunts use has an up-to-date sheet, and a second use needs no loading.
+func _check_cast_sheets() -> void:
+	var Catalog = load("res://scripts/combat/skill_catalog.gd")
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/skills/skill_frames.json"))
+	var sheets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/skills/cast_sheets.json")).sheets
+	var rows: Array = doc.skills.values()
+	for member in doc.members.values():
+		rows.append_array(member.values())
+	var bad: Array = []
+	for row in rows:
+		var info: Dictionary = sheets.get(str(row.dir), {})
+		if info.is_empty() or int(info.count) != row.frames.size() - int(row.get("combat_from", 0)) or not ResourceLoader.exists(str(info.sheet)):
+			bad.append(row.dir)
+	_check(bad.is_empty(), "cast sheets match skill_frames.json %s" % str(bad))
+	var first: Dictionary = Catalog.combat_cast("SK_MAG_002")
+	_check(not first.is_empty() and first.frames == Catalog.combat_cast("SK_MAG_002").frames, "a cast stays in memory")
