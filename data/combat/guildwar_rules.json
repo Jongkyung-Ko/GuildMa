@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "note": "Guild war tuning. Every number here is provisional until play-tested. Rules live in Design_Documents/GuildMaster_Guild_War_v0.5.md.",
+  "max_parties": 3,
+  "party_size": 5,
+  "enemy_parties": 3,
+  "enemy_party_jobs": [
+    ["tank", "healer", "mage", "dps"],
+    ["tank", "healer", "mage", "dps", "dps"],
+    ["tank", "healer", "mage", "dps", "dps"]
+  ],
+  "support_gap": 120.0,
+  "rear_gap": 230.0,
+  "support_leash": 260.0,
+  "heal_below": 0.85,
+  "heal_mult": 0.5,
+  "body_gap": 40.0,
+  "low_hp": 0.3,
+  "ai": {
+    "think_sec": 2.0,
+    "pull_back_hp": 0.45,
+    "return_hp": 0.75,
+    "rout_hp": 0.2
+  },
+  "speech": {
+    "duration_sec": 3.0,
+    "reply_delay_sec": 0.9,
+    "report_gap_sec": 4.0,
+    "same_event_gap_sec": 14.0
+  }
+}
