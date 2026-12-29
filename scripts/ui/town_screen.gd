@@ -2,37 +2,45 @@ extends Control
 
 ## Town hub: premium environment art + facility hotspots.
 ## Building sprites are used as hover markers; the painted town_bg carries the world detail.
+## Facility nameplates stay visible and open the facility. Party duty status sits in a bottom bar.
 
 const BUILDINGS := [
-	{"id": "blacksmith", "tex": "res://assets/sprites/buildings/blacksmith.png", "pos": Vector2(150, 210), "hit": Vector2(120, 130)},
-	{"id": "shop", "tex": "res://assets/sprites/buildings/shop.png", "pos": Vector2(110, 400), "hit": Vector2(120, 120)},
-	{"id": "inn", "tex": "res://assets/sprites/buildings/inn.png", "pos": Vector2(200, 520), "hit": Vector2(120, 120)},
-	{"id": "guild", "tex": "res://assets/sprites/buildings/guild_hq.png", "pos": Vector2(520, 150), "hit": Vector2(170, 170)},
-	{"id": "training", "tex": "res://assets/sprites/buildings/training.png", "pos": Vector2(900, 170), "hit": Vector2(140, 130)},
-	{"id": "warehouse", "tex": "res://assets/sprites/buildings/warehouse.png", "pos": Vector2(980, 380), "hit": Vector2(130, 130)},
-	{"id": "quest", "tex": "res://assets/sprites/buildings/quest_board.png", "pos": Vector2(700, 430), "hit": Vector2(110, 110)},
-	{"id": "infirmary", "tex": "res://assets/sprites/buildings/infirmary.png", "pos": Vector2(740, 280), "hit": Vector2(120, 120)},
-	{"id": "gate", "tex": "res://assets/sprites/buildings/gate.png", "pos": Vector2(1020, 520), "hit": Vector2(150, 140)},
+	{"id": "blacksmith", "tex": "res://assets/sprites/buildings/blacksmith.png", "pos": Vector2(150, 210), "hit": Vector2(120, 130), "label": Vector2(160, 285)},
+	{"id": "shop", "tex": "res://assets/sprites/buildings/shop.png", "pos": Vector2(110, 400), "hit": Vector2(120, 120), "label": Vector2(220, 455)},
+	{"id": "inn", "tex": "res://assets/sprites/buildings/inn.png", "pos": Vector2(200, 520), "hit": Vector2(120, 120), "label": Vector2(135, 545)},
+	{"id": "guild", "tex": "res://assets/sprites/buildings/guild_hq.png", "pos": Vector2(520, 150), "hit": Vector2(170, 170), "label": Vector2(578, 270)},
+	{"id": "training", "tex": "res://assets/sprites/buildings/training.png", "pos": Vector2(900, 170), "hit": Vector2(140, 130), "label": Vector2(915, 265)},
+	{"id": "warehouse", "tex": "res://assets/sprites/buildings/warehouse.png", "pos": Vector2(980, 380), "hit": Vector2(130, 130), "label": Vector2(1110, 385)},
+	{"id": "quest", "tex": "res://assets/sprites/buildings/quest_board.png", "pos": Vector2(700, 430), "hit": Vector2(110, 110), "label": Vector2(878, 480)},
+	{"id": "infirmary", "tex": "res://assets/sprites/buildings/infirmary.png", "pos": Vector2(697, 268), "hit": Vector2(124, 124), "label": Vector2(758, 397)},
+	{"id": "gate", "tex": "res://assets/sprites/buildings/gate.png", "pos": Vector2(1020, 520), "hit": Vector2(150, 140), "label": Vector2(1115, 575)},
 ]
 
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
+const COMPACT_PARTY_MIN := 10
+const COMPACT_PAGE_SIZE := 12
 
 var _toast: Label
 var _party_status_panel: PanelContainer
-var _party_status_list: VBoxContainer
+var _party_status_body: HBoxContainer
+var _party_expand_btn: Button
 var _party_status_sig: String = ""
+var _party_status_folded: bool = false
+var _party_page: int = 0
 var _duty_result: ColorRect
 var _hud_gold: Label
 var _hud_rep: Label
 var _hud_time: Label
 var _hud_members: Label
 var _hud_guild: Label
+var _nameplates: Dictionary = {}
 
 
 func _ready() -> void:
 	_build_world()
 	_build_hud()
 	resized.connect(_layout_party_status)
+	resized.connect(_layout_toast)
 	GameState.state_changed.connect(_refresh_hud)
 	GameState.message_emitted.connect(_on_message)
 	_refresh_hud()
@@ -72,6 +80,7 @@ func _build_world() -> void:
 	# Wider EXPAND viewports (landscape phones): center the design plate horizontally.
 	resized.connect(_center_town_world)
 	call_deferred("_center_town_world")
+	call_deferred("_layout_nameplates")
 
 
 func _center_town_world() -> void:
@@ -85,6 +94,16 @@ func _center_town_world() -> void:
 		world.position = Vector2(extra_x * 0.5, 0.0)
 	else:
 		world.position = Vector2(extra_x * 0.5, extra_y * 0.5)
+	_layout_nameplates()
+
+
+func _dense() -> bool:
+	var win := get_window()
+	if win != null and win.size.y > 0 and win.size.y <= 420:
+		return true
+	if UIStyle != null and UIStyle.has_method("is_mobile_like") and UIStyle.is_mobile_like():
+		return true
+	return false
 
 
 func _add_building(host: Node, b: Dictionary) -> void:
@@ -111,40 +130,118 @@ func _add_building(host: Node, b: Dictionary) -> void:
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.size = hit
-	# Start mostly transparent — town_bg already paints architecture; sprite appears on hover.
-	sprite.modulate = Color(1, 1, 1, 0.15)
+	# Painted town art already shows most buildings. The infirmary has no distinct
+	# building on the plate, so keep that marker visible.
+	var always_show := str(b["id"]) == "infirmary"
+	sprite.modulate = Color(1, 1, 1, 0.94) if always_show else Color(1, 1, 1, 0.15)
 	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(sprite)
-
-	var label := UIStyle.label(UIStyle.facility_name(b["id"]), 14, UIStyle.GOLD_BRIGHT)
-	label.position = Vector2(8, -22)
-	label.visible = false
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(label)
 
 	var btn := Button.new()
 	btn.flat = true
 	btn.size = hit
 	btn.modulate = Color(1, 1, 1, 0)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.tooltip_text = UIStyle.facility_name(b["id"])
+	btn.tooltip_text = ""
 	root.add_child(btn)
 
+	var facility_id := str(b["id"])
 	btn.mouse_entered.connect(func():
-		label.visible = true
-		plate.color = Color(0.95, 0.82, 0.35, 0.18)
-		sprite.modulate = Color(1.1, 1.05, 0.95, 0.92)
+		_set_facility_hover(facility_id, true)
 	)
 	btn.mouse_exited.connect(func():
-		label.visible = false
-		plate.color = Color(0.05, 0.07, 0.12, 0.0)
-		sprite.modulate = Color(1, 1, 1, 0.15)
+		_set_facility_hover(facility_id, false)
 	)
 	btn.pressed.connect(func():
-		if AudioManager:
-			AudioManager.play_ui_click()
-		SceneRouter.go_facility(b["id"])
+		_enter_facility(facility_id)
 	)
+
+	var tag := Button.new()
+	tag.name = "Nameplate_%s" % facility_id
+	tag.text = UIStyle.facility_name(facility_id)
+	tag.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tag.focus_mode = Control.FOCUS_NONE
+	tag.z_index = 8
+	_apply_nameplate_style(tag, false)
+	host.add_child(tag)
+	tag.set_meta("facility_id", facility_id)
+	tag.set_meta("label_center", b.get("label", Vector2.ZERO))
+	_nameplates[facility_id] = tag
+	tag.mouse_entered.connect(func():
+		_set_facility_hover(facility_id, true)
+	)
+	tag.mouse_exited.connect(func():
+		_set_facility_hover(facility_id, false)
+	)
+	tag.pressed.connect(func():
+		_enter_facility(facility_id)
+	)
+
+
+func _nameplate_style(active: bool) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.98, 0.82, 0.38, 0.98) if active else Color(0.06, 0.07, 0.12, 0.92)
+	st.border_color = Color(1, 0.96, 0.75) if active else UIStyle.GOLD
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(4)
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 2
+	st.content_margin_bottom = 2
+	st.shadow_color = Color(0, 0, 0, 0.45)
+	st.shadow_size = 3
+	st.shadow_offset = Vector2(0, 2)
+	return st
+
+
+func _apply_nameplate_style(tag: Button, active: bool) -> void:
+	var dense := _dense()
+	var st := _nameplate_style(active)
+	tag.add_theme_stylebox_override("normal", st)
+	tag.add_theme_stylebox_override("hover", _nameplate_style(true))
+	tag.add_theme_stylebox_override("pressed", _nameplate_style(true))
+	tag.add_theme_stylebox_override("focus", st)
+	tag.add_theme_color_override("font_color", Color(0.12, 0.10, 0.07) if active else UIStyle.GOLD_BRIGHT)
+	tag.add_theme_color_override("font_hover_color", Color(0.12, 0.10, 0.07))
+	tag.add_theme_color_override("font_pressed_color", Color(0.12, 0.10, 0.07))
+	tag.add_theme_font_size_override("font_size", 28 if dense else 19)
+	if UIStyle.ui_font_bold:
+		tag.add_theme_font_override("font", UIStyle.ui_font_bold)
+	tag.custom_minimum_size = Vector2(112 if dense else 88, 58 if dense else 38)
+
+
+func _layout_nameplates() -> void:
+	for facility_id in _nameplates.keys():
+		var tag := _nameplates[facility_id] as Button
+		if tag == null:
+			continue
+		_apply_nameplate_style(tag, false)
+		tag.reset_size()
+		var center: Vector2 = tag.get_meta("label_center", Vector2.ZERO)
+		tag.position = center - tag.size * 0.5
+
+
+func _set_facility_hover(facility_id: String, hovered: bool) -> void:
+	var world := get_node_or_null("TownWorld")
+	if world == null:
+		return
+	var root := world.get_node_or_null("Hotspot_%s" % facility_id)
+	if root:
+		for nested in root.get_children():
+			if nested is ColorRect:
+				(nested as ColorRect).color = Color(0.95, 0.82, 0.35, 0.18) if hovered else Color(0.05, 0.07, 0.12, 0.0)
+			elif nested is TextureRect:
+				var shown := 0.94 if facility_id == "infirmary" else 0.15
+				(nested as TextureRect).modulate = Color(1.1, 1.05, 0.95, 0.92) if hovered else Color(1, 1, 1, shown)
+	var tag := _nameplates.get(facility_id) as Button
+	if tag:
+		_apply_nameplate_style(tag, hovered)
+
+
+func _enter_facility(facility_id: String) -> void:
+	if AudioManager:
+		AudioManager.play_ui_click()
+	SceneRouter.go_facility(facility_id)
 
 
 func _build_hud() -> void:
@@ -207,13 +304,11 @@ func _build_hud() -> void:
 	row.add_child(title_btn)
 
 	_build_party_status()
-	_toast = UIStyle.label("건물을 클릭해 시설로 이동하세요.", 15, UIStyle.TEXT)
-	_toast.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	_toast.offset_left = 20
-	_toast.offset_right = -20
-	_toast.offset_top = -36
-	_toast.offset_bottom = -8
+	_toast = UIStyle.label("", 15, UIStyle.TEXT)
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.visible = false
 	add_child(_toast)
+	_layout_toast()
 
 
 func _current_village_plate() -> Dictionary:
@@ -252,59 +347,113 @@ func _build_party_status() -> void:
 	var panel := UIStyle.make_panel()
 	panel.name = "PartyStatusPanel"
 	_party_status_panel = panel
-	_layout_party_status()
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var bs := UIStyle.panel_style()
+	bs.bg_color = Color(0.08, 0.10, 0.16, 0.97)
+	bs.content_margin_left = 8
+	bs.content_margin_right = 8
+	bs.content_margin_top = 4
+	bs.content_margin_bottom = 4
+	panel.add_theme_stylebox_override("panel", bs)
 	add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
-	panel.add_child(box)
-	var title := UIStyle.label("파티 현황", 13, UIStyle.GOLD_BRIGHT)
-	title.name = "PartyStatusTitle"
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(title)
-	_party_status_list = VBoxContainer.new()
-	_party_status_list.name = "PartyStatusList"
-	_party_status_list.add_theme_constant_override("separation", 2)
-	box.add_child(_party_status_list)
-	_layout_party_status()
+
+	_party_status_body = HBoxContainer.new()
+	_party_status_body.name = "PartyStatusBody"
+	_party_status_body.add_theme_constant_override("separation", 8)
+	panel.add_child(_party_status_body)
+
+	_party_expand_btn = Button.new()
+	_party_expand_btn.name = "PartyStatusExpand"
+	_party_expand_btn.text = "파티 현황"
+	UIStyle.apply_button(_party_expand_btn)
+	_party_expand_btn.visible = false
+	_party_expand_btn.pressed.connect(_toggle_party_status)
+	add_child(_party_expand_btn)
+
 	_duty_result = PartyDutyResultPanelScript.new()
 	_duty_result.name = "DutyResultOverlay"
 	add_child(_duty_result)
 	_duty_result.closed.connect(_refresh_party_status)
+	_layout_party_status()
+
+
+func _toggle_party_status() -> void:
+	_party_status_folded = not _party_status_folded
+	_party_status_sig = ""
+	_layout_party_status()
+	_layout_toast()
 
 
 func _layout_party_status() -> void:
 	var panel := _party_status_panel
 	if panel == null:
 		return
-	var win := get_window()
-	var short := (win != null and win.size.y <= 420) or (size.y > 0.0 and size.y <= 420.0)
-	if short:
-		panel.set_anchors_preset(PRESET_BOTTOM_WIDE)
-		panel.offset_left = 12
-		panel.offset_right = -12
-		panel.offset_top = -196
-		panel.offset_bottom = -42
-	else:
-		panel.set_anchors_preset(PRESET_TOP_RIGHT)
-		panel.offset_left = -400
-		panel.offset_right = -12
-		panel.offset_top = 78
-		panel.offset_bottom = 300
-	var title := panel.find_child("PartyStatusTitle", true, false) as Label
-	if title:
-		title.add_theme_font_size_override("font_size", 11 if short else 13)
+	var dense := _dense()
+	if _party_expand_btn:
+		_party_expand_btn.visible = _party_status_folded
+		_party_expand_btn.add_theme_font_size_override("font_size", 18 if dense else 14)
+		_party_expand_btn.custom_minimum_size = Vector2(132 if dense else 108, 40 if dense else 32)
+		_party_expand_btn.reset_size()
+		_party_expand_btn.position = Vector2(size.x - _party_expand_btn.size.x - 12, size.y - _party_expand_btn.size.y - 8)
+	panel.visible = not _party_status_folded
+	if _party_status_folded:
+		_layout_nameplates()
+		return
+	panel.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	panel.offset_left = 12
+	panel.offset_right = -12
+	var height := _party_bar_height()
+	panel.offset_bottom = -6
+	panel.offset_top = -6 - height
 	_party_status_sig = ""
 	_refresh_party_status()
+	_layout_nameplates()
+	_layout_toast()
+
+
+func _party_bar_height() -> float:
+	var dense := _dense()
+	var parties := _party_rows_only().size()
+	if parties >= COMPACT_PARTY_MIN:
+		return 86.0 if dense else 64.0
+	return 76.0 if dense else 62.0
+
+
+func _party_rows_only() -> Array:
+	var out: Array = []
+	for row in GameState.party_status_rows():
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		if str(row.get("status", "")) == "standby":
+			continue
+		out.append(row)
+	return out
+
+
+func _standby_count() -> int:
+	for row in GameState.party_status_rows():
+		if typeof(row) == TYPE_DICTIONARY and str(row.get("status", "")) == "standby":
+			return int(row.get("count", 0))
+	return 0
 
 
 func _refresh_party_status() -> void:
-	if _party_status_list == null:
+	if _party_status_body == null or _party_status_folded:
 		return
-	var win := get_window()
-	var short := (win != null and win.size.y <= 420) or (size.y > 0.0 and size.y <= 420.0)
+	var dense := _dense()
 	var rows: Array = GameState.party_status_rows()
-	var sig_bits: PackedStringArray = ["short" if short else "wide"]
+	var parties := _party_rows_only()
+	var compact := parties.size() >= COMPACT_PARTY_MIN
+	var pages := 1
+	if compact:
+		pages = maxi(1, int(ceil(float(parties.size()) / float(COMPACT_PAGE_SIZE))))
+	_party_page = clampi(_party_page, 0, pages - 1)
+	var sig_bits: PackedStringArray = [
+		"dense" if dense else "wide",
+		"compact" if compact else "roomy",
+		"page%d" % _party_page,
+		"fold0",
+	]
 	for row in rows:
 		if typeof(row) != TYPE_DICTIONARY:
 			continue
@@ -316,41 +465,227 @@ func _refresh_party_status() -> void:
 			str(row.get("remaining", "")),
 		])
 	var sig := "\n".join(sig_bits)
-	if sig == _party_status_sig and _party_status_list.get_child_count() > 0:
+	if sig == _party_status_sig and _party_status_body.get_child_count() > 0:
 		return
 	_party_status_sig = sig
-	for child in _party_status_list.get_children():
+	for child in _party_status_body.get_children():
 		child.free()
+
+	if compact:
+		_fill_compact_party_status(parties, dense, pages)
+	else:
+		_fill_roomy_party_status(rows, dense)
+
+	var fold := Button.new()
+	fold.name = "PartyStatusFold"
+	fold.text = "접기"
+	UIStyle.apply_button(fold)
+	var fs := UIStyle.button_normal()
+	fs.content_margin_left = 8
+	fs.content_margin_right = 8
+	fs.content_margin_top = 2
+	fs.content_margin_bottom = 2
+	fold.add_theme_stylebox_override("normal", fs)
+	fold.add_theme_font_size_override("font_size", 18 if dense else 12)
+	fold.custom_minimum_size = Vector2(0, 40 if dense else 28)
+	fold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fold.pressed.connect(_toggle_party_status)
+	_party_status_body.add_child(fold)
+
+	if _party_status_panel:
+		var height := _party_bar_height()
+		_party_status_panel.offset_bottom = -6
+		_party_status_panel.offset_top = -6 - height
+
+
+func _fill_roomy_party_status(rows: Array, dense: bool) -> void:
+	var title := UIStyle.label("파티 현황", 22 if dense else 16, UIStyle.GOLD_BRIGHT)
+	title.name = "PartyStatusTitle"
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_party_status_body.add_child(title)
+
 	for row in rows:
 		if typeof(row) != TYPE_DICTIONARY:
 			continue
-		var line := "%s  %s  %s" % [str(row.get("label", "")), str(row.get("target", "")), str(row.get("progress", ""))]
-		var remain := str(row.get("remaining", ""))
-		if remain != "":
-			line += "  " + remain
-		var party_id := str(row.get("party_id", ""))
-		var can_open := party_id != "" and str(row.get("status", "")) == "done" and not GameState.latest_duty_report(party_id).is_empty()
-		if can_open:
-			var btn := Button.new()
-			btn.name = "PartyStatus_%s" % party_id
-			btn.text = line
-			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			btn.clip_text = true
-			btn.custom_minimum_size = Vector2(0, 20 if short else 24)
-			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			btn.tooltip_text = "클릭해서 업무 결과 보기"
-			UIStyle.apply_button(btn)
-			btn.custom_minimum_size = Vector2(0, 20 if short else 24)
-			btn.add_theme_font_size_override("font_size", 11 if short else 13)
-			btn.pressed.connect(_open_party_duty_result.bind(party_id))
-			_party_status_list.add_child(btn)
-		else:
-			var label := UIStyle.label(line, 11 if short else 13, UIStyle.TEXT)
-			label.autowrap_mode = TextServer.AUTOWRAP_OFF
-			label.clip_text = true
-			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_party_status_list.add_child(label)
+		_party_status_body.add_child(VSeparator.new())
+		_party_status_body.add_child(_party_status_cell(row, dense, false))
+
+
+func _fill_compact_party_status(parties: Array, dense: bool, pages: int) -> void:
+	var side := VBoxContainer.new()
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	side.add_theme_constant_override("separation", -2)
+	_party_status_body.add_child(side)
+	var title := UIStyle.label("파티 %d" % parties.size(), 19 if dense else 13, UIStyle.GOLD_BRIGHT)
+	title.name = "PartyStatusTitle"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if UIStyle.ui_font_bold:
+		title.add_theme_font_override("font", UIStyle.ui_font_bold)
+	side.add_child(title)
+	var standby := _standby_count()
+	if standby > 0:
+		var standby_label := UIStyle.label("대기 %d명" % standby, 17 if dense else 11, UIStyle.TEXT_DIM)
+		standby_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		side.add_child(standby_label)
+	if pages > 1:
+		var pager := HBoxContainer.new()
+		pager.alignment = BoxContainer.ALIGNMENT_CENTER
+		side.add_child(pager)
+		var prev := Button.new()
+		prev.text = "‹"
+		UIStyle.apply_button(prev)
+		prev.custom_minimum_size = Vector2(28, 24)
+		prev.disabled = _party_page <= 0
+		prev.pressed.connect(func():
+			_party_page = maxi(0, _party_page - 1)
+			_party_status_sig = ""
+			_refresh_party_status()
+		)
+		pager.add_child(prev)
+		var page_label := UIStyle.label("%d/%d" % [_party_page + 1, pages], 12 if dense else 11, UIStyle.TEXT)
+		pager.add_child(page_label)
+		var next := Button.new()
+		next.text = "›"
+		UIStyle.apply_button(next)
+		next.custom_minimum_size = Vector2(28, 24)
+		next.disabled = _party_page >= pages - 1
+		next.pressed.connect(func():
+			_party_page = mini(pages - 1, _party_page + 1)
+			_party_status_sig = ""
+			_refresh_party_status()
+		)
+		pager.add_child(next)
+
+	var grid := GridContainer.new()
+	grid.name = "PartyStatusList"
+	grid.columns = 6
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 3)
+	_party_status_body.add_child(grid)
+
+	var start := _party_page * COMPACT_PAGE_SIZE
+	var stop := mini(parties.size(), start + COMPACT_PAGE_SIZE)
+	for i in range(start, stop):
+		grid.add_child(_party_status_cell(parties[i], dense, true))
+
+
+func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
+	var party_id := str(row.get("party_id", ""))
+	var status := str(row.get("status", ""))
+	var done := status == "done" and party_id != "" and not GameState.latest_duty_report(party_id).is_empty()
+	var name_size := (19 if dense else 13) if compact else (21 if dense else 15)
+	var detail_size := (19 if dense else 13) if compact else (20 if dense else 14)
+	var name_text := str(row.get("label", ""))
+	var detail := _party_detail_text(row, compact)
+	var labels := _party_cell_labels(name_text, detail, name_size, detail_size, compact, done)
+
+	if done:
+		var btn := Button.new()
+		btn.name = "PartyStatus_%s" % party_id
+		btn.text = ""
+		btn.flat = true
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.tooltip_text = "클릭해서 업무 결과 보기"
+		btn.custom_minimum_size = Vector2(0, 40 if compact and dense else (26 if compact else (56 if dense else 44)))
+		var st := _party_cell_style(compact, true)
+		btn.add_theme_stylebox_override("normal", st)
+		btn.add_theme_stylebox_override("hover", st)
+		btn.add_theme_stylebox_override("pressed", st)
+		btn.add_theme_stylebox_override("focus", st)
+		btn.pressed.connect(_open_party_duty_result.bind(party_id))
+		btn.add_child(labels)
+		labels.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		return btn
+
+	var cell := PanelContainer.new()
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cell.add_theme_stylebox_override("panel", _party_cell_style(compact, false))
+	cell.add_child(labels)
+	if party_id != "":
+		cell.name = "PartyStatus_%s" % party_id
+	return cell
+
+
+func _party_cell_style(compact: bool, done: bool) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	if compact:
+		st.bg_color = Color(0.12, 0.28, 0.18, 1) if done else Color(0.15, 0.17, 0.25, 1)
+		st.border_color = Color(0.35, 0.65, 0.40, 1) if done else Color(0.25, 0.27, 0.35, 1)
+		st.set_border_width_all(1)
+		st.set_corner_radius_all(3)
+		st.content_margin_left = 6
+		st.content_margin_right = 5
+		st.content_margin_top = 1
+		st.content_margin_bottom = 1
+	else:
+		st.bg_color = Color(0.12, 0.25, 0.18, 1) if done else Color(0, 0, 0, 0)
+		st.set_corner_radius_all(4)
+		st.content_margin_left = 4
+		st.content_margin_right = 4
+		st.content_margin_top = 2
+		st.content_margin_bottom = 2
+	return st
+
+
+func _party_cell_labels(name_text: String, detail: String, name_size: int, detail_size: int, compact: bool, done: bool) -> Control:
+	if compact:
+		var line := UIStyle.label("%s  %s" % [name_text, detail], name_size, UIStyle.OK if done else UIStyle.GOLD_BRIGHT)
+		line.add_theme_font_size_override("font_size", name_size)
+		if UIStyle.ui_font_bold:
+			line.add_theme_font_override("font", UIStyle.ui_font_bold)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		line.clip_text = true
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.custom_minimum_size = Vector2(0, 22 if _dense() else 16)
+		return line
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", -2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_v := UIStyle.label(name_text, name_size, UIStyle.GOLD_BRIGHT)
+	name_v.add_theme_font_size_override("font_size", name_size)
+	if UIStyle.ui_font_bold:
+		name_v.add_theme_font_override("font", UIStyle.ui_font_bold)
+	name_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(name_v)
+	var detail_v := UIStyle.label(detail, detail_size, UIStyle.OK if done else UIStyle.TEXT)
+	detail_v.add_theme_font_size_override("font_size", detail_size)
+	detail_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail_v.clip_text = true
+	detail_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(detail_v)
+	return v
+
+
+func _party_detail_text(row: Dictionary, compact: bool) -> String:
+	var status := str(row.get("status", ""))
+	var progress := str(row.get("progress", ""))
+	var target := str(row.get("target", ""))
+	var remaining := str(row.get("remaining", ""))
+	if status == "standby":
+		return "%s · %s" % [target, progress] if not compact else progress
+	if status == "done":
+		return "완료·결과" if compact else "완료 · 결과 보기"
+	if compact:
+		if progress != "":
+			return progress
+		return target
+	var bits: PackedStringArray = []
+	if target != "":
+		bits.append(target)
+	if progress != "" and progress != target:
+		bits.append(progress)
+	if remaining != "":
+		bits.append(remaining)
+	return " · ".join(bits)
 
 
 func _open_party_duty_result(party_id: String) -> void:
@@ -362,24 +697,26 @@ func _open_party_duty_result(party_id: String) -> void:
 
 
 func _hide_facility_hover_labels() -> void:
-	var world := get_node_or_null("TownWorld")
-	if world == null:
+	for facility_id in _nameplates.keys():
+		_set_facility_hover(str(facility_id), false)
+
+
+func _layout_toast() -> void:
+	if _toast == null:
 		return
-	for child in world.get_children():
-		if not str(child.name).begins_with("Hotspot_"):
-			continue
-		for nested in child.get_children():
-			if nested is Label:
-				(nested as Label).visible = false
-			elif nested is ColorRect:
-				(nested as ColorRect).color = Color(0.05, 0.07, 0.12, 0.0)
-			elif nested is TextureRect:
-				(nested as TextureRect).modulate = Color(1, 1, 1, 0.15)
+	_toast.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	_toast.offset_left = 20
+	_toast.offset_right = -20
+	var lift := 52.0 if _party_status_folded else _party_bar_height() + 34.0
+	_toast.offset_bottom = -lift + 26.0
+	_toast.offset_top = -lift
 
 
 func _on_message(text: String, is_error: bool) -> void:
 	_toast.text = text
+	_toast.visible = text != ""
 	_toast.add_theme_color_override("font_color", UIStyle.DANGER if is_error else UIStyle.OK)
+	_layout_toast()
 
 
 func _format_num(n: int) -> String:
