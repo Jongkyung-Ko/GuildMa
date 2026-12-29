@@ -330,3 +330,14 @@ footer h3 { font-size:18px; }
  .music .track-place { grid-column:3; grid-row:2; }
  .music .track-error { grid-column:3; grid-row:3; margin-top:4px; }
 }
+
+/* Eleven-scene storyboard */
+.scene { display:flex; flex-direction:column; }
+.scene-place { color:var(--gold); font-size:12px; line-height:1.5; margin:0 0 6px; }
+.scene-no { z-index:1; }
+#story .scene-img-portrait > img:first-child { display:block; position:absolute; inset:0; padding:12px; object-fit:contain; image-rendering:pixelated; background:radial-gradient(ellipse at center,rgba(90,94,128,.55),rgba(28,33,51,0) 72%); }
+#story .scene-img-portrait { aspect-ratio:16/9; }
+#story .scene-theme-2,#story .scene-theme-3,#story .scene-theme-4 { background:linear-gradient(135deg,#29354a,#18202d); }
+#story .scene-theme-5,#story .scene-theme-6,#story .scene-theme-7 { background:linear-gradient(135deg,#243e42,#16272b); }
+#story .scene-theme-8,#story .scene-theme-9,#story .scene-theme-10 { background:linear-gradient(135deg,#44302e,#251b20); }
+#story .scene-theme-11 { background:linear-gradient(135deg,#532c31,#211720); }
