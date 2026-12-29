@@ -82,6 +82,28 @@ static func _at_level(src: Dictionary, level: int) -> Dictionary:
 	return out
 
 
+## Bag items that work in a guild war. Siege weapons and bombs are left out.
+static func usable_items(gs: Node) -> Array:
+	var rules_script := load("res://scripts/combat/siege_item_rules.gd")
+	var out: Array = []
+	var seen := {}
+	for entry in gs.inventory:
+		var id := str(entry.get("id", ""))
+		if seen.has(id) or int(gs.inventory_qty(id)) <= 0:
+			continue
+		seen[id] = true
+		var item: Dictionary = gs.get_item(id)
+		if str(item.get("category", "")) == "consumable" and rules_script.usable_on_siege_field(item):
+			out.append(item)
+	return out
+
+
+## Single potions go to one chosen member. Everything else picks its own targets.
+static func needs_target(item: Dictionary) -> bool:
+	return not bool(item.get("heal_party", false)) \
+		and (float(item.get("heal", 0)) > 0.0 or float(item.get("heal_mp", 0)) > 0.0)
+
+
 static func lord_party_id(gs: Node) -> String:
 	for pid in gs.list_guild_party_ids():
 		for mid in gs.get_guild_party(str(pid)):

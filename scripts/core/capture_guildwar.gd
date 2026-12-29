@@ -36,6 +36,9 @@ func _run() -> void:
 			gs.members.append(m)
 			ids.append(m.id)
 		gs.guild_party_list.append({"id": "cap%d" % p, "member_ids": ids, "duty": "", "duty_status": "idle"})
+	for id in ["potion_hp_s", "potion_mp_s", "potion_hp_party", "potion_mp_party", "party_atk_x2", "party_def_x2",
+			"party_invuln", "elixir_str", "bot_healer", "bot_archer", "summon_golem", "summon_dragon", "bomb_low"]:
+		gs.add_item(id, 3)
 	for size in [Vector2i(1366, 768), Vector2i(844, 390)]:
 		var tag := "%dx%d" % [size.x, size.y]
 		root.get_window().size = size
@@ -58,14 +61,22 @@ func _run() -> void:
 		scene._on_order(2, "front")
 		await create_timer(5.0).timeout
 		_save("%s_4_fight" % tag)
+		scene.hud.press_item("potion_hp_s")
+		await create_timer(0.3).timeout
+		_save("%s_5_item_target" % tag)
+		scene.hud.press_item("potion_hp_s")
+		scene.hud.press_item("summon_golem")
+		scene.hud.press_item("party_def_x2")
+		await create_timer(1.5).timeout
+		_save("%s_6_item_used" % tag)
 		scene._ask_retreat()
 		await create_timer(0.3).timeout
-		_save("%s_5_retreat" % tag)
+		_save("%s_7_retreat" % tag)
 		scene._close_dialog()
 		scene.field.fighting = true
 		scene.field.lord_of("def").take_damage(1e9)
 		await create_timer(2.2).timeout
-		_save("%s_6_result" % tag)
+		_save("%s_8_result" % tag)
 		scene.queue_free()
 		await process_frame
 	quit(0)

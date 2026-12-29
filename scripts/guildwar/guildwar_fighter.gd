@@ -18,6 +18,11 @@ func is_lord() -> bool:
 	return job == "lord"
 
 
+func setup_summon(data: Dictionary, balance: Dictionary) -> void:
+	super.setup_summon(data, balance)
+	party = -1 ## Summons belong to no party and always push forward.
+
+
 func is_ranged() -> bool:
 	return job == "mage" or job == "healer" or (job == "dps" and sub_job == "archer")
 
@@ -26,7 +31,7 @@ func dress() -> void:
 	_tint = Color.WHITE if siege_side == "atk" else Color(1.0, 0.74, 0.72)
 	if _sprite:
 		_sprite.modulate = _tint
-	if _hp_bar:
+	if _hp_bar and not (is_summon and summon_monster):
 		var fill := StyleBoxFlat.new()
 		fill.bg_color = Color(0.42, 0.86, 0.48) if siege_side == "atk" else Color(0.92, 0.36, 0.32)
 		fill.set_corner_radius_all(2)
@@ -154,6 +159,11 @@ func receive_heal(amount: float, healer: CombatCharacter = null) -> void:
 	super.receive_heal(amount * (field.heal_mult() if field != null else 1.0), healer)
 
 
+## Potions restore the listed amount, without the half-heal rule.
+func drink(amount: float) -> void:
+	super.receive_heal(amount, null)
+
+
 func _idle() -> void:
 	if _hit_lock_t > 0.0 or _is_attacking():
 		return
@@ -175,7 +185,7 @@ func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
 func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictionary = {}) -> void:
 	if is_dead or _item_invulnerable or (field != null and not field.is_combat_active()):
 		return
-	amount *= _damage_taken_mult
+	amount *= _damage_taken_mult * (field.damage_mult() if field != null else 1.0)
 	if _barrier > 0.0:
 		var absorb := minf(_barrier, amount)
 		_barrier -= absorb
@@ -191,7 +201,7 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio:
 		audio.play_hit()
-	CombatFx.spawn_number(get_parent(), global_position, int(round(amount)), kind)
+	CombatFx.spawn_number(get_parent(), global_position, maxi(1, int(round(amount))), kind)
 	_flash_t = 0.12
 	if _sprite:
 		_sprite.modulate = Color(2.0, 2.0, 2.0, 1.0)

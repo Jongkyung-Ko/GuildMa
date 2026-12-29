@@ -4,14 +4,13 @@ extends Control
 
 const FieldScript := preload("res://scripts/guildwar/guildwar_field.gd")
 const SpeechScript := preload("res://scripts/guildwar/guildwar_speech.gd")
-const TOP_H := 60.0
-const BOTTOM_H := 176.0
-const ORDER_TEXT := {"front": "전방", "support": "지원", "rear": "후방"}
+const HudScript := preload("res://scripts/guildwar/guildwar_hud.gd")
 
 var village_id := ""
 var level := 0
 var field = null
 var speech = null
+var hud = null
 var picked: Array = []
 
 var _rows: Array = []
@@ -21,10 +20,6 @@ var _setup_layer: Control = null
 var _pick_buttons: Dictionary = {}
 var _start_btn: Button = null
 var _hint: Label = null
-var _cards: Array = []
-var _policy_btns: Dictionary = {}
-var _counts: Array = []
-var _speed_btn: Button = null
 var _dialog: Control = null
 
 
@@ -149,97 +144,29 @@ func start_battle() -> void:
 			parties.append({"members": row.members, "label": row.label})
 	_setup_layer.queue_free()
 	_setup_layer = null
-	var view := get_viewport_rect().size
+	GameState.grant_starter_basic_potions(3) ## Same starter potions as the siege tray.
 	field = FieldScript.new()
 	add_child(field)
-	field.setup(parties, GuildwarSetup.opponent_parties(GameState, village_id),
-		Rect2(44, TOP_H + 100, view.x - 88, view.y - TOP_H - BOTTOM_H - 124))
+	field.setup(parties, GuildwarSetup.opponent_parties(GameState, village_id), _field_rect())
 	speech = SpeechScript.new()
 	add_child(speech)
 	speech.setup(field)
+	speech.left_edge = HudScript.left_width(get_viewport_rect().size) + 8.0
+	hud = HudScript.new()
+	add_child(hud)
+	hud.setup(field, GameState.guild_name, "%s Lv.%d" % [_enemy_name, level], "%s 길드전" % _village_name, FieldScript.PARTY_COLORS)
+	hud.order_pressed.connect(_on_order)
+	hud.policy_pressed.connect(func(policy): field.set_lord_policy("atk", policy))
+	hud.all_front_pressed.connect(func(): field.order_all_front("atk"))
+	hud.retreat_pressed.connect(_ask_retreat)
+	hud.speed_pressed.connect(_cycle_speed)
+	hud.item_used.connect(_on_item)
 	field.finished.connect(_on_finished)
-	field.orders_changed.connect(_refresh_orders)
-	_build_top()
-	_build_commands(parties)
-	_refresh_orders()
 	AudioManager.on_enter_siege()
 	field.begin()
 
 
-# --- Battle HUD ---
-
-func _build_top() -> void:
-	var bar := UIStyle.make_panel(false)
-	_place(bar, 0, 0, 0, TOP_H, [0.0, 0.0, 1.0, 0.0])
-	add_child(bar)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	bar.add_child(row)
-	for side in ["atk", "def"]:
-		var name_text: String = GameState.guild_name if side == "atk" else "%s Lv.%d" % [_enemy_name, level]
-		var lab := UIStyle.label(name_text, 22, Color(0.65, 0.88, 1.0) if side == "atk" else Color(1.0, 0.6, 0.55))
-		lab.size_flags_horizontal = SIZE_EXPAND_FILL
-		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if side == "atk" else HORIZONTAL_ALIGNMENT_RIGHT
-		_counts.append({"label": lab, "name": name_text, "side": side})
-		row.add_child(lab)
-		if side == "atk":
-			row.add_child(UIStyle.label("%s 길드전" % _village_name, 22, UIStyle.GOLD_BRIGHT))
-	_speed_btn = _button("1배속", _cycle_speed, 18)
-	_speed_btn.custom_minimum_size = Vector2(92, 0)
-	row.add_child(_speed_btn)
-
-
-func _build_commands(parties: Array) -> void:
-	var bar := UIStyle.make_panel(false)
-	_place(bar, 0, -BOTTOM_H, 0, 0, [0.0, 1.0, 1.0, 1.0])
-	add_child(bar)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	bar.add_child(row)
-	for p in range(parties.size()):
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = SIZE_EXPAND_FILL
-		row.add_child(col)
-		var title := UIStyle.label("", 19, FieldScript.PARTY_COLORS[p])
-		title.clip_text = true
-		col.add_child(title)
-		var hp := ProgressBar.new()
-		hp.max_value = 1.0
-		hp.step = 0.001
-		hp.show_percentage = false
-		hp.custom_minimum_size.y = 14
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color(0.42, 0.86, 0.48)
-		hp.add_theme_stylebox_override("fill", fill)
-		col.add_child(hp)
-		var btns := HBoxContainer.new()
-		btns.size_flags_vertical = SIZE_EXPAND_FILL
-		col.add_child(btns)
-		var map := {}
-		for order in ORDER_TEXT:
-			var b := _button(ORDER_TEXT[order], _on_order.bind(p, order), 21)
-			b.size_flags_horizontal = SIZE_EXPAND_FILL
-			b.size_flags_vertical = SIZE_EXPAND_FILL
-			btns.add_child(b)
-			map[order] = b
-		_cards.append({"title": title, "hp": hp, "buttons": map, "label": str(parties[p].label)})
-	var lord := VBoxContainer.new()
-	lord.custom_minimum_size.x = 216
-	row.add_child(lord)
-	lord.add_child(UIStyle.label("군주 방침", 19, UIStyle.GOLD_BRIGHT))
-	for policy in ["attack", "rear"]:
-		var b := _button("전진 공격" if policy == "attack" else "후방 지원", func(): field.set_lord_policy("atk", policy), 19)
-		b.size_flags_vertical = SIZE_EXPAND_FILL
-		_policy_btns[policy] = b
-		lord.add_child(b)
-	var all := VBoxContainer.new()
-	all.custom_minimum_size.x = 150
-	row.add_child(all)
-	for spec in [["전원 전방", func(): field.order_all_front("atk")], ["퇴각", _ask_retreat]]:
-		var b := _button(spec[0], spec[1], 20)
-		b.size_flags_vertical = SIZE_EXPAND_FILL
-		all.add_child(b)
-
+# --- Commands ---
 
 func _on_order(party: int, order: String) -> void:
 	if field.give_order("atk", party, order) == "retreat":
@@ -256,35 +183,25 @@ func _ask_retreat() -> void:
 	])
 
 
-func _refresh_orders() -> void:
-	for p in range(_cards.size()):
-		for order in _cards[p].buttons:
-			_mark(_cards[p].buttons[order], field.order_of("atk", p) == order)
-	for policy in _policy_btns:
-		_mark(_policy_btns[policy], field.lord_policy("atk") == policy)
-
-
-func _mark(b: Button, on: bool) -> void:
-	b.add_theme_stylebox_override("normal", UIStyle.button_pressed() if on else UIStyle.button_normal())
-	b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT if on else UIStyle.TEXT)
-
-
-func _process(_delta: float) -> void:
-	if field == null:
-		return
-	for c in _counts:
-		c.label.text = "%s   생존 %d" % [c.name, field.living(c.side).size()]
-	for p in range(_cards.size()):
-		var alive: int = field.living("atk", p).size()
-		_cards[p].title.text = "%d파티 · %s   %d명" % [p + 1, _cards[p].label, alive]
-		_cards[p].hp.value = field.party_hp("atk", p)
-		for b in _cards[p].buttons.values():
-			b.disabled = alive == 0
+func _on_item(item_id: String, target) -> void:
+	var result: Dictionary = field.use_item(item_id, target)
+	hud.notice(str(result.get("message", result.get("reason", ""))))
 
 
 func _cycle_speed() -> void:
 	field.speed = 2.0 if field.speed < 1.5 else 1.0
-	_speed_btn.text = "%d배속" % int(field.speed)
+
+
+func _field_rect() -> Rect2:
+	var view := get_viewport_rect().size
+	var left: float = HudScript.left_width(view)
+	return Rect2(left + 34, HudScript.TOP_H + 100, view.x - left - 68, view.y - HudScript.TOP_H - HudScript.BOTTOM_H - 124)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and field != null:
+		field.rect = _field_rect()
+		speech.left_edge = HudScript.left_width(get_viewport_rect().size) + 8.0
 
 
 # --- Result ---

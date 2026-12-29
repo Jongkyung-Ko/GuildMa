@@ -93,6 +93,9 @@ func _run() -> void:
 	_check(f.lord_of("atk").attacks_started == 0, "rear lord only commands")
 	f.free()
 
+	await _check_damage_and_items()
+	await _check_hud()
+
 	## [parties, ally level, commander]. "idle" gives no orders, "rotate" swaps tired parties.
 	var specs := [[3, 18, "idle"], [3, 14, "rotate"], [1, 18, "idle"]]
 	if OS.get_environment("GUILDWAR_SIM") == "full":
@@ -168,3 +171,84 @@ func _rotate(f) -> void:
 func _wait_until(f, limit: float) -> void:
 	while f.outcome == "" and f.elapsed < limit:
 		await physics_frame
+
+
+func _check_damage_and_items() -> void:
+	var f = _field(3, 18)
+	f.begin()
+	var foe = f.living("def", 1)[0]
+	foe._damage_taken_mult = 1.0
+	foe._barrier = 0.0
+	var before: float = foe.hp
+	foe.take_damage(90.0)
+	var took: float = before - foe.hp
+	var mine = f.living("atk", 1)[0]
+	mine._damage_taken_mult = 1.0
+	mine._barrier = 0.0
+	before = mine.hp
+	mine.take_damage(90.0)
+	_check(absf(took - 30.0) < 0.1 and absf(before - mine.hp - 30.0) < 0.1, "both guilds take one third of the damage")
+
+	for id in ["potion_hp_s", "potion_hp_party", "party_def_x2", "summon_golem", "bomb_low", "elixir_str"]:
+		gs.add_item(id, 2)
+	var qty: int = gs.inventory_qty("potion_hp_s")
+	before = mine.hp
+	_check(f.use_item("potion_hp_s", mine).ok and gs.inventory_qty("potion_hp_s") == qty - 1 and mine.hp > before, "potion heals the chosen member and is spent")
+	var fresh = f.living("atk", 0)[0]
+	_check(not f.use_item("potion_hp_s", fresh).ok and gs.inventory_qty("potion_hp_s") == qty - 1, "full HP refuses a potion and keeps it")
+	qty = gs.inventory_qty("bomb_low")
+	_check(not f.use_item("bomb_low").ok and gs.inventory_qty("bomb_low") == qty, "bombs are refused")
+	var def_before: float = mine.defense
+	_check(f.use_item("party_def_x2").ok and mine.defense > def_before * 1.5, "defense boost reaches the guild")
+	var atk_before: float = mine.atk
+	_check(f.use_item("elixir_str").ok and mine.atk > atk_before, "strength elixir raises attack")
+	_check(f.use_item("summon_golem").ok and not f.use_item("summon_golem").ok, "one golem at a time")
+	_check(f.living("atk").size() == 16 and f.members_of("atk").size() == 15, "a summon is not a member")
+	for x in f.living("atk"):
+		if x.is_summon:
+			x.take_damage(1e9)
+	_check(f.outcome == "" and f.fallen_ids("atk").is_empty(), "a fallen summon changes nothing")
+	f.free()
+
+
+## Presses the painted areas the way a finger would.
+func _check_hud() -> void:
+	var f = _field(3, 18)
+	f.begin()
+	var hud = load("res://scripts/guildwar/guildwar_hud.gd").new()
+	root.add_child(hud)
+	hud.setup(f, "A", "B", "T", f.PARTY_COLORS)
+	var got: Array = []
+	hud.order_pressed.connect(func(p, o): got.append([p, o]))
+	hud.item_used.connect(func(id, who): got.append([id, who]))
+	await process_frame
+	await process_frame
+	_tap(hud, "order", [2, "rear"])
+	_check(got == [[2, "rear"]], "order buttons send party and order")
+	got.clear()
+	var who = f.living("atk", 1)[0]
+	_tap(hud, "item", ["potion_hp_s"])
+	hud.queue_redraw()
+	await process_frame
+	await process_frame
+	_check(got.is_empty() and hud.armed_item == "potion_hp_s", "a single potion waits for a member")
+	_tap(hud, "member", [who])
+	_check(got.size() == 1 and got[0][0] == "potion_hp_s" and got[0][1] == who, "tapping a portrait uses it on that member")
+	got.clear()
+	_tap(hud, "item", ["party_def_x2"])
+	_check(got.size() == 1, "guild-wide items work with one tap")
+	hud.free()
+	f.free()
+
+
+func _tap(hud, id: String, args: Array) -> void:
+	for h in hud._hits:
+		if h.id == id and h.args == args:
+			for down in [true, false]:
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.pressed = down
+				e.position = h.rect.get_center()
+				hud._gui_input(e)
+			return
+	_check(false, "no touch area for %s %s" % [id, args])
