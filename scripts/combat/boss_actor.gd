@@ -2,6 +2,7 @@ extends "res://scripts/combat/enemy_base.gd"
 
 ## Data-driven boss: phases (100–70 / 70–30 / ≤30), skill cooldowns, unique kits.
 ## Painted idle PNGs under assets/sprites/monsters/bosses/<id>/idle.png when present.
+## Elf and orc bosses use bosses/<id>/elf or /orc (SpriteFactory.boss_world_art_dir).
 
 signal phase_changed(phase_id: String, label: String)
 signal skill_used(skill_id: String, skill_name: String)
@@ -51,8 +52,9 @@ func setup_from_boss(def: Dictionary, enemy_fallback: Dictionary = {}) -> void:
 
 
 func setup_from_enemy(data: Dictionary) -> void:
-	super.setup_from_enemy(data)
+	## Set first: super builds the sprite, and the id picks the elf / orc art.
 	boss_id = str(data.get("boss_id", boss_id))
+	super.setup_from_enemy(data)
 	_apply_boss_art_display()
 
 
@@ -104,7 +106,7 @@ func _apply_boss_art_display() -> void:
 		tex_h = maxf(1.0, float(tex.get_height()))
 	var target_h := 150.0 * rs
 	var rel := clampf(sprite_scale_mult / 1.5, 0.85, 1.25)
-	_art_fit_scale = (target_h / tex_h) * rel
+	_art_fit_scale = (target_h / tex_h) * rel * SpriteFactory.boss_display_scale(boss_id)
 	_visual_root.scale = Vector2(_art_fit_scale, _art_fit_scale)
 	_sprite.centered = true
 	# Local Y (pre-scale): place feet near actor origin.
