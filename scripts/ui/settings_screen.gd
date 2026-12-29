@@ -6,6 +6,9 @@ var _bgm_volume: HSlider
 var _sfx_volume: HSlider
 var _debug_check: CheckBox
 var _debug_hint: Label
+var _debug_title: Label
+var _debug_hold: Timer
+var _debug_open: bool = false
 var _help_title: Label
 var _help: Label
 var _info: Label
@@ -16,6 +19,11 @@ const PANEL_W := 600.0
 const PANEL_H := 560.0
 const PANEL_MARGIN := 16.0
 const DISPLAY_CONFIG := "user://display.cfg"
+## Release builds (web too) hide the debug row until the title text is held this long.
+const DEBUG_HOLD_SEC := 3.0
+
+## Tests and captures set this to see the release layout from a debug build.
+static var treat_as_release: bool = false
 
 
 ## Called once at startup. Browsers only allow full screen after a click, so web is skipped.
@@ -65,7 +73,9 @@ func _build() -> void:
 	_box.add_theme_constant_override("separation", 12)
 	_panel.add_child(_box)
 
-	_box.add_child(UIStyle.label("설정", 28, UIStyle.GOLD_BRIGHT))
+	var title := UIStyle.label("설정", 28, UIStyle.GOLD_BRIGHT)
+	title.name = "SettingsTitle"
+	_box.add_child(title)
 
 	_box.add_child(UIStyle.label("화면 모드", 16, UIStyle.TEXT_DIM))
 	_window_option = OptionButton.new()
@@ -97,15 +107,20 @@ func _build() -> void:
 	_sfx_volume.value_changed.connect(_on_sfx_volume)
 	_box.add_child(_sfx_volume)
 
-	if OS.is_debug_build():
-		_box.add_child(UIStyle.label("디버그", 16, UIStyle.TEXT_DIM))
-		_debug_check = CheckBox.new()
-		_debug_check.toggled.connect(_on_debug_toggled)
-		_box.add_child(_debug_check)
-		_sync_debug_check()
-		_debug_hint = UIStyle.label("켜면 모든 장소 입장, 아군 즉시 부활, 금화·명성 최대. 끄면 금화·명성은 유지됩니다.", 13, UIStyle.TEXT_DIM)
-		_debug_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_box.add_child(_debug_hint)
+	_debug_title = UIStyle.label("디버그", 16, UIStyle.TEXT_DIM)
+	_box.add_child(_debug_title)
+	_debug_check = CheckBox.new()
+	_debug_check.toggled.connect(_on_debug_toggled)
+	_box.add_child(_debug_check)
+	_sync_debug_check()
+	_debug_hint = UIStyle.label("켜면 모든 장소 입장, 아군 즉시 부활, 금화·명성 최대. 끄면 금화·명성은 유지됩니다.", 13, UIStyle.TEXT_DIM)
+	_debug_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_box.add_child(_debug_hint)
+	var release := treat_as_release or not OS.is_debug_build()
+	_debug_open = not release or (GameState != null and GameState.is_debug_mode())
+	_apply_debug_visible()
+	if release:
+		_wire_debug_hold(title)
 
 	_help_title = UIStyle.label("조작 안내", 16, UIStyle.TEXT_DIM)
 	_box.add_child(_help_title)
@@ -167,8 +182,61 @@ func _fit_panel_center() -> void:
 		_help.visible = not compact
 	if _box:
 		_box.add_theme_constant_override("separation", 8 if compact else 12)
-	if _debug_hint:
-		_debug_hint.visible = true
+	_apply_debug_visible()
+
+
+func _apply_debug_visible() -> void:
+	for c in [_debug_title, _debug_check, _debug_hint]:
+		if c:
+			c.visible = _debug_open
+
+
+func _wire_debug_hold(title: Label) -> void:
+	## Only the text itself is the hold target, not the whole row.
+	title.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	title.mouse_filter = Control.MOUSE_FILTER_STOP
+	title.gui_input.connect(_on_title_input.bind(title))
+	_debug_hold = Timer.new()
+	_debug_hold.one_shot = true
+	_debug_hold.wait_time = DEBUG_HOLD_SEC
+	_debug_hold.timeout.connect(_reveal_debug)
+	add_child(_debug_hold)
+
+
+func _on_title_input(event: InputEvent, title: Label) -> void:
+	## A touch may arrive both as a touch and as an emulated mouse press; do not restart the hold.
+	var press: bool = event is InputEventScreenTouch \
+			or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
+	if press:
+		if not event.pressed:
+			_debug_hold.stop()
+		elif not _debug_open and _debug_hold.is_stopped():
+			_debug_hold.start()
+	elif event is InputEventMouseMotion or event is InputEventScreenDrag:
+		if not Rect2(Vector2.ZERO, title.size).grow(12.0).has_point(event.position):
+			_debug_hold.stop()
+
+
+func _reveal_debug() -> void:
+	if _debug_open:
+		return
+	_debug_open = true
+	_sync_debug_check()
+	_fit_panel_center()
+	_show_toast("디버그 메뉴 열림")
+
+
+func _show_toast(text: String) -> void:
+	var toast := UIStyle.make_panel()
+	toast.name = "SettingsToast"
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.add_child(UIStyle.label(text, 18, UIStyle.OK))
+	add_child(toast)
+	toast.set_anchors_and_offsets_preset(PRESET_CENTER_TOP, PRESET_MODE_MINSIZE, 6)
+	var tw := toast.create_tween()
+	tw.tween_interval(1.8)
+	tw.tween_property(toast, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(toast.queue_free)
 
 
 func _on_window_mode(idx: int) -> void:

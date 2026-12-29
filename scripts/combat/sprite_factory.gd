@@ -6,6 +6,10 @@ extends RefCounted
 ## Pivot metadata (foot-aligned canvases) lives in data/combat/sprite_pivots.json.
 
 const PIVOT_PATH := "res://data/combat/sprite_pivots.json"
+const BOSS_ART_DIR := "res://assets/sprites/monsters/bosses"
+## Elf and orc art draws the body at 0.94 to leave room for horns and aura
+## (tools/build_boss_world_variants.py ART_SCALE). 0.94 x 1.17 = body 1.1x the human boss.
+const WORLD_BOSS_DISPLAY_SCALE := 1.17
 
 static var _pivot_cache: Dictionary = {}
 static var _ally_cache: Dictionary = {}
@@ -76,7 +80,7 @@ static func _build_enemy_frames(kind: String) -> SpriteFrames:
 
 
 static func boss_art_id(kind: String) -> String:
-	## elf_fenrir / orc_fenrir / boss_elf_fenrir reuse the human boss art folder.
+	## Base art folder: elf_fenrir / orc_fenrir / boss_elf_fenrir → fenrir.
 	var k := kind.strip_edges()
 	if k.begins_with("bosses/"):
 		k = k.substr(7)
@@ -85,6 +89,23 @@ static func boss_art_id(kind: String) -> String:
 	if k.begins_with("elf_") or k.begins_with("orc_"):
 		k = k.substr(4)
 	return k
+
+
+static func boss_world_art_dir(kind: String) -> String:
+	## bosses/<id>/elf or bosses/<id>/orc for elf_* / orc_* bosses. "" = use the base art.
+	var k := kind.strip_edges().trim_prefix("bosses/").trim_prefix("boss_")
+	for world in ["elf", "orc"]:
+		if not k.begins_with(world + "_"):
+			continue
+		var dir := "%s/%s/%s" % [BOSS_ART_DIR, boss_art_id(k), world]
+		var idle := dir + "/idle.png"
+		if (ResourceLoader.exists(idle) or FileAccess.file_exists(idle)) and has_boss_anim_pack_at(dir):
+			return dir
+	return ""
+
+
+static func boss_display_scale(kind: String) -> float:
+	return WORLD_BOSS_DISPLAY_SCALE if boss_world_art_dir(kind) != "" else 1.0
 
 
 static func boss_root_path(kind: String) -> String:
@@ -171,6 +192,10 @@ static func _dir_seq_present(dir: String, pattern: String, count: int) -> bool:
 
 static func boss_idle_path(kind: String) -> String:
 	## Resolve bosses/<id>/idle.png from sprite kind / boss id / boss_* enemy id.
+	## Elf and orc bosses use their own version when it is installed.
+	var world_dir := boss_world_art_dir(kind)
+	if world_dir != "":
+		return world_dir + "/idle.png"
 	var candidates: Array = []
 	var k := kind.strip_edges()
 	var art := boss_art_id(k)
