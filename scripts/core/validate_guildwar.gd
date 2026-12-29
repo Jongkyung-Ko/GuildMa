@@ -298,7 +298,7 @@ func _check_village_lock() -> void:
 		var map: Control = load("res://scenes/world_map/world_map.tscn").instantiate()
 		root.add_child(map)
 		map._on_marker_pressed("moonshadow", "village")
-		_check(map._guildwar_btn.visible and not map._town_btn.visible and not map._expedition_btn.visible \
+		_check(map._guildwar_btn.visible and not map._town_btn.visible and map._guild_btn.visible \
 			and gs.current_village_town_id() == "elderwood", "%s: map offers the guild war instead" % tag)
 		gs.mark_guildwar_won("moonshadow")
 		map._select_marker("moonshadow")

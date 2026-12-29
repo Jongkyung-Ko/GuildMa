@@ -4989,6 +4989,21 @@ func world_id_for_village(village_id: String) -> String:
 	return wid if wid != "" else "human"
 
 
+## The first world is always open. Each later one opens when every castle of the world before it is taken.
+func is_world_unlocked(world_id: String) -> bool:
+	var before := ""
+	for world in list_worlds():
+		if str(world.get("id", "")) == world_id:
+			break
+		before = str(world.get("id", ""))
+	if before == "":
+		return true
+	for m in world_map_for(before).get("markers", []):
+		if str(m.get("kind", "")) == "castle" and not player_owns_castle(str(m.get("id", ""))):
+			return false
+	return true
+
+
 func home_village_for_world(world_id: String) -> String:
 	var data := world_map_for(world_id)
 	var home := str(data.get("home_marker_id", ""))
@@ -5390,6 +5405,36 @@ func combat_party_members() -> Array:
 	return fallback
 
 
+## Roster number, so a party keeps one name whether or not it is the one heading out.
+func party_number_label(party_id: String) -> String:
+	return "%d파티" % (_party_index(party_id) + 1)
+
+
+## Why a party cannot head out now. "" when it can.
+func expedition_block_reason(party_id: String) -> String:
+	if get_guild_party(party_id).is_empty():
+		return "빈 파티"
+	if is_party_training(party_id):
+		return "훈련 중"
+	if str(_party_by_id(party_id).get("duty_status", "")) == "running":
+		return "업무 중"
+	if is_mine_party(party_id):
+		return "채굴 중"
+	return ""
+
+
+func set_expedition_party(party_id: String) -> bool:
+	_ensure_guild_parties()
+	if _party_index(party_id) < 0 or expedition_block_reason(party_id) != "":
+		return false
+	expedition_party_id = party_id
+	expedition_party_kind = party_id
+	_sync_hunt_in_party_flags()
+	save_game()
+	state_changed.emit()
+	return true
+
+
 func cycle_expedition_party() -> String:
 	_ensure_guild_parties()
 	var ids := list_guild_party_ids()
@@ -5400,27 +5445,14 @@ func cycle_expedition_party() -> String:
 		start = 0
 	for step in range(1, ids.size() + 1):
 		var pid: String = str(ids[(start + step) % ids.size()])
-		var party := _party_by_id(pid)
-		if get_guild_party(pid).is_empty():
-			continue
-		if str(party.get("duty_status", "")) == "running":
-			continue
-		if is_party_training(pid):
-			continue
-		if is_mine_party(pid):
-			continue
-		expedition_party_id = pid
-		expedition_party_kind = pid
-		_sync_hunt_in_party_flags()
-		save_game()
-		state_changed.emit()
-		return pid
+		if set_expedition_party(pid):
+			return pid
 	return expedition_party_id
 
 
 func expedition_party_caption() -> String:
 	var ids := expedition_member_ids()
-	return "출정: %s (%d명)" % [guild_party_label(expedition_party_id), ids.size()]
+	return "출정 파티: %s (%d명)" % [party_number_label(expedition_party_id), ids.size()]
 
 
 func guild_level_anchor() -> int:

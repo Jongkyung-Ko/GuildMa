@@ -231,6 +231,12 @@ func _on_back() -> void:
 		SceneRouter.go_title()
 	elif ret == "guild":
 		SceneRouter.go_facility("guild")
+	elif ret == "world_map":
+		## go_world_map() resets the view to the world the player stands in.
+		var root := get_tree().root
+		var view := str(root.get_meta("world_map_view_id", "human"))
+		SceneRouter.go_world_map()
+		root.set_meta("world_map_view_id", view)
 	elif ret == "siege":
 		var castle := str(get_tree().root.get_meta("siege_castle_id", ""))
 		var village := str(get_tree().root.get_meta("siege_village_id", ""))
