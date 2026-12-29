@@ -847,7 +847,10 @@ class WarehousePanelRoot extends Control:
 			_detail_body.add_child(_detail_label("대장간에서 화염 결정 등을\n박을 수 있습니다.", maxi(11, _body_fs - 1), UIStyle.TEXT_DIM, true))
 		var worn_here := _member_wears(member_id, selected_id, selected_enhance)
 		if slot != "":
-			_equip_btn.disabled = member_id == "" or worn_here or free <= 0
+			var level_block := GameState.equip_level_block_reason(member_id, selected_id) if member_id != "" and not worn_here else ""
+			_equip_btn.disabled = member_id == "" or worn_here or free <= 0 or level_block != ""
+			if level_block != "":
+				_detail_body.add_child(_detail_label(level_block, _body_fs, UIStyle.DANGER, true))
 			if free <= 0 and not worn_here:
 				_detail_body.add_child(_detail_label("남은 수량이 없어 다른 길드원에게 줄 수 없습니다.", maxi(10, _body_fs - 1), UIStyle.TEXT_DIM, true))
 			_unequip_btn.disabled = not worn_here and focus_slot == ""

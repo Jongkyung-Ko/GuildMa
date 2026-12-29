@@ -6,6 +6,7 @@ const WORLD_MAP := "res://scenes/world_map/world_map.tscn"
 const SIEGE := "res://scenes/siege/siege.tscn"
 const GUILDWAR := "res://scenes/guildwar/guildwar.tscn"
 const SETTINGS := "res://scenes/title/settings.tscn"
+const CREDITS := "res://scenes/title/credits.tscn"
 const FACILITY := "res://scenes/facilities/facility.tscn"
 const GUILD_HALL := "res://scenes/facilities/guild_hall.tscn"
 const COMBAT := "res://scenes/combat/combat.tscn"
@@ -137,6 +138,12 @@ func _castle_id_for_village(village_id: String) -> String:
 		if str(m.get("kind", "")) == "castle" and str(m.get("region", "")) == region:
 			return str(m.get("id", ""))
 	return ""
+
+
+func go_credits() -> void:
+	if AudioManager:
+		AudioManager.on_enter_credits()
+	get_tree().change_scene_to_file(CREDITS)
 
 
 func go_settings(from_title: bool = true, return_to: String = "") -> void:

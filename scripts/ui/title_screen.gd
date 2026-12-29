@@ -55,6 +55,7 @@ func _build() -> void:
 	cont.disabled = not GameState.has_save
 	box.add_child(cont)
 	box.add_child(_menu_btn("설정", func(): SceneRouter.go_settings(true)))
+	box.add_child(_menu_btn("크레딧", func(): SceneRouter.go_credits()))
 	box.add_child(_menu_btn("게임 종료", func(): get_tree().quit()))
 
 	_toast = UIStyle.label("", 14, UIStyle.TEXT)

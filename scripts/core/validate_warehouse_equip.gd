@@ -62,6 +62,16 @@ func _run() -> void:
 		_fail("buy sword_steel")
 		_finish()
 		return
+	if bool(gs.call("equip_item", "m_lord", "sword_steel", 0)):
+		_fail("level 1 lord equipped a level 5 sword")
+	else:
+		_pass("gear above the member's level is refused")
+	for id in ["m_lord", "m_tank"]:
+		(gs.call("get_member_by_id", id) as Dictionary)["level"] = 5
+	if bool(gs.call("buy_item", "blade_demonking", 1)):
+		_fail("shop sold the demon king's sword")
+	else:
+		_pass("demon king's sword is not for sale")
 	if not bool(gs.call("equip_item", "m_lord", "sword_steel", 0)):
 		_fail("first equip of the only steel sword failed")
 	elif _weapon_id(gs, "m_lord") != "sword_steel":

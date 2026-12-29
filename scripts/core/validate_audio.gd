@@ -674,18 +674,19 @@ func _run() -> void:
 			else:
 				_pass("Hunt elite hop keeps Tobitate battle MP3 (no OGG overwrite)")
 
-	# Playback-type isolation: long BGM stays STREAM; one-shots/ambience are SAMPLE.
+	# Playback-type isolation: long BGM stays STREAM; one-shots/ambience are SAMPLE on web only.
 	if bgm_player and bgm_player.playback_type != AudioServer.PLAYBACK_TYPE_STREAM:
 		print("FAIL: BGM playback_type expected STREAM got %s" % bgm_player.playback_type)
 		failed += 1
 	else:
 		_pass("BGM uses PLAYBACK_TYPE_STREAM")
+	var one_shot_type := AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_DEFAULT
 	var amb_voice: AudioStreamPlayer = audio.get("_ambience")
-	if amb_voice and amb_voice.playback_type != AudioServer.PLAYBACK_TYPE_SAMPLE:
-		print("FAIL: ambience playback_type expected SAMPLE got %s" % amb_voice.playback_type)
+	if amb_voice and amb_voice.playback_type != one_shot_type:
+		print("FAIL: unexpected ambience playback_type got %s" % amb_voice.playback_type)
 		failed += 1
 	else:
-		_pass("Ambience uses PLAYBACK_TYPE_SAMPLE")
+		_pass("Ambience is SAMPLE only on web")
 
 	# SFX must not pause/stop/seek BGM.
 	audio.call("on_enter_combat")
@@ -722,11 +723,11 @@ func _run() -> void:
 		failed += 1
 	else:
 		_pass("SFX players use SFX bus")
-	if sfx_voice and sfx_voice.playback_type != AudioServer.PLAYBACK_TYPE_SAMPLE:
-		print("FAIL: SFX playback_type expected SAMPLE got %s" % sfx_voice.playback_type)
+	if sfx_voice and sfx_voice.playback_type != one_shot_type:
+		print("FAIL: unexpected SFX playback_type got %s" % sfx_voice.playback_type)
 		failed += 1
 	else:
-		_pass("SFX voices use PLAYBACK_TYPE_SAMPLE")
+		_pass("SFX voices are SAMPLE only on web")
 	# Position should not jump backward to 0 from SFX alone.
 	var pos_after_sfx: float = float(audio.call("get_bgm_playback_position"))
 	if pos_before > 0.25 and pos_after_sfx < 0.05:

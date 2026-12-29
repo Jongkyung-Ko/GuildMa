@@ -17,8 +17,11 @@ const BUILDINGS := [
 ]
 
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
-const COMPACT_PARTY_MIN := 10
-const COMPACT_PAGE_SIZE := 12
+## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
+const COMPACT_PARTY_MIN := 7
+const COMPACT_COLS := 6
+const MARQUEE_SPEED := 30.0
+const MARQUEE_HOLD := 1.0
 
 var _toast: Label
 var _party_status_panel: PanelContainer
@@ -26,7 +29,8 @@ var _party_status_body: HBoxContainer
 var _party_expand_btn: Button
 var _party_status_sig: String = ""
 var _party_status_folded: bool = false
-var _party_page: int = 0
+## Small cells by party id: { clip, line, time }. One _process scrolls them all.
+var _party_marquees: Dictionary = {}
 var _duty_result: ColorRect
 var _hud_gold: Label
 var _hud_rep: Label
@@ -44,6 +48,13 @@ func _ready() -> void:
 	GameState.state_changed.connect(_refresh_hud)
 	GameState.message_emitted.connect(_on_message)
 	_refresh_hud()
+
+
+func _process(delta: float) -> void:
+	if _party_marquees.is_empty() or _party_status_folded:
+		return
+	for m in _party_marquees.values():
+		_step_marquee(m, delta)
 
 
 func _build_world() -> void:
@@ -444,35 +455,43 @@ func _refresh_party_status() -> void:
 	var rows: Array = GameState.party_status_rows()
 	var parties := _party_rows_only()
 	var compact := parties.size() >= COMPACT_PARTY_MIN
-	var pages := 1
-	if compact:
-		pages = maxi(1, int(ceil(float(parties.size()) / float(COMPACT_PAGE_SIZE))))
-	_party_page = clampi(_party_page, 0, pages - 1)
 	var sig_bits: PackedStringArray = [
 		"dense" if dense else "wide",
 		"compact" if compact else "roomy",
-		"page%d" % _party_page,
 		"fold0",
 	]
 	for row in rows:
 		if typeof(row) != TYPE_DICTIONARY:
 			continue
-		sig_bits.append("%s|%s|%s|%s|%s" % [
+		if compact:
+			## Text changes every second, so it is not a reason to rebuild small cells.
+			sig_bits.append("%s|%s|%s" % [
+				str(row.get("party_id", "")),
+				str(_party_state(row)[0]) if str(row.get("status", "")) != "standby" else str(row.get("count", 0)),
+				str(_party_has_result(row)),
+			])
+			continue
+		sig_bits.append("%s|%s|%s|%s|%s|%s|%s" % [
 			str(row.get("party_id", "")),
 			str(row.get("label", "")),
 			str(row.get("target", "")),
 			str(row.get("progress", "")),
 			str(row.get("remaining", "")),
+			str(row.get("count", 0)),
+			str(_party_state(row)[0]),
 		])
 	var sig := "\n".join(sig_bits)
 	if sig == _party_status_sig and _party_status_body.get_child_count() > 0:
+		if compact:
+			_update_compact_texts(parties)
 		return
 	_party_status_sig = sig
+	_party_marquees.clear()
 	for child in _party_status_body.get_children():
 		child.free()
 
 	if compact:
-		_fill_compact_party_status(parties, dense, pages)
+		_fill_compact_party_status(parties, dense)
 	else:
 		_fill_roomy_party_status(rows, dense)
 
@@ -512,7 +531,7 @@ func _fill_roomy_party_status(rows: Array, dense: bool) -> void:
 		_party_status_body.add_child(_party_status_cell(row, dense, false))
 
 
-func _fill_compact_party_status(parties: Array, dense: bool, pages: int) -> void:
+func _fill_compact_party_status(parties: Array, dense: bool) -> void:
 	var side := VBoxContainer.new()
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
 	side.add_theme_constant_override("separation", -2)
@@ -528,65 +547,82 @@ func _fill_compact_party_status(parties: Array, dense: bool, pages: int) -> void
 		var standby_label := UIStyle.label("대기 %d명" % standby, 17 if dense else 11, UIStyle.TEXT_DIM)
 		standby_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		side.add_child(standby_label)
-	if pages > 1:
-		var pager := HBoxContainer.new()
-		pager.alignment = BoxContainer.ALIGNMENT_CENTER
-		side.add_child(pager)
-		var prev := Button.new()
-		prev.text = "‹"
-		UIStyle.apply_button(prev)
-		prev.custom_minimum_size = Vector2(28, 24)
-		prev.disabled = _party_page <= 0
-		prev.pressed.connect(func():
-			_party_page = maxi(0, _party_page - 1)
-			_party_status_sig = ""
-			_refresh_party_status()
-		)
-		pager.add_child(prev)
-		var page_label := UIStyle.label("%d/%d" % [_party_page + 1, pages], 12 if dense else 11, UIStyle.TEXT)
-		pager.add_child(page_label)
-		var next := Button.new()
-		next.text = "›"
-		UIStyle.apply_button(next)
-		next.custom_minimum_size = Vector2(28, 24)
-		next.disabled = _party_page >= pages - 1
-		next.pressed.connect(func():
-			_party_page = mini(pages - 1, _party_page + 1)
-			_party_status_sig = ""
-			_refresh_party_status()
-		)
-		pager.add_child(next)
 
 	var grid := GridContainer.new()
 	grid.name = "PartyStatusList"
-	grid.columns = 6
+	grid.columns = maxi(COMPACT_COLS, ceili(parties.size() / 2.0))
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 3)
 	_party_status_body.add_child(grid)
 
-	var start := _party_page * COMPACT_PAGE_SIZE
-	var stop := mini(parties.size(), start + COMPACT_PAGE_SIZE)
-	for i in range(start, stop):
-		grid.add_child(_party_status_cell(parties[i], dense, true))
+	for row in parties:
+		grid.add_child(_party_status_cell(row, dense, true))
+
+
+## [word, cell color] of what a party is doing now.
+func _party_state(row: Dictionary) -> Array:
+	var pid := str(row.get("party_id", ""))
+	match str(row.get("status", "")):
+		"done":
+			return ["완료", Color(0.12, 0.28, 0.18)]
+		"running":
+			return ["훈련", Color(0.14, 0.27, 0.48)] if GameState.is_party_training(pid) else ["업무", Color(0.42, 0.29, 0.08)]
+		"expedition":
+			if GameState.active_hunt_id != "" or GameState.active_mission_quest_id != "":
+				return ["원정", Color(0.46, 0.17, 0.15)]
+	if pid != "" and GameState.is_mine_party(pid):
+		return ["채굴", Color(0.34, 0.20, 0.46)]
+	return ["대기", Color(0.15, 0.17, 0.25)]
+
+
+func _party_has_result(row: Dictionary) -> bool:
+	var pid := str(row.get("party_id", ""))
+	return str(row.get("status", "")) == "done" and pid != "" and not GameState.latest_duty_report(pid).is_empty()
+
+
+func _update_compact_texts(parties: Array) -> void:
+	for row in parties:
+		var m: Dictionary = _party_marquees.get(str(row.get("party_id", "")), {})
+		if not m.is_empty():
+			(m["line"] as Label).text = _party_line_text(row)
+
+
+## Hold, slide left to the end, hold, then start over. Text that fits stays centered.
+func _step_marquee(m: Dictionary, delta: float) -> void:
+	var clip: Control = m["clip"]
+	var line: Label = m["line"]
+	var text_size := line.get_minimum_size()
+	line.size = Vector2(text_size.x, clip.size.y)
+	var overflow := text_size.x - clip.size.x
+	if overflow <= 0.0:
+		m["time"] = 0.0
+		line.position = Vector2(-overflow * 0.5, 0)
+		return
+	var t := float(m["time"]) + delta
+	if t >= MARQUEE_HOLD * 2.0 + overflow / MARQUEE_SPEED:
+		t = 0.0
+	m["time"] = t
+	line.position = Vector2(-clampf((t - MARQUEE_HOLD) * MARQUEE_SPEED, 0.0, overflow), 0)
 
 
 func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 	var party_id := str(row.get("party_id", ""))
-	var status := str(row.get("status", ""))
-	var done := status == "done" and party_id != "" and not GameState.latest_duty_report(party_id).is_empty()
-	var name_size := (19 if dense else 13) if compact else (21 if dense else 15)
+	var done := _party_has_result(row)
+	var name_size := (22 if dense else 14) if compact else (21 if dense else 15)
 	var detail_size := (19 if dense else 13) if compact else (20 if dense else 14)
-	var name_text := str(row.get("label", ""))
+	var name_text := _party_line_text(row) if compact else str(row.get("label", ""))
 	var detail := _party_detail_text(row, compact)
 	var labels := _party_cell_labels(name_text, detail, name_size, detail_size, compact, done)
+	if compact:
+		_party_marquees[party_id] = {"clip": labels, "line": labels.get_child(0), "time": 0.0}
 
 	if done:
 		var btn := Button.new()
 		btn.name = "PartyStatus_%s" % party_id
 		btn.text = ""
-		btn.flat = true
+		btn.flat = not compact ## A flat button hides its background color.
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.tooltip_text = "클릭해서 업무 결과 보기"
@@ -599,11 +635,17 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 		btn.pressed.connect(_open_party_duty_result.bind(party_id))
 		btn.add_child(labels)
 		labels.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		if compact:
+			labels.offset_left = st.content_margin_left
+			labels.offset_right = -st.content_margin_right
 		return btn
 
 	var cell := PanelContainer.new()
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cell.add_theme_stylebox_override("panel", _party_cell_style(compact, false))
+	var cell_style := _party_cell_style(compact, false)
+	if compact:
+		cell_style.bg_color = _party_state(row)[1]
+	cell.add_theme_stylebox_override("panel", cell_style)
 	cell.add_child(labels)
 	if party_id != "":
 		cell.name = "PartyStatus_%s" % party_id
@@ -633,18 +675,21 @@ func _party_cell_style(compact: bool, done: bool) -> StyleBoxFlat:
 
 func _party_cell_labels(name_text: String, detail: String, name_size: int, detail_size: int, compact: bool, done: bool) -> Control:
 	if compact:
-		var line := UIStyle.label("%s  %s" % [name_text, detail], name_size, UIStyle.OK if done else UIStyle.GOLD_BRIGHT)
+		var line := UIStyle.label(name_text, name_size, UIStyle.OK if done else UIStyle.GOLD_BRIGHT)
 		line.add_theme_font_size_override("font_size", name_size)
 		if UIStyle.ui_font_bold:
 			line.add_theme_font_override("font", UIStyle.ui_font_bold)
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		line.clip_text = true
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.custom_minimum_size = Vector2(0, 22 if _dense() else 16)
-		return line
+		var clip := Control.new()
+		clip.name = "Marquee"
+		clip.clip_contents = true
+		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		clip.custom_minimum_size = Vector2(0, maxf(22 if _dense() else 16, line.get_theme_font("font").get_height(name_size)))
+		clip.add_child(line)
+		return clip
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", -2)
@@ -665,6 +710,28 @@ func _party_cell_labels(name_text: String, detail: String, name_size: int, detai
 	return v
 
 
+## One line for a small cell: name · target · progress · time left.
+func _party_line_text(row: Dictionary) -> String:
+	return "%s · %s" % [str(row.get("label", "")).trim_prefix("제"), _party_detail_text(row, true)]
+
+
+## Game time left as HH:MM.
+func _clock_text(mins: int) -> String:
+	return "%02d:%02d" % [int(mins / 60.0), mins % 60]
+
+
+## A mine yields one stone per party at each full hour until it runs dry.
+func _mine_left_text(party_id: String) -> String:
+	for cid in GameState.castle_mine.keys():
+		var id := str(cid)
+		if not GameState.is_mine_party_at(party_id, id):
+			continue
+		var workers := maxi(1, GameState.mine_parties_at(id).size())
+		var hours := ceili(GameState.castle_mine_remaining(id) / float(workers))
+		return _clock_text(hours * 60 - GameState.minute) if hours > 0 else "고갈"
+	return ""
+
+
 func _party_detail_text(row: Dictionary, compact: bool) -> String:
 	var status := str(row.get("status", ""))
 	var progress := str(row.get("progress", ""))
@@ -673,11 +740,20 @@ func _party_detail_text(row: Dictionary, compact: bool) -> String:
 	if status == "standby":
 		return "%s · %s" % [target, progress] if not compact else progress
 	if status == "done":
-		return "완료·결과" if compact else "완료 · 결과 보기"
+		return "완료 · 결과 보기"
 	if compact:
-		if progress != "":
-			return progress
-		return target
+		var pid := str(row.get("party_id", ""))
+		var state := str(_party_state(row)[0])
+		match state:
+			"대기":
+				return state
+			"훈련":
+				return "%s · %s" % [state, _clock_text(GameState.party_training_left_min(pid))]
+			"채굴":
+				var mine_left := _mine_left_text(pid)
+				return state if mine_left == "" else "%s · %s" % [state, mine_left]
+			"업무":
+				remaining = _clock_text(int(GameState._party_by_id(pid).get("duty_left_min", 0)))
 	var bits: PackedStringArray = []
 	if target != "":
 		bits.append(target)

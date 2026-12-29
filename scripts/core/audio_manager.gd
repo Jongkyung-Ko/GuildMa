@@ -210,7 +210,8 @@ func _ready() -> void:
 	_ambience.name = "AmbiencePlayer"
 	_ambience.bus = "SFX"
 	# Looping bed as SAMPLE so it does not share the STREAM mixer with BGM.
-	_ambience.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+	if _is_web():
+		_ambience.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 	add_child(_ambience)
 
 	for i in SFX_POOL_SIZE:
@@ -218,15 +219,17 @@ func _ready() -> void:
 		p.name = "Sfx_%d" % i
 		p.bus = "SFX"
 		# Short one-shots: Sample path avoids STREAM buffer churn that can glitch BGM on web.
-		p.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+		if _is_web():
+			p.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 		add_child(p)
 		_sfx_players.append(p)
 
 	_apply_volumes()
 	# Hold-position resume if a STREAM underrun still stalls playback.
 	set_process(true)
-	# Browser autoplay: wait for first user gesture.
-	set_process_input(true)
+	# Browser autoplay: wait for first user gesture. Desktop plays right away.
+	_unlocked = not _is_web()
+	set_process_input(_is_web())
 
 
 func _preload_sfx_cache() -> void:
@@ -249,7 +252,7 @@ func _cache_sfx_stream(id: String, path: String) -> void:
 func _register_sample(stream: AudioStream) -> void:
 	## Web SAMPLE voices hitch if registration happens on first play (main thread).
 	## Pre-register at boot / voice warm-up so clicks and hits stay off the BGM mixer.
-	if stream == null:
+	if stream == null or not _is_web():
 		return
 	if AudioServer.has_method("register_stream_as_sample"):
 		AudioServer.call("register_stream_as_sample", stream)
@@ -860,7 +863,7 @@ func on_enter_siege() -> void:
 	_switch_to_track("combat", true, true, false)
 
 
-## Credits / ending — public hook only. No credits scene exists yet (NOT wired).
+## Credits screen, opened from the title.
 func on_enter_credits() -> void:
 	stop_combat_ambience()
 	_leave_combat_music_mode()

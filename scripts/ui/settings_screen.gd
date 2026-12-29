@@ -15,6 +15,22 @@ var _box: VBoxContainer
 const PANEL_W := 600.0
 const PANEL_H := 560.0
 const PANEL_MARGIN := 16.0
+const DISPLAY_CONFIG := "user://display.cfg"
+
+
+## Called once at startup. Browsers only allow full screen after a click, so web is skipped.
+static func apply_saved_window_mode() -> void:
+	if OS.has_feature("web"):
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(DISPLAY_CONFIG) == OK and bool(cfg.get_value("window", "fullscreen", false)):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+static func save_window_mode(fullscreen: bool) -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("window", "fullscreen", fullscreen)
+	cfg.save(DISPLAY_CONFIG)
 
 
 func _ready() -> void:
@@ -81,18 +97,19 @@ func _build() -> void:
 	_sfx_volume.value_changed.connect(_on_sfx_volume)
 	_box.add_child(_sfx_volume)
 
-	_box.add_child(UIStyle.label("디버그", 16, UIStyle.TEXT_DIM))
-	_debug_check = CheckBox.new()
-	_debug_check.toggled.connect(_on_debug_toggled)
-	_box.add_child(_debug_check)
-	_sync_debug_check()
-	_debug_hint = UIStyle.label("켜면 모든 장소 입장, 아군 즉시 부활, 금화·명성 최대. 끄면 금화·명성은 유지됩니다.", 13, UIStyle.TEXT_DIM)
-	_debug_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_box.add_child(_debug_hint)
+	if OS.is_debug_build():
+		_box.add_child(UIStyle.label("디버그", 16, UIStyle.TEXT_DIM))
+		_debug_check = CheckBox.new()
+		_debug_check.toggled.connect(_on_debug_toggled)
+		_box.add_child(_debug_check)
+		_sync_debug_check()
+		_debug_hint = UIStyle.label("켜면 모든 장소 입장, 아군 즉시 부활, 금화·명성 최대. 끄면 금화·명성은 유지됩니다.", 13, UIStyle.TEXT_DIM)
+		_debug_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_box.add_child(_debug_hint)
 
 	_help_title = UIStyle.label("조작 안내", 16, UIStyle.TEXT_DIM)
 	_box.add_child(_help_title)
-	_help = UIStyle.label("마우스: 건물/버튼 클릭, 호버로 강조\nEsc / 취소: 일부 화면에서 뒤로 가기\n키보드: UI 포커스 이동 가능\n웹: 첫 클릭 이후 BGM이 시작됩니다.", 15, UIStyle.TEXT)
+	_help = UIStyle.label("마우스: 건물/버튼 클릭, 호버로 강조\nEsc / 취소: 일부 화면에서 뒤로 가기\n키보드: UI 포커스 이동 가능" + ("\n웹: 첫 클릭 이후 BGM이 시작됩니다." if OS.has_feature("web") else ""), 15, UIStyle.TEXT)
 	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_box.add_child(_help)
 
@@ -155,6 +172,7 @@ func _fit_panel_center() -> void:
 
 
 func _on_window_mode(idx: int) -> void:
+	save_window_mode(idx == 1)
 	if idx == 1:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_info.text = "전체 화면으로 변경했습니다."
@@ -211,6 +229,8 @@ func _on_back() -> void:
 	get_tree().root.set_meta("settings_return", "")
 	if _from_title:
 		SceneRouter.go_title()
+	elif ret == "guild":
+		SceneRouter.go_facility("guild")
 	elif ret == "siege":
 		var castle := str(get_tree().root.get_meta("siege_castle_id", ""))
 		var village := str(get_tree().root.get_meta("siege_village_id", ""))

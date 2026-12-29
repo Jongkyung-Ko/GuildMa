@@ -174,6 +174,7 @@ var _member_sort_cp_desc: bool = true
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
+	_load_hall_barks()
 	_build_shell()
 	GameState.state_changed.connect(_on_state)
 	GameState.guild_roster_removed.connect(_on_guild_roster_removed)
@@ -246,7 +247,7 @@ func _build_shell() -> void:
 	settings_b.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(settings_b)
 	## false: "back" must return to the running game, not to the title screen.
-	settings_b.pressed.connect(func(): SceneRouter.go_settings(false))
+	settings_b.pressed.connect(func(): SceneRouter.go_settings(false, "guild"))
 	top_row.add_child(settings_b)
 	_town_btn = Button.new()
 	_town_btn.text = SceneRouter.hub_back_label()
@@ -1876,17 +1877,18 @@ func _spawn_hall_actor(
 	btn.size = Vector2(body_w, body_h)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	## Deferred: selecting rebuilds the hall and frees this button.
-	btn.pressed.connect(_make_select_cb(mid), CONNECT_DEFERRED)
+	btn.button_down.connect(_make_select_cb(mid))
 	root.add_child(btn)
+
+
+func _load_hall_barks() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HALL_BARKS_PATH))
+	if typeof(parsed) == TYPE_DICTIONARY:
+		_hall_barks = parsed.get("lines", [])
 
 
 ## A random line that differs from the one before it.
 func _pick_hall_bark() -> String:
-	if _hall_barks.is_empty():
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HALL_BARKS_PATH))
-		if typeof(parsed) == TYPE_DICTIONARY:
-			_hall_barks = parsed.get("lines", [])
 	var pool := _hall_barks.duplicate()
 	pool.erase(_hall_bubble_text)
 	return str(pool.pick_random()) if not pool.is_empty() else _hall_bubble_text
@@ -1933,7 +1935,13 @@ func _draw_hall_bubble() -> void:
 func _make_select_cb(member_id: String) -> Callable:
 	return func():
 		_say_in_hall(member_id)
-		GameState.select_guild_member(member_id)
+		if member_id != GameState.selected_guild_member_id:
+			## Selecting saves and rebuilds the hall, freeing the pressed button. Let the bubble draw first.
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+			GameState.select_guild_member(member_id)
 		if _mode == MENU_STATS:
 			_open_detail_stats()
 
