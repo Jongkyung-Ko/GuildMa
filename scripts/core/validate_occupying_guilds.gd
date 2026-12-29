@@ -26,12 +26,12 @@ func _run() -> void:
 		"eldria": {"guild": "아이언월", "lord": "카론", "lv_min": 34, "lv_max": 36, "lord_lv": 36},
 		"icecrown": {"guild": "프로스트월", "lord": "에이라", "lv_min": 70, "lv_max": 72, "lord_lv": 72},
 		"abysscal": {"guild": "어비스가드", "lord": "네르갈", "lv_min": 98, "lv_max": 100, "lord_lv": 100},
-		"lunasil": {"guild": "달빛맹약", "lord": "루미엘", "lv_min": 233, "lv_max": 235, "lord_lv": 235},
-		"arcadia": {"guild": "은빛성약", "lord": "아르웬", "lv_min": 269, "lv_max": 271, "lord_lv": 271},
-		"sylphid": {"guild": "고대수호", "lord": "실바나", "lv_min": 298, "lv_max": 300, "lord_lv": 300},
-		"gromgar": {"guild": "붉은깃발", "lord": "그롬", "lv_min": 333, "lv_max": 335, "lord_lv": 335},
-		"kargash": {"guild": "철엄니", "lord": "카르갈", "lv_min": 369, "lv_max": 371, "lord_lv": 371},
-		"mordum": {"guild": "잿불군단", "lord": "굴단", "lv_min": 398, "lv_max": 400, "lord_lv": 400},
+		"lunasil": {"guild": "달빛맹약", "lord": "루미엘", "lv_min": 133, "lv_max": 135, "lord_lv": 135},
+		"arcadia": {"guild": "은빛성약", "lord": "아르웬", "lv_min": 169, "lv_max": 171, "lord_lv": 171},
+		"sylphid": {"guild": "고대수호", "lord": "실바나", "lv_min": 198, "lv_max": 200, "lord_lv": 200},
+		"gromgar": {"guild": "붉은깃발", "lord": "그롬", "lv_min": 233, "lv_max": 235, "lord_lv": 235},
+		"kargash": {"guild": "철엄니", "lord": "카르갈", "lv_min": 269, "lv_max": 271, "lord_lv": 271},
+		"mordum": {"guild": "잿불군단", "lord": "굴단", "lv_min": 298, "lv_max": 300, "lord_lv": 300},
 	}
 	var seen_guilds: Dictionary = {}
 	var seen_lords: Dictionary = {}
@@ -266,8 +266,8 @@ func _run() -> void:
 			_pass("icecrown guild info is 50 members without lord")
 		wm.call("_close_guild_info")
 		await process_frame
-		await _check_other_world_guild(wm, "elf", "lunasil", "달빛맹약", 233, 235)
-		await _check_other_world_guild(wm, "orc", "mordum", "잿불군단", 398, 400)
+		await _check_other_world_guild(wm, "elf", "lunasil", "달빛맹약", 133, 135)
+		await _check_other_world_guild(wm, "orc", "mordum", "잿불군단", 298, 300)
 		if wm.has_method("_switch_world"):
 			wm.call("_switch_world", "human")
 			await process_frame

@@ -19,8 +19,8 @@
       "markers": "res://data/world/elf_world_map_markers.json",
       "background": "res://assets/backgrounds/elf_world_map.jpg",
       "home_marker_id": "silvaren",
-      "level_min": 200,
-      "level_max": 300
+      "level_min": 100,
+      "level_max": 200
     },
     {
       "id": "orc",
@@ -29,8 +29,8 @@
       "markers": "res://data/world/orc_world_map_markers.json",
       "background": "res://assets/backgrounds/orc_world_map.jpg",
       "home_marker_id": "bloodbanner",
-      "level_min": 300,
-      "level_max": 400
+      "level_min": 200,
+      "level_max": 300
     }
   ]
 }

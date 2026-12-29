@@ -712,8 +712,8 @@
       "region": "푸른 숲길",
       "blurb": "갈림길이 많은 초보 사냥터. 연결된 통로로만 이동한다.",
       "tier": 1,
-      "rec_level": 200,
-      "rec_level_max": 211,
+      "rec_level": 100,
+      "rec_level_max": 111,
       "grid": [
         5,
         5
@@ -751,7 +751,7 @@
       "reward_table": {
         "gold_per_kill_min": 3,
         "gold_per_kill_max": 8,
-        "exp_per_kill": 137,
+        "exp_per_kill": 71,
         "material_chance": 0.18,
         "materials": [
           "leather_scrap",
@@ -790,8 +790,8 @@
       "region": "초원 지대",
       "blurb": "넓은 초원 미로. 막다른 길과 합류 지점이 섞여 있다.",
       "tier": 2,
-      "rec_level": 212,
-      "rec_level_max": 223,
+      "rec_level": 112,
+      "rec_level_max": 123,
       "grid": [
         5,
         5
@@ -802,7 +802,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.47,
+        "hp_mult": 0.51,
         "atk_mult": 1.08,
         "def_mult": 1.02,
         "aspd_mult": 1.01,
@@ -829,7 +829,7 @@
       "reward_table": {
         "gold_per_kill_min": 5,
         "gold_per_kill_max": 12,
-        "exp_per_kill": 61,
+        "exp_per_kill": 33,
         "material_chance": 0.2,
         "materials": [
           "hide_boar",
@@ -868,8 +868,8 @@
       "region": "잊힌 성채",
       "blurb": "무너진 성벽 사이로 정예 기사가 순찰한다. 동시 출현이 늘어난다.",
       "tier": 3,
-      "rec_level": 224,
-      "rec_level_max": 235,
+      "rec_level": 124,
+      "rec_level_max": 135,
       "grid": [
         6,
         5
@@ -880,7 +880,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.63,
+        "hp_mult": 0.68,
         "atk_mult": 1.11,
         "def_mult": 1.05,
         "aspd_mult": 1.02,
@@ -907,7 +907,7 @@
       "reward_table": {
         "gold_per_kill_min": 8,
         "gold_per_kill_max": 16,
-        "exp_per_kill": 46,
+        "exp_per_kill": 26,
         "material_chance": 0.22,
         "materials": [
           "ore_iron",
@@ -946,8 +946,8 @@
       "region": "독안개 늪",
       "blurb": "시야가 짧은 습지. 독과 속박이 섞인 고급 사냥터.",
       "tier": 4,
-      "rec_level": 236,
-      "rec_level_max": 247,
+      "rec_level": 136,
+      "rec_level_max": 147,
       "grid": [
         6,
         6
@@ -958,7 +958,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.6,
+        "hp_mult": 0.64,
         "atk_mult": 1.14,
         "def_mult": 1.07,
         "aspd_mult": 1.03,
@@ -985,7 +985,7 @@
       "reward_table": {
         "gold_per_kill_min": 12,
         "gold_per_kill_max": 22,
-        "exp_per_kill": 40,
+        "exp_per_kill": 24,
         "material_chance": 0.25,
         "materials": [
           "crystal_nature",
@@ -1025,8 +1025,8 @@
       "region": "심층 균열",
       "blurb": "가장 깊은 사냥터. 동시 스폰이 최대치에 달하며 정예가 흔하다.",
       "tier": 5,
-      "rec_level": 248,
-      "rec_level_max": 259,
+      "rec_level": 148,
+      "rec_level_max": 159,
       "grid": [
         7,
         6
@@ -1037,7 +1037,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.7,
+        "hp_mult": 0.74,
         "atk_mult": 1.17,
         "def_mult": 1.1,
         "aspd_mult": 1.04,
@@ -1064,7 +1064,7 @@
       "reward_table": {
         "gold_per_kill_min": 16,
         "gold_per_kill_max": 30,
-        "exp_per_kill": 38,
+        "exp_per_kill": 23,
         "material_chance": 0.28,
         "materials": [
           "ore_mithril",
@@ -1107,8 +1107,8 @@
       "village_id": "mistwell",
       "design_village": 15,
       "tier": 6,
-      "rec_level": 260,
-      "rec_level_max": 271,
+      "rec_level": 160,
+      "rec_level_max": 171,
       "grid": [
         7,
         6
@@ -1119,7 +1119,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.66,
+        "hp_mult": 0.69,
         "atk_mult": 1.2,
         "def_mult": 1.12,
         "aspd_mult": 1.05,
@@ -1146,7 +1146,7 @@
       "reward_table": {
         "gold_per_kill_min": 20,
         "gold_per_kill_max": 38,
-        "exp_per_kill": 36,
+        "exp_per_kill": 23,
         "material_chance": 0.3,
         "materials": [
           "crystal_shadow",
@@ -1185,8 +1185,8 @@
       "village_id": "mossgate",
       "design_village": 16,
       "tier": 7,
-      "rec_level": 272,
-      "rec_level_max": 283,
+      "rec_level": 172,
+      "rec_level_max": 183,
       "grid": [
         7,
         6
@@ -1197,7 +1197,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.36,
+        "hp_mult": 0.37,
         "atk_mult": 1.23,
         "def_mult": 1.15,
         "aspd_mult": 1.06,
@@ -1224,7 +1224,7 @@
       "reward_table": {
         "gold_per_kill_min": 26,
         "gold_per_kill_max": 48,
-        "exp_per_kill": 36,
+        "exp_per_kill": 23,
         "material_chance": 0.32,
         "materials": [
           "ore_mithril",
@@ -1263,8 +1263,8 @@
       "village_id": "vinebridge",
       "design_village": 17,
       "tier": 8,
-      "rec_level": 284,
-      "rec_level_max": 295,
+      "rec_level": 184,
+      "rec_level_max": 195,
       "grid": [
         7,
         7
@@ -1275,7 +1275,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.64,
+        "hp_mult": 0.66,
         "atk_mult": 1.26,
         "def_mult": 1.18,
         "aspd_mult": 1.07,
@@ -1302,7 +1302,7 @@
       "reward_table": {
         "gold_per_kill_min": 32,
         "gold_per_kill_max": 58,
-        "exp_per_kill": 35,
+        "exp_per_kill": 23,
         "material_chance": 0.34,
         "materials": [
           "crystal_fire",
@@ -1341,8 +1341,8 @@
       "village_id": "duskleaf",
       "design_village": 18,
       "tier": 9,
-      "rec_level": 296,
-      "rec_level_max": 300,
+      "rec_level": 196,
+      "rec_level_max": 200,
       "grid": [
         7,
         7
@@ -1353,7 +1353,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.39,
+        "hp_mult": 0.4,
         "atk_mult": 1.29,
         "def_mult": 1.2,
         "aspd_mult": 1.08,
@@ -1380,7 +1380,7 @@
       "reward_table": {
         "gold_per_kill_min": 40,
         "gold_per_kill_max": 70,
-        "exp_per_kill": 18,
+        "exp_per_kill": 12,
         "material_chance": 0.36,
         "materials": [
           "special_memory_shard",
@@ -1417,8 +1417,8 @@
       "region": "푸른 숲길",
       "blurb": "갈림길이 많은 초보 사냥터. 연결된 통로로만 이동한다.",
       "tier": 1,
-      "rec_level": 300,
-      "rec_level_max": 311,
+      "rec_level": 200,
+      "rec_level_max": 211,
       "grid": [
         5,
         5
@@ -1456,7 +1456,7 @@
       "reward_table": {
         "gold_per_kill_min": 3,
         "gold_per_kill_max": 8,
-        "exp_per_kill": 204,
+        "exp_per_kill": 137,
         "material_chance": 0.18,
         "materials": [
           "leather_scrap",
@@ -1495,8 +1495,8 @@
       "region": "초원 지대",
       "blurb": "넓은 초원 미로. 막다른 길과 합류 지점이 섞여 있다.",
       "tier": 2,
-      "rec_level": 312,
-      "rec_level_max": 323,
+      "rec_level": 212,
+      "rec_level_max": 223,
       "grid": [
         5,
         5
@@ -1507,7 +1507,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.46,
+        "hp_mult": 0.47,
         "atk_mult": 1.08,
         "def_mult": 1.02,
         "aspd_mult": 1.01,
@@ -1534,7 +1534,7 @@
       "reward_table": {
         "gold_per_kill_min": 5,
         "gold_per_kill_max": 12,
-        "exp_per_kill": 88,
+        "exp_per_kill": 61,
         "material_chance": 0.2,
         "materials": [
           "hide_boar",
@@ -1573,8 +1573,8 @@
       "region": "잊힌 성채",
       "blurb": "무너진 성벽 사이로 정예 기사가 순찰한다. 동시 출현이 늘어난다.",
       "tier": 3,
-      "rec_level": 324,
-      "rec_level_max": 335,
+      "rec_level": 224,
+      "rec_level_max": 235,
       "grid": [
         6,
         5
@@ -1585,7 +1585,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.62,
+        "hp_mult": 0.63,
         "atk_mult": 1.11,
         "def_mult": 1.05,
         "aspd_mult": 1.02,
@@ -1612,7 +1612,7 @@
       "reward_table": {
         "gold_per_kill_min": 8,
         "gold_per_kill_max": 16,
-        "exp_per_kill": 66,
+        "exp_per_kill": 46,
         "material_chance": 0.22,
         "materials": [
           "ore_iron",
@@ -1651,8 +1651,8 @@
       "region": "독안개 늪",
       "blurb": "시야가 짧은 습지. 독과 속박이 섞인 고급 사냥터.",
       "tier": 4,
-      "rec_level": 336,
-      "rec_level_max": 347,
+      "rec_level": 236,
+      "rec_level_max": 247,
       "grid": [
         6,
         6
@@ -1663,7 +1663,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.59,
+        "hp_mult": 0.6,
         "atk_mult": 1.14,
         "def_mult": 1.07,
         "aspd_mult": 1.03,
@@ -1690,7 +1690,7 @@
       "reward_table": {
         "gold_per_kill_min": 12,
         "gold_per_kill_max": 22,
-        "exp_per_kill": 57,
+        "exp_per_kill": 40,
         "material_chance": 0.25,
         "materials": [
           "crystal_nature",
@@ -1730,8 +1730,8 @@
       "region": "심층 균열",
       "blurb": "가장 깊은 사냥터. 동시 스폰이 최대치에 달하며 정예가 흔하다.",
       "tier": 5,
-      "rec_level": 348,
-      "rec_level_max": 359,
+      "rec_level": 248,
+      "rec_level_max": 259,
       "grid": [
         7,
         6
@@ -1742,7 +1742,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.68,
+        "hp_mult": 0.7,
         "atk_mult": 1.17,
         "def_mult": 1.1,
         "aspd_mult": 1.04,
@@ -1769,7 +1769,7 @@
       "reward_table": {
         "gold_per_kill_min": 16,
         "gold_per_kill_max": 30,
-        "exp_per_kill": 52,
+        "exp_per_kill": 38,
         "material_chance": 0.28,
         "materials": [
           "ore_mithril",
@@ -1812,8 +1812,8 @@
       "village_id": "wolffang",
       "design_village": 24,
       "tier": 6,
-      "rec_level": 360,
-      "rec_level_max": 371,
+      "rec_level": 260,
+      "rec_level_max": 271,
       "grid": [
         7,
         6
@@ -1824,7 +1824,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.65,
+        "hp_mult": 0.66,
         "atk_mult": 1.2,
         "def_mult": 1.12,
         "aspd_mult": 1.05,
@@ -1851,7 +1851,7 @@
       "reward_table": {
         "gold_per_kill_min": 20,
         "gold_per_kill_max": 38,
-        "exp_per_kill": 50,
+        "exp_per_kill": 36,
         "material_chance": 0.3,
         "materials": [
           "crystal_shadow",
@@ -1890,8 +1890,8 @@
       "village_id": "lavawood",
       "design_village": 25,
       "tier": 7,
-      "rec_level": 372,
-      "rec_level_max": 383,
+      "rec_level": 272,
+      "rec_level_max": 283,
       "grid": [
         7,
         6
@@ -1902,7 +1902,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.35,
+        "hp_mult": 0.36,
         "atk_mult": 1.23,
         "def_mult": 1.15,
         "aspd_mult": 1.06,
@@ -1929,7 +1929,7 @@
       "reward_table": {
         "gold_per_kill_min": 26,
         "gold_per_kill_max": 48,
-        "exp_per_kill": 48,
+        "exp_per_kill": 36,
         "material_chance": 0.32,
         "materials": [
           "ore_mithril",
@@ -1968,8 +1968,8 @@
       "village_id": "skullridge",
       "design_village": 26,
       "tier": 8,
-      "rec_level": 384,
-      "rec_level_max": 395,
+      "rec_level": 284,
+      "rec_level_max": 295,
       "grid": [
         7,
         7
@@ -1980,7 +1980,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.63,
+        "hp_mult": 0.64,
         "atk_mult": 1.26,
         "def_mult": 1.18,
         "aspd_mult": 1.07,
@@ -2007,7 +2007,7 @@
       "reward_table": {
         "gold_per_kill_min": 32,
         "gold_per_kill_max": 58,
-        "exp_per_kill": 48,
+        "exp_per_kill": 35,
         "material_chance": 0.34,
         "materials": [
           "crystal_fire",
@@ -2046,8 +2046,8 @@
       "village_id": "blackmaw",
       "design_village": 27,
       "tier": 9,
-      "rec_level": 396,
-      "rec_level_max": 400,
+      "rec_level": 296,
+      "rec_level_max": 300,
       "grid": [
         7,
         7
@@ -2058,7 +2058,7 @@
       "concurrent_min": 5,
       "concurrent_max": 7,
       "difficulty": {
-        "hp_mult": 0.38,
+        "hp_mult": 0.39,
         "atk_mult": 1.29,
         "def_mult": 1.2,
         "aspd_mult": 1.08,
@@ -2085,7 +2085,7 @@
       "reward_table": {
         "gold_per_kill_min": 40,
         "gold_per_kill_max": 70,
-        "exp_per_kill": 24,
+        "exp_per_kill": 18,
         "material_chance": 0.36,
         "materials": [
           "special_memory_shard",

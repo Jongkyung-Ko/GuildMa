@@ -164,16 +164,47 @@ func _run() -> void:
 			if str(enemy.get("id", "")) == "orc_forest_goblin":
 				orc_scout = enemy
 				break
-	if absf(float(orc_scout.get("hp", 0)) - 8172.0) > 0.1 or int(orc_scout.get("design_level", 0)) != 306:
+	if absf(float(orc_scout.get("hp", 0)) - 5532.0) > 0.1 or int(orc_scout.get("design_level", 0)) != 206:
 		_fail("orc scout catalog HP %s level %s" % [orc_scout.get("hp"), orc_scout.get("design_level")])
 	else:
-		_pass("orc scout catalog matches design level 306")
+		_pass("orc scout catalog matches design level 206")
 
 	var orc_boss: Dictionary = gs.call("get_boss_def", "orc_fenrir")
-	if absf(float(orc_boss.get("hp", 0)) - 160350.0) > 0.1 or int(orc_boss.get("level", 0)) != 311:
+	if absf(float(orc_boss.get("hp", 0)) - 108650.0) > 0.1 or int(orc_boss.get("level", 0)) != 211:
 		_fail("orc fenrir runtime HP %s level %s" % [orc_boss.get("hp"), orc_boss.get("level")])
 	else:
-		_pass("orc fenrir runtime stats match design level 311")
+		_pass("orc fenrir runtime stats match design level 211")
+
+	var elf_boss: Dictionary = gs.call("get_boss_def", "elf_fenrir")
+	if absf(float(elf_boss.get("hp", 0)) - 56450.0) > 0.1 or int(elf_boss.get("level", 0)) != 111:
+		_fail("elf fenrir runtime HP %s level %s" % [elf_boss.get("hp"), elf_boss.get("level")])
+	else:
+		_pass("elf fenrir runtime stats match design level 111")
+
+	## Worlds connect without a level gap: human 1-100, elf 100-200, orc 200-300.
+	var world_text := FileAccess.get_file_as_string("res://data/world/worlds.json")
+	var world_bands := {}
+	for w in JSON.parse_string(world_text).get("worlds", []):
+		world_bands[str(w.get("id", ""))] = [int(w.get("level_min", 0)), int(w.get("level_max", 0))]
+	var bands_ok: bool = world_bands == {"human": [1, 100], "elf": [100, 200], "orc": [200, 300]}
+	for link in gs.call("list_village_boss_links"):
+		var dv := int(link.get("design_village", 0))
+		var world: String = "human" if dv <= 9 else ("elf" if dv <= 18 else "orc")
+		var hunt: Dictionary = gs.call("get_hunt_def", str(link.get("hunt_id", "")))
+		var dungeon: Dictionary = gs.call("get_dungeon_def", str(link.get("dungeon_id", "")))
+		var lo := int(hunt.get("rec_level", 0))
+		var hi := int(hunt.get("rec_level_max", 0))
+		var boss: Dictionary = gs.call("get_boss_def", str(link.get("boss_id", "")))
+		var budget: Dictionary = gs.call("leveling_village", dv)
+		if lo < int(world_bands[world][0]) or hi > int(world_bands[world][1]) \
+				or int(dungeon.get("rec_level", 0)) != lo or int(dungeon.get("boss_level", 0)) != hi \
+				or int(boss.get("level", 0)) != hi or int(budget.get("band_max", 0)) != hi:
+			bands_ok = false
+			_fail("village %d band %d-%d does not match its world, dungeon, boss or EXP band" % [dv, lo, hi])
+	if bands_ok:
+		_pass("27 villages stay in their world level band")
+	else:
+		_fail("world level bands %s" % str(world_bands))
 
 	gs.call("new_game")
 	gs.call("accept_quest", "q_exterminate")

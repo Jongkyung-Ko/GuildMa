@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "note": "Human villages 1-9 stay Central → North → South. Elf villages 10-18 are Lv.200-300. Orc villages 19-27 are Lv.300-400.",
+  "note": "Human villages 1-9 stay Central → North → South. Elf villages 10-18 are Lv.100-200. Orc villages 19-27 are Lv.200-300.",
   "links": [
     {
       "village_id": "frostheim",
