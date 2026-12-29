@@ -252,7 +252,7 @@ footer h3 { font-size:18px; }
 .item-stats strong { color:var(--text); font-size:18px; }
 .item-featured-stats .item-stats { gap:22px; }
 .item-featured-stats .item-stats strong { color:var(--gold-bright); font-size:28px; }
-.item-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.item-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
 .item-card h4 { margin:0; color:var(--gold); font-size:17px; line-height:1.4; }
 .item-head { display:flex; gap:12px; align-items:center; }
 .item-effect { color:var(--dim); font-size:12px; margin:0; }
