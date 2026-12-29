@@ -423,6 +423,12 @@ class WarehousePanelRoot extends Control:
 		_equip_btn.pressed.connect(_on_equip)
 		_unequip_btn.pressed.connect(_on_unequip)
 		_use_btn.pressed.connect(_on_use)
+		var auto_btn := _action_button("WarehouseAutoEquipButton", "자동 장착")
+		var strip_btn := _action_button("WarehouseUnequipAllButton", "전체 장착 해제")
+		auto_btn.pressed.connect(_on_auto_equip)
+		strip_btn.pressed.connect(_on_unequip_all)
+		row.add_child(auto_btn)
+		row.add_child(strip_btn)
 		row.add_child(_equip_btn)
 		row.add_child(_unequip_btn)
 		row.add_child(_use_btn)
@@ -938,6 +944,81 @@ class WarehousePanelRoot extends Control:
 			return
 		GameState.unequip_item(member_id, slot)
 		focus_slot = ""
+
+	## Members of the first three parties, the lord's party first.
+	func _front_party_members() -> Array:
+		var pids: Array = GameState.list_guild_party_ids()
+		pids.erase(GameState.expedition_party_id)
+		pids.push_front(GameState.expedition_party_id)
+		var out: Array = []
+		for pid in pids.slice(0, 3):
+			out.append_array(GameState.get_guild_party(str(pid)))
+		return out
+
+	func _worn_entry(mid: String, slot: String) -> Dictionary:
+		var eq = GameState.get_member_by_id(mid).get("equipment", {})
+		return _equip_entry(eq.get(slot, "") if typeof(eq) == TYPE_DICTIONARY else "")
+
+	## The same item can sit in stacks with different gems. Count free copies of this exact stack.
+	func _stack_is_free(stack: Dictionary) -> bool:
+		if GameState.available_equip_qty(stack.id, stack.enhance) <= 0:
+			return false
+		var free := GameState.inventory_qty(stack.id, stack.enhance, stack.sockets)
+		for m in GameState.members:
+			var worn := _worn_entry(str(m.get("id", "")), stack.slot)
+			if worn.id == stack.id and worn.enhance == stack.enhance and GameState.sockets_equal(worn.sockets, stack.sockets):
+				free -= 1
+		return free > 0
+
+	## Free gear that raises this member's combat power the most, or {} when nothing does.
+	func _best_gear(mid: String, slot: String, stacks: Array) -> Dictionary:
+		var member := GameState.get_member_by_id(mid)
+		var best := {}
+		var best_cp := GameState.get_member_combat_power(mid)
+		for stack in stacks:
+			if stack.slot != slot or stack.req_level > int(member.get("level", 1)) or not _stack_is_free(stack):
+				continue
+			var cp := int(GameState.compute_combat_power_detail(member, {slot: stack}).get("cp", 0))
+			if cp > best_cp:
+				best_cp = cp
+				best = stack
+		return best
+
+	func _on_auto_equip() -> void:
+		var stacks: Array = []
+		for e in GameState.inventory:
+			var item := GameState.get_item(str(e.get("id", "")))
+			if SLOT_LABEL.has(str(item.get("slot", ""))) and int(e.get("qty", 0)) > 0:
+				var entry := _equip_entry(e)
+				entry["slot"] = str(item.slot)
+				entry["req_level"] = int(item.get("req_level", 0))
+				stacks.append(entry)
+		var changed := {}
+		_refreshing = true ## One redraw at the end instead of one per item.
+		for mid in _front_party_members():
+			for slot in SLOT_LABEL:
+				var best := _best_gear(str(mid), slot, stacks)
+				if not best.is_empty() and GameState.equip_item(str(mid), best.id, best.enhance, best.sockets):
+					changed[mid] = true
+		_refreshing = false
+		_refresh()
+		GameState.emit_message("%d명 장비 교체" % changed.size() if not changed.is_empty() else "더 좋은 장비가 창고에 없습니다.")
+
+	func _on_unequip_all() -> void:
+		var dialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
+		dialog.open(self, "전체 장착 해제", "1~3파티 모든 길드원의 무기, 방어구, 장신구를 벗겨 창고로 돌려보낼까요?", "모두 해제", true, _confirm_unequip_all)
+
+	func _confirm_unequip_all() -> void:
+		var changed := {}
+		_refreshing = true
+		for mid in _front_party_members():
+			for slot in SLOT_LABEL:
+				if _worn_entry(str(mid), slot).id != "" and GameState.unequip_item(str(mid), slot):
+					changed[mid] = true
+		_refreshing = false
+		focus_slot = ""
+		_refresh()
+		GameState.emit_message("%d명 장비 해제" % changed.size() if not changed.is_empty() else "해제할 장비가 없습니다.")
 
 	func _on_use() -> void:
 		if selected_id == "" or member_id == "":

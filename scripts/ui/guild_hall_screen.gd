@@ -118,7 +118,13 @@ const FORMATION_MENU_ICON := {
 	MENU_FACILITY: "res://assets/ui/guild/menu/icons/icon_town_%s.png",
 }
 
+const HALL_BUBBLE_TEXT := "열심히 하겠습니다"
+const HALL_BUBBLE_SEC := 2.0
+
 var _mode: String = MENU_MEMBERS
+## Member whose speech bubble is showing in the hall. Survives hall rebuilds.
+var _hall_bubble_id: String = ""
+var _hall_bubble_serial: int = 0
 var _assign_kind: String = ""
 var _draft_ids: Array = []
 var _toast: Label
@@ -1468,6 +1474,7 @@ func _refresh_hall() -> void:
 	_compose_stage(lord, others, area)
 	_align_hall_nameplates(area)
 	_add_hall_party_info(pid, area)
+	_draw_hall_bubble()
 
 
 func _align_hall_nameplates(area: Vector2) -> void:
@@ -1837,8 +1844,10 @@ func _spawn_hall_actor(
 	var sprite_dir := LookCatalogScript.draw_dir(member)
 	var spr := AnimatedSprite2D.new()
 	spr.sprite_frames = SpriteFactory.ally_frames(job, sprite_dir)
+	## The hall shows still characters: first idle frame only.
 	spr.animation = &"idle"
-	spr.play()
+	spr.stop()
+	spr.frame = 0
 	## Keep original art aspect (counteract canvas_items expand squash).
 	var scl := _sprite_scale_vec(scale_v)
 	spr.scale = scl
@@ -1884,12 +1893,54 @@ func _spawn_hall_actor(
 	btn.size = Vector2(body_w, body_h)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.pressed.connect(_make_select_cb(mid))
+	## Deferred: selecting rebuilds the hall and frees this button.
+	btn.pressed.connect(_make_select_cb(mid), CONNECT_DEFERRED)
 	root.add_child(btn)
+
+
+func _say_in_hall(member_id: String) -> void:
+	_hall_bubble_id = member_id
+	_hall_bubble_serial += 1
+	var serial := _hall_bubble_serial
+	_draw_hall_bubble()
+	await get_tree().create_timer(HALL_BUBBLE_SEC).timeout
+	if is_inside_tree() and serial == _hall_bubble_serial:
+		_hall_bubble_id = ""
+		_draw_hall_bubble()
+
+
+func _draw_hall_bubble() -> void:
+	if _hall_layer == null:
+		return
+	var old := _hall_layer.get_node_or_null("HallBubble")
+	if old != null:
+		_hall_layer.remove_child(old)
+		old.queue_free()
+	if _hall_bubble_id == "":
+		return
+	for actor in _hall_layer.get_children():
+		if not (actor is Control) or str(actor.get_meta("member_id", "")) != _hall_bubble_id:
+			continue
+		var bubble := UIStyle.make_panel(true)
+		bubble.name = "HallBubble"
+		bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bubble.z_index = 72
+		var text := UIStyle.label(HALL_BUBBLE_TEXT, 17 if _dense else 15, UIStyle.TEXT)
+		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bubble.add_child(text)
+		_hall_layer.add_child(bubble)
+		bubble.size = bubble.get_combined_minimum_size()
+		var c := actor as Control
+		bubble.position = Vector2(
+			clampf(c.position.x + (c.size.x - bubble.size.x) * 0.5, 4.0, maxf(4.0, _hall_area().x - bubble.size.x - 4.0)),
+			maxf(4.0, c.position.y + NAMEPLATE_H - bubble.size.y - 6.0)
+		)
+		return
 
 
 func _make_select_cb(member_id: String) -> Callable:
 	return func():
+		_say_in_hall(member_id)
 		GameState.select_guild_member(member_id)
 		if _mode == MENU_STATS:
 			_open_detail_stats()
