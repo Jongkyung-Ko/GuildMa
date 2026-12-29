@@ -138,7 +138,9 @@ footer h3 { font-size:18px; }
   .nav-play { padding:3px 12px; }
   nav { order:3; width:100%; justify-content:space-between; gap:8px; overflow-x:auto; }
   nav a { flex:1; text-align:center; padding:10px 0; font-size:13px; white-space:nowrap; }
-  .hero { min-height:600px; padding:70px 20px 90px; }
+  .hero { min-height:600px; padding:calc(72vw - 70px) 20px 70px; background:#10121b; place-items:start center; }
+  .hero-bg { inset:0 0 auto 0; height:72vw; object-fit:cover; object-position:center 30%; }
+  .hero::after { content:""; position:absolute; left:0; right:0; top:0; height:calc(72vw + 2px); z-index:-1; background:linear-gradient(180deg,transparent 60%,#10121b 100%); pointer-events:none; }
   .hero-shade { background:linear-gradient(180deg,rgba(12,14,22,.5),rgba(12,14,22,.65) 65%,#10121b); }
   h1 { font-size:72px; }
   .mobile-only { display:block; }
