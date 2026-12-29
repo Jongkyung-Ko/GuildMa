@@ -113,7 +113,7 @@ h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(64px,9vw,128px
 .track-title { flex:1; }
 .track-place { color:var(--dim); font-size:13px; text-align:right; }
 
-.cta { position:relative; padding:80px 0; text-align:center; background:linear-gradient(rgba(16,18,27,.76),rgba(16,18,27,.86)),url("https://raw.githubusercontent.com/Jongkyung-Ko/GuildMa/main/assets/backgrounds/town_bg.png") center/cover; border-block:1px solid var(--line); }
+.cta { position:relative; padding:80px 0; text-align:center; background:linear-gradient(rgba(16,18,27,.76),rgba(16,18,27,.86)),url("https://cdn.jsdelivr.net/gh/Jongkyung-Ko/GuildMa@main/assets/backgrounds/town_bg.png") center/cover; border-block:1px solid var(--line); }
 .cta h2 { color:var(--gold-bright); margin-bottom:30px; }
 footer { padding:56px 0 24px; background:#0c0e15; color:var(--dim); font-size:14px; }
 .footer-grid { display:grid; grid-template-columns:1fr 1.6fr; gap:48px; }
@@ -307,4 +307,24 @@ footer h3 { font-size:18px; }
 }
 @media(min-width:1000px) {
  .catalog-list span { white-space:normal; }
+}
+
+/* Music playback */
+.music li { align-items:center; gap:12px; cursor:default; }
+.music li.is-playing { border-color:var(--gold); background:var(--panel-soft); box-shadow:inset 3px 0 0 var(--gold); }
+.music li.is-playing .track-title { color:var(--gold-bright); }
+.track-play { width:34px; height:34px; flex:none; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1px solid var(--gold); border-radius:50%; background:var(--bg); color:var(--gold-bright); font-size:12px; line-height:1; cursor:pointer; }
+.track-play:hover,.is-playing .track-play { background:var(--gold); color:#17140c; }
+.track-error { color:#ffcfad; font-size:12px; }
+@media(min-width:421px) {
+ .music li { flex-wrap:wrap; }
+ .track-error { flex-basis:100%; padding-left:34px; }
+}
+@media(max-width:420px) {
+ .music li { grid-template-columns:24px 34px minmax(0,1fr); gap:0 8px; }
+ .music .track-no { grid-column:1; grid-row:1 / span 2; }
+ .music .track-play { grid-column:2; grid-row:1 / span 2; }
+ .music .track-title { grid-column:3; grid-row:1; }
+ .music .track-place { grid-column:3; grid-row:2; }
+ .music .track-error { grid-column:3; grid-row:3; margin-top:4px; }
 }

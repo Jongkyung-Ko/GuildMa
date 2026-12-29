@@ -53,3 +53,81 @@
   });
   select(tabs[0]);
 })();
+
+(() => {
+  const list = document.querySelector(".music");
+  if (!list) return;
+  const audio = document.createElement("audio");
+  audio.preload = "none";
+  audio.hidden = true;
+  document.body.appendChild(audio);
+  const rows = Array.from(list.querySelectorAll("li[data-audio]"));
+  let current = null;
+
+  function render() {
+    rows.forEach(row => {
+      const playing = row === current && !audio.paused && !audio.ended;
+      const button = row.querySelector(".track-play");
+      const title = row.querySelector(".track-title").textContent;
+      button.setAttribute("aria-label", title + (playing ? " 일시정지" : " 재생"));
+      button.setAttribute("aria-pressed", String(playing));
+      button.firstElementChild.textContent = playing ? "Ⅱ" : "▶";
+      row.classList.toggle("is-playing", playing);
+      row.classList.toggle("is-current", row === current);
+    });
+  }
+
+  function fail(row) {
+    if (!row || row !== current) return;
+    const note = row.querySelector(".track-error");
+    note.textContent = "이 브라우저에서는 재생할 수 없어요";
+    note.hidden = false;
+    audio.pause();
+    current = null;
+    render();
+  }
+
+  rows.forEach(row => {
+    const button = row.querySelector(".track-play");
+    button.addEventListener("click", () => {
+      if (current === row && !audio.paused && !audio.ended) {
+        audio.pause();
+        render();
+        return;
+      }
+      const note = row.querySelector(".track-error");
+      note.hidden = true;
+      note.textContent = "";
+      if (current !== row || audio.error) {
+        audio.pause();
+        current = row;
+        audio.src = row.dataset.audio;
+      }
+      const requested = row;
+      try {
+        const promise = audio.play();
+        render();
+        if (promise) {
+          promise.catch(err => {
+            if (current !== requested) return;
+            if (err && err.name === "AbortError") {
+              render();
+              return;
+            }
+            fail(requested);
+          });
+        }
+      } catch (err) {
+        fail(requested);
+      }
+    });
+  });
+
+  ["play", "playing", "pause"].forEach(ev => audio.addEventListener(ev, render));
+  audio.addEventListener("ended", () => {
+    current = null;
+    render();
+  });
+  audio.addEventListener("error", () => fail(current));
+  render();
+})();
