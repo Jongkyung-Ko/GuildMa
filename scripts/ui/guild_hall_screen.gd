@@ -67,9 +67,6 @@ const NAV_TEX_SELECTED := {
 }
 const ICON_RES_GOLD := "res://assets/ui/party/guild_members/icons/res_gold.png"
 const ICON_RES_GEM := "res://assets/ui/party/guild_members/icons/res_gem.png"
-const ICON_RES_STAMINA := "res://assets/ui/party/guild_members/icons/res_stamina.png"
-const ICON_SYS_HOME := "res://assets/ui/party/guild_members/icons/sys_home.png"
-const ICON_SYS_SETTINGS := "res://assets/ui/party/guild_members/icons/sys_settings.png"
 const ICON_SLOT_ADD := "res://assets/ui/party/guild_members/icons/slot_add.png"
 const ICON_TITLE_BAR := "res://assets/ui/party/guild_members/icons/title_bar.png"
 const HEADER_PARTY := {
@@ -118,7 +115,15 @@ const FORMATION_MENU_ICON := {
 	MENU_FACILITY: "res://assets/ui/guild/menu/icons/icon_town_%s.png",
 }
 
+const HALL_BARKS_PATH := "res://data/ui/guild_hall_barks.json"
+const HALL_BUBBLE_SEC := 2.0
+
 var _mode: String = MENU_MEMBERS
+## Member whose speech bubble is showing in the hall. Survives hall rebuilds.
+var _hall_bubble_id: String = ""
+var _hall_bubble_text: String = ""
+var _hall_barks: Array = []
+var _hall_bubble_serial: int = 0
 var _assign_kind: String = ""
 var _draft_ids: Array = []
 var _toast: Label
@@ -129,7 +134,6 @@ var _top_bar: PanelContainer
 var _top_info: Label
 var _top_gold: Label
 var _top_gem: Label
-var _top_stamina: Label
 var _town_btn: Button
 var _body_scroll: ScrollContainer
 var _body_host: Control
@@ -233,13 +237,16 @@ func _build_shell() -> void:
 	top_row.add_child(_top_info)
 	_top_gold = _make_resource_chip(ICON_RES_GOLD, "0")
 	_top_gem = _make_resource_chip(ICON_RES_GEM, "0")
-	_top_stamina = _make_resource_chip(ICON_RES_STAMINA, "120/120")
 	top_row.add_child(_top_gold.get_meta("chip_wrap") as Control)
 	top_row.add_child(_top_gem.get_meta("chip_wrap") as Control)
-	top_row.add_child(_top_stamina.get_meta("chip_wrap") as Control)
-	var home_b := _make_icon_button(ICON_SYS_HOME, func(): SceneRouter.go_hub())
-	top_row.add_child(home_b)
-	var settings_b := _make_icon_button(ICON_SYS_SETTINGS, func(): pass)
+	var settings_b := Button.new()
+	settings_b.name = "SettingsButton"
+	settings_b.text = "설정"
+	settings_b.custom_minimum_size = Vector2(72, 34)
+	settings_b.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(settings_b)
+	## false: "back" must return to the running game, not to the title screen.
+	settings_b.pressed.connect(func(): SceneRouter.go_settings(false))
 	top_row.add_child(settings_b)
 	_town_btn = Button.new()
 	_town_btn.text = SceneRouter.hub_back_label()
@@ -860,22 +867,6 @@ func _make_resource_chip(icon_path: String, value: String) -> Label:
 	return lab
 
 
-func _make_icon_button(icon_path: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(34, 34)
-	b.focus_mode = Control.FOCUS_NONE
-	UIStyle.apply_button(b)
-	var tex := _load_tex(icon_path)
-	if tex:
-		b.icon = tex
-		b.expand_icon = true
-		b.text = ""
-	else:
-		b.text = "·"
-	b.pressed.connect(cb)
-	return b
-
-
 func _nav_caption(mid: String) -> String:
 	if mid == MENU_FACILITY:
 		return SceneRouter.hub_back_label()
@@ -1029,8 +1020,6 @@ func _refresh_top() -> void:
 		_top_gold.text = _format_num(int(GameState.gold))
 	if _top_gem:
 		_top_gem.text = str(int(GameState.mana_stones))
-	if _top_stamina:
-		_top_stamina.text = "120/120"
 	_top_info.text = "%s  Lv.%d  |  길드원 %s  |  골드 %s" % [
 		GameState.guild_name, GameState.guild_level,
 		GameState.member_count_text(), _format_num(int(GameState.gold)),
@@ -1468,6 +1457,7 @@ func _refresh_hall() -> void:
 	_compose_stage(lord, others, area)
 	_align_hall_nameplates(area)
 	_add_hall_party_info(pid, area)
+	_draw_hall_bubble()
 
 
 func _align_hall_nameplates(area: Vector2) -> void:
@@ -1837,8 +1827,10 @@ func _spawn_hall_actor(
 	var sprite_dir := LookCatalogScript.draw_dir(member)
 	var spr := AnimatedSprite2D.new()
 	spr.sprite_frames = SpriteFactory.ally_frames(job, sprite_dir)
+	## The hall shows still characters: first idle frame only.
 	spr.animation = &"idle"
-	spr.play()
+	spr.stop()
+	spr.frame = 0
 	## Keep original art aspect (counteract canvas_items expand squash).
 	var scl := _sprite_scale_vec(scale_v)
 	spr.scale = scl
@@ -1884,12 +1876,63 @@ func _spawn_hall_actor(
 	btn.size = Vector2(body_w, body_h)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.pressed.connect(_make_select_cb(mid))
+	## Deferred: selecting rebuilds the hall and frees this button.
+	btn.pressed.connect(_make_select_cb(mid), CONNECT_DEFERRED)
 	root.add_child(btn)
+
+
+## A random line that differs from the one before it.
+func _pick_hall_bark() -> String:
+	if _hall_barks.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HALL_BARKS_PATH))
+		if typeof(parsed) == TYPE_DICTIONARY:
+			_hall_barks = parsed.get("lines", [])
+	var pool := _hall_barks.duplicate()
+	pool.erase(_hall_bubble_text)
+	return str(pool.pick_random()) if not pool.is_empty() else _hall_bubble_text
+
+
+func _say_in_hall(member_id: String) -> void:
+	_hall_bubble_text = _pick_hall_bark()
+	_hall_bubble_id = member_id
+	_hall_bubble_serial += 1
+	var serial := _hall_bubble_serial
+	_draw_hall_bubble()
+	await get_tree().create_timer(HALL_BUBBLE_SEC).timeout
+	if is_inside_tree() and serial == _hall_bubble_serial:
+		_hall_bubble_id = ""
+		_draw_hall_bubble()
+
+
+func _draw_hall_bubble() -> void:
+	if _hall_layer == null:
+		return
+	var old := _hall_layer.get_node_or_null("HallBubble")
+	if old != null:
+		_hall_layer.remove_child(old)
+		old.queue_free()
+	if _hall_bubble_id == "":
+		return
+	for actor in _hall_layer.get_children():
+		if not (actor is Control) or str(actor.get_meta("member_id", "")) != _hall_bubble_id:
+			continue
+		var lord := str(GameState.get_member_by_id(_hall_bubble_id).get("job", "")) == "lord"
+		var bubble := UIStyle.speech_bubble(_hall_bubble_text, 17 if _dense else 15, lord)
+		bubble.name = "HallBubble"
+		bubble.z_index = 72
+		_hall_layer.add_child(bubble)
+		bubble.size = bubble.get_combined_minimum_size()
+		var c := actor as Control
+		bubble.position = Vector2(
+			clampf(c.position.x + (c.size.x - bubble.size.x) * 0.5, 4.0, maxf(4.0, _hall_area().x - bubble.size.x - 4.0)),
+			maxf(4.0, c.position.y + NAMEPLATE_H - bubble.size.y - 6.0)
+		)
+		return
 
 
 func _make_select_cb(member_id: String) -> Callable:
 	return func():
+		_say_in_hall(member_id)
 		GameState.select_guild_member(member_id)
 		if _mode == MENU_STATS:
 			_open_detail_stats()

@@ -331,6 +331,15 @@ func _build_tabs_row() -> Control:
 	disband.add_theme_color_override("font_color", Color(1.0, 0.76, 0.70))
 	disband.pressed.connect(_on_disband_party)
 	row.add_child(disband)
+	var disband_all := Button.new()
+	disband_all.name = "DisbandAllPartiesButton"
+	disband_all.text = "전체 파티 해산"
+	disband_all.custom_minimum_size = Vector2(110, 28 if _dense else 32)
+	UIStyle.apply_button(disband_all)
+	disband_all.add_theme_color_override("font_color", Color(1.0, 0.76, 0.70))
+	disband_all.tooltip_text = "모든 파티를 해산하고 길드원을 대기 상태로 돌립니다."
+	disband_all.pressed.connect(_on_disband_all)
+	row.add_child(disband_all)
 	var close_b := Button.new()
 	close_b.text = "닫기"
 	close_b.custom_minimum_size = Vector2(64, 28 if _dense else 32)
@@ -373,6 +382,58 @@ func _confirm_disband(pid: String) -> void:
 	## Show the lord's party, whose name differs from the renumbered remaining parties.
 	party_kind = GameState.expedition_party_id
 	_disband_notice = "%s 해산 완료 · 길드원 %d명 대기 · 현재 %s" % [label, count, GameState.guild_party_label(party_kind)]
+	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
+	_selected_slot = -1
+	_rebuild()
+	disbanded.emit(party_kind)
+
+
+## Parties that have members and are free to disband. Busy ones are counted, not touched.
+func _disband_all_plan() -> Dictionary:
+	var ready: Array = []
+	var busy := 0
+	var members := 0
+	var formed := 0 ## Leaves out empty parties, which are cleared silently.
+	for raw in GameState.list_guild_party_ids():
+		var pid := str(raw)
+		var count := GameState.get_guild_party(pid).size()
+		if GameState.party_disband_block_reason(pid) != "":
+			busy += 1
+		elif count > 0 or pid != GameState.expedition_party_id:
+			ready.append(pid)
+			members += count
+			formed += 1 if count > 0 else 0
+	return {"ready": ready, "busy": busy, "members": members, "formed": formed}
+
+
+func _on_disband_all() -> void:
+	var dialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
+	var plan := _disband_all_plan()
+	if int(plan.formed) == 0:
+		var why := "모든 파티가 업무, 훈련 또는 채굴 중입니다." if int(plan.busy) > 0 else "해산할 파티가 없습니다."
+		dialog.open(self, "전체 파티 해산", why, "", false, Callable())
+		return
+	var message := "파티 %d개를 모두 해산할까요?\n소속 길드원 %d명은 길드에 남아 대기 상태가 됩니다." % [plan.formed, plan.members]
+	if int(plan.busy) > 0:
+		message += "\n업무, 훈련, 채굴 중인 파티 %d개는 그대로 둡니다." % plan.busy
+	if not _draft_matches_saved():
+		message += "\n저장하지 않은 편성 변경은 취소됩니다."
+	dialog.open(self, "전체 파티 해산", message, "모두 해산", true, _confirm_disband_all.bind(plan))
+
+
+## Only the parties named in the dialog, even if another one became free meanwhile.
+func _confirm_disband_all(plan: Dictionary) -> void:
+	var done := 0
+	var freed := 0
+	for pid in plan.ready:
+		var count := GameState.get_guild_party(pid).size()
+		if GameState.disband_guild_party(pid) and count > 0:
+			done += 1
+			freed += count
+	if done == 0:
+		return
+	party_kind = GameState.expedition_party_id
+	_disband_notice = "파티 %d개 해산 완료 · 길드원 %d명 대기" % [done, freed]
 	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 	_selected_slot = -1
 	_rebuild()

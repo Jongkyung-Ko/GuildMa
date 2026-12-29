@@ -221,21 +221,10 @@ func _show(who, text: String, force: bool) -> bool:
 		var drop := 1 if _bubbles[0].who.is_lord() else 0
 		_bubbles[drop].node.queue_free()
 		_bubbles.remove_at(drop)
-	var box := PanelContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	var lord: bool = who.is_lord()
-	style.bg_color = Color(0.16, 0.11, 0.06, 0.94) if lord else Color(0.98, 0.95, 0.87, 0.95)
-	style.border_color = Color(1.0, 0.8, 0.3) if lord else Color(0.35, 0.45, 0.55)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(9)
-	style.set_content_margin_all(8)
-	box.add_theme_stylebox_override("panel", style)
-	var lab := UIStyle.label(text, 18, Color(1.0, 0.95, 0.8) if lord else Color(0.12, 0.12, 0.16))
+	var box := UIStyle.speech_bubble(text, 18, who.is_lord())
+	var lab := box.get_child(0) as Label
 	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lab.custom_minimum_size.x = minf(270.0, UIStyle.draw_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 8.0)
-	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(lab)
 	add_child(box)
 	box.reset_size()
 	_bubbles.append({"node": box, "who": who, "t": float(_cfg.get("duration_sec", 3.0))})
