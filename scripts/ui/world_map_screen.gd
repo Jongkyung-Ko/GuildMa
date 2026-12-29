@@ -24,7 +24,6 @@ var _panel_body: Label
 var _panel_bosses: Label
 var _travel_btn: Button
 var _party_btn: Button
-var _expedition_btn: Button
 var _dungeon_btn: Button
 var _town_btn: Button
 var _siege_btn: Button
@@ -35,6 +34,9 @@ var _marker_buttons: Dictionary = {}
 var _guild_overlay: Control
 var _guild_info: Control
 var _guild_castle_id: String = ""
+var _party_menu: Control
+var _toast: Label
+var _toast_left := 0.0
 var _world_id: String = "human"
 var _world_title: Label
 var _bg_path: String = BG_PATH
@@ -45,6 +47,8 @@ func _ready() -> void:
 	_build_ui()
 	resized.connect(_layout_map)
 	call_deferred("_layout_map")
+	if GameState:
+		GameState.message_emitted.connect(_on_message)
 	# BGM is started by SceneRouter.go_world_map() → AudioManager.on_enter_world_map().
 
 
@@ -193,7 +197,7 @@ func _build_top_bar() -> void:
 
 	_world_title = UIStyle.label("세계 지도", 20, UIStyle.GOLD_BRIGHT)
 	row.add_child(_world_title)
-	row.add_child(UIStyle.label("마을 클릭 시 입장 · 칼 표시는 길드전", 13, UIStyle.TEXT_DIM))
+	row.add_child(UIStyle.label("마을 선택 후 입장 · 칼 표시는 길드전", 13, UIStyle.TEXT_DIM))
 	if GameState:
 		for world in GameState.list_worlds():
 			if typeof(world) != TYPE_DICTIONARY:
@@ -221,6 +225,14 @@ func _build_top_bar() -> void:
 	UIStyle.apply_button(home_btn)
 	home_btn.pressed.connect(_return_home)
 	row.add_child(home_btn)
+
+	var settings_btn := Button.new()
+	settings_btn.name = "SettingsButton"
+	settings_btn.text = "설정"
+	settings_btn.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(settings_btn)
+	settings_btn.pressed.connect(_open_settings)
+	row.add_child(settings_btn)
 
 	var back_btn := Button.new()
 	back_btn.text = "마을로 돌아가기"
@@ -285,7 +297,7 @@ func _build_select_panel() -> void:
 	info_box.add_child(_panel_bosses)
 
 	_status_label = UIStyle.label(
-		"마을 마커를 클릭하면 그 마을로 이동합니다. 사냥터·던전은 현재 머물고 있는 마을의 것만 입장할 수 있습니다.",
+		"마을을 고른 뒤 마을 입장을 누르세요.",
 		12,
 		UIStyle.TEXT_DIM
 	)
@@ -296,19 +308,21 @@ func _build_select_panel() -> void:
 	## Keep the action hint outside the scroll so short landscape windows do not clip it.
 	box.add_child(_status_label)
 
+	_town_btn = Button.new()
+	_town_btn.text = "마을 입장"
+	_town_btn.custom_minimum_size = Vector2(0, 36)
+	UIStyle.apply_button(_town_btn)
+	_paint_button_blue(_town_btn)
+	_town_btn.pressed.connect(_open_village_town)
+	box.add_child(_town_btn)
+
 	_party_btn = Button.new()
-	_party_btn.text = "군주파티"
+	_party_btn.name = "ExpeditionPartyBtn"
+	_party_btn.text = "출정 파티"
 	_party_btn.custom_minimum_size = Vector2(0, 36)
 	UIStyle.apply_button(_party_btn)
-	_party_btn.pressed.connect(_cycle_expedition_party)
+	_party_btn.pressed.connect(_open_party_menu)
 	box.add_child(_party_btn)
-
-	_expedition_btn = Button.new()
-	_expedition_btn.text = "사냥터 입장"
-	_expedition_btn.custom_minimum_size = Vector2(0, 36)
-	UIStyle.apply_button(_expedition_btn)
-	_expedition_btn.pressed.connect(_start_hunt)
-	box.add_child(_expedition_btn)
 
 	_dungeon_btn = Button.new()
 	_dungeon_btn.text = "던전 입장"
@@ -316,13 +330,6 @@ func _build_select_panel() -> void:
 	UIStyle.apply_button(_dungeon_btn)
 	_dungeon_btn.pressed.connect(_start_dungeon)
 	box.add_child(_dungeon_btn)
-
-	_town_btn = Button.new()
-	_town_btn.text = "마을 풍경"
-	_town_btn.custom_minimum_size = Vector2(0, 36)
-	UIStyle.apply_button(_town_btn)
-	_town_btn.pressed.connect(_open_village_town)
-	box.add_child(_town_btn)
 
 	_siege_btn = Button.new()
 	_siege_btn.text = "공성전 입장"
@@ -354,6 +361,48 @@ func _build_select_panel() -> void:
 	UIStyle.apply_button(_travel_btn)
 	_travel_btn.pressed.connect(_return_home)
 	box.add_child(_travel_btn)
+
+	_toast = UIStyle.label("", 18, UIStyle.OK)
+	_toast.name = "Toast"
+	_toast.visible = false
+	_toast.z_index = 50
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var toast_style := UIStyle.panel_style()
+	toast_style.set_content_margin_all(10)
+	_toast.add_theme_stylebox_override("normal", toast_style)
+	add_child(_toast)
+
+
+## Same shape as the other buttons, in blue.
+func _paint_button_blue(btn: Button) -> void:
+	for look in [
+		["normal", Color(0.10, 0.17, 0.32), Color(0.32, 0.48, 0.75)],
+		["hover", Color(0.14, 0.23, 0.42), Color(0.42, 0.58, 0.85)],
+		["pressed", Color(0.18, 0.29, 0.50), Color(0.42, 0.58, 0.85)],
+	]:
+		var style := UIStyle.button_normal()
+		style.bg_color = look[1]
+		style.border_color = look[2]
+		btn.add_theme_stylebox_override(look[0], style)
+
+
+func _process(delta: float) -> void:
+	if _toast_left <= 0.0:
+		return
+	_toast_left -= delta
+	if _toast_left <= 0.0:
+		_toast.visible = false
+
+
+func _on_message(text: String, is_error: bool) -> void:
+	if text == "" or _toast == null:
+		return
+	_toast.text = text
+	_toast.add_theme_color_override("font_color", UIStyle.DANGER if is_error else UIStyle.OK)
+	_toast.reset_size()
+	_toast.position = Vector2(maxf(8.0, (size.x - 330.0 - _toast.size.x) * 0.5), size.y - _toast.size.y - 24.0)
+	_toast.visible = true
+	_toast_left = 2.5
 
 
 func _add_marker(host: Node, m: Dictionary) -> void:
@@ -466,7 +515,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	elif locked:
 		btn.tooltip_text = "%s — 길드전 승리 후 입장" % name_ko
 	else:
-		btn.tooltip_text = "%s — 클릭하면 들어갑니다" % name_ko
+		btn.tooltip_text = name_ko
 	root.add_child(btn)
 
 	var id_copy := mid
@@ -519,8 +568,6 @@ func _apply_short_chrome() -> void:
 		_travel_btn.custom_minimum_size = Vector2(0, action_h)
 	if _party_btn:
 		_party_btn.custom_minimum_size = Vector2(0, village_h)
-	if _expedition_btn:
-		_expedition_btn.custom_minimum_size = Vector2(0, village_h)
 	if _dungeon_btn:
 		_dungeon_btn.custom_minimum_size = Vector2(0, village_h)
 	if _town_btn:
@@ -648,82 +695,42 @@ func _select_marker(mid: String) -> void:
 	_travel_btn.disabled = false
 
 	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
-	var debug_on := GameState != null and GameState.is_debug_mode()
-	var is_local := mid == current_vid or debug_on
-	var has_content := kind == "village" and bool(summary.get("ok", false)) and (bool(summary.get("open", false)) or debug_on)
+	var here := mid == current_vid
+	var world_open := _world_open()
 	var locked := kind == "village" and _is_locked(mid)
-	var can_enter := has_content and is_local and not locked
+	var owned_castle := kind == "castle" and GameState != null and GameState.player_owns_castle(mid)
 	var lair_gate: Dictionary = {}
-	var can_lair := false
 	if kind == "lair" and GameState:
 		lair_gate = GameState.can_enter_lair(mid)
-		can_lair = bool(lair_gate.get("ok", false))
-	_party_btn.visible = (kind == "village" and not locked) or kind == "lair"
-	_party_btn.text = GameState.expedition_party_caption() if GameState else "군주파티"
-	_expedition_btn.visible = kind == "village" and not locked
-	_dungeon_btn.visible = (kind == "village" and not locked) or kind == "lair"
-	_town_btn.visible = kind == "village" and not locked
-	_town_btn.disabled = kind != "village"
-	_guildwar_btn.visible = locked
-	if locked:
+	var can_lair := world_open and bool(lair_gate.get("ok", false))
+	## A player already staying in a village of a closed world can still go back into it.
+	_town_btn.visible = kind == "village" and not locked and (world_open or here)
+	_dungeon_btn.visible = kind == "lair" and world_open
+	_dungeon_btn.disabled = not can_lair
+	_dungeon_btn.text = "던전 입장  마왕 Lv.100" if can_lair else "던전 입장 불가"
+	_party_btn.visible = _town_btn.visible or _dungeon_btn.visible
+	_party_btn.text = GameState.expedition_party_caption() if GameState else "출정 파티"
+	_guildwar_btn.visible = locked and world_open
+	if _guildwar_btn.visible:
 		_guildwar_btn.text = "길드전 도전  상대 Lv.%d" % GuildwarSetup.opponent_level(GameState, mid)
-	_expedition_btn.disabled = not can_enter
-	_dungeon_btn.disabled = not (can_enter or can_lair)
-	var home_castle_id := _affiliated_castle_id(current_vid)
-	var owned_castle := kind == "castle" and GameState != null and GameState.player_owns_castle(mid)
-	var can_siege := kind == "castle" and not owned_castle and (mid == home_castle_id or debug_on)
-	_siege_btn.visible = kind == "castle"
-	_siege_btn.disabled = not can_siege and not owned_castle
-	_guild_btn.visible = kind == "castle"
-	_guild_btn.disabled = kind != "castle"
-	if owned_castle:
-		_siege_btn.text = "성 입장"
-		_siege_btn.disabled = false
-	elif can_siege:
-		_siege_btn.text = "공성전 입장"
-	elif kind == "castle":
-		_siege_btn.text = "공성전 (소속 성만)"
-	if locked:
+	_siege_btn.visible = owned_castle or (kind == "castle" and world_open)
+	_siege_btn.text = "성 입장" if owned_castle else "공성전 입장"
+	_guild_btn.visible = kind == "castle" or _guildwar_btn.visible
+
+	if not world_open:
+		_status_label.text = _world_lock_text()
+	elif locked:
 		_status_label.text = "길드전에서 이기면 이 마을에 들어갈 수 있습니다."
-	elif can_enter:
-		_expedition_btn.text = "사냥터 입장  Lv.%d–%d" % [
-			int(summary.get("hunt_level_min", 0)),
-			int(summary.get("hunt_level_max", 0)),
-		]
-		_dungeon_btn.text = "던전 입장  보스 Lv.%d" % int(summary.get("dungeon_level", 0))
-		if mid == current_vid:
-			_status_label.text = "지금 이 마을에 있으므로 사냥터·던전에 입장할 수 있습니다."
-		else:
-			_status_label.text = "디버그 모드 — 이동 없이 이 마을 사냥터·던전에 입장할 수 있습니다."
-	elif kind == "village" and has_content and not is_local:
-		_expedition_btn.text = "사냥터 (마을 이동 필요)"
-		_dungeon_btn.text = "던전 (마을 이동 필요)"
-		_status_label.text = "이 마을의 사냥터·던전은 마을 마커로 그 마을에 들어간 뒤 성문에서 입장하세요."
 	elif kind == "village":
-		_expedition_btn.text = "사냥터 없음"
-		_dungeon_btn.text = "던전 없음"
-		_status_label.text = "이 마을의 사냥터·던전 데이터가 없습니다."
+		_status_label.text = "지금 머무는 마을입니다." if here else "사냥터·던전은 마을 안 성문에서 입장합니다."
 	elif owned_castle:
 		_status_label.text = "점령한 성 · 성맵 입장" if _short_landscape() else "점령한 성입니다. 성맵에서 길드·시설·회계소를 이용할 수 있습니다."
-	elif kind == "castle" and can_siege:
-		if mid == home_castle_id:
-			_status_label.text = "공성전을 하거나 점령 길드 정보를 볼 수 있습니다."
-		else:
-			_status_label.text = "디버그 모드 — 이 성에서도 공성전을 진행할 수 있습니다."
 	elif kind == "castle":
-		_status_label.text = "길드 정보는 볼 수 있습니다. 공성전은 소속 성만 가능합니다."
-		if _short_landscape():
-			_status_label.text = "길드 정보 가능 · 공성전은 소속 성만"
-	elif kind == "lair" and can_lair:
-		_dungeon_btn.text = "던전 입장  마왕 Lv.100"
-		_status_label.text = "남부화산 지하 7층으로 들어갑니다. 최초 격파 보상이 큽니다."
-		if _short_landscape():
-			_status_label.text = "지하 7층 · 최초 격파 보상"
-	elif kind == "lair":
-		_dungeon_btn.text = "던전 입장 불가"
-		_status_label.text = str(lair_gate.get("reason", "아직 입장할 수 없습니다."))
+		_status_label.text = "공성전을 하거나 점령 길드 정보를 볼 수 있습니다."
+	elif can_lair:
+		_status_label.text = "지하 7층 · 최초 격파 보상" if _short_landscape() else "남부화산 지하 7층으로 들어갑니다. 최초 격파 보상이 큽니다."
 	else:
-		_status_label.text = "마을을 선택하세요."
+		_status_label.text = str(lair_gate.get("reason", "아직 입장할 수 없습니다."))
 
 	# Selection chrome on markers.
 	for idk in _marker_buttons.keys():
@@ -747,16 +754,10 @@ func _select_marker(mid: String) -> void:
 func _on_marker_pressed(mid: String, kind: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	if kind == "village" and not _is_locked(mid):
-		SceneRouter.go_village_town(mid)
-		return
-	if kind == "castle" and GameState != null and GameState.player_owns_castle(mid):
+	if kind == "castle" and _world_open() and GameState != null and GameState.player_owns_castle(mid):
 		SceneRouter.go_castle_town(mid)
 		return
-	if kind == "castle" or kind == "lair":
-		## Stay on the map. Unowned castle opens siege actions; lair opens the dungeon button.
-		_select_marker(mid)
-		return
+	## Everything else stays on the map and only fills the side panel.
 	_select_marker(mid)
 
 
@@ -764,48 +765,57 @@ func _is_locked(village_id: String) -> bool:
 	return GameState != null and not GameState.is_village_open(village_id)
 
 
-func _affiliated_castle_id(village_id: String) -> String:
-	var village := _find_marker(village_id)
-	var region := str(village.get("region", ""))
-	if region == "":
-		return ""
-	for marker in _markers:
-		if typeof(marker) != TYPE_DICTIONARY:
-			continue
-		if str(marker.get("kind", "")) != "castle":
-			continue
-		if str(marker.get("region", "")) == region:
-			return str(marker.get("id", ""))
-	return ""
+func _world_open() -> bool:
+	return GameState == null or GameState.is_world_unlocked(_world_id)
+
+
+func _world_lock_text() -> String:
+	var before := ""
+	for world in GameState.list_worlds():
+		if str(world.get("id", "")) == _world_id:
+			break
+		before = str(world.get("short_ko", ""))
+	return "%s 세계 성 3개를 점령하면 열립니다" % before
 
 
 func _enter_siege() -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
-	var castle_id := _selected_id if str(_find_marker(_selected_id).get("kind", "")) == "castle" else _affiliated_castle_id(current_vid)
-	var debug_on := GameState != null and GameState.is_debug_mode()
-	if castle_id == "" or (not debug_on and castle_id != _affiliated_castle_id(current_vid)):
-		_status_label.text = "공성전은 현재 소속 마을의 성에서만 진행합니다."
-		if GameState:
-			GameState.emit_message("공성전은 현재 소속 마을의 성에서만 진행합니다.", true)
+	if str(_find_marker(_selected_id).get("kind", "")) != "castle":
 		return
-	if GameState != null and GameState.player_owns_castle(castle_id):
-		SceneRouter.go_castle_town(castle_id)
+	if GameState != null and GameState.player_owns_castle(_selected_id):
+		SceneRouter.go_castle_town(_selected_id)
 		return
-	SceneRouter.go_siege(castle_id, current_vid)
+	SceneRouter.go_siege(_selected_id, str(get_tree().root.get_meta("village_town_id", _home_id)))
+
+
+func _open_settings() -> void:
+	get_tree().root.set_meta("world_map_view_id", _world_id)
+	get_tree().root.set_meta("world_map_select_id", _selected_id)
+	SceneRouter.go_settings(false, "world_map")
 
 
 func _open_guild_info() -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
 	var marker := _find_marker(_selected_id)
-	if str(marker.get("kind", "")) != "castle":
+	var kind := str(marker.get("kind", ""))
+	if kind != "castle" and not (kind == "village" and _is_locked(_selected_id)):
 		return
 	_guild_castle_id = _selected_id
 	_ensure_guild_overlay()
 	_guild_overlay.visible = true
 	_guild_overlay.move_to_front()
+	if kind == "village":
+		var garrison: Array = []
+		for party in GuildwarSetup.opponent_parties(GameState, _selected_id):
+			garrison.append_array(party.get("members", []))
+		## The enemy lord fights in this war too, so the list keeps him.
+		_guild_info.call("setup_external", garrison, "", true, false, "%s 마을 주둔 길드원 (Lv.%d)" % [
+			str(marker.get("name_ko", _selected_id)), GuildwarSetup.opponent_level(GameState, _selected_id)
+		])
+		call_deferred("_fit_guild_info")
+		return
 	var members: Array = GameState.get_occupying_members(_guild_castle_id) if GameState else []
 	var gname := GameState.get_occupying_guild_name(_guild_castle_id) if GameState else "길드"
 	_guild_info.call("setup_external", members, "", true, true, "%s 길드원" % gname)
@@ -901,36 +911,73 @@ func _castle_village_levels(region: String) -> String:
 	return "\n".join(lines)
 
 
-func _cycle_expedition_party() -> void:
+## Every party in a list under the button. Ones that cannot head out are gray and say why.
+func _open_party_menu() -> void:
 	if GameState == null:
 		return
-	GameState.cycle_expedition_party()
-	if _selected_id != "":
-		_select_marker(_selected_id)
+	_close_party_menu()
+	_party_menu = Control.new()
+	_party_menu.name = "PartyMenu"
+	_party_menu.set_anchors_preset(PRESET_FULL_RECT)
+	_party_menu.z_index = 45
+	_party_menu.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed:
+			_close_party_menu()
+	)
+	add_child(_party_menu)
+	var panel := UIStyle.make_panel()
+	_party_menu.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.name = "PartyMenuList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 4)
+	scroll.add_child(list)
+	for raw in GameState.list_guild_party_ids():
+		var pid := str(raw)
+		var reason := GameState.expedition_block_reason(pid)
+		var chosen := pid == GameState.expedition_party_id
+		var btn := Button.new()
+		btn.name = "PartyPick_%s" % pid
+		btn.text = "%s%s (%d명)%s" % [
+			"✓ " if chosen else "", GameState.party_number_label(pid),
+			GameState.get_guild_party(pid).size(), " · %s" % reason if reason != "" else "",
+		]
+		btn.disabled = reason != ""
+		UIStyle.apply_button(btn)
+		if chosen:
+			btn.add_theme_stylebox_override("normal", UIStyle.button_pressed())
+			btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		btn.pressed.connect(_pick_party.bind(pid))
+		list.add_child(btn)
+	var anchor := _party_btn.get_global_rect()
+	var frame := panel.get_theme_stylebox("panel").get_minimum_size()
+	var want := Vector2(anchor.size.x, minf(list.get_combined_minimum_size().y + frame.y, size.y - 24.0))
+	panel.size = want
+	panel.position = Vector2(anchor.position.x, clampf(anchor.end.y + 4.0, 12.0, size.y - want.y - 12.0)) - global_position
 
 
-func _start_hunt() -> void:
-	_enter_selected("hunt")
+func _close_party_menu() -> void:
+	if _party_menu != null and is_instance_valid(_party_menu):
+		_party_menu.queue_free()
+	_party_menu = null
+
+
+func _pick_party(party_id: String) -> void:
+	_close_party_menu()
+	if GameState.set_expedition_party(party_id):
+		GameState.emit_message("%s 출정 준비" % GameState.party_number_label(party_id))
+	_select_marker(_selected_id)
 
 
 func _start_dungeon() -> void:
-	_enter_selected("dungeon")
-
-
-func _enter_selected(kind: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	if _selected_id == "":
+	if str(_find_marker(_selected_id).get("kind", "")) != "lair" or not _world_open():
 		return
-	var result: Dictionary = {}
-	if kind == "dungeon":
-		var marker := _find_marker(_selected_id)
-		if str(marker.get("kind", "")) == "lair":
-			result = SceneRouter.go_lair_dungeon(_selected_id)
-		else:
-			result = SceneRouter.go_village_dungeon(_selected_id)
-	else:
-		result = SceneRouter.go_village_hunt(_selected_id, true)
+	var result: Dictionary = SceneRouter.go_lair_dungeon(_selected_id)
 	if not bool(result.get("ok", false)):
 		if GameState:
 			GameState.emit_message(str(result.get("reason", "입장할 수 없습니다.")), true)
@@ -939,7 +986,9 @@ func _enter_selected(kind: String) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		if _guild_overlay != null and is_instance_valid(_guild_overlay) and _guild_overlay.visible:
+		if _party_menu != null:
+			_close_party_menu()
+		elif _guild_overlay != null and is_instance_valid(_guild_overlay) and _guild_overlay.visible:
 			_close_guild_info()
 		else:
 			_return_home()
