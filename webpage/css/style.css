@@ -86,6 +86,7 @@ h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(64px,9vw,128px
 
 .systems { display:grid; grid-template-columns:repeat(6,1fr); gap:22px; }
 .system { grid-column:span 2; }
+.system:nth-child(7) { grid-column:3 / span 2; }
 .system h3 { margin-top:2px; }
 .system-no { font-size:14px; }
 
@@ -151,7 +152,7 @@ footer h3 { font-size:18px; }
   .portraits { justify-content:space-between; }
   .worlds,.music,.footer-grid { grid-template-columns:1fr; }
   .systems { grid-template-columns:1fr; }
-  .system,.system:nth-child(n+4) { grid-column:auto; }
+  .system,.system:nth-child(n+4),.system:nth-child(7) { grid-column:auto; }
   .story-head { display:block; }
   .story-head .section-head { margin-bottom:18px; }
   .story-controls { margin-bottom:18px; justify-content:flex-end; }
