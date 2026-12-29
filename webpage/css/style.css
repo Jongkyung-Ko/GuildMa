@@ -400,3 +400,85 @@ html[lang="zh-CN"] .eyebrow { letter-spacing:.08em; }
  html:not([lang="ko"]) .actions { max-width:340px; }
  html:not([lang="ko"]) .actions .btn { padding-inline:12px; }
 }
+
+/* Interactive homepage effects */
+.hero-particles { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+
+[data-fx-tier="legendary"] { --fx-color:255,164,64; }
+[data-fx-tier="epic"] { --fx-color:183,112,255; }
+[data-fx-tier="rare"] { --fx-color:86,164,255; }
+[data-fx-tier="uncommon"] { --fx-color:100,204,145; }
+[data-fx-tier="common"] { --fx-color:190,190,180; }
+
+#worlds { position:relative; isolation:isolate; }
+.world-tints { position:absolute; inset:0; z-index:-1; pointer-events:none; }
+.world-tint { position:absolute; inset:0; opacity:0; }
+.world-tint-human { background:radial-gradient(ellipse at 15% 20%,rgba(209,173,82,.28),transparent 60%),linear-gradient(135deg,rgba(105,82,35,.35),rgba(35,77,139,.48)); }
+.world-tint-elf { background:radial-gradient(ellipse at 80% 15%,rgba(211,226,224,.20),transparent 55%),linear-gradient(135deg,rgba(38,128,88,.48),rgba(94,126,120,.35)); }
+.world-tint-orc { background:radial-gradient(ellipse at 85% 80%,rgba(130,126,122,.25),transparent 60%),linear-gradient(135deg,rgba(157,43,39,.50),rgba(83,77,75,.40)); }
+
+.music li { position:relative; }
+.track-eq { display:inline-flex; align-items:flex-end; justify-content:center; gap:2px; width:18px; height:18px; flex:none; visibility:hidden; pointer-events:none; color:var(--gold-bright); }
+.track-eq.is-active { visibility:visible; }
+.track-eq i { display:block; flex:1; height:100%; background:currentColor; border-radius:1px; transform-origin:bottom; transform:scaleY(.2); }
+@media(max-width:420px) {
+ .music li { padding-right:36px; }
+ .music .track-eq { position:absolute; right:10px; top:50%; transform:translateY(-50%); }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+ .fx-pending { opacity:0; }
+ .fx-reveal { animation:fx-rise .55s cubic-bezier(.2,.7,.25,1) var(--fx-delay,0ms) both; }
+ @keyframes fx-rise {
+   from { opacity:0; translate:0 18px; }
+   to { opacity:1; translate:0 0; }
+ }
+
+ .boss,.boss-final,.item-featured,.item-card,.catalog-list li {
+   --fx-rgb:var(--fx-color,209,173,82);
+   transition:transform .16s ease-out,box-shadow .2s ease,border-color .2s ease;
+ }
+  .fx-tilting {
+    transform:perspective(800px) rotateX(var(--fx-rx,0deg)) rotateY(var(--fx-ry,0deg));
+    border-color:rgb(var(--fx-rgb));
+    box-shadow:0 8px 24px rgba(var(--fx-rgb),.28),0 0 0 1px rgba(var(--fx-rgb),.45);
+    position:relative;
+    z-index:2;
+  }
+ .fx-tap {
+   border-color:rgb(var(--fx-color,209,173,82));
+   box-shadow:0 0 0 1px rgba(var(--fx-color,209,173,82),.5),0 0 14px rgba(var(--fx-color,209,173,82),.25);
+ }
+
+ .world-tint { transition:opacity .65s ease; }
+ .world { transition:border-color .35s ease,box-shadow .35s ease; }
+ .world:focus-visible { outline-offset:-3px; }
+ .world-1:hover,.world-1:focus-visible { border-color:rgba(110,160,230,.85); }
+ .world-2:hover,.world-2:focus-visible { border-color:rgba(115,200,150,.85); }
+ .world-3:hover,.world-3:focus-visible { border-color:rgba(220,100,85,.85); }
+ #worlds[data-world-tint="human"] .world-tint-human,
+ #worlds[data-world-tint="elf"] .world-tint-elf,
+ #worlds[data-world-tint="orc"] .world-tint-orc { opacity:1; }
+ #worlds:not([data-world-tint]):has(.world-1:focus-within) .world-tint-human,
+ #worlds:not([data-world-tint]):has(.world-2:focus-within) .world-tint-elf,
+ #worlds:not([data-world-tint]):has(.world-3:focus-within) .world-tint-orc { opacity:1; }
+
+ .fx-boss-animated { cursor:pointer; }
+
+ .track-eq.is-fallback i { animation:fx-eq .8s ease-in-out infinite alternate; }
+ .track-eq.is-fallback i:nth-child(2) { animation-delay:-.3s; }
+ .track-eq.is-fallback i:nth-child(3) { animation-delay:-.55s; }
+ .track-eq.is-fallback i:nth-child(4) { animation-delay:-.15s; }
+ @keyframes fx-eq {
+   from { transform:scaleY(.25); }
+   to { transform:scaleY(1); }
+ }
+}
+
+@media (prefers-reduced-motion:reduce) {
+ .hero-particles,.world-tint { display:none; }
+ .fx-pending,.fx-reveal { opacity:1; translate:none; animation:none; }
+ .boss,.boss-final,.item-featured,.item-card,.catalog-list li { transform:none !important; }
+ .track-eq { visibility:hidden !important; }
+ .track-eq i { animation:none !important; }
+}
