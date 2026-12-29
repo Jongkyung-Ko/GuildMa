@@ -67,7 +67,13 @@ const NAV_TEX_SELECTED := {
 }
 const ICON_RES_GOLD := "res://assets/ui/party/guild_members/icons/res_gold.png"
 const ICON_RES_GEM := "res://assets/ui/party/guild_members/icons/res_gem.png"
+const ICON_SLOT_ADD := "res://assets/ui/party/guild_members/icons/slot_add.png"
 const ICON_TITLE_BAR := "res://assets/ui/party/guild_members/icons/title_bar.png"
+const HEADER_PARTY := {
+	"hunt": "res://assets/ui/party/guild_members/headers/header_hunt.png",
+	"train": "res://assets/ui/party/guild_members/headers/header_train.png",
+	"defend": "res://assets/ui/party/guild_members/headers/header_defend.png",
+}
 ## Content-area layout ratios (1280×720 target).
 const RATIO_NAV := 0.08
 const RATIO_LIST := 0.62
@@ -111,9 +117,6 @@ const FORMATION_MENU_ICON := {
 
 const HALL_BARKS_PATH := "res://data/ui/guild_hall_barks.json"
 const HALL_BUBBLE_SEC := 2.0
-## Party strip: twelve parties fit in two rows of six.
-const PARTY_CHIP_COLS := 6
-const PARTY_CHIP_GAP := 6.0
 
 var _mode: String = MENU_MEMBERS
 ## Member whose speech bubble is showing in the hall. Survives hall rebuilds.
@@ -420,12 +423,11 @@ func _build_shell() -> void:
 		hbar.add_theme_stylebox_override(state_name, grab)
 	_party_scroll.resized.connect(_fit_party_card_slots)
 
-	_party_host = GridContainer.new()
+	_party_host = HBoxContainer.new()
 	_party_host.name = "PartyCards"
 	_party_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_party_host.add_theme_constant_override("h_separation", int(PARTY_CHIP_GAP))
-	_party_host.add_theme_constant_override("v_separation", int(PARTY_CHIP_GAP))
+	_party_host.add_theme_constant_override("separation", 8)
 	_party_scroll.add_child(_party_host)
 
 	_footer = HBoxContainer.new()
@@ -544,24 +546,64 @@ func _footer_bar_height() -> float:
 	return btn_h
 
 
+func _party_button_clearance() -> float:
+	## Pixels to add so each 편성 control clears its clipping parent by 6px.
+	## Zero when the button is already inside, so 1280/1366 keep their strip.
+	if _party_host == null:
+		return 0.0
+	var need := 0.0
+	for card in _party_host.get_children():
+		if not (card is Control):
+			continue
+		var btn: Button = null
+		for node in (card as Node).find_children("*", "Button", true, false):
+			if node is Button and (node as Button).text == "편성":
+				btn = node
+				break
+		if btn == null:
+			continue
+		var clip := _clipping_parent(btn)
+		if clip == null:
+			continue
+		var gap := clip.get_global_rect().end.y - btn.get_global_rect().end.y
+		if gap < 6.0:
+			need = maxf(need, 6.0 - gap)
+	return need
+
+
+func _clipping_parent(c: Control) -> Control:
+	var p := c.get_parent()
+	while p is Control:
+		if (p as Control).clip_contents:
+			return p as Control
+		p = p.get_parent()
+	return null
+
+
 func _party_strip_height(content_h: float, gap: float) -> float:
-	## One or two rows of party chips, plus the scrollbar when more than twelve parties exist.
-	var n := _party_host.get_child_count() if _party_host != null else 0
-	var rows := clampi(ceili(float(n) / float(PARTY_CHIP_COLS)), 1, 2)
-	var padding := _party_wrap.get_theme_stylebox("panel").get_minimum_size().y if _party_wrap != null else 20.0
-	var want := _party_chip_height() * rows + PARTY_CHIP_GAP * (rows - 1) + padding + 2.0
-	if n > PARTY_CHIP_COLS * 2:
-		want += 14.0
-	return minf(want, maxf(96.0, content_h - (170.0 if _dense else 220.0) - gap))
-
-
-func _party_chip_height() -> float:
-	var h := 84.0 if _dense else 58.0
-	if _party_host != null and _party_host.get_child_count() > 0:
-		var content := (_party_host.get_child(0) as PanelContainer).get_child(0) as Control
-		var frame := (_party_host.get_child(0) as Control).get_theme_stylebox("panel").get_minimum_size().y
-		h = maxf(h, content.get_combined_minimum_size().y + frame)
-	return ceilf(h)
+	var members_full := (_mode == MENU_MEMBERS and not _is_side_panel_open())
+	# Mockup: party columns take a larger share; no 편성 row in members-full.
+	var base: float
+	if members_full:
+		base = 118.0 if _dense else 168.0
+	else:
+		base = 132.0 if _dense else 156.0
+	var want := base + (0.0 if members_full else _party_button_clearance())
+	if _party_host != null and _party_wrap != null:
+		var cards_h := 0.0
+		for card in _party_host.get_children():
+			if card is Control:
+				cards_h = maxf(cards_h, (card as Control).get_combined_minimum_size().y)
+		if cards_h > 0.0:
+			var padding := 0.0
+			var style := _party_wrap.get_theme_stylebox("panel")
+			if style:
+				padding = style.get_minimum_size().y
+			var scroll_h := 12.0 if _party_host.get_child_count() > GameState.HALL_PARTY_STRIP_MAX else 0.0
+			want = maxf(want, cards_h + padding + scroll_h + 2.0)
+	var hall_floor := (170.0 if _dense else 220.0) if members_full else (200.0 if _dense else 240.0)
+	var max_party := maxf(base, content_h - hall_floor - gap)
+	return minf(want, max_party)
 
 
 func _is_side_panel_open() -> bool:
@@ -572,8 +614,10 @@ func _is_side_panel_open() -> bool:
 
 
 func _fit_party_strip() -> void:
-	## The hall takes whatever height the party chips leave.
-	if _party_wrap == null or _hall_wrap == null or _body_host == null or _is_side_panel_open():
+	## Grow only by the amount 편성 is still clipped. Hall and detail keep the rest.
+	if _party_wrap == null or _hall_wrap == null or _body_host == null:
+		return
+	if _is_side_panel_open():
 		return
 	_fit_party_card_slots()
 	var gap := 6.0 if _dense else 8.0
@@ -581,19 +625,21 @@ func _fit_party_strip() -> void:
 	if body_h < 32.0:
 		return
 	var want := _party_strip_height(body_h, gap)
-	var hall_h := body_h - want - gap
+	var members_full := (_mode == MENU_MEMBERS and not _is_side_panel_open())
+	var hall_floor := (170.0 if _dense else 220.0) if members_full else (200.0 if _dense else 240.0)
+	var hall_h := maxf(hall_floor, body_h - want - gap)
+	want = maxf(96.0, body_h - hall_h - gap)
 	if absf(want - _party_wrap.size.y) < 1.0 and absf(hall_h - _hall_wrap.size.y) < 1.0:
 		return
-	## Lower the minimum first, or the old one keeps the panel tall.
-	_hall_wrap.custom_minimum_size.y = hall_h
 	_hall_wrap.size.y = hall_h
+	_hall_wrap.custom_minimum_size.y = hall_h
 	if _detail_wrap:
-		_detail_wrap.custom_minimum_size.y = hall_h
 		_detail_wrap.size.y = hall_h
+		_detail_wrap.custom_minimum_size.y = hall_h
 	_party_wrap.position.y = hall_h + gap
-	_party_wrap.custom_minimum_size.y = want
 	_party_wrap.size.y = want
-	call_deferred("_deferred_hall_refresh") ## After the panel has laid out its child.
+	_party_wrap.custom_minimum_size.y = want
+	_fit_interior()
 
 
 func _layout_wide(content_w: float, content_h: float) -> void:
@@ -602,6 +648,7 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	if compact_actions:
 		compact_actions.visible = false
 	_ensure_nav_orientation(false)
+	_ensure_party_orientation(false)
 	# Minimize left chrome; keep detail wide enough to read ATK/DEF rows.
 	# When formation/member-info is open, use the same narrow nav as `_fit_formation`.
 	# Mockup guild-members page: no right detail column — hall + party strips fill width.
@@ -614,8 +661,12 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	var detail_w := 0.0 if members_full else (clampf(content_w * RATIO_DETAIL, 220.0, 380.0) if panel_open else (248.0 if _dense else 268.0))
 	var gap := 6.0 if _dense else 8.0
 	var mid_w := content_w - nav_w - detail_w - gap * (1.0 if members_full else 2.0)
+	# Party info + the 편성 row share one strip. Height follows the cards so the
+	# button is not clipped, and the hall gives up that space instead of scaling away.
 	var party_h := _party_strip_height(content_h, gap)
-	var hall_h := content_h - party_h - gap
+	var hall_floor := (170.0 if _dense else 220.0) if members_full else (200.0 if _dense else 240.0)
+	var hall_h := maxf(hall_floor, content_h - party_h - gap)
+	party_h = maxf(96.0, content_h - hall_h - gap)
 
 	## Every guild page uses the same facility-style menu rail.
 	var nav_host := _ensure_nav_host()
@@ -630,13 +681,13 @@ func _layout_wide(content_w: float, content_h: float) -> void:
 	_fit_nav_rail(nav_w, content_h)
 
 	_hall_wrap.position = Vector2(nav_w + gap, 0)
-	_hall_wrap.custom_minimum_size = Vector2(mid_w, hall_h)
 	_hall_wrap.size = Vector2(mid_w, hall_h)
+	_hall_wrap.custom_minimum_size = Vector2(mid_w, hall_h)
 	_fit_interior()
 
 	_party_wrap.position = Vector2(nav_w + gap, hall_h + gap)
-	_party_wrap.custom_minimum_size = Vector2(0, party_h)
 	_party_wrap.size = Vector2(mid_w + (0.0 if members_full else detail_w + gap), party_h)
+	_party_wrap.custom_minimum_size = Vector2(0, party_h)
 
 	# Formation and member info cover the hall. Leaving this panel visible lets
 	# the selected lord name show through the formation header and get clipped.
@@ -733,6 +784,31 @@ func _ensure_nav_orientation(horizontal: bool) -> void:
 				if c3 is Button:
 					c3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					c3.custom_minimum_size = Vector2(0, 44)
+
+
+func _ensure_party_orientation(vertical: bool) -> void:
+	var want_v := vertical
+	var is_v := _party_host is VBoxContainer
+	if want_v == is_v:
+		return
+	var kids: Array = []
+	for c in _party_host.get_children():
+		kids.append(c)
+		_party_host.remove_child(c)
+	var parent := _party_host.get_parent()
+	var idx := _party_host.get_index()
+	parent.remove_child(_party_host)
+	_party_host.queue_free()
+	_party_host = VBoxContainer.new() if want_v else HBoxContainer.new()
+	_party_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_party_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_party_host.add_theme_constant_override("separation", 8)
+	parent.add_child(_party_host)
+	parent.move_child(_party_host, idx)
+	for c2 in kids:
+		_party_host.add_child(c2)
+		if c2 is Control:
+			c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 func _format_num(n: int) -> String:
@@ -2036,11 +2112,10 @@ func _refresh_party_cards() -> void:
 		if str(pid) != GameState.expedition_party_id:
 			ordered.append(str(pid))
 	_selected_hall_party()
-	(_party_host as GridContainer).columns = maxi(PARTY_CHIP_COLS, ceili(ordered.size() / 2.0))
 	for kind in ordered:
 		_party_host.add_child(_make_party_card(str(kind)))
 	_fit_party_card_slots()
-	call_deferred("_fit_party_strip")
+	call_deferred("_equalize_party_card_heights")
 	call_deferred("_restore_party_scroll", previous_scroll)
 
 
@@ -2136,72 +2211,321 @@ func _on_party_card_input(event: InputEvent, _pid: String, _allow_select: bool =
 			get_viewport().set_input_as_handled()
 
 
-func _fit_party_card_slots() -> void:
-	## Six chips fill the strip. More than twelve parties add columns and scroll sideways.
-	if _party_host == null or not is_instance_valid(_party_host) or _party_scroll == null:
+func _equalize_party_card_heights() -> void:
+	if _party_host == null:
 		return
-	var avail := _party_scroll.size.x
+	var max_h := 0.0
+	for c in _party_host.get_children():
+		if c is Control:
+			max_h = maxf(max_h, (c as Control).get_combined_minimum_size().y)
+	if max_h < 8.0:
+		return
+	# Equal card heights at the content minimum. Do not clamp shorter than that —
+	# the clamp was cutting the bottom of 편성 when the strip was a fixed 132px.
+	for c2 in _party_host.get_children():
+		if c2 is Control:
+			(c2 as Control).custom_minimum_size.y = max_h
+	call_deferred("_fit_party_card_slots")
+	call_deferred("_fit_party_strip")
+
+
+func _fit_party_card_slots() -> void:
+	## Four hall cards are narrower than three. Shrink faces so every portrait stays inside.
+	if _party_host == null or not is_instance_valid(_party_host):
+		return
+	var n := _party_host.get_child_count()
+	if n <= 0:
+		return
+	var sep := float(_party_host.get_theme_constant("separation"))
+	## Host width follows card minimums, so fit against the visible strip instead.
+	var avail := 0.0
+	if _party_wrap:
+		avail = _party_wrap.size.x - 20.0
+	if avail < 32.0:
+		avail = _party_host.size.x
 	if avail < 32.0:
 		return
-	var each := floorf((avail - PARTY_CHIP_GAP * (PARTY_CHIP_COLS - 1)) / PARTY_CHIP_COLS)
+	if _party_scroll and _party_scroll.size.x >= 32.0:
+		avail = _party_scroll.size.x
+	var visible_n := mini(n, GameState.HALL_PARTY_STRIP_MAX)
+	var each := (avail - sep * float(maxi(0, visible_n - 1))) / float(visible_n)
 	for card in _party_host.get_children():
 		if card is Control:
-			(card as Control).custom_minimum_size = Vector2(each, _party_chip_height())
+			var c := card as Control
+			c.custom_minimum_size.x = floorf(each) if n > visible_n else 0.0
+	var inner := maxf(80.0, each - 14.0)
+	var gap := 3.0 if _dense else 4.0
+	var slot := clampf(floor((inner - gap * 4.0) / 5.0), 26.0, 36.0 if _dense else 46.0)
+	for card in _party_host.get_children():
+		if not (card is Control):
+			continue
+		for row in card.find_children("PartyFaces", "HBoxContainer", true, false):
+			(row as HBoxContainer).add_theme_constant_override("separation", int(gap))
+		for face in card.find_children("PartyFace", "PanelContainer", true, false):
+			(face as Control).custom_minimum_size = Vector2(slot, slot)
+		for plate in card.find_children("PartyNameplate", "PanelContainer", true, false):
+			(plate as Control).custom_minimum_size = Vector2(slot, 0)
 
 
-## [label, badge color] of what a party is doing now.
-func _party_status(pid: String) -> Array:
-	if pid == GameState.expedition_party_id and (GameState.active_hunt_id != "" or GameState.active_mission_quest_id != ""):
-		return ["원정", Color(0.62, 0.24, 0.20)]
-	if GameState.is_party_training(pid):
-		return ["훈련", Color(0.20, 0.38, 0.66)]
-	if GameState.is_mine_party(pid):
-		return ["채굴", Color(0.48, 0.30, 0.62)]
-	for party in GameState.guild_party_list:
-		if typeof(party) == TYPE_DICTIONARY and str(party.get("id", "")) == pid and str(party.get("duty_status", "")) == "running":
-			return ["업무", Color(0.20, 0.48, 0.28)]
-	return ["대기", Color(0.27, 0.29, 0.35)]
-
-
-## One party: name and head count on top, status badge below.
 func _make_party_card(kind: String) -> PanelContainer:
+	## 시안: tinted panel, title banner + count, centered CP, face squares, name pills under.
+	var accent := Color(0.35, 0.55, 0.32)
+	var bg := Color(0.07, 0.12, 0.09, 0.94)
+	match kind:
+		"hunt":
+			accent = Color(0.28, 0.5, 0.3)
+			bg = Color(0.08, 0.14, 0.10, 0.94)
+		"train":
+			accent = Color(0.55, 0.42, 0.18)
+			bg = Color(0.14, 0.11, 0.07, 0.94)
+		"defend":
+			accent = Color(0.25, 0.38, 0.58)
+			bg = Color(0.08, 0.10, 0.16, 0.94)
+	var members_full := (_mode == MENU_MEMBERS and not _is_side_panel_open())
 	var card := PanelContainer.new()
 	card.name = "PartyCard_%s" % kind
 	card.set_meta("party_id", kind)
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.tooltip_text = "%s 선택" % GameState.guild_party_label(kind)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	card.clip_contents = true
+	## Share the strip evenly. Portrait/name minimums must not push edge cards out.
+	card.custom_minimum_size = Vector2(0, 0)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.09, 0.13, 0.94)
+	sb.bg_color = bg
+	sb.border_color = Color(0.82, 0.66, 0.28, 0.98)
+	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 5
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 4 if _dense else 6
+	sb.content_margin_bottom = 6 if _dense else 10
 	card.add_theme_stylebox_override("panel", sb)
-	var font_px := 24 if _dense else 15
+
 	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 2)
+	vb.add_theme_constant_override("separation", 2 if _dense else 4)
+	vb.alignment = BoxContainer.ALIGNMENT_BEGIN
+	vb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.add_child(vb)
+
+	var ids: Array = GameState.get_guild_party(kind)
+	var formation_slots: Array = GameState.get_guild_party_slots(kind)
+	var max_n: int = GameState.PARTY_SIZE_MAX
+	var party_pwr: Dictionary = GameState.compute_party_combat_power(ids)
+
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	head.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	vb.add_child(head)
-	var title := UIStyle.label(GameState.guild_party_label(kind), font_px, UIStyle.GOLD_BRIGHT)
-	title.name = "PartyName"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var count := UIStyle.label("%d/%d" % [GameState.get_guild_party(kind).size(), GameState.PARTY_SIZE_MAX], font_px, UIStyle.TEXT)
-	count.name = "PartyCount"
-	head.add_child(count)
-	var status := _party_status(kind)
-	var badge := UIStyle.label(str(status[0]), font_px - 2, Color.WHITE)
-	badge.name = "PartyStatus"
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = status[1]
-	fill.set_corner_radius_all(4)
-	badge.add_theme_stylebox_override("normal", fill)
-	vb.add_child(badge)
+	var header_tex: Texture2D = null
+	if header_tex:
+		var ht := TextureRect.new()
+		ht.texture = header_tex
+		# Keep banner wide enough that "사냥 파티" etc. stay readable on 844.
+		ht.custom_minimum_size = Vector2(110 if _dense else 168, 22 if _dense else 30)
+		ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ht.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ht.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ht.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_child(ht)
+	else:
+		var duty_txt := GameState.guild_party_purpose(kind)
+		var repeating := false
+		if kind != GameState.expedition_party_id:
+			var party_duty := ""
+			for entry in GameState.guild_party_list:
+				if typeof(entry) == TYPE_DICTIONARY and str(entry.get("id", "")) == kind:
+					party_duty = str(entry.get("duty", ""))
+					repeating = bool(entry.get("duty_repeat", false))
+					break
+			duty_txt = GameState.duty_label(party_duty) if party_duty != "" else "업무 미지정"
+			if repeating and party_duty != "":
+				duty_txt += " · 반복"
+		elif _dense or GameState.list_guild_party_ids().size() >= 4:
+			duty_txt = "직접 출정"
+		if _dense:
+			## Four cards share the strip; stack the name so it stays readable.
+			var title_col := VBoxContainer.new()
+			title_col.add_theme_constant_override("separation", 0)
+			title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var name_lab := UIStyle.label(GameState.guild_party_label(kind), 11, UIStyle.GOLD_BRIGHT)
+			name_lab.clip_text = true
+			name_lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			title_col.add_child(name_lab)
+			var duty_lab := UIStyle.label(duty_txt, 9, UIStyle.TEXT)
+			duty_lab.clip_text = true
+			duty_lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			title_col.add_child(duty_lab)
+			head.add_child(title_col)
+		else:
+			var title := UIStyle.label("%s · %s" % [GameState.guild_party_label(kind), duty_txt], 13, UIStyle.GOLD_BRIGHT)
+			title.clip_text = true
+			title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			head.add_child(title)
+	var count_lab := UIStyle.label("%d / %d" % [ids.size(), max_n], 10 if _dense else 12, UIStyle.TEXT)
+	count_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	head.add_child(count_lab)
+
+	# 시안: party CP centered under the header banner.
+	var cp_row := HBoxContainer.new()
+	cp_row.add_theme_constant_override("separation", 4)
+	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(cp_row)
+	var cp_val := int(party_pwr.get("party_cp", 0))
+	var cp_lab := UIStyle.label("파티 CP %s" % GameState.format_combat_power(cp_val), 10 if _dense else 12, UIStyle.GOLD_BRIGHT)
+	cp_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cp_row.add_child(cp_lab)
+
+	## Column per slot: face square + name pill overlapping bottom (시안).
+	var portraits := HBoxContainer.new()
+	portraits.name = "PartyFaces"
+	portraits.add_theme_constant_override("separation", 3 if _dense else 4)
+	portraits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	portraits.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	portraits.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(portraits)
+	var slot_sz := 36.0 if _dense else 48.0
+	var name_h := 12.0 if _dense else 14.0
+	var add_tex := _load_tex(ICON_SLOT_ADD)
+	var empty_tex := _load_tex("res://assets/ui/party/guild_members/icons/slot_empty.png")
+	var kind_copy: String = kind
+	for i in max_n:
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 1)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		portraits.add_child(col)
+
+		var slot := PanelContainer.new()
+		slot.name = "PartyFace"
+		var ssb := StyleBoxFlat.new()
+		ssb.bg_color = Color(0.05, 0.06, 0.1, 0.95)
+		ssb.border_color = Color(0.9, 0.74, 0.28, 0.98)
+		ssb.set_border_width_all(2)
+		ssb.set_corner_radius_all(5)
+		ssb.content_margin_left = 1
+		ssb.content_margin_right = 1
+		ssb.content_margin_top = 1
+		ssb.content_margin_bottom = 1
+		slot.add_theme_stylebox_override("panel", ssb)
+		slot.custom_minimum_size = Vector2(slot_sz, slot_sz)
+		slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		slot.clip_contents = true
+		col.add_child(slot)
+		if i < formation_slots.size() and str(formation_slots[i]) != "":
+			var mem := GameState.get_member_by_id(str(formation_slots[i]))
+			var face_host := Control.new()
+			face_host.custom_minimum_size = Vector2(slot_sz - 4.0, slot_sz - 4.0)
+			face_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			face_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			face_host.clip_contents = true
+			face_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			slot.add_child(face_host)
+			var tr := TextureRect.new()
+			tr.texture = _member_portrait(mem, true)
+			tr.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			## Keep face aspect; cover square without squash.
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			tr.tooltip_text = "%s Lv.%d" % [mem.get("name", ""), int(mem.get("level", 1))]
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			face_host.add_child(tr)
+			## Name pill under portrait, overlapping bottom edge like 시안.
+			var name_row := HBoxContainer.new()
+			name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			name_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(name_row)
+			var nameplate := PanelContainer.new()
+			nameplate.name = "PartyNameplate"
+			nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			nameplate.clip_contents = true
+			var nsb := StyleBoxFlat.new()
+			nsb.bg_color = Color(0.02, 0.02, 0.04, 0.92)
+			nsb.border_color = Color(0.88, 0.72, 0.3, 0.98)
+			nsb.set_border_width_all(1)
+			nsb.set_corner_radius_all(8)
+			nsb.content_margin_left = 4 if _dense else 6
+			nsb.content_margin_right = 4 if _dense else 6
+			nsb.content_margin_top = 0
+			nsb.content_margin_bottom = 0
+			nameplate.add_theme_stylebox_override("panel", nsb)
+			var nm := UIStyle.label(str(mem.get("name", "")), 8 if _dense else 10, UIStyle.TEXT)
+			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			nm.clip_text = true
+			nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			nm.custom_minimum_size = Vector2(0, 0)
+			nameplate.add_child(nm)
+			name_row.add_child(nameplate)
+		else:
+			var empty_btn := Button.new()
+			empty_btn.flat = true
+			empty_btn.focus_mode = Control.FOCUS_NONE
+			empty_btn.custom_minimum_size = Vector2(slot_sz - 4.0, slot_sz - 4.0)
+			empty_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			empty_btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			empty_btn.pressed.connect(func(): _open_assign(kind_copy))
+			var empty := TextureRect.new()
+			empty.texture = add_tex if add_tex else empty_tex
+			empty.set_anchors_preset(PRESET_FULL_RECT)
+			empty.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			empty.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			empty_btn.add_child(empty)
+			if empty.texture == null:
+				empty_btn.text = "+"
+				empty_btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+			slot.add_child(empty_btn)
+			## Spacer so empty slots share height with named columns.
+			var spacer := Control.new()
+			spacer.custom_minimum_size = Vector2(0, name_h - 4.0)
+			spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(spacer)
+
+	# Soft bottom flourish (시안 gold divider).
+	var flourish := ColorRect.new()
+	flourish.custom_minimum_size = Vector2(0, 2)
+	flourish.color = Color(accent.r, accent.g, accent.b, 0.35)
+	flourish.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(flourish)
+
+	# Mockup members page has no per-column 편성 button; empty + opens formation.
+	if not members_full:
+		var edit := Button.new()
+		edit.text = "편성"
+		edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIStyle.apply_button(edit)
+		var btn_h := 26.0 if _dense else 32.0
+		edit.custom_minimum_size = Vector2(0, btn_h)
+		edit.clip_text = false
+		if _dense:
+			edit.add_theme_font_size_override("font_size", 13)
+		for style_name in ["normal", "hover", "pressed"]:
+			var base_sb: StyleBoxFlat
+			match style_name:
+				"hover":
+					base_sb = UIStyle.button_hover()
+				"pressed":
+					base_sb = UIStyle.button_pressed()
+				_:
+					base_sb = UIStyle.button_normal()
+			var compact_sb := base_sb.duplicate() as StyleBoxFlat
+			compact_sb.content_margin_top = 2 if _dense else 4
+			compact_sb.content_margin_bottom = 2 if _dense else 4
+			compact_sb.content_margin_left = 8
+			compact_sb.content_margin_right = 8
+			edit.add_theme_stylebox_override(style_name, compact_sb)
+		edit.pressed.connect(func(): _open_assign(kind_copy))
+		vb.add_child(edit)
 	card.gui_input.connect(_on_party_card_input.bind(kind, true))
 	_pass_party_card_input(card)
 	_style_party_card(card, kind == _selected_hall_party())

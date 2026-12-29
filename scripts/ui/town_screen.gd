@@ -17,8 +17,9 @@ const BUILDINGS := [
 ]
 
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
-const COMPACT_PARTY_MIN := 10
-const COMPACT_PAGE_SIZE := 12
+## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
+const COMPACT_PARTY_MIN := 7
+const COMPACT_COLS := 6
 
 var _toast: Label
 var _party_status_panel: PanelContainer
@@ -26,7 +27,6 @@ var _party_status_body: HBoxContainer
 var _party_expand_btn: Button
 var _party_status_sig: String = ""
 var _party_status_folded: bool = false
-var _party_page: int = 0
 var _duty_result: ColorRect
 var _hud_gold: Label
 var _hud_rep: Label
@@ -444,25 +444,22 @@ func _refresh_party_status() -> void:
 	var rows: Array = GameState.party_status_rows()
 	var parties := _party_rows_only()
 	var compact := parties.size() >= COMPACT_PARTY_MIN
-	var pages := 1
-	if compact:
-		pages = maxi(1, int(ceil(float(parties.size()) / float(COMPACT_PAGE_SIZE))))
-	_party_page = clampi(_party_page, 0, pages - 1)
 	var sig_bits: PackedStringArray = [
 		"dense" if dense else "wide",
 		"compact" if compact else "roomy",
-		"page%d" % _party_page,
 		"fold0",
 	]
 	for row in rows:
 		if typeof(row) != TYPE_DICTIONARY:
 			continue
-		sig_bits.append("%s|%s|%s|%s|%s" % [
+		sig_bits.append("%s|%s|%s|%s|%s|%s|%s" % [
 			str(row.get("party_id", "")),
 			str(row.get("label", "")),
 			str(row.get("target", "")),
 			str(row.get("progress", "")),
 			str(row.get("remaining", "")),
+			str(row.get("count", 0)),
+			str(_party_state(row)[0]),
 		])
 	var sig := "\n".join(sig_bits)
 	if sig == _party_status_sig and _party_status_body.get_child_count() > 0:
@@ -472,7 +469,7 @@ func _refresh_party_status() -> void:
 		child.free()
 
 	if compact:
-		_fill_compact_party_status(parties, dense, pages)
+		_fill_compact_party_status(parties, dense)
 	else:
 		_fill_roomy_party_status(rows, dense)
 
@@ -512,7 +509,7 @@ func _fill_roomy_party_status(rows: Array, dense: bool) -> void:
 		_party_status_body.add_child(_party_status_cell(row, dense, false))
 
 
-func _fill_compact_party_status(parties: Array, dense: bool, pages: int) -> void:
+func _fill_compact_party_status(parties: Array, dense: bool) -> void:
 	var side := VBoxContainer.new()
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
 	side.add_theme_constant_override("separation", -2)
@@ -528,65 +525,53 @@ func _fill_compact_party_status(parties: Array, dense: bool, pages: int) -> void
 		var standby_label := UIStyle.label("대기 %d명" % standby, 17 if dense else 11, UIStyle.TEXT_DIM)
 		standby_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		side.add_child(standby_label)
-	if pages > 1:
-		var pager := HBoxContainer.new()
-		pager.alignment = BoxContainer.ALIGNMENT_CENTER
-		side.add_child(pager)
-		var prev := Button.new()
-		prev.text = "‹"
-		UIStyle.apply_button(prev)
-		prev.custom_minimum_size = Vector2(28, 24)
-		prev.disabled = _party_page <= 0
-		prev.pressed.connect(func():
-			_party_page = maxi(0, _party_page - 1)
-			_party_status_sig = ""
-			_refresh_party_status()
-		)
-		pager.add_child(prev)
-		var page_label := UIStyle.label("%d/%d" % [_party_page + 1, pages], 12 if dense else 11, UIStyle.TEXT)
-		pager.add_child(page_label)
-		var next := Button.new()
-		next.text = "›"
-		UIStyle.apply_button(next)
-		next.custom_minimum_size = Vector2(28, 24)
-		next.disabled = _party_page >= pages - 1
-		next.pressed.connect(func():
-			_party_page = mini(pages - 1, _party_page + 1)
-			_party_status_sig = ""
-			_refresh_party_status()
-		)
-		pager.add_child(next)
 
 	var grid := GridContainer.new()
 	grid.name = "PartyStatusList"
-	grid.columns = 6
+	grid.columns = maxi(COMPACT_COLS, ceili(parties.size() / 2.0))
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 3)
 	_party_status_body.add_child(grid)
 
-	var start := _party_page * COMPACT_PAGE_SIZE
-	var stop := mini(parties.size(), start + COMPACT_PAGE_SIZE)
-	for i in range(start, stop):
-		grid.add_child(_party_status_cell(parties[i], dense, true))
+	for row in parties:
+		grid.add_child(_party_status_cell(row, dense, true))
+
+
+## [word, cell color] of what a party is doing now.
+func _party_state(row: Dictionary) -> Array:
+	var pid := str(row.get("party_id", ""))
+	match str(row.get("status", "")):
+		"done":
+			return ["완료", Color(0.12, 0.28, 0.18)]
+		"running":
+			return ["훈련", Color(0.14, 0.27, 0.48)] if GameState.is_party_training(pid) else ["업무", Color(0.42, 0.29, 0.08)]
+		"expedition":
+			if GameState.active_hunt_id != "" or GameState.active_mission_quest_id != "":
+				return ["원정", Color(0.46, 0.17, 0.15)]
+	if pid != "" and GameState.is_mine_party(pid):
+		return ["채굴", Color(0.34, 0.20, 0.46)]
+	return ["대기", Color(0.15, 0.17, 0.25)]
 
 
 func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 	var party_id := str(row.get("party_id", ""))
 	var status := str(row.get("status", ""))
 	var done := status == "done" and party_id != "" and not GameState.latest_duty_report(party_id).is_empty()
-	var name_size := (19 if dense else 13) if compact else (21 if dense else 15)
+	var name_size := (22 if dense else 14) if compact else (21 if dense else 15)
 	var detail_size := (19 if dense else 13) if compact else (20 if dense else 14)
 	var name_text := str(row.get("label", ""))
 	var detail := _party_detail_text(row, compact)
+	if compact:
+		detail = "%s  %d/%d" % [_party_state(row)[0], int(row.get("count", 0)), GameState.PARTY_SIZE_MAX]
 	var labels := _party_cell_labels(name_text, detail, name_size, detail_size, compact, done)
 
 	if done:
 		var btn := Button.new()
 		btn.name = "PartyStatus_%s" % party_id
 		btn.text = ""
-		btn.flat = true
+		btn.flat = not compact ## A flat button hides its background color.
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.tooltip_text = "클릭해서 업무 결과 보기"
@@ -603,7 +588,10 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 
 	var cell := PanelContainer.new()
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cell.add_theme_stylebox_override("panel", _party_cell_style(compact, false))
+	var cell_style := _party_cell_style(compact, false)
+	if compact:
+		cell_style.bg_color = _party_state(row)[1]
+	cell.add_theme_stylebox_override("panel", cell_style)
 	cell.add_child(labels)
 	if party_id != "":
 		cell.name = "PartyStatus_%s" % party_id

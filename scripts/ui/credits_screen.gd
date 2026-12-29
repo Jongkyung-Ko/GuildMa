@@ -35,7 +35,7 @@ func _ready() -> void:
 		for text in notice.get("lines", []):
 			_line(str(text), 15, UIStyle.TEXT_DIM)
 		_gap(28)
-	var hint := UIStyle.label("클릭 또는 Esc: 건너뛰기", 15, UIStyle.TEXT_DIM)
+	var hint := UIStyle.label("Click or press Esc to skip", 15, UIStyle.TEXT_DIM)
 	hint.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT, PRESET_MODE_MINSIZE, 16)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hint)
