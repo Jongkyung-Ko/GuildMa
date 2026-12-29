@@ -101,10 +101,10 @@ func _run() -> void:
 		_check(str(host.get_child(0).get_meta("party_id")) == "p1", tag + " lord party is first")
 		_check(gs.call("guild_party_label", "p1") == "군주파티", tag + " lord party name")
 		var first := host.get_child(0) as Control
-		var expected_w := (scroll.size.x - 24.0) / 4.0
-		_check(absf(first.size.x - expected_w) <= 2.0, tag + " card keeps four-column width (%.1f / %.1f)" % [first.size.x, expected_w])
+		var expected_w := (scroll.size.x - 30.0) / 6.0
+		_check(absf(first.size.x - expected_w) <= 2.0, tag + " card keeps six-column width (%.1f / %.1f)" % [first.size.x, expected_w])
 		var bar := scroll.get_h_scroll_bar()
-		_check(bar.visible and bar.max_value > bar.page, tag + " horizontal scrollbar available")
+		_check(not bar.visible, tag + " six parties fit without scrolling")
 		var expected: Array = gs.call("get_guild_party", "p1")
 		expected.sort()
 		_check(_actors(hall) == expected, tag + " initial hall shows lord party")
@@ -171,7 +171,7 @@ func _run() -> void:
 		var last := host.get_child(5) as Control
 		var last_rect := last.get_global_rect()
 		var scroll_rect := scroll.get_global_rect()
-		_check(last_rect.end.x <= scroll_rect.end.x + 2.0 and last_rect.position.x >= scroll_rect.position.x - 2.0, tag + " last party reachable by scrolling")
+		_check(last_rect.end.x <= scroll_rect.end.x + 2.0 and last_rect.position.x >= scroll_rect.position.x - 2.0, tag + " last party is in view")
 		await _click(last, Vector2(0.5, 0.15))
 		_check(str(hall.get("_hall_party_id")) == "p6" and _actors(hall).is_empty(), tag + " empty party selection clears hall")
 		await _capture("empty_" + tag)

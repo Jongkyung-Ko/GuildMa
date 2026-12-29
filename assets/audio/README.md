@@ -25,13 +25,13 @@
 | `mission` | `music/victory_s_sharp_edge.mp3` | 미션 수행 — normal mission tiles |
 | `mission_boss` | `music/gloria_nell_arena.mp3` | 미션 수행 — boss tile |
 | `boss` / `combat_boss` | `music/boss_battle_bgm.mp3` | Final boss intensity (unchanged) |
-| `credits` | `music/ending_credits_bgm.mp3` | Hook only — **no credits screen yet** |
+| `credits` | `music/ending_credits_bgm.mp3` | Credits screen (title menu) |
 | `combat_epic` … `combat_hunting` | `bgm/03`…`02` OGG | Normal combat shuffle playlist |
 | `combat_metal` / `combat_heroic` | OGG | Elite / mid-boss intensity loops |
 
 Fade between tracks uses `FADE_SEC` (1.5s) on the single `BgmPlayer`. Town, world-map, hunt-exploration, and boss BGM are unchanged by the battle restore. `tobitate_aoi_sora.mp3` is the active non-boss battle track again (same file as main `05ea413`). `06_combat_boss_intensity.ogg` stays on disk and is not the active boss key.
 
-Normal combat still shuffles Epic → Heroic → Metal → Hunting (end-of-track fade, no consecutive repeat). Web browsers require a first click/key before audio starts.
+Normal combat still shuffles Epic → Heroic → Metal → Hunting (end-of-track fade, no consecutive repeat). Web browsers require a first click/key before audio starts; desktop builds start right away.
 
 ## Legacy MIDI / OGG pack
 

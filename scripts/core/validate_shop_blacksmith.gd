@@ -28,6 +28,7 @@ func _run() -> void:
 		return
 
 	gs.new_game()
+	gs.get_member_by_id("m_lord")["level"] = 100 ## Gear now has a level gate.
 	var catalog: Array = gs.catalog_items
 	if catalog.size() < 20:
 		_fail("item catalog size %d < 20" % catalog.size())

@@ -1313,6 +1313,14 @@ func reconcile_equipment_ownership() -> void:
 		m3["equipment"] = eq
 
 
+## Empty when the member's level is high enough for the item.
+func equip_level_block_reason(member_id: String, item_id: String) -> String:
+	var need := int(get_item(item_id).get("req_level", 0))
+	if int(get_member_by_id(member_id).get("level", 1)) >= need:
+		return ""
+	return "레벨 %d 이상 착용 가능" % need
+
+
 func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: Array = []) -> bool:
 	var item := get_item(item_id)
 	var slot: String = str(item.get("slot", ""))
@@ -1334,6 +1342,11 @@ func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: A
 		(wearer.get("equipment", {}) as Dictionary).get(slot, "") if typeof(wearer.get("equipment", {})) == TYPE_DICTIONARY else ""
 	)
 	var already := str(worn_here.get("id", "")) == item_id and int(worn_here.get("enhance", 0)) == enhance
+	## Gear already worn (older saves) stays. Only new equips are checked.
+	var level_block := equip_level_block_reason(member_id, item_id)
+	if not already and level_block != "":
+		emit_message(level_block, true)
+		return false
 	if not already and available_equip_qty(item_id, enhance) <= 0:
 		emit_message("남은 %s 이(가) 없습니다. 다른 길드원이 장착 중입니다." % str(item.get("name", item_id)), true)
 		return false

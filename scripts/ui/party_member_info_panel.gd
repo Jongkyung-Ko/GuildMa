@@ -977,6 +977,9 @@ func _equip_picker_row(slot: String, row_data: Dictionary, current: Dictionary) 
 	var btn := Button.new()
 	btn.text = "장착 중" if already else ("여유 없음" if free <= 0 else "장착")
 	btn.disabled = already or free <= 0
+	if not btn.disabled and GameState.equip_level_block_reason(_focus_id, iid) != "":
+		btn.text = "Lv.%d 필요" % int(item.get("req_level", 0))
+		btn.disabled = true
 	btn.custom_minimum_size = Vector2(72, 34)
 	UIStyle.apply_button(btn)
 	var slot_copy := slot
