@@ -13,6 +13,7 @@
   "rear_gap": 230.0,
   "support_leash": 260.0,
   "heal_below": 0.85,
+  "damage_mult": 0.3333,
   "heal_mult": 0.5,
   "body_gap": 40.0,
   "low_hp": 0.3,

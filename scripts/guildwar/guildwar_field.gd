@@ -62,6 +62,7 @@ func _spawn_guild(side: String, parties: Array) -> void:
 			var f = FighterScript.new()
 			f.siege_side = side
 			f.party = p
+			f.set_meta("level", int(src.get("level", 1)))
 			f.spot = i
 			f.field = self
 			add_child(f)
@@ -76,6 +77,135 @@ func _spawn_guild(side: String, parties: Array) -> void:
 				f.attack_range = maxf(f.attack_range, 62.0)
 			f.dress()
 			fighters.append(f)
+
+
+## An item summon joins the front line at the average level of the members who came.
+func _spawn_summon(item: Dictionary) -> void:
+	var levels := 0
+	var mates: Array = members_of("atk")
+	for f in mates:
+		levels += int(f.get_meta("level", 1))
+	var factor: float = 1.0 + 0.12 * (round(float(levels) / maxf(1.0, mates.size())) - 1.0)
+	var data := {
+		"id": item.id, "summon_item_id": item.id, "summon_kind": _summon_kind(item),
+		"name": str(item.get("name", "")),
+		"job": str(item.get("summon_job", "dps")), "sub_job": str(item.get("summon_sub_job", "")),
+		"sprite_dir": str(item.get("summon_sprite_dir", "")), "sprite": str(item.get("summon_sprite", "")),
+		"hp": float(item.get("summon_hp", 80)) * factor, "mp": float(item.get("summon_mp", 0)),
+		"atk": float(item.get("summon_atk", 10)) * factor, "matk": float(item.get("summon_matk", 0)) * factor,
+		"def": float(item.get("summon_def", 2)) * factor,
+		"mdef": float(item.get("summon_mdef", item.get("summon_def", 2))) * factor,
+		"move": float(item.get("summon_move", 110)), "attack_range": float(item.get("summon_range", 40)),
+		"attack_interval": float(item.get("summon_interval", 1.0)), "summon_sec": -1.0,
+	}
+	var f = FighterScript.new()
+	f.siege_side = "atk"
+	f.spot = 2
+	f.field = self
+	add_child(f)
+	f.bind_manager(self)
+	f.setup_summon(data, _balance)
+	f.move_speed = maxf(f.move_speed, 140.0)
+	f.attack_range = maxf(f.attack_range, 230.0 if f.is_ranged() else 78.0)
+	f.dress()
+	fighters.append(f)
+	f.position = clamp_point(Vector2(front_x("atk") - 60.0, rect.get_center().y))
+	f.reset_physics_interpolation()
+
+
+static func _summon_kind(item: Dictionary) -> String:
+	var kind := str(item.get("summon_kind", ""))
+	return kind if kind != "" else str(item.get("id", ""))
+
+
+## Uses one bag item for the player's guild. `target` is a chosen member or null for the neediest.
+func use_item(item_id: String, target = null) -> Dictionary:
+	if not fighting or outcome != "":
+		return {"ok": false, "reason": "전투 중에만 쓸 수 있습니다."}
+	var gs := get_node("/root/GameState")
+	var item: Dictionary = gs.get_item(item_id)
+	var usable := false
+	for row in GuildwarSetup.usable_items(gs):
+		usable = usable or str(row.id) == item_id
+	if not usable:
+		return {"ok": false, "reason": "길드전에서 쓸 수 없는 아이템입니다."}
+	var title := str(item.get("name", item_id))
+	var heal := float(item.get("heal", 0))
+	var heal_mp := float(item.get("heal_mp", 0))
+	var allies: Array = living("atk")
+	if str(item.get("summon_role", "")) != "":
+		for f in allies:
+			if f.is_summon and f.summon_kind == _summon_kind(item):
+				return {"ok": false, "reason": "이미 소환되어 있습니다."}
+		gs.remove_item(item_id, 1)
+		_spawn_summon(item)
+		var job := str(item.get("summon_job", "dps"))
+		if str(item.get("summon_role", "")) == "monster":
+			_lord_says("summon_monster")
+		else:
+			_lord_says("summon_healer" if job == "healer" else "summon_dealer")
+		return {"ok": true, "message": "%s을(를) 불렀습니다." % title}
+	if heal > 0.0 or heal_mp > 0.0:
+		var picked: Array = []
+		if bool(item.get("heal_party", false)):
+			for f in allies:
+				if _can_take(f, heal, heal_mp):
+					picked.append(f)
+		elif target != null:
+			if not is_instance_valid(target) or target.is_dead or not _can_take(target, heal, heal_mp):
+				return {"ok": false, "reason": "이미 가득 찼습니다."}
+			picked = [target]
+		else:
+			for f in allies:
+				if _can_take(f, heal, heal_mp) and (picked.is_empty() or _need(f, heal) < _need(picked[0], heal)):
+					picked = [f]
+		if picked.is_empty():
+			return {"ok": false, "reason": "회복할 멤버가 없습니다."}
+		gs.remove_item(item_id, 1)
+		for f in picked:
+			if heal > 0.0:
+				f.drink(heal)
+			if heal_mp > 0.0:
+				f.receive_mp(heal_mp)
+		if heal > 0.0:
+			_lord_says("heal_potion", {"party": party_name(maxi(0, picked[0].party))})
+		var who := "%d명" % picked.size() if picked.size() > 1 else str(picked[0].display_name)
+		return {"ok": true, "message": "%s — %s" % [title, who]}
+	var flat := float(item.get("buff_atk", 0))
+	var kind := str(item.get("party_buff", ""))
+	var spec := {}
+	match kind:
+		"invuln":
+			spec = {"atk_bonus": 1.0, "matk_bonus": 1.0, "invuln": true}
+		"atk_x2":
+			spec = {"atk_bonus": 1.0, "matk_bonus": 1.0}
+		"def_x2":
+			spec = {"def_bonus": 1.0, "mdef_bonus": 1.0}
+	if spec.is_empty() and flat <= 0.0:
+		return {"ok": false, "reason": "길드전에서 쓸 수 없는 아이템입니다."}
+	gs.remove_item(item_id, 1)
+	for f in allies:
+		if spec.is_empty():
+			f._base_atk += flat
+			f._recompute_buffs()
+		else:
+			f.apply_item_buff("item_%s" % kind, float(item.get("buff_sec", 10)), spec)
+	if kind == "invuln" or kind == "def_x2":
+		_lord_says("defense_scroll")
+	return {"ok": true, "message": "%s — 아군 %d명" % [title, allies.size()]}
+
+
+static func _can_take(f, heal: float, heal_mp: float) -> bool:
+	return (heal > 0.0 and f.hp < f.hp_max) or (heal_mp > 0.0 and f.mp_max > 0.0 and f.mp < f.mp_max)
+
+
+static func _need(f, heal: float) -> float:
+	return f.hp_ratio() if heal > 0.0 else f.mp / maxf(1.0, f.mp_max)
+
+
+func _lord_says(key: String, args: Dictionary = {}) -> void:
+	if speech != null:
+		speech.say_lord("lord_item", key, args)
 
 
 func _apply_gear(f, src: Dictionary) -> void:
@@ -156,6 +286,15 @@ func living(side: String, party: int = -1) -> Array:
 	return out
 
 
+## Guild members only, fallen ones included. Summons are not members.
+func members_of(side: String, party: int = -1) -> Array:
+	var out: Array = []
+	for f in fighters:
+		if f.siege_side == side and not f.is_summon and (party < 0 or f.party == party):
+			out.append(f)
+	return out
+
+
 func lord_of(side: String):
 	for f in fighters:
 		if f.siege_side == side and f.is_lord():
@@ -170,6 +309,10 @@ func order_of(side: String, party: int) -> String:
 
 func lord_policy(side: String) -> String:
 	return str(policies[side])
+
+
+func damage_mult() -> float:
+	return float(_rules.get("damage_mult", 1.0))
 
 
 func heal_mult() -> float:
@@ -337,6 +480,8 @@ func on_hurt(f) -> void:
 func on_fallen(f) -> void:
 	if outcome != "":
 		return
+	if f.is_summon:
+		return
 	if f.is_lord():
 		if f.siege_side == "atk":
 			_finish("defeat", "군주가 빈사 상태가 되었습니다.")
@@ -356,7 +501,7 @@ func on_fallen(f) -> void:
 func fallen_ids(side: String) -> Array:
 	var out: Array = []
 	for f in fighters:
-		if f.siege_side == side and f.is_dead:
+		if f.siege_side == side and f.is_dead and not f.is_summon:
 			out.append(f.member_id)
 	return out
 
@@ -476,7 +621,11 @@ func _draw() -> void:
 	for f in fighters:
 		if f.is_dead:
 			continue
-		var tone: Color = PARTY_COLORS[f.party % 3] if f.siege_side == "atk" else Color(0.95, 0.3, 0.25)
+		var tone := Color(0.95, 0.3, 0.25)
+		if f.is_summon:
+			tone = Color(0.72, 0.55, 1.0)
+		elif f.siege_side == "atk":
+			tone = PARTY_COLORS[f.party % 3]
 		draw_set_transform(f.position + Vector2(0, 2), 0.0, Vector2(1.0, 0.42))
 		draw_circle(Vector2.ZERO, 22.0, Color(tone.r, tone.g, tone.b, 0.32))
 		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 28, tone, 3.0)

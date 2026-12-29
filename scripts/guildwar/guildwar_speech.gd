@@ -8,6 +8,7 @@ const COMMON_PATH := "res://data/combat/combat_barks.json"
 const MAX_BUBBLES := 3
 
 var field = null
+var left_edge := 8.0 ## Bubbles stay right of the side panel.
 var _war: Dictionary = {}
 var _common: Dictionary = {}
 var _cfg: Dictionary = {}
@@ -24,7 +25,7 @@ func setup(p_field) -> void:
 	field.speech = self
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 150 ## Above every fighter, below the dialogs.
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rng.randomize()
 	_war = _read(WAR_PATH)
 	_common = _read(COMMON_PATH)
@@ -96,7 +97,7 @@ func notify_skill_used(caster: Node, skill_id: String) -> bool:
 
 
 func on_member_hurt(f) -> void:
-	if f.hp_ratio() > float(GuildwarSetup.rules().get("low_hp", 0.3)):
+	if f.is_summon or f.hp_ratio() > float(GuildwarSetup.rules().get("low_hp", 0.3)):
 		return
 	if f.job == "tank":
 		_report(f, "member_report/tank/low_hp", {})
@@ -150,6 +151,8 @@ func _process(delta: float) -> void:
 ## Slow reports that follow the state of the fight rather than one hit.
 func _scan() -> void:
 	for f in field.living("atk"):
+		if f.is_summon:
+			continue
 		var order: String = field.order_of("atk", f.party)
 		match f.job:
 			"healer":
@@ -193,7 +196,7 @@ func _ready_for(key: String, gap: float) -> bool:
 
 func _by_job(job: String, skip):
 	for f in field.living("atk"):
-		if f != skip and f.job == job:
+		if not f.is_summon and f != skip and f.job == job:
 			return f
 	return null
 
@@ -254,7 +257,7 @@ func _place() -> void:
 	for b in _bubbles:
 		var size: Vector2 = b.node.size
 		var at: Vector2 = b.who.position + Vector2(-size.x * 0.5, -104.0 - size.y)
-		at.x = clampf(at.x, 8.0, view.x - size.x - 8.0)
+		at.x = clampf(at.x, left_edge, view.x - size.x - 8.0)
 		at.y = clampf(at.y, 72.0, view.y - size.y - 190.0)
 		## Slide below whatever it covers until it is clear.
 		for _pass in range(taken.size()):
