@@ -70,7 +70,7 @@
       const playing = row === current && !audio.paused && !audio.ended;
       const button = row.querySelector(".track-play");
       const title = row.querySelector(".track-title").textContent;
-      button.setAttribute("aria-label", title + (playing ? " 일시정지" : " 재생"));
+      button.setAttribute("aria-label", window.GuildI18n ? window.GuildI18n.musicLabel(title, playing) : title + (playing ? " 일시정지" : " 재생"));
       button.setAttribute("aria-pressed", String(playing));
       button.firstElementChild.textContent = playing ? "Ⅱ" : "▶";
       row.classList.toggle("is-playing", playing);
@@ -81,7 +81,7 @@
   function fail(row) {
     if (!row || row !== current) return;
     const note = row.querySelector(".track-error");
-    note.textContent = "이 브라우저에서는 재생할 수 없어요";
+    note.textContent = window.GuildI18n ? window.GuildI18n.translate("이 브라우저에서는 재생할 수 없어요") : "이 브라우저에서는 재생할 수 없어요";
     note.hidden = false;
     audio.pause();
     current = null;
@@ -130,5 +130,6 @@
     render();
   });
   audio.addEventListener("error", () => fail(current));
+  document.addEventListener("guild:languagechange", render);
   render();
 })();
