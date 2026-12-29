@@ -59,6 +59,7 @@
   if (!list) return;
   const audio = document.createElement("audio");
   audio.preload = "none";
+  audio.crossOrigin = "anonymous";
   audio.hidden = true;
   document.body.appendChild(audio);
   const rows = Array.from(list.querySelectorAll("li[data-audio]"));
