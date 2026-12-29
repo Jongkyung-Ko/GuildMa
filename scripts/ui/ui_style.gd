@@ -298,6 +298,24 @@ static func make_panel(active: bool = false) -> PanelContainer:
 	return p
 
 
+## Speech bubble shared by the guild hall and guild war. See-through back, solid text.
+## The lord speaks in a dark bubble. The label is the first child.
+static func speech_bubble(text: String, font_size: int, lord: bool) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.16, 0.11, 0.06, 0.75) if lord else Color(0.98, 0.95, 0.87, 0.75)
+	style.border_color = Color(1.0, 0.8, 0.3) if lord else Color(0.35, 0.45, 0.55)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(9)
+	style.set_content_margin_all(8)
+	box.add_theme_stylebox_override("panel", style)
+	var lab := label(text, font_size, Color(1.0, 0.95, 0.8) if lord else Color(0.12, 0.12, 0.16))
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(lab)
+	return box
+
+
 static func job_name(job: String) -> String:
 	match job:
 		"lord":
