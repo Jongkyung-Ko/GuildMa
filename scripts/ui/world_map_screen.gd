@@ -560,7 +560,7 @@ func _select_marker(mid: String) -> void:
 			else:
 				_panel_kind.text = "성채 · Castle"
 	elif kind == "lair":
-		_panel_kind.text = "둥지 · 지하 7층"
+		_panel_kind.text = "둥지 · 마왕성 7층"
 	elif is_home:
 		_panel_kind.text = "출발 마을 · Home Town"
 	else:
@@ -588,7 +588,7 @@ func _select_marker(mid: String) -> void:
 		var mdef: Dictionary = GameState.get_boss_def(mid_id) if GameState and mid_id != "" else {}
 		var ddef: Dictionary = GameState.get_dungeon_def(str(m.get("dungeon_id", ""))) if GameState else {}
 		_panel_bosses.text = "%s\n4층 %s  Lv.99\n7층 %s  Lv.100\n권장 레벨 %d–%d" % [
-			str(ddef.get("name", "남부화산 지하")),
+			str(ddef.get("name", "남부화산 마왕성")),
 			str(mdef.get("name", mid_id)),
 			str(bdef.get("name", bid)),
 			int(ddef.get("rec_level", 97)),
@@ -676,9 +676,9 @@ func _select_marker(mid: String) -> void:
 			_status_label.text = "길드 정보 가능 · 공성전은 소속 성만"
 	elif kind == "lair" and can_lair:
 		_dungeon_btn.text = "던전 입장  마왕 Lv.100"
-		_status_label.text = "남부화산 지하 7층으로 들어갑니다. 최초 격파 보상이 큽니다."
+		_status_label.text = "남부화산 마왕성으로 올라갑니다. 최초 격파 보상이 큽니다."
 		if _short_landscape():
-			_status_label.text = "지하 7층 · 최초 격파 보상"
+			_status_label.text = "마왕성 7층 · 최초 격파 보상"
 	elif kind == "lair":
 		_dungeon_btn.text = "던전 입장 불가"
 		_status_label.text = str(lair_gate.get("reason", "아직 입장할 수 없습니다."))

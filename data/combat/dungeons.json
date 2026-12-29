@@ -551,8 +551,9 @@
     },
     {
       "id": "den_south_volcano",
-      "name": "남부화산 지하",
-      "blurb": "남부화산 아래 7층 던전. 4층 수문장, 7층 마왕과 친위대.",
+      "name": "남부화산 마왕성",
+      "blurb": "남부화산을 올라 마왕성에 이른다. 층을 깨며 위로 오른다. 4층 수문장, 7층 마왕과 친위대.",
+      "ascend": true,
       "design_village": 9,
       "rec_level": 97,
       "rec_level_max": 100,

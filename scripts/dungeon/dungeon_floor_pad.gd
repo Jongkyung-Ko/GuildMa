@@ -1,6 +1,8 @@
 extends Control
 
-## Vertical floor travel after dungeon-floor clear. Up = shallower, Down = deeper.
+## Vertical floor travel after dungeon-floor clear.
+## Underground: Up = shallower, Down = deeper.
+## Ascending castle (ascend): Up = next higher floor, Down = back toward the entrance.
 ## Hunting N/E/S/W maze pad is intentionally separate.
 
 signal travel_floor(delta: int)
@@ -23,6 +25,10 @@ func _ready() -> void:
 
 func setup(id: String) -> void:
 	dungeon_id = id
+
+
+func _ascends() -> bool:
+	return GameState != null and GameState.has_method("dungeon_ascends") and bool(GameState.dungeon_ascends(dungeon_id))
 
 
 func _build() -> void:
@@ -65,27 +71,47 @@ func refresh(show_pad: bool) -> void:
 	var cur := GameState.dungeon_current_floor(dungeon_id)
 	var def := GameState.get_dungeon_def(dungeon_id)
 	var max_f := int(def.get("max_floor", 1))
+	var ascend := _ascends()
 	var any := false
 
 	var up: Button = _buttons["UP"]
-	up.visible = cur > 1
-	up.disabled = cur <= 1
-	up.tooltip_text = "위층 (%d층)" % (cur - 1) if cur > 1 else "입구"
-	if up.visible:
-		any = true
-
 	var down: Button = _buttons["DOWN"]
-	var can_down := GameState.dungeon_can_go_next(dungeon_id)
-	down.visible = cur < max_f
-	down.disabled = not can_down
-	if cur >= max_f:
-		down.tooltip_text = "최심부"
-	elif can_down:
-		down.tooltip_text = "아래층 (%d층)" % (cur + 1)
+	if ascend:
+		var can_up := GameState.dungeon_can_go_next(dungeon_id)
+		up.visible = cur < max_f
+		up.disabled = not can_up
+		if cur >= max_f:
+			up.tooltip_text = "정상"
+		elif can_up:
+			up.tooltip_text = "위층 (%d층)" % (cur + 1)
+		else:
+			up.tooltip_text = "이 층의 적을 모두 처치해야 올라갈 수 있습니다"
+		if up.visible:
+			any = true
+
+		down.visible = cur > 1
+		down.disabled = cur <= 1
+		down.tooltip_text = "아래층 (%d층)" % (cur - 1) if cur > 1 else "입구"
+		if down.visible:
+			any = true
 	else:
-		down.tooltip_text = "이 층의 적을 모두 처치해야 내려갈 수 있습니다"
-	if down.visible:
-		any = true
+		up.visible = cur > 1
+		up.disabled = cur <= 1
+		up.tooltip_text = "위층 (%d층)" % (cur - 1) if cur > 1 else "입구"
+		if up.visible:
+			any = true
+
+		var can_down := GameState.dungeon_can_go_next(dungeon_id)
+		down.visible = cur < max_f
+		down.disabled = not can_down
+		if cur >= max_f:
+			down.tooltip_text = "최심부"
+		elif can_down:
+			down.tooltip_text = "아래층 (%d층)" % (cur + 1)
+		else:
+			down.tooltip_text = "이 층의 적을 모두 처치해야 내려갈 수 있습니다"
+		if down.visible:
+			any = true
 
 	visible = any
 
@@ -93,13 +119,23 @@ func refresh(show_pad: bool) -> void:
 func _on_pressed(dir: String) -> void:
 	if _busy or dungeon_id == "":
 		return
-	var delta := -1 if dir == "UP" else 1
-	if dir == "UP":
+	var ascend := _ascends()
+	var delta := 0
+	if ascend:
+		delta = 1 if dir == "UP" else -1
 		var cur := GameState.dungeon_current_floor(dungeon_id)
-		if cur <= 1:
+		if dir == "UP" and not GameState.dungeon_can_go_next(dungeon_id):
 			return
-	elif not GameState.dungeon_can_go_next(dungeon_id):
-		return
+		if dir == "DOWN" and cur <= 1:
+			return
+	else:
+		delta = -1 if dir == "UP" else 1
+		if dir == "UP":
+			var cur := GameState.dungeon_current_floor(dungeon_id)
+			if cur <= 1:
+				return
+		elif not GameState.dungeon_can_go_next(dungeon_id):
+			return
 	_busy = true
 	for d in DIRS:
 		(_buttons[d] as Button).disabled = true
