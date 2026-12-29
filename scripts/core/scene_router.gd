@@ -4,6 +4,7 @@ const TITLE := "res://scenes/title/title.tscn"
 const TOWN := "res://scenes/town/town.tscn"
 const WORLD_MAP := "res://scenes/world_map/world_map.tscn"
 const SIEGE := "res://scenes/siege/siege.tscn"
+const GUILDWAR := "res://scenes/guildwar/guildwar.tscn"
 const SETTINGS := "res://scenes/title/settings.tscn"
 const FACILITY := "res://scenes/facilities/facility.tscn"
 const GUILD_HALL := "res://scenes/facilities/guild_hall.tscn"
@@ -105,6 +106,13 @@ func go_siege(castle_id: String = "", village_id: String = "") -> void:
 	if AudioManager:
 		AudioManager.on_enter_siege()
 	get_tree().change_scene_to_file(SIEGE)
+
+
+## Guild war for one village. Reached only from debug mode until village entry is gated.
+func go_guildwar(village_id: String) -> void:
+	current_facility = ""
+	get_tree().root.set_meta("guildwar_village_id", village_id)
+	get_tree().change_scene_to_file(GUILDWAR)
 
 
 func _castle_id_for_village(village_id: String) -> String:

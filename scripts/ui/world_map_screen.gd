@@ -29,6 +29,7 @@ var _dungeon_btn: Button
 var _town_btn: Button
 var _siege_btn: Button
 var _guild_btn: Button
+var _guildwar_btn: Button
 var _status_label: Label
 var _marker_buttons: Dictionary = {}
 var _guild_overlay: Control
@@ -326,6 +327,15 @@ func _build_select_panel() -> void:
 	UIStyle.apply_button(_siege_btn)
 	_siege_btn.pressed.connect(_enter_siege)
 	box.add_child(_siege_btn)
+
+	_guildwar_btn = Button.new()
+	_guildwar_btn.name = "GuildwarBtn"
+	_guildwar_btn.text = "길드전 시험 (디버그)"
+	_guildwar_btn.custom_minimum_size = Vector2(0, 36)
+	_guildwar_btn.visible = false
+	UIStyle.apply_button(_guildwar_btn)
+	_guildwar_btn.pressed.connect(func(): SceneRouter.go_guildwar(_selected_id))
+	box.add_child(_guildwar_btn)
 
 	_guild_btn = Button.new()
 	_guild_btn.name = "GuildInfoBtn"
@@ -629,6 +639,7 @@ func _select_marker(mid: String) -> void:
 	_dungeon_btn.visible = kind == "village" or kind == "lair"
 	_town_btn.visible = kind == "village"
 	_town_btn.disabled = kind != "village"
+	_guildwar_btn.visible = debug_on and kind == "village" and GuildwarSetup.opponent_level(GameState, mid) > 0
 	_expedition_btn.disabled = not can_enter
 	_dungeon_btn.disabled = not (can_enter or can_lair)
 	var home_castle_id := _affiliated_castle_id(current_vid)
