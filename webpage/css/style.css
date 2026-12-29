@@ -86,10 +86,6 @@ h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(64px,9vw,128px
 
 .systems { display:grid; grid-template-columns:repeat(6,1fr); gap:22px; }
 .system { grid-column:span 2; }
-.system:nth-child(n+4) { grid-column:span 3; display:grid; grid-template-columns:1fr 1fr; }
-.system:nth-child(n+4) .system-img { border-bottom:0; border-right:1px solid var(--line); }
-.system:nth-child(n+4) img { height:100%; aspect-ratio:auto; object-fit:contain; }
-.system:nth-child(n+4) .card-body { align-self:center; }
 .system h3 { margin-top:2px; }
 .system-no { font-size:14px; }
 
