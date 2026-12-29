@@ -5,6 +5,9 @@ signal message_emitted(text: String, is_error: bool)
 signal guild_roster_removed
 
 const SAVE_PATH := "user://guildmaster_save.json"
+## Saves below this version are from before villages were locked behind guild wars. They start over.
+const SAVE_VERSION := 2
+const OLD_SAVE_PATH := "user://guildmaster_save_old.json"
 const CombatPowerCalculatorScript = preload("res://scripts/combat/combat_power_calculator.gd")
 const PartyPowerCalculatorScript = preload("res://scripts/combat/party_power_calculator.gd")
 const CharacterRoleResolverScript = preload("res://scripts/combat/character_role_resolver.gd")
@@ -118,6 +121,10 @@ const DUTY_MINUTES := {"hunt": 360, "mission": 480, "dungeon": 480, "train": 240
 var duty_force_success: int = -1 ## test hook: 1 success, 0 fail, -1 roll
 var _combat_balance: Dictionary = {}
 var has_save: bool = false
+## True for this session when an outdated save was set aside at startup.
+var save_was_reset: bool = false
+## Villages opened by winning their guild war: { village_id: true }.
+var guildwar_wins: Dictionary = {}
 var _duty_batch := false
 var _duty_batch_save := false
 var _duty_batch_changed := false
@@ -128,6 +135,7 @@ var _time_accum: float = 0.0
 
 func _ready() -> void:
 	_load_static_data()
+	_set_aside_old_save()
 	has_save = FileAccess.file_exists(SAVE_PATH)
 
 
@@ -293,6 +301,7 @@ func new_game() -> void:
 	bosses_cleared = {}
 	special_encounters_cleared = {}
 	castle_owners = {}
+	guildwar_wins = {}
 	castle_tax = {}
 	mana_stones = 0
 	mine_workers = []
@@ -2272,6 +2281,7 @@ func save_game() -> void:
 		_duty_batch_save = true
 		return
 	var data := {
+		"save_version": SAVE_VERSION,
 		"gold": gold,
 		"reputation": reputation,
 		"guild_name": guild_name,
@@ -2291,6 +2301,7 @@ func save_game() -> void:
 		"bosses_cleared": bosses_cleared,
 		"special_encounters_cleared": special_encounters_cleared,
 		"castle_owners": castle_owners,
+		"guildwar_wins": guildwar_wins,
 		"castle_tax": castle_tax,
 		"mana_stones": mana_stones,
 		"mine_workers": mine_workers,
@@ -2316,6 +2327,18 @@ func save_game() -> void:
 	has_save = true
 
 
+## Move an outdated save out of the way instead of deleting it.
+func _set_aside_old_save() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("save_version", 1)) >= SAVE_VERSION:
+		return
+	if FileAccess.file_exists(OLD_SAVE_PATH):
+		DirAccess.remove_absolute(OLD_SAVE_PATH)
+	save_was_reset = DirAccess.rename_absolute(SAVE_PATH, OLD_SAVE_PATH) == OK
+
+
 func load_game() -> bool:
 	if not FileAccess.file_exists(SAVE_PATH):
 		emit_message("저장 데이터가 없습니다.", true)
@@ -2324,6 +2347,9 @@ func load_game() -> bool:
 	var data = JSON.parse_string(f.get_as_text())
 	if typeof(data) != TYPE_DICTIONARY:
 		emit_message("저장 파일이 손상되었습니다.", true)
+		return false
+	if int(data.get("save_version", 1)) < SAVE_VERSION:
+		emit_message("이전 버전의 저장 데이터는 불러올 수 없습니다.", true)
 		return false
 	gold = int(data.get("gold", 0))
 	reputation = int(data.get("reputation", 0))
@@ -2368,6 +2394,9 @@ func load_game() -> bool:
 	castle_owners = data.get("castle_owners", {})
 	if typeof(castle_owners) != TYPE_DICTIONARY:
 		castle_owners = {}
+	guildwar_wins = data.get("guildwar_wins", {})
+	if typeof(guildwar_wins) != TYPE_DICTIONARY:
+		guildwar_wins = {}
 	castle_tax = data.get("castle_tax", {})
 	if typeof(castle_tax) != TYPE_DICTIONARY:
 		castle_tax = {}
@@ -4727,6 +4756,24 @@ func current_village_town_id() -> String:
 	if get_tree() == null:
 		return "elderwood"
 	return str(get_tree().root.get_meta("village_town_id", "elderwood"))
+
+
+## Every village but the starting one opens by winning its guild war. Debug mode does not skip this.
+func is_village_open(village_id: String) -> bool:
+	var link := get_village_boss_link(village_id)
+	return int(link.get("design_village", 0)) <= 1 or bool(guildwar_wins.get(village_id, false))
+
+
+func village_lock_reason(village_id: String) -> String:
+	if is_village_open(village_id):
+		return ""
+	return "%s: 길드전에서 이겨야 들어갈 수 있습니다." % str(get_village_boss_link(village_id).get("village_name_ko", village_id))
+
+
+func mark_guildwar_won(village_id: String) -> void:
+	guildwar_wins[village_id] = true
+	save_game()
+	state_changed.emit()
 
 
 func village_content_summary(village_id: String) -> Dictionary:

@@ -115,6 +115,9 @@ func _build_ui() -> void:
 	_build_top_bar()
 	_build_select_panel()
 	var here := str(get_tree().root.get_meta("village_town_id", _home_id))
+	if get_tree().root.has_meta("world_map_select_id"):
+		here = str(get_tree().root.get_meta("world_map_select_id"))
+		get_tree().root.remove_meta("world_map_select_id")
 	if _find_marker(here).is_empty():
 		here = _home_id
 	_select_marker(here)
@@ -190,7 +193,7 @@ func _build_top_bar() -> void:
 
 	_world_title = UIStyle.label("세계 지도", 20, UIStyle.GOLD_BRIGHT)
 	row.add_child(_world_title)
-	row.add_child(UIStyle.label("마을 클릭 시 입장", 13, UIStyle.TEXT_DIM))
+	row.add_child(UIStyle.label("마을 클릭 시 입장 · 칼 표시는 길드전", 13, UIStyle.TEXT_DIM))
 	if GameState:
 		for world in GameState.list_worlds():
 			if typeof(world) != TYPE_DICTIONARY:
@@ -330,8 +333,8 @@ func _build_select_panel() -> void:
 
 	_guildwar_btn = Button.new()
 	_guildwar_btn.name = "GuildwarBtn"
-	_guildwar_btn.text = "길드전 시험 (디버그)"
-	_guildwar_btn.custom_minimum_size = Vector2(0, 36)
+	_guildwar_btn.text = "길드전 도전"
+	_guildwar_btn.custom_minimum_size = Vector2(0, 42)
 	_guildwar_btn.visible = false
 	UIStyle.apply_button(_guildwar_btn)
 	_guildwar_btn.pressed.connect(func(): SceneRouter.go_guildwar(_selected_id))
@@ -361,6 +364,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	var is_castle := kind == "castle"
 	var is_lair := kind == "lair"
 	var is_home := bool(m.get("is_home", false)) or mid == _home_id
+	var locked := kind == "village" and _is_locked(mid)
 	var hit := Vector2(56, 56) if (is_castle or is_lair) else Vector2(44, 44)
 
 	var root := Control.new()
@@ -384,6 +388,9 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	elif is_lair:
 		style.bg_color = Color(0.62, 0.22, 0.08, 0.92)
 		style.border_color = Color(1.0, 0.55, 0.18)
+	elif locked:
+		style.bg_color = Color(0.2, 0.19, 0.2, 0.92)
+		style.border_color = Color(0.62, 0.3, 0.26)
 	elif is_home:
 		style.bg_color = Color(0.18, 0.42, 0.28, 0.9)
 		style.border_color = UIStyle.GOLD_BRIGHT
@@ -404,6 +411,17 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIStyle.apply_font(glyph, 13 if (is_castle or is_lair) else 12)
 	root.add_child(glyph)
+	if locked:
+		glyph.text = ""
+		var swords := TextureRect.new()
+		swords.name = "GuildwarMark"
+		swords.texture = load("res://assets/icons/stat/stat_atk.png")
+		swords.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		swords.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		swords.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		swords.position = Vector2(8, 8)
+		swords.size = hit - Vector2(16, 16)
+		root.add_child(swords)
 
 	var name_ko := str(m.get("name_ko", m.get("name", mid)))
 	var tag := UIStyle.label(name_ko, 14 if is_lair else 12, UIStyle.GOLD_BRIGHT)
@@ -445,6 +463,8 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if is_castle or is_lair:
 		btn.tooltip_text = name_ko
+	elif locked:
+		btn.tooltip_text = "%s — 길드전 승리 후 입장" % name_ko
 	else:
 		btn.tooltip_text = "%s — 클릭하면 들어갑니다" % name_ko
 	root.add_child(btn)
@@ -493,6 +513,8 @@ func _apply_short_chrome() -> void:
 		_siege_btn.custom_minimum_size = Vector2(0, action_h)
 	if _guild_btn:
 		_guild_btn.custom_minimum_size = Vector2(0, action_h)
+	if _guildwar_btn:
+		_guildwar_btn.custom_minimum_size = Vector2(0, action_h)
 	if _travel_btn:
 		_travel_btn.custom_minimum_size = Vector2(0, action_h)
 	if _party_btn:
@@ -571,6 +593,8 @@ func _select_marker(mid: String) -> void:
 				_panel_kind.text = "성채 · Castle"
 	elif kind == "lair":
 		_panel_kind.text = "둥지 · 지하 7층"
+	elif _is_locked(mid):
+		_panel_kind.text = "마을 · 길드전 승리 후 입장"
 	elif is_home:
 		_panel_kind.text = "출발 마을 · Home Town"
 	else:
@@ -627,19 +651,22 @@ func _select_marker(mid: String) -> void:
 	var debug_on := GameState != null and GameState.is_debug_mode()
 	var is_local := mid == current_vid or debug_on
 	var has_content := kind == "village" and bool(summary.get("ok", false)) and (bool(summary.get("open", false)) or debug_on)
-	var can_enter := has_content and is_local
+	var locked := kind == "village" and _is_locked(mid)
+	var can_enter := has_content and is_local and not locked
 	var lair_gate: Dictionary = {}
 	var can_lair := false
 	if kind == "lair" and GameState:
 		lair_gate = GameState.can_enter_lair(mid)
 		can_lair = bool(lair_gate.get("ok", false))
-	_party_btn.visible = kind == "village" or kind == "lair"
+	_party_btn.visible = (kind == "village" and not locked) or kind == "lair"
 	_party_btn.text = GameState.expedition_party_caption() if GameState else "군주파티"
-	_expedition_btn.visible = kind == "village"
-	_dungeon_btn.visible = kind == "village" or kind == "lair"
-	_town_btn.visible = kind == "village"
+	_expedition_btn.visible = kind == "village" and not locked
+	_dungeon_btn.visible = (kind == "village" and not locked) or kind == "lair"
+	_town_btn.visible = kind == "village" and not locked
 	_town_btn.disabled = kind != "village"
-	_guildwar_btn.visible = debug_on and kind == "village" and GuildwarSetup.opponent_level(GameState, mid) > 0
+	_guildwar_btn.visible = locked
+	if locked:
+		_guildwar_btn.text = "길드전 도전  상대 Lv.%d" % GuildwarSetup.opponent_level(GameState, mid)
 	_expedition_btn.disabled = not can_enter
 	_dungeon_btn.disabled = not (can_enter or can_lair)
 	var home_castle_id := _affiliated_castle_id(current_vid)
@@ -656,7 +683,9 @@ func _select_marker(mid: String) -> void:
 		_siege_btn.text = "공성전 입장"
 	elif kind == "castle":
 		_siege_btn.text = "공성전 (소속 성만)"
-	if can_enter:
+	if locked:
+		_status_label.text = "길드전에서 이기면 이 마을에 들어갈 수 있습니다."
+	elif can_enter:
 		_expedition_btn.text = "사냥터 입장  Lv.%d–%d" % [
 			int(summary.get("hunt_level_min", 0)),
 			int(summary.get("hunt_level_max", 0)),
@@ -718,7 +747,7 @@ func _select_marker(mid: String) -> void:
 func _on_marker_pressed(mid: String, kind: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	if kind == "village":
+	if kind == "village" and not _is_locked(mid):
 		SceneRouter.go_village_town(mid)
 		return
 	if kind == "castle" and GameState != null and GameState.player_owns_castle(mid):
@@ -729,6 +758,10 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 		_select_marker(mid)
 		return
 	_select_marker(mid)
+
+
+func _is_locked(village_id: String) -> bool:
+	return GameState != null and not GameState.is_village_open(village_id)
 
 
 func _affiliated_castle_id(village_id: String) -> String:

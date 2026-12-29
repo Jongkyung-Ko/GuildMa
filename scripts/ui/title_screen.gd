@@ -61,6 +61,8 @@ func _build() -> void:
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	center.add_child(_toast)
+	if GameState.save_was_reset:
+		_toast.text = "마을 길드전이 추가되어 새 게임으로 시작합니다."
 
 
 func _menu_btn(text: String, cb: Callable) -> Button:

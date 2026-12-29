@@ -259,13 +259,19 @@ func _notification(what: int) -> void:
 # --- Result ---
 
 func _on_finished(kind: String, reason: String) -> void:
+	if kind == "victory":
+		GameState.mark_guildwar_won(village_id)
 	var hurt: int = GameState.mark_members_injured(field.fallen_ids("atk"), "길드전")
 	await get_tree().create_timer(1.6).timeout
 	var title: String = {"victory": "승리", "defeat": "패배", "retreat": "퇴각"}[kind]
 	var body := reason
 	if hurt > 0:
 		body += "\n빈사 %d명은 의무실에서 치료해야 합니다." % hurt
-	_dialog = _popup(title, body, [["나가기", _leave]])
+	var actions: Array = [["세계 지도로", _leave]]
+	if kind == "victory":
+		body += "\n이제 %s에 들어갈 수 있습니다." % _village_name
+		actions.append(["마을 입장", func(): SceneRouter.go_village_town(village_id)])
+	_dialog = _popup(title, body, actions)
 
 
 func _popup(title: String, body: String, actions: Array) -> Control:
@@ -309,3 +315,6 @@ func _close_dialog() -> void:
 
 func _leave() -> void:
 	SceneRouter.go_world_map()
+	## Come back to the map with this village selected, also in the elf and orc worlds.
+	get_tree().root.set_meta("world_map_view_id", GameState.world_id_for_village(village_id))
+	get_tree().root.set_meta("world_map_select_id", village_id)
