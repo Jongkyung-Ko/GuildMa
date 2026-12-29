@@ -61,7 +61,7 @@ h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(64px,9vw,128px
 .about-copy > p { color:var(--dim); }
 .portraits { display:flex; gap:12px; margin-top:26px; }
 .portraits div { text-align:center; font-size:12px; color:var(--dim); }
-.portraits img { width:64px; height:64px; object-fit:contain; image-rendering:pixelated; background:var(--panel-soft); border:1px solid var(--line); margin-bottom:4px; }
+.portraits img { width:64px; height:64px; box-sizing:border-box; padding:8px; object-fit:contain; image-rendering:pixelated; background:var(--panel-soft); border:1px solid var(--line); margin-bottom:4px; }
 
 .features { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
 .features article { padding:24px; background:var(--panel); border:1px solid var(--line); }
