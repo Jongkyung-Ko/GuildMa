@@ -74,6 +74,13 @@ func _run() -> void:
 	else:
 		_pass("debug opens south volcano")
 
+	## Debug mode does not skip the guild war that opens a village.
+	remote = sr._village_local_entry_gate("frostheim")
+	if bool(remote.get("ok", false)):
+		_fail("debug should not open a village before its guild war")
+	else:
+		_pass("debug keeps villages locked until the guild war is won")
+	gs.mark_guildwar_won("frostheim")
 	remote = sr._village_local_entry_gate("frostheim")
 	if not bool(remote.get("ok", false)):
 		_fail("debug should allow remote village entry")

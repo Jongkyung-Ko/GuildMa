@@ -130,6 +130,7 @@ func _run() -> void:
 
 	# Legacy save without guild_parties key
 	var legacy := {
+		"save_version": gs.SAVE_VERSION,
 		"gold": 100,
 		"reputation": 1,
 		"guild_name": "레거시",

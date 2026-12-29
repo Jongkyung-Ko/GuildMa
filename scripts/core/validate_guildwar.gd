@@ -93,6 +93,8 @@ func _run() -> void:
 	_check(f.lord_of("atk").attacks_started == 0, "rear lord only commands")
 	f.free()
 
+	_check_cast_sheets()
+	await _check_village_lock()
 	await _check_damage_and_items()
 	await _check_hud()
 
@@ -252,3 +254,80 @@ func _tap(hud, id: String, args: Array) -> void:
 				hud._gui_input(e)
 			return
 	_check(false, "no touch area for %s %s" % [id, args])
+
+
+## Every cast the hunts use has an up-to-date sheet, and a second use needs no loading.
+func _check_cast_sheets() -> void:
+	var Catalog = load("res://scripts/combat/skill_catalog.gd")
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/skills/skill_frames.json"))
+	var sheets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/skills/cast_sheets.json")).sheets
+	var rows: Array = doc.skills.values()
+	for member in doc.members.values():
+		rows.append_array(member.values())
+	var bad: Array = []
+	for row in rows:
+		var info: Dictionary = sheets.get(str(row.dir), {})
+		if info.is_empty() or int(info.count) != row.frames.size() - int(row.get("combat_from", 0)) or not ResourceLoader.exists(str(info.sheet)):
+			bad.append(row.dir)
+	_check(bad.is_empty(), "cast sheets match skill_frames.json %s" % str(bad))
+	var first: Dictionary = Catalog.combat_cast("SK_MAG_002")
+	_check(not first.is_empty() and first.frames == Catalog.combat_cast("SK_MAG_002").frames, "a cast stays in memory")
+
+
+## Villages open only by winning their guild war, in normal and debug mode, and old saves start over.
+func _check_village_lock() -> void:
+	var router: Node = root.get_node("/root/SceneRouter")
+	for debug in [false, true]:
+		var tag := "debug" if debug else "normal"
+		gs.new_game()
+		gs.debug_mode = debug
+		var open: Array = []
+		var no_war: Array = []
+		for link in gs.list_village_boss_links():
+			var vid := str(link.village_id)
+			if gs.is_village_open(vid):
+				open.append(vid)
+			elif GuildwarSetup.opponent_level(gs, vid) <= 0 or GuildwarSetup.opponent_parties(gs, vid).size() != 3:
+				no_war.append(vid)
+		_check(open == ["elderwood"], "%s: only the starting village is open %s" % [tag, str(open)])
+		_check(no_war.is_empty(), "%s: every locked village has a guild war %s" % [tag, str(no_war)])
+		router.go_village_town("moonshadow")
+		_check(gs.current_village_town_id() == "elderwood", "%s: a locked village cannot be entered" % tag)
+		_check(not router.go_village_hunt("moonshadow").ok and not router.go_village_dungeon("moonshadow").ok \
+			and not router.go_village_expedition("moonshadow").ok, "%s: its hunt and dungeon are closed too" % tag)
+		var map: Control = load("res://scenes/world_map/world_map.tscn").instantiate()
+		root.add_child(map)
+		map._on_marker_pressed("moonshadow", "village")
+		_check(map._guildwar_btn.visible and not map._town_btn.visible and not map._expedition_btn.visible \
+			and gs.current_village_town_id() == "elderwood", "%s: map offers the guild war instead" % tag)
+		gs.mark_guildwar_won("moonshadow")
+		map._select_marker("moonshadow")
+		_check(not map._guildwar_btn.visible and map._town_btn.visible, "%s: map offers entry after a win" % tag)
+		map.free()
+		gs.guildwar_wins = {}
+		_check(gs.load_game() and gs.is_village_open("moonshadow") and not gs.is_village_open("mistfall"), "%s: the win is saved" % tag)
+	gs.debug_mode = false
+	root.set_meta("village_town_id", "elderwood")
+	## A finished battle opens the village only on victory.
+	for kind in ["defeat", "retreat", "victory"]:
+		gs.new_game()
+		root.set_meta("guildwar_village_id", "moonshadow")
+		var sc: Node = load("res://scenes/guildwar/guildwar.tscn").instantiate()
+		root.add_child(sc)
+		await sc.start_battle()
+		sc.field.fighting = false
+		sc._on_finished(kind, "")
+		_check(gs.is_village_open("moonshadow") == (kind == "victory"), "%s leaves the village %s" % [kind, "open" if kind == "victory" else "locked"])
+		await create_timer(1.8).timeout
+		sc.free()
+	## Outdated save.
+	var f := FileAccess.open(gs.SAVE_PATH, FileAccess.WRITE)
+	f.store_string('{"gold": 77}')
+	f.close()
+	_check(not gs.load_game(), "an old save is not loaded")
+	gs._set_aside_old_save()
+	_check(gs.save_was_reset and not FileAccess.file_exists(gs.SAVE_PATH) and FileAccess.file_exists(gs.OLD_SAVE_PATH), "an old save is set aside")
+	gs.new_game()
+	gs.save_was_reset = false
+	gs._set_aside_old_save()
+	_check(not gs.save_was_reset and gs.load_game(), "a new save is kept")

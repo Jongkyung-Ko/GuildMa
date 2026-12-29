@@ -4,6 +4,9 @@ extends Control
 
 const FieldScript := preload("res://scripts/guildwar/guildwar_field.gd")
 const SpeechScript := preload("res://scripts/guildwar/guildwar_speech.gd")
+const HudLayerScript := preload("res://scripts/guildwar/guildwar_hud_layer.gd")
+const WarmupScript := preload("res://scripts/guildwar/guildwar_warmup.gd")
+const MEADOW := preload("res://assets/backgrounds/guildwar/meadow.jpg")
 const HudScript := preload("res://scripts/guildwar/guildwar_hud.gd")
 
 var village_id := ""
@@ -11,6 +14,8 @@ var level := 0
 var field = null
 var speech = null
 var hud = null
+var warmup = null
+var ground: TextureRect = null
 var picked: Array = []
 
 var _rows: Array = []
@@ -33,6 +38,7 @@ func _ready() -> void:
 		if bool(row.has_lord) and str(row.reason) == "":
 			picked = [row.id]
 	_build_setup()
+	_begin_warmup()
 
 
 func _place(node: Control, left: float, top: float, right: float, bottom: float, anchors := [0.0, 0.0, 1.0, 1.0]) -> void:
@@ -115,6 +121,20 @@ func _build_setup() -> void:
 	_refresh_setup()
 
 
+## Start loading while the player is still choosing: opponents first, then every party that can come.
+func _begin_warmup() -> void:
+	warmup = WarmupScript.new()
+	add_child(warmup)
+	for party in GuildwarSetup.opponent_parties(GameState, village_id):
+		for m in party.members:
+			warmup.add_member(m)
+	for row in _rows:
+		if str(row.reason) == "":
+			for m in row.members:
+				warmup.add_member(m)
+				warmup.add_face(m)
+
+
 func _toggle_party(pid: String) -> void:
 	if picked.has(pid):
 		picked.erase(pid)
@@ -136,25 +156,47 @@ func _refresh_setup() -> void:
 
 
 func start_battle() -> void:
-	if GuildwarSetup.start_block_reason(_rows, picked) != "" or level <= 0:
+	if field != null or _start_btn == null or GuildwarSetup.start_block_reason(_rows, picked) != "" or level <= 0:
 		return
 	var parties: Array = []
 	for row in _rows: ## Rows keep the lord's party first.
 		if picked.has(row.id):
 			parties.append({"members": row.members, "label": row.label})
-	_setup_layer.queue_free()
-	_setup_layer = null
+	_start_btn.disabled = true
+	for pid in _pick_buttons:
+		_pick_buttons[pid].disabled = true
 	GameState.grant_starter_basic_potions(3) ## Same starter potions as the siege tray.
+	warmup.add_hud()
+	## Prepare behind the party screen, one small piece per frame.
+	while not warmup.is_done():
+		_start_btn.text = "전투 준비 중… %d%%" % int(warmup.progress() * 70.0)
+		await get_tree().process_frame
 	field = FieldScript.new()
+	field.visible = false
 	add_child(field)
-	field.setup(parties, GuildwarSetup.opponent_parties(GameState, village_id), _field_rect())
+	var steps: Array = field.setup_steps(parties, GuildwarSetup.opponent_parties(GameState, village_id), _field_rect())
+	for i in range(steps.size()):
+		steps[i].call()
+		_start_btn.text = "전투 준비 중… %d%%" % int(70.0 + 30.0 * (i + 1) / steps.size())
+		await get_tree().process_frame
+	ground = TextureRect.new()
+	ground.texture = MEADOW
+	ground.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ground.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ground)
+	_fit_ground()
+	move_child(ground, 0)
 	speech = SpeechScript.new()
 	add_child(speech)
 	speech.setup(field)
 	speech.left_edge = HudScript.left_width(get_viewport_rect().size) + 8.0
 	hud = HudScript.new()
-	add_child(hud)
+	add_child(HudLayerScript.new(hud))
 	hud.setup(field, GameState.guild_name, "%s Lv.%d" % [_enemy_name, level], "%s 길드전" % _village_name, FieldScript.PARTY_COLORS)
+	_setup_layer.queue_free()
+	_setup_layer = null
+	field.visible = true
 	hud.order_pressed.connect(_on_order)
 	hud.policy_pressed.connect(func(policy): field.set_lord_policy("atk", policy))
 	hud.all_front_pressed.connect(func(): field.order_all_front("atk"))
@@ -198,8 +240,18 @@ func _field_rect() -> Rect2:
 	return Rect2(left + 34, HudScript.TOP_H + 100, view.x - left - 68, view.y - HudScript.TOP_H - HudScript.BOTTOM_H - 124)
 
 
+## Fill the view from the left edge, where the side panel hides the empty part of the picture.
+func _fit_ground() -> void:
+	var view := get_viewport_rect().size
+	var art := MEADOW.get_size()
+	var k := maxf(view.x / art.x, view.y / art.y)
+	ground.position = Vector2.ZERO
+	ground.size = art * k
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED and field != null:
+	if what == NOTIFICATION_RESIZED and speech != null:
+		_fit_ground()
 		field.rect = _field_rect()
 		speech.left_edge = HudScript.left_width(get_viewport_rect().size) + 8.0
 
@@ -207,13 +259,19 @@ func _notification(what: int) -> void:
 # --- Result ---
 
 func _on_finished(kind: String, reason: String) -> void:
+	if kind == "victory":
+		GameState.mark_guildwar_won(village_id)
 	var hurt: int = GameState.mark_members_injured(field.fallen_ids("atk"), "길드전")
 	await get_tree().create_timer(1.6).timeout
 	var title: String = {"victory": "승리", "defeat": "패배", "retreat": "퇴각"}[kind]
 	var body := reason
 	if hurt > 0:
 		body += "\n빈사 %d명은 의무실에서 치료해야 합니다." % hurt
-	_dialog = _popup(title, body, [["나가기", _leave]])
+	var actions: Array = [["세계 지도로", _leave]]
+	if kind == "victory":
+		body += "\n이제 %s에 들어갈 수 있습니다." % _village_name
+		actions.append(["마을 입장", func(): SceneRouter.go_village_town(village_id)])
+	_dialog = _popup(title, body, actions)
 
 
 func _popup(title: String, body: String, actions: Array) -> Control:
@@ -257,3 +315,6 @@ func _close_dialog() -> void:
 
 func _leave() -> void:
 	SceneRouter.go_world_map()
+	## Come back to the map with this village selected, also in the elf and orc worlds.
+	get_tree().root.set_meta("world_map_view_id", GameState.world_id_for_village(village_id))
+	get_tree().root.set_meta("world_map_select_id", village_id)

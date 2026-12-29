@@ -191,7 +191,7 @@ func _on_debug_toggled(on: bool) -> void:
 		GameState.set_debug_mode(on)
 	_sync_debug_check()
 	if on:
-		_info.text = "디버그 모드: 모든 장소 입장, 아군 부활, 금화·명성 최대."
+		_info.text = "디버그 모드: 장소 제한 해제(마을은 길드전 승리 필요), 아군 부활, 금화·명성 최대."
 	else:
 		_info.text = "디버그 모드를 껐습니다. 금화·명성은 그대로입니다."
 	if AudioManager:

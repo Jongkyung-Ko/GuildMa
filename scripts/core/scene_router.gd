@@ -37,6 +37,9 @@ func go_title() -> void:
 
 
 func go_town() -> void:
+	## A loaded save may not have opened the village visited before loading.
+	if GameState != null and not GameState.is_village_open(GameState.current_village_town_id()):
+		get_tree().root.set_meta("village_town_id", "elderwood")
 	current_facility = ""
 	get_tree().root.set_meta("hub_kind", "town")
 	# If a hunt session is still marked active (edge paths), clear re-entry spawn.
@@ -73,6 +76,10 @@ func go_home_town() -> void:
 func go_village_town(village_id: String) -> void:
 	if village_id == "":
 		village_id = "elderwood"
+	var locked := GameState.village_lock_reason(village_id) if GameState != null else ""
+	if locked != "":
+		GameState.emit_message(locked, true)
+		return
 	get_tree().root.set_meta("village_town_id", village_id)
 	go_town()
 
@@ -108,7 +115,7 @@ func go_siege(castle_id: String = "", village_id: String = "") -> void:
 	get_tree().change_scene_to_file(SIEGE)
 
 
-## Guild war for one village. Reached only from debug mode until village entry is gated.
+## Guild war for one village. Winning it opens the village.
 func go_guildwar(village_id: String) -> void:
 	current_facility = ""
 	get_tree().root.set_meta("guildwar_village_id", village_id)
@@ -315,6 +322,9 @@ func _village_local_entry_gate(village_id: String) -> Dictionary:
 	## Hunt/dungeon for a village may only start while visiting that village.
 	if GameState == null:
 		return {"ok": false, "reason": "GameState 없음"}
+	var locked := GameState.village_lock_reason(village_id)
+	if locked != "":
+		return {"ok": false, "reason": locked}
 	if GameState.is_debug_mode():
 		return {"ok": true}
 	var here := GameState.current_village_town_id()
@@ -382,6 +392,9 @@ func _go_village_special(village_id: String) -> Dictionary:
 	var link: Dictionary = GameState.get_village_boss_link(village_id)
 	if link.is_empty():
 		return {"ok": false, "reason": "마을 연계 데이터 없음"}
+	var locked := GameState.village_lock_reason(village_id)
+	if locked != "":
+		return {"ok": false, "reason": locked}
 	if not GameState.is_debug_mode() and not bool(link.get("open", false)):
 		return {"ok": false, "reason": "아직 개방되지 않은 거점입니다."}
 	var eid := str(link.get("encounter_id", ""))
