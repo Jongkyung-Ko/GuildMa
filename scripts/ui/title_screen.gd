@@ -1,5 +1,7 @@
 extends Control
 
+const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
+
 var _toast: Label
 
 
@@ -79,18 +81,29 @@ func _on_new_game() -> void:
 	# Ensure BGM unlock even if the first click was only handled as a GUI press.
 	if AudioManager:
 		AudioManager.unlock_audio()
-	GameState.new_game()
+	## A new game takes the first empty slot. When all are used the player picks one to replace.
+	var slot := GameState.first_empty_slot()
+	if slot == 0:
+		SaveSlotPanelScript.open(self, "new").slot_chosen.connect(_start_new_game)
+	else:
+		_start_new_game(slot)
+
+
+func _start_new_game(slot: int) -> void:
+	GameState.new_game(slot)
 	SceneRouter.go_town()
 
 
 func _on_continue() -> void:
 	if AudioManager:
 		AudioManager.unlock_audio()
-	if GameState.load_game():
+	SaveSlotPanelScript.open(self, "load").slot_chosen.connect(_load_slot)
+
+
+## A failed load says why through message_emitted.
+func _load_slot(slot: int) -> void:
+	if GameState.load_game(slot):
 		SceneRouter.go_town()
-	else:
-		_toast.text = "저장 데이터가 없습니다."
-		_toast.add_theme_color_override("font_color", UIStyle.DANGER)
 
 
 func _on_message(text: String, is_error: bool) -> void:

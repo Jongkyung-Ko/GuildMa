@@ -1,16 +1,17 @@
 extends Control
 
-## Confirmation overlay for disbanding a party or dismissing a guild member.
+## Confirmation overlay for disbanding a party, dismissing a guild member or overwriting a save.
 
 var _title := ""
 var _message := ""
 var _confirm_text := ""
+var _cancel_text := ""
 var _allowed := true
 var _on_confirm: Callable
 var _closed := false
 
 
-static func open(parent: Control, title: String, message: String, confirm_text: String, allowed: bool, on_confirm: Callable) -> Control:
+static func open(parent: Control, title: String, message: String, confirm_text: String, allowed: bool, on_confirm: Callable, cancel_text: String = "취소") -> Control:
 	var old := parent.get_node_or_null("GuildConfirmDialog")
 	if old != null:
 		parent.remove_child(old)
@@ -20,6 +21,7 @@ static func open(parent: Control, title: String, message: String, confirm_text: 
 	dialog._title = title
 	dialog._message = message
 	dialog._confirm_text = confirm_text
+	dialog._cancel_text = cancel_text
 	dialog._allowed = allowed
 	dialog._on_confirm = on_confirm
 	parent.add_child(dialog)
@@ -82,7 +84,7 @@ func _ready() -> void:
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 12)
 	vb.add_child(actions)
-	var cancel := _make_button("취소" if _allowed else "닫기", false, dense)
+	var cancel := _make_button(_cancel_text if _allowed else "닫기", false, dense)
 	cancel.name = "ConfirmCancel"
 	cancel.pressed.connect(close)
 	actions.add_child(cancel)
