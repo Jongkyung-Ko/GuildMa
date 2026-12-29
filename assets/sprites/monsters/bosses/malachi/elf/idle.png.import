@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/idle.png-8ef8526ced9971d3034d3485bc743b61.cte
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.75
+compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

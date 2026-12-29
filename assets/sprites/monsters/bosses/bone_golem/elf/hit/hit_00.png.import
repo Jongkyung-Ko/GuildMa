@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/hit_00.png-ced1eba808add5092200d3fbbb7a1aa4.c
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.75
+compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

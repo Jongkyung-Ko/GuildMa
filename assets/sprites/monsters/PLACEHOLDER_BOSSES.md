@@ -39,6 +39,6 @@ python3 tools/build_boss_world_variants.py --boss vorak --world orc
 - `tools/boss_world_variant_anchors.py` holds the hand-marked eye, head, shoulder and chest points per frame.
   If a human frame changes, update its anchors first, then rebuild.
 - `SpriteFactory.boss_world_art_dir()` picks the folder from the `elf_` / `orc_` boss id and falls back to the human art.
-- The body is drawn at 0.94 on the canvas and shown at ×1.17 in combat, so it ends up 1.1× the human boss.
+- The body is drawn at 0.94 on the canvas and shown at ×1.064 in combat, so it ends up the same size as the human boss.
 
 Still missing: dedicated skill frames (all but `demon_king`) and skill VFX art.

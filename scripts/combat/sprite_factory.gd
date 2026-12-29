@@ -8,8 +8,8 @@ extends RefCounted
 const PIVOT_PATH := "res://data/combat/sprite_pivots.json"
 const BOSS_ART_DIR := "res://assets/sprites/monsters/bosses"
 ## Elf and orc art draws the body at 0.94 to leave room for horns and aura
-## (tools/build_boss_world_variants.py ART_SCALE). 0.94 x 1.17 = body 1.1x the human boss.
-const WORLD_BOSS_DISPLAY_SCALE := 1.17
+## (tools/build_boss_world_variants.py ART_SCALE). 0.94 x 1.064 = same body size as the human boss.
+const WORLD_BOSS_DISPLAY_SCALE := 1.064
 
 static var _pivot_cache: Dictionary = {}
 static var _ally_cache: Dictionary = {}

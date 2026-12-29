@@ -63,7 +63,7 @@ func _run() -> void:
 				_check(sf.get_frame_count(anim) == hf.get_frame_count(anim), "- %s %s count" % [wid, anim])
 				_check(sf.get_frame_texture(anim, 0).resource_path.begins_with(dir), "- %s %s art" % [wid, anim])
 			var ratio: float = a._art_fit_scale / human._art_fit_scale
-			_check(is_equal_approx(ratio, factory.WORLD_BOSS_DISPLAY_SCALE), "%s actor uses its art, scale x%.2f" % [wid, ratio])
+			_check(is_equal_approx(ratio, factory.WORLD_BOSS_DISPLAY_SCALE), "%s actor uses its art, scale x%.3f" % [wid, ratio])
 			a.queue_free()
 		human.queue_free()
 	for id in ["demon_king", "volcano_warden"]:
