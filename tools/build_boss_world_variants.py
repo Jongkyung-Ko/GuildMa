@@ -316,18 +316,18 @@ def build(boss: str, world: str, key: str, src: Path, dst: Path) -> None:
         over(out, rgb("#1fae6c"), blur(ring, 5) * 0.75 * life * fade)
         over(out, rgb("#b9ffdc"), ring * 0.62 * life * fade)
         soft = blur(np.maximum(shape, shift(shape, 10)), 15)
-        over(out, rgb("#1c9c63"), soft * (0.30 + 0.55 * tex) * 0.80 * life * fade)
+        over(out, rgb("#1c9c63"), soft * (0.30 + 0.55 * tex) * 0.40 * life * fade)
     else:
         lift = np.maximum(shift(shape, 14), 0.7 * shift(shape, 34))
         smoke = blur(lift, 16) * smooth(0.36, 0.72, tex)
-        over(out, rgb("#2a211f"), smoke * 0.85 * life * fade)
+        over(out, rgb("#2a211f"), smoke * 0.42 * life * fade)
         heat = blur(shape, 12) * (0.35 + 0.65 * tex)
-        over(out, rgb("#9c230c"), heat * 0.62 * life * fade)
+        over(out, rgb("#9c230c"), heat * 0.31 * life * fade)
 
     # Thin rim light, then a thick dark outline.
     firm = to_arr(to_img(shape).filter(ImageFilter.MedianFilter(5)))
     firm = np.minimum(firm * 1.4, 1.0)
-    over(out, rgb(w["rim"]), blur(to_arr(to_img(firm).filter(ImageFilter.MaxFilter(9))), 2.2) * 0.62 * life)
+    over(out, rgb(w["rim"]), blur(to_arr(to_img(firm).filter(ImageFilter.MaxFilter(5))), 2.2) * 0.35 * life)
     over(out, rgb(w["outline"]), blur(to_arr(to_img(firm).filter(ImageFilter.MaxFilter(5))), 0.7))
 
     if hcol is not None:
@@ -380,10 +380,10 @@ def build(boss: str, world: str, key: str, src: Path, dst: Path) -> None:
 
 
 def seed_import(png: Path) -> None:
-    """New files only: import as lossy WebP 0.75 so 242 frames stay light in the web download."""
+    """New files only: import as lossy WebP 0.90 so 242 frames stay light in the web download."""
     cfg = png.with_name(png.name + ".import")
     if not cfg.exists():
-        cfg.write_text('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=1\ncompress/lossy_quality=0.75\n')
+        cfg.write_text('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=1\ncompress/lossy_quality=0.9\n')
 
 
 def main() -> None:

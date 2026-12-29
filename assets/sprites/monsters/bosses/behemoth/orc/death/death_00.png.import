@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/death_00.png-a4f32018dfe0b0a2ee53a6d1a7577754
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.75
+compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

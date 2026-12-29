@@ -142,10 +142,8 @@ func _add_building(host: Node, b: Dictionary) -> void:
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.size = hit
-	# Painted town art already shows most buildings. The infirmary has no distinct
-	# building on the plate, so keep that marker visible.
-	var always_show := str(b["id"]) == "infirmary"
-	sprite.modulate = Color(1, 1, 1, 0.94) if always_show else Color(1, 1, 1, 0.15)
+	# Painted town art already shows the buildings; the sprite only lights up on hover.
+	sprite.modulate = Color(1, 1, 1, 0.15)
 	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(sprite)
 
@@ -243,8 +241,7 @@ func _set_facility_hover(facility_id: String, hovered: bool) -> void:
 			if nested is ColorRect:
 				(nested as ColorRect).color = Color(0.95, 0.82, 0.35, 0.18) if hovered else Color(0.05, 0.07, 0.12, 0.0)
 			elif nested is TextureRect:
-				var shown := 0.94 if facility_id == "infirmary" else 0.15
-				(nested as TextureRect).modulate = Color(1.1, 1.05, 0.95, 0.92) if hovered else Color(1, 1, 1, shown)
+				(nested as TextureRect).modulate = Color(1.1, 1.05, 0.95, 0.92) if hovered else Color(1, 1, 1, 0.15)
 	var tag := _nameplates.get(facility_id) as Button
 	if tag:
 		_apply_nameplate_style(tag, hovered)
