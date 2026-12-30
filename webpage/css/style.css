@@ -484,3 +484,16 @@ html[lang="zh-CN"] .eyebrow { letter-spacing:.08em; }
  .track-eq { visibility:hidden !important; }
  .track-eq i { animation:none !important; }
 }
+
+/* Expandable lord legends */
+#story .scene-img-portrait + .card-body { display:flex; flex:1; flex-direction:column; }
+#story .scene-legend { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; min-width:0; }
+#story .scene-legend summary { cursor:pointer; padding:4px 24px 4px 0; position:relative; list-style:none; }
+#story .scene-legend summary::-webkit-details-marker { display:none; }
+#story .scene-legend summary::after { content:"+"; position:absolute; right:2px; top:50%; transform:translateY(-50%); color:var(--gold-bright); font-size:22px; line-height:1; }
+#story .scene-legend[open] summary::after { content:"−"; }
+#story .scene-legend summary:focus-visible { outline:2px solid var(--gold-bright); outline-offset:4px; }
+#story .scene-legend-label { display:block; color:var(--gold); font-size:12px; line-height:1.5; }
+#story .scene-legend-title { display:block; margin-top:3px; color:var(--text); font-size:15px; font-weight:700; line-height:1.5; overflow-wrap:anywhere; }
+#story .scene-legend > p { margin-top:10px; line-height:1.75; overflow-wrap:break-word; }
+html[lang="zh-CN"] #story .scene-legend { word-break:normal; }
