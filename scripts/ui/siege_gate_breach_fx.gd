@@ -4,6 +4,12 @@ extends Node2D
 ## mode "dust" is a smaller hit puff (no orange flash) reused on structure chips.
 
 const LIFE_SEC := 1.7
+## Soft discs baked by tools/build_soft_disc_atlas.py: cells 0-5 by opacity, cell 7 solid.
+const DISCS := preload("res://assets/sprites/vfx/dust/soft_discs.png")
+const DISC_CELL := 256.0
+const DISC_RADIUS := 126.0
+const SOFT_RINGS := 8.0
+const SOLID_CELL := Rect2(DISC_CELL * 3.0, DISC_CELL, DISC_CELL, DISC_CELL)
 
 var mode: String = "breach"
 var _t := 0.0
@@ -11,11 +17,21 @@ var _life_sec := LIFE_SEC
 var _puffs: Array = []
 var _flecks: Array = []
 var _dust_only := false
+## When set, a finished puff returns to this list instead of being freed.
+var pool = null
 
 
 func _ready() -> void:
 	z_as_relative = false
 	z_index = 40
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	restart()
+
+
+func restart() -> void:
+	_t = 0.0
+	_puffs.clear()
+	_flecks.clear()
 	_dust_only = mode == "dust"
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -24,7 +40,9 @@ func _ready() -> void:
 		_spawn_dust(rng)
 	else:
 		_spawn_breach(rng)
+	visible = true
 	set_process(true)
+	queue_redraw()
 
 
 func _spawn_breach(rng: RandomNumberGenerator) -> void:
@@ -78,7 +96,12 @@ func _process(delta: float) -> void:
 	_t += delta
 	queue_redraw()
 	if _t >= _life_sec:
-		queue_free()
+		if pool == null:
+			queue_free()
+			return
+		visible = false
+		set_process(false)
+		(pool as Array).append(self)
 
 
 func _draw() -> void:
@@ -117,13 +140,17 @@ func _draw() -> void:
 		var vel: Vector2 = fleck.vel
 		var pos := vel * _t + Vector2(0, 180.0 * _t * _t)
 		var shade := float(fleck.shade)
-		draw_circle(pos, float(fleck.size) * (1.0 - u * 0.4), Color(shade, shade * 0.85, shade * 0.7, 0.85 * (1.0 - u)))
+		_draw_disc(pos, float(fleck.size) * (1.0 - u * 0.4), SOLID_CELL, Color(shade, shade * 0.85, shade * 0.7, 0.85 * (1.0 - u)))
 
 
 func _draw_soft(pos: Vector2, radius: float, color: Color) -> void:
-	## Stacked discs: the rim stays faint and the center builds up to color.a.
-	var rings := 8
-	var step := color.a / float(rings)
-	for i in range(rings, 0, -1):
-		var t := float(i) / float(rings)
-		draw_circle(pos, radius * t, Color(color.r, color.g, color.b, step))
+	## Same look as eight stacked discs of color.a / 8, drawn as one textured quad.
+	var cell := clampi(roundi((color.a - 0.10) / 0.15), 0, 5)
+	var region := Rect2(DISC_CELL * float(cell % 4), DISC_CELL * float(cell / 4), DISC_CELL, DISC_CELL)
+	color.a = 1.0 - pow(1.0 - color.a / SOFT_RINGS, SOFT_RINGS)
+	_draw_disc(pos, radius, region, color)
+
+
+func _draw_disc(pos: Vector2, radius: float, region: Rect2, color: Color) -> void:
+	var half := radius * DISC_CELL * 0.5 / DISC_RADIUS
+	draw_texture_rect_region(DISCS, Rect2(pos.x - half, pos.y - half, half * 2.0, half * 2.0), region, color)

@@ -97,11 +97,14 @@ var _breach_patches: Dictionary = {}
 var _zoom_in_btn: Button = null
 var _zoom_out_btn: Button = null
 var _zoom_label: Label = null
+## Loads sprite and skill pictures during deployment, so the first casts do not stall the fight.
+var _warmup: Node = null
 
 const SidePanelsScript := preload("res://scripts/ui/siege_side_panels.gd")
 const BattleScript := preload("res://scripts/ui/siege_battle.gd")
 const DeployScript := preload("res://scripts/ui/siege_deploy_panel.gd")
 const FieldScript := preload("res://scripts/ui/siege_field.gd")
+const WarmupScript := preload("res://scripts/guildwar/guildwar_warmup.gd")
 const ZoneOverlayScript := preload("res://scripts/ui/siege_zone_overlay.gd")
 
 
@@ -456,12 +459,29 @@ func _build_ui() -> void:
 	_build_timer_hud()
 	_build_tower_hud()
 	_build_troop_hud()
+	_begin_warmup()
 	_end_dialog = AcceptDialog.new()
 	_end_dialog.title = "SIEGE_SIEGE_RESULT"
 	_end_dialog.confirmed.connect(_leave_to_map)
 	_end_dialog.canceled.connect(_leave_to_map)
 	add_child(_end_dialog)
 	_toast(_battle.log_line)
+
+
+func _begin_warmup() -> void:
+	_warmup = WarmupScript.new()
+	add_child(_warmup)
+	var members: Array = [_battle.lord, _battle.def_lord.get("source", {})]
+	members.append_array(_battle.roster)
+	for gate in _battle.defenders:
+		for unit in _battle.defenders[gate]:
+			members.append(unit.get("source", {}))
+	members.append_array(_battle.occupying_reserves)
+	for m in members:
+		if typeof(m) == TYPE_DICTIONARY and not m.is_empty():
+			_warmup.add_member(m)
+	for fx in ["hit", "slash", "magic", "heal"]:
+		_warmup.add_fx(fx)
 
 
 func _place_crop(src: Image, node_name: String, src_rect: Rect2i, pos: Vector2) -> void:
@@ -1175,14 +1195,16 @@ func _refresh_timer_hud() -> void:
 	if str(_battle.outcome) != "" or bool(_battle.started):
 		text = _battle.time_text()
 	_timer_label.text = text
+	var color: Color = UIStyle.GOLD_BRIGHT
 	if str(_battle.outcome) == "lose":
-		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
+		color = UIStyle.DANGER
 	elif str(_battle.outcome) == "win":
-		_timer_label.add_theme_color_override("font_color", UIStyle.OK)
+		color = UIStyle.OK
 	elif bool(_battle.started) and _battle.remaining_sec() <= 60.0:
-		_timer_label.add_theme_color_override("font_color", UIStyle.DANGER)
-	else:
-		_timer_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+		color = UIStyle.DANGER
+	## Setting the same color again would still restyle the label.
+	if not _timer_label.has_theme_color_override("font_color") or _timer_label.get_theme_color("font_color") != color:
+		_timer_label.add_theme_color_override("font_color", color)
 
 
 func _check_battle_outcome() -> void:

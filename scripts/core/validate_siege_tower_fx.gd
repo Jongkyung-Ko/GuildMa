@@ -108,6 +108,10 @@ func _run() -> void:
 	else:
 		_pass("siege_tower arrow sprites=%d" % fly)
 
+	## Hit puffs are only made where the camera can see them.
+	scene.call("_camera_center_on", eng.position)
+	await process_frame
+	await process_frame
 	var hp_before := float(eng.hp)
 	eng.take_damage(40.0, null, {"ranged": true})
 	await process_frame
@@ -253,6 +257,7 @@ func _test_keep_shots(field, battle, actors: Node) -> void:
 	battle.gate_hp["중문"] = 0.0
 	field.commands["중문"] = "공격"
 	field.fighting = true
+	field.get_parent().call("_camera_center_on", Vector2(2154, 1446))
 	for leftover in actors.get_children():
 		var n := str(leftover.name)
 		if leftover is CombatProjectile or n.begins_with("HitDust") or n.begins_with("EngineBreachFx"):

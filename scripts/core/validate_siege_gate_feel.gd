@@ -183,6 +183,8 @@ class MockField extends Node:
 	var show_nameplates: bool = false
 	var show_hp_bars: bool = false
 	var view_rect := Rect2(0, 0, 4000, 3000)
+	var live_rect := view_rect
+	var has_view: bool = true
 
 	func fighters_on(_gate: String) -> Array:
 		return fighters
@@ -213,6 +215,10 @@ class MockField extends Node:
 
 	func set_context(_f) -> void:
 		pass
+
+	func apply_lane_multipliers(f) -> void:
+		f._lane_attack = 1.0
+		f._lane_taken = 1.0
 
 	func attack_mul_for(_f) -> float:
 		return 1.0
