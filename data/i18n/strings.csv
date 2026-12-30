@@ -394,8 +394,8 @@ GAME_EXP_G_FAME,%s %s %s — EXP %d · %dG · 명성 %d,%s %s %s — EXP %d · %
 GAME_FLOOR_IS_STILL_LOCKED,%d층은 아직 잠겨 있습니다.,Floor %d is still locked.,第%d层尚未解锁。
 GAME_F_CLEARED,%s %d층 클리어,%s F%d cleared,%s 第%d层通关
 GAME_HUNTING_GROUND_DATA_NOT_FOUND,사냥터 정보를 찾을 수 없습니다.,Hunting ground data not found.,找不到狩猎场信息。
-GAME_ENEMY_LV, · 적 Lv +%d, · enemy Lv +%d, · 敌人 Lv +%d
-GAME_EXPLORING_SEED,%s 탐험을 시작합니다. (seed %d%s),Exploring %s. (seed %d%s),开始探索 %s。(seed %d%s)
+GAME_ENEMY_LV,적 Lv +%d,enemy Lv +%d,敌人 Lv +%d
+GAME_EXPLORING,%s 탐험을 시작합니다.%s,Exploring %s.%s,开始探索 %s。%s
 GAME_EXPLORING_FROM_THE_ENTRANCE,%s 입구에서 탐험을 시작합니다.,Exploring %s from the entrance.,从 %s 入口开始探索。
 GAME_CONTINUING_THE_EXPLORATION_OF,%s 탐험을 이어갑니다.,Continuing the exploration of %s.,继续探索 %s。
 GAME_CLEARED_TARGET_BOSS_MAP_RESET_NEXT,%s 클리어 (목표 보스) — 맵 초기화 · 다음 입장 적 Lv +%d,%s cleared (target boss) — map reset · next entry enemy Lv +%d,%s 通关(目标首领)— 地图重置 · 下次进入敌人 Lv +%d

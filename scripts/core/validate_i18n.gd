@@ -45,6 +45,7 @@ func _run() -> void:
 		and I18n.t("등급상승물약") == "Rank-Up Potion" and I18n.t("COMMON_MANA_STONE_WORKSHOP") == "Mana Stone Workshop")
 	_check("data names inside a format", "%s x%d" % I18n.a(["마석", 3]) == "Mana Stone x3")
 
+	_check_hunt_seed()
 	await _check_siege()
 	await _check_open_screens()
 
@@ -64,6 +65,27 @@ func _run() -> void:
 		FileAccess.open(I18n.CONFIG, FileAccess.WRITE).store_buffer(before)
 	print("=== I18N RESULT: %s ===" % ("PASS" if _failed == 0 else "FAIL (%d)" % _failed))
 	quit(0 if _failed == 0 else 1)
+
+
+## The map seed is for testing: only debug mode shows it. The enemy level note always stays.
+func _check_hunt_seed() -> void:
+	var gs := root.get_node("GameState")
+	var said: Array = []
+	var listen := func(text: String, _is_error: bool): said.append(text)
+	gs.message_emitted.connect(listen)
+	for lang in ["ko", "en", "zh_CN"]:
+		I18n.set_language(lang)
+		for debug in [false, true]:
+			for bonus in [0, 2]:
+				gs.new_game(1)
+				gs.hunt_progress["beginner_forest"] = {"level_bonus": bonus}
+				gs.debug_mode = debug
+				said.clear()
+				gs.start_hunt_run("beginner_forest", true)
+				var text := "" if said.is_empty() else str(said.back())
+				_check("hunt start message: %s" % text, text != "" and text.contains("seed") == debug and text.contains("+2") == (bonus == 2))
+	gs.debug_mode = false
+	gs.message_emitted.disconnect(listen)
 
 
 ## A running siege is not rebuilt; its texts are swapped in place under the settings.

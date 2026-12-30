@@ -72,6 +72,17 @@
 | 카르갈 | Kargal | 卡尔加尔 |
 | 굴단 | Guldan | 古尔丹 |
 
+## 고정 표기 — 그림 속 길드원
+
+공성 그림(`siege_ui_layout_ref.png`, `right_battle_ref.png`)에만 나오는 이름이다. 그림에는 영어로 넣는다.
+
+| 한국어 | English | 中文 |
+|---|---|---|
+| 카일 | Kyle | 凯尔 |
+| 앨린 | Aylin | 艾琳 |
+| 로난 | Ronan | 罗南 |
+| 케이 | Kay | 凯伊 |
+
 ## 고정 표기 — 보스
 
 | 한국어 | English | 中文 |

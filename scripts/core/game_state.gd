@@ -4555,10 +4555,13 @@ func start_hunt_run(hunt_id: String, force_new: bool = false, spawn_at_start: bo
 		hunt_progress[hunt_id] = prog
 		save_game()
 		state_changed.emit()
-		var bonus_note := ""
+		var notes: PackedStringArray = []
+		if debug_mode: ## The map seed only helps to replay a map while testing.
+			notes.append("seed %d" % seed_v)
 		if kept_bonus > 0:
-			bonus_note = tr("GAME_ENEMY_LV") % kept_bonus
-		emit_message(tr("GAME_EXPLORING_SEED") % I18n.a([str(def.get("name", hunt_id)), seed_v, bonus_note]))
+			notes.append(tr("GAME_ENEMY_LV") % kept_bonus)
+		var note := "" if notes.is_empty() else " (%s)" % " · ".join(notes)
+		emit_message(tr("GAME_EXPLORING") % I18n.a([str(def.get("name", hunt_id)), note]))
 		return map
 	# Resume existing map (cleared rooms + layout kept).
 	var map_resume: Dictionary = prog.get("map", {})
