@@ -80,6 +80,21 @@
 
   function fail(row) {
     if (!row || row !== current) return;
+    const src = audio.getAttribute("src");
+    const next = window.GuildMediaFallback && window.GuildMediaFallback(src);
+    if (next) {
+      audio.src = next;
+      const promise = audio.play();
+      if (promise) promise.catch(err => {
+        if (err && err.name === "AbortError") return;
+        if (audio.getAttribute("src") !== next) return;
+        fail(row);
+      });
+      render();
+      return;
+    }
+    // Ignore a second notification from the original CDN request while the fallback loads.
+    if (src && src === (window.GuildMediaFallback && window.GuildMediaFallback(row.dataset.audio)) && !audio.error && !audio.paused) return;
     const note = row.querySelector(".track-error");
     note.textContent = window.GuildI18n ? window.GuildI18n.translate("이 브라우저에서는 재생할 수 없어요") : "이 브라우저에서는 재생할 수 없어요";
     note.hidden = false;
@@ -105,12 +120,14 @@
         audio.src = row.dataset.audio;
       }
       const requested = row;
+      const requestedSrc = audio.getAttribute("src");
       try {
         const promise = audio.play();
         render();
         if (promise) {
           promise.catch(err => {
             if (current !== requested) return;
+            if (audio.getAttribute("src") !== requestedSrc) return;
             if (err && err.name === "AbortError") {
               render();
               return;

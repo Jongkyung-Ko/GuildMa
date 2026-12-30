@@ -313,8 +313,15 @@
           const frame = new Image();
           frame.crossOrigin = "anonymous";
           const url = base + "/attack/attack_" + String(n).padStart(2, "0") + ".png";
-          frame.onload = () => resolve(url);
-          frame.onerror = () => reject(new Error("Boss frame unavailable"));
+          frame.onload = () => resolve(currentUrl);
+          let currentUrl = url;
+          frame.onerror = () => {
+            const next = window.GuildMediaFallback && window.GuildMediaFallback(currentUrl);
+            if (next) {
+              currentUrl = next;
+              frame.src = next;
+            } else reject(new Error("Boss frame unavailable"));
+          };
           frame.src = url;
         }));
         const promise = Promise.all(frames).catch(() => {
@@ -329,7 +336,10 @@
     all("#bosses .boss, #bosses .boss-final").forEach(card => {
       const img = card.querySelector("img");
       if (!img) return;
-      const original = img.getAttribute("src") || "";
+      const initial = img.getAttribute("src") || "";
+      const original = initial.startsWith("https://raw.githubusercontent.com/Jongkyung-Ko/GuildMa/main/")
+        ? "https://cdn.jsdelivr.net/gh/Jongkyung-Ko/GuildMa@main/" + initial.slice("https://raw.githubusercontent.com/Jongkyung-Ko/GuildMa/main/".length)
+        : initial;
       const match = original.match(/^(https:\/\/cdn\.jsdelivr\.net\/gh\/Jongkyung-Ko\/GuildMa@main\/assets\/sprites\/monsters\/bosses\/([a-z0-9_]+)(?:\/(?:elf|orc))?)\/idle\.png$/);
       if (!match || !known.has(match[2])) return;
 
@@ -338,7 +348,9 @@
         token++;
         clearTimeout(timer);
         timer = 0;
-        if (img.getAttribute("src") !== original) img.setAttribute("src", original);
+        const desired = initial !== original ? initial
+          : window.GuildMediaFallback ? window.GuildMediaFallback.preferred(original) : original;
+        if (img.getAttribute("src") !== desired) img.setAttribute("src", desired);
         card.classList.remove("fx-attacking");
         busy = false;
       }
