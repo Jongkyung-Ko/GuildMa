@@ -718,18 +718,11 @@ FACILITY_ACCEPT,수락,Accept,接受
 FACILITY_GATE,%s 성문,%s Gate,%s 城门
 FACILITY_ONLY_THIS_TOWNS_HUNTING_GROUND_AND,"이 마을에 연결된 사냥터와 던전만 입장할 수 있습니다. 사냥터는 미로(동서남북), 던전은 위/아래 층으로 더 깊이 들어갑니다. 다른 마을은 세계 지도로 이동 후 성문을 이용하세요.","Only this town's hunting ground and dungeon open here. Hunting grounds are mazes (N, E, S, W); dungeons go deeper floor by floor. For other towns, travel on the world map and use their gate.",只能进入与本村相连的狩猎场和地下城。狩猎场是迷宫(东南西北)，地下城则逐层深入。其他村庄请通过世界地图前往后使用其城门。
 FACILITY_NO_HUNTING_GROUND_OR_DUNGEON_DATA,이 마을의 사냥터·던전 데이터가 없습니다.,No hunting ground or dungeon data for this town.,没有本村的狩猎场和地下城数据。
-FACILITY_SPECIAL_BOSS_ENCOUNTERS,특수 보스 조우 (단독),Special boss encounters,特殊首领遭遇 (单独)
-FACILITY_VORAK_RIFT_ENCOUNTER,보락 — 균열 조우,Vorak — Rift Encounter,沃拉克 — 裂隙遭遇
-FACILITY_MORGANA_SANCTUM,모르가나 — 성소,Morgana — Sanctum,莫甘娜 — 圣所
-FACILITY_CHALLENGE,도전,Challenge,挑战
-FACILITY_YOU_CANT_CHALLENGE_THIS_YET,아직 도전할 수 없습니다.,You can't challenge this yet.,还不能挑战。
 FACILITY_DESIGN_TOWN,%s  ·  설계 마을 %d,%s  ·  design town %d,%s  ·  设计村庄 %d
 FACILITY_HUNTING_GROUND_LV,사냥터  %s  Lv.%d–%d,Hunting Ground  %s  Lv.%d–%d,狩猎场  %s  Lv.%d–%d
 FACILITY_CLEARED_TIMES, (+%d · %d회 클리어), (+%d · cleared %d times), (+%d · 通关%d次)
 FACILITY_ENTER,입장,Enter,进入
 FACILITY_DUNGEON_BOSS_LV,던전  %s  보스 Lv.%d,Dungeon  %s  Boss Lv.%d,地下城  %s  首领 Lv.%d
-FACILITY_BATTLE_TEST_NO_MAZE,전투 시험 (미로 없음),Battle test (no maze),战斗测试 (无迷宫)
-FACILITY_SET_OUT,출정,Set Out,出征
 COMMON_CANCEL,취소,Cancel,取消
 COMMON_PARTY_DUTIES,파티 업무,Party Duties,队伍业务
 COMMON_SETTINGS,설정,Settings,设置
@@ -1078,7 +1071,6 @@ SIEGE_ZOOM,확대 +,Zoom +,放大 +
 SIEGE_ZOOM_IN,지도 확대,Zoom in,放大地图
 SIEGE_ZOOM_2,축소 −,Zoom −,缩小 −
 SIEGE_ZOOM_OUT,지도 축소,Zoom out,缩小地图
-SIEGE_HELP_TAP_THE_SIDE_PANELS_DRAG,도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵,Help — tap the side panels / drag the map / minimap,帮助 — 点击左右面板 / 拖动地图 / 小地图
 COMMON_CANT_SWAP,교체할 수 없습니다,Can't swap,无法替换
 SIEGE_OPEN_A_GATE_AND_DESTROY_THE,성문을 열고 중앙 탑을 파괴하면 승리합니다. 제한 시간 10분.,Open a gate and destroy the central tower to win. 10-minute limit.,打开城门并摧毁中央塔即可获胜。限时10分钟。
 SIEGE_CENTRAL_TOWER_HP,중앙 탑 HP,Central Tower HP,中央塔 HP

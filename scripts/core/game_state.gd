@@ -120,6 +120,8 @@ const GUILD_PARTY_KINDS := ["hunt", "train", "defend"]
 const GUILD_PARTY_MAX := {"hunt": 5, "train": 5, "defend": 5}
 const PARTY_SIZE_MAX := 5
 const PARTY_DUTY_MIN := 4
+const FORMATION_FRONT_JOBS := ["lord", "tank", "dps"]
+const FORMATION_BACK_JOBS := ["healer", "mage"]
 const PARTY_DUTIES := ["hunt", "mission", "dungeon", "train"]
 ## Guild-wide even split. Defend stays a manual assignment.
 const EVEN_DUTY_CYCLE := ["train", "hunt", "mission", "dungeon"]
@@ -2842,8 +2844,8 @@ func fill_party_from_unassigned(party_id: String, announce: bool = true) -> bool
 		if announce:
 			emit_message(tr("GAME_NO_UNASSIGNED_MEMBERS"), true)
 		return false
-	ids.append_array(picked)
-	if not set_guild_party(pid, ids):
+	var slots := _auto_fill_formation_slots(_reconcile_party_slots(party, ids), picked)
+	if not set_guild_party(pid, slots, true, true):
 		return false
 	if announce:
 		emit_message(tr("GAME_ADDED_UNASSIGNED_MEMBERS") % I18n.a([guild_party_label(pid), picked.size()]))
@@ -2873,9 +2875,8 @@ func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
 		var picked := _pick_balanced_ids(pool, PARTY_SIZE_MAX - ids.size())
 		if picked.is_empty():
 			continue
-		ids.append_array(picked)
-		party["member_ids"] = ids
-		_store_party_slots(party, _reconcile_party_slots(party, ids))
+		var slots := _auto_fill_formation_slots(_reconcile_party_slots(party, ids), picked)
+		_store_auto_formation(party, slots)
 		placed += picked.size()
 	var created := 0
 	while not pool.is_empty():
@@ -2886,7 +2887,7 @@ func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
 		if picked_new.is_empty():
 			break
 		var party_new := _party_by_id(pid)
-		party_new["member_ids"] = picked_new
+		_store_auto_formation(party_new, _auto_formation_slots(picked_new))
 		created += 1
 		placed += picked_new.size()
 	_sync_hunt_in_party_flags()
@@ -3613,7 +3614,7 @@ func auto_form_all_parties(announce: bool = true) -> bool:
 	guild_party_list = []
 	for i in formed.size():
 		var party := _blank_party("p%d" % (i + 1))
-		party["member_ids"] = formed[i]
+		_store_auto_formation(party, _auto_formation_slots(formed[i]))
 		guild_party_list.append(party)
 	if guild_party_list.is_empty():
 		guild_party_list.append(_blank_party("p1"))
@@ -3626,6 +3627,78 @@ func auto_form_all_parties(announce: bool = true) -> bool:
 		state_changed.emit()
 		emit_message(tr("GAME_AUTO_SETUP_DONE_PARTIES") % guild_party_list.size())
 	return true
+
+
+## Shared front/back classification for auto formation and 진형 변경.
+func formation_row_for_job(job: String) -> String:
+	if job in FORMATION_FRONT_JOBS:
+		return "front"
+	if job in FORMATION_BACK_JOBS:
+		return "back"
+	return ""
+
+
+func _store_auto_formation(party: Dictionary, slots: Array) -> void:
+	party["member_ids"] = _compact_party_slots(slots)
+	_store_party_slots(party, slots)
+
+
+## Arrange selected members without changing who was selected.
+func _auto_formation_slots(ids: Array) -> Array:
+	return _auto_fill_formation_slots(["", "", "", "", ""], ids)
+
+
+func _auto_fill_formation_slots(existing: Array, picked: Array) -> Array:
+	var front: Array = []
+	var healers: Array = []
+	var back: Array = []
+	var other: Array = []
+	for raw in picked:
+		var mid := str(raw)
+		var job := str(get_member_by_id(mid).get("job", ""))
+		var row := formation_row_for_job(job)
+		if job == "lord":
+			front.push_front(mid)
+		elif row == "front":
+			front.append(mid)
+		elif job == "healer":
+			healers.append(mid)
+		elif row == "back":
+			back.append(mid)
+		else:
+			other.append(mid)
+	return _auto_place_formation_slots(existing.duplicate(), front, healers, back, other)
+
+
+func _place_formation_member(slots: Array, mid: String, indices: Array) -> bool:
+	for i in indices:
+		if str(slots[i]) == "":
+			slots[i] = mid
+			return true
+	return false
+
+
+func _auto_place_formation_slots(slots: Array, front: Array, healers: Array, back: Array, other: Array) -> Array:
+	while slots.size() < PARTY_SIZE_MAX:
+		slots.append("")
+	var overflow_healers: Array = []
+	var overflow_back: Array = []
+	var overflow_front: Array = []
+	## Healers take back slots first, starting with back-left (slot 4).
+	for mid in healers:
+		if not _place_formation_member(slots, str(mid), [3, 4]):
+			overflow_healers.append(mid)
+	for mid in back:
+		if not _place_formation_member(slots, str(mid), [3, 4]):
+			overflow_back.append(mid)
+	for mid in front:
+		if not _place_formation_member(slots, str(mid), [0, 1, 2]):
+			overflow_front.append(mid)
+	for mid in overflow_front + overflow_back + other + overflow_healers:
+		var row := formation_row_for_job(str(get_member_by_id(str(mid)).get("job", "")))
+		var order: Array = [3, 4, 0, 1, 2] if row == "back" else [0, 1, 2, 3, 4]
+		_place_formation_member(slots, str(mid), order)
+	return _trim_party_slots(slots)
 
 
 func _pick_balanced_ids(pool: Array, need: int) -> Array:

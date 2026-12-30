@@ -160,12 +160,17 @@ func _run() -> void:
 	await settle()
 	check(scene.get("_siege_menu") != null and scene.get("_siege_menu").visible and not field.fighting, "general settings return to paused siege menu")
 
+	check((scene.get("_siege_menu") as Node).find_child("Retreat", true, false) == null, "siege menu has no retreat button")
+	check(button(scene, "Retreat") != null and button(scene, "Retreat").is_visible_in_tree(), "fixed retreat button is visible")
+	await click(button(scene, "CloseMenu"))
 	await click(button(scene, "Retreat"))
+	check(not field.fighting and battle.clock_paused, "retreat confirmation pauses battle")
 	check(bool(scene.get("_retreat_confirming")), "retreat asks for confirmation")
 	await save("retreat")
 	await click(button(scene, "RetreatCancel"))
 	check(not bool(scene.get("_retreat_confirming")) and str(battle.outcome) == "" and not field.fighting, "cancel retreat keeps paused battle")
 
+	await click(button(scene, "CloseMenu"))
 	await click(button(scene, "Retreat"))
 	current_scene = scene
 	await click(button(scene, "RetreatConfirm"))

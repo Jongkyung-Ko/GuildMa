@@ -43,9 +43,6 @@ const DETAIL_PORTRAIT := {
 const JOB_KO := {
 	"lord": "COMMON_LORD_2", "tank": "COMMON_TANK", "dps": "COMMON_DPS", "healer": "COMMON_HEALER", "mage": "COMMON_MAGE",
 }
-const FRONT_JOBS := ["lord", "tank", "dps"]
-const BACK_JOBS := ["healer", "mage"]
-
 const ICON_PARTY := "res://assets/ui/party/summary_icons/icon_party.png"
 const ICON_COMBAT := "res://assets/ui/party/summary_icons/icon_combat.png"
 const ICON_FRONT := "res://assets/icons/job/job_tank.png"
@@ -1669,9 +1666,10 @@ func _on_reorder_formation() -> void:
 	for mid in _draft_members():
 		var m: Dictionary = GameState.get_member_by_id(str(mid))
 		var job := str(m.get("job", ""))
-		if job in FRONT_JOBS and front.size() < 3:
+		var row: String = GameState.formation_row_for_job(job)
+		if row == "front" and front.size() < 3:
 			front.append(str(mid))
-		elif job in BACK_JOBS and back.size() < 2:
+		elif row == "back" and back.size() < 2:
 			back.append(str(mid))
 		else:
 			other.append(str(mid))
@@ -1717,7 +1715,7 @@ func _update_summary_labels() -> void:
 			front_n += 1
 		else:
 			back_n += 1
-		if job in BACK_JOBS and i < 3:
+		if GameState.formation_row_for_job(job) == "back" and i < 3:
 			pass
 	_update_live_cp()
 	if _lbl_front:
