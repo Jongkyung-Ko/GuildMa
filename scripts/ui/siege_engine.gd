@@ -16,10 +16,15 @@ const ATTACK_FRAME_SEC := 0.10
 const RELEASE_FRAME := 3
 const PROJECTILE_FLIGHT_SEC := 0.62
 const IMPACT_HOLD_SEC := 0.36
-const BODY_SCALE := Vector2(0.55, 0.55)
-## Trebuchet draws at 70% of the shared engine size.
-const TREBUCHET_SCALE := Vector2(0.385, 0.385)
+## Display only. Shared engines draw at 0.55 * 0.475 so the median engine stands about
+## 120% of a typical fighter's on-screen height. Combat values do not use these.
+const BODY_SCALE := Vector2(0.26125, 0.26125)
+## Trebuchet art is drawn smaller already; 0.385 * 0.645 brings it to about the same 120%.
+const TREBUCHET_SCALE := Vector2(0.2483, 0.2483)
 const PROJ_SCALE := Vector2(0.62, 0.62)
+## Chrome and shot origins were placed for the old body size; follow the new display scale.
+const CHROME_SCALE := 0.475
+const TREBUCHET_CHROME_SCALE := 0.645
 ## Art throws toward local left. Offset is the sling side of the 384px body at BODY_SCALE.
 const SLING_SIDE := 36.0
 const SLING_LIFT := -48.0
@@ -110,13 +115,14 @@ func _build_visual(item: Dictionary) -> void:
 		_sprite.texture = _tex_move
 	else:
 		var stub := ColorRect.new()
-		stub.size = Vector2(64, 64)
-		stub.position = Vector2(-32, -32)
+		stub.size = Vector2(64, 64) * _chrome_scale()
+		stub.position = Vector2(-32, -32) * _chrome_scale()
 		stub.color = Color(0.85, 0.55, 0.2, 0.95)
 		add_child(stub)
 	add_child(_sprite)
 	_label = Label.new()
-	_label.position = Vector2(-70, -78)
+	var chrome := _chrome_scale()
+	_label.position = Vector2(-70, -78.0 * chrome - 24.0 * (1.0 - chrome))
 	_label.size = Vector2(140, 24)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override("font_size", 14)
@@ -127,14 +133,14 @@ func _build_visual(item: Dictionary) -> void:
 	add_child(_label)
 	if hp_max > 0.0:
 		_hp_bg = ColorRect.new()
-		_hp_bg.position = Vector2(-56, -52)
-		_hp_bg.size = Vector2(112, 8)
+		_hp_bg.position = Vector2(-56.0 * chrome, -52.0 * chrome - 8.0 * (1.0 - chrome) - 24.0 * (1.0 - chrome))
+		_hp_bg.size = Vector2(112.0 * chrome, 8)
 		_hp_bg.color = Color(0.08, 0.07, 0.06, 0.88)
 		_hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_hp_bg)
 		_hp_fill = ColorRect.new()
-		_hp_fill.position = Vector2(-54, -50)
-		_hp_fill.size = Vector2(108, 4)
+		_hp_fill.position = Vector2(-54.0 * chrome, -50.0 * chrome - 8.0 * (1.0 - chrome) - 24.0 * (1.0 - chrome))
+		_hp_fill.size = Vector2(108.0 * chrome, 4)
 		_hp_fill.color = Color(0.92, 0.72, 0.28, 0.98)
 		_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_hp_fill)
@@ -157,6 +163,12 @@ func _load_frames(paths) -> Array:
 		if tex != null:
 			out.append(tex)
 	return out
+
+
+func _chrome_scale() -> float:
+	if item_id == "siege_trebuchet":
+		return TREBUCHET_CHROME_SCALE
+	return CHROME_SCALE
 
 
 func _body_scale() -> Vector2:
@@ -246,9 +258,9 @@ func take_damage(amount: float, _attacker = null, _opts: Dictionary = {}) -> voi
 	if _sprite:
 		_sprite.modulate = Color(1.9, 1.7, 1.45, 1.0)
 	var host: Node = get_parent()
-	CombatFx.spawn_number(host if host else self, global_position + Vector2(0, -36), int(round(amount)), "damage")
+	CombatFx.spawn_number(host if host else self, global_position + Vector2(0, -36.0 * _chrome_scale()), int(round(amount)), "damage")
 	if field != null and field.has_method("spawn_structure_dust"):
-		field.spawn_structure_dust(position + Vector2(0, -24), str(get_instance_id()))
+		field.spawn_structure_dust(position + Vector2(0, -24.0 * _chrome_scale()), str(get_instance_id()))
 	if hp <= 0.0:
 		_collapse()
 
@@ -257,7 +269,7 @@ func _refresh_hp_chrome() -> void:
 	if _hp_fill == null:
 		return
 	var ratio := 0.0 if hp_max <= 0.0 else clampf(hp / hp_max, 0.0, 1.0)
-	_hp_fill.size.x = 108.0 * ratio
+	_hp_fill.size.x = 108.0 * _chrome_scale() * ratio
 	_hp_fill.color = Color(0.92, 0.72, 0.28, 0.98) if ratio > 0.35 else Color(0.92, 0.32, 0.28, 0.98)
 
 
@@ -408,7 +420,7 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 	var shot_scale := PROJ_SCALE
 	if _projectile_kind in ["bolt", "arrow"]:
 		shot_scale = Vector2(0.95, 0.95)
-	proj.scale = shot_scale
+	proj.scale = shot_scale * _chrome_scale()
 	proj.z_as_relative = false
 	proj.z_index = 28
 	proj.modulate = Color(1, 1, 1, 1)
@@ -446,12 +458,12 @@ func _sling_point() -> Vector2:
 	if item_id == "siege_tower":
 		## Archers stand on the ladder deck, not at the wheel sling.
 		var side := 1.0 if _facing_right else -1.0
-		return position + Vector2(side * 14.0, -118.0)
+		return position + Vector2(side * 14.0, -118.0) * _chrome_scale()
 	if absf(to_gate.x) <= 16.0:
 		## 중문: gate is above the engine, so the stone leaves upward.
-		return position + Vector2(0.0, (SLING_LIFT - 10.0) * _sling_scale())
+		return position + Vector2(0.0, (SLING_LIFT - 10.0) * _sling_scale() * _chrome_scale())
 	var side := 1.0 if _facing_right else -1.0
-	return position + Vector2(side * SLING_SIDE * _sling_scale(), SLING_LIFT * _sling_scale())
+	return position + Vector2(side * SLING_SIDE * _sling_scale(), SLING_LIFT * _sling_scale()) * _chrome_scale()
 
 
 func _update_projectile_flight(t: float, state: Dictionary) -> void:
@@ -487,13 +499,13 @@ func _spawn_impact_vfx(aim: Vector2) -> void:
 	var fx := Sprite2D.new()
 	fx.centered = true
 	fx.texture = _tex_projectile
-	fx.scale = PROJ_SCALE * 0.2
+	fx.scale = PROJ_SCALE * 0.2 * _chrome_scale()
 	fx.z_index = z_index + 2
 	fx.modulate = Color(1, 1, 1, 0.95)
 	host.add_child(fx)
 	fx.position = aim
 	var tw := fx.create_tween()
-	tw.tween_property(fx, "scale", PROJ_SCALE * 1.15, IMPACT_HOLD_SEC * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(fx, "scale", PROJ_SCALE * 1.15 * _chrome_scale(), IMPACT_HOLD_SEC * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(fx, "modulate:a", 0.0, IMPACT_HOLD_SEC).set_delay(IMPACT_HOLD_SEC * 0.25)
 	tw.tween_callback(fx.queue_free)
 
@@ -506,14 +518,14 @@ func _flash_impact(world_pos: Vector2) -> void:
 	var flash := Sprite2D.new()
 	flash.centered = true
 	flash.texture = _tex_projectile
-	flash.scale = PROJ_SCALE * 0.55
+	flash.scale = PROJ_SCALE * 0.55 * _chrome_scale()
 	flash.modulate = Color(1.0, 0.92, 0.55, 0.9)
 	flash.z_as_relative = false
 	flash.z_index = 30
 	host.add_child(flash)
 	flash.position = world_pos
 	var tw := flash.create_tween()
-	tw.tween_property(flash, "scale", PROJ_SCALE * 0.9, 0.12)
+	tw.tween_property(flash, "scale", PROJ_SCALE * 0.9 * _chrome_scale(), 0.12)
 	tw.parallel().tween_property(flash, "modulate:a", 0.0, 0.18)
 	tw.tween_callback(flash.queue_free)
 

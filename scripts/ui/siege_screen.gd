@@ -1644,8 +1644,8 @@ func _build_bottom_live() -> void:
 	_bottom_jobs = {
 		"tank": _make_bottom_digit(Rect2(700, 866, 26, 30), "0"),
 		"dps": _make_bottom_digit(Rect2(842, 866, 26, 30), "0"),
-		"healer": _make_bottom_digit(Rect2(988, 866, 26, 30), "0"),
-		"mage": _make_bottom_digit(Rect2(1132, 866, 26, 30), "0"),
+		"healer": _make_bottom_digit(Rect2(984, 866, 26, 30), "0"),
+		"mage": _make_bottom_digit(Rect2(1128, 866, 26, 30), "0"),
 	}
 	_refresh_bottom_live()
 
