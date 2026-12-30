@@ -9,7 +9,12 @@
 .promo-scene { border-bottom:1px solid var(--line); background:var(--bg); }
 .promo-copy { width:min(1180px, calc(100% - 64px)); margin:0 auto; padding:56px 0 28px; text-align:center; }
 .promo-copy h2 { margin:0; }
-.promo-video { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; background:#07080d; }
+.promo-shots { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; width:min(1180px, calc(100% - 64px)); margin:0 auto 56px; }
+.promo-shots a { display:block; cursor:zoom-in; }
+.promo-shots img { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; border:1px solid var(--line); border-radius:3px; background:#07080d; }
+@media (min-width:1100px) {
+  .promo-shots { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+}
 .promo-cta .actions { margin-top:8px; }
 #trailer-sound[aria-pressed="true"] { background:var(--gold); color:#17140c; }
 @media (max-width:800px) {
@@ -19,5 +24,6 @@
   .promo-hero-actions { margin-top:20px; width:100%; max-width:300px; }
   .promo-copy { width:calc(100% - 32px); padding:36px 0 18px; }
   .promo-copy h2 { font-size:28px; }
+  .promo-shots { width:calc(100% - 32px); grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-bottom:36px; }
 }
 html[lang="en"] .promo-line { display:block; }
