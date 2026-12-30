@@ -1,5 +1,7 @@
 extends Node
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal state_changed
 signal message_emitted(text: String, is_error: bool)
 signal guild_roster_removed
@@ -348,7 +350,7 @@ func new_game(slot: int = 1) -> void:
 	if debug_mode:
 		_apply_debug_resources()
 	save_game()
-	emit_message("새 게임을 시작합니다. 마을에 오신 것을 환영합니다.")
+	emit_message(tr("GAME_A_NEW_GAME_BEGINS_WELCOME_TO"))
 	state_changed.emit()
 
 
@@ -433,7 +435,7 @@ func time_text() -> String:
 
 
 func _format_time(s: String, d: int, h: int, m: int) -> String:
-	return "%s %d일 %02d:%02d" % [s, d, h, m]
+	return tr("GAME_DAY") % I18n.a([s, d, h, m])
 
 
 func member_count_text() -> String:
@@ -782,10 +784,10 @@ func sell_price_of(item_id: String) -> int:
 func sell_item(item_id: String, qty: int = 1, enhance: int = 0) -> bool:
 	var item := get_item(item_id)
 	if item.is_empty():
-		emit_message("존재하지 않는 아이템입니다.", true)
+		emit_message(tr("GAME_THAT_ITEM_DOESNT_EXIST"), true)
 		return false
 	if not remove_item(item_id, qty, enhance):
-		emit_message("판매할 아이템이 부족합니다.", true)
+		emit_message(tr("GAME_NOT_ENOUGH_ITEMS_TO_SELL"), true)
 		return false
 	var unit := sell_price_of(item_id)
 	# Enhanced gear sells slightly higher.
@@ -795,7 +797,7 @@ func sell_item(item_id: String, qty: int = 1, enhance: int = 0) -> bool:
 	add_gold(gained)
 	reconcile_equipment_ownership()
 	var enh_txt := (" +%d" % enhance) if enhance > 0 else ""
-	emit_message("%s%s x%d 판매 (+%d G)" % [item.get("name"), enh_txt, qty, gained])
+	emit_message(tr("GAME_SOLD_X_G") % I18n.a([item.get("name"), enh_txt, qty, gained]))
 	save_game()
 	return true
 
@@ -854,21 +856,21 @@ func enhance_item(item_id: String, current_enhance: int = 0, sockets: Array = []
 	var result := {"ok": false, "success": false, "new_enhance": current_enhance, "sockets": sockets, "message": ""}
 	var item := get_item(item_id)
 	if item.is_empty() or not can_enhance_item(item_id):
-		result["message"] = "강화할 수 없는 아이템입니다."
+		result["message"] = tr("GAME_THIS_ITEM_CANT_BE_ENHANCED")
 		emit_message(result["message"], true)
 		return result
 	if current_enhance >= enhance_max_level():
-		result["message"] = "이미 최대 강화 단계입니다."
+		result["message"] = tr("GAME_ALREADY_AT_THE_MAXIMUM_ENHANCEMENT")
 		emit_message(result["message"], true)
 		return result
 	var sock_filter = sockets if not sockets.is_empty() else null
 	if inventory_qty(item_id, current_enhance, sock_filter) <= 0:
-		result["message"] = "보유하지 않은 장비입니다."
+		result["message"] = tr("GAME_YOU_DONT_OWN_THAT_GEAR")
 		emit_message(result["message"], true)
 		return result
 	var gold_cost := enhance_gold_cost(current_enhance)
 	if gold < gold_cost:
-		result["message"] = "골드가 부족합니다."
+		result["message"] = tr("GAME_NOT_ENOUGH_GOLD")
 		emit_message(result["message"], true)
 		return result
 	var mats := enhance_materials_for(current_enhance)
@@ -881,7 +883,7 @@ func enhance_item(item_id: String, current_enhance: int = 0, sockets: Array = []
 			need = int(m.get("alt_qty", need))
 			have = inventory_qty(mid)
 		if have < need:
-			result["message"] = "강화 재료가 부족합니다."
+			result["message"] = tr("GAME_NOT_ENOUGH_ENHANCEMENT_MATERIALS")
 			emit_message(result["message"], true)
 			return result
 	# Capture sockets from the stack we are about to consume.
@@ -894,7 +896,7 @@ func enhance_item(item_id: String, current_enhance: int = 0, sockets: Array = []
 				break
 	# Consume costs first.
 	if not spend_gold(gold_cost):
-		result["message"] = "골드가 부족합니다."
+		result["message"] = tr("GAME_NOT_ENOUGH_GOLD")
 		return result
 	for m2 in mats:
 		var mid2 := str(m2.get("id", ""))
@@ -906,7 +908,7 @@ func enhance_item(item_id: String, current_enhance: int = 0, sockets: Array = []
 	if not remove_item(item_id, 1, current_enhance, sock_filter):
 		# rollback gold roughly
 		gold += gold_cost
-		result["message"] = "장비 차감에 실패했습니다."
+		result["message"] = tr("GAME_COULDNT_TAKE_THE_GEAR")
 		emit_message(result["message"], true)
 		state_changed.emit()
 		return result
@@ -924,23 +926,23 @@ func enhance_item(item_id: String, current_enhance: int = 0, sockets: Array = []
 		result["success"] = true
 		result["new_enhance"] = new_level
 		result["sockets"] = out_sock
-		result["message"] = "%s 강화 성공! (+%d → +%d)" % [item.get("name"), current_enhance, new_level]
+		result["message"] = tr("GAME_ENHANCED") % I18n.a([item.get("name"), current_enhance, new_level])
 		emit_message(result["message"])
 	else:
 		match fail_rule:
 			"destroy":
-				result["message"] = "%s 강화 실패… 장비가 파괴되었습니다." % item.get("name")
+				result["message"] = tr("GAME_ENHANCEMENT_FAILED_THE_GEAR_WAS_DESTROYED") % I18n.a(item.get("name"))
 				out_sock = []
 			"downgrade":
 				new_level = maxi(0, current_enhance - 1)
 				out_sock = ensure_socket_array(item_id, new_level, preserved)
 				add_item(item_id, 1, new_level, out_sock)
-				result["message"] = "%s 강화 실패… (+%d → +%d)" % [item.get("name"), current_enhance, new_level]
+				result["message"] = tr("GAME_ENHANCEMENT_FAILED") % I18n.a([item.get("name"), current_enhance, new_level])
 			_:
 				new_level = current_enhance
 				out_sock = ensure_socket_array(item_id, new_level, preserved)
 				add_item(item_id, 1, new_level, out_sock)
-				result["message"] = "%s 강화 실패… 단계는 유지됩니다. (+%d)" % [item.get("name"), new_level]
+				result["message"] = tr("GAME_ENHANCEMENT_FAILED_LEVEL_KEPT") % I18n.a([item.get("name"), new_level])
 		result["ok"] = true
 		result["success"] = false
 		result["new_enhance"] = new_level
@@ -958,55 +960,55 @@ func socket_gem_into_item(item_id: String, enhance: int, sockets: Array, gem_id:
 	var result := {"ok": false, "sockets": sockets, "message": ""}
 	var item := get_item(item_id)
 	if item.is_empty() or not can_enhance_item(item_id):
-		result["message"] = "함입할 수 없는 장비입니다."
+		result["message"] = tr("GAME_THIS_GEAR_CANT_BE_SOCKETED")
 		emit_message(result["message"], true)
 		return result
 	var gem := get_socket_gem(gem_id)
 	if gem.is_empty():
-		result["message"] = "알 수 없는 특수석입니다."
+		result["message"] = tr("GAME_UNKNOWN_GEM")
 		emit_message(result["message"], true)
 		return result
 	var equip_slot := str(item.get("slot", ""))
 	var allowed: Array = gem.get("allowed_slots", []) if typeof(gem.get("allowed_slots", [])) == TYPE_ARRAY else []
 	if not allowed.is_empty() and not allowed.has(equip_slot):
-		result["message"] = "이 장비 슬롯에는 함입할 수 없습니다."
+		result["message"] = tr("GAME_GEMS_DONT_FIT_THIS_GEAR_SLOT")
 		emit_message(result["message"], true)
 		return result
 	var need_slots := socket_slot_count(item_id, enhance)
 	if need_slots <= 0:
-		result["message"] = "이 장비는 특수석 슬롯이 없습니다. (희귀도 부족)"
+		result["message"] = tr("GAME_THIS_GEAR_HAS_NO_GEM_SOCKETS")
 		emit_message(result["message"], true)
 		return result
 	if slot_index < 0 or slot_index >= need_slots:
-		result["message"] = "잘못된 소켓 슬롯입니다."
+		result["message"] = tr("GAME_INVALID_SOCKET")
 		emit_message(result["message"], true)
 		return result
 	var cur := ensure_socket_array(item_id, enhance, sockets)
 	if bool(gem.get("unique", false)):
 		for s in cur:
 			if str(s) == gem_id:
-				result["message"] = "동일 희귀 특수석은 장비당 1개만 함입할 수 있습니다."
+				result["message"] = tr("GAME_ONLY_ONE_OF_THE_SAME_RARE")
 				emit_message(result["message"], true)
 				return result
 	if inventory_qty(item_id, enhance, sockets if not sockets.is_empty() else cur) <= 0 \
 			and inventory_qty(item_id, enhance, null) <= 0:
-		result["message"] = "보유하지 않은 장비입니다."
+		result["message"] = tr("GAME_YOU_DONT_OWN_THAT_GEAR")
 		emit_message(result["message"], true)
 		return result
 	if inventory_qty(gem_id) < 1:
-		result["message"] = "특수석이 부족합니다."
+		result["message"] = tr("GAME_NOT_ENOUGH_GEMS")
 		emit_message(result["message"], true)
 		return result
 	if gold < socket_gold_cost:
-		result["message"] = "골드가 부족합니다."
+		result["message"] = tr("GAME_NOT_ENOUGH_GOLD")
 		emit_message(result["message"], true)
 		return result
 	if not spend_gold(socket_gold_cost):
-		result["message"] = "골드가 부족합니다."
+		result["message"] = tr("GAME_NOT_ENOUGH_GOLD")
 		return result
 	if not remove_item(gem_id, 1, 0):
 		gold += socket_gold_cost
-		result["message"] = "특수석 차감 실패."
+		result["message"] = tr("GAME_COULDNT_TAKE_THE_GEM")
 		emit_message(result["message"], true)
 		state_changed.emit()
 		return result
@@ -1014,7 +1016,7 @@ func socket_gem_into_item(item_id: String, enhance: int, sockets: Array, gem_id:
 	if not remove_item(item_id, 1, enhance, filter):
 		add_item(gem_id, 1)
 		gold += socket_gold_cost
-		result["message"] = "장비 차감 실패."
+		result["message"] = tr("GAME_COULDNT_TAKE_THE_GEAR_2")
 		emit_message(result["message"], true)
 		state_changed.emit()
 		return result
@@ -1024,7 +1026,7 @@ func socket_gem_into_item(item_id: String, enhance: int, sockets: Array, gem_id:
 	var summary := gem_effect_summary(gem_id, equip_slot)
 	result["ok"] = true
 	result["sockets"] = cur
-	result["message"] = "%s에 %s 함입! %s" % [item.get("name"), gem.get("name"), summary]
+	result["message"] = tr("GAME_SOCKETED_WITH") % I18n.a([item.get("name"), gem.get("name"), summary])
 	emit_message(result["message"])
 	save_game()
 	state_changed.emit()
@@ -1035,7 +1037,7 @@ func open_equipment_socket(item_id: String, enhance: int, sockets: Array = []) -
 	## Spend mithril to open 1 socket on common gear (0 → 1). MVP: rarity still gates count;
 	## commons stay 0 unless we temporarily treat as uncommon via inventory flag — skipped.
 	## Reserved for future. Currently returns guidance.
-	var result := {"ok": false, "message": "일반 등급은 슬롯이 없습니다. 고급 이상 장비를 사용하세요."}
+	var result := {"ok": false, "message": tr("GAME_COMMON_GEAR_HAS_NO_SOCKETS_USE")}
 	emit_message(result["message"], true)
 	return result
 
@@ -1099,7 +1101,7 @@ func _normalize_equip_entry(raw) -> Dictionary:
 
 func spend_gold(amount: int) -> bool:
 	if gold < amount:
-		emit_message("골드가 부족합니다.", true)
+		emit_message(tr("GAME_NOT_ENOUGH_GOLD"), true)
 		return false
 	gold -= amount
 	_notify_duty_state_changed()
@@ -1185,19 +1187,19 @@ func _village_scout_cp_bounds(village_id: String) -> Dictionary:
 func recruit_adventurer(adv: Dictionary) -> bool:
 	var adv_id: String = str(adv.get("id", ""))
 	if recruited_ids.has(adv_id) or not get_member_by_id(adv_id).is_empty():
-		emit_message("이미 영입한 모험가입니다.", true)
+		emit_message(tr("GAME_YOU_ALREADY_RECRUITED_THIS_ADVENTURER"), true)
 		return false
 	if members.size() >= int(balance.get("max_members", 50)):
-		emit_message("길드 인원이 가득 찼습니다.", true)
+		emit_message(tr("GAME_THE_GUILD_IS_FULL"), true)
 		return false
 	if dismissed_members.has(adv_id):
 		adv = _dismissed_adventurer(adv_id)
 	elif bool(adv.get("dismissed", false)):
-		emit_message("다시 고용할 모험가를 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_COULDNT_FIND_THAT_ADVENTURER_TO_REHIRE"), true)
 		return false
 	var need_rep := adventurer_req_reputation(adv)
 	if reputation < need_rep:
-		emit_message("명성이 부족합니다. (필요 %d / 현재 %d)" % [need_rep, reputation], true)
+		emit_message(tr("GAME_NOT_ENOUGH_FAME_NEED_HAVE") % [need_rep, reputation], true)
 		return false
 	if dismissed_members.has(adv_id):
 		var restored: Dictionary = (dismissed_members[adv_id] as Dictionary).duplicate(true)
@@ -1206,14 +1208,14 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 		## Update the roster before spending, because spending notifies listeners.
 		var rehire_fee := int(adv.get("contract", 0))
 		if gold < rehire_fee:
-			emit_message("골드가 부족합니다.", true)
+			emit_message(tr("GAME_NOT_ENOUGH_GOLD"), true)
 			return false
 		gold -= rehire_fee
 		dismissed_members.erase(adv_id)
 		members.append(restored)
 		recruited_ids.append(adv_id)
 		ensure_open_party_slot()
-		emit_message("%s 을(를) 다시 영입했습니다." % str(restored.get("name", adv_id)))
+		emit_message(tr("GAME_IS_BACK_IN_THE_GUILD") % I18n.a(str(restored.get("name", adv_id))))
 		save_game()
 		state_changed.emit()
 		return true
@@ -1250,7 +1252,7 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 	members.append(m)
 	recruited_ids.append(adv_id)
 	ensure_open_party_slot()
-	emit_message("%s 을(를) 길드에 영입했습니다." % m["name"])
+	emit_message(tr("GAME_JOINED_THE_GUILD") % I18n.a(m["name"]))
 	save_game()
 	state_changed.emit()
 	return true
@@ -1259,20 +1261,20 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 func buy_item(item_id: String, qty: int = 1) -> bool:
 	var item := get_item(item_id)
 	if item.is_empty():
-		emit_message("존재하지 않는 아이템입니다.", true)
+		emit_message(tr("GAME_THAT_ITEM_DOESNT_EXIST"), true)
 		return false
 	## Design v1.2: prices undecided → do not invent; refuse buy when price is null/missing.
 	if item.get("price", null) == null:
-		emit_message("가격이 미정인 아이템입니다. (설계서 기준)", true)
+		emit_message(tr("GAME_THIS_ITEM_HAS_NO_PRICE_YET"), true)
 		return false
 	if not item_available_in_shop(item):
-		emit_message("이 마을 상점에서는 취급하지 않는 물건입니다.", true)
+		emit_message(tr("GAME_THIS_TOWNS_SHOP_DOESNT_CARRY_THAT"), true)
 		return false
 	var price: int = int(item.get("price", 0)) * qty
 	if not spend_gold(price):
 		return false
 	add_item(item_id, qty)
-	emit_message("%s x%d 구매 완료 (−%d G)" % [item.get("name"), qty, price])
+	emit_message(tr("GAME_BOUGHT_X_G") % I18n.a([item.get("name"), qty, price]))
 	save_game()
 	return true
 
@@ -1331,25 +1333,25 @@ func equip_level_block_reason(member_id: String, item_id: String) -> String:
 	var need := int(get_item(item_id).get("req_level", 0))
 	if int(get_member_by_id(member_id).get("level", 1)) >= need:
 		return ""
-	return "레벨 %d 이상 착용 가능" % need
+	return tr("GAME_REQUIRES_LEVEL") % need
 
 
 func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: Array = []) -> bool:
 	var item := get_item(item_id)
 	var slot: String = str(item.get("slot", ""))
 	if slot == "":
-		emit_message("장착할 수 없는 아이템입니다.", true)
+		emit_message(tr("GAME_THIS_ITEM_CANT_BE_EQUIPPED"), true)
 		return false
 	var sock := ensure_socket_array(item_id, enhance, sockets)
 	var filter = sock if not sock.is_empty() and sockets_signature(sock) != "" else null
 	# Prefer exact socket match; fall back to any stack of this enhance.
 	if inventory_qty(item_id, enhance, filter if filter != null else sockets) <= 0 \
 			and inventory_qty(item_id, enhance) <= 0:
-		emit_message("보유하지 않은 장비입니다.", true)
+		emit_message(tr("GAME_YOU_DONT_OWN_THAT_GEAR"), true)
 		return false
 	var wearer := get_member_by_id(member_id)
 	if wearer.is_empty():
-		emit_message("길드원을 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_MEMBER_NOT_FOUND"), true)
 		return false
 	var worn_here := _normalize_equip_entry(
 		(wearer.get("equipment", {}) as Dictionary).get(slot, "") if typeof(wearer.get("equipment", {})) == TYPE_DICTIONARY else ""
@@ -1361,7 +1363,7 @@ func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: A
 		emit_message(level_block, true)
 		return false
 	if not already and available_equip_qty(item_id, enhance) <= 0:
-		emit_message("남은 %s 이(가) 없습니다. 다른 길드원이 장착 중입니다." % str(item.get("name", item_id)), true)
+		emit_message(tr("GAME_NO_LEFT_OTHER_MEMBERS_ARE_WEARING") % I18n.a(str(item.get("name", item_id))), true)
 		return false
 	# Pull sockets from inventory if caller passed empty.
 	if sockets.is_empty():
@@ -1376,19 +1378,19 @@ func equip_item(member_id: String, item_id: String, enhance: int = 0, sockets: A
 				m["equipment"] = {"weapon": "", "armor": "", "accessory": ""}
 			m["equipment"][slot] = {"id": item_id, "enhance": enhance, "sockets": sock}
 			var enh := (" +%d" % enhance) if enhance > 0 else ""
-			emit_message("%s 에게 %s%s 장착" % [m.get("name"), item.get("name"), enh])
+			emit_message(tr("GAME_EQUIPPED") % I18n.a([m.get("name"), item.get("name"), enh]))
 			var audio := get_node_or_null("/root/AudioManager")
 			if audio and audio.has_method("play_equip"):
 				audio.play_equip()
 			state_changed.emit()
 			save_game()
 			return true
-	emit_message("길드원을 찾을 수 없습니다.", true)
+	emit_message(tr("GAME_MEMBER_NOT_FOUND"), true)
 	return false
 
 
 func train_member(_member_id: String) -> bool:
-	emit_message("훈련장에서는 파티 단위로만 훈련할 수 있습니다.", true)
+	emit_message(tr("GAME_ONLY_WHOLE_PARTIES_CAN_TRAIN_AT"), true)
 	return false
 
 
@@ -1443,11 +1445,11 @@ func party_training_elapsed_min(party_id: String) -> int:
 func party_training_time_text(party_id: String) -> String:
 	if not is_party_training(party_id):
 		return ""
-	return "소요시간 %s · 경과 %s · 남은시간 %s" % [
+	return tr("GAME_TOTAL_ELAPSED_LEFT") % I18n.a([
 		_format_game_minutes(party_training_total_min(party_id)),
 		_format_game_minutes(party_training_elapsed_min(party_id)),
 		_format_game_minutes(party_training_left_min(party_id)),
-	]
+	])
 
 
 func start_party_training(party_id: String) -> bool:
@@ -1455,23 +1457,23 @@ func start_party_training(party_id: String) -> bool:
 	var pid := resolve_party_id(party_id)
 	var party := _party_by_id(pid)
 	if party.is_empty():
-		emit_message("파티를 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_PARTY_NOT_FOUND"), true)
 		return false
 	if is_party_training(pid):
-		emit_message("%s은(는) 이미 훈련 중입니다." % guild_party_label(pid), true)
+		emit_message(tr("GAME_IS_ALREADY_TRAINING") % I18n.a(guild_party_label(pid)), true)
 		return false
 	if str(party.get("duty_status", "")) == "running":
-		emit_message("%s는 업무 중이라 훈련할 수 없습니다." % guild_party_label(pid), true)
+		emit_message(tr("GAME_IS_ON_DUTY_AND_CANT_TRAIN") % I18n.a(guild_party_label(pid)), true)
 		return false
 	if is_mine_party(pid):
-		emit_message("%s는 광산 배치 중이라 훈련할 수 없습니다." % guild_party_label(pid), true)
+		emit_message(tr("GAME_IS_AT_THE_MINE_AND_CANT") % I18n.a(guild_party_label(pid)), true)
 		return false
 	var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
 	if ids.is_empty():
-		emit_message("인원이 없는 파티는 훈련할 수 없습니다.", true)
+		emit_message(tr("GAME_AN_EMPTY_PARTY_CANT_TRAIN"), true)
 		return false
 	if _party_has_injured(ids):
-		emit_message("부상자가 있는 파티는 훈련할 수 없습니다.", true)
+		emit_message(tr("GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT"), true)
 		return false
 	var cost := party_training_cost(pid)
 	if not spend_gold(cost):
@@ -1482,9 +1484,9 @@ func start_party_training(party_id: String) -> bool:
 	party["train_left_min"] = duration
 	save_game()
 	state_changed.emit()
-	emit_message("%s이(가) 훈련을 시작했습니다. 비용 %d G · 소요시간 %s" % [
+	emit_message(tr("GAME_STARTED_TRAINING_COST_G_TIME") % I18n.a([
 		guild_party_label(pid), cost, _format_game_minutes(duration)
-	])
+	]))
 	return true
 
 
@@ -1515,9 +1517,9 @@ func _complete_party_training(party: Dictionary) -> void:
 			leveled += 1
 	party["train_status"] = "idle"
 	party["train_left_min"] = 0
-	emit_message("%s 훈련 완료. %d명이 레벨업했습니다." % [
+	emit_message(tr("GAME_FINISHED_TRAINING_MEMBERS_LEVELED_UP") % I18n.a([
 		guild_party_label(str(party.get("id", ""))), leveled
-	])
+	]))
 	save_game()
 
 
@@ -1574,7 +1576,7 @@ func mark_member_injured(member_id: String, quiet: bool = false) -> bool:
 			return false
 		m["injured"] = true
 		if not quiet:
-			emit_message("%s 가 부상 상태가 되었습니다." % str(m.get("name", member_id)))
+			emit_message(tr("GAME_WAS_INJURED") % I18n.a(str(m.get("name", member_id))))
 			state_changed.emit()
 			save_game()
 		return true
@@ -1595,9 +1597,9 @@ func mark_members_injured(member_ids: Array, reason: String = "") -> int:
 			marked.append(str(m.get("name", mid)))
 	if marked.is_empty():
 		return 0
-	var msg := "%s 부상 — 의무실에서 치료하세요" % ", ".join(marked)
+	var msg := tr("GAME_INJURED_TREAT_THEM_AT_THE_INFIRMARY") % [I18n.join(", ", marked)]
 	if reason != "":
-		msg = "%s · %s" % [reason, msg]
+		msg = "%s · %s" % I18n.a([reason, msg])
 	emit_message(msg)
 	state_changed.emit()
 	save_game()
@@ -1609,27 +1611,27 @@ func heal_member(member_id: String) -> bool:
 	for m in members:
 		if m.get("id") == member_id:
 			if not m.get("injured", false):
-				emit_message("회복이 필요한 상태가 아닙니다.", true)
+				emit_message(tr("GAME_NO_TREATMENT_NEEDED"), true)
 				return false
 			if not spend_gold(cost):
 				return false
 			m["injured"] = false
-			emit_message("%s 가 회복되었습니다 (−%d G)." % [m["name"], cost])
+			emit_message(tr("GAME_RECOVERED_G") % I18n.a([m["name"], cost]))
 			save_game()
 			state_changed.emit()
 			return true
-	emit_message("길드원을 찾을 수 없습니다.", true)
+	emit_message(tr("GAME_MEMBER_NOT_FOUND"), true)
 	return false
 
 
 func heal_all_injured() -> bool:
 	var injured := list_injured_members()
 	if injured.is_empty():
-		emit_message("치료할 부상 길드원이 없습니다.", true)
+		emit_message(tr("GAME_NO_INJURED_MEMBERS_TO_TREAT"), true)
 		return false
 	var cost := injured.size() * heal_gold_cost()
 	if gold < cost:
-		emit_message("골드가 부족합니다. (필요 %d G)" % cost, true)
+		emit_message(tr("GAME_NOT_ENOUGH_GOLD_NEED_G") % cost, true)
 		return false
 	if not spend_gold(cost):
 		return false
@@ -1637,7 +1639,7 @@ func heal_all_injured() -> bool:
 	for m in injured:
 		m["injured"] = false
 		names.append(str(m.get("name", m.get("id", ""))))
-	emit_message("전원 회복 — %s (−%d G)" % [", ".join(names), cost])
+	emit_message(tr("GAME_EVERYONE_RECOVERED_G") % [I18n.join(", ", names), cost])
 	save_game()
 	state_changed.emit()
 	return true
@@ -1671,7 +1673,7 @@ func accept_quest(quest_id: String) -> bool:
 	if not existing.is_empty():
 		if can_replay_mission(quest_id, vid):
 			return restart_mission(quest_id, vid)
-		emit_message("이 마을(%s)에서 이미 수락한 의뢰입니다." % vid, true)
+		emit_message(tr("GAME_YOU_ALREADY_ACCEPTED_THIS_QUEST_IN") % I18n.a(vid), true)
 		return false
 	for q in quest_catalog:
 		if q.get("id") == quest_id:
@@ -1683,15 +1685,15 @@ func accept_quest(quest_id: String) -> bool:
 			aq["mission_run"] = _build_mission_run(aq, 0)
 			_village_quest_list(vid).append(aq)
 			_sync_active_quests_flat()
-			emit_message("의뢰 수락: %s [%s] — 미션 맵 생성 (7칸 · Lv.%d · 보스)" % [
+			emit_message(tr("GAME_QUEST_ACCEPTED_MISSION_MAP_READY_7") % I18n.a([
 				aq.get("name"),
 				vid,
 				int(aq.get("mission_run", {}).get("enemy_level", 1)),
-			])
+			]))
 			state_changed.emit()
 			save_game()
 			return true
-	emit_message("의뢰를 찾을 수 없습니다.", true)
+	emit_message(tr("GAME_QUEST_NOT_FOUND"), true)
 	return false
 
 
@@ -1702,15 +1704,15 @@ func restart_mission(quest_id: String, village_id: String = "") -> bool:
 		vid = "elderwood"
 	var aq := get_active_quest(quest_id, vid)
 	if aq.is_empty():
-		emit_message("이 마을에서 완료한 의뢰가 없습니다.", true)
+		emit_message(tr("GAME_YOU_HAVENT_COMPLETED_THAT_QUEST_IN"), true)
 		return false
 	var clears := int(aq.get("clear_count", 0))
 	var max_c := mission_max_clears()
 	if clears >= max_c:
-		emit_message("이 마을에서 동일 미션은 최대 %d회까지입니다." % max_c, true)
+		emit_message(tr("GAME_EACH_MISSION_CAN_BE_DONE_AT") % max_c, true)
 		return false
 	if str(aq.get("status", "")) != "completed":
-		emit_message("아직 완료하지 않은 미션입니다.", true)
+		emit_message(tr("GAME_YOU_HAVENT_COMPLETED_THIS_MISSION_YET"), true)
 		return false
 	var run = aq.get("mission_run", {})
 	if typeof(run) != TYPE_DICTIONARY or run.is_empty() or bool(run.get("completed", false)):
@@ -1718,12 +1720,12 @@ func restart_mission(quest_id: String, village_id: String = "") -> bool:
 	aq["mission_run"] = run
 	aq["status"] = "active"
 	_write_active_quest(aq)
-	emit_message("미션 재도전: %s — 적 Lv.%d (%d/%d회)" % [
+	emit_message(tr("GAME_MISSION_RETRY_ENEMY_LV") % I18n.a([
 		aq.get("name"),
 		int(run.get("enemy_level", 1)),
 		clears + 1,
 		max_c,
-	])
+	]))
 	state_changed.emit()
 	save_game()
 	return true
@@ -2113,16 +2115,16 @@ func start_mission_combat(quest_id: String, village_id: String = "") -> Dictiona
 	var vid := village_id if village_id != "" else current_village_town_id()
 	var aq := get_active_quest(quest_id, vid)
 	if aq.is_empty():
-		return {"ok": false, "reason": "이 마을에서 수락한 의뢰가 없습니다."}
+		return {"ok": false, "reason": tr("COMMON_YOU_HAVE_NO_ACCEPTED_QUEST_IN")}
 	if str(aq.get("status", "")) == "completed":
-		return {"ok": false, "reason": "이미 완료한 의뢰입니다."}
+		return {"ok": false, "reason": tr("GAME_QUEST_ALREADY_COMPLETED")}
 	var run := ensure_mission_run(quest_id, vid)
 	if run.is_empty():
-		return {"ok": false, "reason": "미션 맵이 없습니다."}
+		return {"ok": false, "reason": tr("GAME_NO_MISSION_MAP")}
 	if bool(run.get("completed", false)):
-		return {"ok": false, "reason": "이미 완료한 미션입니다."}
+		return {"ok": false, "reason": tr("GAME_MISSION_ALREADY_COMPLETED")}
 	if is_party_training(expedition_party_id):
-		return {"ok": false, "reason": "군주파티가 훈련 중입니다."}
+		return {"ok": false, "reason": tr("COMMON_THE_LORDS_PARTY_IS_TRAINING")}
 	active_mission_quest_id = quest_id
 	active_mission_village_id = vid
 	save_game()
@@ -2175,7 +2177,7 @@ func mark_mission_tile_cleared(kills: int = 0) -> Dictionary:
 		if str(run.get("mission_type", "")) == "combat_score":
 			var add := kills * int(run.get("score_per_kill", 10))
 			run["score"] = int(run.get("score", 0)) + add
-			emit_message("미션 스코어 +%d (누적 %d)" % [add, int(run["score"])])
+			emit_message(tr("GAME_MISSION_SCORE_TOTAL") % [add, int(run["score"])])
 		break
 	run["tiles"] = tiles
 	aq["mission_run"] = run
@@ -2201,7 +2203,7 @@ func mission_can_advance() -> bool:
 
 func advance_mission_tile() -> bool:
 	if not mission_can_advance():
-		emit_message("아직 다음 칸으로 갈 수 없습니다.", true)
+		emit_message(tr("GAME_YOU_CANT_GO_TO_THE_NEXT"), true)
 		return false
 	var vid := _mission_session_village()
 	var aq := get_active_quest(active_mission_quest_id, vid)
@@ -2211,7 +2213,7 @@ func advance_mission_tile() -> bool:
 	_write_active_quest(aq)
 	save_game()
 	state_changed.emit()
-	emit_message("미션 전진 — %d/%d칸" % [int(run["current_tile"]), int(run.get("tile_count", 7))])
+	emit_message(tr("GAME_MISSION_ADVANCE_TILE") % [int(run["current_tile"]), int(run.get("tile_count", 7))])
 	return true
 
 
@@ -2231,7 +2233,7 @@ func complete_mission_if_ready() -> Dictionary:
 	var cur := int(run.get("current_tile", 1))
 	var max_t := int(run.get("tile_count", 7))
 	if cur < max_t or not mission_is_tile_cleared(active_mission_quest_id, vid):
-		return {"ok": false, "reason": "아직 최종 보스를 처치하지 않았습니다."}
+		return {"ok": false, "reason": tr("GAME_YOU_HAVENT_DEFEATED_THE_FINAL_BOSS")}
 	var final_tile := mission_current_tile_def(active_mission_quest_id, vid)
 	var boss_id := str(final_tile.get("boss_id", run.get("boss_id", "")))
 	var mult := float(run.get("reward_mult", 1.0))
@@ -2253,13 +2255,13 @@ func complete_mission_if_ready() -> Dictionary:
 	aq["mission_run"] = next_run
 	_write_active_quest(aq)
 	if str(run.get("mission_type", "")) == "combat_score":
-		emit_message("의뢰 완료: %s — +%dG / 명성 %d / 스코어 %d (%d/%d회)" % [
+		emit_message(tr("GAME_QUEST_COMPLETE_G_FAME_SCORE") % I18n.a([
 			qname, gold_gain, rep_gain, score, clears, max_c,
-		])
+		]))
 	else:
-		emit_message("의뢰 완료: %s — +%dG / 명성 %d (%d/%d회)" % [
+		emit_message(tr("GAME_QUEST_COMPLETE_G_FAME") % I18n.a([
 			qname, gold_gain, rep_gain, clears, max_c,
-		])
+		]))
 	active_mission_quest_id = ""
 	active_mission_village_id = ""
 	save_game()
@@ -2296,6 +2298,7 @@ func set_injured_for_test(member_id: String, value: bool = true) -> void:
 
 
 func emit_message(text: String, is_error: bool = false) -> void:
+	text = I18n.t(text)
 	message_log.push_front({"text": text, "error": is_error, "time": time_text()})
 	if message_log.size() > 40:
 		message_log.resize(40)
@@ -2485,14 +2488,14 @@ func load_game(slot: int = 0) -> bool:
 	if slot == 0:
 		slot = current_slot
 	if not FileAccess.file_exists(slot_path(slot)):
-		emit_message("저장 데이터가 없습니다.", true)
+		emit_message(tr("GAME_NO_SAVE_DATA"), true)
 		return false
 	var data := _read_save(slot_path(slot))
 	if data.is_empty():
-		emit_message("저장 파일이 손상되었습니다.", true)
+		emit_message(tr("GAME_THE_SAVE_FILE_IS_DAMAGED"), true)
 		return false
 	if int(data.get("save_version", 1)) < SAVE_VERSION:
-		emit_message("이전 버전의 저장 데이터는 불러올 수 없습니다.", true)
+		emit_message(tr("GAME_SAVES_FROM_OLDER_VERSIONS_CANT_BE"), true)
 		return false
 	current_slot = slot
 	gold = int(data.get("gold", 0))
@@ -2598,7 +2601,7 @@ func load_game(slot: int = 0) -> bool:
 	is_playing = true
 	if debug_mode:
 		_apply_debug_resources()
-	emit_message("게임을 불러왔습니다.")
+	emit_message(tr("GAME_GAME_LOADED"))
 	state_changed.emit()
 	return true
 
@@ -2611,13 +2614,13 @@ const COMBAT_STANCES := ["aggressive", "defensive", "heal_focus", "retreat"]
 func combat_stance_label(stance: String) -> String:
 	match stance:
 		"defensive":
-			return "방어"
+			return tr("COMMON_DEFEND")
 		"heal_focus":
-			return "치유우선"
+			return tr("COMMON_HEAL_FIRST")
 		"retreat":
-			return "후퇴"
+			return tr("COMMON_RETREAT")
 		_:
-			return "공격"
+			return tr("COMMON_ATTACK")
 
 
 func default_combat_stance(member: Dictionary) -> String:
@@ -2815,11 +2818,11 @@ func fill_party_from_unassigned(party_id: String, announce: bool = true) -> bool
 	var party := _party_by_id(pid)
 	if party.is_empty():
 		if announce:
-			emit_message("파티를 찾을 수 없습니다.", true)
+			emit_message(tr("GAME_PARTY_NOT_FOUND"), true)
 		return false
 	if str(party.get("duty_status", "")) == "running" or is_party_training(pid):
 		if announce:
-			emit_message("%s는 업무 중이라 편성을 바꿀 수 없습니다." % guild_party_label(pid), true)
+			emit_message(tr("GAME_IS_ON_DUTY_SO_ITS_MEMBERS") % I18n.a(guild_party_label(pid)), true)
 		return false
 	var ids: Array = []
 	var raw_ids = party.get("member_ids", [])
@@ -2827,23 +2830,23 @@ func fill_party_from_unassigned(party_id: String, announce: bool = true) -> bool
 		ids = raw_ids.duplicate()
 	if ids.size() >= PARTY_SIZE_MAX:
 		if announce:
-			emit_message("%s 인원이 가득 찼습니다." % guild_party_label(pid), true)
+			emit_message(tr("GAME_IS_FULL") % I18n.a(guild_party_label(pid)), true)
 		return false
 	var pool := _sorted_unassigned_pool()
 	if pool.is_empty():
 		if announce:
-			emit_message("미배정 길드원이 없습니다.", true)
+			emit_message(tr("GAME_NO_UNASSIGNED_MEMBERS"), true)
 		return false
 	var picked := _pick_balanced_ids(pool, PARTY_SIZE_MAX - ids.size())
 	if picked.is_empty():
 		if announce:
-			emit_message("미배정 길드원이 없습니다.", true)
+			emit_message(tr("GAME_NO_UNASSIGNED_MEMBERS"), true)
 		return false
 	ids.append_array(picked)
 	if not set_guild_party(pid, ids):
 		return false
 	if announce:
-		emit_message("%s에 미배정 길드원 %d명을 배정했습니다." % [guild_party_label(pid), picked.size()])
+		emit_message(tr("GAME_ADDED_UNASSIGNED_MEMBERS") % I18n.a([guild_party_label(pid), picked.size()]))
 	return true
 
 
@@ -2853,7 +2856,7 @@ func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
 	var pool := _sorted_unassigned_pool()
 	if pool.is_empty():
 		if announce:
-			emit_message("미배정 길드원이 없습니다.", true)
+			emit_message(tr("GAME_NO_UNASSIGNED_MEMBERS"), true)
 		return false
 	var placed := 0
 	for party in guild_party_list:
@@ -2893,11 +2896,11 @@ func assign_unassigned_members_to_parties(announce: bool = true) -> bool:
 	if announce:
 		if not pool.is_empty():
 			var open_id := party_id_with_open_slot()
-			emit_message("%d명을 배치했습니다. %s의 업무가 끝나면 남은 %d명을 배치할 수 있습니다." % [placed, guild_party_label(open_id), pool.size()], true)
+			emit_message(tr("GAME_PLACED_MEMBERS_WHEN_FINISHES_ITS_DUTY") % I18n.a([placed, guild_party_label(open_id), pool.size()]), true)
 		elif created > 0:
-			emit_message("미배정 %d명을 배치하고 파티 %d개를 만들었습니다." % [placed, created])
+			emit_message(tr("GAME_PLACED_UNASSIGNED_MEMBERS_AND_MADE_PARTIES") % [placed, created])
 		else:
-			emit_message("미배정 %d명을 빈 자리에 배치했습니다." % placed)
+			emit_message(tr("GAME_FILLED_EMPTY_SPOTS_WITH_UNASSIGNED_MEMBERS") % placed)
 	return placed > 0
 
 
@@ -2912,20 +2915,20 @@ func stop_party_duty(party_id: String) -> bool:
 	var pid := resolve_party_id(party_id)
 	var party := _party_by_id(pid)
 	if party.is_empty():
-		emit_message("파티를 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_PARTY_NOT_FOUND"), true)
 		return false
 	if pid == expedition_party_id:
-		emit_message("군주파티 업무는 여기서 중단할 수 없습니다.", true)
+		emit_message(tr("GAME_THE_LORDS_PARTY_DUTY_CANT_BE"), true)
 		return false
 	if str(party.get("duty_status", "")) != "running":
-		emit_message("진행 중인 업무가 없습니다.", true)
+		emit_message(tr("GAME_NO_DUTY_IN_PROGRESS"), true)
 		return false
 	party["duty_status"] = "idle"
 	party["duty_left_min"] = 0
 	party["duty_repeat"] = false
 	save_game()
 	state_changed.emit()
-	emit_message("%s 업무를 중단했습니다." % guild_party_label(pid))
+	emit_message(tr("GAME_STOPPED_ITS_DUTY") % I18n.a(guild_party_label(pid)))
 	return true
 
 
@@ -2955,7 +2958,7 @@ func create_guild_party(announce: bool = true) -> String:
 	var open_id := party_id_with_open_slot()
 	if open_id != "":
 		if announce:
-			emit_message("%s의 인원이 가득 차지 않아 새 파티를 만들 수 없습니다." % guild_party_label(open_id), true)
+			emit_message(tr("COMMON_ISNT_FULL_YET_SO_YOU_CANT") % I18n.a(guild_party_label(open_id)), true)
 		return ""
 	var pid := _next_party_id()
 	guild_party_list.append(_blank_party(pid))
@@ -2963,7 +2966,7 @@ func create_guild_party(announce: bool = true) -> String:
 	save_game()
 	state_changed.emit()
 	if announce:
-		emit_message("%s를 만들었습니다." % guild_party_label(pid))
+		emit_message(tr("GAME_CREATED") % I18n.a(guild_party_label(pid)))
 	return pid
 
 
@@ -2972,16 +2975,16 @@ func _party_removal_block_reason(pid: String) -> String:
 		return ""
 	var party := _party_by_id(pid)
 	if str(party.get("duty_status", "")) == "running" or is_party_training(pid):
-		return "%s는 업무 또는 훈련 중입니다. 종료한 뒤 다시 시도하세요." % guild_party_label(pid)
+		return tr("GAME_IS_ON_DUTY_OR_TRAINING_TRY") % I18n.a(guild_party_label(pid))
 	if is_mine_party(pid):
-		return "%s는 광산에서 작업 중입니다. 광산에서 복귀시킨 뒤 다시 시도하세요." % guild_party_label(pid)
+		return tr("GAME_IS_WORKING_AT_THE_MINE_RECALL") % I18n.a(guild_party_label(pid))
 	return ""
 
 
 func party_disband_block_reason(pid: String) -> String:
 	_ensure_guild_parties()
 	if pid == "" or _party_index(pid) < 0:
-		return "파티를 찾을 수 없습니다."
+		return tr("GAME_PARTY_NOT_FOUND")
 	return _party_removal_block_reason(pid)
 
 
@@ -3005,7 +3008,7 @@ func disband_guild_party(pid: String) -> bool:
 	_sync_hunt_in_party_flags()
 	_sync_mine_workers()
 	guild_roster_removed.emit()
-	emit_message("%s를 해산했습니다. 소속 길드원은 대기 상태입니다." % label)
+	emit_message(tr("GAME_DISBANDED_ITS_MEMBERS_ARE_ON_STANDBY") % I18n.a(label))
 	save_game()
 	state_changed.emit()
 	return true
@@ -3014,9 +3017,9 @@ func disband_guild_party(pid: String) -> bool:
 func member_dismiss_block_reason(member_id: String) -> String:
 	var m := get_member_by_id(member_id)
 	if m.is_empty():
-		return "길드원을 찾을 수 없습니다."
+		return tr("GAME_MEMBER_NOT_FOUND")
 	if str(m.get("job", "")) == "lord" or member_id == "m_lord":
-		return "군주는 해고할 수 없습니다."
+		return tr("GAME_THE_LORD_CANT_BE_DISMISSED")
 	return _party_removal_block_reason(member_party_kind(member_id))
 
 
@@ -3054,7 +3057,7 @@ func dismiss_guild_member(member_id: String) -> bool:
 	_sync_hunt_in_party_flags()
 	_sync_mine_workers()
 	guild_roster_removed.emit()
-	emit_message("%s 해고 완료" % str(former.get("name", member_id)))
+	emit_message(tr("GAME_DISMISSED") % I18n.a(str(former.get("name", member_id))))
 	save_game()
 	state_changed.emit()
 	return true
@@ -3075,10 +3078,10 @@ func guild_party_label(kind: String) -> String:
 	var pid := resolve_party_id(kind)
 	var idx := _party_index(pid)
 	if idx < 0:
-		return "대기"
+		return tr("COMMON_STANDBY")
 	if pid == expedition_party_id:
-		return "군주파티"
-	return "제%d파티" % (idx + 1)
+		return tr("GAME_LORDS_PARTY")
+	return tr("GAME_PARTY") % (idx + 1)
 
 
 func guild_party_purpose(kind: String) -> String:
@@ -3086,36 +3089,36 @@ func guild_party_purpose(kind: String) -> String:
 	if party.is_empty():
 		return ""
 	if str(party.get("id", "")) == expedition_party_id:
-		return "군주가 직접 이끄는 출정"
+		return tr("GAME_EXPEDITION_LED_BY_THE_LORD")
 	if is_party_training(str(party.get("id", ""))):
-		return "훈련장 훈련 중"
+		return tr("GAME_TRAINING_AT_THE_GROUNDS")
 	if is_mine_party(str(party.get("id", ""))):
-		return "광산 채굴"
+		return tr("GAME_MINING")
 	var duty := str(party.get("duty", ""))
 	if duty == "":
-		return "업무 미지정"
-	var text := "%s · %s" % [duty_label(duty), duty_target_label(party)]
+		return tr("COMMON_NO_DUTY_SET")
+	var text := "%s · %s" % I18n.a([duty_label(duty), duty_target_label(party)])
 	if bool(party.get("duty_repeat", false)):
-		text += " · 반복"
+		text += tr("COMMON_REPEAT")
 	return text
 
 
 func duty_label(duty: String) -> String:
 	match duty:
 		"hunt":
-			return "사냥"
+			return tr("COMMON_HUNT")
 		"mission":
-			return "미션"
+			return tr("COMMON_MISSION")
 		"dungeon":
-			return "던전"
+			return tr("COMMON_DUNGEON")
 		"train":
-			return "훈련"
+			return tr("COMMON_TRAINING")
 		"defend":
-			return "수비"
+			return tr("GAME_GUARD")
 		"mine":
-			return "광산"
+			return tr("COMMON_MINE")
 		_:
-			return "대기"
+			return tr("COMMON_STANDBY")
 
 
 func member_party_kind(member_id: String) -> String:
@@ -3140,11 +3143,11 @@ func set_guild_party(kind: String, ids: Array, formation_save: bool = false, ope
 		if kind == "train" or kind == "defend" or kind.begins_with("p"):
 			pid = _ensure_party_slot(kind)
 		else:
-			emit_message("알 수 없는 파티입니다.", true)
+			emit_message(tr("GAME_UNKNOWN_PARTY"), true)
 			return false
 	var party := _party_by_id(pid)
 	if str(party.get("duty_status", "idle")) == "running" or is_party_training(pid):
-		emit_message("%s는 업무 중이라 편성을 바꿀 수 없습니다." % guild_party_label(pid), true)
+		emit_message(tr("GAME_IS_ON_DUTY_SO_ITS_MEMBERS") % I18n.a(guild_party_label(pid)), true)
 		return false
 	var previous_slots := _reconcile_party_slots(party, party.get("member_ids", []))
 	var cleaned: Array = []
@@ -3162,7 +3165,7 @@ func set_guild_party(kind: String, ids: Array, formation_save: bool = false, ope
 		if other_id != "" and other_id != pid:
 			var other := _party_by_id(other_id)
 			if str(other.get("duty_status", "")) == "running" or is_party_training(other_id):
-				emit_message("%s은(는) 다른 파티 업무 중입니다." % str(get_member_by_id(mid).get("name", mid)), true)
+				emit_message(tr("GAME_IS_ON_DUTY_WITH_ANOTHER_PARTY") % I18n.a(str(get_member_by_id(mid).get("name", mid))), true)
 				return false
 		seen[mid] = true
 		cleaned.append(mid)
@@ -3199,7 +3202,7 @@ func set_guild_party(kind: String, ids: Array, formation_save: bool = false, ope
 		ensure_open_party_slot()
 	save_game()
 	state_changed.emit()
-	emit_message("%s 편성을 저장했습니다. (%d명)" % [guild_party_label(pid), cleaned.size()])
+	emit_message(tr("GAME_SAVED_MEMBERS") % I18n.a([guild_party_label(pid), cleaned.size()]))
 	return true
 
 
@@ -3214,7 +3217,7 @@ func toggle_member_in_party(kind: String, member_id: String) -> bool:
 		current[current.find(sid)] = ""
 	else:
 		if _compact_party_slots(current).size() >= PARTY_SIZE_MAX:
-			emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % PARTY_SIZE_MAX, true)
+			emit_message(tr("COMMON_THE_PARTY_IS_FULL_MAX") % PARTY_SIZE_MAX, true)
 			return false
 		var hole := current.find("")
 		if hole >= 0:
@@ -3356,7 +3359,7 @@ func preview_equip_combat_power(member_id: String, item_id: String, enhance: int
 
 func unequip_item(member_id: String, slot: String) -> bool:
 	if not ["weapon", "armor", "accessory"].has(slot):
-		emit_message("장착 해제할 수 없는 슬롯입니다.", true)
+		emit_message(tr("GAME_THIS_SLOT_CANT_BE_UNEQUIPPED"), true)
 		return false
 	for m in members:
 		if str(m.get("id", "")) != member_id:
@@ -3366,16 +3369,16 @@ func unequip_item(member_id: String, slot: String) -> bool:
 			eq = {"weapon": "", "armor": "", "accessory": ""}
 		var entry := _normalize_equip_entry(eq.get(slot, ""))
 		if str(entry.get("id", "")) == "":
-			emit_message("해당 슬롯에 장착된 장비가 없습니다.", true)
+			emit_message(tr("GAME_NOTHING_IS_EQUIPPED_IN_THAT_SLOT"), true)
 			return false
 		eq[slot] = ""
 		m["equipment"] = eq
-		var slot_name := str({"weapon": "무기", "armor": "방어구", "accessory": "장신구"}.get(slot, slot))
-		emit_message("%s 의 %s 장비를 해제했습니다." % [m.get("name"), slot_name])
+		var slot_name := str({"weapon": tr("COMMON_WEAPON"), "armor": tr("COMMON_ARMOR"), "accessory": tr("COMMON_ACCESSORY")}.get(slot, slot))
+		emit_message(tr("GAME_TOOK_OFF_THEIR_GEAR") % I18n.a([m.get("name"), slot_name]))
 		state_changed.emit()
 		save_game()
 		return true
-	emit_message("길드원을 찾을 수 없습니다.", true)
+	emit_message(tr("GAME_MEMBER_NOT_FOUND"), true)
 	return false
 
 
@@ -3579,7 +3582,7 @@ func auto_form_all_parties(announce: bool = true) -> bool:
 	for party in guild_party_list:
 		if typeof(party) == TYPE_DICTIONARY and (str(party.get("duty_status", "")) == "running" or is_party_training(str(party.get("id", "")))):
 			if announce:
-				emit_message("업무 중인 파티가 있어 전원 자동 편성을 할 수 없습니다.", true)
+				emit_message(tr("GAME_A_PARTY_IS_ON_DUTY_SO"), true)
 			return false
 	var lord_id := ""
 	var pool: Array = []
@@ -3621,7 +3624,7 @@ func auto_form_all_parties(announce: bool = true) -> bool:
 	if announce:
 		save_game()
 		state_changed.emit()
-		emit_message("전원 자동 편성을 마쳤습니다. (%d개 파티)" % guild_party_list.size())
+		emit_message(tr("GAME_AUTO_SETUP_DONE_PARTIES") % guild_party_list.size())
 	return true
 
 
@@ -3648,21 +3651,21 @@ func set_party_duty(party_id: String, duty: String, target: String = "", village
 	var pid := resolve_party_id(party_id)
 	var party := _party_by_id(pid)
 	if party.is_empty():
-		emit_message("파티를 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_PARTY_NOT_FOUND"), true)
 		return false
 	if pid == expedition_party_id:
-		emit_message("군주파티는 군주가 직접 수행합니다. 위임 파티에 업무를 지정하세요.", true)
+		emit_message(tr("GAME_THE_LORD_LEADS_THE_LORDS_PARTY"), true)
 		return false
 	if str(party.get("duty_status", "")) == "running" or is_party_training(pid):
-		emit_message("업무 중인 파티의 임무는 바꿀 수 없습니다.", true)
+		emit_message(tr("GAME_YOU_CANT_CHANGE_THE_DUTY_OF"), true)
 		return false
 	if duty != "" and not PARTY_DUTIES.has(duty):
-		emit_message("알 수 없는 업무입니다.", true)
+		emit_message(tr("GAME_UNKNOWN_DUTY"), true)
 		return false
 	var vid := village_id if village_id != "" else current_village_town_id()
 	if duty == "mission":
 		if target == "" or get_active_quest(target, vid).is_empty():
-			emit_message("이 마을에서 수락한 의뢰만 위임할 수 있습니다.", true)
+			emit_message(tr("GAME_ONLY_QUESTS_ACCEPTED_IN_THIS_TOWN"), true)
 			return false
 	if duty == "hunt" or duty == "dungeon":
 		var link := get_village_boss_link(vid)
@@ -3670,7 +3673,7 @@ func set_party_duty(party_id: String, duty: String, target: String = "", village
 		if target == "":
 			target = expect
 		if target == "" or target != expect:
-			emit_message("현재 마을의 사냥터·던전만 위임할 수 있습니다.", true)
+			emit_message(tr("GAME_ONLY_THIS_TOWNS_HUNTING_GROUND_AND"), true)
 			return false
 	party["duty"] = duty
 	party["duty_target"] = target if duty != "" else ""
@@ -3680,7 +3683,7 @@ func set_party_duty(party_id: String, duty: String, target: String = "", village
 		party["duty_repeat"] = false
 	save_game()
 	_notify_duty_state_changed()
-	emit_message("%s 업무: %s" % [guild_party_label(pid), duty_label(duty) if duty != "" else "대기"])
+	emit_message(tr("GAME_DUTY") % I18n.a([guild_party_label(pid), duty_label(duty) if duty != "" else tr("COMMON_STANDBY")]))
 	return true
 
 
@@ -3689,19 +3692,19 @@ func set_party_duty_repeat(party_id: String, enabled: bool) -> bool:
 	var pid := resolve_party_id(party_id)
 	var party := _party_by_id(pid)
 	if party.is_empty():
-		emit_message("파티를 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_PARTY_NOT_FOUND"), true)
 		return false
 	if pid == expedition_party_id:
-		emit_message("군주파티는 반복 업무를 맡길 수 없습니다.", true)
+		emit_message(tr("GAME_THE_LORDS_PARTY_CANT_TAKE_REPEATING"), true)
 		return false
 	if enabled and str(party.get("duty", "")) == "":
-		emit_message("먼저 수행 업무를 지정하세요.", true)
+		emit_message(tr("GAME_SET_A_DUTY_FIRST"), true)
 		return false
 	party["duty_repeat"] = enabled
 	save_game()
 	state_changed.emit()
 	if enabled:
-		emit_message("%s이(가) 업무를 반복합니다." % guild_party_label(pid))
+		emit_message(tr("GAME_WILL_REPEAT_ITS_DUTY") % I18n.a(guild_party_label(pid)))
 		var status := str(party.get("duty_status", ""))
 		if status == "idle" or status == "done":
 			if status == "done":
@@ -3712,7 +3715,7 @@ func set_party_duty_repeat(party_id: String, enabled: bool) -> bool:
 				state_changed.emit()
 				return false
 	else:
-		emit_message("%s 반복 업무를 해제했습니다." % guild_party_label(pid))
+		emit_message(tr("GAME_STOPPED_REPEATING") % I18n.a(guild_party_label(pid)))
 	return true
 
 
@@ -3725,9 +3728,9 @@ func _party_has_injured(ids: Array) -> bool:
 
 func _stop_party_duty_repeat(party: Dictionary, reason: String) -> void:
 	party["duty_repeat"] = false
-	emit_message("%s 반복 업무를 멈췄습니다. %s" % [
+	emit_message(tr("GAME_STOPPED_REPEATING_2") % I18n.a([
 		guild_party_label(str(party.get("id", ""))), reason
-	], true)
+	]), true)
 
 
 func _continue_party_duty_if_repeating(party: Dictionary) -> void:
@@ -3735,7 +3738,7 @@ func _continue_party_duty_if_repeating(party: Dictionary) -> void:
 		return
 	var ids: Array = party.get("member_ids", []) if typeof(party.get("member_ids", [])) == TYPE_ARRAY else []
 	if _party_has_injured(ids):
-		_stop_party_duty_repeat(party, "부상자는 병원에서 치료해야 합니다.")
+		_stop_party_duty_repeat(party, tr("GAME_INJURED_MEMBERS_NEED_TREATMENT_AT_THE"))
 		save_game()
 		return
 	party["duty_status"] = "idle"
@@ -3743,7 +3746,7 @@ func _continue_party_duty_if_repeating(party: Dictionary) -> void:
 	if start_party_duty(str(party.get("id", ""))):
 		return
 	party["duty_status"] = "done"
-	_stop_party_duty_repeat(party, "다음 업무를 시작할 수 없습니다.")
+	_stop_party_duty_repeat(party, tr("GAME_THE_NEXT_DUTY_CANT_START"))
 	save_game()
 
 
@@ -3771,10 +3774,10 @@ func distribute_party_duties_evenly() -> bool:
 			continue
 		duties.append(duty)
 	if duties.is_empty():
-		emit_message("배분할 업무가 없습니다. 사냥터·던전·수락한 의뢰를 확인하세요.", true)
+		emit_message(tr("GAME_NO_DUTY_TO_SHARE_OUT_CHECK"), true)
 		return false
 	if missions.is_empty() and EVEN_DUTY_CYCLE.has("mission"):
-		emit_message("수락한 의뢰가 없어 미션은 빼고 훈련·사냥·던전을 나눕니다.")
+		emit_message(tr("GAME_NO_ACCEPTED_QUEST_SO_ONLY_TRAINING"))
 	var eligible: Array = []
 	for party in guild_party_list:
 		if typeof(party) != TYPE_DICTIONARY:
@@ -3790,7 +3793,7 @@ func distribute_party_duties_evenly() -> bool:
 			continue
 		eligible.append(pid)
 	if eligible.is_empty():
-		emit_message("균등 배분할 위임 파티가 없습니다. 4명 이상이고 부상자가 없어야 합니다.", true)
+		emit_message(tr("GAME_NO_DELEGATED_PARTY_TO_SHARE_DUTIES"), true)
 		return false
 	var started := 0
 	_duty_batch = true
@@ -3827,9 +3830,9 @@ func distribute_party_duties_evenly() -> bool:
 		_duty_batch_changed = false
 		state_changed.emit()
 	if started <= 0:
-		emit_message("균등 배분을 시작하지 못했습니다.", true)
+		emit_message(tr("GAME_COULDNT_START_SHARING_DUTIES"), true)
 		return false
-	emit_message("훈련·사냥·미션·던전을 균등 배분해 무한 반복합니다. (%d개 파티)" % started)
+	emit_message(tr("GAME_TRAINING_HUNTS_MISSIONS_AND_DUNGEONS_ARE") % started)
 	return true
 
 
@@ -3838,29 +3841,29 @@ func start_party_duty(party_id: String) -> bool:
 	var pid := resolve_party_id(party_id)
 	var party := _party_by_id(pid)
 	if party.is_empty() or pid == expedition_party_id:
-		emit_message("위임 파티만 업무를 시작할 수 있습니다.", true)
+		emit_message(tr("GAME_ONLY_DELEGATED_PARTIES_CAN_START_DUTIES"), true)
 		return false
 	if str(party.get("duty_status", "")) == "running":
-		emit_message("이미 업무 중입니다.", true)
+		emit_message(tr("GAME_ALREADY_ON_DUTY"), true)
 		return false
 	if is_mine_party(pid):
-		emit_message("광산에 배치된 파티는 다른 업무를 시작할 수 없습니다.", true)
+		emit_message(tr("GAME_A_PARTY_AT_THE_MINE_CANT"), true)
 		return false
 	if is_party_training(pid):
-		emit_message("훈련 중인 파티는 다른 업무를 시작할 수 없습니다.", true)
+		emit_message(tr("GAME_A_PARTY_IN_TRAINING_CANT_START"), true)
 		return false
 	var duty := str(party.get("duty", ""))
 	if duty == "":
-		emit_message("먼저 수행 업무를 지정하세요.", true)
+		emit_message(tr("GAME_SET_A_DUTY_FIRST"), true)
 		return false
 	var ids: Array = party.get("member_ids", [])
 	if ids.size() < PARTY_DUTY_MIN:
-		emit_message("위임 업무는 최소 %d명이 필요합니다." % PARTY_DUTY_MIN, true)
+		emit_message(tr("GAME_A_DELEGATED_DUTY_NEEDS_AT_LEAST") % PARTY_DUTY_MIN, true)
 		return false
 	for mid in ids:
 		var m := get_member_by_id(str(mid))
 		if bool(m.get("injured", false)):
-			emit_message("부상자가 있는 파티는 업무를 시작할 수 없습니다.", true)
+			emit_message(tr("GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT_2"), true)
 			return false
 	if duty == "train":
 		var cost := 25 * ids.size()
@@ -3875,7 +3878,7 @@ func start_party_duty(party_id: String) -> bool:
 	party["duty_left_min"] = int(party["duty_total_min"])
 	save_game()
 	_notify_duty_state_changed()
-	emit_message("%s이(가) %s 업무를 시작했습니다." % [guild_party_label(pid), duty_label(duty)])
+	emit_message(tr("GAME_STARTED_A_DUTY") % I18n.a([guild_party_label(pid), duty_label(duty)]))
 	return true
 
 
@@ -4009,51 +4012,51 @@ func duty_target_label(party: Dictionary) -> String:
 	match duty:
 		"hunt":
 			var hunt := get_hunt_def(target)
-			return str(hunt.get("name", target if target != "" else "사냥터"))
+			return str(hunt.get("name", target if target != "" else tr("COMMON_HUNTING_GROUND")))
 		"dungeon":
 			var dungeon := get_dungeon_def(target)
-			return str(dungeon.get("name", target if target != "" else "던전"))
+			return str(dungeon.get("name", target if target != "" else tr("COMMON_DUNGEON")))
 		"mission":
 			var aq := get_active_quest(target, vid)
-			return str(aq.get("name", target if target != "" else "미션"))
+			return str(aq.get("name", target if target != "" else tr("COMMON_MISSION")))
 		"train":
-			return "훈련장"
+			return tr("COMMON_TRAINING_GROUND")
 		"defend":
-			return "길드 거점"
+			return tr("GAME_GUILD_BASE")
 		_:
-			return "대기"
+			return tr("COMMON_STANDBY")
 
 
 func duty_progress_text(party: Dictionary) -> String:
 	var status := str(party.get("duty_status", "idle"))
 	if status == "done":
-		return "완료 · 결과 보기"
+		return tr("COMMON_DONE_SEE_RESULT")
 	if status != "running":
-		return "대기"
+		return tr("COMMON_STANDBY")
 	var total := maxi(1, int(party.get("duty_total_min", 1)))
 	var left := clampi(int(party.get("duty_left_min", 0)), 0, total)
 	var done_frac := 1.0 - float(left) / float(total)
 	match str(party.get("duty", "")):
 		"mission":
 			var tile := clampi(int(floor(done_frac * 7.0)) + 1, 1, 7)
-			return "%d/7칸" % tile
+			return tr("GAME_TILE_7") % tile
 		"dungeon":
 			var floor_n := clampi(int(floor(done_frac * 3.0)) + 1, 1, 3)
-			return "%d/3층" % floor_n
+			return tr("GAME_FLOOR_3") % floor_n
 		"hunt":
-			return "사냥 진행 %d%%" % int(round(done_frac * 100.0))
+			return tr("GAME_HUNT_PROGRESS") % int(round(done_frac * 100.0))
 		"train":
 			return party_training_time_text(str(party.get("id", "")))
 		"defend":
-			return "수비 중"
+			return tr("GAME_ON_GUARD")
 		_:
-			return "진행 중"
+			return tr("COMMON_IN_PROGRESS")
 
 
 func duty_remaining_text(party: Dictionary) -> String:
 	if str(party.get("duty_status", "")) != "running":
 		return ""
-	return "남은 %s" % _format_game_minutes(int(party.get("duty_left_min", 0)))
+	return tr("GAME_LEFT") % I18n.a(_format_game_minutes(int(party.get("duty_left_min", 0))))
 
 
 func _format_game_minutes(mins: int) -> String:
@@ -4061,10 +4064,10 @@ func _format_game_minutes(mins: int) -> String:
 	var h := int(m / 60)
 	var mm := m % 60
 	if h <= 0:
-		return "%d분" % mm
+		return tr("GAME_M") % mm
 	if mm == 0:
-		return "%d시간" % h
-	return "%d시간 %d분" % [h, mm]
+		return tr("GAME_H") % h
+	return tr("GAME_H_M") % [h, mm]
 
 
 func party_status_rows() -> Array:
@@ -4085,7 +4088,7 @@ func party_status_rows() -> Array:
 		var status := str(party.get("duty_status", "idle"))
 		if is_party_training(pid) and str(party.get("train_status", "")) == "running":
 			progress = party_training_time_text(pid)
-			remaining = "남은시간 %s" % _format_game_minutes(party_training_left_min(pid))
+			remaining = tr("GAME_LEFT_2") % I18n.a(_format_game_minutes(party_training_left_min(pid)))
 			status = "running"
 		rows.append({
 			"party_id": pid,
@@ -4105,11 +4108,11 @@ func party_status_rows() -> Array:
 	if standby > 0:
 		rows.append({
 			"party_id": "",
-			"label": "대기",
+			"label": tr("COMMON_STANDBY"),
 			"duty": "",
-			"duty_label": "대기",
-			"target": "%d명" % standby,
-			"progress": "미편성",
+			"duty_label": tr("COMMON_STANDBY"),
+			"target": tr("COMMON_MEMBERS") % standby,
+			"progress": tr("GAME_NO_PARTY"),
 			"remaining": "",
 			"status": "standby",
 			"count": standby,
@@ -4118,29 +4121,29 @@ func party_status_rows() -> Array:
 
 
 func _expedition_status_row() -> Dictionary:
-	var progress := "마을 대기"
-	var target := "출정 대기"
+	var progress := tr("GAME_IN_TOWN")
+	var target := tr("GAME_READY_TO_GO")
 	if active_mission_quest_id != "":
 		var run := get_mission_run(active_mission_quest_id, active_mission_village_id)
 		var aq := get_active_quest(active_mission_quest_id, active_mission_village_id)
-		target = str(aq.get("name", "미션"))
-		progress = "%d/%d칸" % [int(run.get("current_tile", 1)), int(run.get("tile_count", 7))]
+		target = str(aq.get("name", tr("COMMON_MISSION")))
+		progress = tr("GAME_TILE") % [int(run.get("current_tile", 1)), int(run.get("tile_count", 7))]
 	elif active_hunt_id != "":
 		var hunt := get_hunt_def(active_hunt_id)
 		target = str(hunt.get("name", active_hunt_id))
-		progress = "사냥 진행 중"
+		progress = tr("GAME_HUNTING")
 	var remaining := ""
 	var status := "expedition"
 	if is_party_training(expedition_party_id):
-		target = "훈련장"
+		target = tr("COMMON_TRAINING_GROUND")
 		progress = party_training_time_text(expedition_party_id)
-		remaining = "남은시간 %s" % _format_game_minutes(party_training_left_min(expedition_party_id))
+		remaining = tr("GAME_LEFT_2") % I18n.a(_format_game_minutes(party_training_left_min(expedition_party_id)))
 		status = "running"
 	return {
 		"party_id": expedition_party_id,
-		"label": "군주파티",
+		"label": tr("GAME_LORDS_PARTY"),
 		"duty": "expedition",
-		"duty_label": "직접 출정",
+		"duty_label": tr("COMMON_LED_BY_LORD"),
 		"target": target,
 		"progress": progress,
 		"remaining": remaining,
@@ -4279,10 +4282,10 @@ func _resolve_party_duty(party: Dictionary) -> void:
 	duty_reports.push_front(report)
 	if duty_reports.size() > 30:
 		duty_reports.resize(30)
-	var outcome := "성공" if success else "실패"
-	emit_message("%s %s %s — EXP %d · %dG · 명성 %d" % [
+	var outcome := tr("COMMON_SUCCESS") if success else tr("COMMON_FAILURE")
+	emit_message(tr("GAME_EXP_G_FAME") % I18n.a([
 		guild_party_label(str(party.get("id", ""))), duty_label(duty), outcome, exp_gain, gold_gain, rep_gain
-	])
+	]))
 	save_game()
 	_continue_party_duty_if_repeating(party)
 
@@ -4415,7 +4418,7 @@ func dungeon_set_floor(dungeon_id: String, floor: int) -> bool:
 	var max_f := int(def.get("max_floor", 1))
 	floor = clampi(floor, 1, max_f)
 	if not dungeon_is_floor_unlocked(dungeon_id, floor):
-		emit_message("%d층은 아직 잠겨 있습니다." % floor, true)
+		emit_message(tr("GAME_FLOOR_IS_STILL_LOCKED") % floor, true)
 		return false
 	var prog := ensure_dungeon_progress(dungeon_id)
 	prog["current_floor"] = floor
@@ -4484,9 +4487,9 @@ func mark_dungeon_floor_cleared(dungeon_id: String, floor: int, kills: int = 0) 
 		result["final_reset"] = true
 		result["clear_count"] = clears
 		result["level_bonus"] = clears
-		emit_message("%s 최종 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % [dname, clears])
+		emit_message(tr("COMMON_FINAL_BOSS_DEFEATED_MAP_RESET_NEXT") % I18n.a([dname, clears]))
 	else:
-		emit_message("%s %d층 클리어" % [dname, floor])
+		emit_message(tr("GAME_F_CLEARED") % I18n.a([dname, floor]))
 	dungeon_progress[dungeon_id] = prog
 	save_game()
 	state_changed.emit()
@@ -4524,7 +4527,7 @@ func start_hunt_run(hunt_id: String, force_new: bool = false, spawn_at_start: bo
 	## clear_count / level_bonus persist across regenerations (boss clears bump them).
 	var def := get_hunt_def(hunt_id)
 	if def.is_empty():
-		emit_message("사냥터 정보를 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_HUNTING_GROUND_DATA_NOT_FOUND"), true)
 		return {}
 	active_hunt_id = hunt_id
 	var prog: Dictionary = hunt_progress.get(hunt_id, {}) if typeof(hunt_progress.get(hunt_id, null)) == TYPE_DICTIONARY else {}
@@ -4554,8 +4557,8 @@ func start_hunt_run(hunt_id: String, force_new: bool = false, spawn_at_start: bo
 		state_changed.emit()
 		var bonus_note := ""
 		if kept_bonus > 0:
-			bonus_note = " · 적 Lv +%d" % kept_bonus
-		emit_message("%s 탐험을 시작합니다. (seed %d%s)" % [str(def.get("name", hunt_id)), seed_v, bonus_note])
+			bonus_note = tr("GAME_ENEMY_LV") % kept_bonus
+		emit_message(tr("GAME_EXPLORING_SEED") % I18n.a([str(def.get("name", hunt_id)), seed_v, bonus_note]))
 		return map
 	# Resume existing map (cleared rooms + layout kept).
 	var map_resume: Dictionary = prog.get("map", {})
@@ -4568,9 +4571,9 @@ func start_hunt_run(hunt_id: String, force_new: bool = false, spawn_at_start: bo
 		prog["exp_paid"] = 0
 		hunt_progress[hunt_id] = prog
 		save_game()
-		emit_message("%s 입구에서 탐험을 시작합니다." % str(def.get("name", hunt_id)))
+		emit_message(tr("GAME_EXPLORING_FROM_THE_ENTRANCE") % I18n.a(str(def.get("name", hunt_id))))
 	else:
-		emit_message("%s 탐험을 이어갑니다." % str(def.get("name", hunt_id)))
+		emit_message(tr("GAME_CONTINUING_THE_EXPLORATION_OF") % I18n.a(str(def.get("name", hunt_id))))
 	state_changed.emit()
 	return map_resume
 
@@ -4707,11 +4710,11 @@ func mark_hunt_room_cleared(room_id: String = "") -> Dictionary:
 		result["level_bonus"] = clears
 		result["map_reset_pending"] = true
 		result["completion_exp"] = grant_hunt_completion(active_hunt_id)
-		emit_message("%s 클리어 (목표 보스) — 맵 초기화 · 다음 입장 적 Lv +%d" % [
+		emit_message(tr("GAME_CLEARED_TARGET_BOSS_MAP_RESET_NEXT") % I18n.a([
 			str(rooms[rid].get("name", rid)), clears,
-		])
+		]))
 	else:
-		emit_message("%s 클리어" % str(rooms[rid].get("name", rid)))
+		emit_message(tr("GAME_CLEARED") % I18n.a(str(rooms[rid].get("name", rid))))
 	_store_active_map(map)
 	return result
 
@@ -4755,7 +4758,7 @@ func hunt_can_move_to(target_id: String) -> bool:
 
 func hunt_move_to(target_id: String) -> bool:
 	if not hunt_can_move_to(target_id):
-		emit_message("그 방으로는 이동할 수 없습니다.", true)
+		emit_message(tr("GAME_YOU_CANT_MOVE_TO_THAT_ROOM"), true)
 		return false
 	var map := get_active_hunt_map()
 	var rooms: Dictionary = map.get("rooms", {})
@@ -4768,7 +4771,7 @@ func hunt_move_to(target_id: String) -> bool:
 	map["path"] = path
 	MazeGenerator._discover_adjacent(map, target_id)
 	_store_active_map(map)
-	emit_message("%s 로 이동" % str(rooms[target_id].get("name", target_id)))
+	emit_message(tr("GAME_MOVED_TO") % I18n.a(str(rooms[target_id].get("name", target_id))))
 	return true
 
 
@@ -4797,7 +4800,7 @@ func _load_combat_item_shortcuts(raw) -> void:
 
 func set_auto_move_enabled(on: bool) -> void:
 	auto_move_enabled = on
-	emit_message("자동 이동 %s" % ("켜짐" if on else "꺼짐"))
+	emit_message(tr("GAME_AUTO_MOVE") % I18n.a((tr("GAME_ON") if on else tr("GAME_OFF"))))
 	state_changed.emit()
 	save_game()
 
@@ -4911,7 +4914,7 @@ func is_village_open(village_id: String) -> bool:
 func village_lock_reason(village_id: String) -> String:
 	if is_village_open(village_id):
 		return ""
-	return "%s: 길드전에서 이겨야 들어갈 수 있습니다." % str(get_village_boss_link(village_id).get("village_name_ko", village_id))
+	return tr("GAME_WIN_THE_GUILD_WAR_TO_ENTER") % I18n.a(str(get_village_boss_link(village_id).get("village_name_ko", village_id)))
 
 
 func mark_guildwar_won(village_id: String) -> void:
@@ -4959,14 +4962,14 @@ func plan_village_entry(village_id: String, kind: String) -> Dictionary:
 	## Resolve hunt or dungeon entry without changing the scene.
 	var summary := village_content_summary(village_id)
 	if summary.get("link", {}).is_empty():
-		return {"ok": false, "reason": "마을 연계 데이터 없음"}
+		return {"ok": false, "reason": tr("COMMON_NO_LINKED_TOWN_DATA")}
 	if not debug_mode and not bool(summary.get("open", false)):
-		return {"ok": false, "reason": "아직 개방되지 않은 거점입니다."}
+		return {"ok": false, "reason": tr("COMMON_THIS_PLACE_ISNT_OPEN_YET")}
 	if is_party_training(expedition_party_id):
-		return {"ok": false, "reason": "군주파티가 훈련 중입니다."}
+		return {"ok": false, "reason": tr("COMMON_THE_LORDS_PARTY_IS_TRAINING")}
 	if kind == "hunt":
 		if str(summary.get("hunt_id", "")) == "":
-			return {"ok": false, "reason": "사냥터가 없습니다."}
+			return {"ok": false, "reason": tr("GAME_NO_HUNTING_GROUND")}
 		return {
 			"ok": true,
 			"kind": "hunt",
@@ -4976,7 +4979,7 @@ func plan_village_entry(village_id: String, kind: String) -> Dictionary:
 		}
 	if kind == "dungeon":
 		if str(summary.get("dungeon_id", "")) == "":
-			return {"ok": false, "reason": "던전이 없습니다."}
+			return {"ok": false, "reason": tr("GAME_NO_DUNGEON")}
 		return {
 			"ok": true,
 			"kind": "dungeon",
@@ -4985,7 +4988,7 @@ func plan_village_entry(village_id: String, kind: String) -> Dictionary:
 			"dungeon_level": int(summary.get("dungeon_level", 0)),
 			"design_village": int(summary.get("design_village", 0)),
 		}
-	return {"ok": false, "reason": "알 수 없는 입장"}
+	return {"ok": false, "reason": tr("GAME_UNKNOWN_ENTRY")}
 
 
 func get_boss_def(boss_id: String) -> Dictionary:
@@ -5197,7 +5200,7 @@ func castle_owner_display_name(castle_id: String) -> String:
 	if player_owns_castle(castle_id):
 		return guild_name
 	var gname := get_occupying_guild_name(castle_id)
-	return gname if gname != "" else "AI 수비 길드"
+	return gname if gname != "" else tr("GAME_AI_GARRISON_GUILD")
 
 
 func capture_castle(castle_id: String) -> void:
@@ -5208,7 +5211,7 @@ func capture_castle(castle_id: String) -> void:
 	set_castle_owner(castle_id, "player")
 	if not already:
 		var cname := str(get_castle_marker(castle_id).get("name_ko", castle_id))
-		emit_message("%s 점령! %s 길드 소속이 되었습니다." % [cname, guild_name])
+		emit_message(tr("GAME_CAPTURED_IT_NOW_BELONGS_TO") % I18n.a([cname, guild_name]))
 
 
 func list_castle_villages(castle_id: String) -> Array:
@@ -5285,7 +5288,7 @@ func _accrue_castle_tax_hour() -> void:
 
 func castle_tax_summary(castle_id: String) -> Dictionary:
 	if not player_owns_castle(castle_id):
-		return {"ok": false, "reason": "아직 이 성을 점령하지 않았습니다.", "pending": 0, "villages": []}
+		return {"ok": false, "reason": tr("GAME_YOU_HAVENT_CAPTURED_THIS_CASTLE_YET"), "pending": 0, "villages": []}
 	_ensure_castle_tax(castle_id)
 	var row: Dictionary = castle_tax.get(castle_id, {})
 	var villages_out: Array = []
@@ -5316,7 +5319,7 @@ func collect_castle_tax(castle_id: String) -> Dictionary:
 		return summary
 	var pending := int(summary.get("pending", 0))
 	if pending <= 0:
-		return {"ok": false, "reason": "수령할 세금이 없습니다.", "gold": 0}
+		return {"ok": false, "reason": tr("GAME_NO_TAX_TO_COLLECT"), "gold": 0}
 	gold += pending
 	var row: Dictionary = castle_tax.get(castle_id, {})
 	var villages: Dictionary = row.get("villages", {})
@@ -5332,7 +5335,7 @@ func collect_castle_tax(castle_id: String) -> Dictionary:
 	castle_tax[castle_id] = row
 	save_game()
 	state_changed.emit()
-	emit_message("세금 %d G를 수령했습니다." % pending)
+	emit_message(tr("GAME_COLLECTED_G_IN_TAX") % pending)
 	return {"ok": true, "gold": pending}
 
 
@@ -5350,19 +5353,19 @@ func sync_castle_ownership_from_bosses(castle_id: String) -> bool:
 func can_start_siege_combat(castle_id: String, boss_id: String = "") -> Dictionary:
 	var marker := get_castle_marker(castle_id)
 	if marker.is_empty():
-		return {"ok": false, "reason": "성 데이터 없음", "boss_id": ""}
+		return {"ok": false, "reason": tr("GAME_NO_CASTLE_DATA"), "boss_id": ""}
 	var next_id := boss_id if boss_id != "" else next_siege_boss_id(castle_id)
 	if next_id == "":
-		return {"ok": false, "reason": "격파할 수비 보스가 없습니다.", "boss_id": ""}
+		return {"ok": false, "reason": tr("GAME_NO_DEFENDING_BOSS_LEFT_TO_FIGHT"), "boss_id": ""}
 	var allowed := false
 	for b in list_castle_siege_bosses(castle_id):
 		if typeof(b) == TYPE_DICTIONARY and str(b.get("id", "")) == next_id:
 			allowed = true
 			break
 	if not allowed:
-		return {"ok": false, "reason": "이 성의 수비 보스가 아닙니다.", "boss_id": next_id}
+		return {"ok": false, "reason": tr("GAME_THAT_ISNT_THIS_CASTLES_DEFENDING_BOSS"), "boss_id": next_id}
 	if get_boss_def(next_id).is_empty():
-		return {"ok": false, "reason": "보스 데이터 없음", "boss_id": next_id}
+		return {"ok": false, "reason": tr("GAME_NO_BOSS_DATA"), "boss_id": next_id}
 	return {"ok": true, "reason": "", "boss_id": next_id, "castle_id": castle_id}
 
 
@@ -5370,7 +5373,7 @@ func can_start_special_encounter(encounter_id: String) -> Dictionary:
 	## Returns {ok:bool, reason:String, boss:Dictionary}
 	var bdef := get_boss_for_special_encounter(encounter_id)
 	if bdef.is_empty():
-		return {"ok": false, "reason": "조우 정보 없음", "boss": {}}
+		return {"ok": false, "reason": tr("GAME_NO_ENCOUNTER_DATA"), "boss": {}}
 	if debug_mode:
 		return {"ok": true, "reason": "", "boss": bdef}
 	var spawn: Dictionary = bdef.get("spawn", {})
@@ -5390,11 +5393,11 @@ func can_start_special_encounter(encounter_id: String) -> Dictionary:
 				progressed = true
 				break
 		if not progressed and best < need_tier:
-			return {"ok": false, "reason": "사냥터 %d티어 이상 클리어 필요" % need_tier, "boss": bdef}
+			return {"ok": false, "reason": tr("GAME_CLEAR_A_TIER_HUNTING_GROUND_FIRST") % need_tier, "boss": bdef}
 	var req: Array = spawn.get("requires_boss_cleared", [])
 	for rid in req:
 		if not is_boss_cleared(str(rid)):
-			return {"ok": false, "reason": "%s 처치 후 도전 가능" % str(rid), "boss": bdef}
+			return {"ok": false, "reason": tr("GAME_DEFEAT_FIRST") % I18n.a(str(rid)), "boss": bdef}
 	return {"ok": true, "reason": "", "boss": bdef}
 
 
@@ -5435,7 +5438,7 @@ func _apply_member_exp(m: Dictionary, amount: int) -> void:
 			break
 		m["exp"] = int(m["exp"]) - need
 		level += 1
-		emit_message("%s 레벨 업! (Lv.%d)" % [str(m.get("name", "")), level])
+		emit_message(tr("GAME_LEVELED_UP_LV") % I18n.a([str(m.get("name", "")), level]))
 	m["level"] = level
 	if level >= cap:
 		m["exp"] = 0
@@ -5538,19 +5541,19 @@ func combat_party_members() -> Array:
 
 ## Roster number, so a party keeps one name whether or not it is the one heading out.
 func party_number_label(party_id: String) -> String:
-	return "%d파티" % (_party_index(party_id) + 1)
+	return tr("COMMON_PARTY_2") % (_party_index(party_id) + 1)
 
 
 ## Why a party cannot head out now. "" when it can.
 func expedition_block_reason(party_id: String) -> String:
 	if get_guild_party(party_id).is_empty():
-		return "빈 파티"
+		return tr("GAME_EMPTY_PARTY")
 	if is_party_training(party_id):
-		return "훈련 중"
+		return tr("COMMON_TRAINING_2")
 	if str(_party_by_id(party_id).get("duty_status", "")) == "running":
-		return "업무 중"
+		return tr("COMMON_ON_DUTY")
 	if is_mine_party(party_id):
-		return "채굴 중"
+		return tr("GAME_MINING_2")
 	return ""
 
 
@@ -5583,7 +5586,7 @@ func cycle_expedition_party() -> String:
 
 func expedition_party_caption() -> String:
 	var ids := expedition_member_ids()
-	return "출정 파티: %s (%d명)" % [party_number_label(expedition_party_id), ids.size()]
+	return tr("GAME_EXPEDITION_PARTY_MEMBERS") % I18n.a([party_number_label(expedition_party_id), ids.size()])
 
 
 func guild_level_anchor() -> int:
@@ -5705,7 +5708,7 @@ func _grant_catchup_exp(clear_amount: int, design_village: int) -> void:
 		_apply_member_exp(m, _member_content_exp(m, pay_base, design_village, false))
 		paid += 1
 	if paid > 0:
-		emit_message("뒤처진 길드원 %d명이 따라잡기 경험치를 받았습니다." % paid)
+		emit_message(tr("GAME_MEMBERS_LAGGING_BEHIND_GOT_CATCH_UP") % paid)
 
 
 func grant_mission_completion(aq: Dictionary, run: Dictionary) -> int:
@@ -5791,18 +5794,18 @@ func _apply_debug_resources() -> void:
 func can_enter_lair(lair_id: String) -> Dictionary:
 	var marker := find_world_marker(lair_id)
 	if marker.is_empty() or str(marker.get("kind", "")) != "lair":
-		return {"ok": false, "reason": "둥지 데이터가 없습니다."}
+		return {"ok": false, "reason": tr("GAME_NO_LAIR_DATA")}
 	if not debug_mode:
 		var need_lv := int(marker.get("entry_level", 100))
 		var anchor := guild_level_anchor()
 		if anchor < need_lv:
-			return {"ok": false, "reason": "입장 레벨 %d 필요 · 현재 %d" % [need_lv, anchor]}
+			return {"ok": false, "reason": tr("GAME_REQUIRES_LEVEL_NOW") % [need_lv, anchor]}
 		var castle_id := str(marker.get("requires_castle", ""))
 		if castle_id != "" and get_castle_owner(castle_id) != "player":
-			return {"ok": false, "reason": "어비스칼 점령 후 입장"}
+			return {"ok": false, "reason": tr("GAME_ENTER_AFTER_CAPTURING_ABYSSAL")}
 	var dungeon_id := str(marker.get("dungeon_id", ""))
 	if dungeon_id == "" or get_dungeon_def(dungeon_id).is_empty():
-		return {"ok": false, "reason": "남부화산 던전 데이터가 없습니다."}
+		return {"ok": false, "reason": tr("GAME_NO_SOUTHERN_VOLCANO_DUNGEON_DATA")}
 	return {"ok": true, "dungeon_id": dungeon_id, "boss_id": str(marker.get("boss_id", "")), "lair_id": lair_id}
 
 
@@ -5855,8 +5858,8 @@ func grant_boss_rewards(boss_id: String) -> Dictionary:
 	summary["exp"] = exp_gain
 	summary["items"] = items_out
 	summary["first_clear"] = first
-	var tag := "최초 격파" if first and typeof(bdef.get("rewards", {}).get("first_clear", null)) == TYPE_DICTIONARY else "처치"
-	emit_message("%s %s 보상 — %d G" % [str(bdef.get("name", boss_id)), tag, gold_gain])
+	var tag := tr("GAME_FIRST_KILL") if first and typeof(bdef.get("rewards", {}).get("first_clear", null)) == TYPE_DICTIONARY else tr("GAME_KILL")
+	emit_message(tr("GAME_REWARD_G") % I18n.a([str(bdef.get("name", boss_id)), tag, gold_gain]))
 	save_game()
 	state_changed.emit()
 	return summary
@@ -6054,30 +6057,30 @@ func is_mine_worker_at(member_id: String, castle_id: String) -> bool:
 func toggle_mine_worker(member_id: String, castle_id: String = "") -> bool:
 	var pid := member_party_kind(member_id)
 	if pid == "":
-		emit_message("파티에 속한 길드원만 광산에 보낼 수 있습니다.", true)
+		emit_message(tr("GAME_ONLY_MEMBERS_IN_A_PARTY_CAN"), true)
 		return false
 	return toggle_mine_party(pid, castle_id)
 
 
 func toggle_mine_party(party_id: String, castle_id: String = "") -> bool:
 	if not _player_owns_any_castle():
-		emit_message("점령한 성이 있어야 광산을 운영할 수 있습니다.", true)
+		emit_message(tr("GAME_YOU_NEED_A_CAPTURED_CASTLE_TO"), true)
 		return false
 	if castle_id == "":
 		castle_id = current_mine_castle_id()
 	if castle_id == "" or not player_owns_castle(castle_id):
-		emit_message("점령한 성의 광산만 운영할 수 있습니다.", true)
+		emit_message(tr("COMMON_YOU_CAN_ONLY_RUN_THE_MINE"), true)
 		return false
 	var pid := resolve_party_id(party_id)
 	var party := _party_by_id(pid)
 	if party.is_empty():
-		emit_message("파티를 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_PARTY_NOT_FOUND"), true)
 		return false
 	if not _party_has_members(pid):
-		emit_message("인원이 없는 파티는 광산에 보낼 수 없습니다.", true)
+		emit_message(tr("GAME_AN_EMPTY_PARTY_CANT_BE_SENT"), true)
 		return false
 	if (str(party.get("duty_status", "")) == "running" or is_party_training(pid)) and not is_mine_party(pid):
-		emit_message("%s는 다른 업무 중이라 광산에 보낼 수 없습니다." % guild_party_label(pid), true)
+		emit_message(tr("GAME_HAS_ANOTHER_DUTY_AND_CANT_GO") % I18n.a(guild_party_label(pid)), true)
 		return false
 	_sync_mine_workers()
 	var row := _ensure_castle_mine(castle_id)
@@ -6087,12 +6090,12 @@ func toggle_mine_party(party_id: String, castle_id: String = "") -> bool:
 		row["parties"] = parties
 		castle_mine[castle_id] = row
 		_sync_mine_workers()
-		emit_message("%s을(를) 광산에서 복귀시켰습니다." % guild_party_label(pid))
+		emit_message(tr("GAME_IS_BACK_FROM_THE_MINE") % I18n.a(guild_party_label(pid)))
 		save_game()
 		state_changed.emit()
 		return true
 	if castle_mine_remaining(castle_id) <= 0:
-		emit_message("이 성 광산의 마석이 모두 고갈되었습니다.", true)
+		emit_message(tr("GAME_THIS_CASTLES_MINE_HAS_RUN_OUT"), true)
 		return false
 	for cid in castle_mine.keys():
 		var other_id := str(cid)
@@ -6108,7 +6111,7 @@ func toggle_mine_party(party_id: String, castle_id: String = "") -> bool:
 	row["parties"] = parties
 	castle_mine[castle_id] = row
 	_sync_mine_workers()
-	emit_message("%s이(가) 광산에서 몬스터를 막으며 마석을 캡니다." % guild_party_label(pid))
+	emit_message(tr("GAME_HOLDS_OFF_MONSTERS_AND_MINES_MANA") % I18n.a(guild_party_label(pid)))
 	save_game()
 	state_changed.emit()
 	return true
@@ -6139,10 +6142,10 @@ func _accrue_mine_hour() -> void:
 		return
 	mana_stones += total
 	save_game()
-	emit_message("광산에서 마석 %d개를 캤습니다. (보유 %d)" % [total, mana_stones])
+	emit_message(tr("GAME_MINED_MANA_STONES_HAVE") % [total, mana_stones])
 	for id in depleted:
 		var cname := str(get_castle_marker(str(id)).get("name_ko", id))
-		emit_message("%s 광산의 마석이 고갈되었습니다." % cname)
+		emit_message(tr("GAME_THE_MINE_HAS_RUN_OUT_OF") % I18n.a(cname))
 
 
 func workshop_recipes() -> Array:
@@ -6158,7 +6161,7 @@ func workshop_recipes() -> Array:
 
 func craft_workshop_item(item_id: String) -> bool:
 	if not _player_owns_any_castle():
-		emit_message("점령한 성의 마석가공소에서만 제작할 수 있습니다.", true)
+		emit_message(tr("GAME_CRAFTING_IS_ONLY_POSSIBLE_AT_THE"), true)
 		return false
 	var cost := -1
 	for row in workshop_recipes():
@@ -6166,15 +6169,15 @@ func craft_workshop_item(item_id: String) -> bool:
 			cost = int(row.get("cost", 0))
 			break
 	if cost < 0:
-		emit_message("제작할 수 없는 물건입니다.", true)
+		emit_message(tr("GAME_THAT_CANT_BE_CRAFTED"), true)
 		return false
 	if mana_stones < cost:
-		emit_message("마석이 부족합니다. (필요 %d / 보유 %d)" % [cost, mana_stones], true)
+		emit_message(tr("GAME_NOT_ENOUGH_MANA_STONES_NEED_HAVE") % [cost, mana_stones], true)
 		return false
 	mana_stones -= cost
 	add_item(item_id, 1)
 	var item := get_item(item_id)
-	emit_message("%s 제작 완료 (마석 −%d)" % [str(item.get("name", item_id)), cost])
+	emit_message(tr("GAME_CRAFTED_MANA_STONES") % I18n.a([str(item.get("name", item_id)), cost]))
 	save_game()
 	state_changed.emit()
 	return true
@@ -6194,23 +6197,23 @@ func use_warehouse_item(member_id: String, item_id: String) -> bool:
 	## Battle consumables stay assigned to hunt, dungeon, mission, and siege.
 	var item := get_item(item_id)
 	if item.is_empty():
-		emit_message("아이템을 찾을 수 없습니다.", true)
+		emit_message(tr("GAME_ITEM_NOT_FOUND"), true)
 		return false
 	if inventory_qty(item_id) <= 0:
-		emit_message("보유하지 않은 아이템입니다.", true)
+		emit_message(tr("GAME_YOU_DONT_OWN_THAT_ITEM"), true)
 		return false
 	if bool(item.get("grade_up", false)) or item_id == "potion_grade_up":
 		return drink_grade_potion(member_id)
 	if str(item.get("category", "")) == "consumable":
-		emit_message("%s 은(는) 사냥·던전·미션·공성 전투에서 사용합니다." % str(item.get("name", item_id)), true)
+		emit_message(tr("GAME_IS_FOR_HUNTS_DUNGEONS_MISSIONS_AND") % I18n.a(str(item.get("name", item_id))), true)
 		return false
-	emit_message("사용할 수 없는 아이템입니다.", true)
+	emit_message(tr("GAME_THAT_ITEM_CANT_BE_USED"), true)
 	return false
 
 
 func drink_grade_potion(member_id: String) -> bool:
 	if inventory_qty("potion_grade_up") <= 0:
-		emit_message("등급상승물약이 없습니다.", true)
+		emit_message(tr("GAME_YOU_HAVE_NO_RANK_UP_POTION"), true)
 		return false
 	var m := get_member_by_id(member_id)
 	if m.is_empty():
@@ -6218,12 +6221,12 @@ func drink_grade_potion(member_id: String) -> bool:
 	var cur := MemberStatCalculatorScript.normalize_grade(m.get("grade", m.get("rarity", "C")))
 	var nxt := next_grade(cur)
 	if nxt == "":
-		emit_message("%s 은(는) 이미 최고 등급입니다." % str(m.get("name", member_id)), true)
+		emit_message(tr("GAME_IS_ALREADY_AT_THE_HIGHEST_RANK") % I18n.a(str(m.get("name", member_id))), true)
 		return false
 	if not remove_item("potion_grade_up", 1):
 		return false
 	m["grade"] = nxt
-	emit_message("%s 등급이 %s에서 %s로 올랐습니다." % [str(m.get("name", member_id)), cur, nxt])
+	emit_message(tr("GAME_ROSE_IN_RANK_TO") % I18n.a([str(m.get("name", member_id)), cur, nxt]))
 	save_game()
 	state_changed.emit()
 	return true

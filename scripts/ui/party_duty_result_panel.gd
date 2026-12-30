@@ -3,6 +3,8 @@ class_name PartyDutyResultPanel
 
 ## Centered duty-result popup. Portraits, EXP gauges, and item icons carry the result.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal closed
 
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
@@ -102,18 +104,18 @@ func _rebuild() -> void:
 	root.add_theme_constant_override("separation", 6 if _short else (4 if _dense else 6))
 	panel.add_child(root)
 
-	var title := UIStyle.label("%s 업무 결과" % str(_report.get("party_label", "파티")), _font(26, 14, 18), UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label(tr("DUTY_DUTY_RESULT") % I18n.a(str(_report.get("party_label", tr("COMMON_PARTY")))), _font(26, 14, 18), UIStyle.GOLD_BRIGHT)
 	title.add_theme_font_size_override("font_size", _font(26, 14, 18))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(title)
 
-	var outcome := "성공" if bool(_report.get("success", false)) else "실패"
-	var summary := UIStyle.label("%s · %s · %s · %s" % [
+	var outcome := tr("COMMON_SUCCESS") if bool(_report.get("success", false)) else tr("COMMON_FAILURE")
+	var summary := UIStyle.label("%s · %s · %s · %s" % I18n.a([
 		str(_report.get("duty_label", "")),
 		str(_report.get("target", "")),
 		outcome,
 		str(_report.get("time", "")),
-	], _font(20, 11, 13), UIStyle.OK if bool(_report.get("success", false)) else UIStyle.DANGER)
+	]), _font(20, 11, 13), UIStyle.OK if bool(_report.get("success", false)) else UIStyle.DANGER)
 	summary.add_theme_font_size_override("font_size", _font(20, 11, 13))
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -136,7 +138,7 @@ func _rebuild() -> void:
 
 	var rows: Array = _report.get("member_results", [])
 	if typeof(rows) != TYPE_ARRAY or rows.is_empty():
-		var empty := UIStyle.label("파티원 결과가 없습니다.", _font(20, 12, 14), UIStyle.TEXT)
+		var empty := UIStyle.label(tr("DUTY_NO_MEMBER_RESULTS"), _font(20, 12, 14), UIStyle.TEXT)
 		empty.add_theme_font_size_override("font_size", _font(20, 12, 14))
 		list.add_child(empty)
 	else:
@@ -147,7 +149,7 @@ func _rebuild() -> void:
 
 	var close_b := Button.new()
 	close_b.name = "DutyResultClose"
-	close_b.text = "확인"
+	close_b.text = tr("COMMON_OK")
 	var close_size := Vector2(140, 48) if _short else Vector2(96, 24 if _dense else 30)
 	close_b.custom_minimum_size = close_size
 	close_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -166,7 +168,7 @@ func _reward_row() -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12 if _short else (8 if _dense else 12))
 	row.add_child(_reward_chip(ICON_GOLD, "+%d G" % int(_report.get("gold", 0))))
-	row.add_child(_reward_chip(ICON_REP, "명성 +%d" % int(_report.get("reputation", 0))))
+	row.add_child(_reward_chip(ICON_REP, tr("DUTY_FAME") % int(_report.get("reputation", 0))))
 	var items: Array = _report.get("items", [])
 	var shown := 0
 	if typeof(items) == TYPE_ARRAY:
@@ -176,7 +178,7 @@ func _reward_row() -> Control:
 			row.add_child(_item_chip(entry))
 			shown += 1
 	if shown == 0:
-		var none := UIStyle.label("아이템 없음", _font(20, 12, 14), UIStyle.TEXT_DIM)
+		var none := UIStyle.label(tr("DUTY_NO_ITEMS"), _font(20, 12, 14), UIStyle.TEXT_DIM)
 		none.add_theme_font_size_override("font_size", _font(20, 12, 14))
 		row.add_child(none)
 	return row
@@ -208,7 +210,7 @@ func _item_chip(entry: Dictionary) -> Control:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	chip.add_child(icon)
-	var label := "%s ×%d" % [str(entry.get("name", item.get("name", item_id))), int(entry.get("qty", 0))]
+	var label := "%s ×%d" % I18n.a([str(entry.get("name", item.get("name", item_id))), int(entry.get("qty", 0))])
 	var item_label := UIStyle.label(label, _font(20, 11, 13), UIStyle.TEXT)
 	item_label.add_theme_font_size_override("font_size", _font(20, 11, 13))
 	chip.add_child(item_label)
@@ -250,7 +252,7 @@ func _member_row(row: Dictionary) -> Control:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
-	var status_label := UIStyle.label(str(row.get("status", "정상")), _font(18, 11, 13), UIStyle.DANGER if injured else UIStyle.OK)
+	var status_label := UIStyle.label(str(row.get("status", tr("DUTY_OK"))), _font(18, 11, 13), UIStyle.DANGER if injured else UIStyle.OK)
 	status_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
 	head.add_child(status_label)
 
@@ -266,7 +268,7 @@ func _member_row(row: Dictionary) -> Control:
 	level_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
 	level_row.add_child(level_label)
 	if level_after > level_before:
-		var up_label := UIStyle.label("레벨 업", _font(18, 11, 13), UIStyle.GOLD_BRIGHT)
+		var up_label := UIStyle.label(tr("DUTY_LEVEL_UP"), _font(18, 11, 13), UIStyle.GOLD_BRIGHT)
 		up_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
 		level_row.add_child(up_label)
 	var gained := int(row.get("exp_gained", 0))
@@ -276,7 +278,7 @@ func _member_row(row: Dictionary) -> Control:
 	if need > 0:
 		exp_caption += "   %d/%d" % [exp_after, need]
 	else:
-		exp_caption += "   최대"
+		exp_caption += tr("DUTY_MAX")
 	var exp_label := UIStyle.label(exp_caption, _font(18, 11, 13), UIStyle.TEXT_DIM)
 	exp_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
 	level_row.add_child(exp_label)

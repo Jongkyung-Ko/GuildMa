@@ -315,8 +315,8 @@ func _rebuild() -> void:
 	var members := _visible_members()
 	var head := _box(false, 7)
 	list_vb.add_child(head)
-	head.add_child(_text("길드원 목록", 17, 20, GOLD_BRIGHT, true))
-	var count := _text("%d / %d명" % [members.size(), _all_members().size()], 12, 16, INK_DIM)
+	head.add_child(_text(tr("COMMON_MEMBER_LIST"), 17, 20, GOLD_BRIGHT, true))
+	var count := _text(tr("MEMBER_TEXT") % [members.size(), _all_members().size()], 12, 16, INK_DIM)
 	count.name = "MemberCount"
 	head.add_child(count)
 	if _dismiss_notice != "":
@@ -326,10 +326,10 @@ func _rebuild() -> void:
 		head.add_child(notice)
 	else:
 		head.add_child(_spacer())
-	head.add_child(_text("정렬", 12, 16, INK_DIM))
+	head.add_child(_text(tr("COMMON_SORT"), 12, 16, INK_DIM))
 	var sorts := _box(false, 4)
 	head.add_child(sorts)
-	for pair in [["default", "기본"], ["level", "레벨"], ["cp", "CP"]]:
+	for pair in [["default", tr("MEMBER_DEFAULT")], ["level", tr("COMMON_LEVEL")], ["cp", "CP"]]:
 		var key := str(pair[0])
 		var caption := str(pair[1])
 		var active := _sort_by == key
@@ -338,7 +338,7 @@ func _rebuild() -> void:
 		var b := _button(caption, func(): _set_sort(key), active)
 		b.name = "Sort_" + key
 		if key == "level" or key == "cp":
-			b.tooltip_text = "%s 기준으로 정렬합니다. 다시 누르면 오름차순과 내림차순이 바뀝니다." % str(pair[1])
+			b.tooltip_text = tr("MEMBER_SORT_BY_TAP_AGAIN_TO_FLIP") % I18n.a(str(pair[1]))
 		sorts.add_child(b)
 
 	var filters := _box(false, int(_v(6, 6)))
@@ -350,7 +350,7 @@ func _rebuild() -> void:
 			jobs.append(job)
 	for raw_job in jobs:
 		var job := str(raw_job)
-		var b := _button("전체" if job == "" else UIStyle.job_name(job), func(): _set_job_filter(job), _job_filter == job)
+		var b := _button(tr("COMMON_ALL_2") if job == "" else UIStyle.job_name(job), func(): _set_job_filter(job), _job_filter == job)
 		b.name = "Filter_" + ("all" if job == "" else job)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		filters.add_child(b)
@@ -420,7 +420,7 @@ func _populate_cards() -> void:
 	_card_buttons.clear()
 	var members := _visible_members()
 	if members.is_empty():
-		_cards_row.add_child(_text("조건에 맞는 길드원이 없습니다.", 14, 18, INK_DIM))
+		_cards_row.add_child(_text(tr("MEMBER_NO_MEMBERS_MATCH"), 14, 18, INK_DIM))
 		return
 	for m in members:
 		var mid := str(m.get("id", ""))
@@ -465,7 +465,7 @@ func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		content.add_child(info)
 		info.add_child(_single(_text(str(m.get("name", "")), 13, 18, INK, true)))
-		info.add_child(_single(_text("%s %s" % [UIStyle.job_name(job), level], 12, 16, INK_DIM)))
+		info.add_child(_single(_text("%s %s" % I18n.a([UIStyle.job_name(job), level]), 12, 16, INK_DIM)))
 		info.add_child(_single(_text(cp, 12, 16, GOLD_BRIGHT)))
 	else:
 		content = _box(true, 2)
@@ -480,7 +480,7 @@ func _make_member_card(m: Dictionary, selected: bool) -> PanelContainer:
 		meta.add_child(_single(_text(UIStyle.job_name(job), 11, 16, INK_DIM)))
 		meta.add_child(_text(cp, 11, 16, GOLD_BRIGHT))
 		content.add_child(meta)
-	_clickable(card, content, func(): call_deferred("_select_member", mid), "%s · %s · %s · %s" % [str(m.get("name", "")), UIStyle.job_name(job), level, cp])
+	_clickable(card, content, func(): call_deferred("_select_member", mid), "%s · %s · %s · %s" % I18n.a([str(m.get("name", "")), UIStyle.job_name(job), level, cp]))
 	return card
 
 
@@ -553,14 +553,14 @@ func _actions() -> HBoxContainer:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 5)
 	actions.alignment = BoxContainer.ALIGNMENT_END
-	var dismiss := _button("해고", _on_dismiss_member, false, 12, 16)
+	var dismiss := _button(tr("MEMBER_DISMISS"), _on_dismiss_member, false, 12, 16)
 	dismiss.name = "DismissMemberButton"
 	dismiss.custom_minimum_size.y = _v(26, 29)
 	dismiss.add_theme_color_override("font_color", Color(1.0, 0.76, 0.70))
 	var reason := GameState.member_dismiss_block_reason(_focus_id)
-	dismiss.tooltip_text = reason if reason != "" else "선택한 길드원을 해고합니다."
+	dismiss.tooltip_text = reason if reason != "" else tr("MEMBER_DISMISS_THE_SELECTED_MEMBER")
 	actions.add_child(dismiss)
-	var close := _button("닫기", func(): closed.emit(), false, 12, 16)
+	var close := _button(tr("COMMON_CLOSE"), func(): closed.emit(), false, 12, 16)
 	close.name = "CloseMemberInfo"
 	close.custom_minimum_size.y = _v(26, 29)
 	actions.add_child(close)
@@ -573,10 +573,10 @@ func _on_dismiss_member() -> void:
 	var dialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
 	var reason := GameState.member_dismiss_block_reason(mid)
 	if reason != "":
-		dialog.open(self, "길드원 해고", reason, "", false, Callable())
+		dialog.open(self, tr("MEMBER_DISMISS_MEMBER"), reason, "", false, Callable())
 		return
-	var message := "%s 길드원을 해고할까요?\n장착한 장비는 길드에 남습니다.\n여관에서 계약금을 내고 다시 고용할 수 있으며,\n레벨과 능력치는 유지됩니다." % str(m.get("name", mid))
-	dialog.open(self, "길드원 해고", message, "해고", true, func(): _confirm_dismiss(mid))
+	var message := tr("MEMBER_DISMISS_THEIR_GEAR_STAYS_WITH_THE") % I18n.a(str(m.get("name", mid)))
+	dialog.open(self, tr("MEMBER_DISMISS_MEMBER"), message, tr("MEMBER_DISMISS"), true, func(): _confirm_dismiss(mid))
 
 
 func _confirm_dismiss(mid: String) -> void:
@@ -590,7 +590,7 @@ func _confirm_dismiss(mid: String) -> void:
 	if not GameState.dismiss_guild_member(mid):
 		_rebuild()
 		return
-	_dismiss_notice = "%s 해고 완료 · 여관에서 재고용 가능" % dismissed_name
+	_dismiss_notice = tr("MEMBER_DISMISSED_CAN_BE_REHIRED_AT_THE") % I18n.a(dismissed_name)
 	var remaining := _visible_members()
 	_focus_id = ""
 	if not remaining.is_empty():
@@ -609,8 +609,8 @@ func _populate_detail(body: VBoxContainer) -> void:
 	var m := _lookup_member(_focus_id)
 	if m.is_empty():
 		var empty := _box(false, 6)
-		empty.add_child(_single(_text("선택된 길드원이 없습니다.", 14, 18, INK_DIM)))
-		empty.add_child(_button("닫기", func(): closed.emit()))
+		empty.add_child(_single(_text(tr("COMMON_NO_MEMBER_SELECTED"), 14, 18, INK_DIM)))
+		empty.add_child(_button(tr("COMMON_CLOSE"), func(): closed.emit()))
 		body.add_child(empty)
 		return
 	var job := str(m.get("job", ""))
@@ -628,7 +628,7 @@ func _populate_detail(body: VBoxContainer) -> void:
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(_single(_text(str(m.get("name", "")), 22, 25, INK, true)))
 	var grade := str(m.get("grade", preview.get("grade", "C")))
-	who.add_child(_single(_text("%s · Lv.%d · 등급 %s" % [UIStyle.job_name(job), level, grade], 12, 17, INK_DIM)))
+	who.add_child(_single(_text(tr("MEMBER_LV_RANK") % I18n.a([UIStyle.job_name(job), level, grade]), 12, 17, INK_DIM)))
 	head.add_child(who)
 	var right := _box(true, 3)
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -650,9 +650,9 @@ func _populate_detail(body: VBoxContainer) -> void:
 
 	var exp := int(m.get("exp", 0))
 	var need := int(GameState.exp_to_next_level(level))
-	var remaining := "최대 레벨"
+	var remaining := tr("MEMBER_MAX_LEVEL")
 	if need > 0:
-		remaining = "다음 레벨(Lv.%d)까지 %s 남음" % [level + 1, _integer(maxi(0, need - exp))]
+		remaining = tr("MEMBER_TO_NEXT_LEVEL_LV_EXP") % I18n.a([level + 1, _integer(maxi(0, need - exp))])
 	body.add_child(_resource("EXP", exp, need, GOLD, remaining))
 
 	var stats := GridContainer.new()
@@ -662,14 +662,14 @@ func _populate_detail(body: VBoxContainer) -> void:
 	stats.add_theme_constant_override("v_separation", 4)
 	body.add_child(stats)
 	var stat_rows := [
-		["공격력", _integer(int(preview.get("atk", 0)))],
-		["방어력", _integer(int(preview.get("def", 0)))],
-		["마법 공격력", _integer(int(preview.get("matk", 0)))],
-		["마법 방어력", _integer(int(preview.get("mdef", 0)))],
-		["이동 속도", _integer(int(preview.get("spd", 0)))],
-		["공격 속도", _num(float(preview.get("aspd", 1.0)))],
-		["치명타", _num(float(preview.get("crit_chance", 0.0)) * 100.0) + "%"],
-		["회피", _num(float(preview.get("dodge_chance", 0.0)) * 100.0) + "%"],
+		[tr("COMMON_ATTACK_2"), _integer(int(preview.get("atk", 0)))],
+		[tr("COMMON_DEFENSE"), _integer(int(preview.get("def", 0)))],
+		[tr("COMMON_MAGIC_ATTACK"), _integer(int(preview.get("matk", 0)))],
+		[tr("COMMON_MAGIC_DEFENSE"), _integer(int(preview.get("mdef", 0)))],
+		[tr("MEMBER_MOVE_SPEED"), _integer(int(preview.get("spd", 0)))],
+		[tr("MEMBER_ATTACK_SPEED"), _num(float(preview.get("aspd", 1.0)))],
+		[tr("COMMON_CRITICAL"), _num(float(preview.get("crit_chance", 0.0)) * 100.0) + "%"],
+		[tr("MEMBER_DODGE"), _num(float(preview.get("dodge_chance", 0.0)) * 100.0) + "%"],
 	]
 	for row in stat_rows:
 		var cell := _panel(CARD_BG, Color("3e3b32"), 1, 3, _v(3, 1))
@@ -696,9 +696,9 @@ func _populate_detail(body: VBoxContainer) -> void:
 		_selected_skill = str(skills[0]) if not skills.is_empty() else ""
 	var skill_head := _box(false, 6)
 	body.add_child(skill_head)
-	skill_head.add_child(_text("보유 스킬 %d개" % skills.size(), 15, 19, GOLD_BRIGHT, true))
+	skill_head.add_child(_text(tr("MEMBER_SKILLS") % skills.size(), 15, 19, GOLD_BRIGHT, true))
 	skill_head.add_child(_spacer())
-	var anim := _button("애니메이션 보기", func(): _set_animation(true), false, 12, 16)
+	var anim := _button(tr("MEMBER_VIEW_ANIMATION"), func(): _set_animation(true), false, 12, 16)
 	anim.name = "ShowSkillAnimation"
 	anim.custom_minimum_size.y = _v(24, 25)
 	anim.disabled = skills.is_empty()
@@ -709,7 +709,7 @@ func _populate_detail(body: VBoxContainer) -> void:
 	skill_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(skill_list)
 	if skills.is_empty():
-		skill_list.add_child(_text("보유한 스킬이 없습니다.", 13, 17, INK_DIM))
+		skill_list.add_child(_text(tr("MEMBER_NO_SKILLS"), 13, 17, INK_DIM))
 	for raw in skills:
 		var key := str(raw)
 		var skill := SkillCatalog.get_skill(key)
@@ -729,9 +729,9 @@ func _populate_detail(body: VBoxContainer) -> void:
 		var title_row := _box(false, 6)
 		title_row.add_child(_text(_skill_label(key), 15, 19, GOLD_BRIGHT, true))
 		if not skill.is_empty():
-			title_row.add_child(_text("[%s]" % SkillCatalog.kind_name(key), 11, 15, Color("d9cfb0")))
+			title_row.add_child(_text("[%s]" % I18n.a(SkillCatalog.kind_name(key)), 11, 15, Color("d9cfb0")))
 			title_row.add_child(_spacer())
-			title_row.add_child(_text("MP %s · 재사용 %s초" % [_num(float(skill.get("mp", 0))), _num(float(skill.get("cooldown", 0)))], 11, 15, Color("a9c4e8")))
+			title_row.add_child(_text(tr("MEMBER_MP_COOLDOWN_S") % I18n.a([_num(float(skill.get("mp", 0))), _num(float(skill.get("cooldown", 0)))]), 11, 15, Color("a9c4e8")))
 		content.add_child(title_row)
 		var desc := _text(_keep_korean_words(SkillCatalog.description(key)), 12, 17, INK)
 		desc.name = "SkillDescription"
@@ -744,6 +744,9 @@ func _populate_detail(body: VBoxContainer) -> void:
 
 
 func _keep_korean_words(value: String) -> String:
+	value = I18n.t(value)
+	if I18n.current() != "ko":
+		return value
 	## Keep Korean words together when a description wraps onto another line.
 	var words := value.split(" ")
 	var out: PackedStringArray = []
@@ -795,7 +798,7 @@ func _compact_equip(slot: String, eq: Dictionary) -> Control:
 	var iid := str(entry.get("id", ""))
 	var item: Dictionary = GameState.get_item(iid) if iid != "" else {}
 	var equipped := not item.is_empty()
-	var slot_name := "방어구" if slot == "armor" else str(EQUIP_SLOT_LABEL.get(slot, slot))
+	var slot_name := tr("COMMON_ARMOR") if slot == "armor" else str(EQUIP_SLOT_LABEL.get(slot, slot))
 	var cell := _panel(CARD_BG, CARD_BORDER, 1, _v(5, 5), _v(4, 3))
 	cell.name = "Equip_" + slot
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -815,8 +818,8 @@ func _compact_equip(slot: String, eq: Dictionary) -> Control:
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(texts)
-	texts.add_child(_single(_text("%s · %s" % [slot_name, "장착 중" if equipped else "비어 있음"], 10, 14, INK_DIM)))
-	var item_name := "장착하기"
+	texts.add_child(_single(_text("%s · %s" % I18n.a([slot_name, tr("COMMON_EQUIPPED") if equipped else tr("COMMON_EMPTY")]), 10, 14, INK_DIM)))
+	var item_name := tr("MEMBER_EQUIP")
 	var effects: Array = []
 	if equipped:
 		var enh := int(entry.get("enhance", 0))
@@ -824,11 +827,11 @@ func _compact_equip(slot: String, eq: Dictionary) -> Control:
 		if enh > 0:
 			item_name += " +%d" % enh
 		var bonus: Dictionary = GameState.get_equipment_bonuses({"equipment": {slot: eq.get(slot, "")}})
-		var labels := {"atk": "공격력", "matk": "마법 공격력", "def": "방어력", "mdef": "마법 방어력", "hp": "HP", "mp": "MP", "acc": "명중", "crit": "치명타", "heal": "회복"}
+		var labels := {"atk": tr("COMMON_ATTACK_2"), "matk": tr("COMMON_MAGIC_ATTACK"), "def": tr("COMMON_DEFENSE"), "mdef": tr("COMMON_MAGIC_DEFENSE"), "hp": "HP", "mp": "MP", "acc": tr("COMMON_ACCURACY"), "crit": tr("COMMON_CRITICAL"), "heal": tr("COMMON_HEAL")}
 		for key in labels.keys():
 			var value := float(bonus.get(key, 0))
 			if not is_zero_approx(value):
-				effects.append("%s %s%s" % [labels[key], "+" if value > 0 else "", _num(value)])
+				effects.append("%s %s%s" % I18n.a([labels[key], "+" if value > 0 else "", _num(value)]))
 		var mult := float(bonus.get("hp_mp_mult", 1.0))
 		if mult != 1.0:
 			effects.append("HP·MP ×%s" % _num(mult))
@@ -837,20 +840,20 @@ func _compact_equip(slot: String, eq: Dictionary) -> Control:
 	if not effects.is_empty():
 		effect = str(effects[0])
 		if effects.size() > 1:
-			effect += " 외 %d" % (effects.size() - 1)
+			effect += tr("MEMBER_MORE") % (effects.size() - 1)
 	elif equipped:
 		effect = str(item.get("desc", item.get("description", "")))
 	else:
-		effect = "눌러서 장비 선택"
+		effect = tr("MEMBER_TAP_TO_CHOOSE_GEAR")
 	texts.add_child(_single(_text(effect, 11, 15, GREEN if equipped else INK_DIM)))
-	var tip := "%s · %s" % [slot_name, item_name]
+	var tip := "%s · %s" % I18n.a([slot_name, item_name])
 	if not effects.is_empty():
 		tip += "\n" + " · ".join(PackedStringArray(effects))
 	if equipped:
 		var description := str(item.get("desc", item.get("description", "")))
 		if description != "":
-			tip += "\n" + description
-	tip += "\n눌러서 장비 변경"
+			tip += "\n" + I18n.t(description)
+	tip += tr("MEMBER_TAP_TO_CHANGE_GEAR")
 	_clickable(cell, row, func(): _open_equip_picker(slot), tip)
 	return cell
 
@@ -880,9 +883,9 @@ func _build_animation_view() -> void:
 	_detail_panel.add_child(_demo_view)
 	var head := _box(false, 6)
 	_demo_view.add_child(head)
-	head.add_child(_button("상세 정보", func(): _set_animation(false)))
+	head.add_child(_button(tr("COMMON_DETAILS"), func(): _set_animation(false)))
 	head.add_child(_spacer())
-	head.add_child(_button("닫기", func(): closed.emit()))
+	head.add_child(_button(tr("COMMON_CLOSE"), func(): closed.emit()))
 	var choices := _box(false, 5)
 	_demo_view.add_child(choices)
 	var m := _lookup_member(_focus_id)

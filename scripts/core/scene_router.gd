@@ -1,5 +1,6 @@
 extends Node
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const TITLE := "res://scenes/title/title.tscn"
 const TOWN := "res://scenes/town/town.tscn"
 const WORLD_MAP := "res://scenes/world_map/world_map.tscn"
@@ -56,7 +57,7 @@ func hub_kind() -> String:
 
 
 func hub_back_label() -> String:
-	return "성으로" if hub_kind() == "castle" else "마을로"
+	return tr("COMMON_TO_CASTLE") if hub_kind() == "castle" else tr("COMMON_TO_TOWN")
 
 
 func go_hub() -> void:
@@ -179,7 +180,7 @@ func go_combat(_hunt_id: String = "phase_2_1_test") -> void:
 ## Linear 7-tile quest mission (separate from hunt maze / dungeon floors).
 func go_mission(quest_id: String) -> Dictionary:
 	if GameState == null:
-		return {"ok": false, "reason": "GameState 없음"}
+		return {"ok": false, "reason": tr("GAME_NO_GAMESTATE")}
 	var gate: Dictionary = GameState.start_mission_combat(quest_id)
 	if not bool(gate.get("ok", false)):
 		return gate
@@ -198,7 +199,7 @@ func go_mission(quest_id: String) -> Dictionary:
 ## Hunting-ground maze expedition (node graph). Separate from dungeon floors.
 func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> void:
 	if GameState != null and GameState.is_party_training(GameState.expedition_party_id):
-		GameState.emit_message("군주파티가 훈련 중입니다.", true)
+		GameState.emit_message(tr("COMMON_THE_LORDS_PARTY_IS_TRAINING"), true)
 		return
 	current_facility = ""
 	_clear_combat_metas()
@@ -216,7 +217,7 @@ func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> vo
 ## Vertical ↑/↓ travel happens inside combat; hub is optional debug/legacy only.
 func go_dungeon(dungeon_id: String = "shadow_crypt") -> void:
 	if GameState != null and GameState.is_party_training(GameState.expedition_party_id):
-		GameState.emit_message("군주파티가 훈련 중입니다.", true)
+		GameState.emit_message(tr("COMMON_THE_LORDS_PARTY_IS_TRAINING"), true)
 		return
 	current_facility = ""
 	GameState.ensure_dungeon_progress(dungeon_id)
@@ -296,7 +297,7 @@ func go_castle_town(castle_id: String = "eldria") -> void:
 ## Siege boss fight for a castle's next (or specified) defender.
 func go_siege_combat(castle_id: String, boss_id: String = "") -> Dictionary:
 	if GameState == null:
-		return {"ok": false, "reason": "GameState 없음"}
+		return {"ok": false, "reason": tr("GAME_NO_GAMESTATE")}
 	var gate: Dictionary = GameState.can_start_siege_combat(castle_id, boss_id)
 	if not bool(gate.get("ok", false)):
 		return gate
@@ -316,7 +317,7 @@ func go_siege_combat(castle_id: String, boss_id: String = "") -> Dictionary:
 ## World-map village → that village's hunt (default expedition).
 func go_village_expedition(village_id: String, force_new: bool = true) -> Dictionary:
 	if GameState == null:
-		return {"ok": false, "reason": "GameState 없음"}
+		return {"ok": false, "reason": tr("GAME_NO_GAMESTATE")}
 	var link: Dictionary = GameState.get_village_boss_link(village_id)
 	if str(link.get("spawn", "hunt")) == "dungeon":
 		return go_village_dungeon(village_id)
@@ -328,7 +329,7 @@ func go_village_expedition(village_id: String, force_new: bool = true) -> Dictio
 func _village_local_entry_gate(village_id: String) -> Dictionary:
 	## Hunt/dungeon for a village may only start while visiting that village.
 	if GameState == null:
-		return {"ok": false, "reason": "GameState 없음"}
+		return {"ok": false, "reason": tr("GAME_NO_GAMESTATE")}
 	var locked := GameState.village_lock_reason(village_id)
 	if locked != "":
 		return {"ok": false, "reason": locked}
@@ -341,13 +342,13 @@ func _village_local_entry_gate(village_id: String) -> Dictionary:
 	var name_ko := str(summary.get("village_name_ko", village_id))
 	return {
 		"ok": false,
-		"reason": "%s의 사냥터·던전은 그 마을에 들어간 뒤 성문에서만 입장할 수 있습니다." % name_ko,
+		"reason": tr("GAME_ENTER_FIRST_ITS_HUNTING_GROUND_AND") % I18n.a(name_ko),
 	}
 
 
 func go_village_hunt(village_id: String, force_new: bool = true) -> Dictionary:
 	if GameState == null:
-		return {"ok": false, "reason": "GameState 없음"}
+		return {"ok": false, "reason": tr("GAME_NO_GAMESTATE")}
 	var local: Dictionary = _village_local_entry_gate(village_id)
 	if not bool(local.get("ok", false)):
 		return local
@@ -364,7 +365,7 @@ func go_village_hunt(village_id: String, force_new: bool = true) -> Dictionary:
 ## World-map lair: enter the volcano dungeon without visiting a village town.
 func go_lair_dungeon(lair_id: String) -> Dictionary:
 	if GameState == null:
-		return {"ok": false, "reason": "GameState 없음"}
+		return {"ok": false, "reason": tr("GAME_NO_GAMESTATE")}
 	var gate: Dictionary = GameState.can_enter_lair(lair_id)
 	if not bool(gate.get("ok", false)):
 		return gate
@@ -379,7 +380,7 @@ func go_lair_dungeon(lair_id: String) -> Dictionary:
 
 func go_village_dungeon(village_id: String) -> Dictionary:
 	if GameState == null:
-		return {"ok": false, "reason": "GameState 없음"}
+		return {"ok": false, "reason": tr("GAME_NO_GAMESTATE")}
 	var local: Dictionary = _village_local_entry_gate(village_id)
 	if not bool(local.get("ok", false)):
 		return local
@@ -398,18 +399,18 @@ func go_village_dungeon(village_id: String) -> Dictionary:
 func _go_village_special(village_id: String) -> Dictionary:
 	var link: Dictionary = GameState.get_village_boss_link(village_id)
 	if link.is_empty():
-		return {"ok": false, "reason": "마을 연계 데이터 없음"}
+		return {"ok": false, "reason": tr("COMMON_NO_LINKED_TOWN_DATA")}
 	var locked := GameState.village_lock_reason(village_id)
 	if locked != "":
 		return {"ok": false, "reason": locked}
 	if not GameState.is_debug_mode() and not bool(link.get("open", false)):
-		return {"ok": false, "reason": "아직 개방되지 않은 거점입니다."}
+		return {"ok": false, "reason": tr("COMMON_THIS_PLACE_ISNT_OPEN_YET")}
 	var eid := str(link.get("encounter_id", ""))
 	if eid == "":
-		return {"ok": false, "reason": "encounter_id 없음"}
+		return {"ok": false, "reason": tr("GAME_NO_ENCOUNTER_ID")}
 	var gate: Dictionary = GameState.can_start_special_encounter(eid)
 	if not bool(gate.get("ok", false)):
-		return {"ok": false, "reason": str(gate.get("reason", "특수 조우 불가"))}
+		return {"ok": false, "reason": str(gate.get("reason", tr("GAME_SPECIAL_ENCOUNTER_UNAVAILABLE")))}
 	get_tree().root.set_meta("village_id", village_id)
 	get_tree().root.set_meta("village_boss_id", str(link.get("boss_id", "")))
 	go_special_encounter(eid)

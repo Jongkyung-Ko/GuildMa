@@ -6,6 +6,7 @@ class_name InnPanel
 ## [inn art] [member] [member] [member]
 ## [title]   [member] … (remaining visitors wrap)
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const JOB_ICON := {
 	"tank": "res://assets/icons/job/job_tank.png",
 	"mage": "res://assets/icons/job/job_mage.png",
@@ -126,9 +127,9 @@ class InnPanelRoot extends Control:
 		_fill(box, row_h)
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 4)
-		box.add_child(UIStyle.label("여관", 22, UIStyle.GOLD_BRIGHT))
+		box.add_child(UIStyle.label(tr("COMMON_INN"), 22, UIStyle.GOLD_BRIGHT))
 		var vid := GameState.current_village_town_id()
-		var blurb := UIStyle.label("이 마을 방문 모험가 %d명" % count if count > 0 else "이 마을에 방문 모험가가 없습니다.", 13, UIStyle.TEXT_DIM)
+		var blurb := UIStyle.label(tr("INN_ADVENTURERS_VISITING_THIS_TOWN") % count if count > 0 else tr("INN_NO_ADVENTURERS_ARE_VISITING_THIS_TOWN"), 13, UIStyle.TEXT_DIM)
 		blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(blurb)
 		var sub := UIStyle.label(vid, 11, UIStyle.TEXT_DIM)
@@ -183,7 +184,7 @@ class InnPanelRoot extends Control:
 			head.add_theme_constant_override("separation", 4)
 			info.add_child(head)
 			var grade := MemberStatCalculator.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
-			var caption := "%s %s / Lv.%d / %s" % [name, title, int(adv.get("level", 1)), grade]
+			var caption := "%s %s / Lv.%d / %s" % I18n.a([name, title, int(adv.get("level", 1)), grade])
 			var name_l := UIStyle.label(caption, 12, UIStyle.TEXT)
 			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			name_l.clip_text = true
@@ -201,7 +202,7 @@ class InnPanelRoot extends Control:
 		var grade2 := MemberStatCalculator.normalize_grade(adv.get("grade", adv.get("rarity", "C")))
 		var cp := GameState.get_member_combat_power_value(adv)
 		var need_rep := GameState.adventurer_req_reputation(adv)
-		var power_l := UIStyle.label("CP %s   등급 %s   명성 %d" % [GameState.format_combat_power(cp), grade2, need_rep], 11, UIStyle.GOLD_BRIGHT)
+		var power_l := UIStyle.label(tr("INN_CP_RANK_FAME") % I18n.a([GameState.format_combat_power(cp), grade2, need_rep]), 11, UIStyle.GOLD_BRIGHT)
 		power_l.clip_text = true
 		info.add_child(power_l)
 		var skills: Array = adv.get("skills", [])
@@ -218,13 +219,13 @@ class InnPanelRoot extends Control:
 		var price := int(adv.get("contract", 0))
 		var low_rep := GameState.reputation < need_rep
 		if already:
-			btn.text = "이미 영입됨"
+			btn.text = tr("COMMON_RECRUITED")
 			btn.disabled = true
 		elif low_rep:
-			btn.text = "명성 부족 %d" % need_rep
+			btn.text = tr("INN_NEED_FAME") % need_rep
 			btn.disabled = true
 		else:
-			btn.text = ("재고용 %d G" if bool(adv.get("dismissed", false)) else "영입 %d G") % price
+			btn.text = (tr("INN_REHIRE_G") if bool(adv.get("dismissed", false)) else tr("INN_RECRUIT_G")) % price
 			btn.disabled = false
 		btn.custom_minimum_size = Vector2(0, 26)
 		UIStyle.apply_button(btn)

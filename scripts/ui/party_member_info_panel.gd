@@ -5,6 +5,8 @@ class_name PartyMemberInfoPanel
 ## Center list ~52.8% / detail ~31.2% of full screen (set by parent); internal
 ## vertical splits follow the design spec. Keep portrait/frame aspect (no stretch).
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal closed
 
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
@@ -41,9 +43,9 @@ const EQUIP_ICON := {
 }
 
 const EQUIP_SLOT_LABEL := {
-	"weapon": "무기",
-	"armor": "갑옷",
-	"accessory": "장신구",
+	"weapon": "COMMON_WEAPON",
+	"armor": "COMMON_ARMOR_2",
+	"accessory": "COMMON_ACCESSORY",
 }
 
 const SKILL_META := {
@@ -88,7 +90,7 @@ var _dense: bool = false
 var _roster_override: Array = []
 var _view_only: bool = false
 var _members_only: bool = false
-var _list_title: String = "파티원 목록"
+var _list_title: String = tr("MEMBER_PARTY_MEMBERS")
 
 var _root: HBoxContainer
 var _list_host: VBoxContainer
@@ -113,7 +115,7 @@ func setup(member_id: String = "") -> void:
 	_roster_override = []
 	_view_only = false
 	_members_only = false
-	_list_title = "파티원 목록"
+	_list_title = tr("MEMBER_PARTY_MEMBERS")
 	_refresh_dense()
 	if member_id != "" and not _lookup_member(member_id).is_empty():
 		_focus_id = member_id
@@ -125,13 +127,13 @@ func setup(member_id: String = "") -> void:
 	_rebuild()
 
 
-func setup_external(members: Array, member_id: String = "", view_only: bool = true, members_only: bool = true, list_title: String = "길드원 목록") -> void:
+func setup_external(members: Array, member_id: String = "", view_only: bool = true, members_only: bool = true, list_title: String = tr("COMMON_MEMBER_LIST")) -> void:
 	## Browse another guild's roster. Does not change the player's selected member.
 	_external_roster = true
 	_roster_override = members.duplicate(true)
 	_view_only = view_only
 	_members_only = members_only
-	_list_title = list_title if list_title != "" else "길드원 목록"
+	_list_title = list_title if list_title != "" else tr("COMMON_MEMBER_LIST")
 	_refresh_dense()
 	if member_id != "" and not _lookup_member(member_id).is_empty():
 		_focus_id = member_id
@@ -258,7 +260,7 @@ func _rebuild() -> void:
 	cards_scroll.add_child(_cards_row)
 	_populate_cards()
 
-	var hint_txt := "ⓘ 길드원을 선택하면 상세 정보를 확인할 수 있습니다." if _view_only else "ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다."
+	var hint_txt := tr("MEMBER_CHOOSE_A_MEMBER_TO_SEE_DETAILS") if _view_only else tr("MEMBER_CHOOSE_A_PARTY_MEMBER_TO_SEE")
 	var hint := _lbl(hint_txt, 11, INK_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list_vb.add_child(hint)
@@ -458,7 +460,7 @@ func _populate_cards() -> void:
 	_card_buttons.clear()
 	var members: Array = _roster()
 	if members.is_empty():
-		_cards_row.add_child(_lbl("길드원이 없습니다." if _view_only else "파티원이 없습니다.", 13, INK_DIM))
+		_cards_row.add_child(_lbl(tr("COMMON_NO_MEMBERS") if _view_only else tr("MEMBER_NO_PARTY_MEMBERS"), 13, INK_DIM))
 		return
 	for m in members:
 		if typeof(m) != TYPE_DICTIONARY:
@@ -592,13 +594,13 @@ func _portrait_frame(tex: Texture2D, port_w: float, port_h: float) -> Control:
 func _populate_detail(scroll_body: VBoxContainer) -> void:
 	var m := _lookup_member(_focus_id)
 	if m.is_empty():
-		scroll_body.add_child(_lbl("선택된 길드원이 없습니다." if _view_only else "선택된 파티원이 없습니다.", 13, INK_DIM))
+		scroll_body.add_child(_lbl(tr("COMMON_NO_MEMBER_SELECTED") if _view_only else tr("MEMBER_NO_PARTY_MEMBER_SELECTED"), 13, INK_DIM))
 		return
 	var job := str(m.get("job", ""))
 	var preview := GameState.compute_combat_preview(m)
 	var compact := _dense
 
-	var detail_title := "길드원 상세 정보" if _view_only else "파티원 상세 정보"
+	var detail_title := tr("MEMBER_MEMBER_DETAILS") if _view_only else tr("MEMBER_PARTY_MEMBER_DETAILS")
 	scroll_body.add_child(_lbl(detail_title, _fs(18, 14), GOLD_BRIGHT))
 
 	var head := HBoxContainer.new()
@@ -630,8 +632,8 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 	var need := 0
 	if GameState.has_method("exp_to_next_level"):
 		need = int(GameState.exp_to_next_level(int(m.get("level", 1))))
-	var exp_txt := "최대" if need <= 0 else "%d/%d" % [int(m.get("exp", 0)), need]
-	var job_l := _lbl("%s Lv.%d  EXP %s" % [UIStyle.job_name(job), int(m.get("level", 1)), exp_txt], _fs(16, 13), INK)
+	var exp_txt := tr("COMMON_MAX") if need <= 0 else "%d/%d" % [int(m.get("exp", 0)), need]
+	var job_l := _lbl("%s Lv.%d  EXP %s" % I18n.a([UIStyle.job_name(job), int(m.get("level", 1)), exp_txt]), _fs(16, 13), INK)
 	job_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	job_lv.add_child(job_l)
 
@@ -655,21 +657,21 @@ func _populate_detail(scroll_body: VBoxContainer) -> void:
 	mid.add_child(stats_col)
 	## 시안 shows HP / ATK / DEF prominently.
 	stats_col.add_child(_stat_row(STAT_ICON_HP, "HP", str(int(preview.get("hp", 0))), compact))
-	stats_col.add_child(_stat_row(STAT_ICON_ATK, "공격력", str(int(preview.get("atk", 0))), compact))
-	stats_col.add_child(_stat_row(STAT_ICON_DEF, "방어력", str(int(preview.get("def", 0))), compact))
+	stats_col.add_child(_stat_row(STAT_ICON_ATK, tr("COMMON_ATTACK_2"), str(int(preview.get("atk", 0))), compact))
+	stats_col.add_child(_stat_row(STAT_ICON_DEF, tr("COMMON_DEFENSE"), str(int(preview.get("def", 0))), compact))
 
 	var eq_col := VBoxContainer.new()
 	eq_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	eq_col.add_theme_constant_override("separation", 4)
 	mid.add_child(eq_col)
-	eq_col.add_child(_lbl("주요 장비", _fs(15, 12), GOLD))
+	eq_col.add_child(_lbl(tr("MEMBER_MAIN_GEAR"), _fs(15, 12), GOLD))
 	eq_col.add_child(_equip_grid(m, compact))
 
 	var skills: Array = m.get("skills", [])
 	if _selected_skill == "" or (not skills.is_empty() and not skills.has(_selected_skill)):
 		_selected_skill = str(skills[0]) if not skills.is_empty() else ""
 	## Skills stay available for demo selection but sit above the pinned animation.
-	scroll_body.add_child(_lbl("보유 스킬", _fs(15, 12), GOLD))
+	scroll_body.add_child(_lbl(tr("MEMBER_SKILLS_2"), _fs(15, 12), GOLD))
 	if skills.is_empty():
 		scroll_body.add_child(_lbl("—", 12, INK_DIM))
 	else:
@@ -683,7 +685,7 @@ func _build_demo_section(host: VBoxContainer) -> void:
 	_demo_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_demo_wrap.add_theme_constant_override("separation", 4)
 	host.add_child(_demo_wrap)
-	_demo_wrap.add_child(_lbl("스킬 애니메이션 미리보기", _fs(18, 14), GOLD))
+	_demo_wrap.add_child(_lbl(tr("MEMBER_SKILL_ANIMATION_PREVIEW"), _fs(18, 14), GOLD))
 
 	_demo_host = Control.new()
 	_demo_host.custom_minimum_size = Vector2(0, 180 if _dense else 240)
@@ -768,7 +770,7 @@ func _equip_grid(m: Dictionary, compact: bool = false) -> Control:
 	for slot in slots:
 		grid.add_child(_equip_cell(slot, eq, compact))
 	wrap.add_child(grid)
-	var equip_hint := "열람 전용입니다. 장비는 바꿀 수 없습니다." if _view_only else "슬롯을 눌러 장착 가능한 장비를 고르세요."
+	var equip_hint := tr("MEMBER_VIEW_ONLY_GEAR_CANT_BE_CHANGED") if _view_only else tr("MEMBER_TAP_A_SLOT_TO_CHOOSE_GEAR")
 	wrap.add_child(_lbl(equip_hint, 10 if compact else 11, INK_DIM))
 	return wrap
 
@@ -794,8 +796,8 @@ func _equip_cell(slot: String, eq: Dictionary, compact: bool = false) -> Control
 		var enh := int(entry.get("enhance", 0))
 		tip = str(item.get("name", tip))
 		if enh > 0:
-			tip = "%s +%d" % [tip, enh]
-	cell.tooltip_text = tip if _view_only else ("%s 장착 변경" % tip)
+			tip = "%s +%d" % I18n.a([tip, enh])
+	cell.tooltip_text = tip if _view_only else (tr("MEMBER_CHANGE") % I18n.a(tip))
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.20, 0.12, 0.30, 0.92)
 	sb.border_color = Color(0.72, 0.42, 0.85)
@@ -895,12 +897,12 @@ func _open_equip_picker(slot: String) -> void:
 	title_row.add_theme_constant_override("separation", 8)
 	root.add_child(title_row)
 	var slot_name := str(EQUIP_SLOT_LABEL.get(slot, slot))
-	title_row.add_child(_lbl("%s 장착 — %s" % [slot_name, str(member.get("name", ""))], 16 if not _dense else 14, GOLD_BRIGHT))
+	title_row.add_child(_lbl(tr("MEMBER_EQUIP_2") % I18n.a([slot_name, str(member.get("name", ""))]), 16 if not _dense else 14, GOLD_BRIGHT))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(spacer)
 	var close_x := Button.new()
-	close_x.text = "닫기"
+	close_x.text = tr("COMMON_CLOSE")
 	UIStyle.apply_button(close_x)
 	close_x.pressed.connect(_close_equip_picker)
 	title_row.add_child(close_x)
@@ -908,15 +910,15 @@ func _open_equip_picker(slot: String) -> void:
 	var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
 	var cur := _equip_entry(eq, slot)
 	var cur_item: Dictionary = GameState.get_item(str(cur.get("id", ""))) if str(cur.get("id", "")) != "" else {}
-	var cur_txt := "현재: 비어 있음"
+	var cur_txt := tr("MEMBER_NOW_EMPTY")
 	if not cur_item.is_empty():
 		var enh := int(cur.get("enhance", 0))
-		cur_txt = "현재: %s%s" % [str(cur_item.get("name", "")), (" +%d" % enh) if enh > 0 else ""]
+		cur_txt = tr("MEMBER_NOW") % I18n.a([str(cur_item.get("name", "")), (" +%d" % enh) if enh > 0 else ""])
 	root.add_child(_lbl(cur_txt, 12, INK))
 
 	if str(cur.get("id", "")) != "":
 		var unequip := Button.new()
-		unequip.text = "장착 해제"
+		unequip.text = tr("COMMON_UNEQUIP")
 		UIStyle.apply_button(unequip)
 		unequip.pressed.connect(func():
 			GameState.unequip_item(_focus_id, slot)
@@ -925,7 +927,7 @@ func _open_equip_picker(slot: String) -> void:
 		)
 		root.add_child(unequip)
 
-	root.add_child(_lbl("보유 장비 (같은 슬롯)", 13, GOLD))
+	root.add_child(_lbl(tr("MEMBER_OWNED_GEAR_SAME_SLOT"), 13, GOLD))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -937,7 +939,7 @@ func _open_equip_picker(slot: String) -> void:
 
 	var entries: Array = GameState.inventory_entries_for_slot(slot) if GameState.has_method("inventory_entries_for_slot") else []
 	if entries.is_empty():
-		list.add_child(_lbl("장착 가능한 %s가 가방에 없습니다. 상점에서 구매하세요." % slot_name, 12, INK_DIM))
+		list.add_child(_lbl(tr("MEMBER_NO_USABLE_IN_YOUR_BAG_BUY") % I18n.a(slot_name), 12, INK_DIM))
 	else:
 		for row_data in entries:
 			list.add_child(_equip_picker_row(slot, row_data, cur))
@@ -960,9 +962,9 @@ func _equip_picker_row(slot: String, row_data: Dictionary, current: Dictionary) 
 	row.add_child(vb)
 	var name := str(item.get("name", iid))
 	if enh > 0:
-		name = "%s +%d" % [name, enh]
+		name = "%s +%d" % I18n.a([name, enh])
 	var free := GameState.available_equip_qty(iid, enh) if GameState.has_method("available_equip_qty") else qty
-	vb.add_child(_lbl("%s  ×%d  ·  여유 %d" % [name, qty, free], 13, INK))
+	vb.add_child(_lbl(tr("MEMBER_FREE") % I18n.a([name, qty, free]), 13, INK))
 	var bits: Array = []
 	for key in ["atk", "matk", "def", "mdef", "acc", "crit"]:
 		if item.has(key) and int(item.get(key, 0)) != 0:
@@ -971,14 +973,14 @@ func _equip_picker_row(slot: String, row_data: Dictionary, current: Dictionary) 
 	var delta := int(prev.get("delta", 0))
 	var delta_txt := ("CP %+d" % delta) if delta != 0 else "CP 0"
 	var delta_col := Color(0.45, 0.9, 0.55) if delta > 0 else (Color(0.95, 0.45, 0.45) if delta < 0 else INK_DIM)
-	var sub := "%s · %s" % [" · ".join(bits) if not bits.is_empty() else str(item.get("desc", "")), delta_txt]
+	var sub := "%s · %s" % I18n.a([" · ".join(bits) if not bits.is_empty() else str(item.get("desc", "")), delta_txt])
 	vb.add_child(_lbl(sub, 11, delta_col))
 	var already := str(current.get("id", "")) == iid and int(current.get("enhance", 0)) == enh
 	var btn := Button.new()
-	btn.text = "장착 중" if already else ("여유 없음" if free <= 0 else "장착")
+	btn.text = tr("COMMON_EQUIPPED") if already else (tr("MEMBER_NONE_FREE") if free <= 0 else tr("COMMON_EQUIP"))
 	btn.disabled = already or free <= 0
 	if not btn.disabled and GameState.equip_level_block_reason(_focus_id, iid) != "":
-		btn.text = "Lv.%d 필요" % int(item.get("req_level", 0))
+		btn.text = tr("MEMBER_NEEDS_LV") % int(item.get("req_level", 0))
 		btn.disabled = true
 	btn.custom_minimum_size = Vector2(72, 34)
 	UIStyle.apply_button(btn)
@@ -1263,7 +1265,7 @@ func _build_footer_into(host: VBoxContainer) -> void:
 
 	if not _view_only:
 		var equip_btn := Button.new()
-		equip_btn.text = "장비 관리"
+		equip_btn.text = tr("MEMBER_MANAGE_GEAR")
 		equip_btn.custom_minimum_size = Vector2(110 if _dense else 120, 34 if _dense else 38)
 		UIStyle.apply_button(equip_btn)
 		if ResourceLoader.exists(ACTION_HOME):
@@ -1273,7 +1275,7 @@ func _build_footer_into(host: VBoxContainer) -> void:
 		foot.add_child(equip_btn)
 
 	var close_btn := Button.new()
-	close_btn.text = "닫기"
+	close_btn.text = tr("COMMON_CLOSE")
 	close_btn.custom_minimum_size = Vector2(90 if _dense else 100, 34 if _dense else 38)
 	UIStyle.apply_button(close_btn)
 	if ResourceLoader.exists(ACTION_CANCEL):
