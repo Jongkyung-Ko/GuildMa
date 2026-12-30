@@ -586,7 +586,50 @@
       "미션과 사냥을 통해 길드 멤버를 레벨업 시켜라!": "Level up guild members through missions and hunts!",
       "길드전을 통해 거점 마을을 확보하고": "Secure base towns through Guild Wars",
       "힘을 모아 9개의 성을 점령하라!": "Gather strength and capture the nine castles!",
-      "이제 길드 마스터가 되어라!": "Become the Guild Master"
+      "이제 길드 마스터가 되어라!": "Become the Guild Master",
+      // How to play
+      "Guild Master — 게임 방법": "Guild Master — How to Play",
+      "Guild Master의 기본 조작부터 길드원 영입, 사냥, 길드전과 공성전까지 알아보세요.": "Learn the basic controls of Guild Master, how to recruit members and hunt, and how to fight Guild Wars and Sieges.",
+      "게임 방법": "How to Play",
+      "여관에서 동료를 모으고, 파티를 키워 세 세계의 성을 차지하세요.": "Gather companions at the Inn, grow your parties, and take the castles of three worlds.",
+      "목차": "Contents",
+      "기본 조작": "Basic Controls",
+      "PC에서는 건물과 버튼을 마우스로 클릭하고, 모바일에서는 터치해서 선택하세요.": "On PC, click buildings and buttons with the mouse. On mobile, tap to select them.",
+      "다른 마을이나 성으로 가려면 세계 지도를 이용하고, 파티는 길드 메뉴에서 편성하세요.": "Use the World Map to travel to other towns or castles, and form your parties in the Guild Menu.",
+      "사냥·던전·미션 전투에서는 속도 버튼으로 전투 속도를 ×1, ×2, ×4로 바꾸거나 일시정지할 수 있습니다.": "In hunting grounds, dungeons, and missions, use the speed button to switch battle speed between ×1, ×2, and ×4, or pause the battle.",
+      "공성 전장에서는 드래그로 시점을 옮기고, 마우스 휠이나 확대·축소 버튼으로 화면 크기를 조절합니다.": "On the Siege Battlefield, drag to move the view and use the mouse wheel or zoom buttons to zoom in and out.",
+      "인간의 세계 지도에서 마을을 선택한 화면": "Selecting a town on the Human World map",
+      "마을 관리": "Town Management",
+      "길드에서 길드원과 파티를 관리하고, 일부 파티에 사냥·미션·훈련 등의 업무를 맡길 수 있습니다.": "Manage your members and parties at the Guild, where you can also assign other parties to hunting, missions, training, and other duties.",
+      "훈련장에서는 파티를 훈련시키고, 의무실에서는 부상한 길드원을 치료하세요.": "Train your parties at the Training Ground and treat injured members at the Infirmary.",
+      "상점에서 무기와 물약 등을 준비하고, 대장간에서 장비를 강화하거나 장착하세요.": "Buy weapons, potions, and other supplies at the Shop, then enhance or equip gear at the Blacksmith.",
+      "상점에서 무기와 방어구를 구매하는 화면": "Buying weapons and armor at the Shop",
+      "길드원 영입": "Recruiting Members",
+      "마을 여관에서 방문 중인 모험가의 레벨, 등급, 스킬을 확인하세요.": "Visit the town Inn to check the levels, ranks, and skills of visiting adventurers.",
+      "영입 버튼을 누르면 계약금으로 골드가 차감됩니다. 필요한 명성이 부족하면 영입할 수 없습니다.": "Recruiting an adventurer costs gold as a contract fee. You cannot recruit one if you lack the required fame.",
+      "영입한 길드원을 길드 메뉴의 파티 편성에서 파티에 넣고 저장하세요. 파티에는 최대 5명까지 넣을 수 있습니다.": "Open Parties in the Guild Menu, add your new members to a party, and save. Each party can have up to five members.",
+      "여관에서 영입할 길드 멤버 후보 목록": "List of adventurers available to recruit at the Inn",
+      "미션": "Missions",
+      "마을의 의뢰 게시판에서 난이도와 보상을 확인하고 의뢰를 수락하세요.": "Check the difficulty and rewards on the town's Quest Board, then accept a quest.",
+      "출정 파티를 정하고 미션 수행을 누르세요.": "Choose your expedition party and select Go on Mission.",
+      "각 칸의 적을 물리치고 전진하여 마지막 보스를 처치하면 골드와 명성을 얻습니다.": "Defeat the enemies in each section and advance. Defeating the final boss earns you gold and fame.",
+      "미션은 마을마다 별도로 진행됩니다.": "Each town has its own missions and separate progress.",
+      "사냥": "Hunting",
+      "마을 성문에서 그 마을에 연결된 사냥터나 던전으로 출발하세요. 입장 전에 권장 레벨을 확인하세요.": "Leave through the town's Castle Gate for its connected hunting grounds or dungeon. Check the recommended level before entering.",
+      "전투는 자동으로 진행됩니다. 자동이동을 켜면 승리 후 다음 장소로 이동합니다.": "Battles run automatically. Turn on Auto Move to proceed to the next location after a victory.",
+      "사냥터는 화살표나 미니맵으로 다른 방에 이동하고, 던전은 층의 적을 모두 물리친 뒤 아래층으로 내려갑니다.": "In hunting grounds, use the arrows or the Minimap to move to another room. In dungeons, defeat every enemy on a floor before going deeper.",
+      "전투에서 경험치를 얻으면 길드원이 레벨업합니다. 부상한 길드원은 마을로 돌아가 치료하세요.": "Members gain experience from battles and level up. Return to town to treat injured members.",
+      "어두운 숲에서 진행되는 사냥 전투": "A hunting battle in a dark forest",
+      "세계 지도에서 아직 들어갈 수 없는 마을을 선택하고 길드전에 도전하세요.": "On the World Map, choose a town you cannot enter yet and challenge its guild to a Guild War.",
+      "길드 메뉴에서 편성한 파티 중 최대 3개를 골라 전투를 시작하세요.": "Choose up to three parties formed in the Guild Menu and start the battle.",
+      "전투 중에는 파티에 전방, 지원, 후방 명령을 내리고 전투 아이템을 사용할 수 있습니다.": "During battle, give your parties Front, Support, or Rear orders and use Battle Items.",
+      "길드전에서 승리하면 그 마을에 들어가 시설을 이용할 수 있습니다.": "Win the Guild War to enter the town and use its facilities.",
+      "거점 마을을 차지하기 위한 길드전": "A Guild War to take a town",
+      "세 세계에는 각각 성이 3개씩, 모두 9개가 있습니다. 세계 지도에서 도전할 성을 선택하세요.": "There are nine castles in total, three in each world. Choose a castle on the World Map to challenge it.",
+      "공성전 개시를 누르면 성의 수비 보스 세 명과 차례로 싸웁니다. 모두 물리치면 성을 점령할 수 있습니다.": "Select Start Siege to fight the castle's three defending bosses in turn. Defeat all of them to take the castle.",
+      "공성 전장에서는 길드원을 성문에 배치해 싸울 수 있습니다. 성문을 부수고 중앙 탑을 파괴하는 것이 목표입니다.": "On the Siege Battlefield, deploy your members at the Castle Gates. The goal is to break a gate and destroy the central tower.",
+      "한 세계의 성 3개를 모두 점령하면 다음 세계가 열립니다.": "Capture all three castles in a world to unlock the next world.",
+      "중앙 성문을 공격하는 공성전": "A Siege attacking the central Castle Gate"
     },
     zh: {
       "Guild Master — 판타지 길드 운영 RPG": "公会大师 Guild Master — 奇幻公会经营RPG",
@@ -1172,9 +1215,68 @@
       "힘을 모아 9개의 성을 점령하라!": "凝聚力量，攻占九座城堡！",
       "이제 길드 마스터가 되어라!": "成为公会大师！",
       "Guild Master — 홍보 영상": "公会大师 — 宣传片",
-      "마을, 여관 영입, 멤버 정보, 장비 강화": "村庄、旅馆招募、成员信息与装备强化"
+      "마을, 여관 영입, 멤버 정보, 장비 강화": "村庄、旅馆招募、成员信息与装备强化",
+      // How to play
+      "Guild Master — 게임 방법": "公会大师 — 游戏指南",
+      "Guild Master의 기본 조작부터 길드원 영입, 사냥, 길드전과 공성전까지 알아보세요.": "了解公会大师的基本操作、公会成员招募、狩猎，以及公会战和攻城战。",
+      "게임 방법": "游戏指南",
+      "여관에서 동료를 모으고, 파티를 키워 세 세계의 성을 차지하세요.": "在旅馆招募伙伴，培养队伍，占领三个世界的城堡。",
+      "목차": "目录",
+      "기본 조작": "基本操作",
+      "PC에서는 건물과 버튼을 마우스로 클릭하고, 모바일에서는 터치해서 선택하세요.": "在电脑上用鼠标点击建筑和按钮，在手机上轻触即可选择。",
+      "다른 마을이나 성으로 가려면 세계 지도를 이용하고, 파티는 길드 메뉴에서 편성하세요.": "通过世界地图前往其他村庄或城堡，在公会菜单中编组队伍。",
+      "사냥·던전·미션 전투에서는 속도 버튼으로 전투 속도를 ×1, ×2, ×4로 바꾸거나 일시정지할 수 있습니다.": "在狩猎场、地下城和任务战斗中，点击速度按钮可切换×1、×2、×4战斗速度，也可以暂停战斗。",
+      "공성 전장에서는 드래그로 시점을 옮기고, 마우스 휠이나 확대·축소 버튼으로 화면 크기를 조절합니다.": "在攻城战场上，拖动可移动视野，使用鼠标滚轮或缩放按钮可放大、缩小画面。",
+      "인간의 세계 지도에서 마을을 선택한 화면": "在人类世界地图上选择村庄",
+      "마을 관리": "村庄管理",
+      "길드에서 길드원과 파티를 관리하고, 일부 파티에 사냥·미션·훈련 등의 업무를 맡길 수 있습니다.": "在公会管理公会成员和队伍，还可以给其他队伍分配狩猎、任务、训练等业务。",
+      "훈련장에서는 파티를 훈련시키고, 의무실에서는 부상한 길드원을 치료하세요.": "在训练场训练队伍，在医务室治疗受伤的公会成员。",
+      "상점에서 무기와 물약 등을 준비하고, 대장간에서 장비를 강화하거나 장착하세요.": "在商店购买武器、药水等物资，在铁匠铺强化或穿戴装备。",
+      "상점에서 무기와 방어구를 구매하는 화면": "在商店购买武器和防具",
+      "길드원 영입": "招募公会成员",
+      "마을 여관에서 방문 중인 모험가의 레벨, 등급, 스킬을 확인하세요.": "前往村庄旅馆，查看到访冒险者的等级、技能和所需声望。",
+      "영입 버튼을 누르면 계약금으로 골드가 차감됩니다. 필요한 명성이 부족하면 영입할 수 없습니다.": "点击招募后会扣除金币作为签约金。声望不足时无法招募。",
+      "영입한 길드원을 길드 메뉴의 파티 편성에서 파티에 넣고 저장하세요. 파티에는 최대 5명까지 넣을 수 있습니다.": "在公会菜单的队伍编组中，将招募的成员加入队伍并保存。每支队伍最多可编入5名成员。",
+      "여관에서 영입할 길드 멤버 후보 목록": "旅馆中可招募的冒险者列表",
+      "미션": "任务",
+      "마을의 의뢰 게시판에서 난이도와 보상을 확인하고 의뢰를 수락하세요.": "在村庄的委托公告板上查看难度和奖励，然后接受委托。",
+      "출정 파티를 정하고 미션 수행을 누르세요.": "选定出征队伍，然后点击执行任务。",
+      "각 칸의 적을 물리치고 전진하여 마지막 보스를 처치하면 골드와 명성을 얻습니다.": "击败各个区域的敌人并继续前进。击败最终首领后可获得金币和声望。",
+      "미션은 마을마다 별도로 진행됩니다.": "各个村庄的任务和进度相互独立。",
+      "사냥": "狩猎",
+      "마을 성문에서 그 마을에 연결된 사냥터나 던전으로 출발하세요. 입장 전에 권장 레벨을 확인하세요.": "从村庄城门出发，前往与该村庄相连的狩猎场或地下城。进入前请查看推荐等级。",
+      "전투는 자동으로 진행됩니다. 자동이동을 켜면 승리 후 다음 장소로 이동합니다.": "战斗会自动进行。开启自动移动后，获胜时会前往下一个地点。",
+      "사냥터는 화살표나 미니맵으로 다른 방에 이동하고, 던전은 층의 적을 모두 물리친 뒤 아래층으로 내려갑니다.": "在狩猎场使用方向箭头或小地图前往其他房间；在地下城击败本层所有敌人后可前往下一层。",
+      "전투에서 경험치를 얻으면 길드원이 레벨업합니다. 부상한 길드원은 마을로 돌아가 치료하세요.": "公会成员通过战斗获得经验并升级。请返回村庄治疗受伤的成员。",
+      "어두운 숲에서 진행되는 사냥 전투": "在幽暗森林中进行的狩猎战斗",
+      "세계 지도에서 아직 들어갈 수 없는 마을을 선택하고 길드전에 도전하세요.": "在世界地图上选择尚无法进入的村庄，发起公会战。",
+      "길드 메뉴에서 편성한 파티 중 최대 3개를 골라 전투를 시작하세요.": "从公会菜单中编组的队伍里最多选择3支，然后开始战斗。",
+      "전투 중에는 파티에 전방, 지원, 후방 명령을 내리고 전투 아이템을 사용할 수 있습니다.": "战斗中可以向队伍下达前方、支援或后方指令，并使用战斗道具。",
+      "길드전에서 승리하면 그 마을에 들어가 시설을 이용할 수 있습니다.": "赢得公会战后，即可进入该村庄并使用其中的设施。",
+      "거점 마을을 차지하기 위한 길드전": "争夺村庄的公会战",
+      "세 세계에는 각각 성이 3개씩, 모두 9개가 있습니다. 세계 지도에서 도전할 성을 선택하세요.": "三个世界各有3座城堡，共计9座。在世界地图上选择要挑战的城堡。",
+      "공성전 개시를 누르면 성의 수비 보스 세 명과 차례로 싸웁니다. 모두 물리치면 성을 점령할 수 있습니다.": "点击开始攻城战，依次与城堡的三名守城首领战斗。全部击败后即可占领城堡。",
+      "공성 전장에서는 길드원을 성문에 배치해 싸울 수 있습니다. 성문을 부수고 중앙 탑을 파괴하는 것이 목표입니다.": "在攻城战场上，将公会成员布置到城门。目标是攻破城门并摧毁中央塔。",
+      "한 세계의 성 3개를 모두 점령하면 다음 세계가 열립니다.": "占领一个世界的全部3座城堡后，将开放下一个世界。",
+      "중앙 성문을 공격하는 공성전": "攻打中央城门的攻城战"
     }
   };
+
+  // Use the game glossary on the how-to-play page only.
+  if (document.body && document.body.classList.contains("howto")) {
+    const howtoTerms = {
+      "en": {
+        "길드전": "Guild War",
+        "공성전": "Siege"
+      },
+      "zh": {
+        "길드전": "公会战",
+        "공성전": "攻城战"
+      }
+    };
+    Object.assign(translations.en, howtoTerms.en);
+    Object.assign(translations.zh, howtoTerms.zh);
+  }
 
   const storageKey = "guildmaster-homepage-lang";
   const languages = { ko: "ko", en: "en", zh: "zh-CN" };

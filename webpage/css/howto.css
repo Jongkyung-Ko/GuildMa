@@ -1,0 +1,40 @@
+/* How to play. Reuses homepage and promo styles. */
+.howto-hero { padding:40px 0 32px; text-align:center; border-bottom:1px solid var(--line); }
+.howto-hero .eyebrow { margin-bottom:8px; }
+.howto-hero h1 { font-size:clamp(36px,4vw,52px); }
+.howto-hero .pitch { margin:12px auto 24px; text-wrap:balance; }
+.howto-toc { display:block; width:100%; overflow:visible; }
+.howto-toc a { padding-inline:14px; }
+.howto-toc ol { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; list-style:none; padding:0; margin:0; counter-reset:howto; }
+.howto-toc li { counter-increment:howto; }
+.howto-toc a { display:block; padding:7px 14px; border:1px solid var(--line); border-radius:3px; background:var(--panel); white-space:nowrap; }
+.howto-toc a::before { content:counter(howto) ". "; color:var(--gold); }
+.howto-section { padding:48px 0; border-bottom:1px solid var(--line); background:var(--bg); }
+.howto-section:nth-of-type(odd) { background:rgba(28,33,51,.35); }
+.howto-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:48px; align-items:center; }
+.howto-copy .eyebrow { margin-bottom:8px; }
+.howto-copy h2 { font-size:clamp(28px,3vw,38px); margin-bottom:18px; }
+.howto-copy ul { margin:0; padding-left:22px; }
+.howto-copy li { padding-left:4px; margin:0 0 10px; }
+.howto-copy li:last-child { margin-bottom:0; }
+.howto-copy li::marker { color:var(--gold); }
+.howto-image { display:block; cursor:zoom-in; }
+.howto-image img { width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; border:1px solid var(--line); border-radius:3px; background:#07080d; }
+.howto-noimage .howto-grid { display:block; }
+.nav a[aria-current="page"] { color:var(--gold-bright); }
+@media (min-width:801px) {
+  .howto-section:nth-of-type(even) .howto-image { order:-1; }
+}
+@media (max-width:800px) {
+  .howto-hero { padding:28px 0 24px; }
+  .howto-hero .pitch { font-size:16px; line-height:1.6; margin-bottom:20px; }
+  .howto-toc ol { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .howto-toc li:last-child:nth-child(odd) { grid-column:1 / -1; }
+  .howto-toc a, .howto .howto-toc a { padding:7px 8px; font-size:13px; text-align:center; white-space:normal; }
+  .howto-section { padding:32px 0; }
+  .howto-grid { grid-template-columns:minmax(0,1fr); gap:22px; }
+  .howto-copy h2 { font-size:28px; }
+}
+@media (max-width:800px) {
+  .howto .nav nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

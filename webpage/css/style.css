@@ -497,3 +497,13 @@ html[lang="zh-CN"] .eyebrow { letter-spacing:.08em; }
 #story .scene-legend-title { display:block; margin-top:3px; color:var(--text); font-size:15px; font-weight:700; line-height:1.5; overflow-wrap:anywhere; }
 #story .scene-legend > p { margin-top:10px; line-height:1.75; overflow-wrap:break-word; }
 html[lang="zh-CN"] #story .scene-legend { word-break:normal; }
+
+/* Homepage navigation with the how-to-play link */
+@media (min-width:1201px) and (max-width:1450px) {
+  body:not(.promo) .nav nav { gap:11px; }
+}
+@media (max-width:800px) {
+  body:not(.promo) .nav nav { grid-template-columns:repeat(3,minmax(0,1fr)); padding-bottom:4px; }
+  body:not(.promo) .nav nav a { padding-top:3px; padding-bottom:3px; line-height:1.4; }
+  html { scroll-padding-top:165px; }
+}
