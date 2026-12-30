@@ -2,11 +2,15 @@
 """Replace Korean text painted into UI images with English.
 
     python3 tools/build_i18n_art.py            # previews + comparison sheets in tools/i18n_preview/
-    python3 tools/build_i18n_art.py --apply    # overwrite the originals (only after the owner approves)
+    python3 tools/build_i18n_art.py --apply    # overwrite assets/ (only after the owner approves)
+
+The Korean pictures are read from git (KOREAN), so running it again never draws over English text.
 
 Needs Pillow, numpy and opencv-python. Sizes and paths never change.
 """
 import argparse
+import io
+import subprocess
 from pathlib import Path
 
 import cv2
@@ -15,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "tools/i18n_preview"
+KOREAN = "b3938a8b03c51a11232fb035dd42d6f802f695ac"  # last commit with the Korean pictures
 BOLD = str(ROOT / "assets/fonts/NotoSansKR-Bold.otf")
 REGULAR = str(ROOT / "assets/fonts/NotoSansKR-Regular.otf")
 WHITE = (250, 250, 250)
@@ -239,8 +244,13 @@ def draw(img: Image.Image, spec: dict) -> Image.Image:
     return Image.alpha_composite(out, ink)
 
 
+def korean(path: str) -> Image.Image:
+    data = subprocess.run(["git", "show", f"{KOREAN}:{path}"], cwd=ROOT, check=True, capture_output=True).stdout
+    return Image.open(io.BytesIO(data))
+
+
 def build(path: str, specs: list) -> Image.Image:
-    src = Image.open(ROOT / path)
+    src = korean(path)
     a = np.array(src.convert("RGBA"))
     for s in specs:
         erase(a, s)
@@ -302,7 +312,7 @@ def main() -> None:
             dst = OUT / path
             dst.parent.mkdir(parents=True, exist_ok=True)
             after.save(dst)
-            before = Image.open(ROOT / path)
+            before = korean(path)
             if path.endswith("siege_ui_layout_ref.png"):
                 ## The whole picture first, then its text areas enlarged.
                 pairs.append((path, before, after))
