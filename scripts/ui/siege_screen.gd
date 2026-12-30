@@ -656,7 +656,6 @@ func _refresh_zoom_controls() -> void:
 
 
 func _build_hotspots() -> void:
-	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast(tr("SIEGE_HELP_TAP_THE_SIDE_PANELS_DRAG")))
 	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_siege_menu)
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
@@ -1026,6 +1025,13 @@ func _build_tower_hud() -> void:
 		var img := bar.texture.get_image()
 		if img != null:
 			img.fill_rect(Rect2i(950, 5, 415, 52), Color(0.082, 0.11, 0.14, 1.0))
+			## Remove the baked help button and its shadow; the settings gear starts further right.
+			for y in range(7, 62):
+				var left := img.get_pixel(1514, y)
+				var right := img.get_pixel(1574, y)
+				for x in range(1515, 1574):
+					var t := float(x - 1514) / float(1574 - 1514)
+					img.set_pixel(x, y, left.lerp(right, t))
 			bar.texture = ImageTexture.create_from_image(img)
 
 	var hud := Control.new()
