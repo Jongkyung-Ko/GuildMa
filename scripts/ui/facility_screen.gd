@@ -1049,7 +1049,8 @@ func _add_village_gate_row(village_id: String) -> void:
 	var dun_row := HBoxContainer.new()
 	dun_row.add_theme_constant_override("separation", 8)
 	var dun_bonus := int(summary.get("dungeon_level_bonus", 0))
-	var dun_text := tr("FACILITY_DUNGEON_BOSS_LV") % I18n.a([str(summary.get("dungeon_name", "")), int(summary.get("dungeon_level", 0))])
+	var dun_floors := int(summary.get("dungeon_max_floor", 7))
+	var dun_text := tr("FACILITY_DUNGEON_FLOORS_BOSS_LV") % I18n.a([str(summary.get("dungeon_name", "")), dun_floors, int(summary.get("dungeon_level", 0))])
 	if dun_bonus > 0:
 		dun_text += tr("FACILITY_CLEARED_TIMES") % [dun_bonus, int(summary.get("dungeon_clear_count", 0))]
 	var dun_lbl := UIStyle.label(dun_text, 14)

@@ -28,7 +28,8 @@ func _run() -> void:
 		quit(1)
 		return
 
-	await _expect_hold("village final stays stopped", "den_frost_fang", 3, true, false, 3)
+	await _expect_hold("village mid boss (F3) stays stopped", "den_frost_fang", 3, true, false, 3)
+	await _expect_hold("village final (F7) stays stopped", "den_frost_fang", 7, true, false, 7)
 	await _expect_hold("volcano mid boss stays stopped", "den_south_volcano", 4, true, false, 4)
 	await _expect_hold("volcano final stays stopped", "den_south_volcano", 7, true, false, 7)
 	await _expect_hold("debug final does not open the next run", "den_south_volcano", 7, true, true, 7)

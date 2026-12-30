@@ -21,6 +21,7 @@
 - 레벨·경험치: 다음 레벨 요구량 `100 + 20×(L−1)`, 상한 1000, 마을별 처치·보스·완료 경험치, 출정 파티 지급, 따라잡기 (`data/design/leveling.json`, `GuildMaster_Leveling_Balance_v1.0.md`)
 - 사냥 교전 시간: 일반 방 약 23초, 정예 방 약 35–45초, 보스는 일반 방의 약 3배. 이후 사냥터 동시 출현 5–7, 정예 방 정예 2마리, 보스 HP는 설계표 고정값 (`data/combat/hunts.json`, `data/design/monster_stats.json`, `GuildMaster_Member_Monster_Stats_v1.2.md` §8.1)
 - 여관 스카우트: 마을별 방문 명단, 목록 세로 스크롤, `req_reputation`은 마을 상한. 실효 영입 명성은 같은 마을 CP에 따라 내려간다 (`data/adventurers.json`, `GuildMaster_Inn_Scouts_v1.0.md`)
+- 마을 던전 지하 7층 확장: 인간·엘프·오크 27개 마을 던전(`data/combat/dungeons.json`)을 지하 3층에서 지하 7층으로 확장. 기존 1~3층 데이터는 유지(3층은 중층 보스)하고 4~7층 심층 몬스터·호위 및 최종 보스(`level_offset`, `boss_level_bonus`)를 추가. `shadow_crypt`(11층)와 `den_south_volcano`(7층)는 유지
 
 ## 설계서상 미확정이라 임의 추가하지 않은 항목
 

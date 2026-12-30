@@ -1263,3 +1263,6 @@ CREDITS_THANK_YOU,Thank you for playing,Thank you for playing,感谢您的游玩
 CREDITS_SKIP_HINT,Click or press Esc to skip to the end,Click or press Esc to skip to the end,点击或按 Esc 键跳到结尾
 CREDITS_BACK_TO_TITLE,Back to Title,Back to Title,返回标题
 CREDITS_GUILD_MEMBERS,Guild Members,Guild Members,公会成员
+GAME_FLOOR_N,%d/%d층,Floor %d/%d,%d/%d层
+FACILITY_DUNGEON_FLOORS_BOSS_LV,던전  %s (지하 %d층)  보스 Lv.%d,Dungeon  %s (B%d)  Boss Lv.%d,地下城  %s (地下%d层)  首领 Lv.%d
+COMBAT_DUNGEON_BATTLE_F_OF,던전 전투 — %d/%d층,Dungeon battle — F%d/%d,地下城战斗 — %d/%d层

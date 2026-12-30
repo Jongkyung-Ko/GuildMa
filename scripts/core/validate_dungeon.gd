@@ -405,6 +405,67 @@ func _run() -> void:
 	else:
 		_pass("post-reset deeper floors locked")
 
+
+	# --- Village dungeons B7 extension & B3 save compatibility ---
+	var v_dungeons: Array = []
+	for d_item in gs.dungeon_catalog.get("dungeons", []):
+		var d_id := str(d_item.get("id", ""))
+		if d_id == "shadow_crypt" or d_id == "den_south_volcano":
+			continue
+		v_dungeons.append(d_item)
+	if v_dungeons.size() != 27:
+		_fail("expected 27 village dungeons, got %d" % v_dungeons.size())
+	else:
+		var all_b7_ok := true
+		for d_item in v_dungeons:
+			var d_id := str(d_item.get("id", ""))
+			var mf := int(d_item.get("max_floor", 0))
+			var f3: Dictionary = gs.get_dungeon_floor_def(d_id, 3)
+			var f7: Dictionary = gs.get_dungeon_floor_def(d_id, 7)
+			if mf != 7 or str(f3.get("boss", "")) != "mid" or str(f7.get("boss", "")) != "final":
+				_fail("village dungeon %s B7 layout mismatch (max=%d f3=%s f7=%s)" % [d_id, mf, str(f3.get("boss", "")), str(f7.get("boss", ""))])
+				all_b7_ok = false
+				break
+			var prev_d := -1
+			for fl in range(1, 8):
+				var fd: Dictionary = gs.get_dungeon_floor_def(d_id, fl)
+				var diff_v := int(fd.get("difficulty", -1))
+				if fd.is_empty() or diff_v <= prev_d:
+					_fail("village dungeon %s floor %d difficulty not increasing (%d <= %d)" % [d_id, fl, diff_v, prev_d])
+					all_b7_ok = false
+					break
+				prev_d = diff_v
+			if not all_b7_ok:
+				break
+		if all_b7_ok:
+			_pass("all 27 village dungeons extended to B7 (F3 mid, F7 final, increasing difficulty)")
+
+	# Save compatibility: legacy B3 save with F3 cleared unlocks F4 and syncs mid_boss_defeated.
+	gs.new_game()
+	gs.dungeon_progress["den_frost_fang"] = {
+		"current_floor": 3,
+		"deepest_floor": 3,
+		"visited": [1, 2, 3],
+		"cleared": [1, 2, 3],
+		"floors": {"1": {"cleared": true, "kills": 2}, "2": {"cleared": true, "kills": 2}, "3": {"cleared": true, "kills": 1}},
+		"mid_boss_defeated": false,
+		"final_boss_defeated": false,
+		"clear_count": 0,
+		"level_bonus": 0,
+	}
+	var migrated: Dictionary = gs.ensure_dungeon_progress("den_frost_fang")
+	if not bool(migrated.get("mid_boss_defeated", false)) or not gs.dungeon_is_floor_unlocked("den_frost_fang", 4):
+		_fail("legacy B3 save compatibility failed: %s" % str(migrated))
+	else:
+		_pass("legacy B3 save migrates cleanly (mid_boss_defeated=true, F4 unlocked)")
+	# Boss scaling helper check
+	var fenrir_base: Dictionary = gs.get_boss_def("fenrir")
+	var fenrir_f7: Dictionary = gs.scale_dungeon_boss_def(fenrir_base, 3)
+	if float(fenrir_f7.get("hp", 0)) <= float(fenrir_base.get("hp", 0)):
+		_fail("scale_dungeon_boss_def did not increase HP")
+	else:
+		_pass("scale_dungeon_boss_def scales F7 boss HP %.0f -> %.0f" % [float(fenrir_base.get("hp", 0)), float(fenrir_f7.get("hp", 0))])
+
 	gs.save_game()
 	_pass("final save after climb")
 
