@@ -728,8 +728,6 @@ FACILITY_HUNTING_GROUND_LV,사냥터  %s  Lv.%d–%d,Hunting Ground  %s  Lv.%d�
 FACILITY_CLEARED_TIMES, (+%d · %d회 클리어), (+%d · cleared %d times), (+%d · 通关%d次)
 FACILITY_ENTER,입장,Enter,进入
 FACILITY_DUNGEON_BOSS_LV,던전  %s  보스 Lv.%d,Dungeon  %s  Boss Lv.%d,地下城  %s  首领 Lv.%d
-FACILITY_BATTLE_TEST_NO_MAZE,전투 시험 (미로 없음),Battle test (no maze),战斗测试 (无迷宫)
-FACILITY_SET_OUT,출정,Set Out,出征
 COMMON_CANCEL,취소,Cancel,取消
 COMMON_PARTY_DUTIES,파티 업무,Party Duties,队伍业务
 COMMON_SETTINGS,설정,Settings,设置
@@ -1078,7 +1076,6 @@ SIEGE_ZOOM,확대 +,Zoom +,放大 +
 SIEGE_ZOOM_IN,지도 확대,Zoom in,放大地图
 SIEGE_ZOOM_2,축소 −,Zoom −,缩小 −
 SIEGE_ZOOM_OUT,지도 축소,Zoom out,缩小地图
-SIEGE_HELP_TAP_THE_SIDE_PANELS_DRAG,도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵,Help — tap the side panels / drag the map / minimap,帮助 — 点击左右面板 / 拖动地图 / 小地图
 COMMON_CANT_SWAP,교체할 수 없습니다,Can't swap,无法替换
 SIEGE_OPEN_A_GATE_AND_DESTROY_THE,성문을 열고 중앙 탑을 파괴하면 승리합니다. 제한 시간 10분.,Open a gate and destroy the central tower to win. 10-minute limit.,打开城门并摧毁中央塔即可获胜。限时10分钟。
 SIEGE_CENTRAL_TOWER_HP,중앙 탑 HP,Central Tower HP,中央塔 HP

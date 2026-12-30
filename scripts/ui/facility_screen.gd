@@ -1093,19 +1093,6 @@ func _add_village_gate_row(village_id: String) -> void:
 
 
 func _add_gate_back_row() -> void:
-	var test_row := HBoxContainer.new()
-	test_row.add_theme_constant_override("separation", 10)
-	var test_lbl := UIStyle.label(tr("FACILITY_BATTLE_TEST_NO_MAZE"), 15, UIStyle.TEXT_DIM)
-	test_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	test_row.add_child(test_lbl)
-	var test_btn := Button.new()
-	test_btn.text = tr("FACILITY_SET_OUT")
-	test_btn.custom_minimum_size = Vector2(80, 0)
-	UIStyle.apply_button(test_btn)
-	test_btn.pressed.connect(func(): SceneRouter.go_combat("phase_2_1_test"))
-	test_row.add_child(test_btn)
-	_content.add_child(test_row)
-
 	var back := Button.new()
 	back.text = tr("FACILITY_BACK_TO_CASTLE") if SceneRouter.hub_kind() == "castle" else tr("COMMON_BACK_TO_TOWN")
 	UIStyle.apply_button(back)
