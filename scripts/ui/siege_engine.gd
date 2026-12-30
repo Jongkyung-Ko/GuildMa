@@ -22,20 +22,58 @@ const BODY_SCALE := Vector2(0.26125, 0.26125)
 ## Trebuchet art is drawn smaller already; 0.385 * 0.645 brings it to about the same 120%.
 const TREBUCHET_SCALE := Vector2(0.2483, 0.2483)
 const PROJ_SCALE := Vector2(0.62, 0.62)
-## Painted arrowhead direction in degrees (0 = right).
+## Painted travel direction in degrees (0 = right).
 ## First value is the fallback image; the rest are the flight frames.
 const ARROW_ART_DEG := {
 	"siege_ballista": [-45.4, -37.5, -45.4, -55.4],
 	"siege_general_arrow": [142.7, 150.6, 142.7, 132.6],
 	"siege_hwacha": [-39.0, -31.1, -39.0, -49.0],
 	"siege_tower": [136.3, 144.3, 136.3, 126.3],
+	## Round shot: the smoke trail points back the way it came.
+	"siege_trebuchet": [-34.6, -34.6, -34.6, -34.6],
+	"siege_mortar": [-11.0, -3.0, -11.0, -21.0],
+	"siege_scatter_gun": [-15.0, -7.0, -15.0, -25.0],
 }
 ## Chrome and shot origins were placed for the old body size; follow the new display scale.
 const CHROME_SCALE := 0.475
 const TREBUCHET_CHROME_SCALE := 0.645
-## Art throws toward local left. Offset is the sling side of the 384px body at BODY_SCALE.
-const SLING_SIDE := 36.0
-const SLING_LIFT := -48.0
+## Source art is painted on a 384px canvas. Muzzle points and crops use its pixels.
+const ART_CENTER := Vector2(192, 192)
+## Engines painted facing right. Every other engine is painted facing left.
+const ART_FACES_RIGHT := [
+	"siege_mortar", "siege_general_arrow", "siege_scatter_gun", "siege_hwacha",
+	"siege_tower", "siege_thunder_bomb", "siege_gate_hammer",
+]
+## Where the shot leaves (or the blow lands) on the attack pose, in source art pixels.
+const MUZZLE_ART := {
+	"siege_trebuchet": Vector2(55, 127),
+	"siege_ballista": Vector2(40, 235),
+	"siege_battering_ram": Vector2(70, 202),
+	"siege_gate_hammer": Vector2(260, 290),
+	"siege_mortar": Vector2(252, 147),
+	"siege_general_arrow": Vector2(290, 100),
+	"siege_thunder_bomb": Vector2(285, 50),
+	"siege_scatter_gun": Vector2(252, 131),
+	"siege_hwacha": Vector2(250, 80),
+	"siege_tower": Vector2(270, 70),
+}
+## Only the trebuchet has painted in-between frames. The other sheets cross-fade two poses,
+## which shows the map through the body, so those engines cut between the two solid poses.
+const PAINTED_FRAMES := ["siege_trebuchet"]
+## The art lost its dark outline to the background key. Gaps up to about 16px are closed again.
+const OUTLINE_COLOR := Color(0.10, 0.07, 0.05)
+const SOLID_ALPHA := 0.35
+const GAP_CLOSE_RADIUS := 4
+const GAP_CLOSE_PAD := 16
+## Small enclosed holes (gun bores, wheel gaps) are painted dark in the art and get filled.
+## Real openings such as the hammer frame are larger. Area is counted in 4×4px cells.
+const HOLE_CELL := 4
+const HOLE_MAX_CELLS := 60
+
+## path -> baked texture. Body entries also remember their crop offset in _body_offsets.
+static var _baked: Dictionary = {}
+static var _body_offsets: Dictionary = {}
+static var _premult_material: CanvasItemMaterial = null
 
 var field = null
 var gate_id: String = ""
@@ -58,6 +96,7 @@ var _tex_move: Texture2D = null
 var _tex_attack: Texture2D = null
 var _tex_projectile: Texture2D = null
 var _attack_frames: Array = []
+var _attack_paths: Array = []
 var _proj_frames: Array = []
 var _projectile_kind: String = ""
 var _attack_pose_left: float = 0.0
@@ -107,20 +146,30 @@ func setup(p_field, p_gate: String, item: Dictionary) -> void:
 
 
 func _build_visual(item: Dictionary) -> void:
-	_tex_move = _load_tex(str(item.get("sprite_move", "")))
-	_tex_attack = _load_tex(str(item.get("sprite_attack", "")))
-	_tex_projectile = _load_tex(str(item.get("sprite_projectile", "")))
-	_attack_frames = _load_frames(item.get("sprite_attack_frames", []))
+	_tex_move = _load_tex(str(item.get("sprite_move", "")), true)
+	_tex_attack = _load_tex(str(item.get("sprite_attack", "")), true)
+	_tex_projectile = _load_tex(str(item.get("sprite_projectile", "")), false)
+	if item_id in PAINTED_FRAMES or _tex_move == null or _tex_attack == null:
+		## Baked one by one as they are first shown, so deployment stays quick.
+		for path in item.get("sprite_attack_frames", []):
+			if ResourceLoader.exists(str(path)):
+				_attack_paths.append(str(path))
+		_attack_frames.resize(_attack_paths.size())
+	elif not (item.get("sprite_attack_frames", []) as Array).is_empty():
+		_attack_frames = [_tex_move, _tex_move, _tex_move, _tex_attack, _tex_attack, _tex_attack]
 	_proj_frames = _load_frames(item.get("sprite_projectile_frames", []))
 	if not _proj_frames.is_empty():
 		_tex_projectile = _proj_frames[0]
 	if _tex_move == null:
-		_tex_move = _load_tex(str(item.get("icon", "")))
+		_tex_move = _load_tex(str(item.get("icon", "")), true)
 	_sprite = Sprite2D.new()
 	_sprite.centered = true
 	_sprite.scale = _body_scale()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_facing_right = _faces_right()
+	_sprite.flip_h = _facing_right != (item_id in ART_FACES_RIGHT)
 	if _tex_move:
-		_sprite.texture = _tex_move
+		_show_texture(_tex_move)
 	else:
 		var stub := ColorRect.new()
 		stub.size = Vector2(64, 64) * _chrome_scale()
@@ -130,7 +179,8 @@ func _build_visual(item: Dictionary) -> void:
 	add_child(_sprite)
 	_label = Label.new()
 	var chrome := _chrome_scale()
-	_label.position = Vector2(-70, -78.0 * chrome - 24.0 * (1.0 - chrome))
+	var top := _body_top()
+	_label.position = Vector2(-70, top - (36.0 if hp_max > 0.0 else 26.0))
 	_label.size = Vector2(140, 24)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override("font_size", 14)
@@ -141,25 +191,32 @@ func _build_visual(item: Dictionary) -> void:
 	add_child(_label)
 	if hp_max > 0.0:
 		_hp_bg = ColorRect.new()
-		_hp_bg.position = Vector2(-56.0 * chrome, -52.0 * chrome - 8.0 * (1.0 - chrome) - 24.0 * (1.0 - chrome))
+		_hp_bg.position = Vector2(-56.0 * chrome, top - 12.0)
 		_hp_bg.size = Vector2(112.0 * chrome, 8)
 		_hp_bg.color = Color(0.08, 0.07, 0.06, 0.88)
 		_hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_hp_bg)
 		_hp_fill = ColorRect.new()
-		_hp_fill.position = Vector2(-54.0 * chrome, -50.0 * chrome - 8.0 * (1.0 - chrome) - 24.0 * (1.0 - chrome))
+		_hp_fill.position = Vector2(-54.0 * chrome, top - 10.0)
 		_hp_fill.size = Vector2(108.0 * chrome, 4)
 		_hp_fill.color = Color(0.92, 0.72, 0.28, 0.98)
 		_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_hp_fill)
 	_refresh_hp_chrome()
-	_face_gate()
 
 
-func _load_tex(path: String) -> Texture2D:
+func _load_tex(path: String, body: bool) -> Texture2D:
 	if path == "" or not ResourceLoader.exists(path):
 		return null
-	return load(path) as Texture2D
+	var key := ("body:" if body else "shot:") + path
+	if _baked.has(key):
+		return _baked[key]
+	var source := load(path) as Texture2D
+	if source == null:
+		return null
+	var baked := _bake(source, body)
+	_baked[key] = baked
+	return baked
 
 
 func _load_frames(paths) -> Array:
@@ -167,10 +224,139 @@ func _load_frames(paths) -> Array:
 	if typeof(paths) != TYPE_ARRAY:
 		return out
 	for p in paths:
-		var tex := _load_tex(str(p))
+		var tex := _load_tex(str(p), false)
 		if tex != null:
 			out.append(tex)
 	return out
+
+
+static func _bake(source: Texture2D, body: bool) -> Texture2D:
+	## Siege-only copy with mipmaps. The shared import settings stay as they are.
+	var img := source.get_image()
+	if img == null or img.is_empty():
+		return source
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGBA8)
+	if not body:
+		img.fix_alpha_edges()
+		img.generate_mipmaps()
+		return ImageTexture.create_from_image(img)
+	var full := img.get_size()
+	var solid := _solid_body(img)
+	var used := solid.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return source
+	## One clear pixel stays around the silhouette so the edge can still blend.
+	used = used.grow(1)
+	var crop := Image.create(used.size.x, used.size.y, false, Image.FORMAT_RGBA8)
+	crop.blit_rect(solid, used, Vector2i.ZERO)
+	## Premultiplied mipmaps: clear pixels add no colour to the silhouette's edge.
+	crop.premultiply_alpha()
+	crop.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(crop)
+	_body_offsets[tex] = Vector2(used.position) + Vector2(used.size) * 0.5 - Vector2(full) * 0.5
+	return tex
+
+
+static func _solid_body(img: Image) -> Image:
+	## Fully opaque body: close the narrow gaps left by the lost outline and back them with
+	## the outline colour. The mask is built at half size to keep deployment quick.
+	var size := img.get_size()
+	var half := Vector2i(size.x / 2, size.y / 2)
+	var small := img.duplicate() as Image
+	small.resize(half.x, half.y, Image.INTERPOLATE_BILINEAR)
+	var pad := Vector2i(GAP_CLOSE_PAD, GAP_CLOSE_PAD)
+	var padded := Image.create(half.x + pad.x * 2, half.y + pad.y * 2, false, Image.FORMAT_RGBA8)
+	padded.blit_rect(small, Rect2i(Vector2i.ZERO, half), pad)
+	var gaps := BitMap.new()
+	gaps.create_from_image_alpha(padded, SOLID_ALPHA)
+	var area := Rect2i(Vector2i.ZERO, padded.get_size())
+	gaps.grow_mask(GAP_CLOSE_RADIUS, area)
+	gaps.grow_mask(-GAP_CLOSE_RADIUS, area)
+	_fill_small_holes(gaps)
+	var closed := gaps.convert_to_image().get_region(Rect2i(pad, half))
+	closed.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
+	var painted := BitMap.new()
+	painted.create_from_image_alpha(img, SOLID_ALPHA)
+	var rect := Rect2i(Vector2i.ZERO, size)
+	var backed := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	backed.fill(OUTLINE_COLOR)
+	backed.blend_rect(img, rect, Vector2i.ZERO)
+	var out := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	out.blit_rect_mask(backed, _alpha_mask(closed), rect, Vector2i.ZERO)
+	out.blit_rect_mask(backed, _alpha_mask(painted.convert_to_image()), rect, Vector2i.ZERO)
+	return out
+
+
+static func _fill_small_holes(mask: BitMap) -> void:
+	var step := HOLE_CELL / 2
+	var cells := mask.get_size() / step
+	var seen := PackedByteArray()
+	seen.resize(cells.x * cells.y)
+	for y in range(cells.y):
+		for x in range(cells.x):
+			if mask.get_bit(x * step, y * step):
+				seen[y * cells.x + x] = 1
+	for i in range(seen.size()):
+		if seen[i] != 0:
+			continue
+		seen[i] = 1
+		var hole := PackedInt32Array([i])
+		var at := 0
+		var open := false
+		while at < hole.size():
+			var c := hole[at]
+			at += 1
+			var cx := c % cells.x
+			var cy := c / cells.x
+			if cx == 0 or cy == 0 or cx == cells.x - 1 or cy == cells.y - 1:
+				open = true
+				continue
+			for n in [c - 1, c + 1, c - cells.x, c + cells.x]:
+				if seen[n] == 0:
+					seen[n] = 1
+					hole.append(n)
+		if open or hole.size() > HOLE_MAX_CELLS:
+			continue
+		## One extra cell on each side covers the rim that the coarse grid skipped.
+		for c in hole:
+			mask.set_bit_rect(Rect2i((c % cells.x - 1) * step, (c / cells.x - 1) * step, step * 3, step * 3), true)
+
+
+static func _alpha_mask(gray: Image) -> Image:
+	## Repeat each grey byte four times so it becomes the alpha of an RGBA pixel.
+	var size := gray.get_size()
+	var wide := gray.duplicate() as Image
+	wide.convert(Image.FORMAT_L8)
+	wide.resize(size.x * 4, size.y, Image.INTERPOLATE_NEAREST)
+	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, wide.get_data())
+
+
+func _show_texture(tex: Texture2D) -> void:
+	## Cropped poses differ in size. The offset keeps each one where the full canvas had it.
+	if _sprite == null or tex == null:
+		return
+	_sprite.texture = tex
+	var offset: Vector2 = _body_offsets.get(tex, Vector2.ZERO)
+	_sprite.offset = Vector2(-offset.x if _sprite.flip_h else offset.x, offset.y)
+	_sprite.material = _body_material() if _body_offsets.has(tex) else null
+
+
+static func _body_material() -> CanvasItemMaterial:
+	if _premult_material == null:
+		_premult_material = CanvasItemMaterial.new()
+		_premult_material.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	return _premult_material
+
+
+func _body_top() -> float:
+	## Top of the idle silhouette in local space. The HP bar and name sit just above it.
+	if _sprite == null or _sprite.texture == null:
+		return -32.0 * _chrome_scale()
+	return _sprite.get_rect().position.y * _body_scale().y
 
 
 func _chrome_scale() -> float:
@@ -185,26 +371,13 @@ func _body_scale() -> Vector2:
 	return BODY_SCALE
 
 
-func _sling_scale() -> float:
-	if item_id == "siege_trebuchet":
-		return 0.7
-	if _projectile_kind in ["bolt", "arrow", "rocket_arrow", "cannonball", "singijeon", "pellets", "stone"]:
-		return 0.85
-	return 1.0
-
-
 func _uses_frame_attack() -> bool:
 	return not _attack_frames.is_empty()
 
 
-func _face_gate() -> void:
-	## Side-view art throws left. Flip when the aimed gate sits to the right.
-	if _sprite == null:
-		return
-	var aim := _visual_aim()
-	## Actors live in plate space. Use local position so camera zoom does not flip the wrong way.
-	_facing_right = aim.x - position.x > 16.0
-	_sprite.flip_h = _facing_right
+func _faces_right() -> bool:
+	## 서문 and 중문 engines look right, 동문 engines look left.
+	return gate_id != "동문"
 
 
 func is_attackable() -> bool:
@@ -233,7 +406,7 @@ func _process(delta: float) -> void:
 	elif _attack_pose_left > 0.0:
 		_attack_pose_left -= delta
 		if _attack_pose_left <= 0.0 and _sprite != null and _tex_move != null:
-			_sprite.texture = _tex_move
+			_show_texture(_tex_move)
 			_sprite.scale = _body_scale()
 	if _label:
 		if hp_max > 0.0:
@@ -321,7 +494,6 @@ func _fire() -> void:
 
 
 func _play_attack_vfx() -> void:
-	_face_gate()
 	var aim := _visual_aim()
 	if not _attack_frames.is_empty():
 		## Wind up through the throw, then release the stone from the sling.
@@ -335,7 +507,7 @@ func _play_attack_vfx() -> void:
 		return
 	## Body pose: attack cut, then return to move after ATTACK_POSE_SEC.
 	if _sprite != null and _tex_attack != null:
-		_sprite.texture = _tex_attack
+		_show_texture(_tex_attack)
 		_attack_pose_left = ATTACK_POSE_SEC
 		_punch_scale()
 	_launch_visual(aim)
@@ -352,7 +524,9 @@ func _punch_scale() -> void:
 func _show_attack_frame(index: int) -> void:
 	if _sprite == null or index < 0 or index >= _attack_frames.size():
 		return
-	_sprite.texture = _attack_frames[index]
+	if _attack_frames[index] == null:
+		_attack_frames[index] = _load_tex(_attack_paths[index], true)
+	_show_texture(_attack_frames[index])
 	_attack_pose_left = maxf(_attack_pose_left, ATTACK_FRAME_SEC)
 
 
@@ -371,7 +545,7 @@ func _finish_attack_frames() -> void:
 	_frame_left = 0.0
 	_attack_pose_left = 0.0
 	if _sprite != null and _tex_move != null:
-		_sprite.texture = _tex_move
+		_show_texture(_tex_move)
 		_sprite.scale = _body_scale()
 
 
@@ -408,14 +582,22 @@ func _visual_aim() -> Vector2:
 
 
 func _aim_point() -> Vector2:
-	## Prefer the gate door; if assault-only, aim at a living defender when available.
+	## Assault-only engines aim at a living defender, else through the gate passage.
+	## Everything here is plate-local, the same space as `position` and the shots.
+	var past_muzzle := _gate_distance(_sling_point())
 	if hit_foes and not hit_gate and field != null and field.has_method("fighters_on"):
 		for f in field.fighters_on(gate_id):
 			if f == null or not is_instance_valid(f) or bool(f.is_dead):
 				continue
-			if str(f.siege_side) == "def":
-				return f.global_position
-	return Zones.door_point(gate_id)
+			## A defender who already stepped past the muzzle would pull the shot backwards.
+			if str(f.siege_side) == "def" and _gate_distance(f.position) > past_muzzle + 40.0:
+				return f.position
+	return Zones.gate_center(gate_id)
+
+
+func _gate_distance(point: Vector2) -> float:
+	## How far a plate point lies from the engine along the way to its gate.
+	return (point - position).dot(position.direction_to(Zones.gate_center(gate_id)))
 
 
 func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float) -> void:
@@ -429,6 +611,7 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 	if _projectile_kind in ["bolt", "arrow"]:
 		shot_scale = Vector2(0.95, 0.95)
 	proj.scale = shot_scale * _chrome_scale()
+	proj.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	proj.z_as_relative = false
 	proj.z_index = 28
 	proj.modulate = Color(1, 1, 1, 1)
@@ -460,18 +643,11 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 
 
 func _sling_point() -> Vector2:
-	## Leave from the throwing side, then the flight tween carries the shot to the gate.
-	var aim := _visual_aim()
-	var to_gate := aim - position
-	if item_id == "siege_tower":
-		## Archers stand on the ladder deck, not at the wheel sling.
-		var side := 1.0 if _facing_right else -1.0
-		return position + Vector2(side * 14.0, -118.0) * _chrome_scale()
-	if absf(to_gate.x) <= 16.0:
-		## 중문: gate is above the engine, so the stone leaves upward.
-		return position + Vector2(0.0, (SLING_LIFT - 10.0) * _sling_scale() * _chrome_scale())
-	var side := 1.0 if _facing_right else -1.0
-	return position + Vector2(side * SLING_SIDE * _sling_scale(), SLING_LIFT * _sling_scale()) * _chrome_scale()
+	## Muzzle on the attack pose, mirrored together with the sprite.
+	var art: Vector2 = MUZZLE_ART.get(item_id, ART_CENTER) - ART_CENTER
+	if _sprite != null and _sprite.flip_h:
+		art.x = -art.x
+	return position + art * _body_scale()
 
 
 func _update_projectile_flight(t: float, state: Dictionary) -> void:
@@ -518,6 +694,7 @@ func _spawn_impact_vfx(aim: Vector2) -> void:
 	var fx := Sprite2D.new()
 	fx.centered = true
 	fx.texture = _tex_projectile
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	fx.scale = PROJ_SCALE * 0.2 * _chrome_scale()
 	fx.z_index = z_index + 2
 	fx.modulate = Color(1, 1, 1, 0.95)
@@ -537,6 +714,7 @@ func _flash_impact(world_pos: Vector2) -> void:
 	var flash := Sprite2D.new()
 	flash.centered = true
 	flash.texture = _tex_projectile
+	flash.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	flash.scale = PROJ_SCALE * 0.55 * _chrome_scale()
 	flash.modulate = Color(1.0, 0.92, 0.55, 0.9)
 	flash.z_as_relative = false
