@@ -22,6 +22,14 @@ const BODY_SCALE := Vector2(0.26125, 0.26125)
 ## Trebuchet art is drawn smaller already; 0.385 * 0.645 brings it to about the same 120%.
 const TREBUCHET_SCALE := Vector2(0.2483, 0.2483)
 const PROJ_SCALE := Vector2(0.62, 0.62)
+## Painted arrowhead direction in degrees (0 = right).
+## First value is the fallback image; the rest are the flight frames.
+const ARROW_ART_DEG := {
+	"siege_ballista": [-45.4, -37.5, -45.4, -55.4],
+	"siege_general_arrow": [142.7, 150.6, 142.7, 132.6],
+	"siege_hwacha": [-39.0, -31.1, -39.0, -49.0],
+	"siege_tower": [136.3, 144.3, 136.3, 126.3],
+}
 ## Chrome and shot origins were placed for the old body size; follow the new display scale.
 const CHROME_SCALE := 0.475
 const TREBUCHET_CHROME_SCALE := 0.645
@@ -430,7 +438,7 @@ func _spawn_flying_projectile(aim: Vector2, lateral_spread: float, delay: float)
 	proj.position = start
 	var dir := end - start
 	if dir.length_squared() > 1.0:
-		proj.rotation = dir.angle()
+		proj.rotation = _projectile_rotation(proj, dir.angle())
 	var lofted := _projectile_kind in ["stone", "cannonball", "rocket_arrow", "singijeon"]
 	var mid := start.lerp(end, 0.5) + Vector2(0, -48.0 if lofted else (-18.0 if _projectile_kind in ["bolt", "arrow", "pellets"] else 0.0))
 	var flight := PROJECTILE_FLIGHT_SEC
@@ -478,9 +486,20 @@ func _update_projectile_flight(t: float, state: Dictionary) -> void:
 	if not _proj_frames.is_empty():
 		var fi := clampi(int(t * float(_proj_frames.size())), 0, _proj_frames.size() - 1)
 		proj.texture = _proj_frames[fi]
-	var look := _quad_bezier(start, mid, end, mini(t + 0.04, 1.0)) - p
+	var look := _quad_bezier(start, mid, end, minf(t + 0.04, 1.0)) - p
 	if look.length_squared() > 1.0:
-		proj.rotation = look.angle()
+		state["flight_angle"] = look.angle()
+	if state.has("flight_angle"):
+		proj.rotation = _projectile_rotation(proj, float(state["flight_angle"]))
+
+
+func _projectile_rotation(proj: Sprite2D, travel_angle: float) -> float:
+	if not ARROW_ART_DEG.has(item_id):
+		return travel_angle
+	var angles: Array = ARROW_ART_DEG[item_id]
+	var frame := _proj_frames.find(proj.texture)
+	var index := 0 if frame < 0 else mini(frame + 1, angles.size() - 1)
+	return travel_angle - deg_to_rad(float(angles[index]))
 
 
 func _finish_projectile_flight(proj: Sprite2D) -> void:
