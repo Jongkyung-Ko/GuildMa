@@ -221,7 +221,6 @@ func _nameplate_style(active: bool) -> StyleBoxFlat:
 
 
 func _apply_nameplate_style(tag: Button, active: bool) -> void:
-	var dense := _dense()
 	var st := _nameplate_style(active)
 	tag.add_theme_stylebox_override("normal", st)
 	tag.add_theme_stylebox_override("hover", _nameplate_style(true))
@@ -230,10 +229,10 @@ func _apply_nameplate_style(tag: Button, active: bool) -> void:
 	tag.add_theme_color_override("font_color", Color(0.12, 0.10, 0.07) if active else UIStyle.GOLD_BRIGHT)
 	tag.add_theme_color_override("font_hover_color", Color(0.12, 0.10, 0.07))
 	tag.add_theme_color_override("font_pressed_color", Color(0.12, 0.10, 0.07))
-	tag.add_theme_font_size_override("font_size", 28 if dense else 19)
+	tag.add_theme_font_size_override("font_size", 19)
 	if UIStyle.ui_font_bold:
 		tag.add_theme_font_override("font", UIStyle.ui_font_bold)
-	tag.custom_minimum_size = Vector2(112 if dense else 88, 58 if dense else 38)
+	tag.custom_minimum_size = Vector2(88, 38)
 
 
 func _layout_nameplates() -> void:
