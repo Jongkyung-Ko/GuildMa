@@ -58,102 +58,102 @@ Korean source text is in the root `index.html`. English and Simplified Chinese t
 | 인간의 세계 | Human World | 人类世界 |
 | 엘프의 세계 | Elven World | 精灵世界 |
 | 오크의 세계 | Orc World | 兽人世界 |
-| 중부 · 엘더와일즈 | Central · Elderwilds | 中部 · 长老荒野 |
+| 중부 · 엘더와일즈 | Central · Elderwilds | 中部 · 古木荒野 |
 | 펜리르 | Fenrir | 芬里尔 |
 | 엘드리아 성 · 엘더우드 | Eldria Castle · Elderwood | 艾尔德里亚城 · 长老林 |
-| 초보자의 숲 · 서리 송곳니 굴 | Beginner's Forest · Frostfang Cave | 新手森林 · 霜牙洞穴 |
+| 초보자의 숲 · 서리 송곳니 굴 | Beginner's Forest · Frost Fang Den | 新手之森 · 霜牙巢穴 |
 | 말카브 | Malcav | 马尔卡夫 |
 | 엘드리아 성 · 문섀도우 | Eldria Castle · Moonshadow | 艾尔德里亚城 · 月影镇 |
-| 푸른 초원 · 홍염 제단 | Blue Meadow · Crimson Flame Altar | 蓝色草原 · 赤焰祭坛 |
+| 푸른 초원 · 홍염 제단 | Green Meadow · Crimson Flame Altar | 青翠草原 · 红焰祭坛 |
 | 말라키 | Malachi | 马拉奇 |
 | 엘드리아 성 · 미스트폴 | Eldria Castle · Mistfall | 艾尔德里亚城 · 雾瀑镇 |
-| 황혼의 폐허 · 망자의 서고 | Twilight Ruins · Archive of the Dead | 黄昏遗迹 · 亡者书库 |
-| 북부 · 프로스트랜드 | North · Frostlands | 北部 · 霜原 |
+| 황혼의 폐허 · 망자의 서고 | Twilight Ruins · Archive of the Dead | 黄昏废墟 · 亡者书库 |
+| 북부 · 프로스트랜드 | North · Frostlands | 北部 · 霜冻之地 |
 | 고르곤 | Gorgon | 戈耳工 |
 | 아이스크라운 성 · 프로스트하임 | Icecrown Castle · Frostheim | 冰冠城 · 霜海姆 |
-| 저주받은 습지 · 고대수 뿌리굴 | Cursed Swamp · Ancient Root Burrow | 诅咒沼泽 · 古树根洞 |
+| 저주받은 습지 · 고대수 뿌리굴 | Cursed Marsh · Ancient Tree Root Den | 被诅咒的湿地 · 古代树根洞 |
 | 릴리스 | Lilith | 莉莉丝 |
 | 아이스크라운 성 · 스톤가드 | Icecrown Castle · Stoneguard | 冰冠城 · 石卫镇 |
-| 심연의 경계 · 혈월 성소 | Edge of the Abyss · Blood Moon Sanctum | 深渊边界 · 血月圣所 |
+| 심연의 경계 · 혈월 성소 | Abyss Border · Blood Moon Sanctum | 深渊边界 · 血月圣所 |
 | 본 골렘 | Bone Golem | 白骨魔像 |
 | 아이스크라운 성 · 그레이브홀 | Icecrown Castle · Gravehollow | 冰冠城 · 墓穴镇 |
-| 심연 제단 · 묘지 거신 납골당 | Abyssal Altar · Ossuary of the Grave Colossus | 深渊祭坛 · 墓园巨灵藏骨堂 |
+| 심연 제단 · 묘지 거신 납골당 | Abyss Altar · Grave Colossus Ossuary | 深渊祭坛 · 墓地巨神纳骨堂 |
 | 남부 · 어비스 픽스 | South · Abyss Peaks | 南部 · 深渊群峰 |
 | 베히모스 | Behemoth | 贝希摩斯 |
 | 어비스칼 성 · 데몬폴 | Abyssal Castle · Demonfall | 艾比斯卡尔城 · 堕魔镇 |
-| 고대 전장 · 강철엄니 갱도 | Ancient Battlefield · Steelfang Mine | 古代战场 · 钢牙矿道 |
-| 보락 | Borak | 博拉克 |
+| 고대 전장 · 강철엄니 갱도 | Ancient Battlefield · Steeltusk Tunnel | 古代战场 · 钢牙坑道 |
+| 보락 | Vorak | 沃拉克 |
 | 어비스칼 성 · 데드크라운 | Abyssal Castle · Deadcrown | 艾比斯卡尔城 · 亡冠镇 |
-| 폭풍 능선 · 칠흑 성채 | Storm Ridge · Ebon Citadel | 风暴山脊 · 漆黑要塞 |
-| 모르가나 | Morgana | 摩根娜 |
+| 폭풍 능선 · 칠흑 성채 | Storm Ridge · Pitch-Black Citadel | 风暴山脊 · 漆黑城塞 |
+| 모르가나 | Morgana | 莫甘娜 |
 | 어비스칼 성 · 어비스게이트 | Abyssal Castle · Abyssgate | 艾比斯卡尔城 · 深渊之门 |
-| 종말의 공허 · 영겁의 빙실 | Void of the End · Chamber of Eternal Ice | 终末虚空 · 永劫冰室 |
+| 종말의 공허 · 영겁의 빙실 | Void of the End · Everlasting Ice Chamber | 终末虚空 · 永劫冰室 |
 | 인간의 세계 · 남부화산 지하 | Human World · Beneath the Southern Volcano | 人类世界 · 南部火山地底 |
 | 마왕 | Demon King | 魔王 |
 | 최종 보스 | Final Boss | 最终首领 |
 | 인간의 세계 · 남부화산 지하 7층 | Human World · Southern Volcano, Floor 7 | 人类世界 · 南部火山地底7层 |
 | 첫 클리어 보상: | First clear reward: | 首次通关奖励： |
 | 마왕의 검 | Sword of the Demon King | 魔王之剑 |
-| 화산 수문장 | Volcano Warden | 火山守卫 |
+| 화산 수문장 | Volcano Warden | 火山守门人 |
 | 중간 보스 · 남부화산 지하 4층 | Mid-boss · Southern Volcano, Floor 4 | 中间首领 · 南部火山地底4层 |
-| 중부 · 달빛숲 | Central · Moonlit Forest | 中部 · 月光森林 |
-| 달빛송곳니 펜리르 | Moonfang Fenrir | 月光利牙芬里尔 |
+| 중부 · 달빛숲 | Central · Moonwood | 中部 · 月光森林 |
+| 달빛송곳니 펜리르 | Moonfang Fenrir | 月牙 芬里尔 |
 | 루나실 성 · 실바렌 | Lunasil Castle · Sylvaren | 露娜希尔城 · 希尔瓦伦 |
 | 실바렌 사냥터 · 실바렌 던전 | Sylvaren Hunting Grounds · Sylvaren Dungeon | 希尔瓦伦狩猎场 · 希尔瓦伦地下城 |
-| 은빛날개 바르가스 | Silverwing Vargas | 银翼瓦尔加斯 |
+| 은빛날개 바르가스 | Silverwing Vargas | 银翼 巴尔加斯 |
 | 루나실 성 · 이슬가 | Lunasil Castle · Dewbank | 露娜希尔城 · 露水岸 |
 | 이슬가 사냥터 · 이슬가 던전 | Dewbank Hunting Grounds · Dewbank Dungeon | 露水岸狩猎场 · 露水岸地下城 |
-| 별빛 대현자 모르그 | Starlit Archsage Morg | 星光大贤者莫尔格 |
+| 별빛 대현자 모르그 | Star Sage Morg | 星光大贤者 莫格 |
 | 루나실 성 · 반딧불골 | Lunasil Castle · Firefly Vale | 露娜希尔城 · 萤火谷 |
 | 반딧불골 사냥터 · 반딧불골 던전 | Firefly Vale Hunting Grounds · Firefly Vale Dungeon | 萤火谷狩猎场 · 萤火谷地下城 |
-| 북부 · 은빛고원 | North · Silver Highlands | 北部 · 白银高原 |
-| 세계수 키클로트 | Cyclot of the World Tree | 世界树基克洛特 |
+| 북부 · 은빛고원 | North · Silver Highlands | 北部 · 银色高原 |
+| 세계수 키클로트 | Worldtree Kiklot | 世界树基克洛特 |
 | 아르카디아 성 · 서리잎 | Arcadia Castle · Frostleaf | 阿卡迪亚城 · 霜叶镇 |
 | 서리잎 사냥터 · 서리잎 던전 | Frostleaf Hunting Grounds · Frostleaf Dungeon | 霜叶狩猎场 · 霜叶地下城 |
-| 달의 세라피나 | Seraphina of the Moon | 月之塞拉菲娜 |
+| 달의 세라피나 | Moon Seraphina | 月之塞拉菲娜 |
 | 아르카디아 성 · 별무리 | Arcadia Castle · Starcluster | 阿卡迪亚城 · 星群镇 |
 | 별무리 사냥터 · 별무리 던전 | Starcluster Hunting Grounds · Starcluster Dungeon | 星群狩猎场 · 星群地下城 |
-| 수정 거신 바르둠 | Crystal Colossus Vardum | 水晶巨灵巴尔顿 |
+| 수정 거신 바르둠 | Crystal Bardum | 水晶巨神 巴尔杜姆 |
 | 아르카디아 성 · 안개샘 | Arcadia Castle · Mistspring | 阿卡迪亚城 · 雾泉镇 |
 | 안개샘 사냥터 · 안개샘 던전 | Mistspring Hunting Grounds · Mistspring Dungeon | 雾泉狩猎场 · 雾泉地下城 |
-| 남부 · 고대수림 | South · Ancient Grove | 南部 · 远古森林 |
-| 은엄니 그라모크 | Silverfang Gramok | 银牙格拉莫克 |
+| 남부 · 고대수림 | South · Elder Amberwood | 南部 · 古代树林 |
+| 은엄니 그라모크 | Silver Tusk Gramok | 银牙格拉莫克 |
 | 실피드 성 · 이끼문 | Sylphid Castle · Mossgate | 希尔芙德城 · 苔门镇 |
 | 이끼문 사냥터 · 이끼문 던전 | Mossgate Hunting Grounds · Mossgate Dungeon | 苔门狩猎场 · 苔门地下城 |
-| 황혼군주 아자르 | Twilight Lord Azar | 黄昏君王亚扎尔 |
+| 황혼군주 아자르 | Dusk Lord Azar | 黄昏领主 阿扎尔 |
 | 실피드 성 · 덩굴다리 | Sylphid Castle · Vinebridge | 希尔芙德城 · 藤桥镇 |
 | 덩굴다리 사냥터 · 덩굴다리 던전 | Vinebridge Hunting Grounds · Vinebridge Dungeon | 藤桥狩猎场 · 藤桥地下城 |
-| 영원의 빙령 니벨 | Nivele, Eternal Ice Spirit | 永恒冰灵尼维尔 |
+| 영원의 빙령 니벨 | Eternal Nibel | 永恒冰灵 尼贝尔 |
 | 실피드 성 · 황혼잎 | Sylphid Castle · Twilightleaf | 希尔芙德城 · 暮叶镇 |
 | 황혼잎 사냥터 · 황혼잎 던전 | Twilightleaf Hunting Grounds · Twilightleaf Dungeon | 暮叶狩猎场 · 暮叶地下城 |
-| 중부 · 붉은초원 | Central · Red Plains | 中部 · 红色草原 |
+| 중부 · 붉은초원 | Central · Rust Steppe | 中部 · 赤色草原 |
 | 피의송곳니 펜리르 | Bloodfang Fenrir | 血牙芬里尔 |
 | 그롬가르 성 · 피의깃발 | Gromgar Castle · Bloodbanner | 格罗姆加尔城 · 血旗镇 |
 | 피의깃발 사냥터 · 피의깃발 던전 | Bloodbanner Hunting Grounds · Bloodbanner Dungeon | 血旗狩猎场 · 血旗地下城 |
-| 잿불날개 바르가스 | Emberwing Vargas | 烬翼瓦尔加斯 |
+| 잿불날개 바르가스 | Cinderwing Vargas | 烬翼 巴尔加斯 |
 | 그롬가르 성 · 뼈문 | Gromgar Castle · Bonegate | 格罗姆加尔城 · 骨门镇 |
 | 뼈문 사냥터 · 뼈문 던전 | Bonegate Hunting Grounds · Bonegate Dungeon | 骨门狩猎场 · 骨门地下城 |
-| 해골 대현자 모르그 | Skeletal Archsage Morg | 骷髅大贤者莫尔格 |
+| 해골 대현자 모르그 | Skull Sage Morg | 骷髅大贤者 莫格 |
 | 그롬가르 성 · 북소리골 | Gromgar Castle · Drum Vale | 格罗姆加尔城 · 鼓声谷 |
 | 북소리골 사냥터 · 북소리골 던전 | Drum Vale Hunting Grounds · Drum Vale Dungeon | 鼓声谷狩猎场 · 鼓声谷地下城 |
-| 북부 · 철엄니 고원 | North · Ironfang Highlands | 北部 · 铁牙高原 |
-| 전쟁목 키클로트 | Warneck Cyclot | 战颈基克洛特 |
+| 북부 · 철엄니 고원 | North · Irontusk Highlands | 北部 · 铁牙高原 |
+| 전쟁목 키클로트 | Warwood Kiklot | 战争之树 基克洛特 |
 | 카르가쉬 성 · 잿가루 | Kargash Castle · Ashfall | 卡尔加什城 · 灰烬镇 |
 | 잿가루 사냥터 · 잿가루 던전 | Ashfall Hunting Grounds · Ashfall Dungeon | 灰烬狩猎场 · 灰烬地下城 |
-| 피의 세라피나 | Seraphina of Blood | 血之塞拉菲娜 |
+| 피의 세라피나 | Blood Seraphina | 血之塞拉菲娜 |
 | 카르가쉬 성 · 쇠사슬 | Kargash Castle · Ironchain | 卡尔加什城 · 锁链镇 |
 | 쇠사슬 사냥터 · 쇠사슬 던전 | Ironchain Hunting Grounds · Ironchain Dungeon | 锁链狩猎场 · 锁链地下城 |
-| 뼈 거신 바르둠 | Bone Colossus Vardum | 白骨巨灵巴尔顿 |
+| 뼈 거신 바르둠 | Bone Bardum | 白骨巨神 巴尔杜姆 |
 | 카르가쉬 성 · 늑대이빨 | Kargash Castle · Wolftooth | 卡尔加什城 · 狼牙镇 |
 | 늑대이빨 사냥터 · 늑대이빨 던전 | Wolftooth Hunting Grounds · Wolftooth Dungeon | 狼牙狩猎场 · 狼牙地下城 |
-| 남부 · 잿불협곡 | South · Ember Gorge | 南部 · 余烬峡谷 |
-| 철엄니 그라모크 | Ironfang Gramok | 铁牙格拉莫克 |
+| 남부 · 잿불협곡 | South · Cinder Canyon | 南部 · 余烬峡谷 |
+| 철엄니 그라모크 | Irontusk Gramok | 铁牙格拉莫克 |
 | 모르둠 성 · 용암목 | Mordum Castle · Lavathroat | 莫尔多姆城 · 熔岩隘口 |
 | 용암목 사냥터 · 용암목 던전 | Lavathroat Hunting Grounds · Lavathroat Dungeon | 熔岩隘口狩猎场 · 熔岩隘口地下城 |
-| 잿불군주 아자르 | Ember Lord Azar | 余烬君王亚扎尔 |
+| 잿불군주 아자르 | Cinder Lord Azar | 烬火领主 阿扎尔 |
 | 모르둠 성 · 해골능 | Mordum Castle · Skull Ridge | 莫尔多姆城 · 骷髅山脊 |
 | 해골능 사냥터 · 해골능 던전 | Skull Ridge Hunting Grounds · Skull Ridge Dungeon | 骷髅山脊狩猎场 · 骷髅山脊地下城 |
-| 용암 빙령 니벨 | Lava Ice Spirit Nivele | 熔岩冰灵尼维尔 |
+| 용암 빙령 니벨 | Magma Nibel | 熔岩冰灵 尼贝尔 |
 | 모르둠 성 · 검은굴 | Mordum Castle · Black Hollow | 莫尔多姆城 · 黑窟镇 |
 | 검은굴 사냥터 · 검은굴 던전 | Black Hollow Hunting Grounds · Black Hollow Dungeon | 黑窟狩猎场 · 黑窟地下城 |
 
