@@ -19,7 +19,7 @@ func _build() -> void:
 	var mobile := UIStyle.is_mobile_like() if UIStyle else false
 	var sz := Vector2(120, 56) if mobile else Vector2(110, 48)
 	_btn = Button.new()
-	_btn.text = "↓\n전진"
+	_btn.text = tr("COMMON_ADVANCE")
 	_btn.custom_minimum_size = sz
 	_btn.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(_btn)
@@ -37,7 +37,7 @@ func _build() -> void:
 	add_child(_btn)
 
 
-func refresh(show_pad: bool, label: String = "↓\n전진") -> void:
+func refresh(show_pad: bool, label: String = tr("COMMON_ADVANCE")) -> void:
 	_busy = false
 	if not show_pad:
 		visible = false

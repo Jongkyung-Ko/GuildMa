@@ -3,11 +3,13 @@ extends Control
 ## Vertical floor travel after dungeon-floor clear. Up = shallower, Down = deeper.
 ## Hunting N/E/S/W maze pad is intentionally separate.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal travel_floor(delta: int)
 
 const DIRS := ["UP", "DOWN"]
 const LABELS := {"UP": "↑", "DOWN": "↓"}
-const NAMES := {"UP": "위층", "DOWN": "아래층"}
+const NAMES := {"UP": "DUNGEON_UP", "DOWN": "DUNGEON_DOWN"}
 
 var dungeon_id: String = ""
 var _buttons: Dictionary = {}  # dir -> Button
@@ -34,7 +36,7 @@ func _build() -> void:
 	}
 	for d in DIRS:
 		var b := Button.new()
-		b.text = "%s\n%s" % [LABELS[d], NAMES[d]]
+		b.text = "%s\n%s" % I18n.a([LABELS[d], NAMES[d]])
 		b.custom_minimum_size = sz
 		b.focus_mode = Control.FOCUS_NONE
 		UIStyle.apply_button(b)
@@ -70,7 +72,7 @@ func refresh(show_pad: bool) -> void:
 	var up: Button = _buttons["UP"]
 	up.visible = cur > 1
 	up.disabled = cur <= 1
-	up.tooltip_text = "위층 (%d층)" % (cur - 1) if cur > 1 else "입구"
+	up.tooltip_text = tr("DUNGEON_UP_F") % (cur - 1) if cur > 1 else tr("COMMON_ENTRANCE")
 	if up.visible:
 		any = true
 
@@ -79,11 +81,11 @@ func refresh(show_pad: bool) -> void:
 	down.visible = cur < max_f
 	down.disabled = not can_down
 	if cur >= max_f:
-		down.tooltip_text = "최심부"
+		down.tooltip_text = tr("DUNGEON_DEEPEST_FLOOR")
 	elif can_down:
-		down.tooltip_text = "아래층 (%d층)" % (cur + 1)
+		down.tooltip_text = tr("DUNGEON_DOWN_F") % (cur + 1)
 	else:
-		down.tooltip_text = "이 층의 적을 모두 처치해야 내려갈 수 있습니다"
+		down.tooltip_text = tr("DUNGEON_DEFEAT_EVERY_ENEMY_ON_THIS_FLOOR")
 	if down.visible:
 		any = true
 

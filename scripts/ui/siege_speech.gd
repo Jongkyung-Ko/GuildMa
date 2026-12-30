@@ -2,6 +2,8 @@ extends Control
 
 ## Event-driven siege dialogue. Two reusable bubble slots, limited to the lord's location.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const DATA_PATH := "res://data/combat/siege_barks.json"
 const MAX_VISIBLE := 2
@@ -363,7 +365,7 @@ func say_lord(key: String, gate: String, priority: int = 3, reply: bool = true) 
 	_priority = priority
 	_ambient_wait = _rng.randf_range(5.5, 8.0)
 	var lord = _lord()
-	_show(lord, str(line[0]).replace("{gate}", Zones.display_name(gate)), 3.6)
+	_show(lord, I18n.t(str(line[0])).replace("{gate}", Zones.display_name(gate)), 3.6)
 	if reply and line.size() > 1:
 		var preferred := ""
 		match key:
@@ -373,7 +375,7 @@ func say_lord(key: String, gate: String, priority: int = 3, reply: bool = true) 
 				preferred = "healer"
 		var member = _pick_member(_local_fighters(), preferred)
 		if member != null:
-			_pending = {"speaker": member, "text": str(line[1]).replace("{gate}", Zones.display_name(gate))}
+			_pending = {"speaker": member, "text": I18n.t(str(line[1])).replace("{gate}", Zones.display_name(gate))}
 			_reply_wait = REPLY_DELAY
 	_layout()
 	return true
@@ -527,6 +529,7 @@ func _ambient() -> void:
 
 
 func _show(f, text: String, duration: float) -> void:
+	text = I18n.t(text)
 	if not _alive(f) or not same_location(f):
 		return
 	for i in range(bubbles.size() - 1, -1, -1):
@@ -934,7 +937,7 @@ func _draw() -> void:
 		var y := rect.position.y + 7.0 * _unit
 		if is_lord:
 			var hs := int(round(16.0 * _unit))
-			draw_string(_bold, Vector2(rect.position.x + 12.0 * _unit, y + _bold.get_ascent(hs)), "군주", HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(1.0, 0.80, 0.30))
+			draw_string(_bold, Vector2(rect.position.x + 12.0 * _unit, y + _bold.get_ascent(hs)), tr("COMMON_LORD_2"), HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(1.0, 0.80, 0.30))
 			y += float(b["header"])
 		var color := Color(1.0, 0.97, 0.88) if is_lord else Color(0.13, 0.11, 0.09)
 		for line in b["lines"]:

@@ -4,6 +4,7 @@ class_name MonsterStatCalculator
 ## Normal monster stats from region level + type coefficients (design v1.2).
 ## Bosses use fixed tables — callers should use compute_boss / design boss rows.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const DESIGN_PATH := "res://data/design/monster_stats.json"
 
 static var _cache: Dictionary = {}
@@ -190,9 +191,9 @@ static func apply_boss_design_to_def(boss_runtime: Dictionary) -> Dictionary:
 		out["phases"] = design_phases.duplicate(true)
 	else:
 		out["phases"] = [
-			{"id": "p1", "hp_ratio_min": 0.7, "label": "1페이즈", "skills": phase1},
-			{"id": "p2", "hp_ratio_min": 0.4, "label": "2페이즈", "skills": phase2},
-			{"id": "p3", "hp_ratio_min": 0.0, "label": "3페이즈", "skills": phase3},
+			{"id": "p1", "hp_ratio_min": 0.7, "label": I18n.t("COMBAT_PHASE_1"), "skills": phase1},
+			{"id": "p2", "hp_ratio_min": 0.4, "label": I18n.t("COMBAT_PHASE_2"), "skills": phase2},
+			{"id": "p3", "hp_ratio_min": 0.0, "label": I18n.t("COMBAT_PHASE_3"), "skills": phase3},
 		]
 	out["design_village"] = int(design_row.get("village", 0))
 	return out

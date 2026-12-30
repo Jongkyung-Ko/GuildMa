@@ -3,6 +3,7 @@ extends Node2D
 
 ## World-space speech bubble that follows a combat actor and fades out after its lifetime.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const FADE_IN_SEC := 0.12
 const FADE_OUT_SEC := 0.28
 const MAX_TEXT_WIDTH := 148.0
@@ -34,7 +35,7 @@ var _frozen: bool = false
 
 func setup(p_speaker: Node2D, text: String, p_job: String, p_duration: float = 3.0) -> void:
 	speaker = p_speaker
-	line_text = text
+	line_text = I18n.t(text)
 	job = p_job
 	duration_sec = maxf(0.4, p_duration)
 	# Actors sort by world Y (often 200–500). Stay above every combatant.

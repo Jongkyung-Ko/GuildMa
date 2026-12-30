@@ -5,6 +5,7 @@ extends Control
 ## Geographic difficulty: Central → North → South (design villages 1–3 / 4–6 / 7–9).
 ## Levels follow GuildMaster_Member_Monster_Stats_v1.2.md §4 (hunt) and §5.2 (dungeon boss).
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BG_PATH := "res://assets/backgrounds/world_map_background.jpg"
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
@@ -40,6 +41,7 @@ var _toast_left := 0.0
 var _world_id: String = "human"
 var _world_title: Label
 var _bg_path: String = BG_PATH
+var _lang := ""
 
 
 func _ready() -> void:
@@ -87,7 +89,35 @@ func _load_markers() -> void:
 		_markers = list.duplicate(true)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _toast != null:
+		_rebuild.call_deferred()
+
+
+## Build the screen again in the new language, on the same world and with the same place selected.
+func _rebuild() -> void:
+	if not is_inside_tree() or _lang == I18n.current():
+		return
+	var info_open := _guild_overlay != null and is_instance_valid(_guild_overlay) and _guild_overlay.visible
+	var party_open := _party_menu != null and is_instance_valid(_party_menu)
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_guild_overlay = null
+	_guild_info = null
+	_party_menu = null
+	_marker_buttons.clear()
+	get_tree().root.set_meta("world_map_select_id", _selected_id)
+	_build_ui()
+	_layout_map()
+	if info_open:
+		_open_guild_info()
+	elif party_open:
+		_open_party_menu()
+
+
 func _build_ui() -> void:
+	_lang = I18n.current()
 	var under := ColorRect.new()
 	under.color = Color(0.04, 0.05, 0.08)
 	under.set_anchors_preset(PRESET_FULL_RECT)
@@ -130,7 +160,7 @@ func _build_ui() -> void:
 func _refresh_world_title() -> void:
 	if _world_title == null:
 		return
-	var world_name := "인간의 세계"
+	var world_name := tr("WORLD_HUMAN_WORLD")
 	if GameState:
 		world_name = str(GameState.world_def(_world_id).get("name_ko", world_name))
 	_world_title.text = world_name
@@ -195,9 +225,9 @@ func _build_top_bar() -> void:
 	row.add_theme_constant_override("separation", 14)
 	top.add_child(row)
 
-	_world_title = UIStyle.label("세계 지도", 20, UIStyle.GOLD_BRIGHT)
+	_world_title = UIStyle.label(tr("COMMON_WORLD_MAP"), 20, UIStyle.GOLD_BRIGHT)
 	row.add_child(_world_title)
-	row.add_child(UIStyle.label("마을 선택 후 입장 · 칼 표시는 길드전", 13, UIStyle.TEXT_DIM))
+	row.add_child(UIStyle.label(tr("WORLD_CHOOSE_A_TOWN_TO_ENTER_SWORDS"), 13, UIStyle.TEXT_DIM))
 	if GameState:
 		for world in GameState.list_worlds():
 			if typeof(world) != TYPE_DICTIONARY:
@@ -221,21 +251,21 @@ func _build_top_bar() -> void:
 	_refresh_world_title()
 
 	var home_btn := Button.new()
-	home_btn.text = "출발 마을로"
+	home_btn.text = tr("WORLD_TO_HOME_TOWN")
 	UIStyle.apply_button(home_btn)
 	home_btn.pressed.connect(_return_home)
 	row.add_child(home_btn)
 
 	var settings_btn := Button.new()
 	settings_btn.name = "SettingsButton"
-	settings_btn.text = "설정"
+	settings_btn.text = tr("COMMON_SETTINGS")
 	settings_btn.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(settings_btn)
 	settings_btn.pressed.connect(_open_settings)
 	row.add_child(settings_btn)
 
 	var back_btn := Button.new()
-	back_btn.text = "마을로 돌아가기"
+	back_btn.text = tr("COMMON_BACK_TO_TOWN")
 	UIStyle.apply_button(back_btn)
 	back_btn.pressed.connect(_return_home)
 	row.add_child(back_btn)
@@ -259,7 +289,7 @@ func _build_select_panel() -> void:
 	box.add_theme_constant_override("separation", 8)
 	_panel.add_child(box)
 
-	box.add_child(UIStyle.label("선택 정보", 14, UIStyle.TEXT_DIM))
+	box.add_child(UIStyle.label(tr("WORLD_SELECTION"), 14, UIStyle.TEXT_DIM))
 	_panel_title = UIStyle.label("—", 22, UIStyle.GOLD_BRIGHT)
 	_panel_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_panel_title)
@@ -297,7 +327,7 @@ func _build_select_panel() -> void:
 	info_box.add_child(_panel_bosses)
 
 	_status_label = UIStyle.label(
-		"마을을 고른 뒤 마을 입장을 누르세요.",
+		tr("WORLD_CHOOSE_A_TOWN_THEN_PRESS_ENTER"),
 		12,
 		UIStyle.TEXT_DIM
 	)
@@ -309,7 +339,7 @@ func _build_select_panel() -> void:
 	box.add_child(_status_label)
 
 	_town_btn = Button.new()
-	_town_btn.text = "마을 입장"
+	_town_btn.text = tr("COMMON_ENTER_TOWN")
 	_town_btn.custom_minimum_size = Vector2(0, 36)
 	UIStyle.apply_button(_town_btn)
 	_paint_button_blue(_town_btn)
@@ -318,21 +348,21 @@ func _build_select_panel() -> void:
 
 	_party_btn = Button.new()
 	_party_btn.name = "ExpeditionPartyBtn"
-	_party_btn.text = "출정 파티"
+	_party_btn.text = tr("WORLD_EXPEDITION_PARTY")
 	_party_btn.custom_minimum_size = Vector2(0, 36)
 	UIStyle.apply_button(_party_btn)
 	_party_btn.pressed.connect(_open_party_menu)
 	box.add_child(_party_btn)
 
 	_dungeon_btn = Button.new()
-	_dungeon_btn.text = "던전 입장"
+	_dungeon_btn.text = tr("WORLD_ENTER_DUNGEON")
 	_dungeon_btn.custom_minimum_size = Vector2(0, 36)
 	UIStyle.apply_button(_dungeon_btn)
 	_dungeon_btn.pressed.connect(_start_dungeon)
 	box.add_child(_dungeon_btn)
 
 	_siege_btn = Button.new()
-	_siege_btn.text = "공성전 입장"
+	_siege_btn.text = tr("WORLD_JOIN_SIEGE")
 	_siege_btn.custom_minimum_size = Vector2(0, 42)
 	UIStyle.apply_button(_siege_btn)
 	_siege_btn.pressed.connect(_enter_siege)
@@ -340,7 +370,7 @@ func _build_select_panel() -> void:
 
 	_guildwar_btn = Button.new()
 	_guildwar_btn.name = "GuildwarBtn"
-	_guildwar_btn.text = "길드전 도전"
+	_guildwar_btn.text = tr("WORLD_CHALLENGE_TO_GUILD_WAR")
 	_guildwar_btn.custom_minimum_size = Vector2(0, 42)
 	_guildwar_btn.visible = false
 	UIStyle.apply_button(_guildwar_btn)
@@ -349,14 +379,14 @@ func _build_select_panel() -> void:
 
 	_guild_btn = Button.new()
 	_guild_btn.name = "GuildInfoBtn"
-	_guild_btn.text = "길드 정보"
+	_guild_btn.text = tr("COMMON_GUILD_INFO")
 	_guild_btn.custom_minimum_size = Vector2(0, 42)
 	UIStyle.apply_button(_guild_btn)
 	_guild_btn.pressed.connect(_open_guild_info)
 	box.add_child(_guild_btn)
 
 	_travel_btn = Button.new()
-	_travel_btn.text = "출발 마을로 돌아가기"
+	_travel_btn.text = tr("WORLD_BACK_TO_HOME_TOWN")
 	_travel_btn.custom_minimum_size = Vector2(0, 42)
 	UIStyle.apply_button(_travel_btn)
 	_travel_btn.pressed.connect(_return_home)
@@ -455,7 +485,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	glyph.set_anchors_preset(PRESET_FULL_RECT)
-	glyph.text = "성" if is_castle else ("화" if is_lair else ("홈" if is_home else "촌"))
+	glyph.text = tr("COMMON_CASTLE") if is_castle else (tr("WORLD_V") if is_lair else (tr("WORLD_H") if is_home else tr("WORLD_T")))
 	glyph.add_theme_color_override("font_color", Color(1, 0.96, 0.88))
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIStyle.apply_font(glyph, 13 if (is_castle or is_lair) else 12)
@@ -478,6 +508,11 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	var raw_off = m.get("label_offset", [])
 	if typeof(raw_off) == TYPE_ARRAY and raw_off.size() >= 2:
 		label_off = Vector2(float(raw_off[0]), float(raw_off[1]))
+	## The lair name ends just left of its marker. Longer names start further left.
+	var lair_w := 68.0
+	if is_lair:
+		lair_w = maxf(lair_w, UIStyle.draw_font().get_string_size(I18n.t(name_ko), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 4.0)
+		label_off.x -= lair_w - 68.0
 	tag.position = label_off
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if is_lair:
@@ -486,7 +521,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 		backing.color = Color(0.05, 0.04, 0.03, 0.78)
 		backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		backing.position = label_off + Vector2(-4, -2)
-		backing.size = Vector2(76, 22)
+		backing.size = Vector2(lair_w + 8.0, 22)
 		root.add_child(backing)
 	root.add_child(tag)
 
@@ -513,7 +548,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	if is_castle or is_lair:
 		btn.tooltip_text = name_ko
 	elif locked:
-		btn.tooltip_text = "%s — 길드전 승리 후 입장" % name_ko
+		btn.tooltip_text = tr("WORLD_ENTER_AFTER_WINNING_THE_GUILD_WAR") % I18n.a(name_ko)
 	else:
 		btn.tooltip_text = name_ko
 	root.add_child(btn)
@@ -618,34 +653,33 @@ func _select_marker(mid: String) -> void:
 		_panel_title.text = "—"
 		_panel_region.text = ""
 		_panel_kind.text = ""
-		_panel_body.text = "마커 데이터를 찾을 수 없습니다."
+		_panel_body.text = tr("WORLD_MARKER_DATA_NOT_FOUND")
 		_panel_bosses.text = ""
 		return
 
 	var name_ko := str(m.get("name_ko", m.get("name", mid)))
-	var name_en := str(m.get("name", mid))
-	_panel_title.text = "%s  (%s)" % [name_ko, name_en]
+	_panel_title.text = I18n.with_english(name_ko)
 	_panel_region.text = str(m.get("region_name_ko", m.get("region_name", "")))
 	var kind := str(m.get("kind", "village"))
 	var is_home := bool(m.get("is_home", false)) or mid == _home_id
 	if kind == "castle":
 		if GameState != null and GameState.player_owns_castle(mid):
-			_panel_kind.text = "성채 · %s 길드 점령" % GameState.guild_name
+			_panel_kind.text = tr("WORLD_CASTLE_HELD_BY") % I18n.a(GameState.guild_name)
 		else:
 			var gname := GameState.get_occupying_guild_name(mid) if GameState else ""
 			var lord: Dictionary = GameState.get_occupying_lord(mid) if GameState else {}
 			if gname != "":
-				_panel_kind.text = "성채 · 점령 길드 %s · 군주 %s" % [gname, str(lord.get("name", "—"))]
+				_panel_kind.text = tr("WORLD_CASTLE_HELD_BY_LORD") % I18n.a([gname, str(lord.get("name", "—"))])
 			else:
-				_panel_kind.text = "성채 · Castle"
+				_panel_kind.text = tr("WORLD_CASTLE")
 	elif kind == "lair":
-		_panel_kind.text = "둥지 · 지하 7층"
+		_panel_kind.text = tr("WORLD_LAIR_BASEMENT_F7")
 	elif _is_locked(mid):
-		_panel_kind.text = "마을 · 길드전 승리 후 입장"
+		_panel_kind.text = tr("WORLD_TOWN_WIN_THE_GUILD_WAR_TO")
 	elif is_home:
-		_panel_kind.text = "출발 마을 · Home Town"
+		_panel_kind.text = tr("WORLD_HOME_TOWN")
 	else:
-		_panel_kind.text = "마을 · Village"
+		_panel_kind.text = tr("WORLD_TOWN")
 	_panel_body.text = str(m.get("blurb", ""))
 
 	var bosses = m.get("bosses", [])
@@ -656,11 +690,11 @@ func _select_marker(mid: String) -> void:
 		var lines: PackedStringArray = PackedStringArray()
 		lines.append(_castle_village_levels(str(m.get("region", ""))))
 		lines.append("")
-		lines.append("관련 보스")
+		lines.append(tr("WORLD_RELATED_BOSSES"))
 		for b in bosses:
 			if typeof(b) != TYPE_DICTIONARY:
 				continue
-			lines.append("· %s (%s)" % [str(b.get("name_ko", "")), str(b.get("name", ""))])
+			lines.append("· " + I18n.with_english(str(b.get("name_ko", "")), " "))
 		_panel_bosses.text = "\n".join(lines)
 	elif kind == "lair":
 		var bid := str(m.get("boss_id", ""))
@@ -668,18 +702,18 @@ func _select_marker(mid: String) -> void:
 		var bdef: Dictionary = GameState.get_boss_def(bid) if GameState else {}
 		var mdef: Dictionary = GameState.get_boss_def(mid_id) if GameState and mid_id != "" else {}
 		var ddef: Dictionary = GameState.get_dungeon_def(str(m.get("dungeon_id", ""))) if GameState else {}
-		_panel_bosses.text = "%s\n4층 %s  Lv.99\n7층 %s  Lv.100\n권장 레벨 %d–%d" % [
-			str(ddef.get("name", "남부화산 지하")),
+		_panel_bosses.text = tr("WORLD_F4_LV_99_F7_LV_100") % I18n.a([
+			str(ddef.get("name", tr("WORLD_SOUTHERN_VOLCANO_DEPTHS"))),
 			str(mdef.get("name", mid_id)),
 			str(bdef.get("name", bid)),
 			int(ddef.get("rec_level", 97)),
 			int(ddef.get("rec_level_max", 100)),
-		]
+		])
 	elif bool(summary.get("ok", false)):
 		var bid := str(summary.get("boss_id", ""))
 		var bdef: Dictionary = GameState.get_boss_def(bid) if GameState else {}
 		var bname := str(bdef.get("name", bid))
-		_panel_bosses.text = "설계 마을 %d · 보스 %s\n사냥터 %s  Lv.%d–%d\n던전 %s  보스 Lv.%d" % [
+		_panel_bosses.text = tr("WORLD_DESIGN_TOWN_BOSS_HUNTING_GROUND_LV") % I18n.a([
 			int(summary.get("design_village", 0)),
 			bname,
 			str(summary.get("hunt_name", "")),
@@ -687,11 +721,11 @@ func _select_marker(mid: String) -> void:
 			int(summary.get("hunt_level_max", 0)),
 			str(summary.get("dungeon_name", "")),
 			int(summary.get("dungeon_level", 0)),
-		]
+		])
 	else:
 		_panel_bosses.text = ""
 
-	_travel_btn.text = "출발 마을로 돌아가기"
+	_travel_btn.text = tr("WORLD_BACK_TO_HOME_TOWN")
 	_travel_btn.disabled = false
 
 	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
@@ -707,30 +741,30 @@ func _select_marker(mid: String) -> void:
 	_town_btn.visible = kind == "village" and not locked and (world_open or here)
 	_dungeon_btn.visible = kind == "lair" and world_open
 	_dungeon_btn.disabled = not can_lair
-	_dungeon_btn.text = "던전 입장  마왕 Lv.100" if can_lair else "던전 입장 불가"
+	_dungeon_btn.text = tr("WORLD_ENTER_DUNGEON_DEMON_KING_LV_100") if can_lair else tr("WORLD_DUNGEON_LOCKED")
 	_party_btn.visible = _town_btn.visible or _dungeon_btn.visible
-	_party_btn.text = GameState.expedition_party_caption() if GameState else "출정 파티"
+	_party_btn.text = GameState.expedition_party_caption() if GameState else tr("WORLD_EXPEDITION_PARTY")
 	_guildwar_btn.visible = locked and world_open
 	if _guildwar_btn.visible:
-		_guildwar_btn.text = "길드전 도전  상대 Lv.%d" % GuildwarSetup.opponent_level(GameState, mid)
+		_guildwar_btn.text = tr("WORLD_CHALLENGE_TO_GUILD_WAR_ENEMY_LV") % GuildwarSetup.opponent_level(GameState, mid)
 	_siege_btn.visible = owned_castle or (kind == "castle" and world_open)
-	_siege_btn.text = "성 입장" if owned_castle else "공성전 입장"
+	_siege_btn.text = tr("WORLD_ENTER_CASTLE") if owned_castle else tr("WORLD_JOIN_SIEGE")
 	_guild_btn.visible = kind == "castle" or _guildwar_btn.visible
 
 	if not world_open:
 		_status_label.text = _world_lock_text()
 	elif locked:
-		_status_label.text = "길드전에서 이기면 이 마을에 들어갈 수 있습니다."
+		_status_label.text = tr("WORLD_WIN_THE_GUILD_WAR_TO_ENTER")
 	elif kind == "village":
-		_status_label.text = "지금 머무는 마을입니다." if here else "사냥터·던전은 마을 안 성문에서 입장합니다."
+		_status_label.text = tr("WORLD_YOU_ARE_STAYING_IN_THIS_TOWN") if here else tr("WORLD_ENTER_THE_HUNTING_GROUND_AND_DUNGEON")
 	elif owned_castle:
-		_status_label.text = "점령한 성 · 성맵 입장" if _short_landscape() else "점령한 성입니다. 성맵에서 길드·시설·회계소를 이용할 수 있습니다."
+		_status_label.text = tr("WORLD_CAPTURED_CASTLE_ENTER_CASTLE_MAP") if _short_landscape() else tr("WORLD_CAPTURED_CASTLE_USE_THE_GUILD_FACILITIES")
 	elif kind == "castle":
-		_status_label.text = "공성전을 하거나 점령 길드 정보를 볼 수 있습니다."
+		_status_label.text = tr("WORLD_YOU_CAN_START_A_SIEGE_OR")
 	elif can_lair:
-		_status_label.text = "지하 7층 · 최초 격파 보상" if _short_landscape() else "남부화산 지하 7층으로 들어갑니다. 최초 격파 보상이 큽니다."
+		_status_label.text = tr("WORLD_BASEMENT_F7_FIRST_KILL_REWARD") if _short_landscape() else tr("WORLD_GO_DOWN_TO_BASEMENT_F7_OF")
 	else:
-		_status_label.text = str(lair_gate.get("reason", "아직 입장할 수 없습니다."))
+		_status_label.text = str(lair_gate.get("reason", tr("WORLD_YOU_CANT_ENTER_YET")))
 
 	# Selection chrome on markers.
 	for idk in _marker_buttons.keys():
@@ -775,7 +809,7 @@ func _world_lock_text() -> String:
 		if str(world.get("id", "")) == _world_id:
 			break
 		before = str(world.get("short_ko", ""))
-	return "%s 세계 성 3개를 점령하면 열립니다" % before
+	return tr("WORLD_OPENS_AFTER_YOU_CAPTURE_ALL_3") % I18n.a(before)
 
 
 func _enter_siege() -> void:
@@ -811,14 +845,14 @@ func _open_guild_info() -> void:
 		for party in GuildwarSetup.opponent_parties(GameState, _selected_id):
 			garrison.append_array(party.get("members", []))
 		## The enemy lord fights in this war too, so the list keeps him.
-		_guild_info.call("setup_external", garrison, "", true, false, "%s 마을 주둔 길드원 (Lv.%d)" % [
+		_guild_info.call("setup_external", garrison, "", true, false, tr("WORLD_TOWN_GARRISON_LV") % I18n.a([
 			str(marker.get("name_ko", _selected_id)), GuildwarSetup.opponent_level(GameState, _selected_id)
-		])
+		]))
 		call_deferred("_fit_guild_info")
 		return
 	var members: Array = GameState.get_occupying_members(_guild_castle_id) if GameState else []
-	var gname := GameState.get_occupying_guild_name(_guild_castle_id) if GameState else "길드"
-	_guild_info.call("setup_external", members, "", true, true, "%s 길드원" % gname)
+	var gname := GameState.get_occupying_guild_name(_guild_castle_id) if GameState else tr("WORLD_GUILD")
+	_guild_info.call("setup_external", members, "", true, true, tr("WORLD_MEMBERS") % I18n.a(gname))
 	call_deferred("_fit_guild_info")
 
 
@@ -886,7 +920,7 @@ func _open_village_town() -> void:
 
 func _castle_village_levels(region: String) -> String:
 	var lines: PackedStringArray = PackedStringArray()
-	lines.append("소속 마을")
+	lines.append(tr("WORLD_TOWNS"))
 	for marker in _markers:
 		if typeof(marker) != TYPE_DICTIONARY:
 			continue
@@ -897,17 +931,17 @@ func _castle_village_levels(region: String) -> String:
 		var vid := str(marker.get("id", ""))
 		var summary: Dictionary = GameState.village_content_summary(vid) if GameState else {}
 		if summary.is_empty() or not bool(summary.get("ok", false)):
-			lines.append("· %s" % str(marker.get("name_ko", vid)))
+			lines.append("· %s" % I18n.a(str(marker.get("name_ko", vid))))
 			continue
 		if _short_landscape():
-			lines.append("· %s" % str(marker.get("name_ko", vid)))
+			lines.append("· %s" % I18n.a(str(marker.get("name_ko", vid))))
 		else:
-			lines.append("· %s  사냥 Lv.%d–%d / 던전 Lv.%d" % [
+			lines.append(tr("WORLD_HUNT_LV_DUNGEON_LV") % I18n.a([
 				str(marker.get("name_ko", vid)),
 				int(summary.get("hunt_level_min", 0)),
 				int(summary.get("hunt_level_max", 0)),
 				int(summary.get("dungeon_level", 0)),
-			])
+			]))
 	return "\n".join(lines)
 
 
@@ -941,10 +975,10 @@ func _open_party_menu() -> void:
 		var chosen := pid == GameState.expedition_party_id
 		var btn := Button.new()
 		btn.name = "PartyPick_%s" % pid
-		btn.text = "%s%s (%d명)%s" % [
+		btn.text = tr("WORLD_MEMBERS_2") % I18n.a([
 			"✓ " if chosen else "", GameState.party_number_label(pid),
-			GameState.get_guild_party(pid).size(), " · %s" % reason if reason != "" else "",
-		]
+			GameState.get_guild_party(pid).size(), " · %s" % I18n.a(reason) if reason != "" else "",
+		])
 		btn.disabled = reason != ""
 		UIStyle.apply_button(btn)
 		if chosen:
@@ -968,7 +1002,7 @@ func _close_party_menu() -> void:
 func _pick_party(party_id: String) -> void:
 	_close_party_menu()
 	if GameState.set_expedition_party(party_id):
-		GameState.emit_message("%s 출정 준비" % GameState.party_number_label(party_id))
+		GameState.emit_message(tr("WORLD_IS_READY_TO_SET_OUT") % I18n.a(GameState.party_number_label(party_id)))
 	_select_marker(_selected_id)
 
 
@@ -980,8 +1014,8 @@ func _start_dungeon() -> void:
 	var result: Dictionary = SceneRouter.go_lair_dungeon(_selected_id)
 	if not bool(result.get("ok", false)):
 		if GameState:
-			GameState.emit_message(str(result.get("reason", "입장할 수 없습니다.")), true)
-		_status_label.text = str(result.get("reason", "입장 실패"))
+			GameState.emit_message(str(result.get("reason", tr("WORLD_YOU_CANT_ENTER"))), true)
+		_status_label.text = str(result.get("reason", tr("COMMON_COULDNT_ENTER")))
 
 
 func _unhandled_input(event: InputEvent) -> void:

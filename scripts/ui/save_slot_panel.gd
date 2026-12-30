@@ -3,11 +3,13 @@ extends ColorRect
 ## Save slot window: two columns of five. Slots 1–5 are on the left, 6–10 on the right.
 ## "load" picks a used slot, "save" saves into the picked slot, "new" picks a slot for a new game.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal slot_chosen(slot: int)
 
 const ConfirmDialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
 const ROWS := 5
-const TITLES := {"load": "이어하기", "save": "저장", "new": "새 게임 · 빈 슬롯이 없습니다"}
+const TITLES := {"load": "COMMON_CONTINUE", "save": "COMMON_SAVE", "new": "SAVE_NEW_GAME_NO_EMPTY_SLOT"}
 
 var mode := "load"
 var _dense := false
@@ -53,7 +55,7 @@ func _ready() -> void:
 	head.add_child(title)
 	var close_btn := Button.new()
 	close_btn.name = "Close"
-	close_btn.text = "닫기"
+	close_btn.text = tr("COMMON_CLOSE")
 	close_btn.custom_minimum_size = Vector2(110, 40)
 	UIStyle.apply_button(close_btn)
 	if _dense:
@@ -108,11 +110,11 @@ func _slot_button(slot: int) -> Button:
 	var big := 25 if _dense else 18
 	var small := 21 if _dense else 15
 	if not used:
-		lines.add_child(_text("비어 있음", big, UIStyle.TEXT_DIM))
+		lines.add_child(_text(tr("COMMON_EMPTY"), big, UIStyle.TEXT_DIM))
 		return b
-	var saved := "저장 %s" % _local_time(int(info.get("saved_at", 0)))
+	var saved := tr("SAVE_SAVED") % I18n.a(_local_time(int(info.get("saved_at", 0))))
 	if damaged:
-		lines.add_child(_text("읽을 수 없는 저장", big, UIStyle.DANGER))
+		lines.add_child(_text(tr("SAVE_UNREADABLE_SAVE"), big, UIStyle.DANGER))
 		lines.add_child(_text(saved, small, UIStyle.TEXT_DIM))
 		return b
 	var top := HBoxContainer.new()
@@ -122,8 +124,8 @@ func _slot_button(slot: int) -> Button:
 	when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(when)
 	if mode == "save" and slot == GameState.current_slot:
-		top.add_child(_text("플레이 중", small, UIStyle.OK))
-	lines.add_child(_text("길드 Lv.%d · 길드원 %d명" % [int(info.get("guild_level", 1)), int(info.get("member_count", 0))], small, UIStyle.TEXT))
+		top.add_child(_text(tr("SAVE_PLAYING"), small, UIStyle.OK))
+	lines.add_child(_text(tr("SAVE_GUILD_LV_MEMBERS") % [int(info.get("guild_level", 1)), int(info.get("member_count", 0))], small, UIStyle.TEXT))
 	lines.add_child(_text(saved, small, UIStyle.TEXT_DIM))
 	return b
 
@@ -145,16 +147,16 @@ func _on_slot(slot: int) -> void:
 	if mode == "load" or not GameState.slot_exists(slot):
 		_choose(slot)
 		return
-	var ask := "덮어쓰게 됩니다. 저장할까요?" if mode == "save" else "덮어쓰게 됩니다. 새 게임을 시작할까요?"
-	ConfirmDialog.open(self, "%d번 슬롯" % slot, ask, "예", true, _choose.bind(slot), "아니요")
+	var ask := tr("SAVE_THIS_WILL_OVERWRITE_THE_SAVE_SAVE") if mode == "save" else tr("SAVE_THIS_WILL_OVERWRITE_THE_SAVE_START")
+	ConfirmDialog.open(self, tr("SAVE_SLOT") % slot, ask, tr("SAVE_YES"), true, _choose.bind(slot), tr("SAVE_NO"))
 
 
 func _choose(slot: int) -> void:
 	if mode == "save":
 		if GameState.save_to_slot(slot):
-			GameState.emit_message("%d번 슬롯에 저장했습니다." % slot)
+			GameState.emit_message(tr("SAVE_SAVED_TO_SLOT") % slot)
 		else:
-			GameState.emit_message("저장하지 못했습니다.", true)
+			GameState.emit_message(tr("SAVE_COULDNT_SAVE"), true)
 	slot_chosen.emit(slot)
 	queue_free()
 

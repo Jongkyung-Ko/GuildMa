@@ -41,6 +41,11 @@ ui_cancel={
 ]
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://data/i18n/strings.ko.translation", "res://data/i18n/strings.en.translation", "res://data/i18n/strings.zh_CN.translation", "res://data/i18n/data.ko.translation", "res://data/i18n/data.en.translation", "res://data/i18n/data.zh_CN.translation")
+locale/fallback="ko"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

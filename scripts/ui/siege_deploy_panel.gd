@@ -2,6 +2,8 @@ extends Control
 
 ## Full-screen deploy picker. Does not change the siege chrome layout underneath.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal start_battle
 
 const GATES := ["서문", "중문", "동문"]
@@ -15,10 +17,10 @@ const JOB_ICON := {
 	"mage": "res://assets/icons/job/job_mage.png",
 }
 const JOB_KO := {
-	"tank": "탱커",
-	"dps": "딜러",
-	"healer": "힐러",
-	"mage": "마법사",
+	"tank": "COMMON_TANK",
+	"dps": "COMMON_DPS",
+	"healer": "COMMON_HEALER",
+	"mage": "COMMON_MAGE",
 }
 
 var battle = null
@@ -71,15 +73,15 @@ func _ready() -> void:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	panel.add_child(root)
-	root.add_child(UIStyle.label("병력 투입 — 성문별 최대 10명", 18, UIStyle.GOLD_BRIGHT))
-	root.add_child(UIStyle.label("이름 · 직업 · CP. 이미 배치된 길드원은 배치 성문이 표시됩니다.", 12, UIStyle.TEXT_DIM))
+	root.add_child(UIStyle.label("SIEGE_DEPLOY_TROOPS_UP_TO_10_PER", 18, UIStyle.GOLD_BRIGHT))
+	root.add_child(UIStyle.label("SIEGE_NAME_JOB_CP_PLACED_MEMBERS_SHOW", 12, UIStyle.TEXT_DIM))
 
 	var gates := HBoxContainer.new()
 	gates.add_theme_constant_override("separation", 8)
 	root.add_child(gates)
 	for g in GATES:
 		var b := Button.new()
-		b.text = SiegeZones.display_name(g)
+		b.text = SiegeZones.name_key(g)
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(120, 36)
 		UIStyle.apply_button(b)
@@ -90,15 +92,15 @@ func _ready() -> void:
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 8)
 	root.add_child(tools)
-	tools.add_child(UIStyle.label("직군", 12))
+	tools.add_child(UIStyle.label("SIEGE_JOB", 12))
 	for job_id in JOB_FILTERS:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(44, 36)
 		if str(job_id) == "":
-			b.text = "전체"
-			b.tooltip_text = "전체"
+			b.text = "COMMON_ALL_2"
+			b.tooltip_text = "COMMON_ALL_2"
 		else:
 			var tex := _job_tex(str(JOB_ICON.get(job_id, "")))
 			if tex != null:
@@ -112,24 +114,24 @@ func _ready() -> void:
 		_filter_btns[jid] = b
 		tools.add_child(b)
 	_style_filter_buttons()
-	tools.add_child(UIStyle.label("정렬", 12))
+	tools.add_child(UIStyle.label("COMMON_SORT", 12))
 	var sort_opt := OptionButton.new()
 	sort_opt.add_item("CP")
-	sort_opt.add_item("레벨")
-	sort_opt.add_item("이름")
+	sort_opt.add_item("COMMON_LEVEL")
+	sort_opt.add_item("SIEGE_NAME")
 	sort_opt.item_selected.connect(func(idx: int):
 		_sort = ["cp", "level", "name"][idx]
 		_rebuild()
 	)
 	tools.add_child(sort_opt)
 	var auto := Button.new()
-	auto.text = "자동 배치"
+	auto.text = "SIEGE_AUTO_PLACE"
 	auto.custom_minimum_size = Vector2(140, 36)
 	UIStyle.apply_button(auto)
 	auto.pressed.connect(_on_auto)
 	tools.add_child(auto)
 	var close_b := Button.new()
-	close_b.text = "닫기"
+	close_b.text = "COMMON_CLOSE"
 	UIStyle.apply_button(close_b)
 	close_b.pressed.connect(func(): visible = false)
 	tools.add_child(close_b)
@@ -146,7 +148,7 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_list)
 	var start_b := Button.new()
-	start_b.text = "전투 시작"
+	start_b.text = "COMMON_START_BATTLE"
 	start_b.custom_minimum_size = Vector2(180, 40)
 	UIStyle.apply_button(start_b)
 	start_b.pressed.connect(func():
@@ -229,7 +231,7 @@ func _rebuild() -> void:
 		rows = filtered
 	rows.sort_custom(_cmp)
 	var placed: int = int(battle.attackers[_gate].size()) if battle.attackers.has(_gate) else 0
-	_status.text = "%s 배치 %d / %d" % [SiegeZones.display_name(_gate), placed, 10]
+	_status.text = tr("SIEGE_PLACED_2") % I18n.a([SiegeZones.display_name(_gate), placed, 10])
 	for m in rows:
 		_list.add_child(_row(m))
 
@@ -266,16 +268,16 @@ func _row(m: Dictionary) -> Control:
 	row.add_child(UIStyle.label(UIStyle.job_name(str(m.get("job", ""))), 13, UIStyle.TEXT_DIM))
 	row.add_child(UIStyle.label("Lv.%d" % int(m.get("level", 1)), 13))
 	row.add_child(UIStyle.label("CP %d" % battle._cp_of(m), 13, UIStyle.GOLD_BRIGHT))
-	var mark := "미배치"
+	var mark := tr("SIEGE_NOT_PLACED")
 	var col := UIStyle.TEXT_DIM
 	if down:
 		mark = "빈사"
 		col = Color(0.95, 0.4, 0.4)
 	elif mining:
-		mark = "광산"
+		mark = tr("COMMON_MINE")
 		col = Color(0.72, 0.82, 0.95)
 	elif assigned != "":
-		mark = "%s 배치됨" % SiegeZones.display_name(assigned)
+		mark = tr("SIEGE_AT") % I18n.a(SiegeZones.display_name(assigned))
 		col = Color(0.95, 0.55, 0.35)
 	row.add_child(UIStyle.label(mark, 13, col))
 	var sp := Control.new()
@@ -286,14 +288,14 @@ func _row(m: Dictionary) -> Control:
 		b.text = "빈사"
 		b.disabled = true
 	elif mining:
-		b.text = "광산"
+		b.text = "COMMON_MINE"
 		b.disabled = true
 	elif assigned == _gate:
-		b.text = "해제"
+		b.text = "COMMON_REMOVE"
 	elif assigned != "":
-		b.text = "%s으로" % SiegeZones.display_name(_gate)
+		b.text = tr("SIEGE_TO") % I18n.a(SiegeZones.display_name(_gate))
 	else:
-		b.text = "배치"
+		b.text = "SIEGE_PLACE"
 	b.custom_minimum_size = Vector2(110, 32)
 	UIStyle.apply_button(b)
 	if not down and not mining:

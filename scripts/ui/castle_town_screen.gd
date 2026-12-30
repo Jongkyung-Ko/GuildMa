@@ -4,6 +4,7 @@ extends Control
 ## Hospital / blacksmith / shop / warehouse reuse village facilities. No inn.
 ## Accounting office lists tax from the three villages under this castle.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const MAP_HUMAN := "res://assets/backgrounds/siege/siege_battlefield_map.png"
 const MAP_ELF := "res://assets/backgrounds/siege/siege_battlefield_map_elf.png"
 const MAP_ORC := "res://assets/backgrounds/siege/siege_battlefield_map_orc.png"
@@ -12,15 +13,15 @@ const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 
 ## Pixel hotspots on the 1671×941 castle plate.
 const HOTSPOTS := [
-	{"id": "guild", "label": "길드 석상", "pos": Vector2(770, 330), "hit": Vector2(140, 150)},
-	{"id": "infirmary", "label": "병원", "pos": Vector2(500, 210), "hit": Vector2(170, 145)},
-	{"id": "blacksmith", "label": "대장간", "pos": Vector2(505, 300), "hit": Vector2(155, 135)},
-	{"id": "shop", "label": "상점", "pos": Vector2(1095, 255), "hit": Vector2(145, 125)},
-	{"id": "warehouse", "label": "창고", "pos": Vector2(1092, 158), "hit": Vector2(158, 96)},
-	{"id": "accounting", "label": "회계소", "pos": Vector2(505, 475), "hit": Vector2(155, 135)},
-	{"id": "workshop", "label": "마석가공소", "pos": Vector2(1088, 430), "hit": Vector2(150, 130)},
-	{"id": "mine", "label": "광산 입구", "pos": Vector2(1368, 742), "hit": Vector2(170, 130)},
-	{"id": "gate", "label": "성문", "pos": Vector2(770, 680), "hit": Vector2(150, 110)},
+	{"id": "guild", "label": "CASTLE_GUILD_STATUE", "pos": Vector2(770, 330), "hit": Vector2(140, 150)},
+	{"id": "infirmary", "label": "COMMON_HOSPITAL", "pos": Vector2(500, 210), "hit": Vector2(170, 145)},
+	{"id": "blacksmith", "label": "COMMON_BLACKSMITH", "pos": Vector2(505, 300), "hit": Vector2(155, 135)},
+	{"id": "shop", "label": "COMMON_SHOP", "pos": Vector2(1095, 255), "hit": Vector2(145, 125)},
+	{"id": "warehouse", "label": "COMMON_WAREHOUSE", "pos": Vector2(1092, 158), "hit": Vector2(158, 96)},
+	{"id": "accounting", "label": "COMMON_TAX_OFFICE", "pos": Vector2(505, 475), "hit": Vector2(155, 135)},
+	{"id": "workshop", "label": "COMMON_MANA_STONE_WORKSHOP", "pos": Vector2(1088, 430), "hit": Vector2(150, 130)},
+	{"id": "mine", "label": "CASTLE_MINE_ENTRANCE", "pos": Vector2(1368, 742), "hit": Vector2(170, 130)},
+	{"id": "gate", "label": "CASTLE_CASTLE_GATE", "pos": Vector2(770, 680), "hit": Vector2(150, 110)},
 ]
 
 var castle_id: String = ""
@@ -46,6 +47,11 @@ func _ready() -> void:
 	resized.connect(_layout_map)
 	call_deferred("_layout_map")
 	_refresh_hud()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _hud_title != null:
+		_refresh_hud.call_deferred()
 
 
 func _map_path() -> String:
@@ -202,13 +208,13 @@ func _build_hud() -> void:
 	row.add_child(spacer)
 
 	var map_btn := Button.new()
-	map_btn.text = "세계 지도"
+	map_btn.text = "COMMON_WORLD_MAP"
 	UIStyle.apply_button(map_btn)
 	map_btn.pressed.connect(func(): SceneRouter.go_world_map())
 	row.add_child(map_btn)
 
 	var save_btn := Button.new()
-	save_btn.text = "저장"
+	save_btn.text = "COMMON_SAVE"
 	UIStyle.apply_button(save_btn)
 	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
 	row.add_child(save_btn)
@@ -220,7 +226,7 @@ func _build_hud() -> void:
 	toast_bar.offset_top = -40
 	toast_bar.offset_bottom = -8
 	add_child(toast_bar)
-	_toast = UIStyle.label("중앙 석상은 길드 메뉴입니다. 병원·대장간·상점·창고·회계소·마석가공소·광산을 이용할 수 있습니다.", 14, UIStyle.TEXT)
+	_toast = UIStyle.label("CASTLE_THE_CENTRAL_STATUE_OPENS_THE_GUILD", 14, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_FULL_RECT)
 	_toast.offset_left = 12
 	_toast.offset_right = -12
@@ -244,8 +250,8 @@ func _refresh_hud() -> void:
 	var cname := castle_id
 	if GameState:
 		cname = str(GameState.get_castle_marker(castle_id).get("name_ko", castle_id))
-		_hud_title.text = "%s · %s 길드" % [cname, GameState.guild_name]
-		_hud_gold.text = "골드 %d G   마석 %d" % [GameState.gold, GameState.mana_stones]
+		_hud_title.text = tr("CASTLE_GUILD") % I18n.a([cname, GameState.guild_name])
+		_hud_gold.text = tr("CASTLE_GOLD_G_MANA_STONES") % [GameState.gold, GameState.mana_stones]
 		_hud_time.text = GameState.time_text()
 	else:
 		_hud_title.text = cname

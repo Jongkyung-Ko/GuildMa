@@ -3,6 +3,8 @@ extends Node2D
 ## Guild war battle: two guilds of up to three parties on a grass plain.
 ## Owns party orders, the opponent lord's decisions, and the outcome.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal finished(outcome: String, reason: String)
 signal orders_changed
 
@@ -136,14 +138,14 @@ static func _summon_kind(item: Dictionary) -> String:
 ## Uses one bag item for the player's guild. `target` is a chosen member or null for the neediest.
 func use_item(item_id: String, target = null) -> Dictionary:
 	if not fighting or outcome != "":
-		return {"ok": false, "reason": "전투 중에만 쓸 수 있습니다."}
+		return {"ok": false, "reason": tr("GUILDWAR_ONLY_USABLE_DURING_BATTLE")}
 	var gs := get_node("/root/GameState")
 	var item: Dictionary = gs.get_item(item_id)
 	var usable := false
 	for row in GuildwarSetup.usable_items(gs):
 		usable = usable or str(row.id) == item_id
 	if not usable:
-		return {"ok": false, "reason": "길드전에서 쓸 수 없는 아이템입니다."}
+		return {"ok": false, "reason": tr("GUILDWAR_THIS_ITEM_CANT_BE_USED_IN")}
 	var title := str(item.get("name", item_id))
 	var heal := float(item.get("heal", 0))
 	var heal_mp := float(item.get("heal_mp", 0))
@@ -151,7 +153,7 @@ func use_item(item_id: String, target = null) -> Dictionary:
 	if str(item.get("summon_role", "")) != "":
 		for f in allies:
 			if f.is_summon and f.summon_kind == _summon_kind(item):
-				return {"ok": false, "reason": "이미 소환되어 있습니다."}
+				return {"ok": false, "reason": tr("GUILDWAR_ALREADY_SUMMONED")}
 		gs.remove_item(item_id, 1)
 		_spawn_summon(item)
 		var job := str(item.get("summon_job", "dps"))
@@ -159,7 +161,7 @@ func use_item(item_id: String, target = null) -> Dictionary:
 			_lord_says("summon_monster")
 		else:
 			_lord_says("summon_healer" if job == "healer" else "summon_dealer")
-		return {"ok": true, "message": "%s을(를) 불렀습니다." % title}
+		return {"ok": true, "message": tr("GUILDWAR_WAS_CALLED_IN") % I18n.a(title)}
 	if heal > 0.0 or heal_mp > 0.0:
 		var picked: Array = []
 		if bool(item.get("heal_party", false)):
@@ -168,14 +170,14 @@ func use_item(item_id: String, target = null) -> Dictionary:
 					picked.append(f)
 		elif target != null:
 			if not is_instance_valid(target) or target.is_dead or not _can_take(target, heal, heal_mp):
-				return {"ok": false, "reason": "이미 가득 찼습니다."}
+				return {"ok": false, "reason": tr("GUILDWAR_ALREADY_FULL")}
 			picked = [target]
 		else:
 			for f in allies:
 				if _can_take(f, heal, heal_mp) and (picked.is_empty() or _need(f, heal) < _need(picked[0], heal)):
 					picked = [f]
 		if picked.is_empty():
-			return {"ok": false, "reason": "회복할 멤버가 없습니다."}
+			return {"ok": false, "reason": tr("GUILDWAR_NO_MEMBER_NEEDS_HEALING")}
 		gs.remove_item(item_id, 1)
 		for f in picked:
 			if heal > 0.0:
@@ -184,8 +186,8 @@ func use_item(item_id: String, target = null) -> Dictionary:
 				f.receive_mp(heal_mp)
 		if heal > 0.0:
 			_lord_says("heal_potion", {"party": party_name(maxi(0, picked[0].party))})
-		var who := "%d명" % picked.size() if picked.size() > 1 else str(picked[0].display_name)
-		return {"ok": true, "message": "%s — %s" % [title, who]}
+		var who := tr("COMMON_MEMBERS") % picked.size() if picked.size() > 1 else str(picked[0].display_name)
+		return {"ok": true, "message": "%s — %s" % I18n.a([title, who])}
 	var flat := float(item.get("buff_atk", 0))
 	var kind := str(item.get("party_buff", ""))
 	var spec := {}
@@ -197,7 +199,7 @@ func use_item(item_id: String, target = null) -> Dictionary:
 		"def_x2":
 			spec = {"def_bonus": 1.0, "mdef_bonus": 1.0}
 	if spec.is_empty() and flat <= 0.0:
-		return {"ok": false, "reason": "길드전에서 쓸 수 없는 아이템입니다."}
+		return {"ok": false, "reason": tr("GUILDWAR_THIS_ITEM_CANT_BE_USED_IN")}
 	gs.remove_item(item_id, 1)
 	for f in allies:
 		if spec.is_empty():
@@ -207,7 +209,7 @@ func use_item(item_id: String, target = null) -> Dictionary:
 			f.apply_item_buff("item_%s" % kind, float(item.get("buff_sec", 10)), spec)
 	if kind == "invuln" or kind == "def_x2":
 		_lord_says("defense_scroll")
-	return {"ok": true, "message": "%s — 아군 %d명" % [title, allies.size()]}
+	return {"ok": true, "message": tr("GUILDWAR_ALLIES") % I18n.a([title, allies.size()])}
 
 
 static func _can_take(f, heal: float, heal_mp: float) -> bool:
@@ -475,14 +477,14 @@ func _front_party(side: String, skip: int) -> int:
 
 
 static func party_name(party: int) -> String:
-	return "%d파티" % (party + 1)
+	return I18n.t("COMMON_PARTY_2") % (party + 1)
 
 
 func rout(side: String) -> void:
 	if side == "atk":
-		_finish("retreat", "모든 파티가 퇴각했습니다.")
+		_finish("retreat", tr("GUILDWAR_ALL_OF_YOUR_PARTIES_RETREATED"))
 	else:
-		_finish("victory", "상대 길드가 퇴각했습니다.")
+		_finish("victory", tr("GUILDWAR_THE_ENEMY_GUILD_RETREATED"))
 
 
 # --- Events ---
@@ -499,15 +501,15 @@ func on_fallen(f) -> void:
 		return
 	if f.is_lord():
 		if f.siege_side == "atk":
-			_finish("defeat", "군주가 빈사 상태가 되었습니다.")
+			_finish("defeat", tr("GUILDWAR_YOUR_LORD_WAS_KNOCKED_OUT"))
 		else:
-			_finish("victory", "상대 군주를 쓰러뜨렸습니다.")
+			_finish("victory", tr("GUILDWAR_YOU_TOOK_DOWN_THE_ENEMY_LORD"))
 		return
 	if living(f.siege_side).is_empty():
 		if f.siege_side == "atk":
-			_finish("defeat", "길드원이 모두 쓰러졌습니다.")
+			_finish("defeat", tr("GUILDWAR_ALL_OF_YOUR_MEMBERS_ARE_DOWN"))
 		else:
-			_finish("victory", "상대 길드를 전멸시켰습니다.")
+			_finish("victory", tr("GUILDWAR_YOU_WIPED_OUT_THE_ENEMY_GUILD"))
 		return
 	if speech != null:
 		speech.on_member_fallen(f)

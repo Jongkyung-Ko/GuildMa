@@ -4,6 +4,7 @@ class_name SiegeBattle
 ## Siege deployment + simultaneous gate battles on the castle map.
 ## Defenders reuse existing guild member stats. Combat stays on the map (no separate scene).
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const GATES := ["서문", "중문", "동문"]
 const TOWER := "탑"
 const MAX_PER_GATE := 10
@@ -77,9 +78,9 @@ func setup() -> void:
 	_apply_structure_hp()
 	_spawn_defenders()
 	_spawn_def_lord()
-	log_line = "수성 길드 %s — 성문 격파 후 중앙 탑 파괴가 승리 조건 · 예비 %d명 · 제한 %d분" % [
+	log_line = tr("SIEGE_DEFENDING_GUILD_BREAK_A_GATE_THEN") % I18n.a([
 		ENEMY_GUILD, occupying_reserves.size(), int(TIME_LIMIT_SEC / 60.0)
-	]
+	])
 
 
 static func gate_chip_for_level(level: int) -> float:
@@ -418,7 +419,7 @@ func is_def_lord_alive() -> bool:
 func mark_def_lord_defeated() -> void:
 	if typeof(def_lord) == TYPE_DICTIONARY:
 		def_lord["hp"] = 0.0
-	log_line = "%s 군주가 쓰러졌습니다" % ENEMY_GUILD
+	log_line = tr("SIEGE_THE_LORD_OF_HAS_FALLEN") % I18n.a(ENEMY_GUILD)
 
 
 func _unnamed_archer(index: int, level: int = 3) -> Dictionary:
@@ -517,28 +518,28 @@ func gate_of(source_id: String) -> String:
 
 func deploy(gate: String, source_id: String) -> String:
 	if not attackers.has(gate):
-		return "알 수 없는 성문"
+		return tr("SIEGE_UNKNOWN_GATE")
 	var src := _find_roster(source_id)
 	if src.is_empty():
-		return "길드원을 찾을 수 없습니다"
+		return tr("SIEGE_MEMBER_NOT_FOUND")
 	if is_incapacitated(source_id):
-		return "%s — 빈사 상태라 이번 공성전에 다시 출전할 수 없습니다" % str(src.get("name", ""))
+		return tr("SIEGE_KNOCKED_OUT_CANT_REJOIN_THIS_SIEGE") % I18n.a(str(src.get("name", "")))
 	var gs := _game_state()
 	if gs != null and gs.has_method("is_mine_worker") and bool(gs.call("is_mine_worker", source_id)):
-		return "%s — 광산에 배치되어 이번 공성전에 나갈 수 없습니다" % str(src.get("name", ""))
+		return tr("SIEGE_AT_THE_MINE_CANT_JOIN_THIS") % I18n.a(str(src.get("name", "")))
 	var current := gate_of(source_id)
 	if current == gate:
 		_remove_attacker(source_id)
-		log_line = "%s 배치 해제" % str(src.get("name", ""))
+		log_line = tr("SIEGE_WITHDRAWN") % I18n.a(str(src.get("name", "")))
 		return ""
 	if current != "":
 		_remove_attacker(source_id)
 	elif participant_count() >= force_cap():
-		return "참가 인원이 가득 찼습니다 (최대 %d명)" % force_cap()
+		return tr("SIEGE_THE_FORCE_IS_FULL_MAX") % force_cap()
 	if attackers[gate].size() >= MAX_PER_GATE:
-		return "%s 배치가 가득 찼습니다 (최대 %d)" % [SiegeZones.display_name(gate), MAX_PER_GATE]
+		return tr("SIEGE_IS_FULL_MAX") % I18n.a([SiegeZones.display_name(gate), MAX_PER_GATE])
 	attackers[gate].append(_make_unit(src, "atk_%s_%s" % [gate, source_id], "atk"))
-	log_line = "%s → %s 배치 (%d/%d)" % [str(src.get("name", "")), SiegeZones.display_name(gate), attackers[gate].size(), MAX_PER_GATE]
+	log_line = tr("SIEGE_PLACED") % I18n.a([str(src.get("name", "")), SiegeZones.display_name(gate), attackers[gate].size(), MAX_PER_GATE])
 	return ""
 
 
@@ -571,9 +572,9 @@ func auto_deploy() -> String:
 		placed += 1
 	if placed <= 0:
 		if reserve_count() <= 0:
-			return "배치할 수 있는 남은 멤버가 없습니다"
-		return "성문 정원이 가득 찼습니다"
-	return "자동 배치 %d명 · 각 성문에 탱커·힐러·마법사·딜러를 나눴습니다" % placed
+			return tr("SIEGE_NO_MEMBERS_LEFT_TO_PLACE")
+		return tr("SIEGE_THE_GATES_ARE_FULL")
+	return tr("SIEGE_AUTO_PLACED_TANKS_HEALERS_MAGES_AND") % placed
 
 
 func _best_unassigned(job: String) -> String:
@@ -677,7 +678,7 @@ func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
 		"portrait": portrait,
 		"state": "빈사",
 	}
-	log_line = "%s 빈사 — 이번 공성전에서 재출전 불가" % name
+	log_line = tr("SIEGE_IS_DOWN_CANT_REJOIN_THIS_SIEGE") % I18n.a(name)
 
 
 func _remove_attacker(source_id: String) -> void:
@@ -766,33 +767,33 @@ func can_replace_incapacitated(fallen_id: String) -> bool:
 func replace_incapacitated(fallen_id: String) -> String:
 	## Swap a 빈사 attacker for a reserve. Fallen stays 빈사; replacement takes the gate slot.
 	if not is_incapacitated(fallen_id):
-		return "빈사 멤버가 아닙니다"
+		return tr("SIEGE_THIS_MEMBER_ISNT_KNOCKED_OUT")
 	var snap: Dictionary = incapacitated[fallen_id]
 	if bool(snap.get("replaced", false)):
-		return "이미 교체했습니다"
+		return tr("SIEGE_ALREADY_REPLACED")
 	var pick := pick_replacement(fallen_id)
 	if pick == "":
 		if participant_count() >= force_cap():
-			return "참가 인원이 가득 찼습니다 (최대 %d명)" % force_cap()
-		return "교체할 예비 멤버가 없습니다"
+			return tr("SIEGE_THE_FORCE_IS_FULL_MAX") % force_cap()
+		return tr("SIEGE_NO_RESERVE_MEMBER_TO_SWAP_IN")
 	var gate := str(snap.get("gate", ""))
 	if not attackers.has(gate):
 		gate = _gate_with_room()
 	if gate == "":
-		return "배치할 성문이 없습니다"
+		return tr("SIEGE_NO_GATE_TO_PLACE_AT")
 	_remove_attacker(fallen_id)
 	var err := deploy(gate, pick)
 	if err != "":
 		return err
 	var src := _find_roster(pick)
-	var how := "동직" if str(src.get("job", "")) == str(snap.get("job", "")) else "CP순"
+	var how := tr("SIEGE_SAME_JOB") if str(src.get("job", "")) == str(snap.get("job", "")) else tr("SIEGE_BY_CP")
 	incapacitated[fallen_id]["replaced"] = true
-	log_line = "%s 빈사 → %s 교체 (%s · %s)" % [
+	log_line = tr("SIEGE_DOWN_SWAPPED_IN") % I18n.a([
 		str(snap.get("name", "")),
 		str(src.get("name", pick)),
 		how,
 		gate,
-	]
+	])
 	return ""
 
 
@@ -863,7 +864,7 @@ func is_lord_dead() -> bool:
 func mark_lord_defeated() -> void:
 	if typeof(lord) == TYPE_DICTIONARY:
 		lord["hp"] = 0.0
-	_set_outcome("lose", "군주가 전사해 공성전이 패배했습니다.")
+	_set_outcome("lose", tr("SIEGE_YOUR_LORD_FELL_THE_SIEGE_IS"))
 
 
 func _set_outcome(kind: String, reason: String) -> void:
@@ -881,14 +882,14 @@ func tick(dt: float, _commands: Dictionary = {}, _buffs: Dictionary = {}) -> voi
 		return
 	elapsed_sec += maxf(0.0, dt)
 	if is_lord_dead():
-		_set_outcome("lose", "군주가 전사해 공성전이 패배했습니다.")
+		_set_outcome("lose", tr("SIEGE_YOUR_LORD_FELL_THE_SIEGE_IS"))
 		return
 	reinforce_defenders()
 	if any_gate_breached() and not tower_standing():
-		_set_outcome("win", "성문을 격파하고 중앙 탑을 파괴했습니다.")
+		_set_outcome("win", tr("SIEGE_YOU_BROKE_THE_GATE_AND_DESTROYED"))
 		return
 	if elapsed_sec >= TIME_LIMIT_SEC:
-		_set_outcome("lose", "제한 시간 10분이 지나 공성전이 패배했습니다.")
+		_set_outcome("lose", tr("SIEGE_THE_10_MINUTE_LIMIT_RAN_OUT"))
 		return
 
 

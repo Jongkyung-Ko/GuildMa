@@ -5,6 +5,7 @@ class_name CharacterRoleResolver
 ## tank / dps / healer / mage keep their job.
 ## lord resolves to the primary combat role from live stats (not a 5th bonus role).
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const COMBAT_ROLES := ["tank", "dps", "healer", "mage"]
 
 
@@ -20,13 +21,13 @@ static func resolve(member: Dictionary) -> String:
 static func role_label(role: String) -> String:
 	match role:
 		"tank":
-			return "탱커"
+			return I18n.t("COMMON_TANK")
 		"dps":
-			return "딜러"
+			return I18n.t("COMMON_DPS")
 		"healer":
-			return "힐러"
+			return I18n.t("COMMON_HEALER")
 		"mage":
-			return "마법사"
+			return I18n.t("COMMON_MAGE")
 		_:
 			return role
 

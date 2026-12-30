@@ -2,6 +2,7 @@ extends Node
 
 ## Spawns hunt actors for the siege and keeps them on one gate each.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const ItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
 const EngineScript := preload("res://scripts/ui/siege_engine.gd")
@@ -745,12 +746,12 @@ func use_bag_item(item_id: String) -> Dictionary:
 	## Siege tray: potions restore allies; siege engines deploy and tick damage;
 	## attack elixirs buff living allies.
 	if GameState == null:
-		return {"ok": false, "reason": "없는 아이템"}
+		return {"ok": false, "reason": tr("COMMON_NO_SUCH_ITEM")}
 	var item: Dictionary = GameState.get_item(item_id)
 	if item.is_empty():
-		return {"ok": false, "reason": "없는 아이템"}
+		return {"ok": false, "reason": tr("COMMON_NO_SUCH_ITEM")}
 	if GameState.inventory_qty(item_id) <= 0:
-		return {"ok": false, "reason": "아이템이 없습니다"}
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 	var name := str(item.get("name", item_id))
 	var cat := str(item.get("category", ""))
 	var heal_amt := float(item.get("heal", 0))
@@ -770,20 +771,20 @@ func use_bag_item(item_id: String) -> Dictionary:
 	if buff_atk > 0.0 and heal_amt <= 0.0 and mp_amt <= 0.0:
 		var allies := living_allies()
 		if allies.is_empty():
-			return {"ok": false, "reason": "버프할 아군이 없습니다"}
+			return {"ok": false, "reason": tr("SIEGE_NO_ALLY_TO_BUFF")}
 		if not GameState.remove_item(item_id, 1):
-			return {"ok": false, "reason": "아이템이 없습니다"}
+			return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 		for a0 in allies:
 			a0.atk = float(a0.atk) + buff_atk
 			a0._base_atk = float(a0.get("_base_atk", a0.atk - buff_atk)) + buff_atk
 		return {
 			"ok": true,
-			"message": "%s 사용 — 아군 공격 +%d (남은 %d)" % [
+			"message": tr("SIEGE_USED_ALLIES_ATTACK_LEFT") % I18n.a([
 				name, int(buff_atk), int(GameState.inventory_qty(item_id))
-			],
+			]),
 		}
 	if heal_amt <= 0.0 and mp_amt <= 0.0:
-		return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+		return {"ok": false, "reason": tr("SIEGE_THIS_ITEM_CANT_BE_USED_IN")}
 	var heal_targets: Array = []
 	var mp_targets: Array = []
 	if heal_amt > 0.0:
@@ -796,7 +797,7 @@ func use_bag_item(item_id: String) -> Dictionary:
 			if one != null:
 				heal_targets = [one]
 		if heal_targets.is_empty():
-			return {"ok": false, "reason": "회복할 아군이 없습니다"}
+			return {"ok": false, "reason": tr("COMMON_NO_ALLY_NEEDS_HEALING")}
 	if mp_amt > 0.0:
 		if party:
 			for a2 in living_allies():
@@ -807,30 +808,30 @@ func use_bag_item(item_id: String) -> Dictionary:
 			if one_mp != null:
 				mp_targets = [one_mp]
 		if mp_targets.is_empty():
-			return {"ok": false, "reason": "마나를 회복할 아군이 없습니다"}
+			return {"ok": false, "reason": tr("COMMON_NO_ALLY_NEEDS_MANA")}
 	if not GameState.remove_item(item_id, 1):
-		return {"ok": false, "reason": "아이템이 없습니다"}
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 	var bits: Array = []
 	if not heal_targets.is_empty():
 		for tgt in heal_targets:
 			_apply_full_heal(tgt, heal_amt)
 		if party:
-			bits.append("아군 전원 HP +%d" % int(heal_amt))
+			bits.append(tr("SIEGE_ALL_ALLIES_HP") % int(heal_amt))
 		else:
-			bits.append("%s HP +%d" % [str(heal_targets[0].display_name), int(heal_amt)])
+			bits.append("%s HP +%d" % I18n.a([str(heal_targets[0].display_name), int(heal_amt)]))
 	if not mp_targets.is_empty():
 		for tgt2 in mp_targets:
 			if tgt2.has_method("receive_mp"):
 				tgt2.receive_mp(mp_amt)
 		if party:
-			bits.append("아군 전원 MP +%d" % int(mp_amt))
+			bits.append(tr("SIEGE_ALL_ALLIES_MP") % int(mp_amt))
 		else:
-			bits.append("%s MP +%d" % [str(mp_targets[0].display_name), int(mp_amt)])
+			bits.append("%s MP +%d" % I18n.a([str(mp_targets[0].display_name), int(mp_amt)]))
 	return {
 		"ok": true,
-		"message": "%s 사용 — %s (남은 %d)" % [
+		"message": tr("SIEGE_USED_LEFT") % I18n.a([
 			name, " / ".join(bits), int(GameState.inventory_qty(item_id))
-		],
+		]),
 	}
 
 
@@ -900,7 +901,7 @@ func _use_party_buff(item: Dictionary) -> Dictionary:
 	var gate := _lord_gate()
 	var allies := _living_allies_on(gate)
 	if allies.is_empty():
-		return {"ok": false, "reason": "%s에 효과를 받을 아군이 없습니다" % Zones.display_name(gate)}
+		return {"ok": false, "reason": tr("SIEGE_NO_ALLY_AT_CAN_RECEIVE_THE") % I18n.a(Zones.display_name(gate))}
 	var spec := {}
 	match kind:
 		"invuln":
@@ -910,9 +911,9 @@ func _use_party_buff(item: Dictionary) -> Dictionary:
 		"def_x2":
 			spec = {"def_bonus": 1.0, "mdef_bonus": 1.0}
 		_:
-			return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+			return {"ok": false, "reason": tr("SIEGE_THIS_ITEM_CANT_BE_USED_IN")}
 	if not GameState.remove_item(item_id, 1):
-		return {"ok": false, "reason": "아이템이 없습니다"}
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 	for ally in allies:
 		if ally.has_method("apply_item_buff"):
 			ally.apply_item_buff("item_%s" % kind, sec, spec)
@@ -920,9 +921,9 @@ func _use_party_buff(item: Dictionary) -> Dictionary:
 			ally._apply_lane_buffs()
 	return {
 		"ok": true,
-		"message": "%s 사용 — %s 아군 %d명, %.0f초 (남은 %d)" % [
+		"message": tr("SIEGE_USED_ALLIES_S_LEFT") % I18n.a([
 			name, gate, allies.size(), sec, int(GameState.inventory_qty(item_id))
-		],
+		]),
 	}
 
 
@@ -946,13 +947,13 @@ func _living_summon(kind: String):
 
 func _use_party_summon(item: Dictionary) -> Dictionary:
 	if battle == null or actors == null:
-		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
+		return {"ok": false, "reason": tr("COMMON_THE_BATTLEFIELD_ISNT_READY")}
 	var item_id := str(item.get("id", ""))
 	var name := str(item.get("name", item_id))
 	if _living_summon(_summon_kind(item)) != null:
-		return {"ok": false, "reason": "이미 소환되어 있습니다"}
+		return {"ok": false, "reason": tr("COMMON_ALREADY_SUMMONED")}
 	if not GameState.remove_item(item_id, 1):
-		return {"ok": false, "reason": "아이템이 없습니다"}
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 	var gate := str(battle.lord_gate)
 	if gate == "":
 		gate = "중문"
@@ -997,9 +998,9 @@ func _use_party_summon(item: Dictionary) -> Dictionary:
 	_summons[uid] = {"unit": unit, "gate": gate, "index": index}
 	_invalidate_gate_cache()
 	var hold := float(data.get("summon_sec", -1.0))
-	var message := "%s — %s (남은 %d)" % [name, Zones.display_name(gate), int(GameState.inventory_qty(item_id))]
+	var message := tr("SIEGE_LEFT") % I18n.a([name, Zones.display_name(gate), int(GameState.inventory_qty(item_id))])
 	if hold > 0.0:
-		message = "%s — %s, %.0f초 유지 (남은 %d)" % [name, Zones.display_name(gate), hold, int(GameState.inventory_qty(item_id))]
+		message = tr("SIEGE_LASTS_S_LEFT") % I18n.a([name, Zones.display_name(gate), hold, int(GameState.inventory_qty(item_id))])
 	return {"ok": true, "message": message}
 
 
@@ -1053,22 +1054,22 @@ func _tick_summons(delta: float) -> void:
 
 func _deploy_siege_engine(item: Dictionary) -> Dictionary:
 	if battle == null or actors == null:
-		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
+		return {"ok": false, "reason": tr("COMMON_THE_BATTLEFIELD_ISNT_READY")}
 	var item_id := str(item.get("id", ""))
 	var name := str(item.get("name", item_id))
 	if float(item.get("atk", 0)) <= 0.0 and float(item.get("ally_damage_taken_mult", 1.0)) >= 0.999:
-		return {"ok": false, "reason": "공성전에서 쓸 수 없는 아이템"}
+		return {"ok": false, "reason": tr("SIEGE_THIS_ITEM_CANT_BE_USED_IN")}
 	## One live copy of each engine. Wait until its timer ends before calling another.
 	if _has_active_engine(item_id):
 		return {
 			"ok": false,
-			"reason": "%s가 아직 가동 중입니다. 사라질 때까지 기다리면 다시 호출할 수 있습니다" % name,
+			"reason": tr("SIEGE_IS_STILL_RUNNING_WAIT_UNTIL_IT") % I18n.a(name),
 		}
 	var gate := str(battle.lord_gate)
 	if gate == "":
 		gate = "중문"
 	if not GameState.remove_item(item_id, 1):
-		return {"ok": false, "reason": "아이템이 없습니다"}
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 	var eng = EngineScript.new()
 	eng.name = "SiegeEngine_%s_%d" % [item_id, Time.get_ticks_msec() % 100000]
 	actors.add_child(eng)
@@ -1082,16 +1083,16 @@ func _deploy_siege_engine(item: Dictionary) -> Dictionary:
 		eng.shots_left -= 1
 	var bits: Array = []
 	if eng.hit_gate:
-		bits.append("%s 성문 공격" % Zones.display_name(gate))
+		bits.append(tr("SIEGE_ATTACKS_THE") % I18n.a(Zones.display_name(gate)))
 	if eng.hit_foes:
-		bits.append("적 병력 공격")
+		bits.append(tr("SIEGE_ATTACKS_ENEMY_TROOPS"))
 	if eng.ally_mit < 0.999:
-		bits.append("아군 피해 감소")
+		bits.append(tr("SIEGE_LESS_DAMAGE_TO_ALLIES"))
 	return {
 		"ok": true,
-		"message": "%s 배치 — %s (%.0f초, 남은 %d)" % [
+		"message": tr("SIEGE_PLACED_S_LEFT") % I18n.a([
 			name, " · ".join(bits), eng.ttl, int(GameState.inventory_qty(item_id))
-		],
+		]),
 	}
 
 
@@ -1904,7 +1905,7 @@ func _name_width(fighter) -> float:
 	if font == null:
 		return 220.0
 	var fs: int = label.get_theme_font_size("font_size")
-	var text := str(label.text)
+	var text := I18n.t(str(label.text))
 	if fighter is FighterScript:
 		if (
 			fighter._cached_name_width >= 0.0

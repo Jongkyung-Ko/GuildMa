@@ -55,17 +55,39 @@ func _enforce_overhead_display() -> void:
 		_hp_bar.visible = false
 
 
+## Name before the guild or lord title is added.
+var _plain_name := ""
+var _enemy_guild := ""
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _plain_name != "":
+		_apply_title()
+		if _name_label != null:
+			_name_label.text = display_name
+
+
+func _apply_title() -> void:
+	display_name = _plain_name
+	if siege_side == "def" and str(job) == "lord":
+		display_name = tr("SIEGE_LORD") % I18n.a([_enemy_guild, _plain_name])
+	elif siege_side == "def":
+		display_name = "%s · %s" % I18n.a([_enemy_guild, _plain_name])
+	elif siege_side == "lord":
+		display_name = tr("COMMON_LORD") % I18n.a(_plain_name)
+
+
 func mark_identity(enemy_guild: String) -> void:
+	_plain_name = display_name
+	_enemy_guild = enemy_guild
+	_apply_title()
 	_tint = Color.WHITE
 	var is_enemy_lord := siege_side == "def" and str(job) == "lord"
 	if is_enemy_lord:
-		display_name = "%s 군주 %s" % [enemy_guild, display_name]
 		_tint = Color(1.0, 0.5, 0.42)
 	elif siege_side == "def":
-		display_name = "%s · %s" % [enemy_guild, display_name]
 		_tint = Color(1.0, 0.72, 0.72)
 	elif siege_side == "lord":
-		display_name = "군주 %s" % display_name
 		_tint = Color(1.0, 0.94, 0.72)
 	if _sprite:
 		_sprite.modulate = _tint

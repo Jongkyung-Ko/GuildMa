@@ -3,7 +3,8 @@ class_name WarehousePanel
 
 ## Warehouse: member faces across the top, large item icons, selected-item detail on the right.
 
-const SLOT_LABEL := {"weapon": "무기", "armor": "방어구", "accessory": "장신구"}
+const I18n = preload("res://scripts/core/i18n.gd")
+const SLOT_LABEL := {"weapon": "COMMON_WEAPON", "armor": "COMMON_ARMOR", "accessory": "COMMON_ACCESSORY"}
 const DETAIL_FACE := {
 	"lord": "res://assets/sprites/characters/party_detail/portrait_lord_aren.png",
 	"tank": "res://assets/sprites/characters/party_detail/portrait_tank_garen.png",
@@ -417,14 +418,14 @@ class WarehousePanelRoot extends Control:
 		var spacer := Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(spacer)
-		_equip_btn = _action_button("WarehouseEquipButton", "장착")
-		_unequip_btn = _action_button("WarehouseUnequipButton", "장착 해제")
-		_use_btn = _action_button("WarehouseUseButton", "사용")
+		_equip_btn = _action_button("WarehouseEquipButton", tr("COMMON_EQUIP"))
+		_unequip_btn = _action_button("WarehouseUnequipButton", tr("COMMON_UNEQUIP"))
+		_use_btn = _action_button("WarehouseUseButton", tr("STORAGE_USE"))
 		_equip_btn.pressed.connect(_on_equip)
 		_unequip_btn.pressed.connect(_on_unequip)
 		_use_btn.pressed.connect(_on_use)
-		var auto_btn := _action_button("WarehouseAutoEquipButton", "자동 장착")
-		var strip_btn := _action_button("WarehouseUnequipAllButton", "전체 장착 해제")
+		var auto_btn := _action_button("WarehouseAutoEquipButton", tr("STORAGE_AUTO_EQUIP"))
+		var strip_btn := _action_button("WarehouseUnequipAllButton", tr("STORAGE_UNEQUIP_ALL"))
 		auto_btn.pressed.connect(_on_auto_equip)
 		strip_btn.pressed.connect(_on_unequip_all)
 		row.add_child(auto_btn)
@@ -632,7 +633,7 @@ class WarehousePanelRoot extends Control:
 				icon.offset_bottom = -4
 				icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				btn.add_child(icon)
-				btn.tooltip_text = "%s · %s" % [str(SLOT_LABEL[slot]), str(item.get("name", iid))]
+				btn.tooltip_text = "%s · %s" % I18n.a([str(SLOT_LABEL[slot]), str(item.get("name", iid))])
 			var slot_id: String = slot
 			btn.pressed.connect(func():
 				focus_slot = slot_id
@@ -696,7 +697,7 @@ class WarehousePanelRoot extends Control:
 			var socks: Array = e.get("sockets", []) if typeof(e.get("sockets", [])) == TYPE_ARRAY else []
 			_grid.add_child(_make_tile(item, enhance, qty, socks, serial))
 		if not any:
-			var empty := "보관 중인 아이템이 없습니다." if category == "all" else "이 종류의 아이템이 없습니다."
+			var empty := tr("STORAGE_THE_WAREHOUSE_IS_EMPTY") if category == "all" else tr("STORAGE_NO_ITEMS_OF_THIS_TYPE")
 			_grid.add_child(UIStyle.label(empty, 13, UIStyle.TEXT_DIM))
 
 	func _make_tile(item: Dictionary, enhance: int, qty: int, sockets: Array, serial: int) -> Control:
@@ -788,7 +789,7 @@ class WarehousePanelRoot extends Control:
 		if cut > 0:
 			var left := text.substr(0, cut)
 			var right := text.substr(cut + 1)
-			rich.text = "%s [color=#%s]%s[/color]" % [left, UIStyle.GOLD_BRIGHT.to_html(false), right]
+			rich.text = "%s [color=#%s]%s[/color]" % I18n.a([left, UIStyle.GOLD_BRIGHT.to_html(false), right])
 		else:
 			rich.text = text
 		return rich
@@ -801,7 +802,7 @@ class WarehousePanelRoot extends Control:
 		_unequip_btn.disabled = true
 		_use_btn.disabled = true
 		if selected_id == "":
-			_detail_body.add_child(_detail_label("아이템을 선택하세요.", _body_fs, UIStyle.TEXT_DIM, true))
+			_detail_body.add_child(_detail_label(tr("COMMON_CHOOSE_AN_ITEM"), _body_fs, UIStyle.TEXT_DIM, true))
 			return
 		var item := GameState.get_item(selected_id)
 		if item.is_empty():
@@ -817,7 +818,7 @@ class WarehousePanelRoot extends Control:
 		icon_host.add_child(icon)
 		_detail_body.add_child(icon_host)
 		var enh := (" +%d" % selected_enhance) if selected_enhance > 0 else ""
-		_detail_body.add_child(_detail_label("%s%s" % [str(item.get("name", selected_id)), enh], _title_fs, UIStyle.GOLD_BRIGHT, true))
+		_detail_body.add_child(_detail_label("%s%s" % I18n.a([str(item.get("name", selected_id)), enh]), _title_fs, UIStyle.GOLD_BRIGHT, true))
 		var rarity := str(item.get("rarity", "common"))
 		_detail_body.add_child(_detail_label(ItemUI.rarity_label(rarity), _body_fs + 1, ItemUI.rarity_color(rarity), true))
 		_detail_body.add_child(_detail_rule())
@@ -827,24 +828,24 @@ class WarehousePanelRoot extends Control:
 			_detail_body.add_child(_stat_row(str(line)))
 		var req := int(item.get("req_level", 0))
 		if req > 0:
-			_detail_body.add_child(_stat_row("요구 레벨 %d" % req))
+			_detail_body.add_child(_stat_row(tr("STORAGE_REQUIRED_LEVEL") % req))
 		_detail_body.add_child(_detail_rule())
 		var owned := GameState.inventory_qty(selected_id, selected_enhance)
 		var slot := str(item.get("slot", ""))
 		var free := GameState.available_equip_qty(selected_id, selected_enhance) if slot != "" else owned
-		_detail_body.add_child(_detail_label("보유 %d, 여유 %d" % [owned, free], _body_fs, UIStyle.TEXT))
+		_detail_body.add_child(_detail_label(tr("STORAGE_OWNED_FREE") % [owned, free], _body_fs, UIStyle.TEXT))
 		_detail_body.add_child(_detail_rule())
 		var sockets_n := GameState.socket_slot_count(selected_id, selected_enhance) if slot != "" else 0
 		if sockets_n <= 0:
-			_detail_body.add_child(_detail_label("특수석 장착 불가", _body_fs, UIStyle.TEXT_DIM, true))
+			_detail_body.add_child(_detail_label(tr("STORAGE_CANT_HOLD_GEMS"), _body_fs, UIStyle.TEXT_DIM, true))
 		else:
-			_detail_body.add_child(_detail_label("특수석 장착 가능, 홈 %d개" % sockets_n, _body_fs, UIStyle.TEXT, true))
+			_detail_body.add_child(_detail_label(tr("STORAGE_CAN_HOLD_GEMS_SOCKETS") % sockets_n, _body_fs, UIStyle.TEXT, true))
 			_detail_body.add_child(_socket_row(sockets_n, slot))
 			var spacer := Control.new()
 			spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			spacer.custom_minimum_size = Vector2(0, 8)
 			_detail_body.add_child(spacer)
-			_detail_body.add_child(_detail_label("대장간에서 화염 결정 등을\n박을 수 있습니다.", maxi(11, _body_fs - 1), UIStyle.TEXT_DIM, true))
+			_detail_body.add_child(_detail_label(tr("STORAGE_SET_FIRE_CRYSTALS_AND_OTHER_GEMS"), maxi(11, _body_fs - 1), UIStyle.TEXT_DIM, true))
 		var worn_here := _member_wears(member_id, selected_id, selected_enhance)
 		if slot != "":
 			var level_block := GameState.equip_level_block_reason(member_id, selected_id) if member_id != "" and not worn_here else ""
@@ -852,7 +853,7 @@ class WarehousePanelRoot extends Control:
 			if level_block != "":
 				_detail_body.add_child(_detail_label(level_block, _body_fs, UIStyle.DANGER, true))
 			if free <= 0 and not worn_here:
-				_detail_body.add_child(_detail_label("남은 수량이 없어 다른 길드원에게 줄 수 없습니다.", maxi(10, _body_fs - 1), UIStyle.TEXT_DIM, true))
+				_detail_body.add_child(_detail_label(tr("STORAGE_NONE_LEFT_TO_GIVE_TO_OTHER"), maxi(10, _body_fs - 1), UIStyle.TEXT_DIM, true))
 			_unequip_btn.disabled = not worn_here and focus_slot == ""
 			if focus_slot != "":
 				var worn := _equip_entry(GameState.get_member_by_id(member_id).get("equipment", {}).get(focus_slot, ""))
@@ -861,14 +862,14 @@ class WarehousePanelRoot extends Control:
 			if bool(item.get("grade_up", false)):
 				_use_btn.disabled = member_id == "" or owned <= 0
 			else:
-				_detail_body.add_child(_detail_label("이 소모품은 전투 중에 사용합니다.", maxi(10, _body_fs - 1), UIStyle.TEXT_DIM, true))
+				_detail_body.add_child(_detail_label(tr("STORAGE_THIS_CONSUMABLE_IS_USED_IN_BATTLE"), maxi(10, _body_fs - 1), UIStyle.TEXT_DIM, true))
 				_use_btn.disabled = false
 		if focus_slot != "" and slot == "":
 			var worn2 := _equip_entry(GameState.get_member_by_id(member_id).get("equipment", {}).get(focus_slot, ""))
 			_unequip_btn.disabled = str(worn2.get("id", "")) == ""
 
 	func _wrap_desc(text: String) -> String:
-		var cleaned := text.strip_edges()
+		var cleaned := I18n.t(text).strip_edges()
 		var cut := cleaned.find(". ")
 		if cut >= 0 and cut < cleaned.length() - 2:
 			return cleaned.substr(0, cut + 1) + "\n" + cleaned.substr(cut + 2)
@@ -878,7 +879,7 @@ class WarehousePanelRoot extends Control:
 		var lines: Array = []
 		for line in ItemUI.stats_lines(item, enhance):
 			var text := str(line)
-			if text.begins_with("요구 레벨"):
+			if text.begins_with(tr("STORAGE_REQUIRED_LEVEL_2")):
 				continue
 			lines.append(text)
 		return lines
@@ -1005,11 +1006,11 @@ class WarehousePanelRoot extends Control:
 					changed[mid] = true
 		_refreshing = false
 		_refresh()
-		GameState.emit_message("%d명 장비 교체" % changed.size() if not changed.is_empty() else "더 좋은 장비가 창고에 없습니다.")
+		GameState.emit_message(tr("STORAGE_MEMBERS_CHANGED_GEAR") % changed.size() if not changed.is_empty() else tr("STORAGE_THE_WAREHOUSE_HAS_NOTHING_BETTER"))
 
 	func _on_unequip_all() -> void:
 		var dialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
-		dialog.open(self, "전체 장착 해제", "1~3파티 모든 길드원의 무기, 방어구, 장신구를 벗겨 창고로 돌려보낼까요?", "모두 해제", true, _confirm_unequip_all)
+		dialog.open(self, tr("STORAGE_UNEQUIP_ALL"), tr("STORAGE_TAKE_OFF_ALL_WEAPONS_ARMOR_AND"), tr("STORAGE_UNEQUIP_ALL_2"), true, _confirm_unequip_all)
 
 	func _confirm_unequip_all() -> void:
 		var changed := {}
@@ -1021,7 +1022,7 @@ class WarehousePanelRoot extends Control:
 		_refreshing = false
 		focus_slot = ""
 		_refresh()
-		GameState.emit_message("%d명 장비 해제" % changed.size() if not changed.is_empty() else "해제할 장비가 없습니다.")
+		GameState.emit_message(tr("STORAGE_MEMBERS_UNEQUIPPED") % changed.size() if not changed.is_empty() else tr("STORAGE_NO_GEAR_TO_TAKE_OFF"))
 
 	func _on_use() -> void:
 		if selected_id == "" or member_id == "":

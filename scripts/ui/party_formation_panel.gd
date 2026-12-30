@@ -5,6 +5,8 @@ class_name PartyFormationPanel
 ## Left: member cards. Right: front(3)/back(2) placement. Top: 5-cell summary.
 ## Uses package icons under assets/icons/* and assets/ui/party/*.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal closed
 signal saved(kind: String)
 signal disbanded(party_id: String)
@@ -39,7 +41,7 @@ const DETAIL_PORTRAIT := {
 	"mage": "res://assets/sprites/characters/party_detail/portrait_mage_kai.png",
 }
 const JOB_KO := {
-	"lord": "군주", "tank": "탱커", "dps": "딜러", "healer": "힐러", "mage": "마법사",
+	"lord": "COMMON_LORD_2", "tank": "COMMON_TANK", "dps": "COMMON_DPS", "healer": "COMMON_HEALER", "mage": "COMMON_MAGE",
 }
 const FRONT_JOBS := ["lord", "tank", "dps"]
 const BACK_JOBS := ["healer", "mage"]
@@ -290,7 +292,7 @@ func _build_tabs_row() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.add_child(_icon(ICON_COMBAT, 22 if not _dense else 18))
-	var title := _lbl("길드 파티 편성", 16 if not _dense else 13, GOLD_BRIGHT)
+	var title := _lbl(tr("PARTY_GUILD_PARTY_SETUP"), 16 if not _dense else 13, GOLD_BRIGHT)
 	title.name = "FormationTitle"
 	if _disband_notice != "":
 		title.text = _disband_notice
@@ -312,7 +314,7 @@ func _build_tabs_row() -> Control:
 		if str(pid) == party_kind:
 			kind_opt.select(idx)
 		idx += 1
-	kind_opt.add_item("새 파티", idx)
+	kind_opt.add_item(tr("PARTY_NEW_PARTY"), idx)
 	kind_opt.set_item_metadata(idx, "new")
 	kind_opt.item_selected.connect(func(i: int):
 		var picked := str(kind_opt.get_item_metadata(i))
@@ -325,7 +327,7 @@ func _build_tabs_row() -> Control:
 	row.add_child(kind_opt)
 	var disband := Button.new()
 	disband.name = "DisbandPartyButton"
-	disband.text = "파티 해산"
+	disband.text = tr("PARTY_DISBAND_PARTY")
 	disband.custom_minimum_size = Vector2(80, 28 if _dense else 32)
 	UIStyle.apply_button(disband)
 	disband.add_theme_color_override("font_color", Color(1.0, 0.76, 0.70))
@@ -333,15 +335,15 @@ func _build_tabs_row() -> Control:
 	row.add_child(disband)
 	var disband_all := Button.new()
 	disband_all.name = "DisbandAllPartiesButton"
-	disband_all.text = "전체 파티 해산"
+	disband_all.text = tr("PARTY_DISBAND_ALL")
 	disband_all.custom_minimum_size = Vector2(110, 28 if _dense else 32)
 	UIStyle.apply_button(disband_all)
 	disband_all.add_theme_color_override("font_color", Color(1.0, 0.76, 0.70))
-	disband_all.tooltip_text = "모든 파티를 해산하고 길드원을 대기 상태로 돌립니다."
+	disband_all.tooltip_text = tr("PARTY_DISBAND_EVERY_PARTY_AND_PUT_THE")
 	disband_all.pressed.connect(_on_disband_all)
 	row.add_child(disband_all)
 	var close_b := Button.new()
-	close_b.text = "닫기"
+	close_b.text = tr("COMMON_CLOSE")
 	close_b.custom_minimum_size = Vector2(64, 28 if _dense else 32)
 	UIStyle.apply_button(close_b)
 	close_b.pressed.connect(func(): closed.emit())
@@ -354,7 +356,7 @@ func _sync_disband_button() -> void:
 	if b == null:
 		return
 	var reason := GameState.party_disband_block_reason(party_kind)
-	b.tooltip_text = reason if reason != "" else "현재 파티를 해산하고 길드원을 대기 상태로 돌립니다."
+	b.tooltip_text = reason if reason != "" else tr("PARTY_DISBAND_THIS_PARTY_AND_PUT_ITS")
 
 
 func _on_disband_party() -> void:
@@ -363,15 +365,15 @@ func _on_disband_party() -> void:
 	var label := GameState.guild_party_label(pid)
 	var dialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
 	if reason != "":
-		dialog.open(self, "파티 해산", reason, "", false, Callable())
+		dialog.open(self, tr("PARTY_DISBAND_PARTY"), reason, "", false, Callable())
 		return
 	var count := GameState.get_guild_party(pid).size()
-	var message := "%s를 해산할까요?\n소속 길드원 %d명은 길드에 남아 대기 상태가 됩니다." % [label, count]
+	var message := tr("PARTY_DISBAND_ITS_MEMBERS_STAY_IN_THE") % I18n.a([label, count])
 	if pid == GameState.expedition_party_id:
-		message += "\n군주파티는 빈 파티로 유지되며 다시 편성할 수 있습니다."
+		message += tr("PARTY_THE_LORDS_PARTY_STAYS_AS_AN")
 	if not _draft_matches_saved():
-		message += "\n저장하지 않은 편성 변경은 취소됩니다."
-	dialog.open(self, "파티 해산", message, "해산", true, func(): _confirm_disband(pid))
+		message += tr("PARTY_UNSAVED_PARTY_CHANGES_WILL_BE_LOST")
+	dialog.open(self, tr("PARTY_DISBAND_PARTY"), message, tr("PARTY_DISBAND"), true, func(): _confirm_disband(pid))
 
 
 func _confirm_disband(pid: String) -> void:
@@ -381,7 +383,7 @@ func _confirm_disband(pid: String) -> void:
 		return
 	## Show the lord's party, whose name differs from the renumbered remaining parties.
 	party_kind = GameState.expedition_party_id
-	_disband_notice = "%s 해산 완료 · 길드원 %d명 대기 · 현재 %s" % [label, count, GameState.guild_party_label(party_kind)]
+	_disband_notice = tr("PARTY_DISBANDED_MEMBERS_ON_STANDBY_NOW") % I18n.a([label, count, GameState.guild_party_label(party_kind)])
 	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 	_selected_slot = -1
 	_rebuild()
@@ -410,15 +412,15 @@ func _on_disband_all() -> void:
 	var dialog = preload("res://scripts/ui/guild_confirm_dialog.gd")
 	var plan := _disband_all_plan()
 	if int(plan.formed) == 0:
-		var why := "모든 파티가 업무, 훈련 또는 채굴 중입니다." if int(plan.busy) > 0 else "해산할 파티가 없습니다."
-		dialog.open(self, "전체 파티 해산", why, "", false, Callable())
+		var why := tr("PARTY_EVERY_PARTY_IS_ON_DUTY_TRAINING") if int(plan.busy) > 0 else tr("PARTY_NO_PARTY_TO_DISBAND")
+		dialog.open(self, tr("PARTY_DISBAND_ALL"), why, "", false, Callable())
 		return
-	var message := "파티 %d개를 모두 해산할까요?\n소속 길드원 %d명은 길드에 남아 대기 상태가 됩니다." % [plan.formed, plan.members]
+	var message := tr("PARTY_DISBAND_ALL_PARTIES_THEIR_MEMBERS_STAY") % [plan.formed, plan.members]
 	if int(plan.busy) > 0:
-		message += "\n업무, 훈련, 채굴 중인 파티 %d개는 그대로 둡니다." % plan.busy
+		message += tr("PARTY_PARTIES_ON_DUTY_TRAINING_OR_MINING") % plan.busy
 	if not _draft_matches_saved():
-		message += "\n저장하지 않은 편성 변경은 취소됩니다."
-	dialog.open(self, "전체 파티 해산", message, "모두 해산", true, _confirm_disband_all.bind(plan))
+		message += tr("PARTY_UNSAVED_PARTY_CHANGES_WILL_BE_LOST")
+	dialog.open(self, tr("PARTY_DISBAND_ALL"), message, tr("PARTY_DISBAND_ALL_2"), true, _confirm_disband_all.bind(plan))
 
 
 ## Only the parties named in the dialog, even if another one became free meanwhile.
@@ -433,7 +435,7 @@ func _confirm_disband_all(plan: Dictionary) -> void:
 	if done == 0:
 		return
 	party_kind = GameState.expedition_party_id
-	_disband_notice = "파티 %d개 해산 완료 · 길드원 %d명 대기" % [done, freed]
+	_disband_notice = tr("PARTY_PARTIES_DISBANDED_MEMBERS_ON_STANDBY") % [done, freed]
 	_draft_ids = GameState.get_guild_party_slots(party_kind).duplicate()
 	_selected_slot = -1
 	_rebuild()
@@ -449,9 +451,9 @@ func _on_new_party() -> void:
 	if open_id != "":
 		_style_kind_buttons()
 		if open_id == party_kind and _draft_members().size() >= GameState.PARTY_SIZE_MAX:
-			GameState.emit_message("현재 편성을 저장한 뒤 새 파티를 만드세요.", true)
+			GameState.emit_message(tr("PARTY_SAVE_THIS_SETUP_BEFORE_MAKING_A"), true)
 		else:
-			GameState.emit_message("%s의 인원이 가득 차지 않아 새 파티를 만들 수 없습니다." % GameState.guild_party_label(open_id), true)
+			GameState.emit_message(tr("COMMON_ISNT_FULL_YET_SO_YOU_CANT") % I18n.a(GameState.guild_party_label(open_id)), true)
 		return
 	var pid := GameState.create_guild_party(true)
 	if pid == "":
@@ -491,25 +493,25 @@ func _build_summary_strip() -> Control:
 	row.add_theme_constant_override("separation", 4)
 	panel.add_child(row)
 
-	var c1 := _summary_cell(ICON_PARTY, "파티 인원", "0 / 5")
+	var c1 := _summary_cell(ICON_PARTY, tr("PARTY_PARTY_SIZE"), "0 / 5")
 	_lbl_count = c1.find_child("Value", true, false) as Label
 	if _lbl_count:
 		_lbl_count.name = "PartyCountValue"
 	row.add_child(c1)
 	row.add_child(_vsep())
-	var c2 := _summary_cell(ICON_COMBAT, "총 전투력(CP)", "0")
+	var c2 := _summary_cell(ICON_COMBAT, tr("PARTY_TOTAL_CP"), "0")
 	_lbl_cp = c2.find_child("Value", true, false) as Label
 	row.add_child(c2)
 	row.add_child(_vsep())
-	var c3 := _summary_cell(ICON_FRONT, "전열 (탱커/근접)", "0 명")
+	var c3 := _summary_cell(ICON_FRONT, tr("PARTY_FRONT_TANK_MELEE"), tr("PARTY_0"))
 	_lbl_front = c3.find_child("Value", true, false) as Label
 	row.add_child(c3)
 	row.add_child(_vsep())
-	var c4 := _summary_cell(ICON_BACK, "후열 (원거리/마법)", "0 명")
+	var c4 := _summary_cell(ICON_BACK, tr("PARTY_BACK_RANGED_MAGIC"), tr("PARTY_0"))
 	_lbl_back = c4.find_child("Value", true, false) as Label
 	row.add_child(c4)
 	row.add_child(_vsep())
-	var c5 := _summary_cell(ICON_TYPE, "파티 유형", "—")
+	var c5 := _summary_cell(ICON_TYPE, tr("PARTY_PARTY_TYPE"), "—")
 	_lbl_type = c5.find_child("Value", true, false) as Label
 	row.add_child(c5)
 	## Hidden avg label kept for older measure helpers (empty dash).
@@ -602,13 +604,13 @@ func _build_member_column() -> Control:
 	stack.add_child(vb)
 
 	var head := HBoxContainer.new()
-	_lbl_member_title = _lbl("보유 길드원 목록", 14 if not _dense else 12, GOLD_BRIGHT)
+	_lbl_member_title = _lbl(tr("PARTY_MEMBER_LIST"), 14 if not _dense else 12, GOLD_BRIGHT)
 	_lbl_member_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_lbl_member_title)
 	var sort_b := OptionButton.new()
-	sort_b.add_item("전투력 높은 순", 0)
-	sort_b.add_item("레벨 높은 순", 1)
-	sort_b.add_item("이름순", 2)
+	sort_b.add_item(tr("COMMON_HIGHEST_CP"), 0)
+	sort_b.add_item(tr("PARTY_HIGHEST_LEVEL"), 1)
+	sort_b.add_item(tr("PARTY_NAME"), 2)
 	sort_b.clip_text = false
 	sort_b.fit_to_longest_item = true
 	sort_b.custom_minimum_size = Vector2(148 if not _dense else 132, 28)
@@ -628,7 +630,7 @@ func _build_member_column() -> Control:
 	assign_row.add_theme_constant_override("separation", 6)
 	var outside_b := Button.new()
 	outside_b.name = "OutsidePartyButton"
-	outside_b.text = "미배정 인원"
+	outside_b.text = tr("PARTY_UNASSIGNED")
 	outside_b.toggle_mode = true
 	outside_b.focus_mode = Control.FOCUS_NONE
 	outside_b.button_pressed = _filter_outside_party
@@ -638,7 +640,7 @@ func _build_member_column() -> Control:
 	assign_row.add_child(outside_b)
 	var fill_b := Button.new()
 	fill_b.name = "FillPartyButton"
-	fill_b.text = "전원자동편성"
+	fill_b.text = tr("PARTY_AUTO_SETUP")
 	fill_b.focus_mode = Control.FOCUS_NONE
 	fill_b.clip_text = false
 	fill_b.custom_minimum_size = Vector2(112 if _dense else 124, 28)
@@ -657,7 +659,7 @@ func _build_member_column() -> Control:
 		fill_b.add_theme_color_override(color_name, Color.WHITE)
 	fill_b.pressed.connect(_on_fill_party)
 	assign_row.add_child(fill_b)
-	var hint_text := "미배정만 배치" if _dense else "미배정 길드원으로 모든 파티를 구성합니다."
+	var hint_text := tr("PARTY_UNASSIGNED_ONLY") if _dense else tr("PARTY_BUILDS_EVERY_PARTY_FROM_UNASSIGNED_MEMBERS")
 	var assign_hint := _lbl(hint_text, 11 if not _dense else 10, INK)
 	assign_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	assign_hint.clip_text = false
@@ -675,7 +677,7 @@ func _build_member_column() -> Control:
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(36 if _dense else 42, 28 if _dense else 32)
 		if job_id == "all":
-			b.text = "전체"
+			b.text = tr("COMMON_ALL_2")
 		else:
 			b.icon = _tex(str(JOB_ICON.get(job_id, "")))
 			b.expand_icon = true
@@ -704,7 +706,7 @@ func _build_member_column() -> Control:
 	_member_grid.add_theme_constant_override("v_separation", card_sep)
 	_member_scroll.add_child(_member_grid)
 
-	var hint := _lbl("ⓘ 길드원 중 최대 5명까지 파티에 편성할 수 있습니다.", 11 if not _dense else 9, INK_DIM)
+	var hint := _lbl(tr("PARTY_A_PARTY_CAN_HAVE_UP_TO"), 11 if not _dense else 9, INK_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(hint)
 	return col
@@ -787,17 +789,17 @@ func _populate_members() -> void:
 	var total := GameState.members.size()
 	_style_outside_button()
 	if _filter_outside_party and _filter_job != "all":
-		_lbl_member_title.text = "미배정 인원 (%d/%d명 · %s)" % [
+		_lbl_member_title.text = tr("PARTY_UNASSIGNED_2") % I18n.a([
 			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
-		]
+		])
 	elif _filter_outside_party:
-		_lbl_member_title.text = "미배정 인원 (%d/%d명)" % [list.size(), total]
+		_lbl_member_title.text = tr("PARTY_UNASSIGNED_3") % [list.size(), total]
 	elif _filter_job != "all":
-		_lbl_member_title.text = "보유 길드원 목록 (%d/%d명 · %s)" % [
+		_lbl_member_title.text = tr("PARTY_MEMBERS") % I18n.a([
 			list.size(), total, str(JOB_KO.get(_filter_job, _filter_job))
-		]
+		])
 	else:
-		_lbl_member_title.text = "보유 길드원 목록 (%d명)" % total
+		_lbl_member_title.text = tr("PARTY_MEMBERS_2") % total
 	for m in list:
 		_member_grid.add_child(_make_member_card(m))
 
@@ -946,10 +948,10 @@ func _build_placement_column() -> Control:
 
 	var title_row := HBoxContainer.new()
 	title_row.add_child(_icon(ICON_PARTY, 20))
-	var placement_title := _lbl("현재 파티 배치", 14 if not _dense else 12, GOLD_BRIGHT)
+	var placement_title := _lbl(tr("PARTY_CURRENT_FORMATION"), 14 if not _dense else 12, GOLD_BRIGHT)
 	placement_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(placement_title)
-	_lbl_live_cp = _lbl("파티 CP 0", 18 if not _dense else 22, GOLD_BRIGHT)
+	_lbl_live_cp = _lbl(tr("PARTY_PARTY_CP_0"), 18 if not _dense else 22, GOLD_BRIGHT)
 	_lbl_live_cp.name = "FormationLiveCP"
 	_lbl_live_cp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_lbl_live_cp.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -957,11 +959,11 @@ func _build_placement_column() -> Control:
 	_lbl_live_cp_delta = _lbl("", 14 if not _dense else 19, INK_DIM)
 	_lbl_live_cp_delta.name = "FormationLiveCPDelta"
 	_lbl_live_cp_delta.mouse_filter = Control.MOUSE_FILTER_PASS
-	_lbl_live_cp_delta.tooltip_text = "저장된 편성과 비교한 CP 변화"
+	_lbl_live_cp_delta.tooltip_text = tr("PARTY_CP_CHANGE_FROM_THE_SAVED_SETUP")
 	_lbl_live_cp_delta.visible = false
 	title_row.add_child(_lbl_live_cp_delta)
 	vb.add_child(title_row)
-	vb.add_child(_lbl("ⓘ 두 멤버 선택: 위치 교환 · X: 파티에서 제외", 11 if not _dense else 10, INK))
+	vb.add_child(_lbl(tr("PARTY_PICK_TWO_SWAP_PLACES_X_REMOVE"), 11 if not _dense else 10, INK))
 
 	var stage := Control.new()
 	stage.name = "FormationStage"
@@ -995,14 +997,14 @@ func _build_placement_column() -> Control:
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(board)
 
-	var front_banner := _floating_banner("전열 (3명)", Vector2(0.5, 0.04))
+	var front_banner := _floating_banner(tr("PARTY_FRONT_3"), Vector2(0.5, 0.04))
 	front_banner.name = "FrontBanner"
 	board.add_child(front_banner)
 	for i in 3:
 		var slot := _make_slot(i, true)
 		_slot_hosts.append(slot)
 		board.add_child(slot)
-	var back_banner := _floating_banner("후열 (2명)", Vector2(0.5, 0.48))
+	var back_banner := _floating_banner(tr("PARTY_BACK_2"), Vector2(0.5, 0.48))
 	back_banner.name = "BackBanner"
 	board.add_child(back_banner)
 	for j in 2:
@@ -1015,15 +1017,15 @@ func _build_placement_column() -> Control:
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 8)
 	vb.add_child(actions)
-	var change_b := _action_btn("진형 변경", false, _on_reorder_formation)
+	var change_b := _action_btn(tr("PARTY_FORMATION"), false, _on_reorder_formation)
 	change_b.icon = _tex(ICON_FORM_CHANGE)
 	change_b.expand_icon = true
 	actions.add_child(change_b)
-	var auto_b := _action_btn("전원 자동 배정", false, _on_auto_form)
+	var auto_b := _action_btn(tr("PARTY_AUTO_ASSIGN"), false, _on_auto_form)
 	auto_b.icon = _tex(ICON_AUTO_FORM)
 	auto_b.expand_icon = true
 	actions.add_child(auto_b)
-	var done := _action_btn("편성 완료", true, _on_confirm)
+	var done := _action_btn(tr("PARTY_DONE"), true, _on_confirm)
 	if ResourceLoader.exists(ICON_CONFIRM):
 		done.icon = _tex(ICON_CONFIRM)
 		done.expand_icon = true
@@ -1045,7 +1047,7 @@ func _refresh_policies() -> void:
 			continue
 		var m: Dictionary = GameState.get_member_by_id(mid)
 		opt.visible = true
-		opt.tooltip_text = "%s 전투방침" % str(m.get("name", mid))
+		opt.tooltip_text = tr("PARTY_S_BATTLE_POLICY") % I18n.a(str(m.get("name", mid)))
 		opt.set_meta("member_id", mid)
 		var current := str(GameState.member_combat_stance(mid))
 		var pick := 0
@@ -1388,7 +1390,7 @@ func _make_slot(index: int, is_front: bool) -> Control:
 
 	var remove := Button.new()
 	remove.name = "RemoveMemberButton"
-	remove.tooltip_text = "파티에서 제외"
+	remove.tooltip_text = tr("PARTY_REMOVE_FROM_PARTY")
 	remove.focus_mode = Control.FOCUS_NONE
 	remove.mouse_filter = Control.MOUSE_FILTER_STOP
 	var remove_side := 20.0 if _dense else 22.0
@@ -1564,24 +1566,24 @@ func _toggle_draft(member_id: String) -> void:
 	if _draft_members().size() >= max_n:
 		## Full party: move the recruit onto a party that still has a seat.
 		if not _draft_matches_saved():
-			GameState.emit_message("현재 편성을 저장한 뒤 다른 파티에 추가하세요.", true)
+			GameState.emit_message(tr("PARTY_SAVE_THIS_SETUP_BEFORE_ADDING_TO"), true)
 			return
 		GameState.ensure_open_party_slot()
 		var dest := GameState.party_id_with_open_slot(party_kind)
 		if dest == "":
 			dest = GameState.create_guild_party(false)
 		if dest == "":
-			GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
+			GameState.emit_message(tr("COMMON_THE_PARTY_IS_FULL_MAX") % max_n, true)
 			return
 		party_kind = dest
 		_draft_ids = GameState.get_guild_party_slots(dest).duplicate()
 		_selected_slot = -1
-		GameState.emit_message("파티가 가득 차 %s에 추가합니다." % GameState.guild_party_label(dest))
+		GameState.emit_message(tr("PARTY_THE_PARTY_IS_FULL_SO_ADDING") % I18n.a(GameState.guild_party_label(dest)))
 	var other := GameState.member_party_kind(sid)
 	if other != "" and other != party_kind:
-		GameState.emit_message("저장 시 다른 파티(%s)에서 해제됩니다." % GameState.guild_party_label(other))
+		GameState.emit_message(tr("PARTY_SAVING_WILL_REMOVE_THEM_FROM_ANOTHER") % I18n.a(GameState.guild_party_label(other)))
 	if _draft_members().size() >= max_n:
-		GameState.emit_message("파티 인원이 가득 찼습니다. (최대 %d)" % max_n, true)
+		GameState.emit_message(tr("COMMON_THE_PARTY_IS_FULL_MAX") % max_n, true)
 		return
 	var hole := _draft_ids.find("")
 	if hole >= 0:
@@ -1597,7 +1599,7 @@ func _switch_kind(kind: String) -> void:
 		_disband_notice = ""
 		var title := find_child("FormationTitle", true, false) as Label
 		if title:
-			title.text = "길드 파티 편성"
+			title.text = tr("PARTY_GUILD_PARTY_SETUP")
 			title.tooltip_text = ""
 			title.add_theme_font_size_override("font_size", 14 if _dense else 16)
 			title.add_theme_color_override("font_color", GOLD_BRIGHT)
@@ -1659,7 +1661,7 @@ func _on_auto_form() -> void:
 func _on_reorder_formation() -> void:
 	## Re-sort current draft into front/back by job role (진형 변경).
 	if _draft_members().is_empty():
-		GameState.emit_message("편성된 멤버가 없습니다.", true)
+		GameState.emit_message(tr("PARTY_NO_MEMBERS_IN_THE_SETUP"), true)
 		return
 	var front: Array = []
 	var back: Array = []
@@ -1681,7 +1683,7 @@ func _on_reorder_formation() -> void:
 			_draft_ids.append(mid)
 	_selected_slot = -1
 	_refresh_all()
-	GameState.emit_message("전열/후열 배치를 정리했습니다.")
+	GameState.emit_message(tr("PARTY_FRONT_AND_BACK_ROWS_TIDIED_UP"))
 
 
 func _play_skill_demo() -> void:
@@ -1719,9 +1721,9 @@ func _update_summary_labels() -> void:
 			pass
 	_update_live_cp()
 	if _lbl_front:
-		_lbl_front.text = "%d 명" % mini(front_n, 3)
+		_lbl_front.text = tr("PARTY_TEXT") % mini(front_n, 3)
 	if _lbl_back:
-		_lbl_back.text = "%d 명" % back_n
+		_lbl_back.text = tr("PARTY_TEXT") % back_n
 	if _lbl_type:
 		_lbl_type.text = _party_type_label()
 	var avg := find_child("AvgLevelValue", true, false) as Label
@@ -1742,15 +1744,15 @@ func _update_live_cp() -> void:
 	var cp := int(power.get("party_cp", 0))
 	var saved_cp := int(GameState.compute_party_combat_power(GameState.get_guild_party(party_kind)).get("party_cp", 0))
 	var delta := cp - saved_cp
-	var tip := "개인 CP 합계 %s · 조합 보너스 %s" % [
+	var tip := tr("PARTY_PERSONAL_CP_TOTAL_COMBO_BONUS") % I18n.a([
 		GameState.format_combat_power(int(power.get("sum_cp", 0))),
 		PartyPowerCalculator.format_bonus_percent(float(power.get("bonus_frac", 0.0))),
-	]
+	])
 	if _lbl_cp and is_instance_valid(_lbl_cp):
 		_lbl_cp.text = GameState.format_combat_power(cp)
 		_lbl_cp.tooltip_text = tip
 	if _lbl_live_cp and is_instance_valid(_lbl_live_cp):
-		_lbl_live_cp.text = "파티 CP %s" % GameState.format_combat_power(cp)
+		_lbl_live_cp.text = tr("COMMON_PARTY_CP") % I18n.a(GameState.format_combat_power(cp))
 		_lbl_live_cp.tooltip_text = tip
 	if _lbl_live_cp_delta and is_instance_valid(_lbl_live_cp_delta):
 		_lbl_live_cp_delta.visible = delta != 0
@@ -1783,13 +1785,13 @@ func _party_type_label() -> String:
 		var job := str(GameState.get_member_by_id(str(mid)).get("job", ""))
 		jobs[job] = int(jobs.get(job, 0)) + 1
 	if jobs.size() >= 4:
-		return "균형 편성"
+		return tr("PARTY_BALANCED")
 	if int(jobs.get("tank", 0)) >= 2:
-		return "방어 편성"
+		return tr("PARTY_DEFENSIVE")
 	if int(jobs.get("mage", 0)) + int(jobs.get("healer", 0)) >= 2:
-		return "지원 편성"
+		return tr("PARTY_SUPPORTIVE")
 	if int(jobs.get("dps", 0)) >= 2:
-		return "돌격 편성"
+		return tr("PARTY_ASSAULT")
 	var duty := ""
 	var party: Dictionary = {}
 	for entry in GameState.guild_party_list:
@@ -1797,7 +1799,7 @@ func _party_type_label() -> String:
 			party = entry
 			break
 	if party_kind == GameState.expedition_party_id:
-		return "직접 출정"
+		return tr("COMMON_LED_BY_LORD")
 	duty = str(party.get("duty", ""))
 	if duty != "":
 		return GameState.duty_label(duty)

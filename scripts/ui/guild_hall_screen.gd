@@ -3,6 +3,7 @@ extends Control
 ## Guild Hall HQ — landscape-only split layout + stage composition.
 ## Portrait stacked-scroll layout is disabled (game is landscape-only).
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_panel.gd")
 const PartyDutyPanelScript = preload("res://scripts/ui/party_duty_panel.gd")
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
@@ -83,11 +84,11 @@ const MI_RATIO_NAV := 0.125
 const MI_RATIO_LIST := 0.528
 const MI_RATIO_DETAIL := 0.312
 const MI_NAV_LABEL := {
-	MENU_MEMBERS: "길드홈",
-	MENU_PARTY: "파티 편성",
-	MENU_DUTY: "파티 업무",
-	MENU_STATS: "길드원",
-	MENU_FACILITY: "마을로",
+	MENU_MEMBERS: "GUILD_NAV_HOME",
+	MENU_PARTY: "GUILD_NAV_PARTY",
+	MENU_DUTY: "GUILD_NAV_DUTY",
+	MENU_STATS: "GUILD_NAV_MEMBERS",
+	MENU_FACILITY: "GUILD_NAV_TOWN",
 }
 const MI_NAV_GLYPH := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
@@ -170,6 +171,7 @@ var _member_info_nav_mode: bool = false
 var _info_nav_labels: Dictionary = {}
 ## Guild-member list sort: true = combat power descending.
 var _member_sort_cp_desc: bool = true
+var _lang := ""
 
 
 func _ready() -> void:
@@ -218,7 +220,42 @@ func _is_dense_landscape() -> bool:
 	return wsz.y <= 420 or float(wsz.x) / float(wsz.y) >= 2.0
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _layout_built:
+		_rebuild.call_deferred()
+
+
+## Build the open page again in the new language. An unsaved party draft is kept.
+func _rebuild() -> void:
+	if not is_inside_tree() or _lang == I18n.current():
+		return
+	var kind := ""
+	if _formation != null and is_instance_valid(_formation) and _formation.visible:
+		_formation_state = _formation.call("view_state")
+		kind = str(_formation_state.get("party_kind", ""))
+	_layout_built = false
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_formation = null
+	_duty_panel = null
+	_duty_result = null
+	_member_info = null
+	_formation_menu = null
+	_member_info_nav_mode = false
+	_nav_buttons.clear()
+	_formation_menu_buttons.clear()
+	_info_nav_labels.clear()
+	_build_shell()
+	_first_layout()
+	if kind != "":
+		_open_formation(kind)
+	elif _mode == MENU_DUTY or _mode == MENU_STATS:
+		_set_mode(_mode)
+
+
 func _build_shell() -> void:
+	_lang = I18n.current()
 	var bg := ColorRect.new()
 	bg.color = Color(0.06, 0.07, 0.1)
 	bg.set_anchors_preset(PRESET_FULL_RECT)
@@ -242,7 +279,7 @@ func _build_shell() -> void:
 	top_row.add_child(_top_gem.get_meta("chip_wrap") as Control)
 	var settings_b := Button.new()
 	settings_b.name = "SettingsButton"
-	settings_b.text = "설정"
+	settings_b.text = tr("COMMON_SETTINGS")
 	settings_b.custom_minimum_size = Vector2(72, 34)
 	settings_b.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(settings_b)
@@ -361,7 +398,7 @@ func _build_shell() -> void:
 		title_wrap.custom_minimum_size = tb.custom_minimum_size
 		title_wrap.size = tb.size
 	else:
-		var hall_title := UIStyle.label("길드 홀", 15, UIStyle.GOLD_BRIGHT)
+		var hall_title := UIStyle.label(tr("GUILD_GUILD_HALL"), 15, UIStyle.GOLD_BRIGHT)
 		hall_title.name = "HallTitle"
 		title_wrap.add_child(hall_title)
 
@@ -434,7 +471,7 @@ func _build_shell() -> void:
 	_footer.add_theme_constant_override("separation", 10)
 	add_child(_footer)
 	var save_btn := Button.new()
-	save_btn.text = "파티 저장"
+	save_btn.text = tr("GUILD_SAVE_PARTIES")
 	save_btn.custom_minimum_size = Vector2(0, 44)
 	UIStyle.apply_button(save_btn)
 	save_btn.pressed.connect(_on_save_parties)
@@ -443,7 +480,7 @@ func _build_shell() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_footer.add_child(spacer)
 	var close_btn := Button.new()
-	close_btn.text = "닫기"
+	close_btn.text = tr("COMMON_CLOSE")
 	close_btn.custom_minimum_size = Vector2(0, 44)
 	UIStyle.apply_button(close_btn)
 	close_btn.pressed.connect(func(): SceneRouter.go_hub())
@@ -557,7 +594,7 @@ func _party_button_clearance() -> float:
 			continue
 		var btn: Button = null
 		for node in (card as Node).find_children("*", "Button", true, false):
-			if node is Button and (node as Button).text == "편성":
+			if node is Button and (node as Button).text == tr("GUILD_EDIT"):
 				btn = node
 				break
 		if btn == null:
@@ -775,7 +812,7 @@ func _ensure_nav_orientation(horizontal: bool) -> void:
 				if c2 is Button:
 					c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
-		_nav_box.add_child(UIStyle.label("길드 메뉴", 13, UIStyle.TEXT_DIM))
+		_nav_box.add_child(UIStyle.label(tr("GUILD_GUILD_MENU"), 13, UIStyle.TEXT_DIM))
 		for c3 in kids:
 			if c3 is Label:
 				c3.queue_free()
@@ -871,7 +908,7 @@ func _make_resource_chip(icon_path: String, value: String) -> Label:
 func _nav_caption(mid: String) -> String:
 	if mid == MENU_FACILITY:
 		return SceneRouter.hub_back_label()
-	return str(MI_NAV_LABEL.get(mid, ""))
+	return tr(str(MI_NAV_LABEL.get(mid, "")))
 
 
 func _make_mode_cb(mode: String) -> Callable:
@@ -994,7 +1031,7 @@ func _sync_member_message(showing: bool) -> void:
 
 func _on_save_parties() -> void:
 	GameState.save_game()
-	GameState.emit_message("길드 파티 편성을 저장했습니다.")
+	GameState.emit_message(tr("GUILD_PARTY_SETUP_SAVED"))
 
 
 func _refresh_all() -> void:
@@ -1021,10 +1058,10 @@ func _refresh_top() -> void:
 		_top_gold.text = _format_num(int(GameState.gold))
 	if _top_gem:
 		_top_gem.text = str(int(GameState.mana_stones))
-	_top_info.text = "%s  Lv.%d  |  길드원 %s  |  골드 %s" % [
+	_top_info.text = tr("GUILD_LV_MEMBERS_GOLD") % I18n.a([
 		GameState.guild_name, GameState.guild_level,
 		GameState.member_count_text(), _format_num(int(GameState.gold)),
-	]
+	])
 
 
 func _nav_rail_width(content_w: float) -> float:
@@ -1053,7 +1090,7 @@ func _ensure_formation_menu() -> void:
 	box.name = "FormationMenuBox"
 	box.add_theme_constant_override("separation", 6)
 	_formation_menu.add_child(box)
-	var title := UIStyle.label("길드 메뉴", 14, UIStyle.TEXT_DIM)
+	var title := UIStyle.label(tr("GUILD_GUILD_MENU"), 14, UIStyle.TEXT_DIM)
 	title.name = "FormationMenuTitle"
 	box.add_child(title)
 	for mid in MENU_IDS:
@@ -1521,8 +1558,8 @@ func _add_hall_party_info(pid: String, area: Vector2) -> void:
 	var texts: Array = [
 		GameState.guild_party_label(pid),
 		"CP %s" % GameState.format_combat_power(cp),
-		"인원 %d / %d" % [ids.size(), GameState.PARTY_SIZE_MAX],
-		"평균 Lv.%s" % avg,
+		tr("GUILD_MEMBERS") % [ids.size(), GameState.PARTY_SIZE_MAX],
+		tr("GUILD_AVG_LV") % I18n.a(avg),
 		GameState.guild_party_purpose(pid),
 	]
 	for i in texts.size():
@@ -1537,7 +1574,7 @@ func _add_hall_party_info(pid: String, area: Vector2) -> void:
 	info.position = Vector2(left + maxf(0.0, (available - wanted.x) * 0.5), 8)
 
 	if ids.is_empty():
-		var empty := UIStyle.label("이 파티에 배정된 길드원이 없습니다.", 14 if _dense else 17, UIStyle.TEXT)
+		var empty := UIStyle.label(tr("GUILD_NO_MEMBERS_IN_THIS_PARTY"), 14 if _dense else 17, UIStyle.TEXT)
 		empty.name = "EmptyPartyMessage"
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1671,7 +1708,7 @@ func _compose_stage(lord: Dictionary, others: Array, area: Vector2) -> void:
 	)
 
 	if others.size() > HALL_MEMBER_CAP:
-		var more := UIStyle.label("+%d명 더 있음" % (others.size() - HALL_MEMBER_CAP), 12, UIStyle.GOLD_BRIGHT)
+		var more := UIStyle.label(tr("GUILD_MORE") % (others.size() - HALL_MEMBER_CAP), 12, UIStyle.GOLD_BRIGHT)
 		more.position = Vector2(10, maxf(36.0, area.y - 52.0))
 		more.z_index = 60
 		_hall_layer.add_child(more)
@@ -1949,13 +1986,13 @@ func _make_select_cb(member_id: String) -> Callable:
 func _refresh_detail() -> void:
 	for c in _detail_box.get_children():
 		c.queue_free()
-	_detail_box.add_child(UIStyle.label("선택된 길드원", 15, UIStyle.GOLD_BRIGHT))
+	_detail_box.add_child(UIStyle.label(tr("GUILD_SELECTED_MEMBER"), 15, UIStyle.GOLD_BRIGHT))
 	var m := GameState.get_member_by_id(GameState.selected_guild_member_id)
 	if m.is_empty() and not GameState.members.is_empty():
 		m = GameState.members[0]
 		GameState.selected_guild_member_id = str(m.get("id", ""))
 	if m.is_empty():
-		_detail_box.add_child(UIStyle.label("길드원이 없습니다.", 13, UIStyle.TEXT_DIM))
+		_detail_box.add_child(UIStyle.label(tr("COMMON_NO_MEMBERS"), 13, UIStyle.TEXT_DIM))
 		return
 
 	var head := HBoxContainer.new()
@@ -1971,59 +2008,59 @@ func _refresh_detail() -> void:
 	var meta := VBoxContainer.new()
 	head.add_child(meta)
 	meta.add_child(UIStyle.label(str(m.get("name", "")), 17, UIStyle.GOLD_BRIGHT))
-	meta.add_child(UIStyle.label("%s  ·  Lv.%d" % [UIStyle.job_name(str(m.get("job", ""))), int(m.get("level", 1))], 13))
+	meta.add_child(UIStyle.label("%s  ·  Lv.%d" % I18n.a([UIStyle.job_name(str(m.get("job", ""))), int(m.get("level", 1))]), 13))
 	var preview := GameState.compute_combat_preview(m)
 	meta.add_child(UIStyle.label("CP %s" % GameState.format_combat_power(int(preview.get("cp", 0))), 14, UIStyle.GOLD_BRIGHT))
 	var need := GameState.exp_to_next_level(int(m.get("level", 1)))
-	var exp_txt := "EXP 최대" if need <= 0 else "EXP %d / %d" % [int(m.get("exp", 0)), need]
+	var exp_txt := tr("GUILD_EXP_MAX") if need <= 0 else "EXP %d / %d" % [int(m.get("exp", 0)), need]
 	meta.add_child(UIStyle.label(exp_txt, 12, UIStyle.TEXT_DIM))
 	var pk := GameState.member_party_kind(str(m.get("id", "")))
-	var party_txt := GameState.guild_party_label(pk) if pk != "" else "대기"
-	meta.add_child(UIStyle.label("배정: %s" % party_txt, 12, UIStyle.TEXT_DIM))
+	var party_txt := GameState.guild_party_label(pk) if pk != "" else tr("COMMON_STANDBY")
+	meta.add_child(UIStyle.label(tr("GUILD_ASSIGNED") % I18n.a(party_txt), 12, UIStyle.TEXT_DIM))
 	if bool(m.get("injured", false)):
-		meta.add_child(UIStyle.label("상태: 부상", 12, UIStyle.DANGER))
+		meta.add_child(UIStyle.label(tr("GUILD_STATUS_INJURED"), 12, UIStyle.DANGER))
 
 	_detail_box.add_child(HSeparator.new())
-	_detail_box.add_child(UIStyle.label("전투력", 14, UIStyle.GOLD))
-	_detail_box.add_child(_stat_row("종합 전투력 (CP)", GameState.format_combat_power(int(preview.get("cp", 0)))))
-	_detail_box.add_child(_stat_row("공격력 점수", str(int(preview.get("offense_score", 0)))))
-	_detail_box.add_child(_stat_row("생존력 점수", str(int(preview.get("survival_score", 0)))))
-	_detail_box.add_child(_stat_row("지원력 점수", str(int(preview.get("utility_score", 0)))))
+	_detail_box.add_child(UIStyle.label(tr("GUILD_COMBAT_POWER"), 14, UIStyle.GOLD))
+	_detail_box.add_child(_stat_row(tr("GUILD_TOTAL_COMBAT_POWER_CP"), GameState.format_combat_power(int(preview.get("cp", 0)))))
+	_detail_box.add_child(_stat_row(tr("GUILD_OFFENSE_SCORE"), str(int(preview.get("offense_score", 0)))))
+	_detail_box.add_child(_stat_row(tr("GUILD_SURVIVAL_SCORE"), str(int(preview.get("survival_score", 0)))))
+	_detail_box.add_child(_stat_row(tr("GUILD_SUPPORT_SCORE"), str(int(preview.get("utility_score", 0)))))
 	_detail_box.add_child(HSeparator.new())
-	_detail_box.add_child(UIStyle.label("전투 능력치", 14, UIStyle.GOLD))
+	_detail_box.add_child(UIStyle.label(tr("GUILD_BATTLE_STATS"), 14, UIStyle.GOLD))
 	if str(m.get("job", "")) != "lord":
-		_detail_box.add_child(_stat_row("등급", str(preview.get("grade", m.get("grade", "C")))))
-	_detail_box.add_child(_stat_row("최대 HP", str(preview.get("hp", 0))))
-	_detail_box.add_child(_stat_row("최대 MP", str(preview.get("mp", 0))))
-	_detail_box.add_child(_stat_row("물리 공격력", str(preview.get("atk", 0))))
-	_detail_box.add_child(_stat_row("마법 공격력", str(preview.get("matk", 0))))
-	_detail_box.add_child(_stat_row("방어력", str(preview.get("def", 0))))
-	_detail_box.add_child(_stat_row("마법 방어력", str(preview.get("mdef", 0))))
-	_detail_box.add_child(_stat_row("공격속도", "%.2f" % float(preview.get("aspd", 1.0))))
-	_detail_box.add_child(_stat_row("치명타 확률", "%d%%" % int(round(float(preview.get("crit_chance", 0.0)) * 100.0))))
-	_detail_box.add_child(_stat_row("회피율", "%d%%" % int(round(float(preview.get("dodge_chance", 0.0)) * 100.0))))
-	_detail_box.add_child(_stat_row("이동속도 (SPD)", str(preview.get("spd", 0))))
+		_detail_box.add_child(_stat_row(tr("GUILD_RANK"), str(preview.get("grade", m.get("grade", "C")))))
+	_detail_box.add_child(_stat_row(tr("COMMON_MAX_HP"), str(preview.get("hp", 0))))
+	_detail_box.add_child(_stat_row(tr("COMMON_MAX_MP"), str(preview.get("mp", 0))))
+	_detail_box.add_child(_stat_row(tr("GUILD_PHYSICAL_ATTACK"), str(preview.get("atk", 0))))
+	_detail_box.add_child(_stat_row(tr("COMMON_MAGIC_ATTACK"), str(preview.get("matk", 0))))
+	_detail_box.add_child(_stat_row(tr("COMMON_DEFENSE"), str(preview.get("def", 0))))
+	_detail_box.add_child(_stat_row(tr("COMMON_MAGIC_DEFENSE"), str(preview.get("mdef", 0))))
+	_detail_box.add_child(_stat_row(tr("GUILD_ATTACK_SPEED"), "%.2f" % float(preview.get("aspd", 1.0))))
+	_detail_box.add_child(_stat_row(tr("GUILD_CRITICAL_CHANCE"), "%d%%" % int(round(float(preview.get("crit_chance", 0.0)) * 100.0))))
+	_detail_box.add_child(_stat_row(tr("GUILD_DODGE_CHANCE"), "%d%%" % int(round(float(preview.get("dodge_chance", 0.0)) * 100.0))))
+	_detail_box.add_child(_stat_row(tr("GUILD_MOVE_SPEED_SPD"), str(preview.get("spd", 0))))
 
 	var stats: Dictionary = m.get("stats", {})
 	if str(m.get("job", "")) == "lord":
 		_detail_box.add_child(HSeparator.new())
-		_detail_box.add_child(UIStyle.label("기본 STAT", 14, UIStyle.GOLD))
-		_detail_box.add_child(_stat_row("힘 (STR)", str(int(stats.get("str", 0)))))
-		_detail_box.add_child(_stat_row("활력 (VIT)", str(int(stats.get("vit", 0)))))
-		_detail_box.add_child(_stat_row("민첩 (AGI)", str(int(stats.get("agi", 0)))))
-		_detail_box.add_child(_stat_row("지능 (INT)", str(int(stats.get("int", 0)))))
-		_detail_box.add_child(_stat_row("지혜 (WIS)", str(int(stats.get("wis", 0)))))
+		_detail_box.add_child(UIStyle.label(tr("GUILD_BASE_STATS"), 14, UIStyle.GOLD))
+		_detail_box.add_child(_stat_row(tr("GUILD_STRENGTH_STR"), str(int(stats.get("str", 0)))))
+		_detail_box.add_child(_stat_row(tr("GUILD_VITALITY_VIT"), str(int(stats.get("vit", 0)))))
+		_detail_box.add_child(_stat_row(tr("GUILD_AGILITY_AGI"), str(int(stats.get("agi", 0)))))
+		_detail_box.add_child(_stat_row(tr("GUILD_INTELLECT_INT"), str(int(stats.get("int", 0)))))
+		_detail_box.add_child(_stat_row(tr("GUILD_WISDOM_WIS"), str(int(stats.get("wis", 0)))))
 
 	var detail_btn := Button.new()
-	detail_btn.text = "상세 능력치"
+	detail_btn.text = tr("GUILD_DETAILED_STATS")
 	detail_btn.custom_minimum_size = Vector2(0, 40)
 	UIStyle.apply_button(detail_btn)
 	detail_btn.pressed.connect(_open_detail_stats)
 	_detail_box.add_child(detail_btn)
 
 	_detail_box.add_child(HSeparator.new())
-	_detail_box.add_child(UIStyle.label("장착 장비", 14, UIStyle.GOLD))
-	_detail_box.add_child(UIStyle.label("슬롯을 누르면 길드원 정보에서 장착을 바꿀 수 있습니다.", 11, UIStyle.TEXT_DIM))
+	_detail_box.add_child(UIStyle.label(tr("GUILD_EQUIPPED_GEAR"), 14, UIStyle.GOLD))
+	_detail_box.add_child(UIStyle.label(tr("GUILD_TAP_A_SLOT_TO_CHANGE_GEAR"), 11, UIStyle.TEXT_DIM))
 	var eq: Dictionary = m.get("equipment", {}) if typeof(m.get("equipment", {})) == TYPE_DICTIONARY else {}
 	for slot in ["weapon", "armor", "accessory"]:
 		var slot_btn := Button.new()
@@ -2035,11 +2072,11 @@ func _refresh_detail() -> void:
 		else:
 			entry = {"id": str(raw), "enhance": 0}
 		var item: Dictionary = GameState.get_item(str(entry.get("id", ""))) if str(entry.get("id", "")) != "" else {}
-		var slot_ko: String = str({"weapon": "무기", "armor": "갑옷", "accessory": "장신구"}.get(slot, slot))
-		var label: String = "%s · 비어 있음" % slot_ko
+		var slot_ko: String = str({"weapon": tr("COMMON_WEAPON"), "armor": tr("COMMON_ARMOR_2"), "accessory": tr("COMMON_ACCESSORY")}.get(slot, slot))
+		var label: String = tr("GUILD_EMPTY") % I18n.a(slot_ko)
 		if not item.is_empty():
 			var enh: int = int(entry.get("enhance", 0))
-			label = "%s · %s%s" % [slot_ko, str(item.get("name", "")), (" +%d" % enh) if enh > 0 else ""]
+			label = "%s · %s%s" % I18n.a([slot_ko, str(item.get("name", "")), (" +%d" % enh) if enh > 0 else ""])
 		slot_btn.text = label
 		slot_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		slot_btn.custom_minimum_size = Vector2(0, 36)
@@ -2052,11 +2089,11 @@ func _refresh_detail() -> void:
 		var list_head := HBoxContainer.new()
 		list_head.add_theme_constant_override("separation", 8)
 		_detail_box.add_child(list_head)
-		var list_title := UIStyle.label("전체 길드원", 13, UIStyle.TEXT_DIM)
+		var list_title := UIStyle.label(tr("GUILD_ALL_MEMBERS"), 13, UIStyle.TEXT_DIM)
 		list_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		list_head.add_child(list_title)
 		var sort_cp := Button.new()
-		sort_cp.text = "전투력↓"
+		sort_cp.text = tr("GUILD_CP")
 		sort_cp.custom_minimum_size = Vector2(72, 28)
 		UIStyle.apply_button(sort_cp)
 		sort_cp.pressed.connect(func():
@@ -2077,10 +2114,10 @@ func _refresh_detail() -> void:
 			var row := Button.new()
 			var oid := str(om.get("id", ""))
 			var ocp := GameState.get_member_combat_power_value(om)
-			row.text = "%s  |  %s  |  Lv.%d  |  CP %s" % [
+			row.text = "%s  |  %s  |  Lv.%d  |  CP %s" % I18n.a([
 				om.get("name"), UIStyle.job_name(str(om.get("job", ""))), int(om.get("level", 1)),
 				GameState.format_combat_power(ocp)
-			]
+			])
 			row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			row.custom_minimum_size = Vector2(0, 40)
 			UIStyle.apply_button(row)
@@ -2287,7 +2324,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 	card.set_meta("party_id", kind)
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	card.tooltip_text = "%s 선택" % GameState.guild_party_label(kind)
+	card.tooltip_text = tr("GUILD_SELECT") % I18n.a(GameState.guild_party_label(kind))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.clip_contents = true
@@ -2340,11 +2377,11 @@ func _make_party_card(kind: String) -> PanelContainer:
 					party_duty = str(entry.get("duty", ""))
 					repeating = bool(entry.get("duty_repeat", false))
 					break
-			duty_txt = GameState.duty_label(party_duty) if party_duty != "" else "업무 미지정"
+			duty_txt = GameState.duty_label(party_duty) if party_duty != "" else tr("COMMON_NO_DUTY_SET")
 			if repeating and party_duty != "":
-				duty_txt += " · 반복"
+				duty_txt += tr("COMMON_REPEAT")
 		elif _dense or GameState.list_guild_party_ids().size() >= 4:
-			duty_txt = "직접 출정"
+			duty_txt = tr("COMMON_LED_BY_LORD")
 		if _dense:
 			## Four cards share the strip; stack the name so it stays readable.
 			var title_col := VBoxContainer.new()
@@ -2360,7 +2397,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 			title_col.add_child(duty_lab)
 			head.add_child(title_col)
 		else:
-			var title := UIStyle.label("%s · %s" % [GameState.guild_party_label(kind), duty_txt], 13, UIStyle.GOLD_BRIGHT)
+			var title := UIStyle.label("%s · %s" % I18n.a([GameState.guild_party_label(kind), duty_txt]), 13, UIStyle.GOLD_BRIGHT)
 			title.clip_text = true
 			title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2375,7 +2412,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(cp_row)
 	var cp_val := int(party_pwr.get("party_cp", 0))
-	var cp_lab := UIStyle.label("파티 CP %s" % GameState.format_combat_power(cp_val), 10 if _dense else 12, UIStyle.GOLD_BRIGHT)
+	var cp_lab := UIStyle.label(tr("COMMON_PARTY_CP") % I18n.a(GameState.format_combat_power(cp_val)), 10 if _dense else 12, UIStyle.GOLD_BRIGHT)
 	cp_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cp_row.add_child(cp_lab)
 
@@ -2433,7 +2470,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 			## Keep face aspect; cover square without squash.
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			tr.tooltip_text = "%s Lv.%d" % [mem.get("name", ""), int(mem.get("level", 1))]
+			tr.tooltip_text = "%s Lv.%d" % I18n.a([mem.get("name", ""), int(mem.get("level", 1))])
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			face_host.add_child(tr)
 			## Name pill under portrait, overlapping bottom edge like 시안.
@@ -2500,7 +2537,7 @@ func _make_party_card(kind: String) -> PanelContainer:
 	# Mockup members page has no per-column 편성 button; empty + opens formation.
 	if not members_full:
 		var edit := Button.new()
-		edit.text = "편성"
+		edit.text = tr("GUILD_EDIT")
 		edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UIStyle.apply_button(edit)
@@ -2866,8 +2903,8 @@ func _open_facility_panel() -> void:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	_overlay_panel.add_child(root)
-	root.add_child(UIStyle.label("시설 이동", 18, UIStyle.GOLD_BRIGHT))
-	root.add_child(UIStyle.label("기존 마을 시설 화면으로 이동합니다.", 12, UIStyle.TEXT_DIM))
+	root.add_child(UIStyle.label(tr("GUILD_GO_TO_FACILITY"), 18, UIStyle.GOLD_BRIGHT))
+	root.add_child(UIStyle.label(tr("GUILD_OPENS_THE_TOWN_FACILITY_SCREEN"), 12, UIStyle.TEXT_DIM))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, 240)
@@ -2884,7 +2921,7 @@ func _open_facility_panel() -> void:
 		b.pressed.connect(func(): SceneRouter.go_facility(id_copy))
 		box.add_child(b)
 	var cancel := Button.new()
-	cancel.text = "닫기"
+	cancel.text = tr("COMMON_CLOSE")
 	cancel.custom_minimum_size = Vector2(0, 44)
 	UIStyle.apply_button(cancel)
 	cancel.pressed.connect(func():

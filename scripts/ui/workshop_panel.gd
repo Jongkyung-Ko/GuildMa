@@ -4,6 +4,8 @@ class_name WorkshopPanel
 ## Shop-like mana workshop: recipe cards, right-hand detail, craft feedback.
 
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 static func mount(parent: Control, host: Node) -> void:
 	for c in parent.get_children():
 		c.free()
@@ -75,14 +77,14 @@ class WorkshopPanelRoot extends Control:
 		var top := HBoxContainer.new()
 		top.add_theme_constant_override("separation", 12)
 		vb.add_child(top)
-		top.add_child(UIStyle.label("마석가공소", 18, UIStyle.GOLD_BRIGHT))
+		top.add_child(UIStyle.label(tr("COMMON_MANA_STONE_WORKSHOP"), 18, UIStyle.GOLD_BRIGHT))
 		var spacer := Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(spacer)
 		_mana_chip = UIStyle.label("", 14, UIStyle.GOLD_BRIGHT)
 		top.add_child(_mana_chip)
 
-		var hint := UIStyle.label("만들 물건을 고르면 오른쪽에 설명이 나옵니다.", 12, UIStyle.TEXT_DIM)
+		var hint := UIStyle.label(tr("WORKSHOP_CHOOSE_WHAT_TO_MAKE_TO_SEE"), 12, UIStyle.TEXT_DIM)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(hint)
 
@@ -127,7 +129,7 @@ class WorkshopPanelRoot extends Control:
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 8)
 		panel.add_child(vb)
-		vb.add_child(UIStyle.label("상세 정보", 16, UIStyle.GOLD_BRIGHT))
+		vb.add_child(UIStyle.label(tr("COMMON_DETAILS"), 16, UIStyle.GOLD_BRIGHT))
 
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -141,7 +143,7 @@ class WorkshopPanelRoot extends Control:
 
 		_craft_btn = Button.new()
 		_craft_btn.name = "WorkshopCraftButton"
-		_craft_btn.text = "제작"
+		_craft_btn.text = tr("WORKSHOP_CRAFT")
 		_craft_btn.custom_minimum_size = Vector2(0, 40)
 		UIStyle.apply_button(_craft_btn)
 		_craft_btn.pressed.connect(_on_craft_pressed)
@@ -151,7 +153,7 @@ class WorkshopPanelRoot extends Control:
 	func _refresh() -> void:
 		if _crafting or _grid == null or _mana_chip == null:
 			return
-		_mana_chip.text = "보유 마석 %d" % GameState.mana_stones
+		_mana_chip.text = tr("WORKSHOP_MANA_STONES") % GameState.mana_stones
 		_ensure_selection()
 		_populate_grid()
 		_populate_detail()
@@ -223,7 +225,7 @@ class WorkshopPanelRoot extends Control:
 			_grid.remove_child(c)
 			c.queue_free()
 		if GameState == null or not GameState._player_owns_any_castle():
-			_grid.add_child(UIStyle.label("점령한 성에서만 마석을 가공할 수 있습니다.", 13, UIStyle.TEXT_DIM))
+			_grid.add_child(UIStyle.label(tr("WORKSHOP_MANA_STONES_CAN_ONLY_BE_WORKED"), 13, UIStyle.TEXT_DIM))
 			return
 		for row in GameState.workshop_recipes():
 			var item: Dictionary = GameState.get_item(str(row.get("id", "")))
@@ -288,7 +290,7 @@ class WorkshopPanelRoot extends Control:
 		var name_l := _overlay_label(str(item.get("name", id)), 11 if _short else 12, UIStyle.TEXT)
 		name_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		captions.add_child(name_l)
-		captions.add_child(_overlay_label("마석 %d" % cost, 10 if _short else 11, UIStyle.GOLD_BRIGHT))
+		captions.add_child(_overlay_label(tr("WORKSHOP_MANA_STONES_2") % cost, 10 if _short else 11, UIStyle.GOLD_BRIGHT))
 
 		cell.pressed.connect(func():
 			if _crafting:
@@ -311,7 +313,7 @@ class WorkshopPanelRoot extends Control:
 			_detail_body.remove_child(c)
 			c.queue_free()
 		if selected_id == "":
-			_detail_body.add_child(UIStyle.label("아이템을 선택하세요.", 13, UIStyle.TEXT_DIM))
+			_detail_body.add_child(UIStyle.label(tr("COMMON_CHOOSE_AN_ITEM"), 13, UIStyle.TEXT_DIM))
 			_craft_btn.disabled = true
 			return
 		var item := GameState.get_item(selected_id)
@@ -332,36 +334,36 @@ class WorkshopPanelRoot extends Control:
 			var stat := UIStyle.label(str(line), 12, UIStyle.OK)
 			stat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_detail_body.add_child(stat)
-		_detail_body.add_child(UIStyle.label("필요 마석 %d" % cost, 14, UIStyle.GOLD_BRIGHT))
+		_detail_body.add_child(UIStyle.label(tr("WORKSHOP_NEEDS_MANA_STONES") % cost, 14, UIStyle.GOLD_BRIGHT))
 		var owns := GameState != null and GameState._player_owns_any_castle()
 		_craft_btn.disabled = _crafting or not owns or cost < 0 or GameState.mana_stones < cost
-		_craft_btn.text = "제작"
+		_craft_btn.text = tr("WORKSHOP_CRAFT")
 
 	func _on_craft_pressed() -> void:
 		if _crafting or selected_id == "":
 			return
 		var cost := _cost_of(selected_id)
 		if cost < 0 or GameState.mana_stones < cost:
-			GameState.emit_message("마석이 부족합니다.", true)
+			GameState.emit_message(tr("WORKSHOP_NOT_ENOUGH_MANA_STONES"), true)
 			return
 		_crafting = true
 		_craft_btn.disabled = true
-		_craft_btn.text = "제작 중"
+		_craft_btn.text = tr("WORKSHOP_CRAFTING")
 		await _play_craft_vfx()
 		var crafted_id := selected_id
 		var ok := GameState.craft_workshop_item(crafted_id)
 		if ok:
-			_mana_chip.text = "보유 마석 %d" % GameState.mana_stones
+			_mana_chip.text = tr("WORKSHOP_MANA_STONES") % GameState.mana_stones
 			_populate_grid()
 			_populate_detail()
 			_craft_btn.disabled = true
-			_craft_btn.text = "제작 중"
+			_craft_btn.text = tr("WORKSHOP_CRAFTING")
 			await _flash_screen(Color(1.0, 0.92, 0.55, 0.72))
 			await _reveal_icon(crafted_id)
-			_feedback.text = "%s 제작 완료" % str(GameState.get_item(crafted_id).get("name", crafted_id))
+			_feedback.text = tr("WORKSHOP_CRAFTED") % I18n.a(str(GameState.get_item(crafted_id).get("name", crafted_id)))
 			_feedback.add_theme_color_override("font_color", UIStyle.OK)
 		else:
-			_feedback.text = "제작하지 못했습니다."
+			_feedback.text = tr("WORKSHOP_COULDNT_CRAFT_IT")
 			_feedback.add_theme_color_override("font_color", UIStyle.DANGER)
 		_crafting = false
 		_refresh()

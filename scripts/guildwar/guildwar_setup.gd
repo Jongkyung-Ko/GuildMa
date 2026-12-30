@@ -3,6 +3,7 @@ extends RefCounted
 
 ## Who fights in a guild war: opponent level and line-up, and which player parties may join.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const RULES_PATH := "res://data/combat/guildwar_rules.json"
 
 
@@ -141,15 +142,15 @@ static func player_party_rows(gs: Node) -> Array:
 			continue
 		var reason := ""
 		if gs.is_party_training(pid):
-			reason = "훈련 중"
+			reason = I18n.t("COMMON_TRAINING_2")
 		elif gs.is_mine_party(pid):
-			reason = "광산 채굴 중"
+			reason = I18n.t("GUILDWAR_AT_THE_MINE")
 		elif str(gs._party_by_id(pid).get("duty_status", "")) == "running":
-			reason = "업무 중"
+			reason = I18n.t("COMMON_ON_DUTY")
 		elif lord_hurt:
-			reason = "군주 부상"
+			reason = I18n.t("GUILDWAR_LORD_INJURED")
 		elif fit.is_empty():
-			reason = "전원 부상"
+			reason = I18n.t("GUILDWAR_ALL_INJURED")
 		rows.append({
 			"id": pid, "label": gs.guild_party_label(pid), "members": fit,
 			"injured": hurt, "has_lord": has_lord, "reason": reason,
@@ -161,14 +162,14 @@ static func player_party_rows(gs: Node) -> Array:
 ## Empty string when the selection may start.
 static func start_block_reason(rows: Array, picked: Array) -> String:
 	if picked.is_empty():
-		return "파티를 1개 이상 고르세요."
+		return I18n.t("GUILDWAR_PICK_AT_LEAST_1_PARTY")
 	if picked.size() > int(rules().get("max_parties", 3)):
-		return "파티는 최대 3개까지 고를 수 있습니다."
+		return I18n.t("GUILDWAR_YOU_CAN_PICK_UP_TO_3")
 	var lord := false
 	for row in rows:
 		if not picked.has(row.id):
 			continue
 		if str(row.reason) != "":
-			return "%s: %s" % [row.label, row.reason]
+			return "%s: %s" % I18n.a([row.label, row.reason])
 		lord = lord or bool(row.has_lord)
-	return "" if lord else "군주가 있는 파티를 골라야 합니다."
+	return "" if lord else I18n.t("GUILDWAR_YOU_MUST_PICK_THE_PARTY_WITH")

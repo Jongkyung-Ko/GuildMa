@@ -1,5 +1,7 @@
 extends Control
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 var _from_title: bool = true
 var _window_option: OptionButton
 var _bgm_volume: HSlider
@@ -13,6 +15,7 @@ var _help_title: Label
 var _help: Label
 var _info: Label
 var _panel: PanelContainer
+var _lang := ""
 var _box: VBoxContainer
 
 const PANEL_W := 600.0
@@ -37,6 +40,7 @@ static func apply_saved_window_mode() -> void:
 
 static func save_window_mode(fullscreen: bool) -> void:
 	var cfg := ConfigFile.new()
+	cfg.load(DISPLAY_CONFIG) ## The language is stored in the same file.
 	cfg.set_value("window", "fullscreen", fullscreen)
 	cfg.save(DISPLAY_CONFIG)
 
@@ -53,7 +57,22 @@ func _ready() -> void:
 	call_deferred("_fit_panel_center")
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _panel != null and _lang != I18n.current():
+		_rebuild.call_deferred()
+
+
+func _rebuild() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_debug_hold = null
+	_build()
+	_fit_panel_center()
+
+
 func _build() -> void:
+	_lang = I18n.current()
 	var bg := ColorRect.new()
 	bg.color = Color(0.08, 0.09, 0.14)
 	bg.set_anchors_preset(PRESET_FULL_RECT)
@@ -73,14 +92,21 @@ func _build() -> void:
 	_box.add_theme_constant_override("separation", 12)
 	_panel.add_child(_box)
 
-	var title := UIStyle.label("설정", 28, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label(tr("COMMON_SETTINGS"), 28, UIStyle.GOLD_BRIGHT)
 	title.name = "SettingsTitle"
 	_box.add_child(title)
 
-	_box.add_child(UIStyle.label("화면 모드", 16, UIStyle.TEXT_DIM))
+	var lang_row := UIStyle.language_row(15)
+	var lang_label := UIStyle.label(tr("SETTINGS_LANGUAGE"), 16, UIStyle.TEXT_DIM)
+	lang_label.custom_minimum_size.x = 96
+	lang_row.add_child(lang_label)
+	lang_row.move_child(lang_label, 0)
+	_box.add_child(lang_row)
+
+	_box.add_child(UIStyle.label(tr("SETTINGS_DISPLAY_MODE"), 16, UIStyle.TEXT_DIM))
 	_window_option = OptionButton.new()
-	_window_option.add_item("창 모드", 0)
-	_window_option.add_item("전체 화면", 1)
+	_window_option.add_item(tr("SETTINGS_WINDOWED"), 0)
+	_window_option.add_item(tr("SETTINGS_FULL_SCREEN"), 1)
 	_window_option.selected = 1 if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else 0
 	_window_option.item_selected.connect(_on_window_mode)
 	_box.add_child(_window_option)
@@ -91,7 +117,7 @@ func _build() -> void:
 		bgm_v = AudioManager.bgm_linear * 100.0
 		sfx_v = AudioManager.sfx_linear * 100.0
 
-	_box.add_child(UIStyle.label("BGM 볼륨", 16, UIStyle.TEXT_DIM))
+	_box.add_child(UIStyle.label(tr("SETTINGS_MUSIC_VOLUME"), 16, UIStyle.TEXT_DIM))
 	_bgm_volume = HSlider.new()
 	_bgm_volume.min_value = 0
 	_bgm_volume.max_value = 100
@@ -99,7 +125,7 @@ func _build() -> void:
 	_bgm_volume.value_changed.connect(_on_bgm_volume)
 	_box.add_child(_bgm_volume)
 
-	_box.add_child(UIStyle.label("SFX 볼륨", 16, UIStyle.TEXT_DIM))
+	_box.add_child(UIStyle.label(tr("SETTINGS_SOUND_VOLUME"), 16, UIStyle.TEXT_DIM))
 	_sfx_volume = HSlider.new()
 	_sfx_volume.min_value = 0
 	_sfx_volume.max_value = 100
@@ -107,13 +133,13 @@ func _build() -> void:
 	_sfx_volume.value_changed.connect(_on_sfx_volume)
 	_box.add_child(_sfx_volume)
 
-	_debug_title = UIStyle.label("디버그", 16, UIStyle.TEXT_DIM)
+	_debug_title = UIStyle.label(tr("SETTINGS_DEBUG"), 16, UIStyle.TEXT_DIM)
 	_box.add_child(_debug_title)
 	_debug_check = CheckBox.new()
 	_debug_check.toggled.connect(_on_debug_toggled)
 	_box.add_child(_debug_check)
 	_sync_debug_check()
-	_debug_hint = UIStyle.label("켜면 모든 장소 입장, 아군 즉시 부활, 금화·명성 최대. 끄면 금화·명성은 유지됩니다.", 13, UIStyle.TEXT_DIM)
+	_debug_hint = UIStyle.label(tr("SETTINGS_ON_ENTER_ANYWHERE_ALLIES_REVIVE_AT"), 13, UIStyle.TEXT_DIM)
 	_debug_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_box.add_child(_debug_hint)
 	var release := treat_as_release or not OS.is_debug_build()
@@ -122,18 +148,18 @@ func _build() -> void:
 	if release:
 		_wire_debug_hold(title)
 
-	_help_title = UIStyle.label("조작 안내", 16, UIStyle.TEXT_DIM)
+	_help_title = UIStyle.label(tr("SETTINGS_CONTROLS"), 16, UIStyle.TEXT_DIM)
 	_box.add_child(_help_title)
-	_help = UIStyle.label("마우스: 건물/버튼 클릭, 호버로 강조\nEsc / 취소: 일부 화면에서 뒤로 가기\n키보드: UI 포커스 이동 가능" + ("\n웹: 첫 클릭 이후 BGM이 시작됩니다." if OS.has_feature("web") else ""), 15, UIStyle.TEXT)
+	_help = UIStyle.label(tr("SETTINGS_MOUSE_CLICK_BUILDINGS_AND_BUTTONS_HOVER") + (tr("SETTINGS_WEB_MUSIC_STARTS_AFTER_YOUR_FIRST") if OS.has_feature("web") else ""), 15, UIStyle.TEXT)
 	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_box.add_child(_help)
 
-	_info = UIStyle.label("BGM / SFX 볼륨이 즉시 적용됩니다.", 14, UIStyle.OK)
+	_info = UIStyle.label(tr("SETTINGS_VOLUME_CHANGES_APPLY_RIGHT_AWAY"), 14, UIStyle.OK)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_box.add_child(_info)
 
 	var back := Button.new()
-	back.text = "뒤로 가기"
+	back.text = tr("SETTINGS_BACK")
 	UIStyle.apply_button(back)
 	back.pressed.connect(_on_back)
 	_box.add_child(back)
@@ -223,7 +249,7 @@ func _reveal_debug() -> void:
 	_debug_open = true
 	_sync_debug_check()
 	_fit_panel_center()
-	_show_toast("디버그 메뉴 열림")
+	_show_toast(tr("SETTINGS_DEBUG_MENU_OPEN"))
 
 
 func _show_toast(text: String) -> void:
@@ -243,25 +269,25 @@ func _on_window_mode(idx: int) -> void:
 	save_window_mode(idx == 1)
 	if idx == 1:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-		_info.text = "전체 화면으로 변경했습니다."
+		_info.text = tr("SETTINGS_SWITCHED_TO_FULL_SCREEN")
 	else:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_size(Vector2i(1280, 720))
-		_info.text = "창 모드로 변경했습니다."
+		_info.text = tr("SETTINGS_SWITCHED_TO_WINDOWED_MODE")
 	call_deferred("_fit_panel_center")
 
 
 func _on_bgm_volume(v: float) -> void:
 	if AudioManager:
 		AudioManager.set_bgm_volume(v / 100.0)
-	_info.text = "BGM 볼륨: %d%%" % int(v)
+	_info.text = tr("SETTINGS_MUSIC_VOLUME_2") % int(v)
 
 
 func _on_sfx_volume(v: float) -> void:
 	if AudioManager:
 		AudioManager.set_sfx_volume(v / 100.0)
 		AudioManager.play_ui_click()
-	_info.text = "SFX 볼륨: %d%%" % int(v)
+	_info.text = tr("SETTINGS_SOUND_VOLUME_2") % int(v)
 
 
 func _sync_debug_check() -> void:
@@ -269,7 +295,7 @@ func _sync_debug_check() -> void:
 		return
 	var on := GameState != null and GameState.is_debug_mode()
 	_debug_check.set_pressed_no_signal(on)
-	_debug_check.text = "디버그 모드 켜짐" if on else "디버그 모드 꺼짐"
+	_debug_check.text = tr("SETTINGS_DEBUG_MODE_ON") if on else tr("SETTINGS_DEBUG_MODE_OFF")
 
 
 func _on_debug_toggled(on: bool) -> void:
@@ -277,9 +303,9 @@ func _on_debug_toggled(on: bool) -> void:
 		GameState.set_debug_mode(on)
 	_sync_debug_check()
 	if on:
-		_info.text = "디버그 모드: 장소 제한 해제(마을은 길드전 승리 필요), 아군 부활, 금화·명성 최대."
+		_info.text = tr("SETTINGS_DEBUG_MODE_ALL_PLACES_OPEN_TOWNS")
 	else:
-		_info.text = "디버그 모드를 껐습니다. 금화·명성은 그대로입니다."
+		_info.text = tr("SETTINGS_DEBUG_MODE_IS_OFF_GOLD_AND")
 	if AudioManager:
 		AudioManager.play_ui_click()
 

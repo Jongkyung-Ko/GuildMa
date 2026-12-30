@@ -116,7 +116,7 @@ func _refresh() -> void:
 	if _boss.get("phase_label") != null:
 		_phase_l.text = str(_boss.phase_label)
 	if bool(_boss.is_dead):
-		_skill_l.text = "처치됨"
+		_skill_l.text = tr("COMBAT_DEFEATED")
 		_bar.value = 0
 
 

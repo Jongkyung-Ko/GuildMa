@@ -8,6 +8,7 @@ extends RefCounted
 ## Staging chambers sit farther apart; a wider mouth is the only crossing.
 
 ## Previous exclusive edge gap was ~40px; chambers are kept ~3× farther apart.
+const I18n = preload("res://scripts/core/i18n.gd")
 const STAGE_GAP := 120.0
 ## How far the corridor runs between the two camps (attack ↔ defend axis).
 const MOUTH_DEPTH := 400.0
@@ -53,7 +54,12 @@ static func gates() -> PackedStringArray:
 
 
 static func display_name(gate: String) -> String:
-	return "남문" if gate == "중문" else gate
+	return I18n.t(name_key(gate))
+
+
+## For texts that stay on screen: the control translates the key in any language.
+static func name_key(gate: String) -> String:
+	return "SIEGE_SOUTH_GATE" if gate == "중문" else gate
 
 
 static func is_tower(gate: String) -> bool:

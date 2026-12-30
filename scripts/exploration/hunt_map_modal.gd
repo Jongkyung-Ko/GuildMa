@@ -2,6 +2,8 @@ extends CanvasLayer
 
 ## Expanded hunting maze map. Move only along real connections; blocked while fighting.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal closed
 signal travel_requested(room_id: String)
 
@@ -71,18 +73,18 @@ func _build() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	outer.add_child(head)
-	var title := UIStyle.label("미니맵", 20, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label(tr("COMMON_MINIMAP"), 20, UIStyle.GOLD_BRIGHT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var close_btn := Button.new()
-	close_btn.text = "닫기"
+	close_btn.text = tr("COMMON_CLOSE")
 	UIStyle.apply_button(close_btn)
 	close_btn.pressed.connect(_close)
 	head.add_child(close_btn)
 
 	var map := GameState.get_active_hunt_map()
 	var sub := UIStyle.label(
-		"%s — 이동할 방을 선택하세요" % str(map.get("hunt_name", "사냥터")),
+		tr("MAP_CHOOSE_A_ROOM_TO_MOVE_TO") % I18n.a(str(map.get("hunt_name", tr("COMMON_HUNTING_GROUND")))),
 		13, UIStyle.TEXT_DIM
 	)
 	outer.add_child(sub)
@@ -105,12 +107,12 @@ func _build() -> void:
 	legend.custom_minimum_size.x = 150
 	legend.add_theme_constant_override("separation", 6)
 	body.add_child(legend)
-	legend.add_child(UIStyle.label("범례", 14, UIStyle.GOLD))
-	legend.add_child(_legend_row(UIStyle.GOLD_BRIGHT, "현재 위치"))
-	legend.add_child(_legend_row(Color(0.45, 0.7, 0.45), "클리어한 방"))
-	legend.add_child(_legend_row(Color(0.35, 0.65, 0.95), "이동 가능"))
-	legend.add_child(_legend_row(Color(0.45, 0.45, 0.5), "발견·미클리어"))
-	legend.add_child(_legend_row(Color(0.95, 0.35, 0.35), "보스 방"))
+	legend.add_child(UIStyle.label(tr("MAP_LEGEND"), 14, UIStyle.GOLD))
+	legend.add_child(_legend_row(UIStyle.GOLD_BRIGHT, tr("MAP_YOU_ARE_HERE")))
+	legend.add_child(_legend_row(Color(0.45, 0.7, 0.45), tr("MAP_CLEARED_ROOM")))
+	legend.add_child(_legend_row(Color(0.35, 0.65, 0.95), tr("MAP_CAN_MOVE")))
+	legend.add_child(_legend_row(Color(0.45, 0.45, 0.5), tr("MAP_FOUND_NOT_CLEARED")))
+	legend.add_child(_legend_row(Color(0.95, 0.35, 0.35), tr("COMMON_BOSS_ROOM")))
 
 	var foot := PanelContainer.new()
 	foot.add_theme_stylebox_override("panel", UIStyle.panel_style())
@@ -126,7 +128,7 @@ func _build() -> void:
 	_msg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(_msg)
 	_move_btn = Button.new()
-	_move_btn.text = "이동하기"
+	_move_btn.text = tr("MAP_MOVE")
 	_move_btn.custom_minimum_size = Vector2(140, 36)
 	UIStyle.apply_button(_move_btn)
 	_move_btn.pressed.connect(_on_move)
@@ -258,51 +260,51 @@ func _refresh_detail() -> void:
 	var map := GameState.get_active_hunt_map()
 	var rooms: Dictionary = map.get("rooms", {})
 	if _selected == "" or not rooms.has(_selected):
-		_detail.add_child(UIStyle.label("방을 선택하세요", 14, UIStyle.TEXT_DIM))
+		_detail.add_child(UIStyle.label(tr("MAP_CHOOSE_A_ROOM"), 14, UIStyle.TEXT_DIM))
 		_move_btn.disabled = true
 		return
 	var r: Dictionary = rooms[_selected]
 	_detail.add_child(UIStyle.label(str(r.get("name", _selected)), 16, UIStyle.GOLD_BRIGHT))
-	_detail.add_child(UIStyle.label("유형: %s" % str(r.get("area_type", r.get("room_type", ""))), 13, UIStyle.TEXT))
-	_detail.add_child(UIStyle.label("권장 레벨: Lv.%d" % int(r.get("rec_level", 1)), 13, UIStyle.TEXT))
+	_detail.add_child(UIStyle.label(tr("MAP_TYPE") % I18n.a(str(r.get("area_type", r.get("room_type", "")))), 13, UIStyle.TEXT))
+	_detail.add_child(UIStyle.label(tr("MAP_RECOMMENDED_LV") % int(r.get("rec_level", 1)), 13, UIStyle.TEXT))
 	var mons: Array = r.get("monsters", [])
 	var mparts: PackedStringArray = PackedStringArray()
 	for m in mons:
 		mparts.append(_monster_label(str(m)))
 	var mtxt := ", ".join(mparts) if mparts.size() > 0 else "—"
-	_detail.add_child(UIStyle.label("출현 몬스터: %s" % mtxt, 13, UIStyle.TEXT_DIM))
+	_detail.add_child(UIStyle.label(tr("MAP_MONSTERS") % I18n.a(mtxt), 13, UIStyle.TEXT_DIM))
 	if bool(r.get("boss_flag", false)) or str(r.get("boss_kind", "")) == MazeGenerator.BOSS_KIND_HUNT_GOAL:
-		_detail.add_child(UIStyle.label("미로 목표 보스 (사냥터)", 13, UIStyle.DANGER))
+		_detail.add_child(UIStyle.label(tr("MAP_MAZE_TARGET_BOSS_HUNT"), 13, UIStyle.DANGER))
 	var cons: Dictionary = r.get("connected_rooms", {})
 	var exits: PackedStringArray = PackedStringArray()
 	for d in MazeGenerator.DIRS:
 		if cons.get(d, null) != null:
 			exits.append(_dir_label(str(d)))
-	_detail.add_child(UIStyle.label("연결된 출구: %s" % (", ".join(exits) if exits.size() > 0 else "없음"), 12, UIStyle.TEXT_DIM))
+	_detail.add_child(UIStyle.label(tr("MAP_EXITS") % [", ".join(exits) if exits.size() > 0 else tr("MAP_NONE")], 12, UIStyle.TEXT_DIM))
 
 	var cur := str(map.get("current_room_id", ""))
 	var can := GameState.hunt_can_move_to(_selected)
 	if _combat_active:
 		_move_btn.disabled = true
-		_msg.text = "전투 중에는 이동할 수 없습니다. 전투 종료 후 이동하세요."
+		_msg.text = tr("MAP_YOU_CANT_MOVE_DURING_BATTLE_MOVE")
 		_msg.add_theme_color_override("font_color", UIStyle.DANGER)
 	elif _selected == cur:
 		_move_btn.disabled = true
-		_msg.text = "현재 위치입니다."
+		_msg.text = tr("MAP_YOU_ARE_HERE_2")
 		_msg.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
 	elif can:
 		_move_btn.disabled = false
-		_msg.text = "이 방으로 이동할 수 있습니다."
+		_msg.text = tr("MAP_YOU_CAN_MOVE_TO_THIS_ROOM")
 		_msg.add_theme_color_override("font_color", UIStyle.OK)
 	else:
 		_move_btn.disabled = true
-		_msg.text = "직접 연결되지 않은 방입니다."
+		_msg.text = tr("MAP_THIS_ROOM_ISNT_DIRECTLY_CONNECTED")
 		_msg.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
 
 
 func _on_move() -> void:
 	if _combat_active:
-		_msg.text = "전투 종료 후 이동 가능합니다."
+		_msg.text = tr("COMMON_YOU_CAN_MOVE_AFTER_THE_BATTLE")
 		_msg.add_theme_color_override("font_color", UIStyle.DANGER)
 		return
 	if not GameState.hunt_can_move_to(_selected):
@@ -314,13 +316,13 @@ func _on_move() -> void:
 func _dir_label(d: String) -> String:
 	match d:
 		"N":
-			return "북쪽"
+			return tr("COMMON_NORTH")
 		"E":
-			return "동쪽"
+			return tr("COMMON_EAST")
 		"S":
-			return "남쪽"
+			return tr("COMMON_SOUTH")
 		"W":
-			return "서쪽"
+			return tr("COMMON_WEST")
 		_:
 			return d
 
@@ -328,11 +330,11 @@ func _dir_label(d: String) -> String:
 func _monster_label(id: String) -> String:
 	match id:
 		"wolf":
-			return "늑대"
+			return tr("MAP_WOLF")
 		"slime":
-			return "슬라임"
+			return tr("MAP_SLIME")
 		"goblin":
-			return "고블린"
+			return tr("MAP_GOBLIN")
 		_:
 			var f := FileAccess.open("res://data/combat/enemies.json", FileAccess.READ)
 			if f:

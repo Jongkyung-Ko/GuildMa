@@ -2,6 +2,8 @@ extends Control
 
 ## Confirmation overlay for disbanding a party, dismissing a guild member or overwriting a save.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 var _title := ""
 var _message := ""
 var _confirm_text := ""
@@ -11,7 +13,7 @@ var _on_confirm: Callable
 var _closed := false
 
 
-static func open(parent: Control, title: String, message: String, confirm_text: String, allowed: bool, on_confirm: Callable, cancel_text: String = "취소") -> Control:
+static func open(parent: Control, title: String, message: String, confirm_text: String, allowed: bool, on_confirm: Callable, cancel_text: String = I18n.t("COMMON_CANCEL")) -> Control:
 	var old := parent.get_node_or_null("GuildConfirmDialog")
 	if old != null:
 		parent.remove_child(old)
@@ -84,7 +86,7 @@ func _ready() -> void:
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 12)
 	vb.add_child(actions)
-	var cancel := _make_button(_cancel_text if _allowed else "닫기", false, dense)
+	var cancel := _make_button(_cancel_text if _allowed else tr("COMMON_CLOSE"), false, dense)
 	cancel.name = "ConfirmCancel"
 	cancel.pressed.connect(close)
 	actions.add_child(cancel)

@@ -3,6 +3,8 @@ class_name PartyDutyPanel
 
 ## Guild menu page: per-party duty status, assign, and stop.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal closed
 signal result_requested(party_id: String)
 
@@ -98,19 +100,19 @@ func _rebuild() -> void:
 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
-	var title := _lbl("파티 업무", 16 if not _dense else 13, GOLD_BRIGHT)
+	var title := _lbl(tr("COMMON_PARTY_DUTIES"), 16 if not _dense else 13, GOLD_BRIGHT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var even_b := _btn("균등 배분", 84 if _dense else 96)
+	var even_b := _btn(tr("DUTY_SHARE_EVENLY"), 84 if _dense else 96)
 	even_b.name = "DutyEvenButton"
 	even_b.pressed.connect(_on_even)
 	head.add_child(even_b)
-	var close_b := _btn("닫기", 64)
+	var close_b := _btn(tr("COMMON_CLOSE"), 64)
 	close_b.pressed.connect(func(): closed.emit())
 	head.add_child(close_b)
 	col.add_child(head)
 	if not _dense:
-		col.add_child(_lbl("파티별로 진행 중인 업무를 보고, 할당하거나 중단할 수 있습니다.", 11, INK_DIM))
+		col.add_child(_lbl(tr("DUTY_SEE_EACH_PARTYS_DUTY_AND_ASSIGN"), 11, INK_DIM))
 
 	var scroll := ScrollContainer.new()
 	scroll.name = "DutyScroll"
@@ -146,7 +148,7 @@ func _party_card(pid: String) -> Control:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
 	var party_cp := int(GameState.compute_party_combat_power(ids).get("party_cp", 0))
-	var name_l := _lbl("%s · %d명" % [GameState.guild_party_label(pid), ids.size()], 13 if not _dense else 11, GOLD_BRIGHT)
+	var name_l := _lbl(tr("DUTY_MEMBERS") % I18n.a([GameState.guild_party_label(pid), ids.size()]), 13 if not _dense else 11, GOLD_BRIGHT)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.custom_minimum_size = Vector2(48, 0)
 	name_l.clip_text = true
@@ -166,7 +168,7 @@ func _party_card(pid: String) -> Control:
 	vb.add_child(live)
 
 	if expedition:
-		vb.add_child(_lbl("군주가 직접 이끄는 파티입니다. 위임 업무는 다른 파티에 할당합니다.", 10 if not _dense else 9, INK_DIM))
+		vb.add_child(_lbl(tr("DUTY_THE_LORD_LEADS_THIS_PARTY_GIVE"), 10 if not _dense else 9, INK_DIM))
 		return card
 
 	var row := HBoxContainer.new()
@@ -175,7 +177,7 @@ func _party_card(pid: String) -> Control:
 	var duty_opt := OptionButton.new()
 	duty_opt.name = "DutyOption"
 	duty_opt.custom_minimum_size = Vector2(78 if _dense else 92, 24 if _dense else 26)
-	duty_opt.add_item("대기")
+	duty_opt.add_item(tr("COMMON_STANDBY"))
 	duty_opt.set_item_metadata(0, "")
 	var current := str(_picked_duty.get(pid, party.get("duty", "")))
 	var selected := 0
@@ -207,19 +209,19 @@ func _party_card(pid: String) -> Control:
 			_picked_target[pid] = str(target_opt.get_item_metadata(target_opt.selected))
 	)
 
-	var assign_b := _btn("업무 할당", 72 if _dense else 84)
+	var assign_b := _btn(tr("DUTY_ASSIGN"), 72 if _dense else 84)
 	assign_b.name = "AssignButton"
 	assign_b.disabled = status == "running"
 	assign_b.pressed.connect(func(): _on_assign(pid, duty_opt, target_opt))
 	row.add_child(assign_b)
 
-	var stop_b := _btn("중단", 56 if _dense else 64)
+	var stop_b := _btn(tr("DUTY_STOP"), 56 if _dense else 64)
 	stop_b.name = "StopButton"
 	stop_b.disabled = status != "running"
 	stop_b.pressed.connect(func(): _on_stop(pid))
 	row.add_child(stop_b)
 
-	var repeat_b := _btn("무한 반복", 72 if _dense else 84)
+	var repeat_b := _btn(tr("DUTY_REPEAT"), 72 if _dense else 84)
 	repeat_b.name = "RepeatButton"
 	repeat_b.toggle_mode = true
 	repeat_b.set_pressed_no_signal(bool(party.get("duty_repeat", false)))
@@ -228,7 +230,7 @@ func _party_card(pid: String) -> Control:
 	row.add_child(repeat_b)
 
 	if status == "done":
-		var result_b := _btn("결과 보기", 72 if _dense else 84)
+		var result_b := _btn(tr("DUTY_SEE_RESULT"), 72 if _dense else 84)
 		result_b.name = "ResultButton"
 		result_b.pressed.connect(func(): result_requested.emit(pid))
 		row.add_child(result_b)
@@ -240,24 +242,24 @@ func _status_text(pid: String, party: Dictionary) -> String:
 	if pid == GameState.expedition_party_id:
 		if GameState.is_party_training(pid):
 			return GameState.party_training_time_text(pid)
-		return "직접 출정"
+		return tr("COMMON_LED_BY_LORD")
 	if GameState.is_party_training(pid) and str(party.get("train_status", "")) == "running":
 		return GameState.party_training_time_text(pid)
 	var status := str(party.get("duty_status", "idle"))
 	var duty := str(party.get("duty", ""))
-	var repeat := " · 반복" if bool(party.get("duty_repeat", false)) else ""
+	var repeat := tr("COMMON_REPEAT") if bool(party.get("duty_repeat", false)) else ""
 	if status == "running":
-		return "%s · %s · %s%s" % [
+		return "%s · %s · %s%s" % I18n.a([
 			GameState.duty_label(duty),
 			GameState.duty_target_label(party),
-			GameState.duty_remaining_text(party).replace("남은 ", ""),
+			GameState.duty_remaining_text(party).replace(tr("DUTY_LEFT"), ""),
 			repeat,
-		]
+		])
 	if status == "done":
-		return "완료 · 결과 보기%s" % repeat
+		return tr("DUTY_DONE_SEE_RESULT") % I18n.a(repeat)
 	if duty == "":
-		return "대기"
-	return "%s · %s · 대기%s" % [GameState.duty_label(duty), GameState.duty_target_label(party), repeat]
+		return tr("COMMON_STANDBY")
+	return tr("DUTY_STANDBY") % I18n.a([GameState.duty_label(duty), GameState.duty_target_label(party), repeat])
 
 
 func _sync_live_labels() -> void:
@@ -279,17 +281,17 @@ func _fill_targets(target_opt: OptionButton, duty: String, current: String) -> v
 		"hunt":
 			var hid := str(link.get("hunt_id", ""))
 			var hunt := GameState.get_hunt_def(hid)
-			target_opt.add_item(str(hunt.get("name", "사냥터")))
+			target_opt.add_item(str(hunt.get("name", tr("COMMON_HUNTING_GROUND"))))
 			target_opt.set_item_metadata(0, hid)
 		"dungeon":
 			var did := str(link.get("dungeon_id", ""))
 			var dungeon := GameState.get_dungeon_def(did)
-			target_opt.add_item(str(dungeon.get("name", "던전")))
+			target_opt.add_item(str(dungeon.get("name", tr("COMMON_DUNGEON"))))
 			target_opt.set_item_metadata(0, did)
 		"mission":
 			var choices: Array = GameState.mission_duty_choices(vid)
 			if choices.is_empty():
-				target_opt.add_item("수락한 의뢰 없음")
+				target_opt.add_item(tr("DUTY_NO_ACCEPTED_QUEST"))
 				target_opt.set_item_metadata(0, "")
 			else:
 				for i in choices.size():
@@ -299,10 +301,10 @@ func _fill_targets(target_opt: OptionButton, duty: String, current: String) -> v
 					if str(row.get("id", "")) == current:
 						pick = i
 		"train":
-			target_opt.add_item("훈련장")
+			target_opt.add_item(tr("COMMON_TRAINING_GROUND"))
 			target_opt.set_item_metadata(0, "training")
 		_:
-			target_opt.add_item("대상 없음")
+			target_opt.add_item(tr("DUTY_NO_TARGET"))
 			target_opt.set_item_metadata(0, "")
 	if target_opt.item_count > 0:
 		target_opt.select(pick)
@@ -314,7 +316,7 @@ func _on_assign(pid: String, duty_opt: OptionButton, target_opt: OptionButton) -
 	if target_opt.item_count > 0:
 		target = str(target_opt.get_item_metadata(target_opt.selected))
 	if duty == "mission" and target == "":
-		GameState.emit_message("이 마을에서 수락한 의뢰가 없습니다.", true)
+		GameState.emit_message(tr("COMMON_YOU_HAVE_NO_ACCEPTED_QUEST_IN"), true)
 		return
 	var party := _party(pid)
 	if str(party.get("duty_status", "")) == "done":

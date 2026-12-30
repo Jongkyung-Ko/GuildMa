@@ -3,6 +3,8 @@ extends Control
 ## Guild war speech bubbles. Orders and reports come from guildwar_barks.json; common
 ## battle lines and skill shouts are shared with hunts through combat_barks.json.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 const WAR_PATH := "res://data/combat/guildwar_barks.json"
 const COMMON_PATH := "res://data/combat/combat_barks.json"
 const MAX_BUBBLES := 3
@@ -48,7 +50,7 @@ func pick(path: String, args: Dictionary = {}) -> String:
 		pool.erase(_last.get(path, ""))
 	var line := str(pool[_rng.randi_range(0, pool.size() - 1)])
 	_last[path] = line
-	return line.format(args)
+	return I18n.t(line).format(args)
 
 
 ## Lord orders always speak and replace what the lord was saying.

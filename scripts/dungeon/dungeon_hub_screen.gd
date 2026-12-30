@@ -4,6 +4,7 @@ extends Control
 ## with ↑/↓ floor travel, similar to hunting-ground exploration.
 ## Hunting-ground N/S/E/W maze exploration remains intentionally separate.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const MINIMAP_SCRIPT := preload("res://scripts/dungeon/dungeon_minimap.gd")
 
 var dungeon_id: String = "shadow_crypt"
@@ -73,13 +74,13 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 10)
 	margin.add_child(box)
 
-	_name_l = UIStyle.label("던전", 26, UIStyle.GOLD_BRIGHT)
+	_name_l = UIStyle.label(tr("COMMON_DUNGEON"), 26, UIStyle.GOLD_BRIGHT)
 	box.add_child(_name_l)
-	_floor_l = UIStyle.label("1층", 20, UIStyle.GOLD)
+	_floor_l = UIStyle.label(tr("DUNGEON_F1"), 20, UIStyle.GOLD)
 	box.add_child(_floor_l)
-	_status_l = UIStyle.label("상태", 15, UIStyle.TEXT)
+	_status_l = UIStyle.label(tr("DUNGEON_STATUS"), 15, UIStyle.TEXT)
 	box.add_child(_status_l)
-	_diff_l = UIStyle.label("난이도", 15, UIStyle.TEXT_DIM)
+	_diff_l = UIStyle.label(tr("DUNGEON_DIFFICULTY"), 15, UIStyle.TEXT_DIM)
 	box.add_child(_diff_l)
 	_blurb_l = UIStyle.label("", 13, UIStyle.TEXT_DIM)
 	_blurb_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -91,26 +92,26 @@ func _build() -> void:
 	box.add_child(row)
 
 	_prev_btn = Button.new()
-	_prev_btn.text = "이전 층"
+	_prev_btn.text = tr("DUNGEON_PREVIOUS_FLOOR")
 	UIStyle.apply_button(_prev_btn)
 	_prev_btn.pressed.connect(_on_prev)
 	row.add_child(_prev_btn)
 
 	_enter_btn = Button.new()
-	_enter_btn.text = "이 층 전투"
+	_enter_btn.text = tr("DUNGEON_FIGHT_THIS_FLOOR")
 	_enter_btn.custom_minimum_size = Vector2(140, 0)
 	UIStyle.apply_button(_enter_btn)
 	_enter_btn.pressed.connect(_on_enter)
 	row.add_child(_enter_btn)
 
 	_next_btn = Button.new()
-	_next_btn.text = "다음 층"
+	_next_btn.text = tr("DUNGEON_NEXT_FLOOR")
 	UIStyle.apply_button(_next_btn)
 	_next_btn.pressed.connect(_on_next)
 	row.add_child(_next_btn)
 
 	var town := Button.new()
-	town.text = "마을로 돌아가기"
+	town.text = tr("COMMON_BACK_TO_TOWN")
 	UIStyle.apply_button(town)
 	town.pressed.connect(func(): SceneRouter.go_town())
 	box.add_child(town)
@@ -128,25 +129,25 @@ func _refresh() -> void:
 	var floor := int(prog.get("current_floor", 1))
 	var fdef := GameState.get_dungeon_floor_def(dungeon_id, floor)
 	_name_l.text = str(def.get("name", dungeon_id))
-	_floor_l.text = "%d층 — %s" % [floor, str(fdef.get("name", ""))]
+	_floor_l.text = tr("DUNGEON_F") % I18n.a([floor, str(fdef.get("name", ""))])
 	var cleared := GameState.dungeon_is_floor_cleared(dungeon_id, floor)
 	var boss := str(fdef.get("boss", ""))
-	var status := "클리어" if cleared else "미클리어 (적 잔존)"
+	var status := tr("DUNGEON_CLEARED") if cleared else tr("DUNGEON_NOT_CLEARED_ENEMIES_REMAIN")
 	if boss == "mid":
-		status += " · 중층 보스"
+		status += tr("DUNGEON_MID_BOSS")
 	elif boss == "final":
-		status += " · 최종 보스"
-	_status_l.text = "상태: %s" % status
+		status += tr("DUNGEON_FINAL_BOSS")
+	_status_l.text = tr("DUNGEON_STATUS_2") % I18n.a(status)
 	_status_l.add_theme_color_override("font_color", UIStyle.OK if cleared else UIStyle.DANGER)
-	_diff_l.text = "난이도: %s / 최심부 %d층" % [str(fdef.get("difficulty", "?")), int(prog.get("deepest_floor", 1))]
+	_diff_l.text = tr("DUNGEON_DIFFICULTY_DEEPEST_F") % I18n.a([str(fdef.get("difficulty", "?")), int(prog.get("deepest_floor", 1))])
 	_blurb_l.text = str(def.get("blurb", ""))
 
 	_prev_btn.disabled = floor <= 1
 	_next_btn.disabled = not GameState.dungeon_can_go_next(dungeon_id)
 	if cleared:
-		_enter_btn.text = "재도전"
+		_enter_btn.text = tr("DUNGEON_RETRY")
 	else:
-		_enter_btn.text = "이 층 전투"
+		_enter_btn.text = tr("DUNGEON_FIGHT_THIS_FLOOR")
 
 	if _minimap and _minimap.has_method("refresh"):
 		_minimap.refresh()
@@ -159,7 +160,7 @@ func _on_enter() -> void:
 
 func _on_next() -> void:
 	if not GameState.dungeon_can_go_next(dungeon_id):
-		_toast.text = "이 층의 적을 모두 처치해야 다음 층으로 갈 수 있습니다."
+		_toast.text = tr("DUNGEON_DEFEAT_EVERY_ENEMY_ON_THIS_FLOOR_2")
 		_toast.add_theme_color_override("font_color", UIStyle.DANGER)
 		return
 	var cur := GameState.dungeon_current_floor(dungeon_id)

@@ -1,5 +1,6 @@
 extends Control
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
 const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "warehouse", "accounting", "workshop", "mine"]
 
@@ -36,6 +37,10 @@ const INTERIOR := {
 const WorkshopPanelScript := preload("res://scripts/ui/workshop_panel.gd")
 const WarehousePanelScript := preload("res://scripts/ui/warehouse_panel.gd")
 
+## What the player picked in a trade panel. A language change builds the panel again.
+const PANEL_STATE := ["mode", "category", "selected_id", "selected_enhance", "selected_sockets", "selected_gem_id",
+	"selected_socket_slot", "buy_qty", "member_id", "focus_slot"]
+
 var facility_id: String = "guild"
 var _content: VBoxContainer
 var _toast: Label
@@ -48,6 +53,7 @@ var _right_scroll: ScrollContainer
 var _trade_mode: bool = false
 var _inn_mode: bool = false
 var _training_sig: String = ""
+var _lang := ""
 
 
 func _ready() -> void:
@@ -58,7 +64,47 @@ func _ready() -> void:
 	_rebuild_content()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _toast != null:
+		_rebuild.call_deferred()
+
+
+## Build the open facility again in the new language and keep what the player had selected.
+func _rebuild() -> void:
+	var panel := _open_panel()
+	while panel != null and (panel.get("_busy") == true or panel.get("_crafting") == true):
+		await get_tree().process_frame ## Let a running forge or craft finish first.
+		panel = _open_panel()
+	if not is_inside_tree() or _lang == I18n.current():
+		return
+	var kept := {}
+	if panel != null:
+		for key in PANEL_STATE:
+			if key in panel:
+				kept[key] = panel.get(key)
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_trade_mode = false
+	_inn_mode = false
+	_training_sig = ""
+	_build_shell()
+	_rebuild_content()
+	panel = _open_panel()
+	if panel != null and not kept.is_empty():
+		for key in kept:
+			panel.set(key, kept[key])
+		panel.call("_refresh")
+
+
+func _open_panel() -> Control:
+	if not _trade_mode or _main_box.get_child_count() == 0:
+		return null
+	return _main_box.get_child(0) as Control
+
+
 func _build_shell() -> void:
+	_lang = I18n.current()
 	var bg := ColorRect.new()
 	bg.color = Color(0.07, 0.08, 0.12)
 	bg.set_anchors_preset(PRESET_FULL_RECT)
@@ -76,14 +122,14 @@ func _build_shell() -> void:
 	top_row.add_theme_constant_override("separation", 16)
 	top.add_child(top_row)
 	top_row.add_child(UIStyle.label("GuildMaster", 20, UIStyle.GOLD_BRIGHT))
-	top_row.add_child(UIStyle.label("길드: %s" % GameState.guild_name, 16))
+	top_row.add_child(UIStyle.label(tr("FACILITY_GUILD") % I18n.a(GameState.guild_name), 16))
 	_gold_label = UIStyle.label("", 16, UIStyle.GOLD_BRIGHT)
 	top_row.add_child(_gold_label)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
 	var town_btn := Button.new()
-	town_btn.text = "성으로 돌아가기" if SceneRouter.hub_kind() == "castle" else "마을로 돌아가기"
+	town_btn.text = tr("FACILITY_BACK_TO_CASTLE") if SceneRouter.hub_kind() == "castle" else tr("COMMON_BACK_TO_TOWN")
 	UIStyle.apply_button(town_btn)
 	town_btn.pressed.connect(func(): SceneRouter.go_hub())
 	top_row.add_child(town_btn)
@@ -113,13 +159,13 @@ func _build_shell() -> void:
 	nav_box.add_theme_constant_override("separation", 6)
 	nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nav_scroll.add_child(nav_box)
-	nav_box.add_child(UIStyle.label("시설", 16, UIStyle.TEXT_DIM))
+	nav_box.add_child(UIStyle.label(tr("FACILITY_FACILITIES"), 16, UIStyle.TEXT_DIM))
 	var nav_ids: Array = CASTLE_FACILITY_ORDER if SceneRouter.hub_kind() == "castle" else FACILITY_ORDER
 	for fid in nav_ids:
 		var b := Button.new()
 		b.text = UIStyle.facility_name(fid)
 		if SceneRouter.hub_kind() == "castle" and fid == "infirmary":
-			b.text = "병원"
+			b.text = tr("COMMON_HOSPITAL")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.expand_icon = false
@@ -130,6 +176,10 @@ func _build_shell() -> void:
 		if icon_path != "" and ResourceLoader.exists(icon_path):
 			b.icon = load(icon_path)
 		UIStyle.apply_button(b)
+		if I18n.current() == "en":
+			## Longer names take two lines in the narrow rail.
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.add_theme_font_size_override("font_size", 12)
 		if fid == facility_id:
 			b.add_theme_stylebox_override("normal", UIStyle.button_pressed())
 			b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
@@ -172,7 +222,7 @@ func _build_shell() -> void:
 		_left_visual.add_child(interior)
 		var fac_title := UIStyle.facility_name(facility_id)
 		if SceneRouter.hub_kind() == "castle" and facility_id == "infirmary":
-			fac_title = "병원"
+			fac_title = tr("COMMON_HOSPITAL")
 		_left_visual.add_child(UIStyle.label(fac_title, 22, UIStyle.GOLD_BRIGHT))
 		_left_visual.add_child(UIStyle.label(_facility_blurb(), 14, UIStyle.TEXT_DIM))
 
@@ -190,7 +240,7 @@ func _build_shell() -> void:
 	add_child(_toast)
 
 	_confirm = AcceptDialog.new()
-	_confirm.title = "확인"
+	_confirm.title = tr("COMMON_OK")
 	add_child(_confirm)
 
 	_refresh_gold()
@@ -203,29 +253,29 @@ func _make_nav_cb(fid: String) -> Callable:
 func _facility_blurb() -> String:
 	match facility_id:
 		"guild":
-			return "길드 정보와 길드원·파티를 관리합니다."
+			return tr("FACILITY_MANAGE_YOUR_GUILD_MEMBERS_AND_PARTIES")
 		"inn":
-			return "방문 모험가를 확인하고 영입합니다."
+			return tr("FACILITY_MEET_VISITING_ADVENTURERS_AND_RECRUIT_T")
 		"shop":
-			return "무기·방어구·소모품·재료를 사고팝니다."
+			return tr("FACILITY_BUY_AND_SELL_WEAPONS_ARMOR_CONSUMABLES")
 		"blacksmith":
-			return "장비를 +0~+10까지 강화하고 장착합니다."
+			return tr("FACILITY_ENHANCE_GEAR_FROM_0_TO_10")
 		"training":
-			return "파티 단위로 골드를 내고 일정 시간 훈련합니다. 완료하면 파티원이 레벨업합니다."
+			return tr("FACILITY_PAY_GOLD_TO_TRAIN_A_WHOLE")
 		"warehouse":
-			return "보유 아이템을 아이콘으로 보고 장착·해제·사용합니다."
+			return tr("FACILITY_SEE_YOUR_ITEMS_AS_ICONS_EQUIP")
 		"infirmary":
-			return "부상 길드원을 회복합니다."
+			return tr("FACILITY_HEAL_INJURED_MEMBERS")
 		"accounting":
-			return "점령한 성 아래 마을 세금을 정리하고 수령합니다."
+			return tr("FACILITY_SETTLE_AND_COLLECT_TAX_FROM_THE")
 		"workshop":
-			return "마석으로 특수 물약과 장비를 만듭니다."
+			return tr("FACILITY_MAKE_SPECIAL_POTIONS_AND_GEAR_FROM")
 		"mine":
-			return "파티원을 보내 몬스터를 막고, 시간마다 마석을 캡니다."
+			return tr("FACILITY_SEND_PARTIES_TO_HOLD_OFF_MONSTERS")
 		"quest":
-			return "의뢰를 수락합니다."
+			return tr("FACILITY_ACCEPT_QUESTS")
 		"gate":
-			return "사냥터로 이동합니다. (전투는 다음 단계)"
+			return tr("FACILITY_GO_TO_THE_HUNTING_GROUND")
 		_:
 			return ""
 
@@ -243,7 +293,7 @@ func _mount_content_scroll() -> void:
 
 
 func _refresh_gold() -> void:
-	_gold_label.text = "골드 %d G  |  마석 %d  |  명성 %d  |  %s" % [GameState.gold, GameState.mana_stones, GameState.reputation, GameState.time_text()]
+	_gold_label.text = tr("FACILITY_GOLD_G_MANA_STONES_FAME") % I18n.a([GameState.gold, GameState.mana_stones, GameState.reputation, GameState.time_text()])
 
 
 func _ensure_default_layout() -> void:
@@ -339,22 +389,22 @@ func _rebuild_content() -> void:
 		"gate":
 			_build_gate()
 		_:
-			_content.add_child(UIStyle.label("준비 중", 18))
+			_content.add_child(UIStyle.label(tr("FACILITY_COMING_SOON"), 18))
 
 
 func _build_guild() -> void:
-	_content.add_child(UIStyle.label("길드 정보", 20, UIStyle.GOLD_BRIGHT))
-	_content.add_child(UIStyle.label("이름: %s   레벨: %d   명성: %d   인원: %s" % [GameState.guild_name, GameState.guild_level, GameState.reputation, GameState.member_count_text()], 15))
-	_content.add_child(UIStyle.label("재정: %d G (유지비 합계 추정 %d G/주기)" % [GameState.gold, _total_upkeep()], 15))
+	_content.add_child(UIStyle.label(tr("COMMON_GUILD_INFO"), 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("FACILITY_NAME_LEVEL_FAME_MEMBERS") % I18n.a([GameState.guild_name, GameState.guild_level, GameState.reputation, GameState.member_count_text()]), 15))
+	_content.add_child(UIStyle.label(tr("FACILITY_FUNDS_G_ESTIMATED_UPKEEP_G_PER") % [GameState.gold, _total_upkeep()], 15))
 
 	_content.add_child(HSeparator.new())
 	var member_head := HBoxContainer.new()
 	member_head.add_theme_constant_override("separation", 10)
 	_content.add_child(member_head)
-	var member_title := UIStyle.label("길드원 관리", 18, UIStyle.GOLD_BRIGHT)
+	var member_title := UIStyle.label(tr("FACILITY_MANAGE_MEMBERS"), 18, UIStyle.GOLD_BRIGHT)
 	member_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	member_head.add_child(member_title)
-	member_head.add_child(UIStyle.label("전투력 높은 순", 12, UIStyle.TEXT_DIM))
+	member_head.add_child(UIStyle.label(tr("COMMON_HIGHEST_CP"), 12, UIStyle.TEXT_DIM))
 	var roster: Array = GameState.members.duplicate()
 	roster.sort_custom(func(a, b):
 		var ca := GameState.get_member_combat_power_value(a)
@@ -369,11 +419,11 @@ func _build_guild() -> void:
 		# Hunt-quality idle frame (same sheet as combat) — not tiny soft portraits.
 		row.add_child(MemberSprite.make(m, 72.0))
 		var cp_v := GameState.get_member_combat_power_value(m)
-		var info := "%s  |  %s  |  Lv.%d  |  CP %s  |  %s" % [
+		var info := "%s  |  %s  |  Lv.%d  |  CP %s  |  %s" % I18n.a([
 			m.get("name"), UIStyle.job_name(m.get("job")), m.get("level"),
 			GameState.format_combat_power(cp_v),
-			"부상" if m.get("injured") else ("파티" if m.get("in_party") else "대기")
-		]
+			tr("FACILITY_INJURED") if m.get("injured") else (tr("COMMON_PARTY") if m.get("in_party") else tr("COMMON_STANDBY"))
+		])
 		var info_l := UIStyle.label(info, 14)
 		info_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -381,15 +431,15 @@ func _build_guild() -> void:
 		_content.add_child(row)
 
 	_content.add_child(HSeparator.new())
-	_content.add_child(UIStyle.label("군주파티 (군주 + 4)", 18, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("FACILITY_LORDS_PARTY_LORD_4"), 18, UIStyle.GOLD_BRIGHT))
 	var hunt_ids: Array = GameState.get_guild_party(GameState.expedition_party_id)
 	var party_pwr: Dictionary = GameState.compute_party_combat_power(hunt_ids)
 	_content.add_child(UIStyle.label(
-		"파티 CP %s  (합계 %s · 조합 +%d%%)" % [
+		tr("FACILITY_PARTY_CP_SUM_COMBO") % I18n.a([
 			GameState.format_combat_power(int(party_pwr.get("party_cp", 0))),
 			GameState.format_combat_power(int(party_pwr.get("sum_cp", 0))),
 			int(round(float(party_pwr.get("bonus_frac", 0.0)) * 100.0)),
-		],
+		]),
 		14, UIStyle.GOLD_BRIGHT
 	))
 	var party := HBoxContainer.new()
@@ -410,21 +460,21 @@ func _build_guild() -> void:
 	_content.add_child(party)
 
 	_content.add_child(HSeparator.new())
-	_content.add_child(UIStyle.label("길드 활동 현황", 18, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("FACILITY_GUILD_ACTIVITY"), 18, UIStyle.GOLD_BRIGHT))
 	if GameState.message_log.is_empty():
-		_content.add_child(UIStyle.label("아직 활동 기록이 없습니다.", 14, UIStyle.TEXT_DIM))
+		_content.add_child(UIStyle.label(tr("FACILITY_NO_ACTIVITY_YET"), 14, UIStyle.TEXT_DIM))
 	else:
 		for i in range(mini(5, GameState.message_log.size())):
 			var e = GameState.message_log[i]
-			_content.add_child(UIStyle.label("- %s" % e.get("text"), 13, UIStyle.TEXT_DIM))
+			_content.add_child(UIStyle.label("- %s" % I18n.a(e.get("text")), 13, UIStyle.TEXT_DIM))
 
 
 func _build_inn() -> void:
-	_content.add_child(UIStyle.label("방문 모험가", 20, UIStyle.GOLD_BRIGHT))
-	_content.add_child(UIStyle.label("현재 마을의 레벨대에 맞는 모험가만 등장합니다. 영입 시 계약금이 차감되며 중복 영입되지 않습니다.", 13, UIStyle.TEXT_DIM))
+	_content.add_child(UIStyle.label(tr("FACILITY_VISITING_ADVENTURERS"), 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("FACILITY_ONLY_ADVENTURERS_NEAR_THIS_TOWNS_LEVEL"), 13, UIStyle.TEXT_DIM))
 	var visitors: Array = GameState.inn_adventurers_for_current_village()
 	if visitors.is_empty():
-		_content.add_child(UIStyle.label("이 마을 여관에는 아직 방문 모험가가 없습니다.", 14, UIStyle.TEXT_DIM))
+		_content.add_child(UIStyle.label(tr("FACILITY_NO_ADVENTURERS_ARE_VISITING_THIS_INN"), 14, UIStyle.TEXT_DIM))
 		return
 	for adv in visitors:
 		var already: bool = GameState.recruited_ids.has(adv.get("id"))
@@ -432,21 +482,21 @@ func _build_inn() -> void:
 		var vb := VBoxContainer.new()
 		card.add_child(vb)
 		var grade := str(adv.get("grade", adv.get("rarity", "C")))
-		vb.add_child(UIStyle.label("%s  (%s / 등급 %s / Lv.%d)" % [adv.get("name"), UIStyle.job_name(adv.get("job")), grade, adv.get("level")], 16, UIStyle.GOLD_BRIGHT))
-		vb.add_child(UIStyle.label("능력 STR%d VIT%d AGI%d INT%d WIS%d" % [adv.get("str"), adv.get("vit"), adv.get("agi"), adv.get("int"), adv.get("wis")], 13))
-		vb.add_child(UIStyle.label("스킬: %s   특성: %s" % [", ".join(adv.get("skills", [])), ", ".join(adv.get("traits", []))], 13, UIStyle.TEXT_DIM))
+		vb.add_child(UIStyle.label(tr("FACILITY_RANK_LV") % I18n.a([adv.get("name"), UIStyle.job_name(adv.get("job")), grade, adv.get("level")]), 16, UIStyle.GOLD_BRIGHT))
+		vb.add_child(UIStyle.label(tr("FACILITY_STATS_STR_VIT_AGI_INT_WIS") % [adv.get("str"), adv.get("vit"), adv.get("agi"), adv.get("int"), adv.get("wis")], 13))
+		vb.add_child(UIStyle.label(tr("FACILITY_SKILLS_TRAITS") % [I18n.join(", ", adv.get("skills", [])), I18n.join(", ", adv.get("traits", []))], 13, UIStyle.TEXT_DIM))
 		var need_rep := GameState.adventurer_req_reputation(adv)
-		vb.add_child(UIStyle.label("계약금 %d G  /  유지비 %d G  /  필요 명성 %d" % [adv.get("contract"), adv.get("upkeep"), need_rep], 13))
+		vb.add_child(UIStyle.label(tr("FACILITY_SIGNING_FEE_G_UPKEEP_G_FAME") % [adv.get("contract"), adv.get("upkeep"), need_rep], 13))
 		var btn := Button.new()
 		var low_rep := GameState.reputation < need_rep
 		if already:
-			btn.text = "이미 영입됨"
+			btn.text = tr("COMMON_RECRUITED")
 			btn.disabled = true
 		elif low_rep:
-			btn.text = "명성 부족 (%d)" % need_rep
+			btn.text = tr("FACILITY_NEED_MORE_FAME") % need_rep
 			btn.disabled = true
 		else:
-			btn.text = ("재고용 (%d G)" if bool(adv.get("dismissed", false)) else "영입 (%d G)") % int(adv.get("contract"))
+			btn.text = (tr("FACILITY_REHIRE_G") if bool(adv.get("dismissed", false)) else tr("FACILITY_RECRUIT_G")) % int(adv.get("contract"))
 			btn.disabled = false
 		UIStyle.apply_button(btn)
 		var adv_copy: Dictionary = adv.duplicate(true)
@@ -461,7 +511,7 @@ func prompt_recruit(adv: Dictionary) -> void:
 
 func _make_recruit_cb(adv: Dictionary) -> Callable:
 	return func():
-		_confirm.dialog_text = "%s 을(를) %d G에 영입할까요?" % [adv.get("name"), adv.get("contract")]
+		_confirm.dialog_text = tr("FACILITY_RECRUIT_FOR_G") % I18n.a([adv.get("name"), adv.get("contract")])
 		if _confirm.confirmed.is_connected(_on_confirm_recruit):
 			_confirm.confirmed.disconnect(_on_confirm_recruit)
 		_confirm.set_meta("adv", adv)
@@ -518,28 +568,28 @@ func _sync_training_live() -> void:
 func _party_train_block_reason(pid: String) -> String:
 	var ids: Array = GameState.get_guild_party(pid)
 	if ids.is_empty():
-		return "인원 없음"
+		return tr("FACILITY_NO_MEMBERS")
 	if GameState.is_party_training(pid):
-		return "훈련 중"
+		return tr("COMMON_TRAINING_2")
 	var party: Dictionary = GameState._party_by_id(pid)
 	if str(party.get("duty_status", "")) == "running":
-		return "업무 중"
+		return tr("COMMON_ON_DUTY")
 	if GameState.is_mine_party(pid):
-		return "광산 배치"
+		return tr("FACILITY_SEND_TO_MINE")
 	for mid in ids:
 		if bool(GameState.get_member_by_id(str(mid)).get("injured", false)):
-			return "부상자 있음"
+			return tr("FACILITY_HAS_INJURED_MEMBERS")
 	return ""
 
 
 func _build_training() -> void:
 	_training_sig = _training_signature()
-	_content.add_child(UIStyle.label("훈련장", 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("COMMON_TRAINING_GROUND"), 20, UIStyle.GOLD_BRIGHT))
 	var hint := UIStyle.label(
-		"파티를 골라 훈련합니다. 1인당 %d G, 소요시간 %s. 훈련이 끝나면 파티원이 1레벨 오릅니다. 파티에 없는 길드원은 훈련할 수 없습니다." % [
+		tr("FACILITY_CHOOSE_A_PARTY_TO_TRAIN_G") % I18n.a([
 			GameState.training_gold_cost_per_member(),
 			GameState._format_game_minutes(GameState.training_duration_min()),
-		],
+		]),
 		13,
 		UIStyle.TEXT_DIM
 	)
@@ -551,25 +601,25 @@ func _build_training() -> void:
 		if GameState.member_party_kind(str(m.get("id", ""))) == "":
 			standby += 1
 	if standby > 0:
-		_content.add_child(UIStyle.label("미편성 %d명 · 파티에 넣어야 훈련할 수 있습니다." % standby, 13, UIStyle.TEXT_DIM))
+		_content.add_child(UIStyle.label(tr("FACILITY_WITHOUT_A_PARTY_PUT_THEM_IN") % standby, 13, UIStyle.TEXT_DIM))
 	for pid in GameState.list_guild_party_ids():
 		var party_id := str(pid)
 		var ids: Array = GameState.get_guild_party(party_id)
 		var names: PackedStringArray = PackedStringArray()
 		for mid in ids:
 			var m: Dictionary = GameState.get_member_by_id(str(mid))
-			names.append("%s Lv.%d" % [str(m.get("name", mid)), int(m.get("level", 1))])
-		var roster := ", ".join(names) if names.size() > 0 else "인원 없음"
+			names.append("%s Lv.%d" % I18n.a([str(m.get("name", mid)), int(m.get("level", 1))]))
+		var roster := I18n.join(", ", names) if names.size() > 0 else tr("FACILITY_NO_MEMBERS")
 		var card := UIStyle.make_panel(GameState.is_party_training(party_id))
 		card.set_meta("party_id", party_id)
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 4)
 		card.add_child(vb)
-		var title := UIStyle.label("%s  %d명  ·  %d G" % [
+		var title := UIStyle.label(tr("FACILITY_MEMBERS_G") % I18n.a([
 			GameState.guild_party_label(party_id),
 			ids.size(),
 			GameState.party_training_cost(party_id),
-		], 16, UIStyle.GOLD_BRIGHT)
+		]), 16, UIStyle.GOLD_BRIGHT)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(title)
 		var roster_l := UIStyle.label(roster, 13, UIStyle.TEXT)
@@ -587,12 +637,12 @@ func _build_training() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var reason := _party_train_block_reason(party_id)
-		var status_l := UIStyle.label("훈련 가능" if reason == "" else reason, 13, UIStyle.OK if reason == "" else UIStyle.TEXT_DIM)
+		var status_l := UIStyle.label(tr("FACILITY_READY_TO_TRAIN") if reason == "" else reason, 13, UIStyle.OK if reason == "" else UIStyle.TEXT_DIM)
 		status_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(status_l)
 		var btn := Button.new()
 		btn.name = "TrainParty_%s" % party_id
-		btn.text = "훈련 중" if GameState.is_party_training(party_id) else "훈련 시작"
+		btn.text = tr("COMMON_TRAINING_2") if GameState.is_party_training(party_id) else tr("FACILITY_START_TRAINING")
 		btn.custom_minimum_size = Vector2(96, 34)
 		btn.disabled = reason != ""
 		UIStyle.apply_button(btn)
@@ -603,32 +653,32 @@ func _build_training() -> void:
 
 
 func _build_infirmary() -> void:
-	var infirmary_title := "병원" if SceneRouter.hub_kind() == "castle" else "의무실"
+	var infirmary_title := tr("COMMON_HOSPITAL") if SceneRouter.hub_kind() == "castle" else tr("COMMON_INFIRMARY")
 	_content.add_child(UIStyle.label(infirmary_title, 20, UIStyle.GOLD_BRIGHT))
 	var unit_cost: int = GameState.heal_gold_cost() if GameState.has_method("heal_gold_cost") else int(GameState.balance.get("heal_gold_cost", 80))
 	_content.add_child(UIStyle.label(
-		"부상한 길드원만 표시됩니다. 1인 치료 %d G." % unit_cost,
+		tr("FACILITY_ONLY_INJURED_MEMBERS_ARE_SHOWN_TREATMEN") % unit_cost,
 		13, UIStyle.TEXT_DIM
 	))
 	var injured: Array = GameState.list_injured_members() if GameState.has_method("list_injured_members") else []
 	if injured.is_empty():
-		_content.add_child(UIStyle.label("현재 부상 길드원이 없습니다.", 14, UIStyle.TEXT_DIM))
+		_content.add_child(UIStyle.label(tr("FACILITY_NO_ONE_IS_INJURED"), 14, UIStyle.TEXT_DIM))
 		return
 	var total: int = injured.size() * unit_cost
 	var all_btn := Button.new()
-	all_btn.text = "전체 회복 (%d명 · %d G)" % [injured.size(), total]
+	all_btn.text = tr("FACILITY_HEAL_ALL_G") % [injured.size(), total]
 	all_btn.disabled = GameState.gold < total
 	UIStyle.apply_button(all_btn)
 	all_btn.pressed.connect(func():
 		GameState.heal_all_injured()
 	)
 	_content.add_child(all_btn)
-	_content.add_child(UIStyle.label("개별 치료", 14, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("FACILITY_ONE_BY_ONE"), 14, UIStyle.GOLD_BRIGHT))
 	for m in injured:
 		var mid := str(m.get("id", ""))
 		var job := UIStyle.job_name(str(m.get("job", "")))
 		var btn := Button.new()
-		btn.text = "%s  (%s)  ·  %d G" % [str(m.get("name", mid)), job, unit_cost]
+		btn.text = "%s  (%s)  ·  %d G" % I18n.a([str(m.get("name", mid)), job, unit_cost])
 		btn.disabled = GameState.gold < unit_cost
 		btn.focus_mode = Control.FOCUS_NONE
 		UIStyle.apply_button(btn)
@@ -639,16 +689,16 @@ func _build_infirmary() -> void:
 
 
 func _build_accounting() -> void:
-	_content.add_child(UIStyle.label("회계소", 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("COMMON_TAX_OFFICE"), 20, UIStyle.GOLD_BRIGHT))
 	var castle_id := str(get_tree().root.get_meta("castle_town_id", ""))
 	if castle_id == "" or GameState == null or not GameState.player_owns_castle(castle_id):
-		_content.add_child(UIStyle.label("점령한 성의 회계소에서만 세금을 정리할 수 있습니다.", 14, UIStyle.TEXT_DIM))
+		_content.add_child(UIStyle.label(tr("FACILITY_TAX_CAN_ONLY_BE_SETTLED_AT"), 14, UIStyle.TEXT_DIM))
 		return
 	var summary: Dictionary = GameState.castle_tax_summary(castle_id)
 	var cname := str(GameState.get_castle_marker(castle_id).get("name_ko", castle_id))
-	_content.add_child(UIStyle.label("%s 관할 마을 세금" % cname, 16, UIStyle.TEXT))
+	_content.add_child(UIStyle.label(tr("FACILITY_TAXES_FROM_TOWNS_UNDER") % I18n.a(cname), 16, UIStyle.TEXT))
 	var hint := UIStyle.label(
-		"일정 시간(게임 1시간)마다 성 아래 3개 마을에서 세금이 쌓입니다. 수령하면 이번 정산 주기가 비워집니다.",
+		tr("FACILITY_EVERY_GAME_HOUR_TAX_BUILDS_UP"),
 		13,
 		UIStyle.TEXT_DIM
 	)
@@ -656,11 +706,11 @@ func _build_accounting() -> void:
 	_content.add_child(hint)
 	var last := str(summary.get("last_collect", ""))
 	_content.add_child(UIStyle.label(
-		"미수령 %d G · 이번 주기 %d G%s" % [
+		tr("FACILITY_UNCOLLECTED_G_THIS_CYCLE_G") % I18n.a([
 			int(summary.get("pending", 0)),
 			int(summary.get("window_gold", 0)),
-			(" · 마지막 수령 %s" % last) if last != "" else "",
-		],
+			(tr("FACILITY_LAST_COLLECTED") % I18n.a(last)) if last != "" else "",
+		]),
 		15,
 		UIStyle.GOLD_BRIGHT
 	))
@@ -671,14 +721,14 @@ func _build_accounting() -> void:
 		block.add_theme_constant_override("separation", 2)
 		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var name_line := UIStyle.label(
-			"%s  ·  시간당 %d G" % [str(raw.get("name_ko", raw.get("village_id", ""))), int(raw.get("hour_rate", 0))],
+			tr("FACILITY_G_PER_HOUR") % I18n.a([str(raw.get("name_ko", raw.get("village_id", ""))), int(raw.get("hour_rate", 0))]),
 			15,
 			UIStyle.GOLD_BRIGHT
 		)
 		name_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		block.add_child(name_line)
 		var amount_line := UIStyle.label(
-			"미수령 %d G   ·   이번 주기 %d G" % [int(raw.get("pending", 0)), int(raw.get("window", 0))],
+			tr("FACILITY_UNCOLLECTED_G_THIS_CYCLE_G_2") % [int(raw.get("pending", 0)), int(raw.get("window", 0))],
 			14,
 			UIStyle.TEXT
 		)
@@ -686,7 +736,7 @@ func _build_accounting() -> void:
 		block.add_child(amount_line)
 		_content.add_child(block)
 	var collect := Button.new()
-	collect.text = "세금 수령"
+	collect.text = tr("FACILITY_COLLECT_TAX")
 	collect.disabled = int(summary.get("pending", 0)) <= 0
 	collect.custom_minimum_size = Vector2(0, 40)
 	UIStyle.apply_button(collect)
@@ -697,7 +747,7 @@ func _build_accounting() -> void:
 
 
 func _build_mine() -> void:
-	_content.add_child(UIStyle.label("광산", 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("COMMON_MINE"), 20, UIStyle.GOLD_BRIGHT))
 	var castle_id := ""
 	var tree := get_tree()
 	if tree != null:
@@ -705,7 +755,7 @@ func _build_mine() -> void:
 	if castle_id == "" and GameState != null:
 		castle_id = GameState.current_mine_castle_id()
 	if GameState == null or castle_id == "" or not GameState.player_owns_castle(castle_id):
-		_content.add_child(UIStyle.label("점령한 성의 광산만 운영할 수 있습니다.", 14, UIStyle.TEXT_DIM))
+		_content.add_child(UIStyle.label(tr("COMMON_YOU_CAN_ONLY_RUN_THE_MINE"), 14, UIStyle.TEXT_DIM))
 		return
 	var rem: int = GameState.castle_mine_remaining(castle_id)
 	var cap: int = GameState.castle_mine_max()
@@ -753,26 +803,26 @@ func _build_mine() -> void:
 	var nums := VBoxContainer.new()
 	nums.add_theme_constant_override("separation", 2)
 	var yield_n: int = GameState.mine_yield_per_hour(castle_id)
-	var yield_l := UIStyle.label("채취량  시간당 %d개" % yield_n, 14 if short else 16, UIStyle.GOLD_BRIGHT)
+	var yield_l := UIStyle.label(tr("FACILITY_YIELD_PER_HOUR") % yield_n, 14 if short else 16, UIStyle.GOLD_BRIGHT)
 	yield_l.name = "MineYieldLabel"
 	nums.add_child(yield_l)
-	var remain_l := UIStyle.label("잔여량  %d / %d" % [rem, cap], 14 if short else 16, UIStyle.GOLD_BRIGHT if rem > 0 else UIStyle.DANGER)
+	var remain_l := UIStyle.label(tr("FACILITY_REMAINING") % [rem, cap], 14 if short else 16, UIStyle.GOLD_BRIGHT if rem > 0 else UIStyle.DANGER)
 	remain_l.name = "MineRemainingLabel"
 	nums.add_child(remain_l)
 	stats.add_child(nums)
 	_content.add_child(stats)
 	var cname := str(GameState.get_castle_marker(castle_id).get("name_ko", castle_id))
-	_content.add_child(UIStyle.label("%s 광산" % cname, 15, UIStyle.TEXT))
+	_content.add_child(UIStyle.label(tr("FACILITY_MINE") % I18n.a(cname), 15, UIStyle.TEXT))
 	var hint := UIStyle.label(
-		"파티를 광산에 보내면 몬스터를 막으며 일합니다. 별도 전투는 없고, 게임 1시간마다 배치한 파티 1개당 마석 1개를 캡니다. 파티가 많을수록 채취량이 늘어납니다. 이 성은 최대 %d개까지 캘 수 있습니다. 배치된 파티는 출정과 공성에 나가지 않습니다." % cap,
+		tr("FACILITY_PARTIES_SENT_TO_THE_MINE_WORK") % cap,
 		13,
 		UIStyle.TEXT_DIM
 	)
-	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY if I18n.current() == "ko" else TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(hint)
 	var stationed: Array = GameState.mine_parties_at(castle_id)
 	_content.add_child(UIStyle.label(
-		"배치 %d개 파티" % stationed.size(),
+		tr("FACILITY_PARTIES_SENT") % stationed.size(),
 		14,
 		UIStyle.TEXT_DIM
 	))
@@ -781,7 +831,7 @@ func _build_mine() -> void:
 		var names: PackedStringArray = PackedStringArray()
 		for mid in ids:
 			names.append(str(GameState.get_member_by_id(str(mid)).get("name", mid)))
-		var roster := ", ".join(names) if names.size() > 0 else "인원 없음"
+		var roster := I18n.join(", ", names) if names.size() > 0 else tr("FACILITY_NO_MEMBERS")
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		var here := GameState.is_mine_party_at(str(pid), castle_id)
@@ -790,23 +840,23 @@ func _build_mine() -> void:
 		var busy := str(party.get("duty_status", "")) == "running" and not here
 		var mark := ""
 		if here:
-			mark = "  · 채굴 중"
+			mark = tr("FACILITY_MINING")
 		elif elsewhere:
-			mark = "  · 다른 성 채굴 중"
+			mark = tr("FACILITY_MINING_AT_ANOTHER_CASTLE")
 		elif busy:
-			mark = "  · 업무 중"
-		var info := UIStyle.label("%s  %d명  %s%s" % [
+			mark = tr("FACILITY_ON_DUTY")
+		var info := UIStyle.label(tr("FACILITY_MEMBERS") % I18n.a([
 			GameState.guild_party_label(str(pid)),
 			ids.size(),
 			roster,
 			mark,
-		], 14, UIStyle.TEXT)
+		]), 14, UIStyle.TEXT)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(info)
 		var btn := Button.new()
 		btn.name = "MinePartyToggle_%s" % str(pid)
-		btn.text = "복귀" if here else "광산 배치"
+		btn.text = tr("FACILITY_RECALL") if here else tr("FACILITY_SEND_TO_MINE")
 		btn.custom_minimum_size = Vector2(96, 34)
 		btn.disabled = (not here) and (rem <= 0 or ids.is_empty() or busy)
 		UIStyle.apply_button(btn)
@@ -820,7 +870,7 @@ func _build_mine() -> void:
 func _build_quest() -> void:
 	var here := GameState.current_village_town_id()
 	var vname := str(GameState.get_village_boss_link(here).get("village_name_ko", here))
-	_content.add_child(UIStyle.label("%s 의뢰 게시판" % vname, 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("FACILITY_QUEST_BOARD") % I18n.a(vname), 20, UIStyle.GOLD_BRIGHT))
 	var expedition := Button.new()
 	expedition.text = GameState.expedition_party_caption()
 	expedition.custom_minimum_size = Vector2(0, 36)
@@ -831,12 +881,11 @@ func _build_quest() -> void:
 	)
 	_content.add_child(expedition)
 	var max_clears := GameState.mission_max_clears()
+	var rules := UIStyle.label(tr("FACILITY_MISSIONS_ARE_SEPARATE_FOR_EACH_TOWN") % max_clears, 13, UIStyle.TEXT_DIM)
+	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(rules)
 	_content.add_child(UIStyle.label(
-		"미션은 마을마다 독립입니다. 최종 칸 보스를 처치하면 클리어됩니다. 동일 미션은 마을당 최대 %d회." % max_clears,
-		13, UIStyle.TEXT_DIM
-	))
-	_content.add_child(UIStyle.label(
-		"이 마을 진행 중: %d  ·  다른 마을 진행 중: %d (영향 없음)" % [
+		tr("FACILITY_ACTIVE_HERE_ACTIVE_IN_OTHER_TOWNS") % [
 			GameState.count_village_quests(here, true),
 			GameState.count_other_village_quests(here),
 		],
@@ -862,11 +911,13 @@ func _build_quest() -> void:
 		elif can_replay:
 			enemy_lv = GameState.mission_enemy_level_for(shown, here) + clears
 		vb.add_child(UIStyle.label(
-			"%s  (난이도 %d · 적 Lv.%d)" % [title_src.get("name"), title_src.get("difficulty"), enemy_lv],
+			tr("FACILITY_DIFFICULTY_ENEMY_LV") % I18n.a([title_src.get("name"), title_src.get("difficulty"), enemy_lv]),
 			16, UIStyle.GOLD_BRIGHT
 		))
-		vb.add_child(UIStyle.label("[%s 전용]" % vname, 12, UIStyle.TEXT_DIM))
-		vb.add_child(UIStyle.label(str(title_src.get("desc")), 13, UIStyle.TEXT_DIM))
+		vb.add_child(UIStyle.label(tr("FACILITY_ONLY") % I18n.a(vname), 12, UIStyle.TEXT_DIM))
+		var desc := UIStyle.label(str(title_src.get("desc")), 13, UIStyle.TEXT_DIM)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(desc)
 		var band := int(GameState.get_village_boss_link(here).get("design_village", 1))
 		var mult := 1.0
 		var table = GameState.quest_file.get("village_band_mult", {})
@@ -874,54 +925,54 @@ func _build_quest() -> void:
 			mult = float(table[str(band)])
 		var payout_g := int(round(float(shown.get("gold", 0)) * mult))
 		var payout_r := int(round(float(shown.get("reputation", 0)) * mult))
-		var boss_name := str(GameState.get_boss_def(str(GameState.get_village_boss_link(here).get("boss_id", ""))).get("name", "보스"))
-		vb.add_child(UIStyle.label("보상: %d G / 명성 %d (×%.2f) · 최종 보스: %s" % [payout_g, payout_r, mult, boss_name], 13))
+		var boss_name := str(GameState.get_boss_def(str(GameState.get_village_boss_link(here).get("boss_id", ""))).get("name", tr("FACILITY_BOSS")))
+		vb.add_child(UIStyle.label(tr("FACILITY_REWARD_G_FAME_FINAL_BOSS") % I18n.a([payout_g, payout_r, mult, boss_name]), 13))
 		var qid := str(q.get("id"))
 		if completed:
-			vb.add_child(UIStyle.label("완료 %d/%d회 · 맵 초기화됨" % [clears, max_clears], 14, UIStyle.OK))
+			vb.add_child(UIStyle.label(tr("FACILITY_COMPLETED_MAP_RESET") % [clears, max_clears], 14, UIStyle.OK))
 			if can_replay:
-				vb.add_child(UIStyle.label("재도전 시 적 레벨 +%d" % clears, 13, UIStyle.TEXT_DIM))
+				vb.add_child(UIStyle.label(tr("FACILITY_ENEMY_LEVEL_ON_RETRY") % clears, 13, UIStyle.TEXT_DIM))
 				var again := Button.new()
-				again.text = "재도전 (%d/%d)" % [clears + 1, max_clears]
+				again.text = tr("FACILITY_RETRY") % [clears + 1, max_clears]
 				UIStyle.apply_button(again)
 				again.pressed.connect(func():
 					GameState.restart_mission(qid, here)
 				)
 				vb.add_child(again)
 			else:
-				vb.add_child(UIStyle.label("이 마을에서 최대 횟수 완료", 14, UIStyle.TEXT_DIM))
+				vb.add_child(UIStyle.label(tr("FACILITY_DONE_THE_MAXIMUM_TIMES_IN_THIS"), 14, UIStyle.TEXT_DIM))
 		elif active:
 			var run: Dictionary = active_q.get("mission_run", {})
 			if typeof(run) == TYPE_DICTIONARY and not run.is_empty():
 				var cur := int(run.get("current_tile", 1))
 				var max_t := int(run.get("tile_count", 7))
 				var score := int(run.get("score", 0))
-				var progress := "이 마을 진행 %d/%d칸 · 적 Lv.%d · 완료 %d/%d" % [
+				var progress := tr("FACILITY_PROGRESS_HERE_TILE_ENEMY_LV_DONE") % [
 					cur, max_t, int(run.get("enemy_level", enemy_lv)), clears, max_clears,
 				]
 				if str(run.get("mission_type", "")) == "combat_score":
-					progress += " · 스코어 %d" % score
+					progress += tr("COMMON_SCORE") % score
 				vb.add_child(UIStyle.label(progress, 13, UIStyle.TEXT_DIM))
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 8)
 			var stuck := Button.new()
-			stuck.text = "진행 중"
+			stuck.text = tr("COMMON_IN_PROGRESS")
 			stuck.disabled = true
 			UIStyle.apply_button(stuck)
 			row.add_child(stuck)
 			var go := Button.new()
-			go.text = "미션 수행"
+			go.text = tr("FACILITY_GO_ON_MISSION")
 			UIStyle.apply_button(go)
 			go.pressed.connect(func():
 				var gate: Dictionary = SceneRouter.go_mission(qid)
 				if not bool(gate.get("ok", false)):
-					GameState.emit_message(str(gate.get("reason", "미션에 입장할 수 없습니다.")), true)
+					GameState.emit_message(str(gate.get("reason", tr("FACILITY_YOU_CANT_ENTER_THE_MISSION"))), true)
 			)
 			row.add_child(go)
 			vb.add_child(row)
 		else:
 			var btn := Button.new()
-			btn.text = "수락"
+			btn.text = tr("FACILITY_ACCEPT")
 			UIStyle.apply_button(btn)
 			btn.pressed.connect(func(): GameState.accept_quest(qid))
 			vb.add_child(btn)
@@ -932,9 +983,9 @@ func _build_gate() -> void:
 	var here := GameState.current_village_town_id() if GameState else "elderwood"
 	var summary: Dictionary = GameState.village_content_summary(here) if GameState else {}
 	var village_name := str(summary.get("village_name_ko", here))
-	_content.add_child(UIStyle.label("%s 성문" % village_name, 20, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("FACILITY_GATE") % I18n.a(village_name), 20, UIStyle.GOLD_BRIGHT))
 	var hint := UIStyle.label(
-		"이 마을에 연결된 사냥터와 던전만 입장할 수 있습니다. 사냥터는 미로(동서남북), 던전은 위/아래 층으로 더 깊이 들어갑니다. 다른 마을은 세계 지도로 이동 후 성문을 이용하세요.",
+		tr("FACILITY_ONLY_THIS_TOWNS_HUNTING_GROUND_AND"),
 		13, UIStyle.TEXT_DIM
 	)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -956,12 +1007,12 @@ func _build_gate() -> void:
 			_content.add_child(UIStyle.label(castle_name, 16, UIStyle.GOLD_BRIGHT))
 		_add_village_gate_row(here)
 	else:
-		_content.add_child(UIStyle.label("이 마을의 사냥터·던전 데이터가 없습니다.", 14, UIStyle.TEXT_DIM))
+		_content.add_child(UIStyle.label(tr("FACILITY_NO_HUNTING_GROUND_OR_DUNGEON_DATA"), 14, UIStyle.TEXT_DIM))
 
-	_content.add_child(UIStyle.label("특수 보스 조우 (단독)", 15, UIStyle.GOLD_BRIGHT))
+	_content.add_child(UIStyle.label(tr("FACILITY_SPECIAL_BOSS_ENCOUNTERS"), 15, UIStyle.GOLD_BRIGHT))
 	for enc in [
-		{"id": "vorak_rift", "label": "보락 — 균열 조우"},
-		{"id": "morgana_sanctum", "label": "모르가나 — 성소"},
+		{"id": "vorak_rift", "label": tr("FACILITY_VORAK_RIFT_ENCOUNTER")},
+		{"id": "morgana_sanctum", "label": tr("FACILITY_MORGANA_SANCTUM")},
 	]:
 		var erow := HBoxContainer.new()
 		erow.add_theme_constant_override("separation", 8)
@@ -970,14 +1021,14 @@ func _build_gate() -> void:
 		el.clip_text = true
 		erow.add_child(el)
 		var ebtn := Button.new()
-		ebtn.text = "도전"
+		ebtn.text = tr("FACILITY_CHALLENGE")
 		ebtn.custom_minimum_size = Vector2(64, 0)
 		UIStyle.apply_button(ebtn)
 		var eid := str(enc["id"])
 		ebtn.pressed.connect(func():
 			var gate: Dictionary = GameState.can_start_special_encounter(eid)
 			if not bool(gate.get("ok", false)):
-				GameState.emit_message(str(gate.get("reason", "아직 도전할 수 없습니다.")), true)
+				GameState.emit_message(str(gate.get("reason", tr("FACILITY_YOU_CANT_CHALLENGE_THIS_YET"))), true)
 				return
 			SceneRouter.go_special_encounter(eid)
 		)
@@ -996,24 +1047,24 @@ func _add_village_gate_row(village_id: String) -> void:
 	vb.add_theme_constant_override("separation", 6)
 	card.add_child(vb)
 	vb.add_child(UIStyle.label(
-		"%s  ·  설계 마을 %d" % [str(summary.get("village_name_ko", village_id)), int(summary.get("design_village", 0))],
+		tr("FACILITY_DESIGN_TOWN") % I18n.a([str(summary.get("village_name_ko", village_id)), int(summary.get("design_village", 0))]),
 		15, UIStyle.GOLD_BRIGHT
 	))
 	var hunt_row := HBoxContainer.new()
 	hunt_row.add_theme_constant_override("separation", 8)
 	var hunt_bonus := int(summary.get("hunt_level_bonus", 0))
-	var hunt_text := "사냥터  %s  Lv.%d–%d" % [
+	var hunt_text := tr("FACILITY_HUNTING_GROUND_LV") % I18n.a([
 		str(summary.get("hunt_name", "")),
 		int(summary.get("hunt_level_min", 0)),
 		int(summary.get("hunt_level_max", 0)),
-	]
+	])
 	if hunt_bonus > 0:
-		hunt_text += " (+%d · %d회 클리어)" % [hunt_bonus, int(summary.get("hunt_clear_count", 0))]
+		hunt_text += tr("FACILITY_CLEARED_TIMES") % [hunt_bonus, int(summary.get("hunt_clear_count", 0))]
 	var hunt_lbl := UIStyle.label(hunt_text, 14)
 	hunt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hunt_row.add_child(hunt_lbl)
 	var hunt_btn := Button.new()
-	hunt_btn.text = "입장"
+	hunt_btn.text = tr("FACILITY_ENTER")
 	hunt_btn.custom_minimum_size = Vector2(72, 0)
 	UIStyle.apply_button(hunt_btn)
 	var vid_hunt := village_id
@@ -1024,14 +1075,14 @@ func _add_village_gate_row(village_id: String) -> void:
 	var dun_row := HBoxContainer.new()
 	dun_row.add_theme_constant_override("separation", 8)
 	var dun_bonus := int(summary.get("dungeon_level_bonus", 0))
-	var dun_text := "던전  %s  보스 Lv.%d" % [str(summary.get("dungeon_name", "")), int(summary.get("dungeon_level", 0))]
+	var dun_text := tr("FACILITY_DUNGEON_BOSS_LV") % I18n.a([str(summary.get("dungeon_name", "")), int(summary.get("dungeon_level", 0))])
 	if dun_bonus > 0:
-		dun_text += " (+%d · %d회 클리어)" % [dun_bonus, int(summary.get("dungeon_clear_count", 0))]
+		dun_text += tr("FACILITY_CLEARED_TIMES") % [dun_bonus, int(summary.get("dungeon_clear_count", 0))]
 	var dun_lbl := UIStyle.label(dun_text, 14)
 	dun_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dun_row.add_child(dun_lbl)
 	var dun_btn := Button.new()
-	dun_btn.text = "입장"
+	dun_btn.text = tr("FACILITY_ENTER")
 	dun_btn.custom_minimum_size = Vector2(72, 0)
 	UIStyle.apply_button(dun_btn)
 	var vid_dun := village_id
@@ -1044,11 +1095,11 @@ func _add_village_gate_row(village_id: String) -> void:
 func _add_gate_back_row() -> void:
 	var test_row := HBoxContainer.new()
 	test_row.add_theme_constant_override("separation", 10)
-	var test_lbl := UIStyle.label("전투 시험 (미로 없음)", 15, UIStyle.TEXT_DIM)
+	var test_lbl := UIStyle.label(tr("FACILITY_BATTLE_TEST_NO_MAZE"), 15, UIStyle.TEXT_DIM)
 	test_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	test_row.add_child(test_lbl)
 	var test_btn := Button.new()
-	test_btn.text = "출정"
+	test_btn.text = tr("FACILITY_SET_OUT")
 	test_btn.custom_minimum_size = Vector2(80, 0)
 	UIStyle.apply_button(test_btn)
 	test_btn.pressed.connect(func(): SceneRouter.go_combat("phase_2_1_test"))
@@ -1056,7 +1107,7 @@ func _add_gate_back_row() -> void:
 	_content.add_child(test_row)
 
 	var back := Button.new()
-	back.text = "성으로 돌아가기" if SceneRouter.hub_kind() == "castle" else "마을로 돌아가기"
+	back.text = tr("FACILITY_BACK_TO_CASTLE") if SceneRouter.hub_kind() == "castle" else tr("COMMON_BACK_TO_TOWN")
 	UIStyle.apply_button(back)
 	back.pressed.connect(func(): SceneRouter.go_hub())
 	_content.add_child(back)

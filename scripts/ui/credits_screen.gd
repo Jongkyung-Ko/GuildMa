@@ -43,14 +43,14 @@ func _ready() -> void:
 		_gap(28)
 	_add_members()
 	_gap(200)
-	_thanks = _line("Thank you for playing", 56, UIStyle.GOLD_BRIGHT)
-	_hint = UIStyle.label("Click or press Esc to skip to the end", 15, UIStyle.TEXT_DIM)
+	_thanks = _line("CREDITS_THANK_YOU", 56, UIStyle.GOLD_BRIGHT)
+	_hint = UIStyle.label("CREDITS_SKIP_HINT", 15, UIStyle.TEXT_DIM)
 	_hint.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT, PRESET_MODE_MINSIZE, 16)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hint)
 	_back = Button.new()
 	_back.name = "BackToTitle"
-	_back.text = "Back to Title"
+	_back.text = "CREDITS_BACK_TO_TITLE"
 	_back.custom_minimum_size = Vector2(220, 52)
 	_back.visible = false
 	UIStyle.apply_button(_back)
@@ -64,7 +64,7 @@ func _add_members() -> void:
 	if members.is_empty():
 		return
 	_gap(90)
-	_line("Guild Members", 20, UIStyle.GOLD)
+	_line("CREDITS_GUILD_MEMBERS", 20, UIStyle.GOLD)
 	_gap(16)
 	var grid := HFlowContainer.new()
 	grid.name = "MemberGrid"

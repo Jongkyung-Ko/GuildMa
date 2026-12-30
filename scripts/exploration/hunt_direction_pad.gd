@@ -2,11 +2,13 @@ extends Control
 
 ## Cardinal travel buttons after hunt-room clear. Only real connections; never dungeon.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal travel_dir(dir: String)
 
 const DIRS := ["N", "E", "S", "W"]
 const LABELS := {"N": "↑", "E": "→", "S": "↓", "W": "←"}
-const NAMES := {"N": "북쪽", "E": "동쪽", "S": "남쪽", "W": "서쪽"}
+const NAMES := {"N": "COMMON_NORTH", "E": "COMMON_EAST", "S": "COMMON_SOUTH", "W": "COMMON_WEST"}
 
 var _buttons: Dictionary = {}  # dir -> Button
 var _busy: bool = false
@@ -30,7 +32,7 @@ func _build() -> void:
 	}
 	for d in DIRS:
 		var b := Button.new()
-		b.text = "%s\n%s" % [LABELS[d], NAMES[d]]
+		b.text = "%s\n%s" % I18n.a([LABELS[d], NAMES[d]])
 		b.custom_minimum_size = sz
 		b.focus_mode = Control.FOCUS_NONE
 		UIStyle.apply_button(b)

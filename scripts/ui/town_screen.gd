@@ -4,6 +4,7 @@ extends Control
 ## Building sprites are used as hover markers; the painted town_bg carries the world detail.
 ## Facility nameplates stay visible and open the facility. Party duty status sits in a bottom bar.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const BUILDINGS := [
 	{"id": "blacksmith", "tex": "res://assets/sprites/buildings/blacksmith.png", "pos": Vector2(150, 210), "hit": Vector2(120, 130), "label": Vector2(160, 285)},
 	{"id": "shop", "tex": "res://assets/sprites/buildings/shop.png", "pos": Vector2(110, 400), "hit": Vector2(120, 120), "label": Vector2(220, 455)},
@@ -49,6 +50,21 @@ func _ready() -> void:
 	GameState.state_changed.connect(_refresh_hud)
 	GameState.message_emitted.connect(_on_message)
 	_refresh_hud()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _toast != null:
+		_retranslate.call_deferred()
+
+
+## Buttons hold their key and follow by themselves. The rest is written again.
+func _retranslate() -> void:
+	for facility_id in _nameplates:
+		_nameplates[facility_id].text = UIStyle.facility_name(facility_id)
+	_toast.visible = false
+	_refresh_hud()
+	_layout_party_status() ## Also lays out the nameplates and redraws the party cells.
+	_layout_nameplates()
 
 
 func _process(delta: float) -> void:
@@ -282,25 +298,25 @@ func _build_hud() -> void:
 	row.add_child(spacer)
 
 	var map_btn := Button.new()
-	map_btn.text = "세계 지도"
+	map_btn.text = "COMMON_WORLD_MAP"
 	UIStyle.apply_button(map_btn)
 	map_btn.pressed.connect(func(): SceneRouter.go_world_map())
 	row.add_child(map_btn)
 
 	var save_btn := Button.new()
-	save_btn.text = "저장"
+	save_btn.text = "COMMON_SAVE"
 	UIStyle.apply_button(save_btn)
 	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
 	row.add_child(save_btn)
 
 	var settings_btn := Button.new()
-	settings_btn.text = "설정"
+	settings_btn.text = "COMMON_SETTINGS"
 	UIStyle.apply_button(settings_btn)
 	settings_btn.pressed.connect(func(): SceneRouter.go_settings(false))
 	row.add_child(settings_btn)
 
 	var title_btn := Button.new()
-	title_btn.text = "타이틀"
+	title_btn.text = "TOWN_TITLE"
 	UIStyle.apply_button(title_btn)
 	title_btn.pressed.connect(func():
 		GameState.save_game()
@@ -341,10 +357,10 @@ func _refresh_hud() -> void:
 	var vname := "엘더우드"
 	if world != null:
 		vname = str(world.get_meta("village_name_ko", vname))
-	_hud_guild.text = "%s · 길드: %s  Lv.%d" % [vname, GameState.guild_name, GameState.guild_level]
-	_hud_rep.text = "명성 %d" % GameState.reputation
-	_hud_gold.text = "골드 %s G" % _format_num(GameState.gold)
-	_hud_members.text = "길드원 %s" % GameState.member_count_text()
+	_hud_guild.text = tr("TOWN_GUILD_LV") % I18n.a([vname, GameState.guild_name, GameState.guild_level])
+	_hud_rep.text = tr("TOWN_FAME") % GameState.reputation
+	_hud_gold.text = tr("TOWN_GOLD_G") % I18n.a(_format_num(GameState.gold))
+	_hud_members.text = tr("TOWN_MEMBERS") % I18n.a(GameState.member_count_text())
 	_hud_time.text = GameState.time_text()
 	_refresh_party_status()
 
@@ -370,7 +386,7 @@ func _build_party_status() -> void:
 
 	_party_expand_btn = Button.new()
 	_party_expand_btn.name = "PartyStatusExpand"
-	_party_expand_btn.text = "파티 현황"
+	_party_expand_btn.text = "TOWN_PARTIES"
 	UIStyle.apply_button(_party_expand_btn)
 	_party_expand_btn.visible = false
 	_party_expand_btn.pressed.connect(_toggle_party_status)
@@ -492,7 +508,7 @@ func _refresh_party_status() -> void:
 
 	var fold := Button.new()
 	fold.name = "PartyStatusFold"
-	fold.text = "접기"
+	fold.text = tr("TOWN_FOLD")
 	UIStyle.apply_button(fold)
 	var fs := UIStyle.button_normal()
 	fs.content_margin_left = 8
@@ -513,7 +529,7 @@ func _refresh_party_status() -> void:
 
 
 func _fill_roomy_party_status(rows: Array, dense: bool) -> void:
-	var title := UIStyle.label("파티 현황", 22 if dense else 16, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label(tr("TOWN_PARTIES"), 22 if dense else 16, UIStyle.GOLD_BRIGHT)
 	title.name = "PartyStatusTitle"
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -531,7 +547,7 @@ func _fill_compact_party_status(parties: Array, dense: bool) -> void:
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
 	side.add_theme_constant_override("separation", -2)
 	_party_status_body.add_child(side)
-	var title := UIStyle.label("파티 %d" % parties.size(), 19 if dense else 13, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label(tr("TOWN_PARTIES_2") % parties.size(), 19 if dense else 13, UIStyle.GOLD_BRIGHT)
 	title.name = "PartyStatusTitle"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if UIStyle.ui_font_bold:
@@ -539,7 +555,7 @@ func _fill_compact_party_status(parties: Array, dense: bool) -> void:
 	side.add_child(title)
 	var standby := _standby_count()
 	if standby > 0:
-		var standby_label := UIStyle.label("대기 %d명" % standby, 17 if dense else 11, UIStyle.TEXT_DIM)
+		var standby_label := UIStyle.label(tr("TOWN_STANDBY") % standby, 17 if dense else 11, UIStyle.TEXT_DIM)
 		standby_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		side.add_child(standby_label)
 
@@ -556,20 +572,20 @@ func _fill_compact_party_status(parties: Array, dense: bool) -> void:
 		grid.add_child(_party_status_cell(row, dense, true))
 
 
-## [word, cell color] of what a party is doing now.
+## [word, cell color, id] of what a party is doing now.
 func _party_state(row: Dictionary) -> Array:
 	var pid := str(row.get("party_id", ""))
 	match str(row.get("status", "")):
 		"done":
-			return ["완료", Color(0.12, 0.28, 0.18)]
+			return [tr("TOWN_DONE"), Color(0.12, 0.28, 0.18), "done"]
 		"running":
-			return ["훈련", Color(0.14, 0.27, 0.48)] if GameState.is_party_training(pid) else ["업무", Color(0.42, 0.29, 0.08)]
+			return [tr("COMMON_TRAINING"), Color(0.14, 0.27, 0.48), "training"] if GameState.is_party_training(pid) else [tr("TOWN_DUTY"), Color(0.42, 0.29, 0.08), "duty"]
 		"expedition":
 			if GameState.active_hunt_id != "" or GameState.active_mission_quest_id != "":
-				return ["원정", Color(0.46, 0.17, 0.15)]
+				return [tr("TOWN_AWAY"), Color(0.46, 0.17, 0.15), "away"]
 	if pid != "" and GameState.is_mine_party(pid):
-		return ["채굴", Color(0.34, 0.20, 0.46)]
-	return ["대기", Color(0.15, 0.17, 0.25)]
+		return [tr("TOWN_MINING"), Color(0.34, 0.20, 0.46), "mining"]
+	return [tr("COMMON_STANDBY"), Color(0.15, 0.17, 0.25), "standby"]
 
 
 func _party_has_result(row: Dictionary) -> bool:
@@ -620,7 +636,7 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 		btn.flat = not compact ## A flat button hides its background color.
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.tooltip_text = "클릭해서 업무 결과 보기"
+		btn.tooltip_text = tr("TOWN_TAP_TO_SEE_THE_DUTY_RESULT")
 		btn.custom_minimum_size = Vector2(0, 40 if compact and dense else (26 if compact else (56 if dense else 44)))
 		var st := _party_cell_style(compact, true)
 		btn.add_theme_stylebox_override("normal", st)
@@ -707,7 +723,7 @@ func _party_cell_labels(name_text: String, detail: String, name_size: int, detai
 
 ## One line for a small cell: name · target · progress · time left.
 func _party_line_text(row: Dictionary) -> String:
-	return "%s · %s" % [str(row.get("label", "")).trim_prefix("제"), _party_detail_text(row, true)]
+	return "%s · %s" % I18n.a([str(row.get("label", "")).trim_prefix("제"), _party_detail_text(row, true)])
 
 
 ## Game time left as HH:MM.
@@ -723,7 +739,7 @@ func _mine_left_text(party_id: String) -> String:
 			continue
 		var workers := maxi(1, GameState.mine_parties_at(id).size())
 		var hours := ceili(GameState.castle_mine_remaining(id) / float(workers))
-		return _clock_text(hours * 60 - GameState.minute) if hours > 0 else "고갈"
+		return _clock_text(hours * 60 - GameState.minute) if hours > 0 else tr("TOWN_DEPLETED")
 	return ""
 
 
@@ -733,21 +749,22 @@ func _party_detail_text(row: Dictionary, compact: bool) -> String:
 	var target := str(row.get("target", ""))
 	var remaining := str(row.get("remaining", ""))
 	if status == "standby":
-		return "%s · %s" % [target, progress] if not compact else progress
+		return "%s · %s" % I18n.a([target, progress]) if not compact else progress
 	if status == "done":
-		return "완료 · 결과 보기"
+		return tr("COMMON_DONE_SEE_RESULT")
 	if compact:
 		var pid := str(row.get("party_id", ""))
-		var state := str(_party_state(row)[0])
-		match state:
-			"대기":
+		var now := _party_state(row)
+		var state := str(now[0])
+		match str(now[2]):
+			"standby":
 				return state
-			"훈련":
-				return "%s · %s" % [state, _clock_text(GameState.party_training_left_min(pid))]
-			"채굴":
+			"training":
+				return "%s · %s" % I18n.a([state, _clock_text(GameState.party_training_left_min(pid))])
+			"mining":
 				var mine_left := _mine_left_text(pid)
-				return state if mine_left == "" else "%s · %s" % [state, mine_left]
-			"업무":
+				return state if mine_left == "" else "%s · %s" % I18n.a([state, mine_left])
+			"duty":
 				remaining = _clock_text(int(GameState._party_by_id(pid).get("duty_left_min", 0)))
 	var bits: PackedStringArray = []
 	if target != "":
@@ -756,7 +773,7 @@ func _party_detail_text(row: Dictionary, compact: bool) -> String:
 		bits.append(progress)
 	if remaining != "":
 		bits.append(remaining)
-	return " · ".join(bits)
+	return I18n.join(" · ", bits)
 
 
 func _open_party_duty_result(party_id: String) -> void:

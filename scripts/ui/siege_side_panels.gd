@@ -4,6 +4,7 @@ class_name SiegeSidePanels
 ## Interactive left/right siege panels. Keeps package sizes; no combat AI.
 
 ## Left plate matches the supplied 864×1152 reference (3:4) inside the 776px column.
+const I18n = preload("res://scripts/core/i18n.gd")
 const LEFT_W := 356.0
 const RIGHT_W := 356.0
 const MAIN_H := 776.0
@@ -112,6 +113,7 @@ var set_lord_policy: Callable
 var _support_btns: Dictionary = {}
 var _policy_btns: Dictionary = {}
 var _member_title: Label
+var member_gate := ""
 var _member_empty: Label
 var _rainbow: Control
 
@@ -137,21 +139,21 @@ func _init_test_data() -> void:
 		"탑": {"atk": 0, "def": 10, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 5550, "gate_max": 5550},
 	}
 	buffs = {
-		"atk": {"name": "공격력 증가", "active": false, "desc": "아군 공격 +15%"},
-		"def": {"name": "방어력 증가", "active": false, "desc": "아군 방어 +10%"},
-		"rally": {"name": "전투 독려", "active": false, "desc": "사기 상승, 이동 속도 +5%"},
+		"atk": {"name": "SIEGE_ATTACK_UP", "active": false, "desc": "SIEGE_ALLIES_ATTACK_15"},
+		"def": {"name": "SIEGE_DEFENSE_UP", "active": false, "desc": "SIEGE_ALLIES_DEFENSE_10"},
+		"rally": {"name": "SIEGE_BATTLE_RALLY", "active": false, "desc": "SIEGE_MORALE_UP_MOVE_SPEED_5"},
 	}
 	## Battle tray is rebuilt from GameState.inventory (shop-bought + starter siege gear).
 	items = []
 	## Siege (attacker) menus map 1:1 to gate attack commands.
 	commands = {"서문": "공격", "중문": "공격", "동문": "공격"}
 	members = [
-		{"name": "마르크", "job": "tank", "job_name": "탱커", "hp": 820, "max_hp": 900, "mp": 120, "max_mp": 160, "level": 4, "cp": 220, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_tank.png"},
-		{"name": "레이나", "job": "dps", "job_name": "딜러", "hp": 540, "max_hp": 620, "mp": 90, "max_mp": 140, "level": 4, "cp": 210, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_dps.png"},
-		{"name": "카이", "job": "healer", "job_name": "힐러", "hp": 480, "max_hp": 560, "mp": 200, "max_mp": 260, "level": 3, "cp": 185, "state": "대기", "portrait": "res://assets/sprites/characters/portrait_healer.png"},
-		{"name": "린", "job": "mage", "job_name": "마법사", "hp": 210, "max_hp": 500, "mp": 180, "max_mp": 280, "level": 3, "cp": 190, "state": "부상", "portrait": "res://assets/sprites/characters/portrait_mage.png"},
-		{"name": "보린", "job": "tank", "job_name": "탱커", "hp": 760, "max_hp": 880, "mp": 100, "max_mp": 150, "level": 3, "cp": 175, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_tank.png"},
-		{"name": "세라", "job": "dps", "job_name": "딜러", "hp": 600, "max_hp": 640, "mp": 110, "max_mp": 160, "level": 3, "cp": 180, "state": "대기", "portrait": "res://assets/sprites/characters/portrait_dps.png"},
+		{"name": "마르크", "job": "tank", "job_name": tr("COMMON_TANK"), "hp": 820, "max_hp": 900, "mp": 120, "max_mp": 160, "level": 4, "cp": 220, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_tank.png"},
+		{"name": "레이나", "job": "dps", "job_name": tr("COMMON_DPS"), "hp": 540, "max_hp": 620, "mp": 90, "max_mp": 140, "level": 4, "cp": 210, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_dps.png"},
+		{"name": "카이", "job": "healer", "job_name": tr("COMMON_HEALER"), "hp": 480, "max_hp": 560, "mp": 200, "max_mp": 260, "level": 3, "cp": 185, "state": "대기", "portrait": "res://assets/sprites/characters/portrait_healer.png"},
+		{"name": "린", "job": "mage", "job_name": tr("COMMON_MAGE"), "hp": 210, "max_hp": 500, "mp": 180, "max_mp": 280, "level": 3, "cp": 190, "state": "부상", "portrait": "res://assets/sprites/characters/portrait_mage.png"},
+		{"name": "보린", "job": "tank", "job_name": tr("COMMON_TANK"), "hp": 760, "max_hp": 880, "mp": 100, "max_mp": 150, "level": 3, "cp": 175, "state": "전투 중", "portrait": "res://assets/sprites/characters/portrait_tank.png"},
+		{"name": "세라", "job": "dps", "job_name": tr("COMMON_DPS"), "hp": 600, "max_hp": 640, "mp": 110, "max_mp": 160, "level": 3, "cp": 180, "state": "대기", "portrait": "res://assets/sprites/characters/portrait_dps.png"},
 	]
 
 
@@ -353,7 +355,7 @@ func _make_faction_card(side: String, title: String, icon_path: String, accent: 
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var n_lbl := UIStyle.label("0명", 10, COL_DIM)
+	var n_lbl := UIStyle.label("SIEGE_0", 10, COL_DIM)
 	n_lbl.name = "Count"
 	head.add_child(n_lbl)
 
@@ -426,7 +428,7 @@ func _make_gate_attack_btn(gate_name: String) -> Control:
 	icon.texture = _load_tex(str(GATE_ATTACK_ICON.get(gate_name, ICON_GATE)))
 	col.add_child(icon)
 
-	var lbl := UIStyle.label("%s공격" % Zones.display_name(gate_name), 11, COL_GOLD)
+	var lbl := UIStyle.label(tr("SIEGE_ATTACK") % I18n.t("SIEGE_SHORT_%s" % str({"서문": "WEST", "중문": "SOUTH", "동문": "EAST"}[gate_name])), 11, COL_GOLD)
 	lbl.name = "Label"
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(lbl)
@@ -462,7 +464,7 @@ func _on_gate_attack_pressed(gate_name: String) -> void:
 		opt.set_block_signals(false)
 	_refresh_gate_row(gate_name)
 	_on_gate_clicked(gate_name)
-	toast.call("%s공격 지시" % Zones.display_name(gate_name))
+	toast.call(tr("SIEGE_ORDERED_ATTACK") % I18n.a(Zones.display_name(gate_name)))
 
 
 func _make_buff_btn(buff_id: String) -> Button:
@@ -594,7 +596,7 @@ func _mount_lord_controls(shell: Control) -> void:
 	panel.add_theme_stylebox_override("panel", bg)
 	shell.add_child(panel)
 
-	_lord_heading(panel, "군주 지원", 1)
+	_lord_heading(panel, "SIEGE_LORD_SUPPORT", 1)
 	var icons := {"서문": "west", "중문": "south", "동문": "east"}
 	var w := (panel.size.x - 12.0 - 12.0) / 3.0
 	var i := 0
@@ -610,7 +612,8 @@ func _mount_lord_controls(shell: Control) -> void:
 		icon.texture = _load_tex("res://assets/icons/siege/lord_support_%s.png" % icons[g])
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(icon)
-		var l := UIStyle.label(Zones.display_name(g), 18, COL_TEXT)
+		## Short name: the button is narrow. The label translates the key itself.
+		var l := UIStyle.label("SIEGE_SHORT_%s" % str(icons[g]).to_upper(), 18, COL_TEXT)
 		l.position = Vector2(47, 0)
 		l.size = Vector2(w - 50, 48)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -619,16 +622,15 @@ func _mount_lord_controls(shell: Control) -> void:
 		if UIStyle.ui_font_bold != null:
 			l.add_theme_font_override("font", UIStyle.ui_font_bold)
 		b.add_child(l)
-		b.tooltip_text = "%s으로 군주를 이동해 지원합니다." % Zones.display_name(g)
 		b.pressed.connect(_on_lord_support_pressed.bind(g))
 		_support_btns[g] = b
 		i += 1
 
-	_lord_heading(panel, "군주 방침", 86)
+	_lord_heading(panel, "SIEGE_LORD_POLICY", 86)
 	var pw := panel.size.x - 12.0
 	var policies := [
-		["attack", "전진공격", "직접 공격 · 전사 가능"],
-		["rear", "후방지휘", "공격 +25% · 피해 -15%"],
+		["attack", "SIEGE_CHARGE", "SIEGE_FIGHTS_CAN_FALL"],
+		["rear", "SIEGE_COMMAND", "SIEGE_ATK_25_DMG_15"],
 	]
 	for j in policies.size():
 		var policy: Array = policies[j]
@@ -650,10 +652,21 @@ func _mount_lord_controls(shell: Control) -> void:
 		desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(desc)
-		b.tooltip_text = "%s: %s" % [str(policy[1]), str(policy[2])]
 		b.pressed.connect(_on_lord_policy_pressed.bind(id))
 		_policy_btns[id] = b
+	retranslate()
 	_refresh_lord_controls()
+
+
+## Tooltips built from parts cannot translate themselves.
+func retranslate() -> void:
+	for g in _support_btns:
+		_support_btns[g].tooltip_text = tr("SIEGE_MOVE_THE_LORD_TO_THE_TO") % I18n.a(Zones.display_name(g))
+	for policy in [["attack", "SIEGE_CHARGE", "SIEGE_FIGHTS_CAN_FALL"], ["rear", "SIEGE_COMMAND", "SIEGE_ATK_25_DMG_15"]]:
+		if _policy_btns.has(policy[0]):
+			_policy_btns[policy[0]].tooltip_text = "%s: %s" % I18n.a([policy[1], policy[2]])
+	for id in _buff_btns:
+		_refresh_buff_btn(id)
 
 
 func _on_lord_support_pressed(gate_name: String) -> void:
@@ -670,14 +683,14 @@ func _on_lord_policy_pressed(policy: String) -> void:
 		AudioManager.play_ui_click()
 	if set_lord_policy.is_valid():
 		if not bool(set_lord_policy.call(policy)):
-			toast.call("지금은 군주 방침을 바꿀 수 없습니다.")
+			toast.call(tr("SIEGE_YOU_CANT_CHANGE_THE_LORDS_POLICY"))
 			return
 	lord_policy = policy
 	_refresh_lord_controls()
 	if policy == "attack":
-		toast.call("군주 방침: 전진공격 — 적 멤버를 직접 공격합니다.")
+		toast.call(tr("SIEGE_LORD_POLICY_CHARGE_ATTACKS_ENEMY_MEMBERS"))
 	else:
-		toast.call("군주 방침: 후방지휘 — 후방에서 같은 성문의 아군에게 버프를 줍니다.")
+		toast.call(tr("SIEGE_LORD_POLICY_COMMAND_BUFFS_ALLIES_AT"))
 
 
 func _refresh_lord_controls() -> void:
@@ -717,7 +730,7 @@ func _mount_item_grid(shell: Control) -> void:
 	cover.add_child(box)
 	cover.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var title := UIStyle.label("전투 아이템", 15, COL_GOLD)
+	var title := UIStyle.label("COMMON_BATTLE_ITEMS", 15, COL_GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
@@ -902,7 +915,7 @@ func _cover_right_lower(shell: Control) -> void:
 
 
 func _build_right_gates(shell: Control) -> void:
-	var title := UIStyle.label("성문·탑 HP", 15, COL_GOLD)
+	var title := UIStyle.label("SIEGE_GATE_TOWER_HP", 15, COL_GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place_on_right(shell, title, Rect2(20, 252, 488, 24))
 	var ys := [280.0, 318.0, 356.0, 394.0]
@@ -944,13 +957,13 @@ func _set_all_commands(cmd: String) -> void:
 				opt.select(i)
 				break
 		opt.set_block_signals(false)
-	toast.call("전 성문 지휘 → %s" % cmd)
+	toast.call(tr("SIEGE_ALL_GATES") % I18n.a(cmd))
 	if changed and speech_command.is_valid():
 		speech_command.call("", cmd, true)
 
 
 func _build_right_members(shell: Control) -> void:
-	var title := UIStyle.label("길드원 상태", 13, COL_GOLD)
+	var title := UIStyle.label("SIEGE_MEMBER_STATUS", 13, COL_GOLD)
 	_member_title = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -966,7 +979,7 @@ func _build_right_members(shell: Control) -> void:
 	_member_grid.position = grid_rect.position
 	_member_grid.size = grid_rect.size
 	shell.add_child(_member_grid)
-	_member_empty = UIStyle.label("이 성문에 배치된 길드원이 없습니다.", 17, COL_TEXT)
+	_member_empty = UIStyle.label("SIEGE_NO_MEMBERS_AT_THIS_GATE", 17, COL_TEXT)
 	_member_empty.position = grid_rect.position + Vector2(0, 12)
 	_member_empty.size = Vector2(grid_rect.size.x, 30)
 	_member_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1000,12 +1013,12 @@ func _build_right_members(shell: Control) -> void:
 	shell.add_child(_detail_panel)
 	var dvb := VBoxContainer.new()
 	_detail_panel.add_child(dvb)
-	dvb.add_child(UIStyle.label("캐릭터 상세", 12, COL_GOLD))
+	dvb.add_child(UIStyle.label("SIEGE_CHARACTER_DETAILS", 12, COL_GOLD))
 	_detail_body = UIStyle.label("", 11, COL_TEXT)
 	_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dvb.add_child(_detail_body)
 	var close_b := Button.new()
-	close_b.text = "닫기"
+	close_b.text = "COMMON_CLOSE"
 	close_b.custom_minimum_size = Vector2(0, 26)
 	UIStyle.apply_button(close_b)
 	close_b.pressed.connect(func(): _detail_panel.visible = false)
@@ -1032,7 +1045,7 @@ func _place_dot(dot: ColorRect, plate_pos: Vector2) -> void:
 func _make_hp_row(gate_name: String) -> Control:
 	var host_row := HBoxContainer.new()
 	host_row.add_theme_constant_override("separation", 6)
-	var name_lbl := UIStyle.label(Zones.display_name(gate_name), 13, COL_TEXT)
+	var name_lbl := UIStyle.label(Zones.name_key(gate_name), 13, COL_TEXT)
 	name_lbl.custom_minimum_size = Vector2(40, 0)
 	host_row.add_child(name_lbl)
 	var count_lbl := UIStyle.label("0/0", 11, COL_DIM)
@@ -1106,7 +1119,7 @@ func _set_hp_gauge(row: Control, node_name: String, cur: float, mx: float) -> vo
 func _make_command_row(gate_name: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
-	row.add_child(UIStyle.label(Zones.display_name(gate_name), 11, COL_TEXT))
+	row.add_child(UIStyle.label(Zones.name_key(gate_name), 11, COL_TEXT))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
@@ -1124,7 +1137,7 @@ func _make_command_row(gate_name: String) -> Control:
 	opt.item_selected.connect(func(idx: int): _on_command_selected(gate_name, opt.get_item_text(idx)))
 	row.add_child(opt)
 	var lord_btn := Button.new()
-	lord_btn.text = "군주"
+	lord_btn.text = "COMMON_LORD_2"
 	lord_btn.custom_minimum_size = Vector2(40, 26)
 	lord_btn.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(lord_btn)
@@ -1140,8 +1153,9 @@ func _make_command_row(gate_name: String) -> Control:
 
 
 func set_member_gate(gate: String) -> void:
+	member_gate = gate
 	if _member_title != null:
-		var next := "길드원 상태 (%s)" % Zones.display_name(gate)
+		var next := tr("SIEGE_MEMBER_STATUS_2") % I18n.a(Zones.display_name(gate))
 		if _member_title.text != next and _detail_panel != null:
 			_detail_panel.visible = false
 		_member_title.text = next
@@ -1207,7 +1221,7 @@ func _update_member_cell(host_cell: Node, idx: int) -> void:
 	if btn != null:
 		btn.visible = fallen
 		btn.disabled = not bool(m.get("can_replace", false))
-		btn.text = "교체됨" if bool(m.get("replaced", false)) else "교체하기"
+		btn.text = tr("SIEGE_SWAPPED") if bool(m.get("replaced", false)) else tr("SIEGE_SWAP")
 
 
 func _set_bar_value(host_cell: Node, bar_name: String, cur: float, mx: float) -> void:
@@ -1319,7 +1333,7 @@ func _make_member_cell(idx: int) -> Control:
 		## Overlay the bars so the compact 3×6 cell still shows 교체하기.
 		var b := Button.new()
 		b.name = "ReplaceBtn"
-		b.text = "교체됨" if bool(m.get("replaced", false)) else "교체하기"
+		b.text = tr("SIEGE_SWAPPED") if bool(m.get("replaced", false)) else tr("SIEGE_SWAP")
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_filter = Control.MOUSE_FILTER_STOP
 		b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -1410,7 +1424,7 @@ func set_lord_gate(gate: String) -> void:
 		var b: Button = _lord_btns[g]
 		if b == null:
 			continue
-		b.text = "군주●" if str(g) == gate else "군주"
+		b.text = "SIEGE_LORD_2" if str(g) == gate else "COMMON_LORD_2"
 
 
 func move_faction_dots(atk_plate: Vector2, def_plate: Vector2, lord_plate: Vector2) -> void:
@@ -1484,7 +1498,7 @@ func _refresh_one_faction_card(side: String, _accent: Color) -> void:
 	if hp_lbl:
 		hp_lbl.text = "%d / %d" % [int(round(hp)), int(round(maxf(mx, hp)))]
 	if n_lbl:
-		n_lbl.text = "%d명" % n
+		n_lbl.text = tr("COMMON_MEMBERS") % n
 	if bar:
 		var ceiling := maxf(mx, hp)
 		bar.value = 0.0 if ceiling <= 0.01 else clampf(hp / ceiling, 0.0, 1.0) * 100.0
@@ -1581,7 +1595,7 @@ func _refresh_buff_btn(buff_id: String) -> void:
 		return
 	var info: Dictionary = buffs[buff_id]
 	var on := bool(info.get("active", false))
-	b.tooltip_text = "%s%s" % [str(info.get("name", "")), " (활성)" if on else ""]
+	b.tooltip_text = "%s%s" % I18n.a([str(info.get("name", "")), tr("SIEGE_ACTIVE") if on else ""])
 	b.modulate = Color(1.15, 1.05, 0.75) if on else Color(1, 1, 1)
 
 
@@ -1630,9 +1644,9 @@ func _on_gate_clicked(gate_name: String) -> void:
 		if camera_goto.is_valid():
 			camera_goto.call(focus)
 	var g: Dictionary = gates.get(gate_name, {})
-	toast.call("군주가 %s에 나타났습니다 — 공격 %d / 수비 %d" % [
+	toast.call(tr("SIEGE_THE_LORD_APPEARS_AT_ATTACKERS_DEFENDERS") % I18n.a([
 		Zones.display_name(gate_name), int(g.get("atk", 0)), int(g.get("def", 0)),
-	])
+	]))
 
 
 func _on_buff_clicked(buff_id: String) -> void:
@@ -1644,7 +1658,7 @@ func _on_buff_clicked(buff_id: String) -> void:
 	_refresh_buff_btn(buff_id)
 	var info: Dictionary = buffs[buff_id]
 	var on := bool(info.get("active", false))
-	toast.call("%s %s" % [str(info.get("name", "")), "활성화" if on else "해제"])
+	toast.call("%s %s" % I18n.a([str(info.get("name", "")), tr("SIEGE_ON_2") if on else tr("COMMON_REMOVE")]))
 	if on and speech_buff.is_valid():
 		speech_buff.call(buff_id)
 
@@ -1657,13 +1671,13 @@ func _on_item_clicked(idx: int) -> void:
 	var it: Dictionary = items[idx]
 	var count := int(it.get("count", 0))
 	if count <= 0:
-		toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
+		toast.call(tr("SIEGE_YOU_HAVE_NO") % I18n.a(str(it.get("name", ""))))
 		return
 	var iid := str(it.get("id", ""))
 	if use_item.is_valid():
 		var res: Dictionary = use_item.call(iid)
 		if not bool(res.get("ok", false)):
-			toast.call(str(res.get("reason", "사용할 수 없습니다.")))
+			toast.call(str(res.get("reason", tr("SIEGE_CANT_BE_USED"))))
 			return
 		if GameState != null:
 			it["count"] = GameState.inventory_qty(iid)
@@ -1671,18 +1685,18 @@ func _on_item_clicked(idx: int) -> void:
 			it["count"] = maxi(0, count - 1)
 		items[idx] = it
 		_refresh_item_btn(idx)
-		toast.call(str(res.get("message", "%s 사용" % str(it.get("name", "")))))
+		toast.call(str(res.get("message", tr("SIEGE_USED") % I18n.a(str(it.get("name", ""))))))
 		return
 	if bool(it.get("inventory", false)) and GameState != null:
 		if not GameState.remove_item(iid, 1):
-			toast.call("%s 보유 수량이 없습니다." % str(it.get("name", "")))
+			toast.call(tr("SIEGE_YOU_HAVE_NO") % I18n.a(str(it.get("name", ""))))
 			return
 		it["count"] = GameState.inventory_qty(iid)
 	else:
 		it["count"] = count - 1
 	items[idx] = it
 	_refresh_item_btn(idx)
-	toast.call("%s 사용 (−1, 남은 수량 %d)" % [str(it.get("name", "")), int(it.get("count", 0))])
+	toast.call(tr("SIEGE_USED_1_LEFT") % I18n.a([str(it.get("name", "")), int(it.get("count", 0))]))
 
 
 func engage_all_gates() -> void:
@@ -1706,7 +1720,7 @@ func _on_command_selected(gate_name: String, cmd: String) -> void:
 		AudioManager.play_ui_click()
 	var changed := str(commands.get(gate_name, "")) != cmd
 	commands[gate_name] = cmd
-	toast.call("%s 지휘 → %s" % [Zones.display_name(gate_name), cmd])
+	toast.call(tr("SIEGE_ORDERS") % I18n.a([Zones.display_name(gate_name), cmd]))
 	if changed and speech_command.is_valid():
 		speech_command.call(gate_name, cmd, false)
 
@@ -1719,7 +1733,7 @@ func _on_replace_pressed(source_id: String) -> void:
 	if replace_member.is_valid():
 		replace_member.call(source_id)
 	elif toast.is_valid():
-		toast.call("교체할 수 없습니다")
+		toast.call(tr("COMMON_CANT_SWAP"))
 
 
 func _on_member_clicked(idx: int) -> void:
@@ -1728,7 +1742,7 @@ func _on_member_clicked(idx: int) -> void:
 	if idx < 0 or idx >= members.size():
 		return
 	var m: Dictionary = members[idx]
-	_detail_body.text = "%s\n직업 아이콘 · %s\nLv.%d  CP %d\nHP %d/%d\nMP %d/%d\n상태: %s" % [
+	_detail_body.text = tr("SIEGE_JOB_LV_CP_HP_MP_STATUS") % I18n.a([
 		str(m.get("name", "")),
 		str(m.get("job_name", UIStyle.job_name(str(m.get("job", ""))))),
 		int(m.get("level", 1)),
@@ -1738,9 +1752,9 @@ func _on_member_clicked(idx: int) -> void:
 		int(m.get("mp", 0)),
 		int(m.get("max_mp", 0)),
 		str(m.get("state", "")),
-	]
+	])
 	_detail_panel.visible = true
-	toast.call("%s 상세 정보" % str(m.get("name", "")))
+	toast.call(tr("SIEGE_DETAILS") % I18n.a(str(m.get("name", ""))))
 
 
 func _on_minimap_gui_input(event: InputEvent) -> void:
