@@ -51,7 +51,7 @@ func _add_recruits(gs: Node, count: int) -> void:
 func _party_snapshot(gs: Node) -> Dictionary:
 	var snap := {}
 	for pid in gs.call("list_guild_party_ids"):
-		snap[str(pid)] = (gs.call("get_guild_party", str(pid)) as Array).duplicate()
+		snap[str(pid)] = (gs.call("get_guild_party_slots", str(pid)) as Array).duplicate()
 	return snap
 
 
@@ -95,13 +95,13 @@ func _run() -> void:
 	else:
 		var kept_fill := true
 		for pid_fill in snap.keys():
-			var now_fill: Array = gs.call("get_guild_party", str(pid_fill))
+			var now_fill: Array = gs.call("get_guild_party_slots", str(pid_fill))
 			var old_fill: Array = snap[pid_fill]
 			if now_fill.size() < old_fill.size():
 				kept_fill = false
 				break
 			for i_fill in old_fill.size():
-				if str(now_fill[i_fill]) != str(old_fill[i_fill]):
+				if str(old_fill[i_fill]) != "" and str(now_fill[i_fill]) != str(old_fill[i_fill]):
 					kept_fill = false
 					break
 		if not kept_fill:
@@ -122,13 +122,13 @@ func _run() -> void:
 	else:
 		var kept := true
 		for pid in snap.keys():
-			var now: Array = gs.call("get_guild_party", str(pid))
+			var now: Array = gs.call("get_guild_party_slots", str(pid))
 			var old: Array = snap[pid]
 			if now.size() < old.size():
 				kept = false
 				break
 			for i in old.size():
-				if str(now[i]) != str(old[i]):
+				if str(old[i]) != "" and str(now[i]) != str(old[i]):
 					kept = false
 					break
 		var party_n2 := (gs.call("list_guild_party_ids") as Array).size()
@@ -259,12 +259,12 @@ func _run() -> void:
 		var moved := false
 		for pid_keep in before_auto.keys():
 			var kept_ids: Array = before_auto[pid_keep]
-			var now_ids: Array = gs.call("get_guild_party", str(pid_keep))
+			var now_ids: Array = gs.call("get_guild_party_slots", str(pid_keep))
 			if now_ids.size() < kept_ids.size():
 				moved = true
 				break
 			for keep_i in kept_ids.size():
-				if str(now_ids[keep_i]) != str(kept_ids[keep_i]):
+				if str(kept_ids[keep_i]) != "" and str(now_ids[keep_i]) != str(kept_ids[keep_i]):
 					moved = true
 					break
 		if moved:
