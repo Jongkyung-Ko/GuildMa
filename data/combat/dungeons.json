@@ -136,13 +136,19 @@
       "rec_level_max": 12,
       "boss_level": 12,
       "boss_id": "fenrir",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_fenrir",
+          "boss_id": "fenrir",
+          "label": "중층 보스 · 서리송곳니 펜리르"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_fenrir",
           "boss_id": "fenrir",
-          "label": "최종 보스 · 서리송곳니 펜리르"
+          "label": "최종 보스 · 심층 서리송곳니 펜리르"
         }
       },
       "floors": {
@@ -168,6 +174,50 @@
           "enemies": [
             "boss_fenrir"
           ],
+          "boss": "mid",
+          "boss_id": "fenrir"
+        },
+        "4": {
+          "name": "깊은 서리굴",
+          "difficulty": 13,
+          "level_offset": 2,
+          "enemies": [
+            "elite_field_rat_pack",
+            "elite_forest_goblin",
+            "field_rat_pack"
+          ]
+        },
+        "5": {
+          "name": "얼어붙은 사냥터",
+          "difficulty": 14,
+          "level_offset": 4,
+          "enemies": [
+            "elite_field_rat_pack",
+            "elite_forest_goblin",
+            "elite_field_rat_pack"
+          ]
+        },
+        "6": {
+          "name": "빙하의 경계실",
+          "difficulty": 15,
+          "level_offset": 6,
+          "enemies": [
+            "elite_field_rat_pack",
+            "elite_forest_goblin",
+            "elite_field_rat_pack",
+            "elite_forest_goblin"
+          ]
+        },
+        "7": {
+          "name": "서리송곳니 심층 성소",
+          "difficulty": 16,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_fenrir",
+            "elite_field_rat_pack",
+            "elite_forest_goblin"
+          ],
           "boss": "final",
           "boss_id": "fenrir"
         }
@@ -183,13 +233,19 @@
       "rec_level_max": 24,
       "boss_level": 24,
       "boss_id": "malkav",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_malkav",
+          "boss_id": "malkav",
+          "label": "중층 보스 · 홍염의 바르가스"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_malkav",
           "boss_id": "malkav",
-          "label": "최종 보스 · 홍염의 바르가스"
+          "label": "최종 보스 · 심층 홍염의 바르가스"
         }
       },
       "floors": {
@@ -215,6 +271,50 @@
           "enemies": [
             "boss_malkav"
           ],
+          "boss": "mid",
+          "boss_id": "malkav"
+        },
+        "4": {
+          "name": "깊은 화염 회랑",
+          "difficulty": 25,
+          "level_offset": 2,
+          "enemies": [
+            "elite_swamp_wolf",
+            "elite_shell_warrior",
+            "swamp_wolf"
+          ]
+        },
+        "5": {
+          "name": "잿빛 제사장실",
+          "difficulty": 26,
+          "level_offset": 4,
+          "enemies": [
+            "elite_swamp_wolf",
+            "elite_shell_warrior",
+            "elite_swamp_wolf"
+          ]
+        },
+        "6": {
+          "name": "홍염의 경계실",
+          "difficulty": 27,
+          "level_offset": 6,
+          "enemies": [
+            "elite_swamp_wolf",
+            "elite_shell_warrior",
+            "elite_swamp_wolf",
+            "elite_shell_warrior"
+          ]
+        },
+        "7": {
+          "name": "홍염 심층 제단",
+          "difficulty": 28,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_malkav",
+            "elite_swamp_wolf",
+            "elite_shell_warrior"
+          ],
           "boss": "final",
           "boss_id": "malkav"
         }
@@ -230,13 +330,19 @@
       "rec_level_max": 36,
       "boss_level": 36,
       "boss_id": "malachi",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_malachi",
+          "boss_id": "malachi",
+          "label": "중층 보스 · 망자의 대현자 모르그"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_malachi",
           "boss_id": "malachi",
-          "label": "최종 보스 · 망자의 대현자 모르그"
+          "label": "최종 보스 · 심층 망자의 대현자 모르그"
         }
       },
       "floors": {
@@ -262,6 +368,50 @@
           "enemies": [
             "boss_malachi"
           ],
+          "boss": "mid",
+          "boss_id": "malachi"
+        },
+        "4": {
+          "name": "금지된 서고",
+          "difficulty": 37,
+          "level_offset": 2,
+          "enemies": [
+            "elite_ruin_wraith",
+            "elite_black_iron_orc",
+            "ruin_wraith"
+          ]
+        },
+        "5": {
+          "name": "망령의 열람실",
+          "difficulty": 38,
+          "level_offset": 4,
+          "enemies": [
+            "elite_ruin_wraith",
+            "elite_black_iron_orc",
+            "elite_ruin_wraith"
+          ]
+        },
+        "6": {
+          "name": "봉인된 경계실",
+          "difficulty": 39,
+          "level_offset": 6,
+          "enemies": [
+            "elite_ruin_wraith",
+            "elite_black_iron_orc",
+            "elite_ruin_wraith",
+            "elite_black_iron_orc"
+          ]
+        },
+        "7": {
+          "name": "대현자 심층 서고",
+          "difficulty": 40,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_malachi",
+            "elite_ruin_wraith",
+            "elite_black_iron_orc"
+          ],
           "boss": "final",
           "boss_id": "malachi"
         }
@@ -277,13 +427,19 @@
       "rec_level_max": 48,
       "boss_level": 48,
       "boss_id": "gorgon",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_gorgon",
+          "boss_id": "gorgon",
+          "label": "중층 보스 · 고대수 키클로트"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_gorgon",
           "boss_id": "gorgon",
-          "label": "최종 보스 · 고대수 키클로트"
+          "label": "최종 보스 · 심층 고대수 키클로트"
         }
       },
       "floors": {
@@ -309,6 +465,50 @@
           "enemies": [
             "boss_gorgon"
           ],
+          "boss": "mid",
+          "boss_id": "gorgon"
+        },
+        "4": {
+          "name": "깊은 뿌리 동굴",
+          "difficulty": 49,
+          "level_offset": 2,
+          "enemies": [
+            "elite_desert_raider",
+            "elite_sand_tracker",
+            "desert_raider"
+          ]
+        },
+        "5": {
+          "name": "고대 수액실",
+          "difficulty": 50,
+          "level_offset": 4,
+          "enemies": [
+            "elite_desert_raider",
+            "elite_sand_tracker",
+            "elite_desert_raider"
+          ]
+        },
+        "6": {
+          "name": "뿌리의 경계실",
+          "difficulty": 51,
+          "level_offset": 6,
+          "enemies": [
+            "elite_desert_raider",
+            "elite_sand_tracker",
+            "elite_desert_raider",
+            "elite_sand_tracker"
+          ]
+        },
+        "7": {
+          "name": "고대수 심층 심부",
+          "difficulty": 52,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_gorgon",
+            "elite_desert_raider",
+            "elite_sand_tracker"
+          ],
           "boss": "final",
           "boss_id": "gorgon"
         }
@@ -324,13 +524,19 @@
       "rec_level_max": 60,
       "boss_level": 60,
       "boss_id": "lilith",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_lilith",
+          "boss_id": "lilith",
+          "label": "중층 보스 · 유혹의 세라피나"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_lilith",
           "boss_id": "lilith",
-          "label": "최종 보스 · 유혹의 세라피나"
+          "label": "최종 보스 · 심층 유혹의 세라피나"
         }
       },
       "floors": {
@@ -356,6 +562,50 @@
           "enemies": [
             "boss_lilith"
           ],
+          "boss": "mid",
+          "boss_id": "lilith"
+        },
+        "4": {
+          "name": "핏빛 지하 회랑",
+          "difficulty": 61,
+          "level_offset": 2,
+          "enemies": [
+            "elite_flame_lizard",
+            "elite_ember_shaman",
+            "flame_lizard"
+          ]
+        },
+        "5": {
+          "name": "혈월의 예배실",
+          "difficulty": 62,
+          "level_offset": 4,
+          "enemies": [
+            "elite_flame_lizard",
+            "elite_ember_shaman",
+            "elite_flame_lizard"
+          ]
+        },
+        "6": {
+          "name": "혈월의 경계실",
+          "difficulty": 63,
+          "level_offset": 6,
+          "enemies": [
+            "elite_flame_lizard",
+            "elite_ember_shaman",
+            "elite_flame_lizard",
+            "elite_ember_shaman"
+          ]
+        },
+        "7": {
+          "name": "혈월 심층 성소",
+          "difficulty": 64,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_lilith",
+            "elite_flame_lizard",
+            "elite_ember_shaman"
+          ],
           "boss": "final",
           "boss_id": "lilith"
         }
@@ -371,13 +621,19 @@
       "rec_level_max": 72,
       "boss_level": 72,
       "boss_id": "bone_golem",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_bone_golem",
+          "boss_id": "bone_golem",
+          "label": "중층 보스 · 묘지의 거신 바르둠"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_bone_golem",
           "boss_id": "bone_golem",
-          "label": "최종 보스 · 묘지의 거신 바르둠"
+          "label": "최종 보스 · 심층 묘지의 거신 바르둠"
         }
       },
       "floors": {
@@ -403,6 +659,50 @@
           "enemies": [
             "boss_bone_golem"
           ],
+          "boss": "mid",
+          "boss_id": "bone_golem"
+        },
+        "4": {
+          "name": "깊은 백골 통로",
+          "difficulty": 73,
+          "level_offset": 2,
+          "enemies": [
+            "elite_abyss_lurker",
+            "elite_abyss_priest",
+            "abyss_lurker"
+          ]
+        },
+        "5": {
+          "name": "거신의 무기고",
+          "difficulty": 74,
+          "level_offset": 4,
+          "enemies": [
+            "elite_abyss_lurker",
+            "elite_abyss_priest",
+            "elite_abyss_lurker"
+          ]
+        },
+        "6": {
+          "name": "납골당 경계실",
+          "difficulty": 75,
+          "level_offset": 6,
+          "enemies": [
+            "elite_abyss_lurker",
+            "elite_abyss_priest",
+            "elite_abyss_lurker",
+            "elite_abyss_priest"
+          ]
+        },
+        "7": {
+          "name": "거신 심층 묘실",
+          "difficulty": 76,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_bone_golem",
+            "elite_abyss_lurker",
+            "elite_abyss_priest"
+          ],
           "boss": "final",
           "boss_id": "bone_golem"
         }
@@ -418,13 +718,19 @@
       "rec_level_max": 84,
       "boss_level": 84,
       "boss_id": "behemoth",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_behemoth",
+          "boss_id": "behemoth",
+          "label": "중층 보스 · 강철엄니 그라모크"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_behemoth",
           "boss_id": "behemoth",
-          "label": "최종 보스 · 강철엄니 그라모크"
+          "label": "최종 보스 · 심층 강철엄니 그라모크"
         }
       },
       "floors": {
@@ -450,6 +756,50 @@
           "enemies": [
             "boss_behemoth"
           ],
+          "boss": "mid",
+          "boss_id": "behemoth"
+        },
+        "4": {
+          "name": "심층 철광 갱도",
+          "difficulty": 85,
+          "level_offset": 2,
+          "enemies": [
+            "elite_ancient_war_golem",
+            "elite_cursed_knight",
+            "ancient_war_golem"
+          ]
+        },
+        "5": {
+          "name": "강철 용광로실",
+          "difficulty": 86,
+          "level_offset": 4,
+          "enemies": [
+            "elite_ancient_war_golem",
+            "elite_cursed_knight",
+            "elite_ancient_war_golem"
+          ]
+        },
+        "6": {
+          "name": "갱도 경계실",
+          "difficulty": 87,
+          "level_offset": 6,
+          "enemies": [
+            "elite_ancient_war_golem",
+            "elite_cursed_knight",
+            "elite_ancient_war_golem",
+            "elite_cursed_knight"
+          ]
+        },
+        "7": {
+          "name": "강철엄니 심층 요새",
+          "difficulty": 88,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_behemoth",
+            "elite_ancient_war_golem",
+            "elite_cursed_knight"
+          ],
           "boss": "final",
           "boss_id": "behemoth"
         }
@@ -465,13 +815,19 @@
       "rec_level_max": 96,
       "boss_level": 96,
       "boss_id": "vorak",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_vorak",
+          "boss_id": "vorak",
+          "label": "중층 보스 · 칠흑군주 아자르"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_vorak",
           "boss_id": "vorak",
-          "label": "최종 보스 · 칠흑군주 아자르"
+          "label": "최종 보스 · 심층 칠흑군주 아자르"
         }
       },
       "floors": {
@@ -497,6 +853,50 @@
           "enemies": [
             "boss_vorak"
           ],
+          "boss": "mid",
+          "boss_id": "vorak"
+        },
+        "4": {
+          "name": "칠흑 지하 회랑",
+          "difficulty": 97,
+          "level_offset": 2,
+          "enemies": [
+            "elite_storm_wyvern",
+            "elite_chaos_sorcerer",
+            "storm_wyvern"
+          ]
+        },
+        "5": {
+          "name": "어둠의 병영실",
+          "difficulty": 98,
+          "level_offset": 4,
+          "enemies": [
+            "elite_storm_wyvern",
+            "elite_chaos_sorcerer",
+            "elite_storm_wyvern"
+          ]
+        },
+        "6": {
+          "name": "성채 경계실",
+          "difficulty": 99,
+          "level_offset": 6,
+          "enemies": [
+            "elite_storm_wyvern",
+            "elite_chaos_sorcerer",
+            "elite_storm_wyvern",
+            "elite_chaos_sorcerer"
+          ]
+        },
+        "7": {
+          "name": "칠흑 심층 옥좌",
+          "difficulty": 100,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_vorak",
+            "elite_storm_wyvern",
+            "elite_chaos_sorcerer"
+          ],
           "boss": "final",
           "boss_id": "vorak"
         }
@@ -512,13 +912,19 @@
       "rec_level_max": 100,
       "boss_level": 100,
       "boss_id": "morgana",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_morgana",
+          "boss_id": "morgana",
+          "label": "중층 보스 · 영겁의 빙령 니벨"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_morgana",
           "boss_id": "morgana",
-          "label": "최종 보스 · 영겁의 빙령 니벨"
+          "label": "최종 보스 · 심층 영겁의 빙령 니벨"
         }
       },
       "floors": {
@@ -543,6 +949,50 @@
           "difficulty": 100,
           "enemies": [
             "boss_morgana"
+          ],
+          "boss": "mid",
+          "boss_id": "morgana"
+        },
+        "4": {
+          "name": "심층 빙결 회랑",
+          "difficulty": 101,
+          "level_offset": 2,
+          "enemies": [
+            "elite_end_sentinel",
+            "elite_void_hunter",
+            "end_sentinel"
+          ]
+        },
+        "5": {
+          "name": "영겁의 수정실",
+          "difficulty": 102,
+          "level_offset": 4,
+          "enemies": [
+            "elite_end_sentinel",
+            "elite_void_hunter",
+            "elite_end_sentinel"
+          ]
+        },
+        "6": {
+          "name": "빙실 경계실",
+          "difficulty": 103,
+          "level_offset": 6,
+          "enemies": [
+            "elite_end_sentinel",
+            "elite_void_hunter",
+            "elite_end_sentinel",
+            "elite_void_hunter"
+          ]
+        },
+        "7": {
+          "name": "영겁 심층 핵",
+          "difficulty": 104,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_morgana",
+            "elite_end_sentinel",
+            "elite_void_hunter"
           ],
           "boss": "final",
           "boss_id": "morgana"
@@ -651,13 +1101,19 @@
       "rec_level_max": 111,
       "boss_level": 111,
       "boss_id": "elf_fenrir",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_fenrir",
+          "boss_id": "elf_fenrir",
+          "label": "중층 보스 · 서리송곳니 펜리르"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_fenrir",
           "boss_id": "elf_fenrir",
-          "label": "최종 보스 · 서리송곳니 펜리르"
+          "label": "최종 보스 · 심층 서리송곳니 펜리르"
         }
       },
       "floors": {
@@ -683,6 +1139,50 @@
           "enemies": [
             "boss_elf_fenrir"
           ],
+          "boss": "mid",
+          "boss_id": "elf_fenrir"
+        },
+        "4": {
+          "name": "깊은 서리굴",
+          "difficulty": 13,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_field_rat_pack",
+            "elite_elf_forest_goblin",
+            "elf_field_rat_pack"
+          ]
+        },
+        "5": {
+          "name": "얼어붙은 사냥터",
+          "difficulty": 14,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_field_rat_pack",
+            "elite_elf_forest_goblin",
+            "elite_elf_field_rat_pack"
+          ]
+        },
+        "6": {
+          "name": "빙하의 경계실",
+          "difficulty": 15,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_field_rat_pack",
+            "elite_elf_forest_goblin",
+            "elite_elf_field_rat_pack",
+            "elite_elf_forest_goblin"
+          ]
+        },
+        "7": {
+          "name": "서리송곳니 심층 성소",
+          "difficulty": 16,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_fenrir",
+            "elite_elf_field_rat_pack",
+            "elite_elf_forest_goblin"
+          ],
           "boss": "final",
           "boss_id": "elf_fenrir"
         }
@@ -698,13 +1198,19 @@
       "rec_level_max": 123,
       "boss_level": 123,
       "boss_id": "elf_malkav",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_malkav",
+          "boss_id": "elf_malkav",
+          "label": "중층 보스 · 홍염의 바르가스"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_malkav",
           "boss_id": "elf_malkav",
-          "label": "최종 보스 · 홍염의 바르가스"
+          "label": "최종 보스 · 심층 홍염의 바르가스"
         }
       },
       "floors": {
@@ -730,6 +1236,50 @@
           "enemies": [
             "boss_elf_malkav"
           ],
+          "boss": "mid",
+          "boss_id": "elf_malkav"
+        },
+        "4": {
+          "name": "깊은 화염 회랑",
+          "difficulty": 25,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_swamp_wolf",
+            "elite_elf_shell_warrior",
+            "elf_swamp_wolf"
+          ]
+        },
+        "5": {
+          "name": "잿빛 제사장실",
+          "difficulty": 26,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_swamp_wolf",
+            "elite_elf_shell_warrior",
+            "elite_elf_swamp_wolf"
+          ]
+        },
+        "6": {
+          "name": "홍염의 경계실",
+          "difficulty": 27,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_swamp_wolf",
+            "elite_elf_shell_warrior",
+            "elite_elf_swamp_wolf",
+            "elite_elf_shell_warrior"
+          ]
+        },
+        "7": {
+          "name": "홍염 심층 제단",
+          "difficulty": 28,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_malkav",
+            "elite_elf_swamp_wolf",
+            "elite_elf_shell_warrior"
+          ],
           "boss": "final",
           "boss_id": "elf_malkav"
         }
@@ -745,13 +1295,19 @@
       "rec_level_max": 135,
       "boss_level": 135,
       "boss_id": "elf_malachi",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_malachi",
+          "boss_id": "elf_malachi",
+          "label": "중층 보스 · 망자의 대현자 모르그"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_malachi",
           "boss_id": "elf_malachi",
-          "label": "최종 보스 · 망자의 대현자 모르그"
+          "label": "최종 보스 · 심층 망자의 대현자 모르그"
         }
       },
       "floors": {
@@ -777,6 +1333,50 @@
           "enemies": [
             "boss_elf_malachi"
           ],
+          "boss": "mid",
+          "boss_id": "elf_malachi"
+        },
+        "4": {
+          "name": "금지된 서고",
+          "difficulty": 37,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_ruin_wraith",
+            "elite_elf_black_iron_orc",
+            "elf_ruin_wraith"
+          ]
+        },
+        "5": {
+          "name": "망령의 열람실",
+          "difficulty": 38,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_ruin_wraith",
+            "elite_elf_black_iron_orc",
+            "elite_elf_ruin_wraith"
+          ]
+        },
+        "6": {
+          "name": "봉인된 경계실",
+          "difficulty": 39,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_ruin_wraith",
+            "elite_elf_black_iron_orc",
+            "elite_elf_ruin_wraith",
+            "elite_elf_black_iron_orc"
+          ]
+        },
+        "7": {
+          "name": "대현자 심층 서고",
+          "difficulty": 40,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_malachi",
+            "elite_elf_ruin_wraith",
+            "elite_elf_black_iron_orc"
+          ],
           "boss": "final",
           "boss_id": "elf_malachi"
         }
@@ -792,13 +1392,19 @@
       "rec_level_max": 147,
       "boss_level": 147,
       "boss_id": "elf_gorgon",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_gorgon",
+          "boss_id": "elf_gorgon",
+          "label": "중층 보스 · 고대수 키클로트"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_gorgon",
           "boss_id": "elf_gorgon",
-          "label": "최종 보스 · 고대수 키클로트"
+          "label": "최종 보스 · 심층 고대수 키클로트"
         }
       },
       "floors": {
@@ -824,6 +1430,50 @@
           "enemies": [
             "boss_elf_gorgon"
           ],
+          "boss": "mid",
+          "boss_id": "elf_gorgon"
+        },
+        "4": {
+          "name": "깊은 뿌리 동굴",
+          "difficulty": 49,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_desert_raider",
+            "elite_elf_sand_tracker",
+            "elf_desert_raider"
+          ]
+        },
+        "5": {
+          "name": "고대 수액실",
+          "difficulty": 50,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_desert_raider",
+            "elite_elf_sand_tracker",
+            "elite_elf_desert_raider"
+          ]
+        },
+        "6": {
+          "name": "뿌리의 경계실",
+          "difficulty": 51,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_desert_raider",
+            "elite_elf_sand_tracker",
+            "elite_elf_desert_raider",
+            "elite_elf_sand_tracker"
+          ]
+        },
+        "7": {
+          "name": "고대수 심층 심부",
+          "difficulty": 52,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_gorgon",
+            "elite_elf_desert_raider",
+            "elite_elf_sand_tracker"
+          ],
           "boss": "final",
           "boss_id": "elf_gorgon"
         }
@@ -839,13 +1489,19 @@
       "rec_level_max": 159,
       "boss_level": 159,
       "boss_id": "elf_lilith",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_lilith",
+          "boss_id": "elf_lilith",
+          "label": "중층 보스 · 유혹의 세라피나"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_lilith",
           "boss_id": "elf_lilith",
-          "label": "최종 보스 · 유혹의 세라피나"
+          "label": "최종 보스 · 심층 유혹의 세라피나"
         }
       },
       "floors": {
@@ -871,6 +1527,50 @@
           "enemies": [
             "boss_elf_lilith"
           ],
+          "boss": "mid",
+          "boss_id": "elf_lilith"
+        },
+        "4": {
+          "name": "핏빛 지하 회랑",
+          "difficulty": 61,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_flame_lizard",
+            "elite_elf_ember_shaman",
+            "elf_flame_lizard"
+          ]
+        },
+        "5": {
+          "name": "혈월의 예배실",
+          "difficulty": 62,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_flame_lizard",
+            "elite_elf_ember_shaman",
+            "elite_elf_flame_lizard"
+          ]
+        },
+        "6": {
+          "name": "혈월의 경계실",
+          "difficulty": 63,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_flame_lizard",
+            "elite_elf_ember_shaman",
+            "elite_elf_flame_lizard",
+            "elite_elf_ember_shaman"
+          ]
+        },
+        "7": {
+          "name": "혈월 심층 성소",
+          "difficulty": 64,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_lilith",
+            "elite_elf_flame_lizard",
+            "elite_elf_ember_shaman"
+          ],
           "boss": "final",
           "boss_id": "elf_lilith"
         }
@@ -886,13 +1586,19 @@
       "rec_level_max": 171,
       "boss_level": 171,
       "boss_id": "elf_bone_golem",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_bone_golem",
+          "boss_id": "elf_bone_golem",
+          "label": "중층 보스 · 묘지의 거신 바르둠"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_bone_golem",
           "boss_id": "elf_bone_golem",
-          "label": "최종 보스 · 묘지의 거신 바르둠"
+          "label": "최종 보스 · 심층 묘지의 거신 바르둠"
         }
       },
       "floors": {
@@ -918,6 +1624,50 @@
           "enemies": [
             "boss_elf_bone_golem"
           ],
+          "boss": "mid",
+          "boss_id": "elf_bone_golem"
+        },
+        "4": {
+          "name": "깊은 백골 통로",
+          "difficulty": 73,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_abyss_lurker",
+            "elite_elf_abyss_priest",
+            "elf_abyss_lurker"
+          ]
+        },
+        "5": {
+          "name": "거신의 무기고",
+          "difficulty": 74,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_abyss_lurker",
+            "elite_elf_abyss_priest",
+            "elite_elf_abyss_lurker"
+          ]
+        },
+        "6": {
+          "name": "납골당 경계실",
+          "difficulty": 75,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_abyss_lurker",
+            "elite_elf_abyss_priest",
+            "elite_elf_abyss_lurker",
+            "elite_elf_abyss_priest"
+          ]
+        },
+        "7": {
+          "name": "거신 심층 묘실",
+          "difficulty": 76,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_bone_golem",
+            "elite_elf_abyss_lurker",
+            "elite_elf_abyss_priest"
+          ],
           "boss": "final",
           "boss_id": "elf_bone_golem"
         }
@@ -933,13 +1683,19 @@
       "rec_level_max": 183,
       "boss_level": 183,
       "boss_id": "elf_behemoth",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_behemoth",
+          "boss_id": "elf_behemoth",
+          "label": "중층 보스 · 강철엄니 그라모크"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_behemoth",
           "boss_id": "elf_behemoth",
-          "label": "최종 보스 · 강철엄니 그라모크"
+          "label": "최종 보스 · 심층 강철엄니 그라모크"
         }
       },
       "floors": {
@@ -965,6 +1721,50 @@
           "enemies": [
             "boss_elf_behemoth"
           ],
+          "boss": "mid",
+          "boss_id": "elf_behemoth"
+        },
+        "4": {
+          "name": "심층 철광 갱도",
+          "difficulty": 85,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_ancient_war_golem",
+            "elite_elf_cursed_knight",
+            "elf_ancient_war_golem"
+          ]
+        },
+        "5": {
+          "name": "강철 용광로실",
+          "difficulty": 86,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_ancient_war_golem",
+            "elite_elf_cursed_knight",
+            "elite_elf_ancient_war_golem"
+          ]
+        },
+        "6": {
+          "name": "갱도 경계실",
+          "difficulty": 87,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_ancient_war_golem",
+            "elite_elf_cursed_knight",
+            "elite_elf_ancient_war_golem",
+            "elite_elf_cursed_knight"
+          ]
+        },
+        "7": {
+          "name": "강철엄니 심층 요새",
+          "difficulty": 88,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_behemoth",
+            "elite_elf_ancient_war_golem",
+            "elite_elf_cursed_knight"
+          ],
           "boss": "final",
           "boss_id": "elf_behemoth"
         }
@@ -980,13 +1780,19 @@
       "rec_level_max": 195,
       "boss_level": 195,
       "boss_id": "elf_vorak",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_vorak",
+          "boss_id": "elf_vorak",
+          "label": "중층 보스 · 칠흑군주 아자르"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_vorak",
           "boss_id": "elf_vorak",
-          "label": "최종 보스 · 칠흑군주 아자르"
+          "label": "최종 보스 · 심층 칠흑군주 아자르"
         }
       },
       "floors": {
@@ -1012,6 +1818,50 @@
           "enemies": [
             "boss_elf_vorak"
           ],
+          "boss": "mid",
+          "boss_id": "elf_vorak"
+        },
+        "4": {
+          "name": "칠흑 지하 회랑",
+          "difficulty": 97,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_storm_wyvern",
+            "elite_elf_chaos_sorcerer",
+            "elf_storm_wyvern"
+          ]
+        },
+        "5": {
+          "name": "어둠의 병영실",
+          "difficulty": 98,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_storm_wyvern",
+            "elite_elf_chaos_sorcerer",
+            "elite_elf_storm_wyvern"
+          ]
+        },
+        "6": {
+          "name": "성채 경계실",
+          "difficulty": 99,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_storm_wyvern",
+            "elite_elf_chaos_sorcerer",
+            "elite_elf_storm_wyvern",
+            "elite_elf_chaos_sorcerer"
+          ]
+        },
+        "7": {
+          "name": "칠흑 심층 옥좌",
+          "difficulty": 100,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_vorak",
+            "elite_elf_storm_wyvern",
+            "elite_elf_chaos_sorcerer"
+          ],
           "boss": "final",
           "boss_id": "elf_vorak"
         }
@@ -1027,13 +1877,19 @@
       "rec_level_max": 200,
       "boss_level": 200,
       "boss_id": "elf_morgana",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_elf_morgana",
+          "boss_id": "elf_morgana",
+          "label": "중층 보스 · 영겁의 빙령 니벨"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_elf_morgana",
           "boss_id": "elf_morgana",
-          "label": "최종 보스 · 영겁의 빙령 니벨"
+          "label": "최종 보스 · 심층 영겁의 빙령 니벨"
         }
       },
       "floors": {
@@ -1059,6 +1915,50 @@
           "enemies": [
             "boss_elf_morgana"
           ],
+          "boss": "mid",
+          "boss_id": "elf_morgana"
+        },
+        "4": {
+          "name": "심층 빙결 회랑",
+          "difficulty": 101,
+          "level_offset": 2,
+          "enemies": [
+            "elite_elf_end_sentinel",
+            "elite_elf_void_hunter",
+            "elf_end_sentinel"
+          ]
+        },
+        "5": {
+          "name": "영겁의 수정실",
+          "difficulty": 102,
+          "level_offset": 4,
+          "enemies": [
+            "elite_elf_end_sentinel",
+            "elite_elf_void_hunter",
+            "elite_elf_end_sentinel"
+          ]
+        },
+        "6": {
+          "name": "빙실 경계실",
+          "difficulty": 103,
+          "level_offset": 6,
+          "enemies": [
+            "elite_elf_end_sentinel",
+            "elite_elf_void_hunter",
+            "elite_elf_end_sentinel",
+            "elite_elf_void_hunter"
+          ]
+        },
+        "7": {
+          "name": "영겁 심층 핵",
+          "difficulty": 104,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_elf_morgana",
+            "elite_elf_end_sentinel",
+            "elite_elf_void_hunter"
+          ],
           "boss": "final",
           "boss_id": "elf_morgana"
         }
@@ -1074,13 +1974,19 @@
       "rec_level_max": 211,
       "boss_level": 211,
       "boss_id": "orc_fenrir",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_fenrir",
+          "boss_id": "orc_fenrir",
+          "label": "중층 보스 · 서리송곳니 펜리르"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_fenrir",
           "boss_id": "orc_fenrir",
-          "label": "최종 보스 · 서리송곳니 펜리르"
+          "label": "최종 보스 · 심층 서리송곳니 펜리르"
         }
       },
       "floors": {
@@ -1106,6 +2012,50 @@
           "enemies": [
             "boss_orc_fenrir"
           ],
+          "boss": "mid",
+          "boss_id": "orc_fenrir"
+        },
+        "4": {
+          "name": "깊은 서리굴",
+          "difficulty": 13,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_field_rat_pack",
+            "elite_orc_forest_goblin",
+            "orc_field_rat_pack"
+          ]
+        },
+        "5": {
+          "name": "얼어붙은 사냥터",
+          "difficulty": 14,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_field_rat_pack",
+            "elite_orc_forest_goblin",
+            "elite_orc_field_rat_pack"
+          ]
+        },
+        "6": {
+          "name": "빙하의 경계실",
+          "difficulty": 15,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_field_rat_pack",
+            "elite_orc_forest_goblin",
+            "elite_orc_field_rat_pack",
+            "elite_orc_forest_goblin"
+          ]
+        },
+        "7": {
+          "name": "서리송곳니 심층 성소",
+          "difficulty": 16,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_fenrir",
+            "elite_orc_field_rat_pack",
+            "elite_orc_forest_goblin"
+          ],
           "boss": "final",
           "boss_id": "orc_fenrir"
         }
@@ -1121,13 +2071,19 @@
       "rec_level_max": 223,
       "boss_level": 223,
       "boss_id": "orc_malkav",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_malkav",
+          "boss_id": "orc_malkav",
+          "label": "중층 보스 · 홍염의 바르가스"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_malkav",
           "boss_id": "orc_malkav",
-          "label": "최종 보스 · 홍염의 바르가스"
+          "label": "최종 보스 · 심층 홍염의 바르가스"
         }
       },
       "floors": {
@@ -1153,6 +2109,50 @@
           "enemies": [
             "boss_orc_malkav"
           ],
+          "boss": "mid",
+          "boss_id": "orc_malkav"
+        },
+        "4": {
+          "name": "깊은 화염 회랑",
+          "difficulty": 25,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_swamp_wolf",
+            "elite_orc_shell_warrior",
+            "orc_swamp_wolf"
+          ]
+        },
+        "5": {
+          "name": "잿빛 제사장실",
+          "difficulty": 26,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_swamp_wolf",
+            "elite_orc_shell_warrior",
+            "elite_orc_swamp_wolf"
+          ]
+        },
+        "6": {
+          "name": "홍염의 경계실",
+          "difficulty": 27,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_swamp_wolf",
+            "elite_orc_shell_warrior",
+            "elite_orc_swamp_wolf",
+            "elite_orc_shell_warrior"
+          ]
+        },
+        "7": {
+          "name": "홍염 심층 제단",
+          "difficulty": 28,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_malkav",
+            "elite_orc_swamp_wolf",
+            "elite_orc_shell_warrior"
+          ],
           "boss": "final",
           "boss_id": "orc_malkav"
         }
@@ -1168,13 +2168,19 @@
       "rec_level_max": 235,
       "boss_level": 235,
       "boss_id": "orc_malachi",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_malachi",
+          "boss_id": "orc_malachi",
+          "label": "중층 보스 · 망자의 대현자 모르그"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_malachi",
           "boss_id": "orc_malachi",
-          "label": "최종 보스 · 망자의 대현자 모르그"
+          "label": "최종 보스 · 심층 망자의 대현자 모르그"
         }
       },
       "floors": {
@@ -1200,6 +2206,50 @@
           "enemies": [
             "boss_orc_malachi"
           ],
+          "boss": "mid",
+          "boss_id": "orc_malachi"
+        },
+        "4": {
+          "name": "금지된 서고",
+          "difficulty": 37,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_ruin_wraith",
+            "elite_orc_black_iron_orc",
+            "orc_ruin_wraith"
+          ]
+        },
+        "5": {
+          "name": "망령의 열람실",
+          "difficulty": 38,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_ruin_wraith",
+            "elite_orc_black_iron_orc",
+            "elite_orc_ruin_wraith"
+          ]
+        },
+        "6": {
+          "name": "봉인된 경계실",
+          "difficulty": 39,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_ruin_wraith",
+            "elite_orc_black_iron_orc",
+            "elite_orc_ruin_wraith",
+            "elite_orc_black_iron_orc"
+          ]
+        },
+        "7": {
+          "name": "대현자 심층 서고",
+          "difficulty": 40,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_malachi",
+            "elite_orc_ruin_wraith",
+            "elite_orc_black_iron_orc"
+          ],
           "boss": "final",
           "boss_id": "orc_malachi"
         }
@@ -1215,13 +2265,19 @@
       "rec_level_max": 247,
       "boss_level": 247,
       "boss_id": "orc_gorgon",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_gorgon",
+          "boss_id": "orc_gorgon",
+          "label": "중층 보스 · 고대수 키클로트"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_gorgon",
           "boss_id": "orc_gorgon",
-          "label": "최종 보스 · 고대수 키클로트"
+          "label": "최종 보스 · 심층 고대수 키클로트"
         }
       },
       "floors": {
@@ -1247,6 +2303,50 @@
           "enemies": [
             "boss_orc_gorgon"
           ],
+          "boss": "mid",
+          "boss_id": "orc_gorgon"
+        },
+        "4": {
+          "name": "깊은 뿌리 동굴",
+          "difficulty": 49,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_desert_raider",
+            "elite_orc_sand_tracker",
+            "orc_desert_raider"
+          ]
+        },
+        "5": {
+          "name": "고대 수액실",
+          "difficulty": 50,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_desert_raider",
+            "elite_orc_sand_tracker",
+            "elite_orc_desert_raider"
+          ]
+        },
+        "6": {
+          "name": "뿌리의 경계실",
+          "difficulty": 51,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_desert_raider",
+            "elite_orc_sand_tracker",
+            "elite_orc_desert_raider",
+            "elite_orc_sand_tracker"
+          ]
+        },
+        "7": {
+          "name": "고대수 심층 심부",
+          "difficulty": 52,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_gorgon",
+            "elite_orc_desert_raider",
+            "elite_orc_sand_tracker"
+          ],
           "boss": "final",
           "boss_id": "orc_gorgon"
         }
@@ -1262,13 +2362,19 @@
       "rec_level_max": 259,
       "boss_level": 259,
       "boss_id": "orc_lilith",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_lilith",
+          "boss_id": "orc_lilith",
+          "label": "중층 보스 · 유혹의 세라피나"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_lilith",
           "boss_id": "orc_lilith",
-          "label": "최종 보스 · 유혹의 세라피나"
+          "label": "최종 보스 · 심층 유혹의 세라피나"
         }
       },
       "floors": {
@@ -1294,6 +2400,50 @@
           "enemies": [
             "boss_orc_lilith"
           ],
+          "boss": "mid",
+          "boss_id": "orc_lilith"
+        },
+        "4": {
+          "name": "핏빛 지하 회랑",
+          "difficulty": 61,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_flame_lizard",
+            "elite_orc_ember_shaman",
+            "orc_flame_lizard"
+          ]
+        },
+        "5": {
+          "name": "혈월의 예배실",
+          "difficulty": 62,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_flame_lizard",
+            "elite_orc_ember_shaman",
+            "elite_orc_flame_lizard"
+          ]
+        },
+        "6": {
+          "name": "혈월의 경계실",
+          "difficulty": 63,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_flame_lizard",
+            "elite_orc_ember_shaman",
+            "elite_orc_flame_lizard",
+            "elite_orc_ember_shaman"
+          ]
+        },
+        "7": {
+          "name": "혈월 심층 성소",
+          "difficulty": 64,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_lilith",
+            "elite_orc_flame_lizard",
+            "elite_orc_ember_shaman"
+          ],
           "boss": "final",
           "boss_id": "orc_lilith"
         }
@@ -1309,13 +2459,19 @@
       "rec_level_max": 271,
       "boss_level": 271,
       "boss_id": "orc_bone_golem",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_bone_golem",
+          "boss_id": "orc_bone_golem",
+          "label": "중층 보스 · 묘지의 거신 바르둠"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_bone_golem",
           "boss_id": "orc_bone_golem",
-          "label": "최종 보스 · 묘지의 거신 바르둠"
+          "label": "최종 보스 · 심층 묘지의 거신 바르둠"
         }
       },
       "floors": {
@@ -1341,6 +2497,50 @@
           "enemies": [
             "boss_orc_bone_golem"
           ],
+          "boss": "mid",
+          "boss_id": "orc_bone_golem"
+        },
+        "4": {
+          "name": "깊은 백골 통로",
+          "difficulty": 73,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_abyss_lurker",
+            "elite_orc_abyss_priest",
+            "orc_abyss_lurker"
+          ]
+        },
+        "5": {
+          "name": "거신의 무기고",
+          "difficulty": 74,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_abyss_lurker",
+            "elite_orc_abyss_priest",
+            "elite_orc_abyss_lurker"
+          ]
+        },
+        "6": {
+          "name": "납골당 경계실",
+          "difficulty": 75,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_abyss_lurker",
+            "elite_orc_abyss_priest",
+            "elite_orc_abyss_lurker",
+            "elite_orc_abyss_priest"
+          ]
+        },
+        "7": {
+          "name": "거신 심층 묘실",
+          "difficulty": 76,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_bone_golem",
+            "elite_orc_abyss_lurker",
+            "elite_orc_abyss_priest"
+          ],
           "boss": "final",
           "boss_id": "orc_bone_golem"
         }
@@ -1356,13 +2556,19 @@
       "rec_level_max": 283,
       "boss_level": 283,
       "boss_id": "orc_behemoth",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_behemoth",
+          "boss_id": "orc_behemoth",
+          "label": "중층 보스 · 강철엄니 그라모크"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_behemoth",
           "boss_id": "orc_behemoth",
-          "label": "최종 보스 · 강철엄니 그라모크"
+          "label": "최종 보스 · 심층 강철엄니 그라모크"
         }
       },
       "floors": {
@@ -1388,6 +2594,50 @@
           "enemies": [
             "boss_orc_behemoth"
           ],
+          "boss": "mid",
+          "boss_id": "orc_behemoth"
+        },
+        "4": {
+          "name": "심층 철광 갱도",
+          "difficulty": 85,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_ancient_war_golem",
+            "elite_orc_cursed_knight",
+            "orc_ancient_war_golem"
+          ]
+        },
+        "5": {
+          "name": "강철 용광로실",
+          "difficulty": 86,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_ancient_war_golem",
+            "elite_orc_cursed_knight",
+            "elite_orc_ancient_war_golem"
+          ]
+        },
+        "6": {
+          "name": "갱도 경계실",
+          "difficulty": 87,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_ancient_war_golem",
+            "elite_orc_cursed_knight",
+            "elite_orc_ancient_war_golem",
+            "elite_orc_cursed_knight"
+          ]
+        },
+        "7": {
+          "name": "강철엄니 심층 요새",
+          "difficulty": 88,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_behemoth",
+            "elite_orc_ancient_war_golem",
+            "elite_orc_cursed_knight"
+          ],
           "boss": "final",
           "boss_id": "orc_behemoth"
         }
@@ -1403,13 +2653,19 @@
       "rec_level_max": 295,
       "boss_level": 295,
       "boss_id": "orc_vorak",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_vorak",
+          "boss_id": "orc_vorak",
+          "label": "중층 보스 · 칠흑군주 아자르"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_vorak",
           "boss_id": "orc_vorak",
-          "label": "최종 보스 · 칠흑군주 아자르"
+          "label": "최종 보스 · 심층 칠흑군주 아자르"
         }
       },
       "floors": {
@@ -1435,6 +2691,50 @@
           "enemies": [
             "boss_orc_vorak"
           ],
+          "boss": "mid",
+          "boss_id": "orc_vorak"
+        },
+        "4": {
+          "name": "칠흑 지하 회랑",
+          "difficulty": 97,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_storm_wyvern",
+            "elite_orc_chaos_sorcerer",
+            "orc_storm_wyvern"
+          ]
+        },
+        "5": {
+          "name": "어둠의 병영실",
+          "difficulty": 98,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_storm_wyvern",
+            "elite_orc_chaos_sorcerer",
+            "elite_orc_storm_wyvern"
+          ]
+        },
+        "6": {
+          "name": "성채 경계실",
+          "difficulty": 99,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_storm_wyvern",
+            "elite_orc_chaos_sorcerer",
+            "elite_orc_storm_wyvern",
+            "elite_orc_chaos_sorcerer"
+          ]
+        },
+        "7": {
+          "name": "칠흑 심층 옥좌",
+          "difficulty": 100,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_vorak",
+            "elite_orc_storm_wyvern",
+            "elite_orc_chaos_sorcerer"
+          ],
           "boss": "final",
           "boss_id": "orc_vorak"
         }
@@ -1450,13 +2750,19 @@
       "rec_level_max": 300,
       "boss_level": 300,
       "boss_id": "orc_morgana",
-      "max_floor": 3,
+      "max_floor": 7,
       "boss_floors": {
         "3": {
+          "type": "mid",
+          "enemy_id": "boss_orc_morgana",
+          "boss_id": "orc_morgana",
+          "label": "중층 보스 · 영겁의 빙령 니벨"
+        },
+        "7": {
           "type": "final",
           "enemy_id": "boss_orc_morgana",
           "boss_id": "orc_morgana",
-          "label": "최종 보스 · 영겁의 빙령 니벨"
+          "label": "최종 보스 · 심층 영겁의 빙령 니벨"
         }
       },
       "floors": {
@@ -1481,6 +2787,50 @@
           "difficulty": 100,
           "enemies": [
             "boss_orc_morgana"
+          ],
+          "boss": "mid",
+          "boss_id": "orc_morgana"
+        },
+        "4": {
+          "name": "심층 빙결 회랑",
+          "difficulty": 101,
+          "level_offset": 2,
+          "enemies": [
+            "elite_orc_end_sentinel",
+            "elite_orc_void_hunter",
+            "orc_end_sentinel"
+          ]
+        },
+        "5": {
+          "name": "영겁의 수정실",
+          "difficulty": 102,
+          "level_offset": 4,
+          "enemies": [
+            "elite_orc_end_sentinel",
+            "elite_orc_void_hunter",
+            "elite_orc_end_sentinel"
+          ]
+        },
+        "6": {
+          "name": "빙실 경계실",
+          "difficulty": 103,
+          "level_offset": 6,
+          "enemies": [
+            "elite_orc_end_sentinel",
+            "elite_orc_void_hunter",
+            "elite_orc_end_sentinel",
+            "elite_orc_void_hunter"
+          ]
+        },
+        "7": {
+          "name": "영겁 심층 핵",
+          "difficulty": 104,
+          "level_offset": 6,
+          "boss_level_bonus": 3,
+          "enemies": [
+            "boss_orc_morgana",
+            "elite_orc_end_sentinel",
+            "elite_orc_void_hunter"
           ],
           "boss": "final",
           "boss_id": "orc_morgana"

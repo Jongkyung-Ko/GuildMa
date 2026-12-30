@@ -1660,6 +1660,11 @@ func _spawn_one_enemy(data: Dictionary, slot_i: int) -> Node:
 			if is_mission_combat() and GameState.has_method("scale_mission_boss_def"):
 				var mrun := GameState.get_mission_run(mission_quest_id)
 				bdef = GameState.scale_mission_boss_def(bdef, int(mrun.get("level_bonus", 0)))
+			elif is_dungeon_combat() and GameState.has_method("scale_dungeon_boss_def"):
+				var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
+				var boss_bonus := GameState.dungeon_level_bonus(dungeon_id) + int(fdef.get("boss_level_bonus", 0))
+				if boss_bonus > 0:
+					bdef = GameState.scale_dungeon_boss_def(bdef, boss_bonus)
 			enemy.setup_from_boss(bdef, scaled)
 		else:
 			enemy.setup_from_enemy(scaled)
@@ -1715,7 +1720,8 @@ func _apply_content_level_bonus(data: Dictionary) -> Dictionary:
 	if is_hunt_combat():
 		bonus = GameState.hunt_level_bonus(hunt_id)
 	elif is_dungeon_combat():
-		bonus = GameState.dungeon_level_bonus(dungeon_id)
+		var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
+		bonus = GameState.dungeon_level_bonus(dungeon_id) + int(fdef.get("level_offset", 0))
 	var type_id := str(data.get("design_type", ""))
 	var base_lv := int(data.get("design_level", 0))
 	if type_id != "" and base_lv > 0:

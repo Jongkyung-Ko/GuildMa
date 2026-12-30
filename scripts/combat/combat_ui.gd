@@ -448,7 +448,11 @@ func refresh() -> void:
 	match pname:
 		"fighting":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
-				_status.text = tr("COMBAT_DUNGEON_BATTLE_F_2") % int(_manager.dungeon_floor)
+				var dmax := int(GameState.get_dungeon_def(str(_manager.dungeon_id)).get("max_floor", 0)) if GameState else 0
+				if dmax > 0:
+					_status.text = tr("COMBAT_DUNGEON_BATTLE_F_OF") % [int(_manager.dungeon_floor), dmax]
+				else:
+					_status.text = tr("COMBAT_DUNGEON_BATTLE_F_2") % int(_manager.dungeon_floor)
 			elif _manager.has_method("is_mission_combat") and _manager.is_mission_combat():
 				_status.text = _mission_status_text(false)
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():

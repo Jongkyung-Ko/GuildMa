@@ -1962,6 +1962,24 @@ func scale_mission_boss_def(bdef: Dictionary, level_bonus: int) -> Dictionary:
 	return out
 
 
+## Dungeon boss scaling (deep floor boss_level_bonus + repeat clear level_bonus).
+func scale_dungeon_boss_def(bdef: Dictionary, level_bonus: int) -> Dictionary:
+	var out := bdef.duplicate(true)
+	var bonus := maxi(0, level_bonus)
+	if bonus <= 0 or out.is_empty():
+		return out
+	var b := float(bonus)
+	out["hp"] = float(out.get("hp", 1000)) * (1.0 + 0.22 * b)
+	out["atk"] = float(out.get("atk", 20)) * (1.0 + 0.12 * b)
+	if out.has("matk"):
+		out["matk"] = float(out.get("matk", 0)) * (1.0 + 0.12 * b)
+	out["def"] = float(out.get("def", 8)) + 0.8 * b
+	if out.has("mdef"):
+		out["mdef"] = float(out.get("mdef", 0)) + 0.8 * b
+	out["dungeon_boss_bonus"] = bonus
+	return out
+
+
 func _build_mission_run(quest_def: Dictionary, level_bonus: int = -1) -> Dictionary:
 	var vid := str(quest_def.get("village_id", current_village_town_id()))
 	if vid == "":
@@ -4041,8 +4059,10 @@ func duty_progress_text(party: Dictionary) -> String:
 			var tile := clampi(int(floor(done_frac * 7.0)) + 1, 1, 7)
 			return tr("GAME_TILE_7") % tile
 		"dungeon":
-			var floor_n := clampi(int(floor(done_frac * 3.0)) + 1, 1, 3)
-			return tr("GAME_FLOOR_3") % floor_n
+			var ddef := get_dungeon_def(str(party.get("duty_target", "")))
+			var max_f := maxi(1, int(ddef.get("max_floor", 7)))
+			var floor_n := clampi(int(floor(done_frac * float(max_f))) + 1, 1, max_f)
+			return tr("GAME_FLOOR_N") % [floor_n, max_f]
 		"hunt":
 			return tr("GAME_HUNT_PROGRESS") % int(round(done_frac * 100.0))
 		"train":
@@ -4337,6 +4357,19 @@ func ensure_dungeon_progress(dungeon_id: String) -> Dictionary:
 			existing["clear_count"] = 0
 		if not existing.has("level_bonus"):
 			existing["level_bonus"] = int(existing.get("clear_count", 0))
+		var def := get_dungeon_def(dungeon_id)
+		if not def.is_empty():
+			var max_f := maxi(1, int(def.get("max_floor", 1)))
+			existing["current_floor"] = clampi(int(existing.get("current_floor", 1)), 1, max_f)
+			existing["deepest_floor"] = clampi(int(existing.get("deepest_floor", 1)), 1, max_f)
+			# Save compatibility: if an older B3 save already cleared a floor that is now a mid-boss floor, sync mid_boss_defeated.
+			var cleared_arr: Array = existing.get("cleared", [])
+			var bf: Dictionary = def.get("boss_floors", {})
+			for fk in bf.keys():
+				if str(bf[fk].get("type", "")) == "mid":
+					var fi := int(fk)
+					if cleared_arr.has(fi) or cleared_arr.has(float(fi)) or cleared_arr.has(str(fi)):
+						existing["mid_boss_defeated"] = true
 		return existing
 	var fresh := {
 		"current_floor": 1,
@@ -4953,6 +4986,7 @@ func village_content_summary(village_id: String) -> Dictionary:
 		"hunt_clear_count": int((hunt_progress.get(hid, {}) if typeof(hunt_progress.get(hid, null)) == TYPE_DICTIONARY else {}).get("clear_count", 0)),
 		"dungeon_id": did,
 		"dungeon_name": str(dungeon.get("name", "")),
+		"dungeon_max_floor": int(dungeon.get("max_floor", 7)),
 		"dungeon_level": dlv,
 		"dungeon_level_bonus": d_bonus,
 		"dungeon_clear_count": int(ensure_dungeon_progress(did).get("clear_count", 0)) if did != "" else 0,
