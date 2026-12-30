@@ -206,7 +206,7 @@ func _enter_phase(idx: int, silent: bool = false) -> void:
 	if not silent:
 		phase_changed.emit(str(ph.get("id", "p%d" % phase_index)), phase_label)
 		if _manager != null and _manager.has_method("log_combat"):
-			_manager.log_combat("%s 페이즈 — %s" % [display_name, phase_label])
+			_manager.log_combat(tr("COMBAT_PHASE") % I18n.a([display_name, phase_label]))
 
 
 func _update_phase_from_hp() -> void:
@@ -319,7 +319,7 @@ func _try_start_skill() -> bool:
 	_telegraph_t = float(skill.get("telegraph", 0.4))
 	_atk_timer = 0.2
 	if _manager != null and _manager.has_method("log_combat"):
-		_manager.log_combat("%s 준비 — %s" % [display_name, str(skill.get("name", pick))])
+		_manager.log_combat(tr("COMBAT_READIES") % I18n.a([display_name, str(skill.get("name", pick))]))
 	if _sprite:
 		_sprite.modulate = Color(1.35, 1.15, 0.7, 1.0)
 	# Wind up the skill pose during the telegraph so the cast reads before the hit.
@@ -360,14 +360,14 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 			if shield_frac > 0.0:
 				_shield = maxf(_shield, hp_max * shield_frac)
 			if _manager != null and _manager.has_method("log_combat"):
-				_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
+				_manager.log_combat(tr("COMMON_USES") % I18n.a([display_name, str(skill.get("name", skill_id))]))
 			_atk_timer = 0.4
 			_play_skill_action(true)
 			return
 		"rally":
 			_rally_escorts(skill)
 			if _manager != null and _manager.has_method("log_combat"):
-				_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
+				_manager.log_combat(tr("COMMON_USES") % I18n.a([display_name, str(skill.get("name", skill_id))]))
 			_atk_timer = 0.45
 			_play_skill_action(true)
 			return
@@ -388,7 +388,7 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 				_apply_boss_hit(target, dmg, skill)
 
 	if _manager != null and _manager.has_method("log_combat"):
-		_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
+		_manager.log_combat(tr("COMMON_USES") % I18n.a([display_name, str(skill.get("name", skill_id))]))
 	_atk_timer = 0.55
 	_pending_target = target
 	_pending_damage = 0.0  # damage already applied for skills

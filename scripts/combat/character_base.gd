@@ -4,6 +4,8 @@ extends CharacterBody2D
 ## Auto-combat actor: role slots, attack state machine, mage projectiles, healer heals.
 ## Attack: WINDUP → ACTIVE (damage / projectile / heal) → RECOVERY → IDLE.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal hp_changed(current: float, maximum: float)
 signal died(who: CombatCharacter)
 
@@ -185,7 +187,7 @@ func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	_balance = balance
 	team = Team.ALLY
 	member_id = str(member.get("id", ""))
-	display_name = str(member.get("name", "길드원"))
+	display_name = str(member.get("name", tr("COMMON_MEMBER")))
 	job = str(member.get("job", "dps"))
 	sub_job = str(member.get("sub_job", ""))
 	sprite_dir = str(member.get("sprite_dir", ""))
@@ -284,7 +286,7 @@ func setup_summon(data: Dictionary, balance: Dictionary) -> void:
 func setup_from_enemy(data: Dictionary) -> void:
 	team = Team.ENEMY
 	member_id = str(data.get("id", "enemy"))
-	display_name = str(data.get("name", "적"))
+	display_name = str(data.get("name", tr("COMMON_ENEMY")))
 	job = str(data.get("job", "enemy"))
 	if job == "":
 		job = "enemy"
@@ -855,7 +857,7 @@ func _apply_pending_damage() -> void:
 		_manager.shake_camera(2.8 if job == "tank" else 1.8, 0.1)
 		CombatFx.hit_stop(_manager, 0.045 if job == "tank" else 0.03)
 	if _manager != null and _manager.has_method("log_combat"):
-		_manager.log_combat("%s → %s  %d" % [display_name, target.display_name, int(round(_pending_damage))])
+		_manager.log_combat("%s → %s  %d" % I18n.a([display_name, target.display_name, int(round(_pending_damage))]))
 
 
 func _apply_heal(ally: CombatCharacter) -> void:
@@ -867,7 +869,7 @@ func _apply_heal(ally: CombatCharacter) -> void:
 	if audio_h and audio_h.has_method("play_magic"):
 		audio_h.play_magic()
 	if _manager != null and _manager.has_method("log_combat"):
-		_manager.log_combat("%s ♥ %s  +%d" % [display_name, ally.display_name, int(round(amount))])
+		_manager.log_combat("%s ♥ %s  +%d" % I18n.a([display_name, ally.display_name, int(round(amount))]))
 
 
 func _launch_fireball(target: CombatCharacter, dmg: float) -> void:
@@ -1485,7 +1487,7 @@ func _try_debug_revive() -> bool:
 	visible = true
 	modulate = Color(1, 1, 1, 1)
 	if _manager != null and _manager.has_method("log_combat"):
-		_manager.log_combat("%s 디버그 부활" % display_name)
+		_manager.log_combat(tr("COMBAT_REVIVED_DEBUG") % I18n.a(display_name))
 	return true
 
 
@@ -1760,7 +1762,7 @@ func _die() -> void:
 	if _name_label:
 		_name_label.modulate = Color(1, 1, 1, 0.55)
 	if _manager != null and _manager.has_method("log_combat"):
-		_manager.log_combat("%s 전투불능" % display_name)
+		_manager.log_combat(tr("COMBAT_IS_DOWN") % I18n.a(display_name))
 	var cs := _collision_shape()
 	if cs:
 		cs.disabled = true
@@ -2269,7 +2271,7 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 		_:
 			_cast_strike(skill, target)
 	if _manager != null and _manager.has_method("log_combat"):
-		_manager.log_combat("%s 사용 — %s" % [display_name, str(skill.get("name", skill_id))])
+		_manager.log_combat(tr("COMMON_USES") % I18n.a([display_name, str(skill.get("name", skill_id))]))
 	if team == Team.ALLY and _manager != null and _manager.has_method("get_bark_director"):
 		var director: Node = _manager.get_bark_director()
 		if director != null and director.has_method("notify_skill_used"):

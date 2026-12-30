@@ -13,7 +13,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(132, 220)
 	_title = Label.new()
-	_title.text = "층"
+	_title.text = tr("DUNGEON_FLOOR")
 	_title.add_theme_font_size_override("font_size", 12)
 	_title.add_theme_color_override("font_color", UIStyle.GOLD)
 	_title.position = Vector2(8, 6)

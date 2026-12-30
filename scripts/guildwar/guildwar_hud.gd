@@ -4,6 +4,8 @@ extends Control
 ## party orders and lord policy at the bottom. Everything is painted in one pass and
 ## hit-tested from the same rects, so the picture and the touch areas cannot drift apart.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal order_pressed(party: int, order: String)
 signal policy_pressed(policy: String)
 signal all_front_pressed
@@ -31,8 +33,14 @@ const LOW_HP := 0.3
 const KIND_TONE := {
 	"heal": Color(0.36, 0.65, 0.34), "buff": Color(0.79, 0.56, 0.2), "summon": Color(0.54, 0.41, 0.81),
 }
-const ORDERS := [["front", "전방", "atk"], ["support", "지원", "shield"], ["rear", "후방", "heal"]]
-const POLICIES := [["attack", "전진", "공격", "burst"], ["rear", "후방", "지원", "crown"]]
+## Item names are cut to fit a slot, in this order.
+const SHORT_NAMES := {
+	"ko": [["단체 체력 물약", "단체 체력"], ["단체 마나 물약", "단체 마나"], ["체력 물약", "체력"], ["마나 물약", "마나"], [" 소환", ""], [" AI봇", "봇"]],
+	"en": [["Health Potion", "HP"], ["Mana Potion", "MP"], [" Summon", ""], [" AI Bot", " Bot"]],
+	"zh_CN": [["生命药水", "生命"], ["魔力药水", "魔力"], ["召唤", ""], ["AI机器人", "机器人"]],
+}
+const ORDERS := [["front", "GUILDWAR_FRONT", "atk"], ["support", "GUILDWAR_SUPPORT", "shield"], ["rear", "GUILDWAR_REAR", "heal"]]
+const POLICIES := [["attack", "GUILDWAR_ADVANCE", "COMMON_ATTACK", "burst"], ["rear", "GUILDWAR_REAR", "GUILDWAR_SUPPORT", "crown"]]
 const ICONS := {
 	"atk": "res://assets/icons/stat/stat_atk.png",
 	"shield": "res://assets/icons/stat/stat_def.png",
@@ -195,9 +203,11 @@ func _build_slots() -> Array:
 	return out
 
 
-static func _short(text: String) -> String:
-	return text.replace("단체 체력 물약", "단체 체력").replace("단체 마나 물약", "단체 마나") \
-		.replace("체력 물약", "체력").replace("마나 물약", "마나").replace(" 소환", "").replace(" AI봇", "봇")
+static func _short(name_ko: String) -> String:
+	var out := I18n.t(name_ko)
+	for pair in SHORT_NAMES.get(I18n.current(), []):
+		out = out.replace(pair[0], pair[1])
+	return out
 
 
 func page_count() -> int:
@@ -393,6 +403,7 @@ func _bar(rect: Rect2, ratio: float, tone: Color, from_right: bool = false) -> v
 
 
 func _text(text: String, rect: Rect2, px: int, tone: Color = INK, align: int = HORIZONTAL_ALIGNMENT_CENTER, outline: int = 0) -> void:
+	text = I18n.t(text)
 	var font: Font = UIStyle.ui_font_bold if UIStyle.ui_font_bold != null else UIStyle.draw_font()
 	var base := rect.position.y + (rect.size.y + font.get_ascent(px) - font.get_descent(px)) * 0.5
 	var at := Vector2(rect.position.x, base)
@@ -455,7 +466,7 @@ func _draw_left() -> void:
 	var pad := 7.0
 	var head := 21.0
 	var y := TOP_H + 3.0
-	_text("멤버 상태", Rect2(0, y, w, head), 15, Color(1.0, 0.88, 0.45))
+	_text(tr("GUILDWAR_MEMBERS"), Rect2(0, y, w, head), 15, Color(1.0, 0.88, 0.45))
 	y += head
 	var body := h - head * 2.0 - 14.0
 	var row_h := floorf(body * 0.5 / 3.0)
@@ -464,7 +475,7 @@ func _draw_left() -> void:
 		y += row_h
 	var pages := page_count()
 	var bar := Rect2(0, y, w, head)
-	_text("전투 아이템" if pages == 1 else "전투 아이템  %d/%d  ▶" % [page + 1, pages], bar, 15, Color(1.0, 0.88, 0.45))
+	_text(tr("COMMON_BATTLE_ITEMS") if pages == 1 else tr("GUILDWAR_BATTLE_ITEMS") % [page + 1, pages], bar, 15, Color(1.0, 0.88, 0.45))
 	if pages > 1:
 		_hit(bar.grow_individual(0, 4, 0, 4), "page")
 	y += head + 1.0
@@ -523,7 +534,7 @@ func _draw_member(f, r: Rect2) -> void:
 			Color(0.22, 0.22, 0.24) if f.is_dead else Color.WHITE)
 	_pic("job_%s" % f.job, Rect2(face.position + Vector2(1, 1), Vector2(17, 17)), Color(0.5, 0.5, 0.5) if f.is_dead else Color.WHITE)
 	if f.is_dead:
-		_text("빈사", face, 14, Color(1.0, 0.6, 0.54), HORIZONTAL_ALIGNMENT_CENTER, 4)
+		_text(tr("GUILDWAR_DOWN"), face, 14, Color(1.0, 0.6, 0.54), HORIZONTAL_ALIGNMENT_CENTER, 4)
 	else:
 		var x := face.end.x - 1.0
 		for key in status_icons(f):
@@ -584,9 +595,9 @@ func _draw_bottom() -> void:
 	var x := size.x - pad - side_w
 	var half := (h - 7.0) * 0.5
 	var go := Rect2(x, y, side_w, half)
-	_wide_button(go, "atk", "전원", "전방", Color(0.42, 0.15, 0.1), Color(0.88, 0.42, 0.29), _hit(go, "all_front"))
+	_wide_button(go, "atk", tr("COMMON_ALL"), tr("GUILDWAR_FRONT"), Color(0.42, 0.15, 0.1), Color(0.88, 0.42, 0.29), _hit(go, "all_front"))
 	var out := Rect2(x, y + half + 7.0, side_w, half)
-	_wide_button(out, "retreat", "퇴각", "", Color(0.13, 0.17, 0.24), Color(0.5, 0.55, 0.65), _hit(out, "retreat"))
+	_wide_button(out, "retreat", tr("COMMON_RETREAT_2"), "", Color(0.13, 0.17, 0.24), Color(0.5, 0.55, 0.65), _hit(out, "retreat"))
 
 
 func _draw_card(p: int, r: Rect2) -> void:
@@ -694,7 +705,7 @@ func _draw_prompt() -> void:
 		_box(r, Color(0.07, 0.05, 0.03, 0.94), GOLD_LIT, 2, 9)
 		_pic("item_%s" % armed_item, Rect2(x + 8, y + 8, 42, 42))
 		_text(str(item.get("name", "")), Rect2(x + 58, y + 5, 210, 24), 17, Color(1.0, 0.88, 0.45), HORIZONTAL_ALIGNMENT_LEFT)
-		_text("회복할 멤버를 누르세요", Rect2(x + 58, y + 28, 210, 24), 16, INK, HORIZONTAL_ALIGNMENT_LEFT)
+		_text(tr("GUILDWAR_TAP_A_MEMBER_TO_HEAL"), Rect2(x + 58, y + 28, 210, 24), 16, INK, HORIZONTAL_ALIGNMENT_LEFT)
 		var close := Rect2(r.end.x - 52, y + 6, 46, 46)
 		_pic("cancel", close.grow(-2.0 if _hit(close, "cancel") else 0.0))
 	elif _notice_t > 0.0:

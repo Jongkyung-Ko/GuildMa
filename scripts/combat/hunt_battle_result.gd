@@ -3,24 +3,26 @@ extends Control
 ## Hunt fight result card: gold, EXP, items, and party level-ups.
 ## Shown over the battlefield until the player presses 계속.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal continued
 
 
 ## Hunt drop ids that are not in the item catalog yet.
 const FALLBACK_NAMES := {
-	"hide_wolf": "늑대 가죽",
-	"wood_oak": "참나무 목재",
-	"hide_boar": "멧돼지 가죽",
-	"cloth_linen": "리넨 천",
-	"ore_copper": "구리 광석",
-	"part_nail": "못",
-	"crystal_nature": "자연의 결정",
-	"crystal_shadow": "그림자 결정",
-	"powder_grind": "분쇄 가루",
-	"thread_sinew": "힘줄",
-	"part_core": "마력 핵",
-	"special_memory_shard": "기억의 파편",
-	"crystal_light": "빛의 결정",
+	"hide_wolf": "RESULT_WOLF_HIDE",
+	"wood_oak": "RESULT_OAK_WOOD",
+	"hide_boar": "RESULT_BOAR_HIDE",
+	"cloth_linen": "RESULT_LINEN_CLOTH",
+	"ore_copper": "RESULT_COPPER_ORE",
+	"part_nail": "RESULT_NAIL",
+	"crystal_nature": "RESULT_NATURE_CRYSTAL",
+	"crystal_shadow": "RESULT_SHADOW_CRYSTAL",
+	"powder_grind": "RESULT_GRINDING_POWDER",
+	"thread_sinew": "RESULT_SINEW",
+	"part_core": "RESULT_MANA_CORE",
+	"special_memory_shard": "RESULT_MEMORY_SHARD",
+	"crystal_light": "RESULT_LIGHT_CRYSTAL",
 }
 
 var _subtitle: Label
@@ -72,7 +74,7 @@ func _build() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_child(col)
 
-	col.add_child(UIStyle.label("전투 결과", 22, UIStyle.GOLD_BRIGHT))
+	col.add_child(UIStyle.label(tr("RESULT_BATTLE_RESULT"), 22, UIStyle.GOLD_BRIGHT))
 	_subtitle = UIStyle.label("", 15, UIStyle.OK)
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_subtitle)
@@ -88,7 +90,7 @@ func _build() -> void:
 	rewards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rewards.add_theme_constant_override("separation", 4)
 	columns.add_child(rewards)
-	rewards.add_child(UIStyle.label("획득", 14, UIStyle.GOLD))
+	rewards.add_child(UIStyle.label(tr("RESULT_REWARDS"), 14, UIStyle.GOLD))
 	_gold = UIStyle.label("", 16, UIStyle.GOLD_BRIGHT)
 	_exp = UIStyle.label("", 16, UIStyle.TEXT)
 	_items = UIStyle.label("", 14, UIStyle.TEXT)
@@ -103,7 +105,7 @@ func _build() -> void:
 	party_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	party_col.add_theme_constant_override("separation", 4)
 	columns.add_child(party_col)
-	party_col.add_child(UIStyle.label("파티", 14, UIStyle.GOLD))
+	party_col.add_child(UIStyle.label(tr("COMMON_PARTY"), 14, UIStyle.GOLD))
 	# Two columns, no scroll: every level-up stays on the card at 844×390.
 	_party = GridContainer.new()
 	_party.columns = 2
@@ -116,7 +118,7 @@ func _build() -> void:
 	col.add_child(btn_row)
 	var btn := Button.new()
 	btn.name = "ContinueButton"
-	btn.text = "계속"
+	btn.text = tr("RESULT_CONTINUE")
 	btn.custom_minimum_size = Vector2(168, 40)
 	UIStyle.apply_button(btn)
 	btn.pressed.connect(func() -> void: continued.emit())
@@ -128,33 +130,33 @@ func _fill(data: Dictionary) -> void:
 	var place := str(data.get("hunt_name", ""))
 	var room := str(data.get("room_name", ""))
 	if room != "":
-		place = "%s · %s" % [place, room] if place != "" else room
-	var title := "승리" if victory else "패배"
+		place = "%s · %s" % I18n.a([place, room]) if place != "" else room
+	var title := tr("COMMON_VICTORY") if victory else tr("COMMON_DEFEAT")
 	if bool(data.get("mission_complete", false)):
-		title = "미션 클리어" if victory else "패배"
-	_subtitle.text = "%s · %s" % [title, place]
+		title = tr("RESULT_MISSION_CLEAR") if victory else tr("COMMON_DEFEAT")
+	_subtitle.text = "%s · %s" % I18n.a([title, place])
 	_subtitle.add_theme_color_override("font_color", UIStyle.OK if victory else UIStyle.DANGER)
-	var gold_line := "골드  +%d G" % int(data.get("gold", 0))
+	var gold_line := tr("RESULT_GOLD_G") % int(data.get("gold", 0))
 	var mission_gold := int(data.get("mission_gold", 0))
 	if mission_gold > 0:
-		gold_line += " (의뢰 %d)" % mission_gold
+		gold_line += tr("RESULT_QUEST") % mission_gold
 	_gold.text = gold_line
-	var exp_line := "경험치  +%d" % int(data.get("exp", 0))
+	var exp_line := tr("RESULT_EXP") % int(data.get("exp", 0))
 	var rep := int(data.get("reputation", 0))
 	if rep > 0:
-		exp_line += "\n명성  +%d" % rep
+		exp_line += tr("RESULT_FAME") % rep
 	var score := int(data.get("score", 0))
 	if score > 0:
-		exp_line += "\n스코어  %d" % score
+		exp_line += tr("RESULT_SCORE") % score
 	var clears := int(data.get("clear_count", 0))
 	var max_c := int(data.get("max_clears", 0))
 	if clears > 0 and max_c > 0:
-		exp_line += "\n완료  %d/%d회" % [clears, max_c]
+		exp_line += tr("RESULT_COMPLETED") % [clears, max_c]
 	elif clears > 0:
-		exp_line += "\n보스 클리어  %d회" % clears
+		exp_line += tr("RESULT_BOSS_CLEARS") % clears
 	var lv_bonus := int(data.get("level_bonus", 0))
 	if bool(data.get("map_reset", false)) and lv_bonus > 0:
-		exp_line += "\n맵 초기화 · 다음 적 Lv +%d" % lv_bonus
+		exp_line += tr("RESULT_MAP_RESET_NEXT_ENEMY_LV") % lv_bonus
 	_exp.text = exp_line
 	_items.text = _item_lines(data.get("items", {}))
 	_fill_party(data.get("members", []))
@@ -162,16 +164,16 @@ func _fill(data: Dictionary) -> void:
 
 func _item_lines(items) -> String:
 	if typeof(items) != TYPE_DICTIONARY or items.is_empty():
-		return "획득한 아이템 없음"
+		return tr("RESULT_NO_ITEMS_GAINED")
 	var lines: PackedStringArray = PackedStringArray()
 	for mid in items.keys():
 		var qty := int(items[mid])
 		if qty <= 0:
 			continue
 		var name := _item_name(str(mid))
-		lines.append("%s  x%d" % [name, qty])
+		lines.append("%s  x%d" % I18n.a([name, qty]))
 	if lines.is_empty():
-		return "획득한 아이템 없음"
+		return tr("RESULT_NO_ITEMS_GAINED")
 	return "\n".join(lines)
 
 
@@ -211,18 +213,18 @@ func _fill_party(members) -> void:
 		var text := ""
 		var color := UIStyle.TEXT
 		if leveled:
-			text = "%s  Lv.%d→%d  레벨 업" % [str(entry.get("name", "")), lv0, lv1]
+			text = tr("RESULT_LV_LEVEL_UP") % I18n.a([str(entry.get("name", "")), lv0, lv1])
 			color = UIStyle.GOLD_BRIGHT
 		else:
 			var need := 100
 			if GameState and GameState.has_method("exp_to_next_level"):
 				need = int(GameState.exp_to_next_level(lv1))
-			var frac := "최대" if need <= 0 else "%d/%d" % [int(entry.get("exp", 0)), need]
-			text = "%s  Lv.%d  %s" % [
+			var frac := tr("COMMON_MAX") if need <= 0 else "%d/%d" % [int(entry.get("exp", 0)), need]
+			text = "%s  Lv.%d  %s" % I18n.a([
 				str(entry.get("name", "")),
 				lv1,
 				frac,
-			]
+			])
 		var row := UIStyle.label(text, 13, color)
 		row.autowrap_mode = TextServer.AUTOWRAP_OFF
 		row.clip_text = false

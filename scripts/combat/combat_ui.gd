@@ -8,6 +8,7 @@ extends CanvasLayer
 ## Hunting: small maze minimap (top-left) + expanded modal + N/E/S/W pad.
 ## Dungeon: vertical floor minimap + ↑/↓ floor pad after clear (no maze travel).
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const HUNT_MINIMAP := preload("res://scripts/exploration/hunt_minimap.gd")
 const HUNT_MODAL := preload("res://scripts/exploration/hunt_map_modal.gd")
 const HUNT_DIR_PAD := preload("res://scripts/exploration/hunt_direction_pad.gd")
@@ -52,16 +53,16 @@ var _enemy_list_sig: String = ""
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 const STANCE_LABELS := {
-	"aggressive": "공격",
-	"defensive": "방어",
-	"heal_focus": "치유우선",
-	"retreat": "후퇴",
+	"aggressive": "COMMON_ATTACK",
+	"defensive": "COMMON_DEFEND",
+	"heal_focus": "COMMON_HEAL_FIRST",
+	"retreat": "COMMON_RETREAT",
 }
 const STANCE_SHORT := {
-	"aggressive": "공",
-	"defensive": "방",
-	"heal_focus": "치",
-	"retreat": "후",
+	"aggressive": "COMBAT_A",
+	"defensive": "COMBAT_D",
+	"heal_focus": "COMBAT_H",
+	"retreat": "COMBAT_R",
 }
 
 
@@ -112,7 +113,7 @@ func _build() -> void:
 	var tactics_wrap := HBoxContainer.new()
 	tactics_wrap.add_theme_constant_override("separation", 6)
 	top_row.add_child(tactics_wrap)
-	tactics_wrap.add_child(UIStyle.label("전원", 14, UIStyle.GOLD_BRIGHT))
+	tactics_wrap.add_child(UIStyle.label(tr("COMMON_ALL"), 14, UIStyle.GOLD_BRIGHT))
 	_stance_buttons.clear()
 	var stance_group := ButtonGroup.new()
 	for sid in ["aggressive", "defensive", "heal_focus", "retreat"]:
@@ -121,7 +122,7 @@ func _build() -> void:
 		btn.toggle_mode = true
 		btn.button_group = stance_group
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.tooltip_text = "전원 적용 — " + _stance_tooltip(sid)
+		btn.tooltip_text = tr("COMBAT_APPLY_TO_ALL") + _stance_tooltip(sid)
 		btn.custom_minimum_size = Vector2(0, 28)
 		UIStyle.apply_button(btn)
 		var captured: String = sid
@@ -129,49 +130,49 @@ func _build() -> void:
 		tactics_wrap.add_child(btn)
 		_stance_buttons[sid] = btn
 
-	_status = UIStyle.label("전투 중", 16, UIStyle.GOLD_BRIGHT)
+	_status = UIStyle.label(tr("COMBAT_IN_BATTLE"), 16, UIStyle.GOLD_BRIGHT)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.clip_text = true
 	top_row.add_child(_status)
 
 	_auto_move_btn = Button.new()
 	_auto_move_btn.focus_mode = Control.FOCUS_NONE
-	_auto_move_btn.tooltip_text = "자동 이동 — 전투 승리 후 3초 뒤 다음 장소로 이동합니다. 던전 보스 층에서는 멈춥니다. 다시 누르면 해제."
+	_auto_move_btn.tooltip_text = tr("COMBAT_AUTO_MOVE_3_SECONDS_AFTER_A")
 	UIStyle.apply_button(_auto_move_btn)
 	_auto_move_btn.pressed.connect(_on_auto_move_toggle)
 	top_row.add_child(_auto_move_btn)
 	_refresh_auto_move_btn()
 
-	_focus_label = UIStyle.label("집중: —", 13, UIStyle.TEXT_DIM)
+	_focus_label = UIStyle.label(tr("COMBAT_FOCUS"), 13, UIStyle.TEXT_DIM)
 	_focus_label.clip_text = true
 	_focus_label.custom_minimum_size.x = 100
 	top_row.add_child(_focus_label)
 
 	_clear_focus_btn = Button.new()
-	_clear_focus_btn.text = "집중해제"
-	_clear_focus_btn.tooltip_text = "집중 공격 대상 해제"
+	_clear_focus_btn.text = tr("COMBAT_UNFOCUS")
+	_clear_focus_btn.tooltip_text = tr("COMBAT_CLEAR_THE_FOCUS_TARGET")
 	_clear_focus_btn.visible = false
 	UIStyle.apply_button(_clear_focus_btn)
 	_clear_focus_btn.pressed.connect(_on_clear_focus)
 	top_row.add_child(_clear_focus_btn)
 
 	_speed_btn = Button.new()
-	_speed_btn.text = "속도 ×1"
-	_speed_btn.tooltip_text = "전투 속도 순환 (1x → 2x → 4x)"
+	_speed_btn.text = tr("COMBAT_SPEED_1")
+	_speed_btn.tooltip_text = tr("COMBAT_CYCLE_BATTLE_SPEED_1X_2X_4X")
 	UIStyle.apply_button(_speed_btn)
 	_speed_btn.pressed.connect(_on_speed)
 	top_row.add_child(_speed_btn)
 
 	_pause_btn = Button.new()
-	_pause_btn.text = "일시정지 (Esc)"
+	_pause_btn.text = tr("COMBAT_PAUSE_ESC")
 	UIStyle.apply_button(_pause_btn)
 	_pause_btn.pressed.connect(_on_pause)
 	top_row.add_child(_pause_btn)
 
 	_town_btn = Button.new()
-	_town_btn.text = "마을로"
+	_town_btn.text = tr("COMMON_TO_TOWN")
 	if _manager != null and _manager.has_method("is_siege_combat") and _manager.is_siege_combat():
-		_town_btn.text = "성으로"
+		_town_btn.text = tr("COMMON_TO_CASTLE")
 	UIStyle.apply_button(_town_btn)
 	_town_btn.pressed.connect(_on_town)
 	top_row.add_child(_town_btn)
@@ -199,12 +200,12 @@ func _build() -> void:
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.add_theme_constant_override("separation", 4)
 	right_scroll.add_child(right_col)
-	right_col.add_child(UIStyle.label("파티", 14, UIStyle.GOLD_BRIGHT))
+	right_col.add_child(UIStyle.label(tr("COMMON_PARTY"), 14, UIStyle.GOLD_BRIGHT))
 	_party_box = VBoxContainer.new()
 	_party_box.add_theme_constant_override("separation", 2)
 	_party_box.custom_minimum_size.x = 220
 	right_col.add_child(_party_box)
-	right_col.add_child(UIStyle.label("적", 14, UIStyle.DANGER))
+	right_col.add_child(UIStyle.label(tr("COMMON_ENEMY"), 14, UIStyle.DANGER))
 	_enemy_box = VBoxContainer.new()
 	_enemy_box.add_theme_constant_override("separation", 2)
 	_enemy_box.custom_minimum_size.x = 220
@@ -259,7 +260,7 @@ func _build() -> void:
 	var ally_col := VBoxContainer.new()
 	ally_col.add_theme_constant_override("separation", 4)
 	_ally_panel.add_child(ally_col)
-	_ally_title = UIStyle.label("개인", 13, UIStyle.GOLD_BRIGHT)
+	_ally_title = UIStyle.label(tr("COMBAT_PERSONAL"), 13, UIStyle.GOLD_BRIGHT)
 	_ally_title.clip_text = true
 	ally_col.add_child(_ally_title)
 
@@ -277,7 +278,7 @@ func _build() -> void:
 		abtn.toggle_mode = true
 		abtn.button_group = ally_group
 		abtn.focus_mode = Control.FOCUS_NONE
-		abtn.tooltip_text = "이 멤버만 " + _stance_tooltip(sid)
+		abtn.tooltip_text = tr("COMBAT_THIS_MEMBER_ONLY") + _stance_tooltip(sid)
 		abtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_apply_dense_button(abtn)
 		var acid: String = sid
@@ -286,8 +287,8 @@ func _build() -> void:
 		_ally_stance_buttons[sid] = abtn
 
 	_ally_follow_btn = Button.new()
-	_ally_follow_btn.text = "파티따름"
-	_ally_follow_btn.tooltip_text = "개인 성향 해제 — 파티 전술을 따름"
+	_ally_follow_btn.text = tr("COMBAT_FOLLOW")
+	_ally_follow_btn.tooltip_text = tr("COMBAT_CLEAR_PERSONAL_STANCE_FOLLOW_PARTY_TACTIC")
 	_ally_follow_btn.focus_mode = Control.FOCUS_NONE
 	_ally_follow_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_apply_dense_button(_ally_follow_btn)
@@ -295,7 +296,7 @@ func _build() -> void:
 	_ally_grid.add_child(_ally_follow_btn)
 
 	_ally_close_btn = Button.new()
-	_ally_close_btn.text = "닫기"
+	_ally_close_btn.text = tr("COMMON_CLOSE")
 	_ally_close_btn.focus_mode = Control.FOCUS_NONE
 	_ally_close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_apply_dense_button(_ally_close_btn)
@@ -447,48 +448,48 @@ func refresh() -> void:
 	match pname:
 		"fighting":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
-				_status.text = "던전 전투 — %d층" % int(_manager.dungeon_floor)
+				_status.text = tr("COMBAT_DUNGEON_BATTLE_F_2") % int(_manager.dungeon_floor)
 			elif _manager.has_method("is_mission_combat") and _manager.is_mission_combat():
 				_status.text = _mission_status_text(false)
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
 				var room: Dictionary = GameState.get_current_hunt_room()
-				_status.text = "사냥 — %s" % str(room.get("name", "탐험"))
+				_status.text = tr("COMBAT_HUNTING") % I18n.a(str(room.get("name", tr("COMBAT_EXPLORE"))))
 			else:
-				_status.text = "전투 중 — Phase 2-2"
+				_status.text = tr("COMBAT_IN_BATTLE_PHASE_2_2")
 			_status.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 			_pause_btn.disabled = false
-			_pause_btn.text = "일시정지 (Esc)"
+			_pause_btn.text = tr("COMBAT_PAUSE_ESC")
 		"paused":
-			_status.text = "일시정지"
+			_status.text = tr("COMMON_PAUSED")
 			_status.add_theme_color_override("font_color", UIStyle.TEXT)
 			_pause_btn.disabled = false
-			_pause_btn.text = "재개 (Esc)"
+			_pause_btn.text = tr("COMBAT_RESUME_ESC")
 		"victory":
 			if _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
 				if _manager.has_method("dungeon_run_finished") and bool(_manager.dungeon_run_finished()):
-					_status.text = "승리! — 최종 보스 격파 (마을로)"
+					_status.text = tr("COMBAT_VICTORY_FINAL_BOSS_DEFEATED_TO_TOWN")
 				elif _manager.has_method("dungeon_boss_hold") and bool(_manager.dungeon_boss_hold()):
-					_status.text = "승리! — 보스 격파 (다음 층은 직접 이동)"
+					_status.text = tr("COMBAT_VICTORY_BOSS_DEFEATED_MOVE_TO_THE")
 				else:
-					_status.text = "승리! — 층 클리어 (위/아래로 이동)"
+					_status.text = tr("COMBAT_VICTORY_FLOOR_CLEARED_GO_UP_OR")
 			elif _manager.has_method("is_mission_combat") and _manager.is_mission_combat():
 				_status.text = _mission_status_text(true)
 			elif _manager.has_method("is_hunt_combat") and _manager.is_hunt_combat():
-				_status.text = "승리! — 방 클리어 (화살표로 이동)"
+				_status.text = tr("COMBAT_VICTORY_ROOM_CLEARED_USE_THE_ARROWS")
 			elif _manager.has_method("is_special_encounter") and _manager.is_special_encounter():
-				_status.text = "승리! — 특수 조우 클리어"
+				_status.text = tr("COMBAT_VICTORY_SPECIAL_ENCOUNTER_CLEARED")
 			elif _manager.has_method("is_siege_combat") and _manager.is_siege_combat():
-				_status.text = "승리! — 공성전 수비 보스 격파 (성으로)"
+				_status.text = tr("COMBAT_VICTORY_DEFENDING_BOSS_DEFEATED_TO_CASTLE")
 			else:
-				_status.text = "승리!"
+				_status.text = tr("COMBAT_VICTORY")
 			if GameState != null and bool(GameState.auto_move_enabled) and _manager.has_method("get_auto_move_countdown"):
 				var cd: float = float(_manager.get_auto_move_countdown())
 				if cd >= 0.0:
-					_status.text = "자동 이동 %d…" % maxi(1, int(ceil(cd)))
+					_status.text = tr("COMBAT_AUTO_MOVE_2") % maxi(1, int(ceil(cd)))
 			_status.add_theme_color_override("font_color", UIStyle.OK)
 			_pause_btn.disabled = true
 		"defeat":
-			_status.text = "패배"
+			_status.text = tr("COMMON_DEFEAT")
 			_status.add_theme_color_override("font_color", UIStyle.DANGER)
 			_pause_btn.disabled = true
 
@@ -523,16 +524,16 @@ func _mission_status_text(victory: bool) -> String:
 	var max_t := int(run.get("tile_count", 7))
 	var score := int(run.get("score", 0))
 	var mtype := str(run.get("mission_type", ""))
-	var base := "미션 %d/%d칸" % [cur, max_t]
+	var base := tr("COMBAT_MISSION_TILE") % [cur, max_t]
 	if mtype == "combat_score":
-		base += " · 스코어 %d" % score
+		base += tr("COMMON_SCORE") % score
 	if victory:
 		if str(aq.get("status", "")) == "completed" or bool(run.get("completed", false)) or cur >= max_t:
-			return "승리! — 미션 완료 (마을로)"
+			return tr("COMBAT_VICTORY_MISSION_COMPLETE_TO_TOWN")
 		var tile: Dictionary = GameState.mission_current_tile_def(qid) if GameState else {}
 		if str(tile.get("boss_id", "")) != "":
-			return "승리! — 보스 격파 (마을로)"
-		return "승리! — %s 클리어 (전진)" % base
+			return tr("COMBAT_VICTORY_BOSS_DEFEATED_TO_TOWN")
+		return tr("COMBAT_VICTORY_CLEARED_ADVANCE") % I18n.a(base)
 	return base
 
 
@@ -564,7 +565,7 @@ func _refresh_mission_pad(pname: String) -> void:
 	var mission: bool = _manager != null and _manager.has_method("is_mission_combat") and bool(_manager.is_mission_combat())
 	var result_open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
 	var show: bool = mission and pname == "victory" and not result_open
-	var label := "↓\n전진"
+	var label := tr("COMMON_ADVANCE")
 	if show and GameState != null:
 		var qid := str(_manager.mission_quest_id)
 		var run: Dictionary = GameState.get_mission_run(qid)
@@ -578,7 +579,7 @@ func _refresh_mission_pad(pname: String) -> void:
 			or cur >= max_t
 			or str(tile.get("boss_id", "")) != ""
 		):
-			label = "마을로"
+			label = tr("COMMON_TO_TOWN")
 	if _mission_pad.has_method("refresh"):
 		_mission_pad.refresh(show, label)
 
@@ -624,9 +625,9 @@ func _on_mission_advance() -> void:
 
 func _stance_short_for(unit: Node) -> String:
 	if _manager == null or not _manager.has_method("get_stance_for"):
-		return "공"
+		return tr("COMBAT_A")
 	var sid := str(_manager.get_stance_for(unit))
-	return str(STANCE_SHORT.get(sid, "공"))
+	return str(STANCE_SHORT.get(sid, tr("COMBAT_A")))
 
 
 func _list_structure_sig(units: Array, is_ally: bool) -> String:
@@ -731,7 +732,7 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 			pick.flat = true
 			pick.focus_mode = Control.FOCUS_NONE
 			pick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			pick.tooltip_text = "집중 공격 대상으로 지정" if can_focus else "개인 성향 지정"
+			pick.tooltip_text = tr("COMBAT_SET_AS_FOCUS_TARGET") if can_focus else tr("COMBAT_SET_PERSONAL_STANCE")
 			pick.custom_minimum_size = Vector2(220, 22)
 			pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			if can_focus:
@@ -769,11 +770,11 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 		prefix = "◇"
 	elif is_focus:
 		prefix = "▶"
-	var dname := "%s%s" % [prefix, str(u.display_name)]
+	var dname := "%s%s" % I18n.a([prefix, str(u.display_name)])
 	if dead:
-		dname += "(불능)" if is_ally else "(처치)"
+		dname += tr("COMBAT_DOWN") if is_ally else tr("COMBAT_DEFEATED_2")
 	elif is_ally:
-		dname += "[%s]" % _stance_short_for(u)
+		dname += "[%s]" % I18n.a(_stance_short_for(u))
 
 	var name_color := UIStyle.TEXT_DIM if dead else UIStyle.TEXT
 	if is_focus and not dead:
@@ -846,13 +847,13 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 func _stance_tooltip(stance_id: String) -> String:
 	match stance_id:
 		"aggressive":
-			return "공격 태세 — 딜 우선, 힐 임계 완화"
+			return tr("COMBAT_ATTACK_STANCE_DAMAGE_FIRST_HEAL_LATER")
 		"defensive":
-			return "방어 태세 — 탱커 도발·아군 거리 유지"
+			return tr("COMBAT_DEFEND_STANCE_TANK_TAUNTS_ALLIES_KEEP")
 		"heal_focus":
-			return "치유 우선 — 힐러 회복 최우선"
+			return tr("COMBAT_HEAL_FIRST_HEALERS_PUT_RECOVERY_FIRST")
 		"retreat":
-			return "후퇴 — 백업(개인) / 전원 철수(파티)"
+			return tr("COMBAT_RETREAT_FALL_BACK_PERSONAL_FULL_WITHDRAWA")
 		_:
 			return ""
 
@@ -878,10 +879,10 @@ func _refresh_tactics(pname: String) -> void:
 		focus = _manager.get_focus_enemy()
 	if _focus_label:
 		if focus != null and is_instance_valid(focus):
-			_focus_label.text = "집중: %s" % str(focus.display_name)
+			_focus_label.text = tr("COMBAT_FOCUS_2") % I18n.a(str(focus.display_name))
 			_focus_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 		else:
-			_focus_label.text = "집중: —"
+			_focus_label.text = tr("COMBAT_FOCUS")
 			_focus_label.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
 	if _clear_focus_btn:
 		_clear_focus_btn.visible = fighting and focus != null
@@ -903,7 +904,7 @@ func _refresh_ally_panel(fighting: bool) -> void:
 	if not show:
 		return
 	if _ally_title:
-		_ally_title.text = "개인 · %s" % str(ally.display_name)
+		_ally_title.text = tr("COMBAT_PERSONAL_2") % I18n.a(str(ally.display_name))
 	var effective := "aggressive"
 	if _manager.has_method("get_stance_for"):
 		effective = str(_manager.get_stance_for(ally))
@@ -987,7 +988,7 @@ func _refresh_speed_btn() -> void:
 		spd = float(_manager.get("combat_speed"))
 		if spd < 0.5:
 			spd = 1.0
-	_speed_btn.text = "속도 ×%d" % int(round(spd))
+	_speed_btn.text = tr("COMBAT_SPEED") % int(round(spd))
 	_speed_btn.disabled = false
 
 
@@ -995,7 +996,7 @@ func _refresh_auto_move_btn() -> void:
 	if _auto_move_btn == null:
 		return
 	var on := GameState != null and bool(GameState.auto_move_enabled)
-	_auto_move_btn.text = "자동이동 ON" if on else "자동이동"
+	_auto_move_btn.text = tr("COMBAT_AUTO_MOVE_ON") if on else tr("COMBAT_AUTO_MOVE_3")
 	_auto_move_btn.disabled = false
 
 

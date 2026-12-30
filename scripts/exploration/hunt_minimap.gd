@@ -21,7 +21,7 @@ func _ready() -> void:
 	_btn.pressed.connect(func(): open_requested.emit())
 	add_child(_btn)
 	_hint = Label.new()
-	_hint.text = "미니맵"
+	_hint.text = tr("COMMON_MINIMAP")
 	_hint.add_theme_font_size_override("font_size", 11)
 	_hint.add_theme_color_override("font_color", UIStyle.GOLD)
 	_hint.position = Vector2(8, 4)

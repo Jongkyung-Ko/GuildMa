@@ -5,6 +5,7 @@ extends Control
 ## Empty slot: click opens the owned-item list and registers the pick.
 ## Registered slot: click uses that item. Each registered slot has its own X to clear.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const SiegeItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 const SLOT_COUNT := 10
 const SLOT_COLS := 5
@@ -112,10 +113,10 @@ func clear_slot(index: int) -> void:
 
 func use_assigned(index: int) -> Dictionary:
 	if _manager == null or not _manager.has_method("use_combat_item"):
-		return {"ok": false, "reason": "없는 아이템"}
+		return {"ok": false, "reason": tr("COMMON_NO_SUCH_ITEM")}
 	var item_id := assigned_id(index)
 	if item_id == "":
-		return {"ok": false, "reason": "아이템이 없습니다"}
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 	var result: Dictionary = _manager.use_combat_item(item_id)
 	_close_picker()
 	refresh_qty()
@@ -484,14 +485,14 @@ func _on_dim_input(event: InputEvent) -> void:
 func _rebuild_picker() -> void:
 	for child in _picker_box.get_children():
 		child.queue_free()
-	var title := UIStyle.label("사용할 아이템", 13, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label(tr("COMBAT_ITEMS"), 13, UIStyle.GOLD_BRIGHT)
 	_picker_box.add_child(title)
 	var current := assigned_id(_open_index)
 	if current != "":
 		var item: Dictionary = GameState.get_item(current) if GameState else {}
 		var use_btn := Button.new()
 		use_btn.name = "UseAssigned"
-		use_btn.text = "사용  %s" % str(item.get("name", current))
+		use_btn.text = tr("COMBAT_USE") % I18n.a(str(item.get("name", current)))
 		use_btn.custom_minimum_size = Vector2(0, 28)
 		use_btn.focus_mode = Control.FOCUS_NONE
 		UIStyle.apply_button(use_btn)
@@ -500,7 +501,7 @@ func _rebuild_picker() -> void:
 		_picker_box.add_child(use_btn)
 	var owned := _owned_usable()
 	if owned.is_empty():
-		var empty := UIStyle.label("보유한 사용 아이템이 없습니다", 12, UIStyle.TEXT_DIM)
+		var empty := UIStyle.label(tr("COMBAT_YOU_HAVE_NO_USABLE_ITEMS"), 12, UIStyle.TEXT_DIM)
 		empty.name = "PickerEmpty"
 		_picker_box.add_child(empty)
 		_fit_picker()
@@ -535,7 +536,7 @@ func _make_pick_row(item: Dictionary) -> Button:
 	icon.texture = ItemUI.load_icon(item)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
-	var name := UIStyle.label("%s   x%d" % [str(item.get("name", item_id)), qty], 12, UIStyle.TEXT)
+	var name := UIStyle.label("%s   x%d" % I18n.a([str(item.get("name", item_id)), qty]), 12, UIStyle.TEXT)
 	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

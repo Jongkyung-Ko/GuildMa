@@ -2,6 +2,7 @@ extends Node2D
 
 ## Combat orchestrator: party + hunt/dungeon encounters, wave fill, boss kits, rewards.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const SiegeItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 
 enum Phase { FIGHTING, PAUSED, VICTORY, DEFEAT }
@@ -136,52 +137,52 @@ func _ready() -> void:
 	if is_siege_combat():
 		var cname := str(GameState.get_castle_marker(siege_castle_id).get("name_ko", siege_castle_id))
 		var bname := str(GameState.get_boss_def(siege_boss_id).get("name", siege_boss_id))
-		log_combat("공성전 — %s / 수비 보스 %s" % [cname, bname])
+		log_combat(tr("COMBAT_SIEGE_DEFENDING_BOSS") % I18n.a([cname, bname]))
 	elif special_encounter_id != "":
-		log_combat("특수 조우 — %s" % special_encounter_id)
+		log_combat(tr("COMBAT_SPECIAL_ENCOUNTER") % I18n.a(special_encounter_id))
 	elif is_mission_combat():
 		var run := GameState.get_mission_run(mission_quest_id)
 		var tile := GameState.mission_current_tile_def(mission_quest_id)
-		log_combat("미션 시작 — %s (%d/%d칸)" % [
+		log_combat(tr("COMBAT_MISSION_START_TILE") % I18n.a([
 			str(run.get("quest_id", mission_quest_id)),
 			int(run.get("current_tile", 1)),
 			int(run.get("tile_count", 7)),
-		])
+		]))
 		if bool(tile.get("cleared", false)):
 			phase = Phase.VICTORY
 			_clear_living_enemies_quiet()
 			_mission_tile_reported = true
-			log_combat("이미 클리어한 구간 — 전진하세요")
+			log_combat(tr("COMBAT_SECTION_ALREADY_CLEARED_MOVE_FORWARD"))
 	elif dungeon_id != "" and dungeon_floor > 0:
 		var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
 		var boss := str(fdef.get("boss", ""))
-		var tag := "중층 보스" if boss == "mid" else ("최종 보스" if boss == "final" else "일반")
-		log_combat("던전 전투 시작 — %s %d층 (%s)" % [
+		var tag := tr("COMBAT_MID_BOSS") if boss == "mid" else (tr("COMBAT_FINAL_BOSS") if boss == "final" else tr("COMMON_NORMAL"))
+		log_combat(tr("COMBAT_DUNGEON_BATTLE_F") % I18n.a([
 			str(GameState.get_dungeon_def(dungeon_id).get("name", dungeon_id)),
 			dungeon_floor,
 			tag,
-		])
+		]))
 		if GameState.dungeon_is_floor_cleared(dungeon_id, dungeon_floor):
 			# Revisit cleared floor: no fight, allow ↑/↓ travel like hunt cleared rooms.
 			phase = Phase.VICTORY
 			_clear_living_enemies_quiet()
 			_floor_cleared_reported = true
-			log_combat("이미 클리어한 층 — 위/아래 층으로 이동하세요")
+			log_combat(tr("COMBAT_FLOOR_ALREADY_CLEARED_GO_UP_OR"))
 	elif is_hunt_combat():
 		var room := GameState.get_current_hunt_room()
-		log_combat("사냥 시작 — %s / %s (room=%s type=%s)" % [
+		log_combat(tr("COMBAT_HUNT_START_ROOM_TYPE") % I18n.a([
 			str(GameState.get_active_hunt_map().get("hunt_name", hunt_id)),
 			str(room.get("name", "")),
 			str(room.get("room_id", "")),
 			str(room.get("room_type", "")),
-		])
+		]))
 		if bool(room.get("cleared", false)):
 			# Revisit cleared room: no fight, allow map travel.
 			phase = Phase.VICTORY
 			_clear_living_enemies_quiet()
-			log_combat("이미 클리어한 방 — 지도를 열어 이동하세요")
+			log_combat(tr("COMBAT_ROOM_ALREADY_CLEARED_OPEN_THE_MAP"))
 	else:
-		log_combat("전투 시작 — 자동전투 (Phase 2-2)")
+		log_combat(tr("COMBAT_BATTLE_START_AUTO_BATTLE_PHASE_2"))
 	# Map / floor exists now. Start (or confirm) combat BGM after encounter context is ready.
 	if AudioManager:
 		if is_hunt_combat():
@@ -283,7 +284,7 @@ func cycle_combat_speed() -> float:
 			break
 	idx = (idx + 1) % COMBAT_SPEED_STEPS.size()
 	combat_speed = float(COMBAT_SPEED_STEPS[idx])
-	log_combat("전투 속도 ×%d" % int(combat_speed))
+	log_combat(tr("COMBAT_BATTLE_SPEED") % int(combat_speed))
 	return combat_speed
 
 
@@ -313,13 +314,13 @@ func get_party_stance() -> String:
 func stance_label(stance: String) -> String:
 	match stance:
 		STANCE_DEFENSIVE:
-			return "방어"
+			return tr("COMMON_DEFEND")
 		STANCE_HEAL_FOCUS:
-			return "치유우선"
+			return tr("COMMON_HEAL_FIRST")
 		STANCE_RETREAT:
-			return "후퇴"
+			return tr("COMMON_RETREAT")
 		_:
-			return "공격"
+			return tr("COMMON_ATTACK")
 
 
 func get_party_stance_label() -> String:
@@ -364,14 +365,14 @@ func set_ally_stance(ally: Node, stance: String) -> void:
 		next = STANCE_AGGRESSIVE
 	# Personal retreat never starts the party withdrawal timer.
 	if party_stance == STANCE_RETREAT:
-		log_combat("전원 후퇴 중 — 개인 성향 변경 불가")
+		log_combat(tr("COMBAT_PARTY_RETREATING_STANCES_ARE_LOCKED"))
 		return
 	var key := _ally_stance_key(ally)
 	if key == "":
 		return
 	ally_stances[key] = next
 	select_ally(ally)
-	log_combat("개인 전술 — %s: %s" % [str(ally.get("display_name")), stance_label(next)])
+	log_combat(tr("COMBAT_PERSONAL_STANCE") % I18n.a([str(ally.get("display_name")), stance_label(next)]))
 	if ally.has_method("queue_redraw"):
 		ally.queue_redraw()
 	if _ui and _ui.has_method("refresh"):
@@ -383,7 +384,7 @@ func clear_ally_stance(ally: Node) -> void:
 	if key == "" or not ally_stances.has(key):
 		return
 	ally_stances.erase(key)
-	log_combat("개인 전술 해제 — %s (파티 따름)" % str(ally.get("display_name")))
+	log_combat(tr("COMBAT_PERSONAL_STANCE_CLEARED_FOLLOWS_PARTY") % I18n.a(str(ally.get("display_name"))))
 	if ally != null and is_instance_valid(ally) and ally.has_method("queue_redraw"):
 		ally.queue_redraw()
 	if _ui and _ui.has_method("refresh"):
@@ -399,7 +400,7 @@ func clear_all_ally_stances() -> void:
 		if a != null and is_instance_valid(a) and a.has_method("queue_redraw"):
 			a.queue_redraw()
 	if keys.size() > 0:
-		log_combat("개인 전술 전체 해제 — 파티 태세 적용")
+		log_combat(tr("COMBAT_ALL_PERSONAL_STANCES_CLEARED_PARTY_STANCE"))
 
 
 func select_ally(ally: Node) -> void:
@@ -455,10 +456,10 @@ func set_party_stance(stance: String) -> void:
 	if party_stance == STANCE_RETREAT:
 		var tactics: Dictionary = balance.get("tactics", {})
 		_retreat_t = float(tactics.get("retreat_duration", 4.0))
-		log_combat("전술 — 전원 후퇴 (철수까지 %.1fs)" % _retreat_t)
+		log_combat(tr("COMBAT_TACTICS_FULL_RETREAT_LEAVING_IN_S") % _retreat_t)
 	else:
 		_retreat_t = 0.0
-		log_combat("전술 — 전원 %s 태세" % get_party_stance_label())
+		log_combat(tr("COMBAT_TACTICS_PARTY_STANCE") % I18n.a(get_party_stance_label()))
 	for a in _allies:
 		if a != null and is_instance_valid(a) and a.has_method("queue_redraw"):
 			a.queue_redraw()
@@ -487,7 +488,7 @@ func set_focus_enemy(enemy: Node) -> void:
 	if enemy.has_method("queue_redraw"):
 		enemy.queue_redraw()
 	var ename := str(enemy.get("display_name"))
-	log_combat("집중 공격 — %s" % ename)
+	log_combat(tr("COMBAT_FOCUS_FIRE") % I18n.a(ename))
 	if _ui and _ui.has_method("refresh"):
 		_ui.refresh()
 
@@ -499,7 +500,7 @@ func clear_focus_enemy() -> void:
 	focus_enemy = null
 	if prev != null and is_instance_valid(prev) and prev.has_method("queue_redraw"):
 		prev.queue_redraw()
-	log_combat("집중 공격 해제")
+	log_combat(tr("COMBAT_FOCUS_FIRE_CLEARED"))
 	if _ui and _ui.has_method("refresh"):
 		_ui.refresh()
 
@@ -563,7 +564,7 @@ func _tick_retreat(cd: float) -> void:
 	ally_stances.clear()
 	selected_ally = null
 	focus_enemy = null
-	log_combat("후퇴 완료 — 철수")
+	log_combat(tr("COMBAT_RETREAT_COMPLETE"))
 	if _barks != null and _barks.has_method("notify_defeat"):
 		_barks.notify_defeat()
 	_grant_defeat_rewards()
@@ -620,12 +621,12 @@ func log_combat(line: String) -> void:
 ## Does not spend the item when nobody can receive the effect.
 func use_combat_item(item_id: String) -> Dictionary:
 	if GameState == null:
-		return {"ok": false, "reason": "없는 아이템"}
+		return {"ok": false, "reason": tr("COMMON_NO_SUCH_ITEM")}
 	var item: Dictionary = GameState.get_item(item_id)
 	if item.is_empty():
-		return {"ok": false, "reason": "없는 아이템"}
+		return {"ok": false, "reason": tr("COMMON_NO_SUCH_ITEM")}
 	if GameState.inventory_qty(item_id) <= 0:
-		return {"ok": false, "reason": "아이템이 없습니다"}
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 	var heal_amt := float(item.get("heal", 0))
 	var mp_amt := float(item.get("heal_mp", 0))
 	var buff := float(item.get("buff_atk", 0))
@@ -636,19 +637,19 @@ func use_combat_item(item_id: String) -> Dictionary:
 	if is_siege_combat() and SiegeItemRules.is_blocked(item):
 		return {"ok": false, "reason": SiegeItemRules.BLOCKED_MESSAGE}
 	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0 and party_buff == "" and bomb <= 0.0 and summon_role == "":
-		return {"ok": false, "reason": "전투에서 쓸 수 없는 아이템"}
+		return {"ok": false, "reason": tr("COMBAT_THIS_ITEM_CANT_BE_USED_IN")}
 	if party_buff != "" or bomb > 0.0 or summon_role != "":
 		if not (is_hunt_combat() or is_mission_combat() or is_dungeon_combat() or is_siege_combat()):
-			return {"ok": false, "reason": "사냥터·던전·미션·공성에서만 사용할 수 있습니다"}
+			return {"ok": false, "reason": tr("COMBAT_ONLY_USABLE_IN_HUNTS_DUNGEONS_MISSIONS")}
 	if party_buff != "" and _living_party_allies().is_empty():
-		return {"ok": false, "reason": "효과를 받을 아군이 없습니다"}
+		return {"ok": false, "reason": tr("COMBAT_NO_ALLY_CAN_RECEIVE_THE_EFFECT")}
 	if bomb > 0.0 and _living_enemies().is_empty():
-		return {"ok": false, "reason": "피해를 줄 적이 없습니다"}
+		return {"ok": false, "reason": tr("COMBAT_NO_ENEMY_TO_DAMAGE")}
 	if summon_role != "":
 		if _living_summon(_summon_kind(item)) != null:
-			return {"ok": false, "reason": "이미 소환되어 있습니다"}
+			return {"ok": false, "reason": tr("COMMON_ALREADY_SUMMONED")}
 		if phase == Phase.DEFEAT:
-			return {"ok": false, "reason": "지금은 소환할 수 없습니다"}
+			return {"ok": false, "reason": tr("COMBAT_CANT_SUMMON_RIGHT_NOW")}
 	var heal_targets: Array = []
 	var mp_targets: Array = []
 	if heal_amt > 0.0:
@@ -658,7 +659,7 @@ func use_combat_item(item_id: String) -> Dictionary:
 			if one != null:
 				heal_targets = [one]
 		if heal_targets.is_empty():
-			return {"ok": false, "reason": "회복할 아군이 없습니다"}
+			return {"ok": false, "reason": tr("COMMON_NO_ALLY_NEEDS_HEALING")}
 	if mp_amt > 0.0:
 		mp_targets = _party_mp_targets() if party else []
 		if not party:
@@ -666,31 +667,31 @@ func use_combat_item(item_id: String) -> Dictionary:
 			if one_mp != null:
 				mp_targets = [one_mp]
 		if mp_targets.is_empty():
-			return {"ok": false, "reason": "마나를 회복할 아군이 없습니다"}
+			return {"ok": false, "reason": tr("COMMON_NO_ALLY_NEEDS_MANA")}
 	if not GameState.remove_item(item_id, 1):
-		return {"ok": false, "reason": "아이템이 없습니다"}
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
 	var name := str(item.get("name", item_id))
 	if not heal_targets.is_empty():
 		for tgt in heal_targets:
 			if tgt != null and is_instance_valid(tgt) and tgt.has_method("receive_heal"):
 				tgt.receive_heal(heal_amt)
 		if party:
-			log_combat("%s 사용 — 아군 전원 HP +%d" % [name, int(heal_amt)])
+			log_combat(tr("COMBAT_USED_ALL_ALLIES_HP") % I18n.a([name, int(heal_amt)]))
 		else:
-			log_combat("%s 사용 — %s HP +%d" % [name, str(heal_targets[0].display_name), int(heal_amt)])
+			log_combat(tr("COMBAT_USED_HP") % I18n.a([name, str(heal_targets[0].display_name), int(heal_amt)]))
 	if not mp_targets.is_empty():
 		for tgt in mp_targets:
 			if tgt != null and is_instance_valid(tgt) and tgt.has_method("receive_mp"):
 				tgt.receive_mp(mp_amt)
 		if party:
-			log_combat("%s 사용 — 아군 전원 MP +%d" % [name, int(mp_amt)])
+			log_combat(tr("COMBAT_USED_ALL_ALLIES_MP") % I18n.a([name, int(mp_amt)]))
 		else:
-			log_combat("%s 사용 — %s MP +%d" % [name, str(mp_targets[0].display_name), int(mp_amt)])
+			log_combat(tr("COMBAT_USED_MP") % I18n.a([name, str(mp_targets[0].display_name), int(mp_amt)]))
 	if buff > 0.0:
 		for a in _allies:
 			if a != null and is_instance_valid(a) and not bool(a.is_dead):
 				a.atk += buff
-		log_combat("%s 사용 — 공격 +%d" % [name, int(buff)])
+		log_combat(tr("COMBAT_USED_ATTACK") % I18n.a([name, int(buff)]))
 	if party_buff != "":
 		_apply_party_item_buff(item)
 	if bomb > 0.0:
@@ -766,7 +767,7 @@ func _apply_party_item_buff(item: Dictionary) -> void:
 			continue
 		if a.has_method("apply_item_buff"):
 			a.apply_item_buff("item_%s" % kind, sec, spec)
-	log_combat("%s 사용 — 파티 전체 %s %.0f초" % [str(item.get("name", "")), kind, sec])
+	log_combat(tr("COMBAT_USED_WHOLE_PARTY_FOR_S") % I18n.a([str(item.get("name", "")), kind, sec]))
 
 
 func _apply_party_bomb(item_name: String, base_damage: float) -> void:
@@ -782,7 +783,7 @@ func _apply_party_bomb(item_name: String, base_damage: float) -> void:
 		if e.has_method("take_damage"):
 			e.take_damage(dmg, null, {"heavy": true})
 			hit += 1
-	log_combat("%s 사용 — 적 %d명에게 %d 피해" % [item_name, hit, int(round(dmg))])
+	log_combat(tr("COMBAT_USED_HIT_ENEMIES_FOR_DAMAGE") % I18n.a([item_name, hit, int(round(dmg))]))
 
 
 func bomb_fx_burst_count() -> int:
@@ -893,9 +894,9 @@ func _spawn_item_summon(item: Dictionary) -> void:
 	_allies.append(actor)
 	var hold := float(data.get("summon_sec", -1.0))
 	if hold > 0.0:
-		log_combat("%s 소환 — %.0f초 유지" % [str(item.get("name", "")), hold])
+		log_combat(tr("COMBAT_SUMMONED_LASTS_S") % I18n.a([str(item.get("name", "")), hold]))
 	else:
-		log_combat("%s 소환 — 이번 출정 동안 유지" % str(item.get("name", "")))
+		log_combat(tr("COMBAT_SUMMONED_STAYS_FOR_THIS_EXPEDITION") % I18n.a(str(item.get("name", ""))))
 
 
 func spawn_shield_goblin(owner: Node) -> void:
@@ -946,7 +947,7 @@ func spawn_shield_goblin(owner: Node) -> void:
 			_ui.refresh()
 	)
 	_allies.append(actor)
-	log_combat("%s의 소환의 방패 — 고블린 소환" % str(owner.get("display_name")))
+	log_combat(tr("COMBAT_S_SUMMONING_SHIELD_GOBLIN_SUMMONED") % I18n.a(str(owner.get("display_name"))))
 
 
 func _tick_summons(delta: float) -> void:
@@ -964,7 +965,7 @@ func _tick_summons(delta: float) -> void:
 		if left <= 0.0:
 			expired.append(a)
 	for a2 in expired:
-		log_combat("%s 소환 시간 종료" % str(a2.display_name))
+		log_combat(tr("COMBAT_S_SUMMON_TIME_IS_OVER") % I18n.a(str(a2.display_name)))
 		_release_summon(a2)
 
 
@@ -1039,12 +1040,12 @@ func toggle_pause() -> void:
 		Engine.time_scale = 1.0
 		_hit_stop_t = 0.0
 		# Keep BGM playing while paused — players open tactics UI during pause.
-		log_combat("일시정지")
+		log_combat(tr("COMMON_PAUSED"))
 	elif phase == Phase.PAUSED:
 		phase = Phase.FIGHTING
 		if AudioManager:
 			AudioManager.resume_bgm()
-		log_combat("전투 재개")
+		log_combat(tr("COMBAT_BATTLE_RESUMED"))
 
 
 func return_to_town() -> void:
@@ -1118,8 +1119,8 @@ func travel_hunt_room(room_id: String) -> void:
 	if not is_hunt_combat():
 		return
 	if phase == Phase.FIGHTING:
-		log_combat("전투 중에는 이동할 수 없습니다")
-		GameState.emit_message("전투 종료 후 이동 가능합니다.", true)
+		log_combat(tr("COMBAT_YOU_CANT_MOVE_DURING_BATTLE"))
+		GameState.emit_message(tr("COMMON_YOU_CAN_MOVE_AFTER_THE_BATTLE"), true)
 		return
 	if not GameState.hunt_move_to(room_id):
 		return
@@ -1135,7 +1136,7 @@ func travel_hunt_direction(dir: String) -> void:
 	var cons: Dictionary = room.get("connected_rooms", {})
 	var o = cons.get(dir, null)
 	if o == null:
-		GameState.emit_message("그 방향으로는 통로가 없습니다.", true)
+		GameState.emit_message(tr("COMBAT_THERE_IS_NO_PATH_THAT_WAY"), true)
 		return
 	travel_hunt_room(str(o))
 
@@ -1145,14 +1146,14 @@ func travel_mission_forward() -> void:
 	if not is_mission_combat():
 		return
 	if phase == Phase.FIGHTING:
-		log_combat("전투 중에는 전진할 수 없습니다")
-		GameState.emit_message("전투 종료 후 전진 가능합니다.", true)
+		log_combat(tr("COMBAT_YOU_CANT_ADVANCE_DURING_BATTLE"))
+		GameState.emit_message(tr("COMBAT_YOU_CAN_ADVANCE_AFTER_THE_BATTLE"), true)
 		return
 	var run := GameState.get_mission_run(mission_quest_id)
 	var aq := GameState.get_active_quest(mission_quest_id, str(run.get("village_id", "")))
 	## After boss clear, quest status is completed and the map is already reset.
 	if str(aq.get("status", "")) == "completed":
-		log_combat("미션 완료 — 마을로 돌아갑니다")
+		log_combat(tr("COMBAT_MISSION_COMPLETE_RETURNING_TO_TOWN"))
 		return_to_town()
 		return
 	var cur := int(run.get("current_tile", 1))
@@ -1163,7 +1164,7 @@ func travel_mission_forward() -> void:
 			GameState.active_mission_village_id = str(run.get("village_id", GameState.active_mission_village_id))
 			var done: Dictionary = GameState.complete_mission_if_ready()
 			_store_mission_complete_result(done)
-		log_combat("미션 완료 — 마을로 돌아갑니다")
+		log_combat(tr("COMBAT_MISSION_COMPLETE_RETURNING_TO_TOWN"))
 		return_to_town()
 		return
 	GameState.active_mission_quest_id = mission_quest_id
@@ -1187,11 +1188,11 @@ func _reload_mission_tile_encounter() -> void:
 	_active_boss = null
 	var run := GameState.get_mission_run(mission_quest_id)
 	var tile := GameState.mission_current_tile_def(mission_quest_id)
-	log_combat("미션 전진 — %d/%d칸 %s" % [
+	log_combat(tr("COMBAT_MISSION_ADVANCE_TILE") % I18n.a([
 		int(run.get("current_tile", 1)),
 		int(run.get("tile_count", 7)),
 		str(tile.get("name", "")),
-	])
+	]))
 	if bool(tile.get("cleared", false)):
 		phase = Phase.VICTORY
 		_mission_tile_reported = true
@@ -1210,16 +1211,16 @@ func travel_dungeon_floor(delta: int) -> void:
 	if not is_dungeon_combat():
 		return
 	if phase == Phase.FIGHTING:
-		log_combat("전투 중에는 층을 이동할 수 없습니다")
-		GameState.emit_message("전투 종료 후 이동 가능합니다.", true)
+		log_combat(tr("COMBAT_YOU_CANT_CHANGE_FLOORS_DURING_BATTLE"))
+		GameState.emit_message(tr("COMMON_YOU_CAN_MOVE_AFTER_THE_BATTLE"), true)
 		return
 	if _dungeon_run_finished:
-		log_combat("최종 보스 격파 — 이번 탐험은 종료. 마을로 돌아가세요")
-		GameState.emit_message("최종 보스를 격파했습니다. 마을로 돌아가세요.", true)
+		log_combat(tr("COMBAT_FINAL_BOSS_DEFEATED_THIS_EXPEDITION_IS"))
+		GameState.emit_message(tr("COMBAT_YOU_DEFEATED_THE_FINAL_BOSS_RETURN"), true)
 		return
 	var target := dungeon_floor + delta
 	if delta > 0 and not GameState.dungeon_can_go_next(dungeon_id):
-		GameState.emit_message("이 층의 적을 모두 처치해야 아래층으로 갈 수 있습니다.", true)
+		GameState.emit_message(tr("COMBAT_DEFEAT_EVERY_ENEMY_ON_THIS_FLOOR"), true)
 		return
 	if not GameState.dungeon_set_floor(dungeon_id, target):
 		return
@@ -1274,7 +1275,7 @@ func _tick_auto_move(real_dt: float) -> void:
 		return
 	if _auto_move_t < 0.0:
 		_auto_move_t = AUTO_MOVE_DELAY_SEC
-		log_combat("자동 이동 — %d초 후 다음 전투 장소로" % int(AUTO_MOVE_DELAY_SEC))
+		log_combat(tr("COMBAT_AUTO_MOVE_NEXT_BATTLE_IN_S") % int(AUTO_MOVE_DELAY_SEC))
 		return
 	_auto_move_t -= real_dt
 	if _auto_move_t > 0.0:
@@ -1312,18 +1313,18 @@ func _perform_auto_move() -> void:
 	if not _can_auto_move_now():
 		return
 	if is_mission_combat():
-		log_combat("자동 이동 — 미션 전진")
+		log_combat(tr("COMBAT_AUTO_MOVE_MISSION_ADVANCE"))
 		travel_mission_forward()
 		return
 	if is_dungeon_combat():
-		log_combat("자동 이동 — 다음 층")
+		log_combat(tr("COMBAT_AUTO_MOVE_NEXT_FLOOR"))
 		travel_dungeon_floor(1)
 		return
 	if is_hunt_combat():
 		var next_id := GameState.hunt_next_auto_move_room()
 		if next_id == "":
 			return
-		log_combat("자동 이동 — %s" % next_id)
+		log_combat(tr("COMBAT_AUTO_MOVE") % I18n.a(next_id))
 		travel_hunt_room(next_id)
 
 
@@ -1340,10 +1341,10 @@ func _reload_room_encounter() -> void:
 	_active_boss = null
 	_reset_tactics_for_encounter()
 	var room := GameState.get_current_hunt_room()
-	log_combat("이동 — %s" % str(room.get("name", room_id_safe())))
+	log_combat(tr("COMBAT_MOVED_TO") % I18n.a(str(room.get("name", room_id_safe()))))
 	if bool(room.get("cleared", false)):
 		phase = Phase.VICTORY
-		log_combat("클리어된 방 — 지도에서 다른 방으로 이동 가능")
+		log_combat(tr("COMBAT_CLEARED_ROOM_PICK_ANOTHER_ROOM_ON"))
 		# Cleared-room browse: exploration bed is fine (no imminent fight restart).
 		if AudioManager:
 			AudioManager.on_enter_combat(false)
@@ -1371,11 +1372,11 @@ func _reload_dungeon_floor_encounter() -> void:
 	_set_battle_summary_duck(false)
 	_active_boss = null
 	var fdef := GameState.get_dungeon_floor_def(dungeon_id, dungeon_floor)
-	log_combat("층 이동 — %d층 %s" % [dungeon_floor, str(fdef.get("name", ""))])
+	log_combat(tr("COMBAT_CHANGED_FLOOR_F") % I18n.a([dungeon_floor, str(fdef.get("name", ""))]))
 	if GameState.dungeon_is_floor_cleared(dungeon_id, dungeon_floor):
 		phase = Phase.VICTORY
 		_floor_cleared_reported = true
-		log_combat("클리어된 층 — 위/아래 층으로 이동 가능")
+		log_combat(tr("COMBAT_CLEARED_FLOOR_YOU_CAN_GO_UP"))
 		_ui.refresh()
 		return
 	_prep_allies_for_next_encounter()
@@ -1961,9 +1962,9 @@ func _mission_enemy_def(enemy_id: String, level: int, tier: String = "normal") -
 		"sprite": str(base.get("sprite", "wolf")),
 	}
 	if use_tier == "enhanced":
-		row["name"] = "%s(강화)" % str(row["name"])
+		row["name"] = tr("COMBAT_ENHANCED") % I18n.a(str(row["name"]))
 	elif use_tier == "elite":
-		row["name"] = "%s(엘리트)" % str(row["name"])
+		row["name"] = tr("COMBAT_ELITE") % I18n.a(str(row["name"]))
 	var scaled: Dictionary = MonsterStatCalculatorScript.build_enemy_def(row, lvl, use_tier)
 	if scaled.is_empty():
 		var fallback := base.duplicate(true)
@@ -1983,7 +1984,7 @@ func _on_combatant_died(who: Node) -> void:
 		focus_enemy = null
 		if who.has_method("queue_redraw"):
 			who.queue_redraw()
-		log_combat("집중 대상 처치")
+		log_combat(tr("COMBAT_FOCUS_TARGET_DEFEATED"))
 	if who != null and who == selected_ally:
 		selected_ally = null
 	if who != null:
@@ -2045,7 +2046,7 @@ func _check_end_conditions() -> void:
 		phase = Phase.VICTORY
 		Engine.time_scale = 1.0
 		_hit_stop_t = 0.0
-		log_combat("승리 — 적 전멸")
+		log_combat(tr("COMBAT_VICTORY_ALL_ENEMIES_DEFEATED"))
 		if _barks != null and _barks.has_method("notify_victory"):
 			_barks.notify_victory()
 		_grant_victory_rewards()
@@ -2064,7 +2065,7 @@ func _check_end_conditions() -> void:
 		phase = Phase.DEFEAT
 		Engine.time_scale = 1.0
 		_hit_stop_t = 0.0
-		log_combat("패배 — 파티 전원 전투불능")
+		log_combat(tr("COMBAT_DEFEAT_THE_WHOLE_PARTY_IS_DOWN"))
 		if _barks != null and _barks.has_method("notify_defeat"):
 			_barks.notify_defeat()
 		_grant_defeat_rewards()
@@ -2087,9 +2088,9 @@ func _grant_victory_rewards() -> void:
 		var raw = summary.get("items", {})
 		if typeof(raw) == TYPE_DICTIONARY:
 			items = raw
-		log_combat("보스 보상 — +%dG / EXP %d" % [gold, exp])
+		log_combat(tr("COMBAT_BOSS_REWARD_G_EXP") % [gold, exp])
 		for mid in items.keys():
-			log_combat("  재료 %s x%d" % [mid, int(items[mid])])
+			log_combat(tr("COMBAT_MATERIAL_X") % I18n.a([mid, int(items[mid])]))
 	else:
 		gold = _kill_gold
 		exp = _kill_exp
@@ -2101,7 +2102,7 @@ func _grant_victory_rewards() -> void:
 		for mid in items.keys():
 			GameState.add_item(str(mid), int(items[mid]))
 		if gold > 0 or exp > 0:
-			log_combat("보상 — +%dG / EXP %d" % [gold, exp])
+			log_combat(tr("COMBAT_REWARD_G_EXP") % [gold, exp])
 		GameState.save_game()
 	_last_reward_gold = gold
 	_last_reward_exp = exp
@@ -2125,7 +2126,7 @@ func _grant_defeat_rewards() -> void:
 		GameState.grant_party_exp(e)
 	# Items never on defeat (D2).
 	if g > 0 or e > 0:
-		log_combat("패배 위로 보상 — +%dG / EXP %d" % [g, e])
+		log_combat(tr("COMBAT_CONSOLATION_REWARD_G_EXP") % [g, e])
 	GameState.save_game()
 	_last_reward_gold = g
 	_last_reward_exp = e
@@ -2153,18 +2154,18 @@ func _apply_wipe_injuries() -> void:
 			any_alive = true
 	if any_alive or ids.is_empty():
 		return
-	var kind := "전투"
+	var kind := tr("COMBAT_BATTLE")
 	if is_hunt_combat():
-		kind = "사냥"
+		kind = tr("COMMON_HUNT")
 	elif is_dungeon_combat():
-		kind = "던전"
+		kind = tr("COMMON_DUNGEON")
 	elif is_mission_combat():
-		kind = "미션"
+		kind = tr("COMMON_MISSION")
 	elif is_siege_combat():
-		kind = "공성"
-	var n: int = GameState.mark_members_injured(ids, "%s 전멸" % kind)
+		kind = tr("COMMON_SIEGE")
+	var n: int = GameState.mark_members_injured(ids, tr("COMBAT_WIPEOUT") % I18n.a(kind))
 	if n > 0:
-		log_combat("부상 %d명 — 의무실에서 치료하세요" % n)
+		log_combat(tr("COMMON_INJURED_TREAT_THEM_AT_THE_INFIRMARY") % n)
 
 
 func _settle_party_mp() -> void:
@@ -2182,7 +2183,7 @@ func _settle_party_mp() -> void:
 		a.mp = restored
 		if a.has_method("clear_skill_cooldowns"):
 			a.clear_skill_cooldowns()
-	log_combat("마력 회복 — 최대 MP의 %d%%" % int(round(SkillCatalog.mp_restore_frac() * 100.0)))
+	log_combat(tr("COMBAT_MANA_RESTORED_OF_MAX_MP") % int(round(SkillCatalog.mp_restore_frac() * 100.0)))
 
 
 func _party_progress_snapshot() -> Dictionary:
@@ -2266,9 +2267,9 @@ func _store_mission_complete_result(done: Dictionary) -> void:
 	var boss_name := ""
 	if boss_id != "":
 		boss_name = str(GameState.get_boss_def(boss_id).get("name", boss_id))
-	var room := "미션 완료"
+	var room := tr("COMBAT_MISSION_COMPLETE")
 	if boss_name != "":
-		room = "%s 격파 · 미션 완료" % boss_name
+		room = tr("COMBAT_DEFEATED_MISSION_COMPLETE") % I18n.a(boss_name)
 	var clears := int(done.get("clear_count", 0))
 	var max_c := int(done.get("max_clears", GameState.mission_max_clears()))
 	_battle_result = _build_battle_result_payload(
@@ -2310,9 +2311,9 @@ func _on_dungeon_victory() -> void:
 		_dungeon_boss_hold = true
 		_auto_move_t = -1.0
 		_last_reward_exp += int(info.get("completion_exp", 0))
-		log_combat("%s 최종 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % [
+		log_combat(tr("COMMON_FINAL_BOSS_DEFEATED_MAP_RESET_NEXT") % I18n.a([
 			dname, int(info.get("level_bonus", 0)),
-		])
+		]))
 		## Progress resets to floor 1 for the next entry. Keep this session on the
 		## cleared boss floor so victory does not open the next run.
 		if _battle_result.is_empty():
@@ -2323,7 +2324,7 @@ func _on_dungeon_victory() -> void:
 				_last_reward_items,
 				_last_reward_before,
 				dname,
-				"최종 보스 격파 · 맵 초기화",
+				tr("COMBAT_FINAL_BOSS_DEFEATED_MAP_RESET"),
 				{}
 			)
 		else:
@@ -2337,9 +2338,9 @@ func _on_dungeon_victory() -> void:
 	elif boss_kind != "":
 		_dungeon_boss_hold = true
 		_auto_move_t = -1.0
-		log_combat("%s %d층 보스 격파 — 다음 층은 직접 이동하세요" % [dname, cleared_floor])
+		log_combat(tr("COMBAT_F_BOSS_DEFEATED_MOVE_TO_THE") % I18n.a([dname, cleared_floor]))
 	else:
-		log_combat("%s %d층 클리어 기록 — 위/아래 층으로 이동하세요" % [dname, dungeon_floor])
+		log_combat(tr("COMBAT_F_CLEARED_GO_UP_OR_DOWN") % I18n.a([dname, dungeon_floor]))
 	## Victory already paid out. Remove defeated bodies so the floor reads as cleared.
 	_clear_living_enemies_quiet()
 	## Keep current combat bed; next-floor travel refreshes intensity without a hard restart.
@@ -2362,7 +2363,7 @@ func _on_hunt_victory() -> void:
 				"victory", _last_reward_gold, _last_reward_exp, _last_reward_items, _last_reward_before,
 				str(_battle_result.get("hunt_name", "")), str(_battle_result.get("room_name", "")), {}
 			).get("members", [])
-		log_combat("목표 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d" % int(info.get("level_bonus", 0)))
+		log_combat(tr("COMBAT_TARGET_BOSS_DEFEATED_MAP_RESET_NEXT") % int(info.get("level_bonus", 0)))
 		_patch_battle_result_clear({
 			"clear_count": int(info.get("clear_count", 0)),
 			"level_bonus": int(info.get("level_bonus", 0)),
@@ -2370,7 +2371,7 @@ func _on_hunt_victory() -> void:
 			"content_kind": "hunt",
 		})
 	else:
-		log_combat("방 클리어 — 미니맵에서 연결된 방으로 이동하세요")
+		log_combat(tr("COMBAT_ROOM_CLEARED_PICK_A_CONNECTED_ROOM"))
 
 
 func _patch_battle_result_clear(extra: Dictionary) -> void:
@@ -2402,15 +2403,15 @@ func _on_mission_victory() -> void:
 	if cur >= max_t or is_boss_tile:
 		if is_boss_tile:
 			var bname := str(GameState.get_boss_def(str(tile.get("boss_id"))).get("name", tile.get("boss_id")))
-			log_combat("미션 보스 격파 — %s · 미션 클리어" % bname)
+			log_combat(tr("COMBAT_MISSION_BOSS_DEFEATED_MISSION_CLEAR") % I18n.a(bname))
 		else:
-			log_combat("미션 최종 구간 클리어 — 완료 처리")
+			log_combat(tr("COMBAT_FINAL_MISSION_SECTION_CLEARED"))
 		GameState.active_mission_quest_id = mission_quest_id
 		GameState.active_mission_village_id = str(run.get("village_id", GameState.active_mission_village_id))
 		var done: Dictionary = GameState.complete_mission_if_ready()
 		_store_mission_complete_result(done)
 	else:
-		log_combat("미션 %d/%d칸 클리어 — 전진하세요 (스코어 %d)" % [
+		log_combat(tr("COMBAT_MISSION_TILE_CLEARED_MOVE_FORWARD_SCORE") % [
 			cur, max_t, int(info.get("score", run.get("score", 0))),
 		])
 	## Keep combat BGM continuous across mission tile hops (summary ducks only).
@@ -2420,7 +2421,7 @@ func _on_special_victory() -> void:
 	if special_encounter_id == "":
 		return
 	GameState.mark_special_encounter_cleared(special_encounter_id)
-	log_combat("특수 조우 클리어 — %s" % special_encounter_id)
+	log_combat(tr("COMBAT_SPECIAL_ENCOUNTER_CLEARED") % I18n.a(special_encounter_id))
 
 
 func _on_siege_victory() -> void:
@@ -2432,10 +2433,10 @@ func _on_siege_victory() -> void:
 	# grant_boss_rewards already marks bosses_cleared; sync castle ownership if complete.
 	var claimed := GameState.sync_castle_ownership_from_bosses(siege_castle_id)
 	var bname := str(GameState.get_boss_def(siege_boss_id).get("name", siege_boss_id))
-	log_combat("공성전 수비 보스 격파 — %s" % bname)
+	log_combat(tr("COMBAT_DEFENDING_BOSS_DEFEATED") % I18n.a(bname))
 	if claimed and GameState.get_castle_owner(siege_castle_id) == "player":
 		var cname := str(GameState.get_castle_marker(siege_castle_id).get("name_ko", siege_castle_id))
-		log_combat("성 점령 — %s" % cname)
+		log_combat(tr("COMBAT_CASTLE_CAPTURED") % I18n.a(cname))
 
 
 func get_bark_director() -> Node:

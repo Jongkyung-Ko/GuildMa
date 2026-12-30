@@ -3,6 +3,8 @@ extends Node2D
 
 ## World-space floating combat number (drawn, not a Control).
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 var _text: String = ""
 var _color: Color = Color.WHITE
 var _life: float = 0.0
@@ -20,7 +22,7 @@ var _cached_font: Font = null
 
 
 func setup(text: String, color: Color, font_size: int = 16) -> void:
-	_text = text
+	_text = I18n.t(text)
 	_color = color
 	_font_size = font_size
 	z_index = 90

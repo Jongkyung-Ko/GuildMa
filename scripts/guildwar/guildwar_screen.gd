@@ -2,6 +2,7 @@ extends Control
 
 ## Guild war screen: pick 1-3 formed parties, command the fight, show the result.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const FieldScript := preload("res://scripts/guildwar/guildwar_field.gd")
 const SpeechScript := preload("res://scripts/guildwar/guildwar_speech.gd")
 const HudLayerScript := preload("res://scripts/guildwar/guildwar_hud_layer.gd")
@@ -78,9 +79,9 @@ func _build_setup() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
-	box.add_child(UIStyle.label("길드전 — %s" % _village_name, 30, UIStyle.GOLD_BRIGHT))
-	box.add_child(UIStyle.label("상대 길드: %s   Lv.%d   5인 파티 3개" % [_enemy_name, level], 21))
-	box.add_child(UIStyle.label("참전할 파티를 1개에서 3개까지 고르세요. 파티는 길드 메뉴에서 편성합니다.", 19, UIStyle.TEXT_DIM))
+	box.add_child(UIStyle.label(tr("GUILDWAR_GUILD_WAR") % I18n.a(_village_name), 30, UIStyle.GOLD_BRIGHT))
+	box.add_child(UIStyle.label(tr("GUILDWAR_ENEMY_GUILD_LV_3_PARTIES_OF") % I18n.a([_enemy_name, level]), 21))
+	box.add_child(UIStyle.label(tr("GUILDWAR_PICK_1_TO_3_PARTIES_TO"), 19, UIStyle.TEXT_DIM))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -92,12 +93,12 @@ func _build_setup() -> void:
 	for row in _rows:
 		var names: PackedStringArray = []
 		for m in row.members:
-			names.append("%s %s Lv.%d" % [UIStyle.job_name(str(m.get("job", ""))), str(m.get("name", "")), int(m.get("level", 1))])
-		var text := "%s   %s" % [row.label, ", ".join(names)]
+			names.append("%s %s Lv.%d" % I18n.a([UIStyle.job_name(str(m.get("job", ""))), str(m.get("name", "")), int(m.get("level", 1))]))
+		var text := "%s   %s" % I18n.a([row.label, ", ".join(names)])
 		if int(row.injured) > 0:
-			text += "   (부상 %d명 제외)" % row.injured
+			text += tr("GUILDWAR_INJURED_LEFT_OUT") % row.injured
 		if str(row.reason) != "":
-			text += "   — %s" % row.reason
+			text += "   — %s" % I18n.a(row.reason)
 		var b := _button(text, _toggle_party.bind(row.id), 18)
 		b.toggle_mode = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -111,10 +112,10 @@ func _build_setup() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
 	box.add_child(foot)
-	var leave := _button("돌아가기", _leave, 21)
+	var leave := _button(tr("GUILDWAR_GO_BACK"), _leave, 21)
 	leave.custom_minimum_size = Vector2(180, 58)
 	foot.add_child(leave)
-	_start_btn = _button("전투 시작", start_battle, 22)
+	_start_btn = _button(tr("COMMON_START_BATTLE"), start_battle, 22)
 	_start_btn.size_flags_horizontal = SIZE_EXPAND_FILL
 	_start_btn.custom_minimum_size.y = 58
 	foot.add_child(_start_btn)
@@ -149,10 +150,10 @@ func _refresh_setup() -> void:
 		b.set_pressed_no_signal(picked.has(pid))
 		b.add_theme_stylebox_override("normal", UIStyle.panel_style(picked.has(pid)))
 		b.add_theme_stylebox_override("pressed", UIStyle.panel_style(true))
-	var why := GuildwarSetup.start_block_reason(_rows, picked) if level > 0 else "이 마을에는 길드전이 없습니다."
+	var why := GuildwarSetup.start_block_reason(_rows, picked) if level > 0 else tr("GUILDWAR_THIS_TOWN_HAS_NO_GUILD_WAR")
 	_hint.text = why
 	_start_btn.disabled = why != ""
-	_start_btn.text = "전투 시작 (%d개 파티)" % picked.size()
+	_start_btn.text = tr("GUILDWAR_START_BATTLE_PARTIES") % picked.size()
 
 
 func start_battle() -> void:
@@ -169,7 +170,7 @@ func start_battle() -> void:
 	warmup.add_hud()
 	## Prepare behind the party screen, one small piece per frame.
 	while not warmup.is_done():
-		_start_btn.text = "전투 준비 중… %d%%" % int(warmup.progress() * 70.0)
+		_start_btn.text = tr("GUILDWAR_PREPARING") % int(warmup.progress() * 70.0)
 		await get_tree().process_frame
 	field = FieldScript.new()
 	field.visible = false
@@ -177,7 +178,7 @@ func start_battle() -> void:
 	var steps: Array = field.setup_steps(parties, GuildwarSetup.opponent_parties(GameState, village_id), _field_rect())
 	for i in range(steps.size()):
 		steps[i].call()
-		_start_btn.text = "전투 준비 중… %d%%" % int(70.0 + 30.0 * (i + 1) / steps.size())
+		_start_btn.text = tr("GUILDWAR_PREPARING") % int(70.0 + 30.0 * (i + 1) / steps.size())
 		await get_tree().process_frame
 	ground = TextureRect.new()
 	ground.texture = MEADOW
@@ -193,7 +194,7 @@ func start_battle() -> void:
 	speech.left_edge = HudScript.left_width(get_viewport_rect().size) + 8.0
 	hud = HudScript.new()
 	add_child(HudLayerScript.new(hud))
-	hud.setup(field, GameState.guild_name, "%s Lv.%d" % [_enemy_name, level], "%s 길드전" % _village_name, FieldScript.PARTY_COLORS)
+	hud.setup(field, GameState.guild_name, "%s Lv.%d" % I18n.a([_enemy_name, level]), tr("GUILDWAR_GUILD_WAR_2") % I18n.a(_village_name), FieldScript.PARTY_COLORS)
 	_setup_layer.queue_free()
 	_setup_layer = null
 	field.visible = true
@@ -219,9 +220,9 @@ func _ask_retreat() -> void:
 	if field.outcome != "" or _dialog != null:
 		return
 	field.fighting = false
-	_dialog = _popup("퇴각할까요?", "모든 파티가 후방으로 물러나면 길드전이 끝납니다.", [
-		["퇴각", func(): _close_dialog(); field.fighting = true; field.rout("atk")],
-		["계속 싸우기", func(): _close_dialog(); field.fighting = true],
+	_dialog = _popup(tr("GUILDWAR_RETREAT"), tr("GUILDWAR_THE_GUILD_WAR_ENDS_ONCE_EVERY"), [
+		[tr("COMMON_RETREAT_2"), func(): _close_dialog(); field.fighting = true; field.rout("atk")],
+		[tr("GUILDWAR_KEEP_FIGHTING"), func(): _close_dialog(); field.fighting = true],
 	])
 
 
@@ -261,16 +262,16 @@ func _notification(what: int) -> void:
 func _on_finished(kind: String, reason: String) -> void:
 	if kind == "victory":
 		GameState.mark_guildwar_won(village_id)
-	var hurt: int = GameState.mark_members_injured(field.fallen_ids("atk"), "길드전")
+	var hurt: int = GameState.mark_members_injured(field.fallen_ids("atk"), tr("GUILDWAR_GUILD_WAR_3"))
 	await get_tree().create_timer(1.6).timeout
-	var title: String = {"victory": "승리", "defeat": "패배", "retreat": "퇴각"}[kind]
+	var title: String = {"victory": tr("COMMON_VICTORY"), "defeat": tr("COMMON_DEFEAT"), "retreat": tr("COMMON_RETREAT_2")}[kind]
 	var body := reason
 	if hurt > 0:
-		body += "\n빈사 %d명은 의무실에서 치료해야 합니다." % hurt
-	var actions: Array = [["세계 지도로", _leave]]
+		body += tr("GUILDWAR_KNOCKED_OUT_MEMBERS_NEED_THE_INFIRMARY") % hurt
+	var actions: Array = [[tr("GUILDWAR_TO_WORLD_MAP"), _leave]]
 	if kind == "victory":
-		body += "\n이제 %s에 들어갈 수 있습니다." % _village_name
-		actions.append(["마을 입장", func(): SceneRouter.go_village_town(village_id)])
+		body += tr("GUILDWAR_YOU_CAN_NOW_ENTER") % I18n.a(_village_name)
+		actions.append([tr("COMMON_ENTER_TOWN"), func(): SceneRouter.go_village_town(village_id)])
 	_dialog = _popup(title, body, actions)
 
 

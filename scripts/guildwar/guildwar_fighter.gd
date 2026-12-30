@@ -41,7 +41,7 @@ func dress() -> void:
 		_hp_bar.position = Vector2(-23, -66)
 	if _name_label:
 		_name_label.visible = is_lord()
-		_name_label.text = "군주 %s" % display_name
+		_name_label.text = tr("COMMON_LORD") % I18n.a(display_name)
 		_name_label.size = Vector2(160, 24)
 		_name_label.position = Vector2(-80, -92)
 		_name_label.add_theme_font_size_override("font_size", 17)

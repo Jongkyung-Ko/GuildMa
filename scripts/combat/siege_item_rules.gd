@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Shared item restrictions for the siege battlefield and siege boss battles.
 
-const BLOCKED_MESSAGE := "공성전에서는 폭탄을 사용할 수 없습니다."
+const BLOCKED_MESSAGE := "SIEGE_BOMBS_CANT_BE_USED_IN_A"
 
 
 static func is_blocked(item: Dictionary) -> bool:

@@ -3,6 +3,8 @@ extends Node2D
 
 ## Homing bolt: magic orb or physical arrow. Travels to target, deals damage on arrival.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 var target: CombatCharacter = null
 var damage: float = 0.0
 var travel_time: float = 0.35
@@ -221,7 +223,7 @@ func _impact() -> void:
 			if not target.is_dead:
 				SocketEffects.apply_on_hit(_attacker, target, damage)
 		if _manager != null and _manager.has_method("log_combat") and _attacker != null:
-			_manager.log_combat("%s → %s  %d" % [_attacker.display_name, target.display_name, int(round(damage))])
+			_manager.log_combat("%s → %s  %d" % I18n.a([_attacker.display_name, target.display_name, int(round(damage))]))
 		if _manager != null and _manager.has_method("shake_camera"):
 			_manager.shake_camera(2.4 if kind == "arrow" else 3.5, 0.1)
 		CombatFx.hit_stop(_manager, 0.04 if kind == "arrow" else 0.05)

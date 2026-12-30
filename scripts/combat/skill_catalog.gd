@@ -4,6 +4,7 @@ class_name SkillCatalog
 ## Core guild skills from GuildMaster_Skill_Design.md.
 ## Physical hits use DEF. Magic hits use MDEF. Same mitigation: raw - resist * mit.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const DATA_PATH := "res://data/skills/core_skills.json"
 const FRAME_PATH := "res://data/skills/skill_frames.json"
 
@@ -98,19 +99,19 @@ static func kind_name(key: String) -> String:
 	var skill := get_skill(key)
 	match str(skill.get("kind", "")):
 		"buff_party":
-			return "강화"
+			return I18n.t("COMMON_BUFF")
 		"dash":
-			return "돌진"
+			return I18n.t("SKILL_CHARGE")
 		"guard", "shield":
-			return "보호"
+			return I18n.t("SKILL_PROTECT")
 		"taunt":
-			return "도발"
+			return I18n.t("SKILL_TAUNT")
 		"multi_hit", "execute", "bolt":
-			return "타격"
+			return I18n.t("SKILL_STRIKE")
 		"heal":
-			return "회복"
+			return I18n.t("COMMON_HEAL")
 		"aoe":
-			return "광역"
+			return I18n.t("SKILL_AREA")
 	return ""
 
 
@@ -133,35 +134,35 @@ static func description(key: String) -> String:
 	var amount := _percent(s, "coeff")
 	match str(s.get("id", "")):
 		"SK_LRD_001":
-			return "%s초 동안 아군 전체의 공격력이 %s, 마법 공격력이 %s 증가합니다." % [duration, _percent(s, "atk_bonus"), _percent(s, "matk_bonus")]
+			return I18n.t("SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK") % I18n.a([duration, _percent(s, "atk_bonus"), _percent(s, "matk_bonus")])
 		"SK_LRD_002":
-			return "%s초 동안 아군 전체의 방어력이 %s, 마법 방어력이 %s 증가합니다." % [duration, _percent(s, "def_bonus"), _percent(s, "mdef_bonus")]
+			return I18n.t("SKILL_FOR_S_ALL_ALLIES_GAIN_DEFENSE") % I18n.a([duration, _percent(s, "def_bonus"), _percent(s, "mdef_bonus")])
 		"SK_LRD_003":
-			return "적 1명에게 돌진하여 공격력의 %s와 마법 공격력의 %s를 합한 피해를 줍니다." % [_percent(s, "atk_coeff"), _percent(s, "matk_coeff")]
+			return I18n.t("SKILL_CHARGE_ONE_ENEMY_DEALING_DAMAGE_EQUAL") % I18n.a([_percent(s, "atk_coeff"), _percent(s, "matk_coeff")])
 		"SK_TNK_001":
-			return "%s초 동안 자신이 받는 피해가 %s 감소합니다." % [duration, _percent(s, "dr")]
+			return I18n.t("SKILL_FOR_S_DAMAGE_YOU_TAKE_IS") % I18n.a([duration, _percent(s, "dr")])
 		"SK_TNK_002":
-			return "주변의 적에게 공격력의 %s만큼 피해를 주고, %s초 동안 자신을 공격하게 합니다." % [amount, duration]
+			return I18n.t("SKILL_DEAL_OF_ATTACK_TO_NEARBY_ENEMIES") % I18n.a([amount, duration])
 		"SK_TNK_003":
-			return "%s초 동안 방어력이 %s 증가하고, 최대 HP의 %s만큼 보호막을 얻습니다." % [duration, _percent(s, "def_bonus"), _percent(s, "shield_frac")]
+			return I18n.t("SKILL_FOR_S_GAIN_DEFENSE_AND_A") % I18n.a([duration, _percent(s, "def_bonus"), _percent(s, "shield_frac")])
 		"SK_DPS_001":
-			return "적 1명에게 공격력의 %s만큼 피해를 %d회 줍니다." % [amount, int(s.get("hits", 1))]
+			return I18n.t("SKILL_DEAL_OF_ATTACK_TO_ONE_ENEMY") % I18n.a([amount, int(s.get("hits", 1))])
 		"SK_DPS_002":
-			return "적 1명에게 돌진하여 공격력의 %s만큼 피해를 줍니다. 이 공격의 치명타 확률이 %s 증가합니다." % [amount, _number(float(s.get("crit_bonus", 0.0)) * 100.0) + "%p"]
+			return I18n.t("SKILL_CHARGE_ONE_ENEMY_DEALING_OF_ATTACK") % I18n.a([amount, _number(float(s.get("crit_bonus", 0.0)) * 100.0) + "%p"])
 		"SK_DPS_003":
-			return "적 1명에게 공격력의 %s만큼 피해를 줍니다. 대상 HP가 %s 미만이면 %s로 증가합니다." % [amount, _percent(s, "execute_hp"), _percent(s, "execute_coeff")]
+			return I18n.t("SKILL_DEAL_OF_ATTACK_TO_ONE_ENEMY_2") % I18n.a([amount, _percent(s, "execute_hp"), _percent(s, "execute_coeff")])
 		"SK_HLR_001":
-			return "HP 비율이 가장 낮은 아군 1명의 HP를 마법 공격력의 %s만큼 회복합니다." % amount
+			return I18n.t("SKILL_HEAL_THE_ALLY_WITH_THE_LOWEST") % I18n.a(amount)
 		"SK_HLR_002":
-			return "아군 전체의 HP를 마법 공격력의 %s만큼 회복합니다." % amount
+			return I18n.t("SKILL_HEAL_ALL_ALLIES_FOR_OF_MAGIC") % I18n.a(amount)
 		"SK_HLR_003":
-			return "HP 비율이 가장 낮은 아군 1명에게 마법 공격력의 %s만큼 보호막을 %s초 동안 부여합니다." % [amount, duration]
+			return I18n.t("SKILL_SHIELD_THE_ALLY_WITH_THE_LOWEST") % I18n.a([amount, duration])
 		"SK_MAG_001":
-			return "적 1명에게 마법 공격력의 %s만큼 피해를 줍니다." % amount
+			return I18n.t("SKILL_DEAL_OF_MAGIC_ATTACK_TO_ONE") % I18n.a(amount)
 		"SK_MAG_002":
-			return "대상과 주변의 적에게 마법 공격력의 %s만큼 피해를 줍니다." % amount
+			return I18n.t("SKILL_DEAL_OF_MAGIC_ATTACK_TO_THE") % I18n.a(amount)
 		"SK_MAG_003":
-			return "적 1명에게 마법 공격력의 %s만큼 피해를 주고, %s초 동안 이동 속도를 %s 감소시킵니다." % [amount, duration, _number((1.0 - float(s.get("slow_mult", 1.0))) * 100.0) + "%"]
+			return I18n.t("SKILL_DEAL_OF_MAGIC_ATTACK_TO_ONE_2") % I18n.a([amount, duration, _number((1.0 - float(s.get("slow_mult", 1.0))) * 100.0) + "%"])
 	return str(s.get("description", ""))
 
 
