@@ -21,6 +21,23 @@ func _fail(msg: String) -> void:
 	print("FAIL: ", msg)
 
 
+## The zone lines are a development aid: hidden in normal play, switched live by debug mode.
+func _check_zone_lines_debug_only(scene: Control) -> void:
+	var gs := root.get_node("/root/GameState")
+	var lines := scene.find_child("SiegeZoneLines", true, false) as CanvasItem
+	if lines == null:
+		_fail("siege zone lines missing")
+		return
+	var was: bool = gs.is_debug_mode()
+	for on in [false, true, false]:
+		gs.set_debug_mode(on)
+		if lines.visible == on:
+			_pass("zone lines visible=%s with debug=%s" % [lines.visible, on])
+		else:
+			_fail("zone lines visible=%s with debug=%s" % [lines.visible, on])
+	gs.set_debug_mode(was)
+
+
 func _run() -> void:
 	print("=== validate_siege_layout ===")
 	_check_lane_area()
@@ -66,6 +83,8 @@ func _run() -> void:
 	root.add_child(scene)
 	await process_frame
 	await process_frame
+
+	_check_zone_lines_debug_only(scene)
 
 	if not scene.has_method("map_tex_path") or str(scene.call("map_tex_path")) != "res://assets/backgrounds/siege/siege_battlefield_map.png":
 		_fail("human siege map path %s" % str(scene.call("map_tex_path") if scene.has_method("map_tex_path") else ""))
