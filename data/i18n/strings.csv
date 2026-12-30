@@ -985,6 +985,9 @@ SETTINGS_WEB_MUSIC_STARTS_AFTER_YOUR_FIRST,\n웹: 첫 클릭 이후 BGM이 시�
 SETTINGS_VOLUME_CHANGES_APPLY_RIGHT_AWAY,BGM / SFX 볼륨이 즉시 적용됩니다.,Volume changes apply right away.,BGM / SFX 音量立即生效。
 SETTINGS_BACK,뒤로 가기,Back,返回
 SETTINGS_DEBUG_MENU_OPEN,디버그 메뉴 열림,Debug menu open,调试菜单已打开
+SETTINGS_DEBUG_PW_TITLE,비밀번호 입력,Enter password,输入密码
+SETTINGS_DEBUG_PW_WRONG,비밀번호가 틀렸습니다,Wrong password,密码错误
+SETTINGS_DEBUG_PW_LOCKED,이번 실행에서는 더 열 수 없습니다,Locked until the game restarts,本次运行中无法再打开
 SETTINGS_SWITCHED_TO_FULL_SCREEN,전체 화면으로 변경했습니다.,Switched to full screen.,已切换为全屏。
 SETTINGS_SWITCHED_TO_WINDOWED_MODE,창 모드로 변경했습니다.,Switched to windowed mode.,已切换为窗口模式。
 SETTINGS_MUSIC_VOLUME_2,BGM 볼륨: %d%%,Music volume: %d%%,BGM 音量: %d%%
