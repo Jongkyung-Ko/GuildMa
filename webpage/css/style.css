@@ -507,3 +507,27 @@ html[lang="zh-CN"] #story .scene-legend { word-break:normal; }
   body:not(.promo) .nav nav a { padding-top:3px; padding-bottom:3px; line-height:1.4; }
   html { scroll-padding-top:165px; }
 }
+
+/* Item details from game data */
+#items .item-data { display:block; margin-top:5px; color:var(--gold-bright); font-size:12px; line-height:1.55; overflow-wrap:break-word; }
+#items .item-data-effect { margin-top:2px; color:#c9dcf5; }
+#items .item-data .item-part { display:inline; color:inherit; font-size:inherit; }
+#items .item-data:not(.item-data-effect) .item-part { white-space:nowrap; }
+#items .item-data-effect .item-part { white-space:normal; }
+#items .item-meta .item-part { color:inherit; font-size:inherit; }
+#items .item-featured-stats > .item-data { font-size:14px; }
+#items .item-card-data .item-data { font-size:12px; }
+#items .item-card-data > .item-data:first-child { margin-top:10px; }
+#items span.item-level { display:block; }
+#items .item-level .item-part { font-size:inherit; }
+@media (max-width:800px) {
+ #items .item-card .item-data .item-part,
+ #items .item-featured .item-data .item-part,
+ #items #item-catalog .item-data .item-part,
+ #items .item-data .item-part { white-space:normal; }
+}
+@media (max-width:520px) {
+ #items .item-grid { grid-template-columns:minmax(0,1fr); }
+ #items .item-card .item-head { flex-direction:row; align-items:center; gap:12px; }
+ #items .item-card img { width:64px; height:64px; }
+}
