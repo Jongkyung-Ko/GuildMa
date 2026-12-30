@@ -5,6 +5,7 @@ extends Control
 ## 02_공성전_UI_배치참고.png = UI chrome crops (top/left/right/bottom).
 ## Scope: map + camera + interactive L/R panels. Gate fights use hunt actors.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const DESIGN := Vector2(1648, 928)
 ## Battlefield plate is 2× the original package plate (2144×1552 → 4288×3104).
 const MAP_FULL := Vector2(4288, 3104)
@@ -33,7 +34,7 @@ const ZOOM_MAX := 2.5
 const ZOOM_STEP := 0.12
 
 var _castle_id: String = ""
-var _castle_name: String = "공성전"
+var _castle_name: String = tr("COMMON_SIEGE_2")
 var _village_id: String = "elderwood"
 var _world_id: String = "human"
 
@@ -122,7 +123,7 @@ func _read_context() -> void:
 	if marker.is_empty() and _village_id != "":
 		marker = _castle_for_village(_village_id)
 		_castle_id = str(marker.get("id", _castle_id))
-	_castle_name = str(marker.get("name_ko", marker.get("name", "공성전")))
+	_castle_name = str(marker.get("name_ko", marker.get("name", tr("COMMON_SIEGE_2"))))
 	_world_id = str(marker.get("world_id", ""))
 	if _world_id == "" and GameState and _village_id != "":
 		_world_id = GameState.world_id_for_village(_village_id)
@@ -456,7 +457,7 @@ func _build_ui() -> void:
 	_build_tower_hud()
 	_build_troop_hud()
 	_end_dialog = AcceptDialog.new()
-	_end_dialog.title = "공성전 결과"
+	_end_dialog.title = tr("SIEGE_SIEGE_RESULT")
 	_end_dialog.confirmed.connect(_leave_to_map)
 	_end_dialog.canceled.connect(_leave_to_map)
 	add_child(_end_dialog)
@@ -546,7 +547,7 @@ func _build_center_viewport() -> void:
 
 	var hint := Label.new()
 	hint.name = "MapControlHint"
-	hint.text = "마우스 드래그로 전장 이동 / 휠·버튼으로 확대·축소"
+	hint.text = tr("SIEGE_DRAG_TO_MOVE_THE_MAP_WHEEL")
 	hint.anchor_left = 1.0
 	hint.anchor_right = 1.0
 	hint.anchor_top = 1.0
@@ -583,11 +584,11 @@ func _build_zoom_controls() -> void:
 
 	_zoom_in_btn = Button.new()
 	_zoom_in_btn.name = "ZoomInButton"
-	_zoom_in_btn.text = "확대 +"
+	_zoom_in_btn.text = tr("SIEGE_ZOOM")
 	_zoom_in_btn.position = Vector2(0, 0)
 	_zoom_in_btn.size = Vector2(108, 36)
 	_zoom_in_btn.focus_mode = Control.FOCUS_NONE
-	_zoom_in_btn.tooltip_text = "지도 확대"
+	_zoom_in_btn.tooltip_text = tr("SIEGE_ZOOM_IN")
 	UIStyle.apply_button(_zoom_in_btn)
 	UIStyle.apply_font(_zoom_in_btn, 14)
 	_zoom_in_btn.pressed.connect(_zoom_button.bind(ZOOM_STEP))
@@ -595,11 +596,11 @@ func _build_zoom_controls() -> void:
 
 	_zoom_out_btn = Button.new()
 	_zoom_out_btn.name = "ZoomOutButton"
-	_zoom_out_btn.text = "축소 −"
+	_zoom_out_btn.text = tr("SIEGE_ZOOM_2")
 	_zoom_out_btn.position = Vector2(0, 40)
 	_zoom_out_btn.size = Vector2(108, 36)
 	_zoom_out_btn.focus_mode = Control.FOCUS_NONE
-	_zoom_out_btn.tooltip_text = "지도 축소"
+	_zoom_out_btn.tooltip_text = tr("SIEGE_ZOOM_OUT")
 	UIStyle.apply_button(_zoom_out_btn)
 	UIStyle.apply_font(_zoom_out_btn, 14)
 	_zoom_out_btn.pressed.connect(_zoom_button.bind(-ZOOM_STEP))
@@ -635,13 +636,13 @@ func _refresh_zoom_controls() -> void:
 
 
 func _build_hotspots() -> void:
-	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast("도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵"))
+	_add_hotspot(Rect2(1548, 12, 40, 40), "HelpHotspot", func(): _toast(tr("SIEGE_HELP_TAP_THE_SIDE_PANELS_DRAG")))
 	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_siege_menu)
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
 	_start_btn = Button.new()
 	_start_btn.name = "StartBattleButton"
-	_start_btn.text = "전투 시작"
+	_start_btn.text = tr("COMMON_START_BATTLE")
 	_start_btn.position = Vector2(1174, 856)
 	_start_btn.size = Vector2(184, 48)
 	_start_btn.focus_mode = Control.FOCUS_NONE
@@ -828,7 +829,7 @@ func _input(event: InputEvent) -> void:
 
 func _use_siege_item(item_id: String) -> Dictionary:
 	if _field == null or not _field.has_method("use_bag_item"):
-		return {"ok": false, "reason": "전장이 준비되지 않았습니다"}
+		return {"ok": false, "reason": tr("COMMON_THE_BATTLEFIELD_ISNT_READY")}
 	var result: Dictionary = _field.use_bag_item(item_id)
 	_refresh_panels()
 	if _speech and bool(result.get("ok", false)):
@@ -842,7 +843,7 @@ func _use_siege_item(item_id: String) -> Dictionary:
 
 func _on_replace_member(source_id: String) -> void:
 	if _battle == null or not _battle.has_method("replace_incapacitated"):
-		_toast("교체할 수 없습니다")
+		_toast(tr("COMMON_CANT_SWAP"))
 		return
 	var err := str(_battle.replace_incapacitated(source_id))
 	if err != "":
@@ -878,7 +879,7 @@ func _begin_combat() -> void:
 		_start_btn.disabled = true
 	_refresh_timer_hud()
 	_refresh_troop_hud()
-	_toast("성문을 열고 중앙 탑을 파괴하면 승리합니다. 제한 시간 10분.")
+	_toast(tr("SIEGE_OPEN_A_GATE_AND_DESTROY_THE"))
 	if _speech:
 		_speech.battle_started()
 
@@ -1014,7 +1015,7 @@ func _build_tower_hud() -> void:
 	_design.add_child(hud)
 
 	var title := Label.new()
-	title.text = "중앙 탑 HP"
+	title.text = tr("SIEGE_CENTRAL_TOWER_HP")
 	title.position = Vector2(956, 6)
 	title.size = Vector2(190, 29)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1079,11 +1080,11 @@ func _build_troop_hud() -> void:
 
 	_attacker_count_label = _make_troop_count_label(
 		"AttackerCountHud", Rect2(413, 17, 79, 30), Color8(190, 244, 248),
-		"공격군: 전장에 있는 생존 인원 / 남은 전체 인원(예비 병력 포함)\n군주를 포함하며 소환수는 제외합니다."
+		tr("SIEGE_ATTACKERS_ALIVE_ON_THE_FIELD_TOTAL")
 	)
 	_defender_count_label = _make_troop_count_label(
 		"DefenderCountHud", Rect2(625, 17, 80, 30), Color8(250, 220, 196),
-		"수비군: 전장에 있는 생존 인원 / 남은 전체 인원(예비 병력 포함)\n성문과 중앙 탑의 수비군, 무명 궁수, 군주를 포함합니다."
+		tr("SIEGE_DEFENDERS_ALIVE_ON_THE_FIELD_TOTAL")
 	)
 	_refresh_troop_hud()
 
@@ -1195,7 +1196,7 @@ func _check_battle_outcome() -> void:
 		_field.sync()
 		_field.fighting = false
 	if _start_btn:
-		_start_btn.text = "승리" if kind == "win" else "패배"
+		_start_btn.text = tr("COMMON_VICTORY") if kind == "win" else tr("COMMON_DEFEAT")
 		_start_btn.disabled = true
 	_refresh_timer_hud()
 	_refresh_tower_hud()
@@ -1234,9 +1235,9 @@ func _apply_siege_defeat_injuries() -> void:
 			var sid2 := str(u.get("source_id", u.get("id", "")))
 			if sid2 != "" and sid2 != "lord" and sid2 != "enemy_lord":
 				ids.append(sid2)
-	var n: int = GameState.mark_members_injured(ids, "공성전 패배")
+	var n: int = GameState.mark_members_injured(ids, tr("SIEGE_SIEGE_DEFEAT"))
 	if n > 0:
-		_toast("부상 %d명 — 의무실에서 치료하세요" % n)
+		_toast(tr("COMMON_INJURED_TREAT_THEM_AT_THE_INFIRMARY") % n)
 
 
 func _apply_siege_victory_occupation() -> void:
@@ -1309,11 +1310,11 @@ func _add_performance_row(box: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	box.add_child(row)
-	var lab := UIStyle.label("성능 모드", 28, UIStyle.TEXT)
+	var lab := UIStyle.label(tr("SIEGE_PERFORMANCE_MODE"), 28, UIStyle.TEXT)
 	lab.custom_minimum_size = Vector2(200, 64)
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(lab)
-	for option in [["auto", "자동"], ["on", "켜기"], ["off", "끄기"]]:
+	for option in [["auto", tr("SIEGE_AUTO")], ["on", tr("SIEGE_ON")], ["off", tr("SIEGE_OFF")]]:
 		var mode := str(option[0])
 		var b := _siege_menu_button(str(option[1]), "Performance_" + mode, _on_performance_choice.bind(mode))
 		b.toggle_mode = true
@@ -1400,16 +1401,16 @@ func _build_siege_menu_content() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 22)
 	_siege_menu_panel.add_child(box)
-	var title := UIStyle.label("공성전 철수" if _retreat_confirming else "공성전 설정", 36, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label(tr("SIEGE_LEAVE_SIEGE") if _retreat_confirming else tr("SIEGE_SIEGE_SETTINGS"), 36, UIStyle.GOLD_BRIGHT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
 	if _retreat_confirming:
-		var message := "공성전에서 철수하면 패배로 처리됩니다.\n철수한 뒤 지도로 돌아갑니다."
+		var message := tr("SIEGE_LEAVING_THE_SIEGE_COUNTS_AS_A")
 		if _battle != null and str(_battle.outcome) != "":
-			message = "공성전 화면을 닫고 지도로 돌아갑니다."
+			message = tr("SIEGE_CLOSE_THE_SIEGE_SCREEN_AND_RETURN")
 		elif _battle != null and not bool(_battle.started):
-			message = "아직 전투가 시작되지 않았습니다.\n철수하면 패배 처리 없이 지도로 돌아갑니다."
+			message = tr("SIEGE_THE_BATTLE_HASNT_STARTED_YET_YOU")
 		var info := UIStyle.label(message, 26, UIStyle.TEXT)
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		info.custom_minimum_size = Vector2(0, 110)
@@ -1418,25 +1419,25 @@ func _build_siege_menu_content() -> void:
 		var actions := HBoxContainer.new()
 		actions.add_theme_constant_override("separation", 18)
 		box.add_child(actions)
-		actions.add_child(_siege_menu_button("취소", "RetreatCancel", _set_retreat_confirmation.bind(false)))
-		var confirm := _siege_menu_button("철수 확인", "RetreatConfirm", _confirm_retreat)
+		actions.add_child(_siege_menu_button(tr("COMMON_CANCEL"), "RetreatCancel", _set_retreat_confirmation.bind(false)))
+		var confirm := _siege_menu_button(tr("SIEGE_LEAVE"), "RetreatConfirm", _confirm_retreat)
 		confirm.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
 		actions.add_child(confirm)
 		return
 
-	_add_display_row(box, "이름표", "Nameplates", bool(_field.show_nameplates), true)
-	_add_display_row(box, "HP 막대", "HpBars", bool(_field.show_hp_bars), false)
+	_add_display_row(box, tr("SIEGE_NAME_TAGS"), "Nameplates", bool(_field.show_nameplates), true)
+	_add_display_row(box, tr("SIEGE_HP_BARS"), "HpBars", bool(_field.show_hp_bars), false)
 	if _speech:
 		var speech_row := HBoxContainer.new()
 		speech_row.add_theme_constant_override("separation", 14)
 		box.add_child(speech_row)
-		var speech_label := UIStyle.label("말풍선", 28, UIStyle.TEXT)
+		var speech_label := UIStyle.label(tr("SIEGE_SPEECH_BUBBLES"), 28, UIStyle.TEXT)
 		speech_label.custom_minimum_size = Vector2(200, 64)
 		speech_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		speech_row.add_child(speech_label)
 		for value in [true, false]:
 			var shown: bool = value
-			var b := _siege_menu_button("표시" if shown else "숨기기", "Speech" + ("Show" if shown else "Hide"), _on_speech_choice.bind(shown))
+			var b := _siege_menu_button(tr("SIEGE_SHOW") if shown else tr("SIEGE_HIDE"), "Speech" + ("Show" if shown else "Hide"), _on_speech_choice.bind(shown))
 			b.toggle_mode = true
 			b.button_pressed = bool(_speech.enabled) == shown
 			if b.button_pressed:
@@ -1450,18 +1451,18 @@ func _build_siege_menu_content() -> void:
 				b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 			speech_row.add_child(b)
 	_add_performance_row(box)
-	var hint := UIStyle.label("성능 모드는 데미지 숫자와 전투 효과를 줄입니다. 자동은 화면이 느려질 때 켜집니다.", 21, UIStyle.TEXT_DIM)
+	var hint := UIStyle.label(tr("SIEGE_PERFORMANCE_MODE_CUTS_DAMAGE_NUMBERS_AND"), 21, UIStyle.TEXT_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	box.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
-	row.add_child(_siege_menu_button("일반 설정", "GeneralSettings", _open_settings))
-	var retreat := _siege_menu_button("철수", "Retreat", _set_retreat_confirmation.bind(true))
+	row.add_child(_siege_menu_button(tr("SIEGE_GENERAL_SETTINGS"), "GeneralSettings", _open_settings))
+	var retreat := _siege_menu_button(tr("SIEGE_LEAVE_2"), "Retreat", _set_retreat_confirmation.bind(true))
 	retreat.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
 	row.add_child(retreat)
-	box.add_child(_siege_menu_button("닫기", "CloseMenu", _close_siege_menu))
+	box.add_child(_siege_menu_button(tr("COMMON_CLOSE"), "CloseMenu", _close_siege_menu))
 
 
 func _add_display_row(box: VBoxContainer, text: String, key: String, enabled: bool, is_name: bool) -> void:
@@ -1474,7 +1475,7 @@ func _add_display_row(box: VBoxContainer, text: String, key: String, enabled: bo
 	row.add_child(lab)
 	for value in [true, false]:
 		var shown: bool = value
-		var b := _siege_menu_button("표시" if shown else "숨기기", key + ("Show" if shown else "Hide"), _on_display_choice.bind(is_name, shown))
+		var b := _siege_menu_button(tr("SIEGE_SHOW") if shown else tr("SIEGE_HIDE"), key + ("Show" if shown else "Hide"), _on_display_choice.bind(is_name, shown))
 		b.toggle_mode = true
 		b.button_pressed = shown == enabled
 		if shown == enabled:
@@ -1508,7 +1509,7 @@ func _confirm_retreat() -> void:
 	if _battle == null:
 		return
 	if str(_battle.outcome) == "" and bool(_battle.started):
-		_battle._set_outcome("lose", "공성전에서 철수했습니다.")
+		_battle._set_outcome("lose", tr("SIEGE_YOU_LEFT_THE_SIEGE"))
 		_outcome_shown = true
 		if _field:
 			_field.fighting = false
@@ -1538,7 +1539,7 @@ func _open_settings() -> void:
 	get_tree().root.set_meta("settings_return", "siege")
 	var packed := load("res://scenes/title/settings.tscn") as PackedScene
 	if packed == null:
-		_toast("설정을 열 수 없습니다.")
+		_toast(tr("SIEGE_COULDNT_OPEN_SETTINGS"))
 		_resume_after_settings()
 		return
 	_settings_overlay = packed.instantiate() as Control
@@ -1548,6 +1549,26 @@ func _open_settings() -> void:
 	add_child(_settings_overlay)
 	if _siege_menu != null and is_instance_valid(_siege_menu):
 		_siege_menu.visible = false
+
+
+## The battle keeps its state, so the texts are swapped in place.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _battle != null:
+		_retranslate.call_deferred()
+
+
+func _retranslate() -> void:
+	for c in get_children():
+		if c != _settings_overlay:
+			I18n.retext(c)
+	## Texts built from parts are made again. An old status message is dropped.
+	_status_toast.text = ""
+	_member_sig = ""
+	if _side_panels.member_gate != "":
+		_side_panels.set_member_gate(_side_panels.member_gate)
+	var zone_lines := _map_root.get_node_or_null("SiegeZoneLines")
+	if zone_lines != null:
+		zone_lines.queue_redraw()
 
 
 func close_settings_overlay() -> void:
@@ -1577,7 +1598,7 @@ func _open_deploy() -> void:
 		elif "_gate" in _deploy:
 			_deploy.set("_gate", _deploy_gate)
 		_deploy.open(_battle)
-		_toast("성문을 고르고 길드원을 최대 10명까지 배치하세요.")
+		_toast(tr("SIEGE_PICK_A_GATE_AND_PLACE_UP"))
 
 
 func _build_bottom_live() -> void:
@@ -1688,7 +1709,7 @@ func _on_bottom_gate_selected(idx: int) -> void:
 	_refresh_bottom_live()
 	if _battle != null and _battle.ANCHOR.has(_deploy_gate):
 		_camera_center_on(_battle.ANCHOR[_deploy_gate])
-		_toast("투입 지역: %s" % ZonesForMembers.display_name(_deploy_gate))
+		_toast(tr("SIEGE_DEPLOY_ZONE") % I18n.a(ZonesForMembers.display_name(_deploy_gate)))
 
 
 func _refresh_bottom_live() -> void:
@@ -1719,7 +1740,7 @@ func _move_lord(gate: String) -> void:
 	var tower := str(_battle.TOWER) if "TOWER" in _battle else "탑"
 	if gate == tower:
 		if _battle.has_method("any_gate_breached") and not bool(_battle.any_gate_breached()):
-			_toast("성문을 연 뒤에 중앙 탑으로 갈 수 있습니다.")
+			_toast(tr("SIEGE_YOU_CAN_GO_TO_THE_CENTRAL"))
 			return
 	elif not _battle.ANCHOR.has(gate):
 		return
@@ -1731,7 +1752,7 @@ func _move_lord(gate: String) -> void:
 		_field.teleport_lord(gate)
 	var focus: Vector2 = _battle.ANCHOR[gate] if _battle.ANCHOR.has(gate) else Vector2(2154, 1446)
 	_camera_center_on(focus)
-	_toast("군주 %s, %s에 나타남" % [str(_battle.lord.get("name", "군주")), ZonesForMembers.display_name(gate)])
+	_toast(tr("SIEGE_LORD_APPEARS_AT") % I18n.a([str(_battle.lord.get("name", tr("COMMON_LORD_2"))), ZonesForMembers.display_name(gate)]))
 	_refresh_panels()
 	if _speech:
 		_speech.lord_moved(previous_gate)

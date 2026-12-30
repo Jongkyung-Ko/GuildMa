@@ -4,6 +4,8 @@ extends Node2D
 ## Visuals: idle on sprite_move; on each shot play sprite_attack_frames when present,
 ## otherwise swap to sprite_attack. Flying shots use sprite_projectile_frames when present.
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 signal finished(engine)
 signal destroyed(engine)
 
@@ -215,9 +217,9 @@ func _process(delta: float) -> void:
 			_sprite.scale = _body_scale()
 	if _label:
 		if hp_max > 0.0:
-			_label.text = "%s  %d  %.0fs" % [display_name, int(round(hp)), maxf(0.0, ttl)]
+			_label.text = "%s  %d  %.0fs" % I18n.a([display_name, int(round(hp)), maxf(0.0, ttl)])
 		else:
-			_label.text = "%s %.0fs" % [display_name, maxf(0.0, ttl)]
+			_label.text = "%s %.0fs" % I18n.a([display_name, maxf(0.0, ttl)])
 	if tick_left <= 0.0 and shots_left != 0:
 		tick_left = tick_every
 		_fire()

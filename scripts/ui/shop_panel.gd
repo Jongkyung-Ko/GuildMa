@@ -3,10 +3,11 @@ class_name ShopPanel
 
 ## Full shop trade UI mounted into the facility main area.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const NPC_LINES := [
-	"어서 오세요! 필요한 물건이 있나요?",
-	"좋은 선택은 길드를 강하게 만듭니다.",
-	"팔고 싶은 물건이 있으면 언제든 말씀하세요.",
+	"SHOP_WELCOME_LOOKING_FOR_SOMETHING",
+	"SHOP_A_GOOD_CHOICE_MAKES_A_STRONG",
+	"SHOP_IF_YOU_HAVE_SOMETHING_TO_SELL",
 ]
 
 
@@ -45,7 +46,7 @@ class ShopPanelRoot extends Control:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_confirm = AcceptDialog.new()
-		_confirm.title = "구매 확인"
+		_confirm.title = tr("SHOP_CONFIRM_PURCHASE")
 		add_child(_confirm)
 		GameState.state_changed.connect(_on_state_changed)
 		_rebuild_layout()
@@ -93,7 +94,7 @@ class ShopPanelRoot extends Control:
 		vb.add_theme_constant_override("separation", 6)
 		panel.add_child(vb)
 
-		vb.add_child(UIStyle.label("상점 주인", 16, UIStyle.GOLD_BRIGHT))
+		vb.add_child(UIStyle.label(tr("SHOP_SHOPKEEPER"), 16, UIStyle.GOLD_BRIGHT))
 		var portrait := TextureRect.new()
 		portrait.texture = load("res://assets/backgrounds/shop_interior.png")
 		portrait.custom_minimum_size = Vector2(0, 120 if _compact else 168)
@@ -120,12 +121,12 @@ class ShopPanelRoot extends Control:
 			"siege": "res://assets/items/siege/trebuchet.png",
 		}
 		var cat_labels := {
-			"weapon": "무기",
-			"armor": "방어구",
-			"accessory": "장신구",
-			"consumable": "소모품",
-			"material": "재료",
-			"siege": "공성기",
+			"weapon": tr("COMMON_WEAPON"),
+			"armor": tr("COMMON_ARMOR"),
+			"accessory": tr("COMMON_ACCESSORY"),
+			"consumable": tr("COMMON_CONSUMABLE"),
+			"material": tr("COMMON_MATERIAL"),
+			"siege": tr("SHOP_SIEGE_GEAR"),
 		}
 		for cat in ItemUI.CATEGORY_ORDER:
 			var cat_str: String = str(cat)
@@ -140,7 +141,7 @@ class ShopPanelRoot extends Control:
 			_cat_buttons[cat_str] = b
 			cat_grid.add_child(b)
 
-		_mode_buy = _icon_menu_button("구매", "")
+		_mode_buy = _icon_menu_button(tr("SHOP_BUY"), "")
 		_mode_buy.pressed.connect(func():
 			mode = "buy"
 			selected_id = ""
@@ -148,7 +149,7 @@ class ShopPanelRoot extends Control:
 			_refresh()
 		)
 		cat_grid.add_child(_mode_buy)
-		_mode_sell = _icon_menu_button("판매", "")
+		_mode_sell = _icon_menu_button(tr("SHOP_SELL"), "")
 		_mode_sell.pressed.connect(func():
 			mode = "sell"
 			selected_id = ""
@@ -198,7 +199,7 @@ class ShopPanelRoot extends Control:
 		var top := HBoxContainer.new()
 		top.add_theme_constant_override("separation", 12)
 		vb.add_child(top)
-		top.add_child(UIStyle.label("상점", 18, UIStyle.GOLD_BRIGHT))
+		top.add_child(UIStyle.label(tr("COMMON_SHOP"), 18, UIStyle.GOLD_BRIGHT))
 		var spacer := Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(spacer)
@@ -266,11 +267,11 @@ class ShopPanelRoot extends Control:
 		]
 
 	func _update_header() -> void:
-		_gold_chip.text = "골드 %d G" % GameState.gold
+		_gold_chip.text = tr("SHOP_GOLD_G") % GameState.gold
 		var lvl := 1
 		if GameState.members.size() > 0:
 			lvl = int(GameState.members[0].get("level", 1))
-		_level_chip.text = "군주 Lv.%d" % lvl
+		_level_chip.text = tr("SHOP_LORD_LV") % lvl
 
 	func _on_state_changed() -> void:
 		if _gold_chip == null:
@@ -332,7 +333,7 @@ class ShopPanelRoot extends Control:
 				any = true
 				_grid.add_child(_make_sell_card(item, int(e.get("enhance", 0)), int(e.get("qty", 0))))
 			if not any:
-				_grid.add_child(UIStyle.label("이 분류의 보유 아이템이 없습니다.", 13, UIStyle.TEXT_DIM))
+				_grid.add_child(UIStyle.label(tr("SHOP_YOU_OWN_NOTHING_IN_THIS_CATEGORY"), 13, UIStyle.TEXT_DIM))
 
 	func _make_buy_card(item: Dictionary) -> Control:
 		var id := str(item.get("id", ""))
@@ -365,7 +366,7 @@ class ShopPanelRoot extends Control:
 			"enhance": enhance,
 			"selected": selected,
 			"price_text": "%d G" % unit,
-			"sub_text": "보유 x%d" % qty,
+			"sub_text": tr("SHOP_OWNED_X") % qty,
 			"icon_size": 64 if _compact else 72,
 			"min_w": 0,
 			"min_h": 132 if _compact else 136,
@@ -385,9 +386,9 @@ class ShopPanelRoot extends Control:
 		for c in _detail.get_children():
 			_detail.remove_child(c)
 			c.queue_free()
-		_detail.add_child(UIStyle.label("상세 정보", 16, UIStyle.GOLD_BRIGHT))
+		_detail.add_child(UIStyle.label(tr("COMMON_DETAILS"), 16, UIStyle.GOLD_BRIGHT))
 		if selected_id == "":
-			_detail.add_child(UIStyle.label("아이템을 선택하세요.", 13, UIStyle.TEXT_DIM))
+			_detail.add_child(UIStyle.label(tr("COMMON_CHOOSE_AN_ITEM"), 13, UIStyle.TEXT_DIM))
 			return
 		var item := GameState.get_item(selected_id)
 		if item.is_empty():
@@ -400,7 +401,7 @@ class ShopPanelRoot extends Control:
 		_detail.add_child(hero)
 		_detail.add_child(UIStyle.label(str(item.get("name")), 18, UIStyle.GOLD_BRIGHT))
 		if selected_enhance > 0:
-			_detail.add_child(UIStyle.label("강화 +%d" % selected_enhance, 13, UIStyle.GOLD_BRIGHT))
+			_detail.add_child(UIStyle.label(tr("COMMON_ENHANCE") % selected_enhance, 13, UIStyle.GOLD_BRIGHT))
 		var badge_row := HBoxContainer.new()
 		badge_row.add_theme_constant_override("separation", 6)
 		_detail.add_child(badge_row)
@@ -418,7 +419,7 @@ class ShopPanelRoot extends Control:
 			_detail.add_child(_stat_row("res://assets/icons/stat/stat_atk.png", "ATK  %d" % int(item.get("atk", 0))))
 		var dur := int(item.get("duration_sec", 0))
 		if dur > 0:
-			_detail.add_child(_stat_row("res://assets/sprites/icons/time.png", "지속시간 %ds" % dur))
+			_detail.add_child(_stat_row("res://assets/sprites/icons/time.png", tr("SHOP_DURATION_S") % dur))
 
 		if mode == "buy":
 			var qty_row := HBoxContainer.new()
@@ -458,10 +459,10 @@ class ShopPanelRoot extends Control:
 
 			var unit: int = int(item.get("price", 0))
 			var total: int = unit * buy_qty
-			_detail.add_child(UIStyle.label("단가 %d G · 합계 %d G" % [unit, total], 14, UIStyle.GOLD_BRIGHT))
+			_detail.add_child(UIStyle.label(tr("SHOP_EACH_G_TOTAL_G") % [unit, total], 14, UIStyle.GOLD_BRIGHT))
 			var can_buy := GameState.gold >= total
 			var buy := Button.new()
-			buy.text = "구매 (%d G)" % total
+			buy.text = tr("SHOP_BUY_G") % total
 			buy.custom_minimum_size = Vector2(0, 50)
 			buy.disabled = not can_buy
 			UIStyle.apply_button(buy)
@@ -469,14 +470,14 @@ class ShopPanelRoot extends Control:
 			_detail.add_child(buy)
 			if not can_buy:
 				var short: int = total - GameState.gold
-				_detail.add_child(UIStyle.label("골드가 %d G 부족합니다." % short, 13, UIStyle.DANGER))
+				_detail.add_child(UIStyle.label(tr("SHOP_YOU_ARE_G_SHORT") % short, 13, UIStyle.DANGER))
 		else:
 			var unit2 := GameState.sell_price_of(selected_id)
 			if selected_enhance > 0:
 				unit2 = int(round(float(unit2) * (1.0 + 0.08 * float(selected_enhance))))
 			var own := GameState.inventory_qty(selected_id, selected_enhance)
 			var sell := Button.new()
-			sell.text = "판매 (%d G) · 보유 %d" % [unit2, own]
+			sell.text = tr("SHOP_SELL_G_OWNED") % [unit2, own]
 			sell.custom_minimum_size = Vector2(0, 50)
 			sell.disabled = own <= 0
 			UIStyle.apply_button(sell)
@@ -513,9 +514,9 @@ class ShopPanelRoot extends Control:
 
 	func _on_buy_pressed() -> void:
 		var item := GameState.get_item(selected_id)
-		_confirm.dialog_text = "%s x%d 을(를) %d G에 구매할까요?" % [
+		_confirm.dialog_text = tr("SHOP_BUY_X_FOR_G") % I18n.a([
 			item.get("name"), buy_qty, int(item.get("price", 0)) * buy_qty
-		]
+		])
 		if _confirm.confirmed.is_connected(_do_buy):
 			_confirm.confirmed.disconnect(_do_buy)
 		_confirm.confirmed.connect(_do_buy, CONNECT_ONE_SHOT)
@@ -523,14 +524,14 @@ class ShopPanelRoot extends Control:
 
 	func _do_buy() -> void:
 		var ok := GameState.buy_item(selected_id, buy_qty)
-		_feedback.text = "구매 완료!" if ok else "구매 실패"
+		_feedback.text = tr("SHOP_PURCHASED") if ok else tr("SHOP_PURCHASE_FAILED")
 		_feedback.add_theme_color_override("font_color", UIStyle.OK if ok else UIStyle.DANGER)
-		_dialogue.text = NPC_LINES[1] if ok else "골드가 부족한 것 같아요…"
+		_dialogue.text = NPC_LINES[1] if ok else tr("SHOP_IT_SEEMS_YOURE_SHORT_ON_GOLD")
 		_refresh()
 
 	func _on_sell_pressed() -> void:
 		var ok := GameState.sell_item(selected_id, 1, selected_enhance)
-		_feedback.text = "판매 완료!" if ok else "판매 실패"
+		_feedback.text = tr("SHOP_SOLD") if ok else tr("SHOP_SALE_FAILED")
 		_feedback.add_theme_color_override("font_color", UIStyle.OK if ok else UIStyle.DANGER)
 		if ok and GameState.inventory_qty(selected_id, selected_enhance) <= 0:
 			selected_id = ""

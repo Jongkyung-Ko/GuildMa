@@ -3,6 +3,7 @@ extends Control
 ## Lane lines for the gate fight zones, inner roads, and circular keep.
 ## Plate space, drawn under the actors. Each outline is inset so neighboring borders stay apart.
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BORDER_INSET := 6.0
 const BORDER_WIDTH := 3.0
@@ -29,10 +30,10 @@ func _draw() -> void:
 	var font_size := 22
 	for gate in Zones.gates():
 		var z: Dictionary = Zones.of(gate)
-		_stroke(_rect_poly(z.outside), Color(0.45, 0.82, 1.0, 0.95), "공격 %s" % Zones.display_name(gate), font, font_size)
-		_stroke(_rect_poly(z.inside), Color(1.0, 0.38, 0.42, 0.95), "수비 %s" % Zones.display_name(gate), font, font_size)
-		_stroke(_rect_poly(Zones.displayed_mouth(gate)), Color(1.0, 0.86, 0.35, 0.98), "문", font, font_size)
-		var names := {"서문": "서로", "동문": "동로", "중문": "남로"}
+		_stroke(_rect_poly(z.outside), Color(0.45, 0.82, 1.0, 0.95), tr("SIEGE_ATTACK_2") % I18n.a(Zones.display_name(gate)), font, font_size)
+		_stroke(_rect_poly(z.inside), Color(1.0, 0.38, 0.42, 0.95), tr("SIEGE_DEFEND") % I18n.a(Zones.display_name(gate)), font, font_size)
+		_stroke(_rect_poly(Zones.displayed_mouth(gate)), Color(1.0, 0.86, 0.35, 0.98), tr("SIEGE_GATE"), font, font_size)
+		var names := {"서문": tr("SIEGE_WEST_ROAD"), "동문": tr("SIEGE_EAST_ROAD"), "중문": tr("SIEGE_SOUTH_ROAD")}
 		_stroke(road_polygon(str(gate)), Color(0.72, 0.86, 1.0, 0.9), str(names[gate]), font, font_size)
 
 	var keep := PackedVector2Array()
@@ -125,13 +126,13 @@ func _stroke(poly: PackedVector2Array, color: Color, caption: String, font: Font
 		## Short roads are identified by their connection; omit a label that would spill out.
 		return
 	var label_pos := db.position + Vector2(10, 26)
-	if caption == "수비 남문":
+	if caption == tr("SIEGE_DEFEND_SOUTH_GATE"):
 		## The center defenders occupy the short chamber; place its caption above it.
 		label_pos = Vector2(bounds.position.x + 10.0, bounds.position.y - 12.0)
-	if caption == "동로":
+	if caption == tr("SIEGE_EAST_ROAD"):
 		## Align the east road caption with its outer edge, away from the curved keep.
 		label_pos.x = db.end.x - text_size.x - 10.0
-	if caption in ["서로", "동로"]:
+	if caption in [tr("SIEGE_WEST_ROAD"), tr("SIEGE_EAST_ROAD")]:
 		label_pos.y = db.get_center().y + 8.0
 	_label(label_pos, caption, color, font, font_size)
 
@@ -148,11 +149,13 @@ func _label(pos: Vector2, caption: String, color: Color, font: Font, font_size: 
 
 static var _caption_cache: Dictionary = {}
 static var _caption_font: Font = null
+static var _caption_lang := ""
 
 
 static func camp_caption_rect(gate: String, key: String) -> Rect2:
 	var current_font := ThemeDB.fallback_font
-	if current_font != _caption_font:
+	if current_font != _caption_font or _caption_lang != I18n.current():
+		_caption_lang = I18n.current()
 		_caption_cache.clear()
 		_caption_font = current_font
 	var cached_gate: Dictionary = _caption_cache.get(gate, {})
@@ -167,9 +170,9 @@ static func camp_caption_rect(gate: String, key: String) -> Rect2:
 
 static func _build_camp_caption_rect(gate: String, key: String) -> Rect2:
 	var camp: Rect2 = Zones.of(gate)[key]
-	var caption := ("공격 %s" if key == "outside" else "수비 %s") % Zones.display_name(gate)
+	var caption := (I18n.t("SIEGE_ATTACK_2") if key == "outside" else I18n.t("SIEGE_DEFEND")) % Zones.display_name(gate)
 	var font := ThemeDB.fallback_font
 	var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
-	if caption == "수비 남문":
+	if caption == I18n.t("SIEGE_DEFEND_SOUTH_GATE"):
 		return Rect2(camp.position + Vector2(6.0, -40.0), Vector2(ts.x + 8.0, 36.0))
 	return Rect2(camp.position + Vector2(12, 4), Vector2(ts.x + 8, 32))
