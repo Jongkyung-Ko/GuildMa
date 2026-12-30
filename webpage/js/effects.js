@@ -330,7 +330,7 @@
       const img = card.querySelector("img");
       if (!img) return;
       const original = img.getAttribute("src") || "";
-      const match = original.match(/^(https:\/\/cdn\.jsdelivr\.net\/gh\/Jongkyung-Ko\/GuildMa@main\/assets\/sprites\/monsters\/bosses\/([a-z0-9_]+))\/idle\.png$/);
+      const match = original.match(/^(https:\/\/cdn\.jsdelivr\.net\/gh\/Jongkyung-Ko\/GuildMa@main\/assets\/sprites\/monsters\/bosses\/([a-z0-9_]+)(?:\/(?:elf|orc))?)\/idle\.png$/);
       if (!match || !known.has(match[2])) return;
 
       let busy = false, timer = 0, token = 0;
