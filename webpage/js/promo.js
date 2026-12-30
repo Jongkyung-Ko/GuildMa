@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const videos = Array.from(document.querySelectorAll("video[data-src]"));
+  const videos = Array.from(document.querySelectorAll("video.promo-hero-video[data-src]"));
   const load = (video) => {
     if (video.dataset.loaded === "1") return;
     video.src = video.dataset.src;

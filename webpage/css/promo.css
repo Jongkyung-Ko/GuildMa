@@ -4,15 +4,17 @@
 .promo-hero-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(12,14,22,.55), rgba(12,14,22,.42) 40%, rgba(16,18,27,.88)); }
 .promo-hero-content { max-width:920px; text-shadow:0 2px 14px rgba(0,0,0,.9); }
 .promo-hero h1 { font-size:clamp(48px, 7vw, 96px); }
-.promo-scene { border-bottom:1px solid var(--line); background:var(--bg); }
-.promo-copy { width:min(1180px, calc(100% - 64px)); margin:0 auto; padding:56px 0 28px; text-align:center; }
-.promo-copy h2 { margin:0; }
-.promo-video { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; background:#07080d; }
+.promo-scene { scroll-margin-top:80px; border-bottom:1px solid var(--line); background:radial-gradient(ellipse at center, rgba(36,41,61,.7), var(--bg) 72%); }
+.promo-scene::after { content:"◆"; display:block; padding-bottom:40px; text-align:center; color:var(--line); font-size:10px; line-height:1; }
+.promo-copy { width:min(980px, calc(100% - 64px)); margin:0 auto; padding:64px 0 28px; text-align:center; }
+.promo-copy h2 { margin:0; font-size:clamp(30px,3.2vw,44px); text-wrap:balance; overflow-wrap:break-word; }
 .promo-cta .actions { margin-top:8px; }
 #trailer-sound[aria-pressed="true"] { background:var(--gold); color:#17140c; }
 @media (max-width:800px) {
   .promo-hero { min-height:560px; padding:48px 20px 56px; }
-  .promo-copy { width:calc(100% - 32px); padding:36px 0 18px; }
-  .promo-copy h2 { font-size:28px; }
+  .promo-scene { scroll-margin-top:120px; }
+  .promo-copy { width:calc(100% - 48px); padding:40px 0 20px; }
+  .promo-scene::after { padding-bottom:28px; }
+  .promo-copy h2 { font-size:24px; line-height:1.5; }
 }
 html[lang="en"] .promo-line { display:block; }
