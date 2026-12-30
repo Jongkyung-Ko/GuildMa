@@ -2,6 +2,7 @@ extends Control
 
 ## Lane lines for the gate fight zones, inner roads, and circular keep.
 ## Plate space, drawn under the actors. Each outline is inset so neighboring borders stay apart.
+## A development aid: only debug mode shows it. The zones themselves live in siege_zones.gd.
 
 const I18n = preload("res://scripts/core/i18n.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
@@ -22,7 +23,16 @@ func _ready() -> void:
 	position = Vector2.ZERO
 	size = Vector2(4288, 3104)
 	custom_minimum_size = size
-	queue_redraw()
+	var gs := get_node_or_null("/root/GameState")
+	if gs != null:
+		gs.state_changed.connect(_sync_debug_visible)
+	_sync_debug_visible()
+
+
+## Also follows a switch made in the settings opened over a running siege.
+func _sync_debug_visible() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	visible = gs != null and bool(gs.is_debug_mode())
 
 
 func _draw() -> void:

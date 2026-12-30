@@ -11,6 +11,9 @@ var _debug_hint: Label
 var _debug_title: Label
 var _debug_hold: Timer
 var _debug_open: bool = false
+var _pw_dialog: Control
+var _pw_edit: LineEdit
+var _pw_ok: Button
 var _help_title: Label
 var _help: Label
 var _info: Label
@@ -24,9 +27,18 @@ const PANEL_MARGIN := 16.0
 const DISPLAY_CONFIG := "user://display.cfg"
 ## Release builds (web too) hide the debug row until the title text is held this long.
 const DEBUG_HOLD_SEC := 3.0
+## SHA-256 of the 4-digit password. Never write the password itself anywhere.
+const DEBUG_PW_HASH := "9642cc69668e22a357d0ae826b52dde2c54b15b2a4fa09c2555a9889cc713cad"
+const DEBUG_PW_LEN := 4
+const DEBUG_PW_TRIES := 3
+## Kept on the root window, so both last until the game is closed and are never saved.
+const DEBUG_UNLOCKED_META := "settings_debug_unlocked"
+const DEBUG_FAILS_META := "settings_debug_fails"
 
 ## Tests and captures set this to see the release layout from a debug build.
 static var treat_as_release: bool = false
+## Tests swap in the hash of their own number.
+static var debug_pw_hash: String = DEBUG_PW_HASH
 
 
 ## Called once at startup. Browsers only allow full screen after a click, so web is skipped.
@@ -67,6 +79,7 @@ func _rebuild() -> void:
 		remove_child(c)
 		c.queue_free()
 	_debug_hold = null
+	_pw_dialog = null
 	_build()
 	_fit_panel_center()
 
@@ -225,7 +238,7 @@ func _wire_debug_hold(title: Label) -> void:
 	_debug_hold = Timer.new()
 	_debug_hold.one_shot = true
 	_debug_hold.wait_time = DEBUG_HOLD_SEC
-	_debug_hold.timeout.connect(_reveal_debug)
+	_debug_hold.timeout.connect(_on_debug_hold_done)
 	add_child(_debug_hold)
 
 
@@ -243,6 +256,143 @@ func _on_title_input(event: InputEvent, title: Label) -> void:
 			_debug_hold.stop()
 
 
+func _on_debug_hold_done() -> void:
+	if _debug_open or _pw_dialog != null:
+		return
+	var root := get_tree().root
+	if bool(root.get_meta(DEBUG_UNLOCKED_META, false)):
+		_reveal_debug()
+	elif int(root.get_meta(DEBUG_FAILS_META, 0)) >= DEBUG_PW_TRIES:
+		_show_toast(tr("SETTINGS_DEBUG_PW_LOCKED"), UIStyle.DANGER)
+	else:
+		_open_pw_dialog()
+
+
+## The web build has no phone keyboard, so the window brings its own number pad.
+## Text and pad sit side by side to fit 844×390, drawn larger there so the keys suit a finger.
+func _open_pw_dialog() -> void:
+	var k := 1.7 if get_window().size.y < 500 else 1.0
+	_pw_dialog = ColorRect.new()
+	_pw_dialog.name = "DebugPwDialog"
+	_pw_dialog.color = Color(0, 0, 0, 0.6)
+	add_child(_pw_dialog)
+	_pw_dialog.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	_pw_dialog.add_child(center)
+	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var panel := UIStyle.make_panel()
+	panel.name = "DebugPwPanel"
+	center.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	panel.add_child(row)
+
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 210 * k
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_theme_constant_override("separation", 14)
+	row.add_child(left)
+	var title := UIStyle.label(tr("SETTINGS_DEBUG_PW_TITLE"), int(20 * k), UIStyle.GOLD_BRIGHT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	left.add_child(title)
+	_pw_edit = LineEdit.new()
+	_pw_edit.name = "DebugPwEdit"
+	_pw_edit.secret = true
+	_pw_edit.max_length = DEBUG_PW_LEN
+	_pw_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pw_edit.virtual_keyboard_enabled = false
+	_pw_edit.context_menu_enabled = false
+	_pw_edit.custom_minimum_size.y = 48 * k
+	_pw_edit.add_theme_font_size_override("font_size", int(26 * k))
+	_pw_edit.text_changed.connect(_on_pw_changed)
+	_pw_edit.text_submitted.connect(func(_text: String): _submit_pw())
+	_pw_edit.gui_input.connect(_on_pw_gui_input)
+	left.add_child(_pw_edit)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	left.add_child(buttons)
+	_pw_ok = _pw_button(tr("COMMON_OK"), "DebugPwOk", _submit_pw, k)
+	_pw_ok.disabled = true
+	buttons.add_child(_pw_ok)
+	buttons.add_child(_pw_button(tr("COMMON_CANCEL"), "DebugPwCancel", _close_pw_dialog, k))
+
+	var pad := GridContainer.new()
+	pad.columns = 3
+	pad.add_theme_constant_override("h_separation", 8)
+	pad.add_theme_constant_override("v_separation", 8)
+	row.add_child(pad)
+	for key in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "←"]:
+		if key == "":
+			pad.add_child(Control.new())
+			continue
+		var b := _pw_button(key, "DebugPwKey" + ("Back" if key == "←" else key), _on_pw_key.bind(key), k)
+		b.custom_minimum_size = Vector2(64, 48) * k
+		pad.add_child(b)
+	_pw_edit.grab_focus()
+
+
+func _pw_button(text: String, node_name: String, action: Callable, k: float) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE ## Typing on a real keyboard keeps working.
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size.y = 48 * k
+	UIStyle.apply_button(b)
+	b.add_theme_font_size_override("font_size", int(16 * k))
+	b.pressed.connect(action)
+	return b
+
+
+## The focused input swallows Esc before _unhandled_input sees it.
+func _on_pw_gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_pw_edit.accept_event()
+		_close_pw_dialog()
+
+
+func _on_pw_key(key: String) -> void:
+	var text := _pw_edit.text
+	_pw_edit.text = text.left(-1) if key == "←" else (text + key).left(DEBUG_PW_LEN)
+	_on_pw_changed(_pw_edit.text)
+
+
+func _on_pw_changed(text: String) -> void:
+	var digits := ""
+	for c in text:
+		if c >= "0" and c <= "9":
+			digits += c
+	if digits != text:
+		_pw_edit.text = digits
+	_pw_edit.caret_column = digits.length()
+	_pw_ok.disabled = digits.length() != DEBUG_PW_LEN
+
+
+func _submit_pw() -> void:
+	if _pw_edit.text.length() != DEBUG_PW_LEN:
+		return
+	var root := get_tree().root
+	if _pw_edit.text.sha256_text() == debug_pw_hash:
+		root.set_meta(DEBUG_UNLOCKED_META, true)
+		_close_pw_dialog()
+		_reveal_debug()
+		return
+	var fails := int(root.get_meta(DEBUG_FAILS_META, 0)) + 1
+	root.set_meta(DEBUG_FAILS_META, fails)
+	if fails >= DEBUG_PW_TRIES:
+		_close_pw_dialog()
+	else:
+		_pw_edit.text = ""
+		_on_pw_changed("")
+	_show_toast(tr("SETTINGS_DEBUG_PW_WRONG"), UIStyle.DANGER)
+
+
+func _close_pw_dialog() -> void:
+	if _pw_dialog != null:
+		_pw_dialog.queue_free()
+	_pw_dialog = null
+
+
 func _reveal_debug() -> void:
 	if _debug_open:
 		return
@@ -252,11 +402,14 @@ func _reveal_debug() -> void:
 	_show_toast(tr("SETTINGS_DEBUG_MENU_OPEN"))
 
 
-func _show_toast(text: String) -> void:
+func _show_toast(text: String, color: Color = UIStyle.OK) -> void:
+	var old := get_node_or_null("SettingsToast")
+	if old != null:
+		old.free()
 	var toast := UIStyle.make_panel()
 	toast.name = "SettingsToast"
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast.add_child(UIStyle.label(text, 18, UIStyle.OK))
+	toast.add_child(UIStyle.label(text, 18, color))
 	add_child(toast)
 	toast.set_anchors_and_offsets_preset(PRESET_CENTER_TOP, PRESET_MODE_MINSIZE, 6)
 	var tw := toast.create_tween()
@@ -341,4 +494,7 @@ func _on_back() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_on_back()
+		if _pw_dialog != null:
+			_close_pw_dialog()
+		else:
+			_on_back()
