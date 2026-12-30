@@ -55,8 +55,8 @@ func setup(p_screen, p_field) -> void:
 	var ui := get_node_or_null("/root/UIStyle")
 	_font = ui.draw_font() if ui != null else ThemeDB.fallback_font
 	_bold = ui.ui_font_bold if ui != null and ui.ui_font_bold != null else _font
-	_lord_style = _style(Color(0.16, 0.11, 0.06, 0.96), Color(1.0, 0.80, 0.30, 1.0), 3)
-	_member_style = _style(Color(0.98, 0.95, 0.87, 0.95), Color(0.35, 0.45, 0.55, 1.0), 2)
+	_lord_style = _style(Color(0.16, 0.11, 0.06, 0.58), Color(1.0, 0.80, 0.30, 1.0), 3)
+	_member_style = _style(Color(0.98, 0.95, 0.87, 0.58), Color(0.35, 0.45, 0.55, 1.0), 2)
 	_location = _lord_location()
 	field.speech = self
 
