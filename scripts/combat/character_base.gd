@@ -90,6 +90,10 @@ var gear_cast_heal: float = 0.0
 var gear_summon_on_hit: bool = false
 var gear_charm_chance: float = 0.0
 var gear_charm_sec: float = 0.0
+## Demon King blade: chance on a landed attack to call a timed ally summon.
+var gear_summon_attack_chance: float = 0.0
+var gear_summon_attack_sec: float = 0.0
+var gear_summon_attack_item: String = ""
 var _stun_t: float = 0.0
 var _pending_crit: bool = false
 
@@ -1816,6 +1820,9 @@ func apply_gear_effects(effects: Dictionary) -> void:
 	gear_summon_on_hit = bool(effects.get("summon_on_hit", false))
 	gear_charm_chance = float(effects.get("charm_chance", 0.0))
 	gear_charm_sec = float(effects.get("charm_sec", 0.0))
+	gear_summon_attack_chance = float(effects.get("summon_attack_chance", 0.0))
+	gear_summon_attack_sec = float(effects.get("summon_attack_sec", 0.0))
+	gear_summon_attack_item = str(effects.get("summon_attack_item", ""))
 	var mult := float(effects.get("hp_mp_mult", 1.0))
 	if mult > 1.0:
 		hp_max *= mult
@@ -1854,6 +1861,9 @@ func _after_gear_hit(target: CombatCharacter, _damage: float) -> void:
 		if target.mp_max > 0.0:
 			target.mp = maxf(0.0, target.mp - gear_drain_mp)
 		receive_mp(gear_drain_mp)
+	if gear_summon_attack_chance > 0.0 and gear_summon_attack_item != "" and team == Team.ALLY and not is_summon and not is_dead:
+		if randf() < gear_summon_attack_chance and _manager != null and _manager.has_method("proc_gear_summon"):
+			_manager.proc_gear_summon(self, gear_summon_attack_item, gear_summon_attack_sec)
 
 
 func _on_gear_struck(attacker: CombatCharacter) -> void:

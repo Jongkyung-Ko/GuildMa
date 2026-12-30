@@ -373,6 +373,11 @@ static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 			lines.append(I18n.t("ITEM_SUMMON_FOR_S_OR_UNTIL_HP") % hold)
 		else:
 			lines.append(I18n.t("ITEM_STAYS_FOR_A_HUNT_MISSION_OR"))
+	var proc_chance := float(item.get("summon_attack_chance", 0.0))
+	if proc_chance > 0.0:
+		var pct := proc_chance * 100.0
+		var pct_text := str(int(round(pct))) if is_equal_approx(pct, round(pct)) else "%.1f" % pct
+		lines.append(I18n.t("ITEM_SUMMON_ON_ATTACK_CHANCE_FOR_S") % I18n.a([pct_text, int(round(float(item.get("summon_attack_sec", 15.0))))]))
 	lines.append_array(siege_usage_lines(item))
 	var req := int(item.get("req_level", 0))
 	if req > 0:

@@ -836,6 +836,7 @@ ITEM_PARTY_INVINCIBLE_FOR_S_ATTACK_2,파티 전체 무적 %d초 · 공격 2배,P
 ITEM_PARTY_ATTACK_2_FOR_S,파티 전체 공격 2배 %d초,Party attack ×2 for %ds,全队攻击2倍 %d秒
 ITEM_PARTY_DEFENSE_2_FOR_S,파티 전체 방어 2배 %d초,Party defense ×2 for %ds,全队防御2倍 %d秒
 ITEM_SUMMON_FOR_S_OR_UNTIL_HP,소환 %d초 또는 HP 0까지,Summon for %ds or until HP 0,召唤%d秒或至 HP 0
+ITEM_SUMMON_ON_ATTACK_CHANCE_FOR_S,"공격 시 %s%% 확률로 마왕 소환 (%d초)","%s%% chance on attack to summon the Demon King (%ds)","攻击时有%s%%几率召唤魔王（%d秒）"
 ITEM_STAYS_FOR_A_HUNT_MISSION_OR,"사냥·미션·던전 동안 유지, HP 0이면 해제","Stays for a hunt, mission or dungeon; gone at HP 0",狩猎·任务·地下城期间持续，HP 0时解除
 ITEM_REQUIRED_LEVEL_LV,요구 레벨 Lv.%d,Required level Lv.%d,需求等级 Lv.%d
 ITEM_GATE_BREAKING,성문 파괴,Gate breaking,破坏城门

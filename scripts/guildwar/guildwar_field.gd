@@ -95,6 +95,71 @@ func _spawn_member(side: String, p: int, i: int, src: Dictionary) -> void:
 	_add_ring(f)
 
 
+func proc_gear_summon(owner, summon_item_id: String, duration: float) -> void:
+	## Weapon proc (Demon King blade): one timed summon per wielder. A re-proc while it
+	## is alive refreshes its timer instead of adding a second one.
+	if owner == null or not is_instance_valid(owner) or bool(owner.get("is_dead")) or not fighting:
+		return
+	var owner_id := str(owner.get("member_id"))
+	var hold := duration if duration > 0.0 else 15.0
+	for f in fighters:
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		if f.has_meta("gear_summon_owner") and str(f.get_meta("gear_summon_owner")) == owner_id and str(f.get("summon_item_id")) == summon_item_id:
+			f.summon_time_left = hold
+			return
+	var item: Dictionary = GameState.get_item(summon_item_id) if GameState else {}
+	if item.is_empty():
+		return
+	var levels := 0
+	var mates: Array = members_of("atk")
+	for m in mates:
+		levels += int(m.get_meta("level", 1))
+	var factor: float = 1.0 + 0.12 * (round(float(levels) / maxf(1.0, mates.size())) - 1.0)
+	var data := {
+		"id": summon_item_id, "summon_item_id": summon_item_id, "summon_kind": _summon_kind(item),
+		"name": "마왕" if summon_item_id == "summon_demon_king" else str(item.get("name", "")),
+		"job": str(item.get("summon_job", "dps")), "sub_job": str(item.get("summon_sub_job", "")),
+		"sprite_dir": str(item.get("summon_sprite_dir", "")), "sprite": str(item.get("summon_sprite", "")),
+		"hp": float(item.get("summon_hp", 80)) * factor, "mp": float(item.get("summon_mp", 0)),
+		"atk": float(item.get("summon_atk", 10)) * factor, "matk": float(item.get("summon_matk", 0)) * factor,
+		"def": float(item.get("summon_def", 2)) * factor,
+		"mdef": float(item.get("summon_mdef", item.get("summon_def", 2))) * factor,
+		"move": float(item.get("summon_move", 110)), "attack_range": float(item.get("summon_range", 40)),
+		"attack_interval": float(item.get("summon_interval", 1.0)), "summon_sec": hold,
+	}
+	var f = FighterScript.new()
+	f.siege_side = str(owner.get("siege_side")) if str(owner.get("siege_side")) != "" else "atk"
+	f.spot = 2
+	f.field = self
+	add_child(f)
+	f.bind_manager(self)
+	f.setup_summon(data, _balance)
+	f.set_meta("gear_summon_owner", owner_id)
+	f.move_speed = maxf(f.move_speed, 140.0)
+	f.attack_range = maxf(f.attack_range, 230.0 if f.is_ranged() else 78.0)
+	f.dress()
+	_add_ring(f)
+	fighters.append(f)
+	f.position = clamp_point(owner.position + Vector2(-40.0 if f.siege_side == "atk" else 40.0, 20.0))
+	f.reset_physics_interpolation()
+
+
+func _tick_gear_summons(delta: float) -> void:
+	for f in fighters:
+		if f == null or not is_instance_valid(f) or not bool(f.get("is_summon")) or bool(f.is_dead):
+			continue
+		if not f.has_meta("gear_summon_owner"):
+			continue
+		var left := float(f.get("summon_time_left"))
+		if left < 0.0:
+			continue
+		left -= delta
+		f.summon_time_left = left
+		if left <= 0.0 and f.has_method("_die"):
+			f._die()
+
+
 ## An item summon joins the front line at the average level of the members who came.
 func _spawn_summon(item: Dictionary) -> void:
 	var levels := 0
@@ -541,6 +606,7 @@ func _physics_process(delta: float) -> void:
 	if fighting:
 		var dt := delta * speed
 		elapsed += dt
+		_tick_gear_summons(dt)
 		_think += dt
 		_separate()
 		if _think >= float(_rules.get("ai", {}).get("think_sec", 2.0)):

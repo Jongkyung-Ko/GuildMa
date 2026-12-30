@@ -1611,6 +1611,9 @@
       "crit": 8,
       "req_level": 30,
       "slot": "weapon",
+      "summon_attack_chance": 0.02,
+      "summon_attack_sec": 15,
+      "summon_attack_item": "summon_demon_king",
       "icon": "res://assets/items/blade_abyss.png"
     },
     {
