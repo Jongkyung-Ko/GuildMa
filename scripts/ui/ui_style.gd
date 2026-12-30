@@ -6,6 +6,7 @@ extends Node
 ## portrait is out of scope (no dedicated portrait layout).
 ## Fonts are static OTFs shipped in the project (no OS / variable-font reliance).
 
+const I18n = preload("res://scripts/core/i18n.gd")
 const GOLD := Color(0.82, 0.68, 0.32)
 const GOLD_BRIGHT := Color(1.0, 0.88, 0.45)
 const PANEL_BG := Color(0.11, 0.13, 0.2, 0.94)
@@ -48,6 +49,15 @@ var app_theme: Theme = null
 var _mobile_like: bool = false
 
 
+func _init() -> void:
+	I18n.apply_saved()
+
+
+## For tests and captures. The menu buttons call I18n.choose, which also saves.
+func set_language(lang: String) -> void:
+	I18n.set_language(lang)
+
+
 func _ready() -> void:
 	_setup_embedded_font_theme()
 	_apply_display_adapt()
@@ -70,6 +80,11 @@ func _setup_embedded_font_theme() -> void:
 		ui_font_bold = load(FONT_BOLD_PATH) as Font
 	else:
 		ui_font_bold = ui_font
+
+	## Simplified Chinese characters that Noto Sans KR lacks.
+	ui_font.fallbacks = [load(I18n.FONT_REGULAR_SC)]
+	if ui_font_bold != ui_font:
+		ui_font_bold.fallbacks = [load(I18n.FONT_BOLD_SC)]
 
 	_warm_font_cache()
 
@@ -316,18 +331,40 @@ static func speech_bubble(text: String, font_size: int, lord: bool) -> PanelCont
 	return box
 
 
+## Row of language buttons for the title and settings screens. Their names never change.
+static func language_row(font_size: int = 16) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "LanguageRow"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	for lang in I18n.LANGS:
+		var b := Button.new()
+		b.name = "Lang_%s" % lang[0]
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.text = lang[1]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		apply_button(b)
+		_ui_style_autoload().apply_font(b, font_size)
+		if lang[0] == I18n.current():
+			b.add_theme_stylebox_override("normal", button_pressed())
+			b.add_theme_color_override("font_color", GOLD_BRIGHT)
+		b.pressed.connect(I18n.choose.bind(lang[0]))
+		row.add_child(b)
+	return row
+
+
 static func job_name(job: String) -> String:
 	match job:
 		"lord":
-			return "군주"
+			return I18n.t("COMMON_LORD_2")
 		"tank":
-			return "탱커"
+			return I18n.t("COMMON_TANK")
 		"dps":
-			return "딜러"
+			return I18n.t("COMMON_DPS")
 		"healer":
-			return "힐러"
+			return I18n.t("COMMON_HEALER")
 		"mage":
-			return "마법사"
+			return I18n.t("COMMON_MAGE")
 		_:
 			return job
 
@@ -335,29 +372,29 @@ static func job_name(job: String) -> String:
 static func facility_name(id: String) -> String:
 	match id:
 		"guild":
-			return "길드 본부"
+			return I18n.t("UI_GUILD_HQ")
 		"inn":
-			return "여관"
+			return I18n.t("COMMON_INN")
 		"shop":
-			return "상점"
+			return I18n.t("COMMON_SHOP")
 		"blacksmith":
-			return "대장간"
+			return I18n.t("COMMON_BLACKSMITH")
 		"training":
-			return "훈련장"
+			return I18n.t("COMMON_TRAINING_GROUND")
 		"warehouse":
-			return "창고"
+			return I18n.t("COMMON_WAREHOUSE")
 		"infirmary":
-			return "의무실"
+			return I18n.t("COMMON_INFIRMARY")
 		"accounting":
-			return "회계소"
+			return I18n.t("COMMON_TAX_OFFICE")
 		"workshop":
-			return "마석가공소"
+			return I18n.t("COMMON_MANA_STONE_WORKSHOP")
 		"mine":
-			return "광산"
+			return I18n.t("COMMON_MINE")
 		"quest":
-			return "의뢰 게시판"
+			return I18n.t("UI_QUEST_BOARD")
 		"gate":
-			return "사냥터 출구"
+			return I18n.t("UI_HUNTING_GATE")
 		_:
 			return id
 

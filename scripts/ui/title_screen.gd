@@ -1,9 +1,12 @@
 extends Control
 
+const I18n = preload("res://scripts/core/i18n.gd")
+
 const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 const GAME_INTRO_URL := "https://jongkyung-ko.github.io/GuildMa/home/"
 
 var _toast: Label
+var _lang := ""
 
 
 func _ready() -> void:
@@ -11,7 +14,20 @@ func _ready() -> void:
 	GameState.message_emitted.connect(_on_message)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _toast != null and _lang != I18n.current():
+		_rebuild.call_deferred()
+
+
+func _rebuild() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_build()
+
+
 func _build() -> void:
+	_lang = I18n.current()
 	var bg := TextureRect.new()
 	bg.texture = load("res://assets/backgrounds/title_bg.png")
 	bg.stretch_mode = TextureRect.STRETCH_SCALE
@@ -32,8 +48,8 @@ func _build() -> void:
 	center.anchor_bottom = 0.5
 	center.offset_left = -200
 	center.offset_right = 200
-	center.offset_top = -240
-	center.offset_bottom = 240
+	center.offset_top = -280
+	center.offset_bottom = 280
 	center.add_theme_constant_override("separation", 14)
 	add_child(center)
 
@@ -41,7 +57,7 @@ func _build() -> void:
 	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center.add_child(brand)
 
-	var sub := UIStyle.label("길드마스터 — 마을 허브", 20, UIStyle.TEXT_DIM)
+	var sub := UIStyle.label(tr("TITLE_GUILD_MASTER_TOWN_HUB"), 20, UIStyle.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center.add_child(sub)
 
@@ -53,21 +69,22 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
 
-	box.add_child(_menu_btn("새 게임", _on_new_game))
-	var cont := _menu_btn("이어하기", _on_continue)
+	box.add_child(_menu_btn(tr("TITLE_NEW_GAME"), _on_new_game))
+	var cont := _menu_btn(tr("COMMON_CONTINUE"), _on_continue)
 	cont.disabled = not GameState.has_save
 	box.add_child(cont)
-	box.add_child(_menu_btn("게임 소개", _on_game_intro))
-	box.add_child(_menu_btn("설정", func(): SceneRouter.go_settings(true)))
-	box.add_child(_menu_btn("크레딧", func(): SceneRouter.go_credits()))
-	box.add_child(_menu_btn("게임 종료", func(): get_tree().quit()))
+	box.add_child(_menu_btn(tr("TITLE_ABOUT_THE_GAME"), _on_game_intro))
+	box.add_child(_menu_btn(tr("COMMON_SETTINGS"), func(): SceneRouter.go_settings(true)))
+	box.add_child(_menu_btn(tr("TITLE_CREDITS"), func(): SceneRouter.go_credits()))
+	box.add_child(_menu_btn(tr("TITLE_QUIT"), func(): get_tree().quit()))
+	box.add_child(UIStyle.language_row(16))
 
 	_toast = UIStyle.label("", 14, UIStyle.TEXT)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	center.add_child(_toast)
 	if GameState.save_was_reset:
-		_toast.text = "마을 길드전이 추가되어 새 게임으로 시작합니다."
+		_toast.text = tr("TITLE_TOWN_GUILD_WARS_WERE_ADDED_SO")
 
 
 func _menu_btn(text: String, cb: Callable) -> Button:

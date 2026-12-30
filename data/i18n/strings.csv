@@ -1,0 +1,1266 @@
+keys,ko,en,zh_CN
+COMBAT_PHASE,%s 페이즈 — %s,%s phase — %s,%s 阶段 — %s
+COMBAT_READIES,%s 준비 — %s,%s readies %s,%s 准备 — %s
+COMMON_USES,%s 사용 — %s,%s uses %s,%s 使用 — %s
+COMBAT_DEFEATED,처치됨,Defeated,已击败
+COMMON_MEMBER,길드원,Member,公会成员
+COMMON_ENEMY,적,Enemy,敌人
+COMBAT_REVIVED_DEBUG,%s 디버그 부활,%s revived (debug),%s 调试复活
+COMBAT_IS_DOWN,%s 전투불능,%s is down,%s 无法战斗
+COMMON_TANK,탱커,Tank,坦克
+COMMON_DPS,딜러,DPS,输出
+COMMON_HEALER,힐러,Healer,治疗
+COMMON_MAGE,마법사,Mage,法师
+COMMON_NO_SUCH_ITEM,없는 아이템,No such item,没有该道具
+COMMON_OUT_OF_THAT_ITEM,아이템이 없습니다,Out of that item,道具不足
+COMBAT_ITEMS,사용할 아이템,Items,可用道具
+COMBAT_USE,사용  %s,Use  %s,使用  %s
+COMBAT_YOU_HAVE_NO_USABLE_ITEMS,보유한 사용 아이템이 없습니다,You have no usable items,没有可使用的道具
+COMBAT_SIEGE_DEFENDING_BOSS,공성전 — %s / 수비 보스 %s,Siege — %s / Defending boss %s,攻城战 — %s / 守城首领 %s
+COMBAT_SPECIAL_ENCOUNTER,특수 조우 — %s,Special encounter — %s,特殊遭遇 — %s
+COMBAT_MISSION_START_TILE,미션 시작 — %s (%d/%d칸),Mission start — %s (tile %d/%d),任务开始 — %s(%d/%d格)
+COMBAT_SECTION_ALREADY_CLEARED_MOVE_FORWARD,이미 클리어한 구간 — 전진하세요,Section already cleared — move forward,该区段已通关 — 请前进
+COMBAT_MID_BOSS,중층 보스,Mid boss,中层首领
+COMBAT_FINAL_BOSS,최종 보스,Final boss,最终首领
+COMMON_NORMAL,일반,Normal,普通
+COMBAT_DUNGEON_BATTLE_F,던전 전투 시작 — %s %d층 (%s),Dungeon battle — %s F%d (%s),地下城战斗开始 — %s %d层(%s)
+COMBAT_FLOOR_ALREADY_CLEARED_GO_UP_OR,이미 클리어한 층 — 위/아래 층으로 이동하세요,Floor already cleared — go up or down,该层已通关 — 请前往上层或下层
+COMBAT_HUNT_START_ROOM_TYPE,사냥 시작 — %s / %s (room=%s type=%s),Hunt start — %s / %s (room=%s type=%s),狩猎开始 — %s / %s (room=%s type=%s)
+COMBAT_ROOM_ALREADY_CLEARED_OPEN_THE_MAP,이미 클리어한 방 — 지도를 열어 이동하세요,Room already cleared — open the map to move,该房间已通关 — 请打开地图移动
+COMBAT_BATTLE_START_AUTO_BATTLE_PHASE_2,전투 시작 — 자동전투 (Phase 2-2),Battle start — auto battle (Phase 2-2),战斗开始 — 自动战斗 (Phase 2-2)
+COMBAT_BATTLE_SPEED,전투 속도 ×%d,Battle speed ×%d,战斗速度 ×%d
+COMMON_DEFEND,방어,Defend,防御
+COMMON_HEAL_FIRST,치유우선,Heal First,治疗优先
+COMMON_RETREAT,후퇴,Retreat,撤退
+COMMON_ATTACK,공격,Attack,攻击
+COMBAT_PARTY_RETREATING_STANCES_ARE_LOCKED,전원 후퇴 중 — 개인 성향 변경 불가,Party retreating — stances are locked,全员撤退中 — 无法更改个人倾向
+COMBAT_PERSONAL_STANCE,개인 전술 — %s: %s,Personal stance — %s: %s,个人战术 — %s: %s
+COMBAT_PERSONAL_STANCE_CLEARED_FOLLOWS_PARTY,개인 전술 해제 — %s (파티 따름),Personal stance cleared — %s (follows party),个人战术解除 — %s(跟随队伍)
+COMBAT_ALL_PERSONAL_STANCES_CLEARED_PARTY_STANCE,개인 전술 전체 해제 — 파티 태세 적용,All personal stances cleared — party stance applied,个人战术全部解除 — 应用队伍姿态
+COMBAT_TACTICS_FULL_RETREAT_LEAVING_IN_S,전술 — 전원 후퇴 (철수까지 %.1fs),Tactics — full retreat (leaving in %.1fs),战术 — 全员撤退(%.1f秒后撤离)
+COMBAT_TACTICS_PARTY_STANCE,전술 — 전원 %s 태세,Tactics — party stance: %s,战术 — 全员%s姿态
+COMBAT_FOCUS_FIRE,집중 공격 — %s,Focus fire — %s,集火 — %s
+COMBAT_FOCUS_FIRE_CLEARED,집중 공격 해제,Focus fire cleared,集火解除
+COMBAT_RETREAT_COMPLETE,후퇴 완료 — 철수,Retreat complete,撤退完成 — 撤离
+COMBAT_THIS_ITEM_CANT_BE_USED_IN,전투에서 쓸 수 없는 아이템,This item can't be used in battle,战斗中无法使用的道具
+COMBAT_ONLY_USABLE_IN_HUNTS_DUNGEONS_MISSIONS,사냥터·던전·미션·공성에서만 사용할 수 있습니다,"Only usable in hunts, dungeons, missions and sieges",仅可在狩猎场、地下城、任务和攻城中使用
+COMBAT_NO_ALLY_CAN_RECEIVE_THE_EFFECT,효과를 받을 아군이 없습니다,No ally can receive the effect,没有可获得效果的友军
+COMBAT_NO_ENEMY_TO_DAMAGE,피해를 줄 적이 없습니다,No enemy to damage,没有可伤害的敌人
+COMMON_ALREADY_SUMMONED,이미 소환되어 있습니다,Already summoned,已经召唤
+COMBAT_CANT_SUMMON_RIGHT_NOW,지금은 소환할 수 없습니다,Can't summon right now,现在无法召唤
+COMMON_NO_ALLY_NEEDS_HEALING,회복할 아군이 없습니다,No ally needs healing,没有需要恢复的友军
+COMMON_NO_ALLY_NEEDS_MANA,마나를 회복할 아군이 없습니다,No ally needs mana,没有需要恢复魔力的友军
+COMBAT_USED_ALL_ALLIES_HP,%s 사용 — 아군 전원 HP +%d,%s used — all allies HP +%d,使用 %s — 全体友军 HP +%d
+COMBAT_USED_HP,%s 사용 — %s HP +%d,%s used — %s HP +%d,使用 %s — %s HP +%d
+COMBAT_USED_ALL_ALLIES_MP,%s 사용 — 아군 전원 MP +%d,%s used — all allies MP +%d,使用 %s — 全体友军 MP +%d
+COMBAT_USED_MP,%s 사용 — %s MP +%d,%s used — %s MP +%d,使用 %s — %s MP +%d
+COMBAT_USED_ATTACK,%s 사용 — 공격 +%d,%s used — attack +%d,使用 %s — 攻击 +%d
+COMBAT_USED_WHOLE_PARTY_FOR_S,%s 사용 — 파티 전체 %s %.0f초,%s used — whole party %s for %.0fs,使用 %s — 全队%s %.0f秒
+COMBAT_USED_HIT_ENEMIES_FOR_DAMAGE,%s 사용 — 적 %d명에게 %d 피해,%s used — hit %d enemies for %d damage,使用 %s — 对%d名敌人造成%d伤害
+COMBAT_SUMMONED_LASTS_S,%s 소환 — %.0f초 유지,%s summoned — lasts %.0fs,召唤 %s — 持续%.0f秒
+COMBAT_SUMMONED_STAYS_FOR_THIS_EXPEDITION,%s 소환 — 이번 출정 동안 유지,%s summoned — stays for this expedition,召唤 %s — 本次出征期间持续
+COMBAT_S_SUMMONING_SHIELD_GOBLIN_SUMMONED,%s의 소환의 방패 — 고블린 소환,%s's Summoning Shield — goblin summoned,%s的召唤之盾 — 召唤哥布林
+COMBAT_S_SUMMON_TIME_IS_OVER,%s 소환 시간 종료,%s's summon time is over,%s 召唤时间结束
+COMMON_PAUSED,일시정지,Paused,暂停
+COMBAT_BATTLE_RESUMED,전투 재개,Battle resumed,战斗继续
+COMBAT_YOU_CANT_MOVE_DURING_BATTLE,전투 중에는 이동할 수 없습니다,You can't move during battle,战斗中无法移动
+COMMON_YOU_CAN_MOVE_AFTER_THE_BATTLE,전투 종료 후 이동 가능합니다.,You can move after the battle.,战斗结束后可移动。
+COMBAT_THERE_IS_NO_PATH_THAT_WAY,그 방향으로는 통로가 없습니다.,There is no path that way.,那个方向没有通路。
+COMBAT_YOU_CANT_ADVANCE_DURING_BATTLE,전투 중에는 전진할 수 없습니다,You can't advance during battle,战斗中无法前进
+COMBAT_YOU_CAN_ADVANCE_AFTER_THE_BATTLE,전투 종료 후 전진 가능합니다.,You can advance after the battle.,战斗结束后可前进。
+COMBAT_MISSION_COMPLETE_RETURNING_TO_TOWN,미션 완료 — 마을로 돌아갑니다,Mission complete — returning to town,任务完成 — 返回村庄
+COMBAT_MISSION_ADVANCE_TILE,미션 전진 — %d/%d칸 %s,Mission advance — tile %d/%d %s,任务前进 — %d/%d格 %s
+COMBAT_YOU_CANT_CHANGE_FLOORS_DURING_BATTLE,전투 중에는 층을 이동할 수 없습니다,You can't change floors during battle,战斗中无法切换楼层
+COMBAT_FINAL_BOSS_DEFEATED_THIS_EXPEDITION_IS,최종 보스 격파 — 이번 탐험은 종료. 마을로 돌아가세요,Final boss defeated — this expedition is over. Return to town,击败最终首领 — 本次探险结束，请返回村庄
+COMBAT_YOU_DEFEATED_THE_FINAL_BOSS_RETURN,최종 보스를 격파했습니다. 마을로 돌아가세요.,You defeated the final boss. Return to town.,已击败最终首领。请返回村庄。
+COMBAT_DEFEAT_EVERY_ENEMY_ON_THIS_FLOOR,이 층의 적을 모두 처치해야 아래층으로 갈 수 있습니다.,Defeat every enemy on this floor to go down.,需击败本层所有敌人才能前往下层。
+COMBAT_AUTO_MOVE_NEXT_BATTLE_IN_S,자동 이동 — %d초 후 다음 전투 장소로,Auto move — next battle in %ds,自动移动 — %d秒后前往下一处战斗
+COMBAT_AUTO_MOVE_MISSION_ADVANCE,자동 이동 — 미션 전진,Auto move — mission advance,自动移动 — 任务前进
+COMBAT_AUTO_MOVE_NEXT_FLOOR,자동 이동 — 다음 층,Auto move — next floor,自动移动 — 下一层
+COMBAT_AUTO_MOVE,자동 이동 — %s,Auto move — %s,自动移动 — %s
+COMBAT_MOVED_TO,이동 — %s,Moved to %s,移动 — %s
+COMBAT_CLEARED_ROOM_PICK_ANOTHER_ROOM_ON,클리어된 방 — 지도에서 다른 방으로 이동 가능,Cleared room — pick another room on the map,已通关的房间 — 可在地图上前往其他房间
+COMBAT_CHANGED_FLOOR_F,층 이동 — %d층 %s,Changed floor — F%d %s,楼层移动 — %d层 %s
+COMBAT_CLEARED_FLOOR_YOU_CAN_GO_UP,클리어된 층 — 위/아래 층으로 이동 가능,Cleared floor — you can go up or down,已通关的楼层 — 可前往上层或下层
+COMBAT_ENHANCED,%s(강화),%s (Enhanced),%s(强化)
+COMBAT_ELITE,%s(엘리트),%s (Elite),%s(精英)
+COMBAT_FOCUS_TARGET_DEFEATED,집중 대상 처치,Focus target defeated,集火目标已击败
+COMBAT_VICTORY_ALL_ENEMIES_DEFEATED,승리 — 적 전멸,Victory — all enemies defeated,胜利 — 敌人全灭
+COMBAT_DEFEAT_THE_WHOLE_PARTY_IS_DOWN,패배 — 파티 전원 전투불능,Defeat — the whole party is down,失败 — 全队无法战斗
+COMBAT_BOSS_REWARD_G_EXP,보스 보상 — +%dG / EXP %d,Boss reward — +%dG / EXP %d,首领奖励 — +%dG / EXP %d
+COMBAT_MATERIAL_X,  재료 %s x%d,  Material %s x%d,  材料 %s x%d
+COMBAT_REWARD_G_EXP,보상 — +%dG / EXP %d,Reward — +%dG / EXP %d,奖励 — +%dG / EXP %d
+COMBAT_CONSOLATION_REWARD_G_EXP,패배 위로 보상 — +%dG / EXP %d,Consolation reward — +%dG / EXP %d,失败安慰奖励 — +%dG / EXP %d
+COMBAT_BATTLE,전투,Battle,战斗
+COMMON_HUNT,사냥,Hunt,狩猎
+COMMON_DUNGEON,던전,Dungeon,地下城
+COMMON_MISSION,미션,Mission,任务
+COMMON_SIEGE,공성,Siege,攻城
+COMBAT_WIPEOUT,%s 전멸,%s wipeout,%s全灭
+COMMON_INJURED_TREAT_THEM_AT_THE_INFIRMARY,부상 %d명 — 의무실에서 치료하세요,%d injured — treat them at the infirmary,%d人负伤 — 请到医务室治疗
+COMBAT_MANA_RESTORED_OF_MAX_MP,마력 회복 — 최대 MP의 %d%%,Mana restored — %d%% of max MP,魔力恢复 — 最大MP的%d%%
+COMBAT_MISSION_COMPLETE,미션 완료,Mission complete,任务完成
+COMBAT_DEFEATED_MISSION_COMPLETE,%s 격파 · 미션 완료,%s defeated · Mission complete,击败 %s · 任务完成
+COMMON_FINAL_BOSS_DEFEATED_MAP_RESET_NEXT,%s 최종 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d,%s final boss defeated — map reset · next entry enemy Lv +%d,%s 最终首领已击败 — 地图重置 · 下次进入敌人 Lv +%d
+COMBAT_FINAL_BOSS_DEFEATED_MAP_RESET,최종 보스 격파 · 맵 초기화,Final boss defeated · Map reset,最终首领已击败 · 地图重置
+COMBAT_F_BOSS_DEFEATED_MOVE_TO_THE,%s %d층 보스 격파 — 다음 층은 직접 이동하세요,%s F%d boss defeated — move to the next floor yourself,%s %d层首领已击败 — 请自行前往下一层
+COMBAT_F_CLEARED_GO_UP_OR_DOWN,%s %d층 클리어 기록 — 위/아래 층으로 이동하세요,%s F%d cleared — go up or down,%s %d层通关 — 请前往上层或下层
+COMBAT_TARGET_BOSS_DEFEATED_MAP_RESET_NEXT,목표 보스 격파 — 맵 초기화 · 다음 입장 적 Lv +%d,Target boss defeated — map reset · next entry enemy Lv +%d,目标首领已击败 — 地图重置 · 下次进入敌人 Lv +%d
+COMBAT_ROOM_CLEARED_PICK_A_CONNECTED_ROOM,방 클리어 — 미니맵에서 연결된 방으로 이동하세요,Room cleared — pick a connected room on the minimap,房间通关 — 请在小地图上前往相连的房间
+COMBAT_MISSION_BOSS_DEFEATED_MISSION_CLEAR,미션 보스 격파 — %s · 미션 클리어,Mission boss defeated — %s · Mission clear,任务首领已击败 — %s · 任务通关
+COMBAT_FINAL_MISSION_SECTION_CLEARED,미션 최종 구간 클리어 — 완료 처리,Final mission section cleared,任务最终区段通关 — 已完成
+COMBAT_MISSION_TILE_CLEARED_MOVE_FORWARD_SCORE,미션 %d/%d칸 클리어 — 전진하세요 (스코어 %d),Mission tile %d/%d cleared — move forward (score %d),任务 %d/%d格通关 — 请前进(分数 %d)
+COMBAT_SPECIAL_ENCOUNTER_CLEARED,특수 조우 클리어 — %s,Special encounter cleared — %s,特殊遭遇通关 — %s
+COMBAT_DEFENDING_BOSS_DEFEATED,공성전 수비 보스 격파 — %s,Defending boss defeated — %s,守城首领已击败 — %s
+COMBAT_CASTLE_CAPTURED,성 점령 — %s,Castle captured — %s,占领城堡 — %s
+COMBAT_A,공,A,攻
+COMBAT_D,방,D,防
+COMBAT_H,치,H,疗
+COMBAT_R,후,R,退
+COMMON_ALL,전원,All,全员
+COMBAT_APPLY_TO_ALL,전원 적용 — ,Apply to all — ,全员应用 — 
+COMBAT_IN_BATTLE,전투 중,In battle,战斗中
+COMBAT_AUTO_MOVE_3_SECONDS_AFTER_A,자동 이동 — 전투 승리 후 3초 뒤 다음 장소로 이동합니다. 던전 보스 층에서는 멈춥니다. 다시 누르면 해제.,"Auto move — 3 seconds after a win, go to the next place. Stops on dungeon boss floors. Press again to turn off.",自动移动 — 战斗胜利3秒后前往下一处。在地下城首领层停止。再次点击关闭。
+COMBAT_FOCUS,집중: —,Focus: —,集火: —
+COMBAT_UNFOCUS,집중해제,Unfocus,取消集火
+COMBAT_CLEAR_THE_FOCUS_TARGET,집중 공격 대상 해제,Clear the focus target,取消集火目标
+COMBAT_SPEED_1,속도 ×1,Speed ×1,速度 ×1
+COMBAT_CYCLE_BATTLE_SPEED_1X_2X_4X,전투 속도 순환 (1x → 2x → 4x),Cycle battle speed (1x → 2x → 4x),切换战斗速度 (1x → 2x → 4x)
+COMBAT_PAUSE_ESC,일시정지 (Esc),Pause (Esc),暂停 (Esc)
+COMMON_TO_TOWN,마을로,To Town,回村庄
+COMMON_TO_CASTLE,성으로,To Castle,回城堡
+COMMON_PARTY,파티,Party,队伍
+COMBAT_PERSONAL,개인,Personal,个人
+COMBAT_THIS_MEMBER_ONLY,이 멤버만 ,This member only — ,仅此成员 
+COMBAT_FOLLOW,파티따름,Follow,跟随队伍
+COMBAT_CLEAR_PERSONAL_STANCE_FOLLOW_PARTY_TACTIC,개인 성향 해제 — 파티 전술을 따름,Clear personal stance — follow party tactics,解除个人倾向 — 跟随队伍战术
+COMMON_CLOSE,닫기,Close,关闭
+COMBAT_DUNGEON_BATTLE_F_2,던전 전투 — %d층,Dungeon battle — F%d,地下城战斗 — %d层
+COMBAT_HUNTING,사냥 — %s,Hunting — %s,狩猎 — %s
+COMBAT_EXPLORE,탐험,Explore,探险
+COMBAT_IN_BATTLE_PHASE_2_2,전투 중 — Phase 2-2,In battle — Phase 2-2,战斗中 — Phase 2-2
+COMBAT_RESUME_ESC,재개 (Esc),Resume (Esc),继续 (Esc)
+COMBAT_VICTORY_FINAL_BOSS_DEFEATED_TO_TOWN,승리! — 최종 보스 격파 (마을로),Victory! — Final boss defeated (to town),胜利！— 击败最终首领(回村庄)
+COMBAT_VICTORY_BOSS_DEFEATED_MOVE_TO_THE,승리! — 보스 격파 (다음 층은 직접 이동),Victory! — Boss defeated (move to the next floor yourself),胜利！— 击败首领(请自行前往下一层)
+COMBAT_VICTORY_FLOOR_CLEARED_GO_UP_OR,승리! — 층 클리어 (위/아래로 이동),Victory! — Floor cleared (go up or down),胜利！— 楼层通关(上/下移动)
+COMBAT_VICTORY_ROOM_CLEARED_USE_THE_ARROWS,승리! — 방 클리어 (화살표로 이동),Victory! — Room cleared (use the arrows),胜利！— 房间通关(用箭头移动)
+COMBAT_VICTORY_SPECIAL_ENCOUNTER_CLEARED,승리! — 특수 조우 클리어,Victory! — Special encounter cleared,胜利！— 特殊遭遇通关
+COMBAT_VICTORY_DEFENDING_BOSS_DEFEATED_TO_CASTLE,승리! — 공성전 수비 보스 격파 (성으로),Victory! — Defending boss defeated (to castle),胜利！— 击败守城首领(回城堡)
+COMBAT_VICTORY,승리!,Victory!,胜利！
+COMBAT_AUTO_MOVE_2,자동 이동 %d…,Auto move %d…,自动移动 %d…
+COMMON_DEFEAT,패배,Defeat,失败
+COMBAT_MISSION_TILE,미션 %d/%d칸,Mission tile %d/%d,任务 %d/%d格
+COMMON_SCORE, · 스코어 %d, · Score %d, · 分数 %d
+COMBAT_VICTORY_MISSION_COMPLETE_TO_TOWN,승리! — 미션 완료 (마을로),Victory! — Mission complete (to town),胜利！— 任务完成(回村庄)
+COMBAT_VICTORY_BOSS_DEFEATED_TO_TOWN,승리! — 보스 격파 (마을로),Victory! — Boss defeated (to town),胜利！— 击败首领(回村庄)
+COMBAT_VICTORY_CLEARED_ADVANCE,승리! — %s 클리어 (전진),Victory! — %s cleared (advance),胜利！— %s 通关(前进)
+COMMON_ADVANCE,↓\n전진,↓\nAdvance,↓\n前进
+COMBAT_SET_AS_FOCUS_TARGET,집중 공격 대상으로 지정,Set as focus target,设为集火目标
+COMBAT_SET_PERSONAL_STANCE,개인 성향 지정,Set personal stance,设置个人倾向
+COMBAT_DOWN,(불능),(down),(倒下)
+COMBAT_DEFEATED_2,(처치),(defeated),(击败)
+COMBAT_ATTACK_STANCE_DAMAGE_FIRST_HEAL_LATER,"공격 태세 — 딜 우선, 힐 임계 완화","Attack stance — damage first, heal later",攻击姿态 — 输出优先，降低治疗阈值
+COMBAT_DEFEND_STANCE_TANK_TAUNTS_ALLIES_KEEP,방어 태세 — 탱커 도발·아군 거리 유지,"Defend stance — tank taunts, allies keep distance",防御姿态 — 坦克嘲讽，友军保持距离
+COMBAT_HEAL_FIRST_HEALERS_PUT_RECOVERY_FIRST,치유 우선 — 힐러 회복 최우선,Heal First — healers put recovery first,治疗优先 — 治疗以恢复为先
+COMBAT_RETREAT_FALL_BACK_PERSONAL_FULL_WITHDRAWA,후퇴 — 백업(개인) / 전원 철수(파티),Retreat — fall back (personal) / full withdrawal (party),撤退 — 后撤(个人)/ 全员撤离(队伍)
+COMBAT_FOCUS_2,집중: %s,Focus: %s,集火: %s
+COMBAT_PERSONAL_2,개인 · %s,Personal · %s,个人 · %s
+COMBAT_SPEED,속도 ×%d,Speed ×%d,速度 ×%d
+COMBAT_AUTO_MOVE_ON,자동이동 ON,Auto Move ON,自动移动 ON
+COMBAT_AUTO_MOVE_3,자동이동,Auto Move,自动移动
+RESULT_WOLF_HIDE,늑대 가죽,Wolf Hide,狼皮
+RESULT_OAK_WOOD,참나무 목재,Oak Wood,橡木
+RESULT_BOAR_HIDE,멧돼지 가죽,Boar Hide,野猪皮
+RESULT_LINEN_CLOTH,리넨 천,Linen Cloth,亚麻布
+RESULT_COPPER_ORE,구리 광석,Copper Ore,铜矿石
+RESULT_NAIL,못,Nail,钉子
+RESULT_NATURE_CRYSTAL,자연의 결정,Nature Crystal,自然结晶
+RESULT_SHADOW_CRYSTAL,그림자 결정,Shadow Crystal,暗影结晶
+RESULT_GRINDING_POWDER,분쇄 가루,Grinding Powder,研磨粉
+RESULT_SINEW,힘줄,Sinew,筋腱
+RESULT_MANA_CORE,마력 핵,Mana Core,魔力核心
+RESULT_MEMORY_SHARD,기억의 파편,Memory Shard,记忆碎片
+RESULT_LIGHT_CRYSTAL,빛의 결정,Light Crystal,光之结晶
+RESULT_BATTLE_RESULT,전투 결과,Battle Result,战斗结果
+RESULT_REWARDS,획득,Rewards,获得
+RESULT_CONTINUE,계속,Continue,继续
+COMMON_VICTORY,승리,Victory,胜利
+RESULT_MISSION_CLEAR,미션 클리어,Mission Clear,任务通关
+RESULT_GOLD_G,골드  +%d G,Gold  +%d G,金币  +%d G
+RESULT_QUEST, (의뢰 %d), (quest %d), (委托 %d)
+RESULT_EXP,경험치  +%d,EXP  +%d,经验值  +%d
+RESULT_FAME,\n명성  +%d,\nFame  +%d,\n声望  +%d
+RESULT_SCORE,\n스코어  %d,\nScore  %d,\n分数  %d
+RESULT_COMPLETED,\n완료  %d/%d회,\nCompleted  %d/%d,\n完成  %d/%d次
+RESULT_BOSS_CLEARS,\n보스 클리어  %d회,\nBoss clears  %d,\n首领通关  %d次
+RESULT_MAP_RESET_NEXT_ENEMY_LV,\n맵 초기화 · 다음 적 Lv +%d,\nMap reset · Next enemy Lv +%d,\n地图重置 · 下次敌人 Lv +%d
+RESULT_NO_ITEMS_GAINED,획득한 아이템 없음,No items gained,没有获得道具
+RESULT_LV_LEVEL_UP,%s  Lv.%d→%d  레벨 업,%s  Lv.%d→%d  Level Up,%s  Lv.%d→%d  升级
+COMMON_MAX,최대,MAX,最大
+COMBAT_PHASE_1,1페이즈,Phase 1,第1阶段
+COMBAT_PHASE_2,2페이즈,Phase 2,第2阶段
+COMBAT_PHASE_3,3페이즈,Phase 3,第3阶段
+SIEGE_BOMBS_CANT_BE_USED_IN_A,공성전에서는 폭탄을 사용할 수 없습니다.,Bombs can't be used in a siege.,攻城战中无法使用炸弹。
+COMMON_BUFF,강화,Buff,强化
+SKILL_CHARGE,돌진,Charge,冲锋
+SKILL_PROTECT,보호,Protect,保护
+SKILL_TAUNT,도발,Taunt,嘲讽
+SKILL_STRIKE,타격,Strike,打击
+COMMON_HEAL,회복,Heal,恢复
+SKILL_AREA,광역,Area,范围
+SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK,"%s초 동안 아군 전체의 공격력이 %s, 마법 공격력이 %s 증가합니다.","For %ss, all allies gain %s Attack and %s Magic Attack.",%s秒内，全体友军攻击力提升%s，魔法攻击力提升%s。
+SKILL_FOR_S_ALL_ALLIES_GAIN_DEFENSE,"%s초 동안 아군 전체의 방어력이 %s, 마법 방어력이 %s 증가합니다.","For %ss, all allies gain %s Defense and %s Magic Defense.",%s秒内，全体友军防御力提升%s，魔法防御力提升%s。
+SKILL_CHARGE_ONE_ENEMY_DEALING_DAMAGE_EQUAL,적 1명에게 돌진하여 공격력의 %s와 마법 공격력의 %s를 합한 피해를 줍니다.,"Charge one enemy, dealing damage equal to %s of Attack plus %s of Magic Attack.",向1名敌人冲锋，造成攻击力%s加魔法攻击力%s的伤害。
+SKILL_FOR_S_DAMAGE_YOU_TAKE_IS,%s초 동안 자신이 받는 피해가 %s 감소합니다.,"For %ss, damage you take is reduced by %s.",%s秒内，自身受到的伤害降低%s。
+SKILL_DEAL_OF_ATTACK_TO_NEARBY_ENEMIES,"주변의 적에게 공격력의 %s만큼 피해를 주고, %s초 동안 자신을 공격하게 합니다.",Deal %s of Attack to nearby enemies and make them attack you for %ss.,对周围敌人造成攻击力%s的伤害，并使其在%s秒内攻击自己。
+SKILL_FOR_S_GAIN_DEFENSE_AND_A,"%s초 동안 방어력이 %s 증가하고, 최대 HP의 %s만큼 보호막을 얻습니다.","For %ss, gain %s Defense and a shield worth %s of max HP.",%s秒内，防御力提升%s，并获得最大HP %s的护盾。
+SKILL_DEAL_OF_ATTACK_TO_ONE_ENEMY,적 1명에게 공격력의 %s만큼 피해를 %d회 줍니다.,"Deal %s of Attack to one enemy, %d times.",对1名敌人造成攻击力%s的伤害，共%d次。
+SKILL_CHARGE_ONE_ENEMY_DEALING_OF_ATTACK,적 1명에게 돌진하여 공격력의 %s만큼 피해를 줍니다. 이 공격의 치명타 확률이 %s 증가합니다.,"Charge one enemy, dealing %s of Attack. This hit has +%s critical chance.",向1名敌人冲锋，造成攻击力%s的伤害。此次攻击暴击率提升%s。
+SKILL_DEAL_OF_ATTACK_TO_ONE_ENEMY_2,적 1명에게 공격력의 %s만큼 피해를 줍니다. 대상 HP가 %s 미만이면 %s로 증가합니다.,"Deal %s of Attack to one enemy. If the target is below %s HP, this rises to %s.",对1名敌人造成攻击力%s的伤害。目标HP低于%s时提升至%s。
+SKILL_HEAL_THE_ALLY_WITH_THE_LOWEST,HP 비율이 가장 낮은 아군 1명의 HP를 마법 공격력의 %s만큼 회복합니다.,Heal the ally with the lowest HP for %s of Magic Attack.,为HP比例最低的1名友军恢复魔法攻击力%s的HP。
+SKILL_HEAL_ALL_ALLIES_FOR_OF_MAGIC,아군 전체의 HP를 마법 공격력의 %s만큼 회복합니다.,Heal all allies for %s of Magic Attack.,为全体友军恢复魔法攻击力%s的HP。
+SKILL_SHIELD_THE_ALLY_WITH_THE_LOWEST,HP 비율이 가장 낮은 아군 1명에게 마법 공격력의 %s만큼 보호막을 %s초 동안 부여합니다.,"Shield the ally with the lowest HP for %s of Magic Attack, lasting %ss.",为HP比例最低的1名友军提供魔法攻击力%s的护盾，持续%s秒。
+SKILL_DEAL_OF_MAGIC_ATTACK_TO_ONE,적 1명에게 마법 공격력의 %s만큼 피해를 줍니다.,Deal %s of Magic Attack to one enemy.,对1名敌人造成魔法攻击力%s的伤害。
+SKILL_DEAL_OF_MAGIC_ATTACK_TO_THE,대상과 주변의 적에게 마법 공격력의 %s만큼 피해를 줍니다.,Deal %s of Magic Attack to the target and nearby enemies.,对目标及周围敌人造成魔法攻击力%s的伤害。
+SKILL_DEAL_OF_MAGIC_ATTACK_TO_ONE_2,"적 1명에게 마법 공격력의 %s만큼 피해를 주고, %s초 동안 이동 속도를 %s 감소시킵니다.","Deal %s of Magic Attack to one enemy and, for %ss, slow it by %s.",对1名敌人造成魔法攻击力%s的伤害，并在%s秒内降低移动速度%s。
+GAME_A_NEW_GAME_BEGINS_WELCOME_TO,새 게임을 시작합니다. 마을에 오신 것을 환영합니다.,A new game begins. Welcome to town.,新游戏开始。欢迎来到村庄。
+GAME_DAY,%s %d일 %02d:%02d,%s Day %d %02d:%02d,%s 第%d天 %02d:%02d
+GAME_THAT_ITEM_DOESNT_EXIST,존재하지 않는 아이템입니다.,That item doesn't exist.,不存在的道具。
+GAME_NOT_ENOUGH_ITEMS_TO_SELL,판매할 아이템이 부족합니다.,Not enough items to sell.,可出售的道具不足。
+GAME_SOLD_X_G,%s%s x%d 판매 (+%d G),Sold %s%s x%d (+%d G),出售 %s%s x%d (+%d G)
+GAME_THIS_ITEM_CANT_BE_ENHANCED,강화할 수 없는 아이템입니다.,This item can't be enhanced.,无法强化的道具。
+GAME_ALREADY_AT_THE_MAXIMUM_ENHANCEMENT,이미 최대 강화 단계입니다.,Already at the maximum enhancement.,已达到最高强化等级。
+GAME_YOU_DONT_OWN_THAT_GEAR,보유하지 않은 장비입니다.,You don't own that gear.,未持有该装备。
+GAME_NOT_ENOUGH_GOLD,골드가 부족합니다.,Not enough gold.,金币不足。
+GAME_NOT_ENOUGH_ENHANCEMENT_MATERIALS,강화 재료가 부족합니다.,Not enough enhancement materials.,强化材料不足。
+GAME_COULDNT_TAKE_THE_GEAR,장비 차감에 실패했습니다.,Couldn't take the gear.,扣除装备失败。
+GAME_ENHANCED,%s 강화 성공! (+%d → +%d),%s enhanced! (+%d → +%d),%s 强化成功！(+%d → +%d)
+GAME_ENHANCEMENT_FAILED_THE_GEAR_WAS_DESTROYED,%s 강화 실패… 장비가 파괴되었습니다.,%s enhancement failed… the gear was destroyed.,%s 强化失败… 装备已被摧毁。
+GAME_ENHANCEMENT_FAILED,%s 강화 실패… (+%d → +%d),%s enhancement failed… (+%d → +%d),%s 强化失败… (+%d → +%d)
+GAME_ENHANCEMENT_FAILED_LEVEL_KEPT,%s 강화 실패… 단계는 유지됩니다. (+%d),%s enhancement failed… level kept. (+%d),%s 强化失败… 等级保持不变。(+%d)
+GAME_THIS_GEAR_CANT_BE_SOCKETED,함입할 수 없는 장비입니다.,This gear can't be socketed.,无法镶嵌的装备。
+GAME_UNKNOWN_GEM,알 수 없는 특수석입니다.,Unknown gem.,未知的特殊石。
+GAME_GEMS_DONT_FIT_THIS_GEAR_SLOT,이 장비 슬롯에는 함입할 수 없습니다.,Gems don't fit this gear slot.,该装备栏位无法镶嵌。
+GAME_THIS_GEAR_HAS_NO_GEM_SOCKETS,이 장비는 특수석 슬롯이 없습니다. (희귀도 부족),This gear has no gem sockets. (rarity too low),该装备没有特殊石孔。(稀有度不足)
+GAME_INVALID_SOCKET,잘못된 소켓 슬롯입니다.,Invalid socket.,无效的镶孔。
+GAME_ONLY_ONE_OF_THE_SAME_RARE,동일 희귀 특수석은 장비당 1개만 함입할 수 있습니다.,Only one of the same rare gem can go in each piece of gear.,同一种稀有特殊石每件装备只能镶嵌1个。
+GAME_NOT_ENOUGH_GEMS,특수석이 부족합니다.,Not enough gems.,特殊石不足。
+GAME_COULDNT_TAKE_THE_GEM,특수석 차감 실패.,Couldn't take the gem.,扣除特殊石失败。
+GAME_COULDNT_TAKE_THE_GEAR_2,장비 차감 실패.,Couldn't take the gear.,扣除装备失败。
+GAME_SOCKETED_WITH,%s에 %s 함입! %s,%s socketed with %s! %s,%s 镶嵌了 %s！%s
+GAME_COMMON_GEAR_HAS_NO_SOCKETS_USE,일반 등급은 슬롯이 없습니다. 고급 이상 장비를 사용하세요.,Common gear has no sockets. Use Uncommon or better gear.,普通等级没有镶孔。请使用高级以上的装备。
+GAME_YOU_ALREADY_RECRUITED_THIS_ADVENTURER,이미 영입한 모험가입니다.,You already recruited this adventurer.,已招募的冒险者。
+GAME_THE_GUILD_IS_FULL,길드 인원이 가득 찼습니다.,The guild is full.,公会人数已满。
+GAME_COULDNT_FIND_THAT_ADVENTURER_TO_REHIRE,다시 고용할 모험가를 찾을 수 없습니다.,Couldn't find that adventurer to rehire.,找不到可重新雇用的冒险者。
+GAME_NOT_ENOUGH_FAME_NEED_HAVE,명성이 부족합니다. (필요 %d / 현재 %d),Not enough fame. (need %d / have %d),声望不足。(需要 %d / 当前 %d)
+GAME_IS_BACK_IN_THE_GUILD,%s 을(를) 다시 영입했습니다.,%s is back in the guild.,已重新招募 %s。
+GAME_JOINED_THE_GUILD,%s 을(를) 길드에 영입했습니다.,%s joined the guild.,%s 加入了公会。
+GAME_THIS_ITEM_HAS_NO_PRICE_YET,가격이 미정인 아이템입니다. (설계서 기준),This item has no price yet. (per design doc),该道具价格未定。(依设计文档)
+GAME_THIS_TOWNS_SHOP_DOESNT_CARRY_THAT,이 마을 상점에서는 취급하지 않는 물건입니다.,This town's shop doesn't carry that.,本村商店不经营该物品。
+GAME_BOUGHT_X_G,%s x%d 구매 완료 (−%d G),Bought %s x%d (−%d G),购买 %s x%d 完成 (−%d G)
+GAME_REQUIRES_LEVEL,레벨 %d 이상 착용 가능,Requires level %d,%d级以上可装备
+GAME_THIS_ITEM_CANT_BE_EQUIPPED,장착할 수 없는 아이템입니다.,This item can't be equipped.,无法装备的道具。
+GAME_MEMBER_NOT_FOUND,길드원을 찾을 수 없습니다.,Member not found.,找不到公会成员。
+GAME_NO_LEFT_OTHER_MEMBERS_ARE_WEARING,남은 %s 이(가) 없습니다. 다른 길드원이 장착 중입니다.,No %s left. Other members are wearing them.,没有剩余的 %s。其他成员正在使用。
+GAME_EQUIPPED,%s 에게 %s%s 장착,%s equipped %s%s,%s 装备了 %s%s
+GAME_ONLY_WHOLE_PARTIES_CAN_TRAIN_AT,훈련장에서는 파티 단위로만 훈련할 수 있습니다.,Only whole parties can train at the training ground.,训练场只能以队伍为单位训练。
+GAME_TOTAL_ELAPSED_LEFT,소요시간 %s · 경과 %s · 남은시간 %s,Total %s · Elapsed %s · Left %s,所需时间 %s · 已过 %s · 剩余 %s
+GAME_PARTY_NOT_FOUND,파티를 찾을 수 없습니다.,Party not found.,找不到队伍。
+GAME_IS_ALREADY_TRAINING,%s은(는) 이미 훈련 중입니다.,%s is already training.,%s 已在训练中。
+GAME_IS_ON_DUTY_AND_CANT_TRAIN,%s는 업무 중이라 훈련할 수 없습니다.,%s is on duty and can't train.,%s 正在执行业务，无法训练。
+GAME_IS_AT_THE_MINE_AND_CANT,%s는 광산 배치 중이라 훈련할 수 없습니다.,%s is at the mine and can't train.,%s 正在矿山，无法训练。
+GAME_AN_EMPTY_PARTY_CANT_TRAIN,인원이 없는 파티는 훈련할 수 없습니다.,An empty party can't train.,没有成员的队伍无法训练。
+GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT,부상자가 있는 파티는 훈련할 수 없습니다.,A party with injured members can't train.,有负伤者的队伍无法训练。
+GAME_STARTED_TRAINING_COST_G_TIME,%s이(가) 훈련을 시작했습니다. 비용 %d G · 소요시간 %s,%s started training. Cost %d G · Time %s,%s 开始训练。费用 %d G · 所需时间 %s
+GAME_FINISHED_TRAINING_MEMBERS_LEVELED_UP,%s 훈련 완료. %d명이 레벨업했습니다.,%s finished training. %d members leveled up.,%s 训练完成。%d人升级。
+GAME_WAS_INJURED,%s 가 부상 상태가 되었습니다.,%s was injured.,%s 负伤了。
+GAME_INJURED_TREAT_THEM_AT_THE_INFIRMARY,%s 부상 — 의무실에서 치료하세요,%s injured — treat them at the infirmary,%s 负伤 — 请到医务室治疗
+GAME_NO_TREATMENT_NEEDED,회복이 필요한 상태가 아닙니다.,No treatment needed.,不需要恢复。
+GAME_RECOVERED_G,%s 가 회복되었습니다 (−%d G).,%s recovered (−%d G).,%s 已恢复 (−%d G)。
+GAME_NO_INJURED_MEMBERS_TO_TREAT,치료할 부상 길드원이 없습니다.,No injured members to treat.,没有需要治疗的负伤成员。
+GAME_NOT_ENOUGH_GOLD_NEED_G,골드가 부족합니다. (필요 %d G),Not enough gold. (need %d G),金币不足。(需要 %d G)
+GAME_EVERYONE_RECOVERED_G,전원 회복 — %s (−%d G),Everyone recovered — %s (−%d G),全员恢复 — %s (−%d G)
+GAME_YOU_ALREADY_ACCEPTED_THIS_QUEST_IN,이 마을(%s)에서 이미 수락한 의뢰입니다.,You already accepted this quest in this town (%s).,已在本村(%s)接受过该委托。
+GAME_QUEST_ACCEPTED_MISSION_MAP_READY_7,의뢰 수락: %s [%s] — 미션 맵 생성 (7칸 · Lv.%d · 보스),Quest accepted: %s [%s] — mission map ready (7 tiles · Lv.%d · boss),接受委托: %s [%s] — 生成任务地图 (7格 · Lv.%d · 首领)
+GAME_QUEST_NOT_FOUND,의뢰를 찾을 수 없습니다.,Quest not found.,找不到委托。
+GAME_YOU_HAVENT_COMPLETED_THAT_QUEST_IN,이 마을에서 완료한 의뢰가 없습니다.,You haven't completed that quest in this town.,本村没有已完成的委托。
+GAME_EACH_MISSION_CAN_BE_DONE_AT,이 마을에서 동일 미션은 최대 %d회까지입니다.,Each mission can be done at most %d times per town.,本村同一任务最多可进行%d次。
+GAME_YOU_HAVENT_COMPLETED_THIS_MISSION_YET,아직 완료하지 않은 미션입니다.,You haven't completed this mission yet.,尚未完成的任务。
+GAME_MISSION_RETRY_ENEMY_LV,미션 재도전: %s — 적 Lv.%d (%d/%d회),Mission retry: %s — enemy Lv.%d (%d/%d),任务再挑战: %s — 敌人 Lv.%d (%d/%d次)
+COMMON_YOU_HAVE_NO_ACCEPTED_QUEST_IN,이 마을에서 수락한 의뢰가 없습니다.,You have no accepted quest in this town.,本村没有已接受的委托。
+GAME_QUEST_ALREADY_COMPLETED,이미 완료한 의뢰입니다.,Quest already completed.,已完成的委托。
+GAME_NO_MISSION_MAP,미션 맵이 없습니다.,No mission map.,没有任务地图。
+GAME_MISSION_ALREADY_COMPLETED,이미 완료한 미션입니다.,Mission already completed.,已完成的任务。
+COMMON_THE_LORDS_PARTY_IS_TRAINING,군주파티가 훈련 중입니다.,The Lord's Party is training.,领主队伍正在训练。
+GAME_MISSION_SCORE_TOTAL,미션 스코어 +%d (누적 %d),Mission score +%d (total %d),任务分数 +%d (累计 %d)
+GAME_YOU_CANT_GO_TO_THE_NEXT,아직 다음 칸으로 갈 수 없습니다.,You can't go to the next tile yet.,还不能前往下一格。
+GAME_MISSION_ADVANCE_TILE,미션 전진 — %d/%d칸,Mission advance — tile %d/%d,任务前进 — %d/%d格
+GAME_YOU_HAVENT_DEFEATED_THE_FINAL_BOSS,아직 최종 보스를 처치하지 않았습니다.,You haven't defeated the final boss yet.,尚未击败最终首领。
+GAME_QUEST_COMPLETE_G_FAME_SCORE,의뢰 완료: %s — +%dG / 명성 %d / 스코어 %d (%d/%d회),Quest complete: %s — +%dG / Fame %d / Score %d (%d/%d),委托完成: %s — +%dG / 声望 %d / 分数 %d (%d/%d次)
+GAME_QUEST_COMPLETE_G_FAME,의뢰 완료: %s — +%dG / 명성 %d (%d/%d회),Quest complete: %s — +%dG / Fame %d (%d/%d),委托完成: %s — +%dG / 声望 %d (%d/%d次)
+GAME_NO_SAVE_DATA,저장 데이터가 없습니다.,No save data.,没有存档。
+GAME_THE_SAVE_FILE_IS_DAMAGED,저장 파일이 손상되었습니다.,The save file is damaged.,存档文件已损坏。
+GAME_SAVES_FROM_OLDER_VERSIONS_CANT_BE,이전 버전의 저장 데이터는 불러올 수 없습니다.,Saves from older versions can't be loaded.,无法读取旧版本的存档。
+GAME_GAME_LOADED,게임을 불러왔습니다.,Game loaded.,游戏已读取。
+GAME_IS_ON_DUTY_SO_ITS_MEMBERS,%s는 업무 중이라 편성을 바꿀 수 없습니다.,"%s is on duty, so its members can't be changed.",%s 正在执行业务，无法更改编队。
+GAME_IS_FULL,%s 인원이 가득 찼습니다.,%s is full.,%s 人数已满。
+GAME_NO_UNASSIGNED_MEMBERS,미배정 길드원이 없습니다.,No unassigned members.,没有未分配的公会成员。
+GAME_ADDED_UNASSIGNED_MEMBERS,%s에 미배정 길드원 %d명을 배정했습니다.,%s: added %d unassigned members.,%s: 已分配%d名未分配成员。
+GAME_PLACED_MEMBERS_WHEN_FINISHES_ITS_DUTY,%d명을 배치했습니다. %s의 업무가 끝나면 남은 %d명을 배치할 수 있습니다.,"Placed %d members. When %s finishes its duty, the other %d can be placed.",已安排%d人。%s 的业务结束后可安排其余%d人。
+GAME_PLACED_UNASSIGNED_MEMBERS_AND_MADE_PARTIES,미배정 %d명을 배치하고 파티 %d개를 만들었습니다.,Placed %d unassigned members and made %d parties.,已安排%d名未分配成员并组建%d支队伍。
+GAME_FILLED_EMPTY_SPOTS_WITH_UNASSIGNED_MEMBERS,미배정 %d명을 빈 자리에 배치했습니다.,Filled empty spots with %d unassigned members.,已将%d名未分配成员安排到空位。
+GAME_THE_LORDS_PARTY_DUTY_CANT_BE,군주파티 업무는 여기서 중단할 수 없습니다.,The Lord's Party duty can't be stopped here.,领主队伍的业务无法在此中止。
+GAME_NO_DUTY_IN_PROGRESS,진행 중인 업무가 없습니다.,No duty in progress.,没有进行中的业务。
+GAME_STOPPED_ITS_DUTY,%s 업무를 중단했습니다.,%s stopped its duty.,已中止 %s 的业务。
+COMMON_ISNT_FULL_YET_SO_YOU_CANT,%s의 인원이 가득 차지 않아 새 파티를 만들 수 없습니다.,"%s isn't full yet, so you can't make a new party.",%s 人数未满，无法组建新队伍。
+GAME_CREATED,%s를 만들었습니다.,%s created.,已组建 %s。
+GAME_IS_ON_DUTY_OR_TRAINING_TRY,%s는 업무 또는 훈련 중입니다. 종료한 뒤 다시 시도하세요.,%s is on duty or training. Try again when it's done.,%s 正在执行业务或训练。请结束后再试。
+GAME_IS_WORKING_AT_THE_MINE_RECALL,%s는 광산에서 작업 중입니다. 광산에서 복귀시킨 뒤 다시 시도하세요.,"%s is working at the mine. Recall it, then try again.",%s 正在矿山工作。请先召回再试。
+GAME_DISBANDED_ITS_MEMBERS_ARE_ON_STANDBY,%s를 해산했습니다. 소속 길드원은 대기 상태입니다.,%s disbanded. Its members are on standby.,已解散 %s。所属成员转为待机。
+GAME_THE_LORD_CANT_BE_DISMISSED,군주는 해고할 수 없습니다.,The lord can't be dismissed.,无法解雇领主。
+GAME_DISMISSED,%s 해고 완료,%s dismissed,已解雇 %s
+COMMON_STANDBY,대기,Standby,待机
+GAME_LORDS_PARTY,군주파티,Lord's Party,领主队伍
+GAME_PARTY,제%d파티,Party %d,第%d队
+GAME_EXPEDITION_LED_BY_THE_LORD,군주가 직접 이끄는 출정,Expedition led by the lord,领主亲自率领的出征
+GAME_TRAINING_AT_THE_GROUNDS,훈련장 훈련 중,Training at the grounds,训练场训练中
+GAME_MINING,광산 채굴,Mining,矿山采掘
+COMMON_NO_DUTY_SET,업무 미지정,No duty set,未指定业务
+COMMON_REPEAT, · 반복, · Repeat, · 重复
+COMMON_TRAINING,훈련,Training,训练
+GAME_GUARD,수비,Guard,守备
+COMMON_MINE,광산,Mine,矿山
+GAME_UNKNOWN_PARTY,알 수 없는 파티입니다.,Unknown party.,未知的队伍。
+GAME_IS_ON_DUTY_WITH_ANOTHER_PARTY,%s은(는) 다른 파티 업무 중입니다.,%s is on duty with another party.,%s 正在其他队伍执行业务。
+GAME_SAVED_MEMBERS,%s 편성을 저장했습니다. (%d명),%s saved. (%d members),已保存 %s 的编队。(%d人)
+COMMON_THE_PARTY_IS_FULL_MAX,파티 인원이 가득 찼습니다. (최대 %d),The party is full. (max %d),队伍人数已满。(最多 %d)
+GAME_THIS_SLOT_CANT_BE_UNEQUIPPED,장착 해제할 수 없는 슬롯입니다.,This slot can't be unequipped.,无法卸下的栏位。
+GAME_NOTHING_IS_EQUIPPED_IN_THAT_SLOT,해당 슬롯에 장착된 장비가 없습니다.,Nothing is equipped in that slot.,该栏位没有装备。
+COMMON_WEAPON,무기,Weapon,武器
+COMMON_ARMOR,방어구,Armor,防具
+COMMON_ACCESSORY,장신구,Accessory,饰品
+GAME_TOOK_OFF_THEIR_GEAR,%s 의 %s 장비를 해제했습니다.,%s took off their gear: %s.,%s 卸下了%s装备。
+GAME_A_PARTY_IS_ON_DUTY_SO,업무 중인 파티가 있어 전원 자동 편성을 할 수 없습니다.,"A party is on duty, so auto setup for everyone isn't possible.",有队伍正在执行业务，无法全员自动编队。
+GAME_AUTO_SETUP_DONE_PARTIES,전원 자동 편성을 마쳤습니다. (%d개 파티),Auto setup done. (parties: %d),全员自动编队完成。(%d支队伍)
+GAME_THE_LORD_LEADS_THE_LORDS_PARTY,군주파티는 군주가 직접 수행합니다. 위임 파티에 업무를 지정하세요.,The lord leads the Lord's Party in person. Give duties to delegated parties.,领主队伍由领主亲自执行。请为委任队伍指定业务。
+GAME_YOU_CANT_CHANGE_THE_DUTY_OF,업무 중인 파티의 임무는 바꿀 수 없습니다.,You can't change the duty of a party on duty.,无法更改执行业务中队伍的任务。
+GAME_UNKNOWN_DUTY,알 수 없는 업무입니다.,Unknown duty.,未知的业务。
+GAME_ONLY_QUESTS_ACCEPTED_IN_THIS_TOWN,이 마을에서 수락한 의뢰만 위임할 수 있습니다.,Only quests accepted in this town can be delegated.,只能委任在本村接受的委托。
+GAME_ONLY_THIS_TOWNS_HUNTING_GROUND_AND,현재 마을의 사냥터·던전만 위임할 수 있습니다.,Only this town's hunting ground and dungeon can be delegated.,只能委任当前村庄的狩猎场和地下城。
+GAME_DUTY,%s 업무: %s,%s duty: %s,%s 业务: %s
+GAME_THE_LORDS_PARTY_CANT_TAKE_REPEATING,군주파티는 반복 업무를 맡길 수 없습니다.,The Lord's Party can't take repeating duties.,领主队伍无法承担重复业务。
+GAME_SET_A_DUTY_FIRST,먼저 수행 업무를 지정하세요.,Set a duty first.,请先指定业务。
+GAME_WILL_REPEAT_ITS_DUTY,%s이(가) 업무를 반복합니다.,%s will repeat its duty.,%s 将重复执行业务。
+GAME_STOPPED_REPEATING,%s 반복 업무를 해제했습니다.,%s stopped repeating.,已解除 %s 的重复业务。
+GAME_STOPPED_REPEATING_2,%s 반복 업무를 멈췄습니다. %s,%s stopped repeating. %s,%s 的重复业务已停止。%s
+GAME_INJURED_MEMBERS_NEED_TREATMENT_AT_THE,부상자는 병원에서 치료해야 합니다.,Injured members need treatment at the hospital.,负伤者需在医院治疗。
+GAME_THE_NEXT_DUTY_CANT_START,다음 업무를 시작할 수 없습니다.,The next duty can't start.,无法开始下一项业务。
+GAME_NO_DUTY_TO_SHARE_OUT_CHECK,배분할 업무가 없습니다. 사냥터·던전·수락한 의뢰를 확인하세요.,"No duty to share out. Check hunts, dungeons and accepted quests.",没有可分配的业务。请确认狩猎场、地下城和已接受的委托。
+GAME_NO_ACCEPTED_QUEST_SO_ONLY_TRAINING,수락한 의뢰가 없어 미션은 빼고 훈련·사냥·던전을 나눕니다.,"No accepted quest, so only training, hunts and dungeons are shared out.",没有已接受的委托，仅分配训练、狩猎和地下城。
+GAME_NO_DELEGATED_PARTY_TO_SHARE_DUTIES,균등 배분할 위임 파티가 없습니다. 4명 이상이고 부상자가 없어야 합니다.,No delegated party to share duties with. It needs 4+ members and no injuries.,没有可均分的委任队伍。需4人以上且无负伤者。
+GAME_COULDNT_START_SHARING_DUTIES,균등 배분을 시작하지 못했습니다.,Couldn't start sharing duties.,无法开始均分。
+GAME_TRAINING_HUNTS_MISSIONS_AND_DUNGEONS_ARE,훈련·사냥·미션·던전을 균등 배분해 무한 반복합니다. (%d개 파티),"Training, hunts, missions and dungeons are shared out and repeat forever. (parties: %d)",已均分训练、狩猎、任务、地下城并无限重复。(%d支队伍)
+GAME_ONLY_DELEGATED_PARTIES_CAN_START_DUTIES,위임 파티만 업무를 시작할 수 있습니다.,Only delegated parties can start duties.,只有委任队伍可以开始业务。
+GAME_ALREADY_ON_DUTY,이미 업무 중입니다.,Already on duty.,已在执行业务。
+GAME_A_PARTY_AT_THE_MINE_CANT,광산에 배치된 파티는 다른 업무를 시작할 수 없습니다.,A party at the mine can't start another duty.,在矿山的队伍无法开始其他业务。
+GAME_A_PARTY_IN_TRAINING_CANT_START,훈련 중인 파티는 다른 업무를 시작할 수 없습니다.,A party in training can't start another duty.,训练中的队伍无法开始其他业务。
+GAME_A_DELEGATED_DUTY_NEEDS_AT_LEAST,위임 업무는 최소 %d명이 필요합니다.,A delegated duty needs at least %d members.,委任业务至少需要%d人。
+GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT_2,부상자가 있는 파티는 업무를 시작할 수 없습니다.,A party with injured members can't start a duty.,有负伤者的队伍无法开始业务。
+GAME_STARTED_A_DUTY,%s이(가) %s 업무를 시작했습니다.,%s started a duty: %s.,%s 开始了%s业务。
+COMMON_HUNTING_GROUND,사냥터,Hunting Ground,狩猎场
+COMMON_TRAINING_GROUND,훈련장,Training Ground,训练场
+GAME_GUILD_BASE,길드 거점,Guild Base,公会据点
+COMMON_DONE_SEE_RESULT,완료 · 결과 보기,Done · See result,完成 · 查看结果
+GAME_TILE_7,%d/7칸,Tile %d/7,%d/7格
+GAME_FLOOR_3,%d/3층,Floor %d/3,%d/3层
+GAME_HUNT_PROGRESS,사냥 진행 %d%%,Hunt progress %d%%,狩猎进度 %d%%
+GAME_ON_GUARD,수비 중,On guard,守备中
+COMMON_IN_PROGRESS,진행 중,In progress,进行中
+GAME_LEFT,남은 %s,%s left,剩余 %s
+GAME_M,%d분,%dm,%d分
+GAME_H,%d시간,%dh,%d小时
+GAME_H_M,%d시간 %d분,%dh %dm,%d小时%d分
+GAME_LEFT_2,남은시간 %s,%s left,剩余时间 %s
+COMMON_MEMBERS,%d명,Members: %d,%d人
+GAME_NO_PARTY,미편성,No party,未编队
+GAME_IN_TOWN,마을 대기,In town,村庄待机
+GAME_READY_TO_GO,출정 대기,Ready to go,出征待机
+GAME_TILE,%d/%d칸,Tile %d/%d,%d/%d格
+GAME_HUNTING,사냥 진행 중,Hunting,狩猎进行中
+COMMON_LED_BY_LORD,직접 출정,Led by lord,亲自出征
+COMMON_SUCCESS,성공,Success,成功
+COMMON_FAILURE,실패,Failure,失败
+GAME_EXP_G_FAME,%s %s %s — EXP %d · %dG · 명성 %d,%s %s %s — EXP %d · %dG · Fame %d,%s %s %s — EXP %d · %dG · 声望 %d
+GAME_FLOOR_IS_STILL_LOCKED,%d층은 아직 잠겨 있습니다.,Floor %d is still locked.,第%d层尚未解锁。
+GAME_F_CLEARED,%s %d층 클리어,%s F%d cleared,%s 第%d层通关
+GAME_HUNTING_GROUND_DATA_NOT_FOUND,사냥터 정보를 찾을 수 없습니다.,Hunting ground data not found.,找不到狩猎场信息。
+GAME_ENEMY_LV, · 적 Lv +%d, · enemy Lv +%d, · 敌人 Lv +%d
+GAME_EXPLORING_SEED,%s 탐험을 시작합니다. (seed %d%s),Exploring %s. (seed %d%s),开始探索 %s。(seed %d%s)
+GAME_EXPLORING_FROM_THE_ENTRANCE,%s 입구에서 탐험을 시작합니다.,Exploring %s from the entrance.,从 %s 入口开始探索。
+GAME_CONTINUING_THE_EXPLORATION_OF,%s 탐험을 이어갑니다.,Continuing the exploration of %s.,继续探索 %s。
+GAME_CLEARED_TARGET_BOSS_MAP_RESET_NEXT,%s 클리어 (목표 보스) — 맵 초기화 · 다음 입장 적 Lv +%d,%s cleared (target boss) — map reset · next entry enemy Lv +%d,%s 通关(目标首领)— 地图重置 · 下次进入敌人 Lv +%d
+GAME_CLEARED,%s 클리어,%s cleared,%s 通关
+GAME_YOU_CANT_MOVE_TO_THAT_ROOM,그 방으로는 이동할 수 없습니다.,You can't move to that room.,无法前往该房间。
+GAME_MOVED_TO,%s 로 이동,Moved to %s,移动至 %s
+GAME_AUTO_MOVE,자동 이동 %s,Auto move %s,自动移动 %s
+GAME_ON,켜짐,on,开启
+GAME_OFF,꺼짐,off,关闭
+GAME_WIN_THE_GUILD_WAR_TO_ENTER,%s: 길드전에서 이겨야 들어갈 수 있습니다.,%s: win the guild war to enter.,%s: 需在公会战中获胜才能进入。
+COMMON_NO_LINKED_TOWN_DATA,마을 연계 데이터 없음,No linked town data,没有村庄关联数据
+COMMON_THIS_PLACE_ISNT_OPEN_YET,아직 개방되지 않은 거점입니다.,This place isn't open yet.,尚未开放的据点。
+GAME_NO_HUNTING_GROUND,사냥터가 없습니다.,No hunting ground.,没有狩猎场。
+GAME_NO_DUNGEON,던전이 없습니다.,No dungeon.,没有地下城。
+GAME_UNKNOWN_ENTRY,알 수 없는 입장,Unknown entry,未知的入口
+GAME_AI_GARRISON_GUILD,AI 수비 길드,AI garrison guild,AI守备公会
+GAME_CAPTURED_IT_NOW_BELONGS_TO,%s 점령! %s 길드 소속이 되었습니다.,%s captured! It now belongs to %s.,占领 %s！已归 %s 公会所有。
+GAME_YOU_HAVENT_CAPTURED_THIS_CASTLE_YET,아직 이 성을 점령하지 않았습니다.,You haven't captured this castle yet.,尚未占领该城堡。
+GAME_NO_TAX_TO_COLLECT,수령할 세금이 없습니다.,No tax to collect.,没有可领取的税金。
+GAME_COLLECTED_G_IN_TAX,세금 %d G를 수령했습니다.,Collected %d G in tax.,领取了 %d G 税金。
+GAME_NO_CASTLE_DATA,성 데이터 없음,No castle data,没有城堡数据
+GAME_NO_DEFENDING_BOSS_LEFT_TO_FIGHT,격파할 수비 보스가 없습니다.,No defending boss left to fight.,没有可击败的守城首领。
+GAME_THAT_ISNT_THIS_CASTLES_DEFENDING_BOSS,이 성의 수비 보스가 아닙니다.,That isn't this castle's defending boss.,不是该城堡的守城首领。
+GAME_NO_BOSS_DATA,보스 데이터 없음,No boss data,没有首领数据
+GAME_NO_ENCOUNTER_DATA,조우 정보 없음,No encounter data,没有遭遇信息
+GAME_CLEAR_A_TIER_HUNTING_GROUND_FIRST,사냥터 %d티어 이상 클리어 필요,Clear a tier %d+ hunting ground first,需通关%d阶以上狩猎场
+GAME_DEFEAT_FIRST,%s 처치 후 도전 가능,Defeat %s first,击败 %s 后可挑战
+GAME_LEVELED_UP_LV,%s 레벨 업! (Lv.%d),%s leveled up! (Lv.%d),%s 升级！(Lv.%d)
+COMMON_PARTY_2,%d파티,Party %d,%d队
+GAME_EMPTY_PARTY,빈 파티,Empty party,空队伍
+COMMON_TRAINING_2,훈련 중,Training,训练中
+COMMON_ON_DUTY,업무 중,On duty,业务中
+GAME_MINING_2,채굴 중,Mining,采掘中
+GAME_EXPEDITION_PARTY_MEMBERS,출정 파티: %s (%d명),Expedition: %s (%d),出征队伍: %s (%d人)
+GAME_MEMBERS_LAGGING_BEHIND_GOT_CATCH_UP,뒤처진 길드원 %d명이 따라잡기 경험치를 받았습니다.,%d members lagging behind got catch-up EXP.,%d名落后的成员获得了追赶经验值。
+GAME_NO_LAIR_DATA,둥지 데이터가 없습니다.,No lair data.,没有巢穴数据。
+GAME_REQUIRES_LEVEL_NOW,입장 레벨 %d 필요 · 현재 %d,Requires level %d · now %d,需要等级 %d · 当前 %d
+GAME_ENTER_AFTER_CAPTURING_ABYSSAL,어비스칼 점령 후 입장,Enter after capturing Abyssal,占领艾比斯卡尔后可进入
+GAME_NO_SOUTHERN_VOLCANO_DUNGEON_DATA,남부화산 던전 데이터가 없습니다.,No Southern Volcano dungeon data.,没有南部火山地下城数据。
+GAME_FIRST_KILL,최초 격파,First kill,首次击破
+GAME_KILL,처치,Kill,击败
+GAME_REWARD_G,%s %s 보상 — %d G,%s %s reward — %d G,%s %s奖励 — %d G
+GAME_ONLY_MEMBERS_IN_A_PARTY_CAN,파티에 속한 길드원만 광산에 보낼 수 있습니다.,Only members in a party can be sent to the mine.,只有队伍中的成员才能派往矿山。
+GAME_YOU_NEED_A_CAPTURED_CASTLE_TO,점령한 성이 있어야 광산을 운영할 수 있습니다.,You need a captured castle to run a mine.,需占领城堡才能经营矿山。
+COMMON_YOU_CAN_ONLY_RUN_THE_MINE,점령한 성의 광산만 운영할 수 있습니다.,You can only run the mine of a castle you captured.,只能经营已占领城堡的矿山。
+GAME_AN_EMPTY_PARTY_CANT_BE_SENT,인원이 없는 파티는 광산에 보낼 수 없습니다.,An empty party can't be sent to the mine.,没有成员的队伍无法派往矿山。
+GAME_HAS_ANOTHER_DUTY_AND_CANT_GO,%s는 다른 업무 중이라 광산에 보낼 수 없습니다.,%s has another duty and can't go to the mine.,%s 正在执行其他业务，无法派往矿山。
+GAME_IS_BACK_FROM_THE_MINE,%s을(를) 광산에서 복귀시켰습니다.,%s is back from the mine.,已将 %s 从矿山召回。
+GAME_THIS_CASTLES_MINE_HAS_RUN_OUT,이 성 광산의 마석이 모두 고갈되었습니다.,This castle's mine has run out of mana stones.,该城堡矿山的魔石已全部枯竭。
+GAME_HOLDS_OFF_MONSTERS_AND_MINES_MANA,%s이(가) 광산에서 몬스터를 막으며 마석을 캡니다.,%s holds off monsters and mines mana stones.,%s 在矿山抵挡怪物并开采魔石。
+GAME_MINED_MANA_STONES_HAVE,광산에서 마석 %d개를 캤습니다. (보유 %d),Mined %d mana stones. (have %d),在矿山开采了%d个魔石。(持有 %d)
+GAME_THE_MINE_HAS_RUN_OUT_OF,%s 광산의 마석이 고갈되었습니다.,The %s mine has run out of mana stones.,%s 矿山的魔石已枯竭。
+GAME_CRAFTING_IS_ONLY_POSSIBLE_AT_THE,점령한 성의 마석가공소에서만 제작할 수 있습니다.,Crafting is only possible at the Mana Stone Workshop of a captured castle.,只能在已占领城堡的魔石加工坊制作。
+GAME_THAT_CANT_BE_CRAFTED,제작할 수 없는 물건입니다.,That can't be crafted.,无法制作的物品。
+GAME_NOT_ENOUGH_MANA_STONES_NEED_HAVE,마석이 부족합니다. (필요 %d / 보유 %d),Not enough mana stones. (need %d / have %d),魔石不足。(需要 %d / 持有 %d)
+GAME_CRAFTED_MANA_STONES,%s 제작 완료 (마석 −%d),%s crafted (mana stones −%d),%s 制作完成 (魔石 −%d)
+GAME_ITEM_NOT_FOUND,아이템을 찾을 수 없습니다.,Item not found.,找不到道具。
+GAME_YOU_DONT_OWN_THAT_ITEM,보유하지 않은 아이템입니다.,You don't own that item.,未持有该道具。
+GAME_IS_FOR_HUNTS_DUNGEONS_MISSIONS_AND,%s 은(는) 사냥·던전·미션·공성 전투에서 사용합니다.,"%s is for hunts, dungeons, missions and sieges.",%s 用于狩猎、地下城、任务和攻城战斗。
+GAME_THAT_ITEM_CANT_BE_USED,사용할 수 없는 아이템입니다.,That item can't be used.,无法使用的道具。
+GAME_YOU_HAVE_NO_RANK_UP_POTION,등급상승물약이 없습니다.,You have no Rank-Up Potion.,没有升阶药水。
+GAME_IS_ALREADY_AT_THE_HIGHEST_RANK,%s 은(는) 이미 최고 등급입니다.,%s is already at the highest rank.,%s 已是最高等级。
+GAME_ROSE_IN_RANK_TO,%s 등급이 %s에서 %s로 올랐습니다.,%s rose in rank: %s to %s.,%s 的等级从%s提升至%s。
+GAME_NO_GAMESTATE,GameState 없음,No GameState,没有 GameState
+GAME_ENTER_FIRST_ITS_HUNTING_GROUND_AND,%s의 사냥터·던전은 그 마을에 들어간 뒤 성문에서만 입장할 수 있습니다.,Enter %s first. Its hunting ground and dungeon open from the town gate.,%s 的狩猎场和地下城需先进入该村庄，再从城门进入。
+GAME_NO_ENCOUNTER_ID,encounter_id 없음,No encounter_id,没有 encounter_id
+GAME_SPECIAL_ENCOUNTER_UNAVAILABLE,특수 조우 불가,Special encounter unavailable,无法进行特殊遭遇
+DUNGEON_UP,위층,Up,上层
+DUNGEON_DOWN,아래층,Down,下层
+DUNGEON_UP_F,위층 (%d층),Up (F%d),上层 (%d层)
+COMMON_ENTRANCE,입구,Entrance,入口
+DUNGEON_DEEPEST_FLOOR,최심부,Deepest floor,最深处
+DUNGEON_DOWN_F,아래층 (%d층),Down (F%d),下层 (%d层)
+DUNGEON_DEFEAT_EVERY_ENEMY_ON_THIS_FLOOR,이 층의 적을 모두 처치해야 내려갈 수 있습니다,Defeat every enemy on this floor to go down,需击败本层所有敌人才能下去
+DUNGEON_F1,1층,F1,1层
+DUNGEON_STATUS,상태,Status,状态
+DUNGEON_DIFFICULTY,난이도,Difficulty,难度
+DUNGEON_PREVIOUS_FLOOR,이전 층,Previous Floor,上一层
+DUNGEON_FIGHT_THIS_FLOOR,이 층 전투,Fight This Floor,本层战斗
+DUNGEON_NEXT_FLOOR,다음 층,Next Floor,下一层
+COMMON_BACK_TO_TOWN,마을로 돌아가기,Back to Town,返回村庄
+DUNGEON_F,%d층 — %s,F%d — %s,%d层 — %s
+DUNGEON_CLEARED,클리어,Cleared,已通关
+DUNGEON_NOT_CLEARED_ENEMIES_REMAIN,미클리어 (적 잔존),Not cleared (enemies remain),未通关(有敌人残存)
+DUNGEON_MID_BOSS, · 중층 보스, · Mid boss, · 中层首领
+DUNGEON_FINAL_BOSS, · 최종 보스, · Final boss, · 最终首领
+DUNGEON_STATUS_2,상태: %s,Status: %s,状态: %s
+DUNGEON_DIFFICULTY_DEEPEST_F,난이도: %s / 최심부 %d층,Difficulty: %s / Deepest F%d,难度: %s / 最深处 %d层
+DUNGEON_RETRY,재도전,Retry,再挑战
+DUNGEON_DEFEAT_EVERY_ENEMY_ON_THIS_FLOOR_2,이 층의 적을 모두 처치해야 다음 층으로 갈 수 있습니다.,Defeat every enemy on this floor to go to the next.,需击败本层所有敌人才能前往下一层。
+DUNGEON_FLOOR,층,Floor,楼层
+COMMON_NORTH,북쪽,North,北
+COMMON_EAST,동쪽,East,东
+COMMON_SOUTH,남쪽,South,南
+COMMON_WEST,서쪽,West,西
+COMMON_MINIMAP,미니맵,Minimap,小地图
+MAP_CHOOSE_A_ROOM_TO_MOVE_TO,%s — 이동할 방을 선택하세요,%s — choose a room to move to,%s — 请选择要前往的房间
+MAP_LEGEND,범례,Legend,图例
+MAP_YOU_ARE_HERE,현재 위치,You are here,当前位置
+MAP_CLEARED_ROOM,클리어한 방,Cleared room,已通关房间
+MAP_CAN_MOVE,이동 가능,Can move,可移动
+MAP_FOUND_NOT_CLEARED,발견·미클리어,"Found, not cleared",已发现·未通关
+COMMON_BOSS_ROOM,보스 방,Boss room,首领房间
+MAP_MOVE,이동하기,Move,移动
+MAP_CHOOSE_A_ROOM,방을 선택하세요,Choose a room,请选择房间
+MAP_TYPE,유형: %s,Type: %s,类型: %s
+MAP_RECOMMENDED_LV,권장 레벨: Lv.%d,Recommended: Lv.%d,推荐等级: Lv.%d
+MAP_MONSTERS,출현 몬스터: %s,Monsters: %s,出现怪物: %s
+MAP_MAZE_TARGET_BOSS_HUNT,미로 목표 보스 (사냥터),Maze target boss (hunt),迷宫目标首领 (狩猎场)
+MAP_EXITS,연결된 출구: %s,Exits: %s,相连出口: %s
+MAP_NONE,없음,None,无
+MAP_YOU_CANT_MOVE_DURING_BATTLE_MOVE,전투 중에는 이동할 수 없습니다. 전투 종료 후 이동하세요.,You can't move during battle. Move after it ends.,战斗中无法移动。请在战斗结束后移动。
+MAP_YOU_ARE_HERE_2,현재 위치입니다.,You are here.,这是当前位置。
+MAP_YOU_CAN_MOVE_TO_THIS_ROOM,이 방으로 이동할 수 있습니다.,You can move to this room.,可以前往该房间。
+MAP_THIS_ROOM_ISNT_DIRECTLY_CONNECTED,직접 연결되지 않은 방입니다.,This room isn't directly connected.,没有直接相连的房间。
+MAP_WOLF,늑대,Wolf,狼
+MAP_SLIME,슬라임,Slime,史莱姆
+MAP_GOBLIN,고블린,Goblin,哥布林
+GUILDWAR_ONLY_USABLE_DURING_BATTLE,전투 중에만 쓸 수 있습니다.,Only usable during battle.,只能在战斗中使用。
+GUILDWAR_THIS_ITEM_CANT_BE_USED_IN,길드전에서 쓸 수 없는 아이템입니다.,This item can't be used in a guild war.,公会战中无法使用的道具。
+GUILDWAR_ALREADY_SUMMONED,이미 소환되어 있습니다.,Already summoned.,已经召唤。
+GUILDWAR_WAS_CALLED_IN,%s을(를) 불렀습니다.,%s was called in.,已召唤 %s。
+GUILDWAR_ALREADY_FULL,이미 가득 찼습니다.,Already full.,已满。
+GUILDWAR_NO_MEMBER_NEEDS_HEALING,회복할 멤버가 없습니다.,No member needs healing.,没有需要恢复的成员。
+GUILDWAR_ALLIES,%s — 아군 %d명,%s — allies: %d,%s — 友军%d人
+GUILDWAR_ALL_OF_YOUR_PARTIES_RETREATED,모든 파티가 퇴각했습니다.,All of your parties retreated.,所有队伍都已撤退。
+GUILDWAR_THE_ENEMY_GUILD_RETREATED,상대 길드가 퇴각했습니다.,The enemy guild retreated.,敌方公会已撤退。
+GUILDWAR_YOUR_LORD_WAS_KNOCKED_OUT,군주가 빈사 상태가 되었습니다.,Your lord was knocked out.,领主陷入濒死状态。
+GUILDWAR_YOU_TOOK_DOWN_THE_ENEMY_LORD,상대 군주를 쓰러뜨렸습니다.,You took down the enemy lord.,击倒了敌方领主。
+GUILDWAR_ALL_OF_YOUR_MEMBERS_ARE_DOWN,길드원이 모두 쓰러졌습니다.,All of your members are down.,公会成员全部倒下。
+GUILDWAR_YOU_WIPED_OUT_THE_ENEMY_GUILD,상대 길드를 전멸시켰습니다.,You wiped out the enemy guild.,歼灭了敌方公会。
+COMMON_LORD,군주 %s,Lord %s,领主 %s
+GUILDWAR_FRONT,전방,Front,前方
+GUILDWAR_SUPPORT,지원,Support,支援
+GUILDWAR_REAR,후방,Rear,后方
+GUILDWAR_ADVANCE,전진,Advance,前进
+GUILDWAR_MEMBERS,멤버 상태,Members,成员状态
+COMMON_BATTLE_ITEMS,전투 아이템,Battle Items,战斗道具
+GUILDWAR_BATTLE_ITEMS,전투 아이템  %d/%d  ▶,Battle Items  %d/%d  ▶,战斗道具  %d/%d  ▶
+GUILDWAR_DOWN,빈사,Down,濒死
+COMMON_RETREAT_2,퇴각,Retreat,撤退
+GUILDWAR_TAP_A_MEMBER_TO_HEAL,회복할 멤버를 누르세요,Tap a member to heal,请点击要恢复的成员
+GUILDWAR_GUILD_WAR,길드전 — %s,Guild War — %s,公会战 — %s
+GUILDWAR_ENEMY_GUILD_LV_3_PARTIES_OF,상대 길드: %s   Lv.%d   5인 파티 3개,Enemy guild: %s   Lv.%d   3 parties of 5,敌方公会: %s   Lv.%d   5人队伍3支
+GUILDWAR_PICK_1_TO_3_PARTIES_TO,참전할 파티를 1개에서 3개까지 고르세요. 파티는 길드 메뉴에서 편성합니다.,Pick 1 to 3 parties to fight. Set up parties in the guild menu.,请选择1至3支参战队伍。队伍在公会菜单中编组。
+GUILDWAR_INJURED_LEFT_OUT,   (부상 %d명 제외),   (%d injured left out),   (负伤%d人除外)
+GUILDWAR_GO_BACK,돌아가기,Go Back,返回
+COMMON_START_BATTLE,전투 시작,Start Battle,开始战斗
+GUILDWAR_THIS_TOWN_HAS_NO_GUILD_WAR,이 마을에는 길드전이 없습니다.,This town has no guild war.,本村没有公会战。
+GUILDWAR_START_BATTLE_PARTIES,전투 시작 (%d개 파티),Start Battle (parties: %d),开始战斗 (%d支队伍)
+GUILDWAR_PREPARING,전투 준비 중… %d%%,Preparing… %d%%,战斗准备中… %d%%
+GUILDWAR_GUILD_WAR_2,%s 길드전,%s Guild War,%s 公会战
+GUILDWAR_RETREAT,퇴각할까요?,Retreat?,要撤退吗？
+GUILDWAR_THE_GUILD_WAR_ENDS_ONCE_EVERY,모든 파티가 후방으로 물러나면 길드전이 끝납니다.,The guild war ends once every party falls back to the rear.,所有队伍退至后方后，公会战即告结束。
+GUILDWAR_KEEP_FIGHTING,계속 싸우기,Keep Fighting,继续战斗
+GUILDWAR_GUILD_WAR_3,길드전,Guild War,公会战
+GUILDWAR_KNOCKED_OUT_MEMBERS_NEED_THE_INFIRMARY,\n빈사 %d명은 의무실에서 치료해야 합니다.,\nKnocked-out members: %d. Treat them at the infirmary.,\n%d名濒死成员需在医务室治疗。
+GUILDWAR_TO_WORLD_MAP,세계 지도로,To World Map,前往世界地图
+GUILDWAR_YOU_CAN_NOW_ENTER,\n이제 %s에 들어갈 수 있습니다.,\nYou can now enter %s.,\n现在可以进入 %s 了。
+COMMON_ENTER_TOWN,마을 입장,Enter Town,进入村庄
+GUILDWAR_AT_THE_MINE,광산 채굴 중,At the mine,矿山采掘中
+GUILDWAR_LORD_INJURED,군주 부상,Lord injured,领主负伤
+GUILDWAR_ALL_INJURED,전원 부상,All injured,全员负伤
+GUILDWAR_PICK_AT_LEAST_1_PARTY,파티를 1개 이상 고르세요.,Pick at least 1 party.,请选择至少1支队伍。
+GUILDWAR_YOU_CAN_PICK_UP_TO_3,파티는 최대 3개까지 고를 수 있습니다.,You can pick up to 3 parties.,最多可选择3支队伍。
+GUILDWAR_YOU_MUST_PICK_THE_PARTY_WITH,군주가 있는 파티를 골라야 합니다.,You must pick the party with your lord.,必须选择有领主的队伍。
+SMITH_WHAT_SHALL_WE_ENHANCE_TODAY,무엇을 강화하러 왔나?,What shall we enhance today?,来强化点什么？
+SMITH_WHEN_THE_HAMMER_RINGS_STRENGTH_SINKS,망치가 울리면 강함이 깃든다!,"When the hammer rings, strength sinks in!",锤声响起，力量便会注入！
+SMITH_DONT_LOSE_HEART_IF_IT_FAILS,실패해도 낙담 말게. 다시 벼리면 된다.,Don't lose heart if it fails. We'll forge it again.,失败也别灰心。重新锻打便是。
+SMITH_SET_A_GEM_AND_A_NEW,특수석을 박아 넣으면 새로운 힘이 깨어난다.,Set a gem and a new power awakens.,嵌入特殊石，新的力量便会觉醒。
+SMITH_A_FINE_FIT_GO_TEST_IT,잘 박혔군. 전장에서 그 힘을 시험해 보게!,A fine fit. Go test it on the battlefield!,嵌得不错。去战场上试试威力吧！
+COMMON_BLACKSMITH,대장간,Blacksmith,铁匠铺
+SMITH_CLANG,타격!,Clang!,锵！
+SMITH_ENHANCING_AND_SOCKETING_ARE_SEPARATE_ON,강화와 특수석 함입은 따로 합니다.\n실패 [%s] · 함입 %d G,Enhancing and socketing are separate.\nOn failure [%s] · Socket %d G,强化与镶嵌特殊石分开进行。\n失败 [%s] · 镶嵌 %d G
+SMITH_ENHANCING_STATS_AND_GEM_SOCKETING_BATTLE,강화(+스탯)와 특수석 함입(전투 효과)을 분리합니다.\n실패 규칙 [%s] · 함입 비용 %d G,Enhancing (+stats) and gem socketing (battle effects) are separate.\nFailure rule [%s] · Socket cost %d G,强化(+属性)与镶嵌特殊石(战斗效果)分开进行。\n失败规则 [%s] · 镶嵌费用 %d G
+SMITH_SOCKET_GEM,특수석 함입,Socket Gem,镶嵌特殊石
+SMITH_GEAR_LIST,장비 목록,Gear List,装备列表
+SMITH_BUY_A_WEAPON_OR_ARMOR_TO,강화할 무기/방어구를 상점에서 구매하세요.,Buy a weapon or armor to enhance at the shop.,请在商店购买要强化的武器/防具。
+SMITH_ENHANCE_GEAR,장비 강화,Enhance Gear,装备强化
+SMITH_CHOOSE_GEAR_ON_THE_RIGHT,오른쪽에서 장비를 선택하세요.,Choose gear on the right.,请在右侧选择装备。
+SMITH_NOW,현재 +%d,Now +%d,当前 +%d
+COMMON_ENHANCE,강화 +%d,Enhance +%d,强化 +%d
+SMITH_MAXIMUM_ENHANCEMENT_REACHED,최대 강화에 도달했습니다.,Maximum enhancement reached.,已达到最高强化。
+SMITH_STAT_CHANGES,능력치 변화,Stat changes,属性变化
+SMITH_SUCCESS_RATE,성공 확률  %d%%,Success rate  %d%%,成功率  %d%%
+SMITH_COST_G,강화 비용  %d G,Cost  %d G,强化费用  %d G
+SMITH_OR,  (또는 %s %d/%d),  (or %s %d/%d),  (或 %s %d/%d)
+SMITH_ENHANCE,강화 실행  (+%d → +%d),Enhance  (+%d → +%d),执行强化  (+%d → +%d)
+SMITH_NO_GEM_SOCKETS_NEEDS_UNCOMMON_OR,특수석 슬롯 없음 (고급 이상 장비 필요),No gem sockets (needs Uncommon or better),没有特殊石孔 (需高级以上装备)
+SMITH_EMPTY,[%d] 빈칸,[%d] Empty,[%d] 空
+SMITH_SOCKETS,소켓 ,Sockets ,镶孔 
+SMITH_THIS_GEAR_HAS_NO_GEM_SOCKETS,이 장비는 특수석 슬롯이 없습니다.\n고급(uncommon) 이상 장비를 선택하세요.,This gear has no gem sockets.\nChoose Uncommon or better gear.,该装备没有特殊石孔。\n请选择高级(uncommon)以上的装备。
+SMITH_CHOOSE_SOCKET,소켓 선택,Choose socket,选择镶孔
+SMITH_EMPTY_2,빈칸,Empty,空
+SMITH_YOUR_GEMS,보유 특수석,Your gems,持有的特殊石
+SMITH_YOU_HAVE_NO_GEMS_GET_THEM,보유한 특수석이 없습니다. 사냥·보스 보상으로 획득하세요.,You have no gems. Get them from hunts and bosses.,没有特殊石。可通过狩猎和首领奖励获得。
+SMITH_GEM_SOCKETED,함입 성공,Gem socketed,镶嵌成功
+SMITH_SOCKETING_FAILED,함입 실패,Socketing failed,镶嵌失败
+SMITH_PREVIEW,미리보기: %s,Preview: %s,预览: %s
+SMITH_COST_G_THE_OLD_GEM_IS,함입 비용 %d G · 기존 석은 파괴됩니다.,Cost %d G · the old gem is destroyed.,镶嵌费用 %d G · 原有特殊石将被摧毁。
+COMMON_SIEGE_2,공성전,Siege,攻城战
+COMMON_CASTLE,성,Castle,城
+SIEGE_OWNER,소유,Owner,所有者
+SIEGE_DEFENDING_BOSSES_BEAT_THEM_IN_ORDER,수비 보스 (순서대로 돌파),Defending bosses (beat them in order),守城首领 (按顺序突破)
+SIEGE_START_SIEGE,공성전 개시,Start Siege,开始攻城战
+SIEGE_SIEGE_BATTLEFIELD,공성 전장,Siege Battlefield,攻城战场
+COMMON_WORLD_MAP,세계 지도,World Map,世界地图
+SIEGE_OWNER_YOUR_GUILD,소유: 플레이어 길드,Owner: your guild,所有者: 玩家公会
+SIEGE_OWNER_LORD,소유: %s · 군주 %s,Owner: %s · Lord %s,所有者: %s · 领主 %s
+SIEGE_OWNER_AI_GARRISON_GUILD,소유: AI 수비 길드,Owner: AI garrison guild,所有者: AI守备公会
+SIEGE_DEFEAT_THIS_CASTLES_BOSSES_ONE_BY,이 성의 수비 보스를 차례로 쓰러뜨리면 공성전에 승리합니다.,Defeat this castle's bosses one by one to win the siege.,依次击败该城堡的守城首领即可赢得攻城战。
+SIEGE_DEFEATED,격파,Defeated,击破
+SIEGE_NEXT_TARGET,다음 목표,Next target,下一目标
+SIEGE_SIEGE_PROGRESS_FIGHT_THE_NEXT_DEFENDING,공성전 진행 %d/%d — 다음 수비 보스와 전투합니다.,Siege progress %d/%d — fight the next defending boss.,攻城战进度 %d/%d — 与下一个守城首领战斗。
+SIEGE_YOU_ALREADY_HOLD_THIS_CASTLE,이미 이 성을 차지했습니다.,You already hold this castle.,已占领该城堡。
+SIEGE_CAPTURED,점령 완료,Captured,占领完成
+SIEGE_ALL_DEFENDING_BOSSES_ARE_DOWN_THE,모든 수비 보스를 격파했습니다. 성이 길드 소유로 넘어갑니다.,All defending bosses are down. The castle passes to your guild.,已击败所有守城首领。城堡归公会所有。
+SIEGE_CLAIM_CASTLE,점령 확정,Claim Castle,确认占领
+SIEGE_CAPTURED_2,%s 점령!,%s captured!,占领 %s！
+SIEGE_YOU_CANT_JOIN_THE_SIEGE,공성전에 입장할 수 없습니다.,You can't join the siege.,无法进入攻城战。
+COMMON_COULDNT_ENTER,입장 실패,Couldn't enter,进入失败
+CASTLE_GUILD_STATUE,길드 석상,Guild Statue,公会石像
+COMMON_HOSPITAL,병원,Hospital,医院
+COMMON_SHOP,상점,Shop,商店
+COMMON_WAREHOUSE,창고,Warehouse,仓库
+COMMON_TAX_OFFICE,회계소,Tax Office,会计所
+COMMON_MANA_STONE_WORKSHOP,마석가공소,Mana Stone Workshop,魔石加工坊
+CASTLE_MINE_ENTRANCE,광산 입구,Mine Entrance,矿山入口
+CASTLE_CASTLE_GATE,성문,Castle Gate,城门
+COMMON_SAVE,저장,Save,保存
+CASTLE_THE_CENTRAL_STATUE_OPENS_THE_GUILD,중앙 석상은 길드 메뉴입니다. 병원·대장간·상점·창고·회계소·마석가공소·광산을 이용할 수 있습니다.,"The central statue opens the guild menu. You can use the hospital, blacksmith, shop, warehouse, tax office, Mana Stone Workshop and mine.",中央石像是公会菜单。可使用医院、铁匠铺、商店、仓库、会计所、魔石加工坊和矿山。
+CASTLE_GUILD,%s · %s 길드,%s · Guild %s,%s · %s 公会
+CASTLE_GOLD_G_MANA_STONES,골드 %d G   마석 %d,Gold %d G   Mana Stones %d,金币 %d G   魔石 %d
+FACILITY_GUILD,길드: %s,Guild: %s,公会: %s
+FACILITY_BACK_TO_CASTLE,성으로 돌아가기,Back to Castle,返回城堡
+FACILITY_FACILITIES,시설,Facilities,设施
+COMMON_OK,확인,OK,确认
+FACILITY_MANAGE_YOUR_GUILD_MEMBERS_AND_PARTIES,길드 정보와 길드원·파티를 관리합니다.,"Manage your guild, members and parties.",管理公会信息、成员和队伍。
+FACILITY_MEET_VISITING_ADVENTURERS_AND_RECRUIT_T,방문 모험가를 확인하고 영입합니다.,Meet visiting adventurers and recruit them.,查看来访冒险者并进行招募。
+FACILITY_BUY_AND_SELL_WEAPONS_ARMOR_CONSUMABLES,무기·방어구·소모품·재료를 사고팝니다.,"Buy and sell weapons, armor, consumables and materials.",买卖武器、防具、消耗品和材料。
+FACILITY_ENHANCE_GEAR_FROM_0_TO_10,장비를 +0~+10까지 강화하고 장착합니다.,Enhance gear from +0 to +10 and equip it.,将装备从+0强化至+10并装备。
+FACILITY_PAY_GOLD_TO_TRAIN_A_WHOLE,파티 단위로 골드를 내고 일정 시간 훈련합니다. 완료하면 파티원이 레벨업합니다.,Pay gold to train a whole party for a set time. Members level up when it's done.,以队伍为单位支付金币训练一定时间。完成后队员升级。
+FACILITY_SEE_YOUR_ITEMS_AS_ICONS_EQUIP,보유 아이템을 아이콘으로 보고 장착·해제·사용합니다.,"See your items as icons. Equip, unequip or use them.",以图标查看持有道具，并装备、卸下或使用。
+FACILITY_HEAL_INJURED_MEMBERS,부상 길드원을 회복합니다.,Heal injured members.,恢复负伤的公会成员。
+FACILITY_SETTLE_AND_COLLECT_TAX_FROM_THE,점령한 성 아래 마을 세금을 정리하고 수령합니다.,Settle and collect tax from the towns under your castles.,整理并领取已占领城堡下属村庄的税金。
+FACILITY_MAKE_SPECIAL_POTIONS_AND_GEAR_FROM,마석으로 특수 물약과 장비를 만듭니다.,Make special potions and gear from mana stones.,用魔石制作特殊药水和装备。
+FACILITY_SEND_PARTIES_TO_HOLD_OFF_MONSTERS,"파티원을 보내 몬스터를 막고, 시간마다 마석을 캡니다.",Send parties to hold off monsters and mine mana stones every hour.,派遣队员抵挡怪物，每小时开采魔石。
+FACILITY_ACCEPT_QUESTS,의뢰를 수락합니다.,Accept quests.,接受委托。
+FACILITY_GO_TO_THE_HUNTING_GROUND,사냥터로 이동합니다. (전투는 다음 단계),Go to the hunting ground.,前往狩猎场。(战斗在下一阶段)
+FACILITY_GOLD_G_MANA_STONES_FAME,골드 %d G  |  마석 %d  |  명성 %d  |  %s,Gold %d G  |  Mana Stones %d  |  Fame %d  |  %s,金币 %d G  |  魔石 %d  |  声望 %d  |  %s
+FACILITY_COMING_SOON,준비 중,Coming soon,准备中
+COMMON_GUILD_INFO,길드 정보,Guild Info,公会信息
+FACILITY_NAME_LEVEL_FAME_MEMBERS,이름: %s   레벨: %d   명성: %d   인원: %s,Name: %s   Level: %d   Fame: %d   Members: %s,名称: %s   等级: %d   声望: %d   人数: %s
+FACILITY_FUNDS_G_ESTIMATED_UPKEEP_G_PER,재정: %d G (유지비 합계 추정 %d G/주기),Funds: %d G (estimated upkeep %d G per cycle),财政: %d G (维持费合计估算 %d G/周期)
+FACILITY_MANAGE_MEMBERS,길드원 관리,Manage Members,成员管理
+COMMON_HIGHEST_CP,전투력 높은 순,Highest CP,战斗力从高到低
+FACILITY_INJURED,부상,Injured,负伤
+FACILITY_LORDS_PARTY_LORD_4,군주파티 (군주 + 4),Lord's Party (lord + 4),领主队伍 (领主 + 4)
+FACILITY_PARTY_CP_SUM_COMBO,파티 CP %s  (합계 %s · 조합 +%d%%),Party CP %s  (sum %s · combo +%d%%),队伍 CP %s  (合计 %s · 组合 +%d%%)
+FACILITY_GUILD_ACTIVITY,길드 활동 현황,Guild Activity,公会活动状况
+FACILITY_NO_ACTIVITY_YET,아직 활동 기록이 없습니다.,No activity yet.,还没有活动记录。
+FACILITY_VISITING_ADVENTURERS,방문 모험가,Visiting Adventurers,来访冒险者
+FACILITY_ONLY_ADVENTURERS_NEAR_THIS_TOWNS_LEVEL,현재 마을의 레벨대에 맞는 모험가만 등장합니다. 영입 시 계약금이 차감되며 중복 영입되지 않습니다.,"Only adventurers near this town's level appear. Recruiting costs a signing fee, and nobody can be recruited twice.",只会出现符合当前村庄等级的冒险者。招募时扣除签约金，且不会重复招募。
+FACILITY_NO_ADVENTURERS_ARE_VISITING_THIS_INN,이 마을 여관에는 아직 방문 모험가가 없습니다.,No adventurers are visiting this inn yet.,本村旅馆还没有来访冒险者。
+FACILITY_RANK_LV,%s  (%s / 등급 %s / Lv.%d),%s  (%s / Rank %s / Lv.%d),%s  (%s / 等级 %s / Lv.%d)
+FACILITY_STATS_STR_VIT_AGI_INT_WIS,능력 STR%d VIT%d AGI%d INT%d WIS%d,Stats STR%d VIT%d AGI%d INT%d WIS%d,能力 STR%d VIT%d AGI%d INT%d WIS%d
+FACILITY_SKILLS_TRAITS,스킬: %s   특성: %s,Skills: %s   Traits: %s,技能: %s   特性: %s
+FACILITY_SIGNING_FEE_G_UPKEEP_G_FAME,계약금 %d G  /  유지비 %d G  /  필요 명성 %d,Signing fee %d G  /  Upkeep %d G  /  Fame needed %d,签约金 %d G  /  维持费 %d G  /  所需声望 %d
+COMMON_RECRUITED,이미 영입됨,Recruited,已招募
+FACILITY_NEED_MORE_FAME,명성 부족 (%d),Need more fame (%d),声望不足 (%d)
+FACILITY_REHIRE_G,재고용 (%d G),Rehire (%d G),重新雇用 (%d G)
+FACILITY_RECRUIT_G,영입 (%d G),Recruit (%d G),招募 (%d G)
+FACILITY_RECRUIT_FOR_G,%s 을(를) %d G에 영입할까요?,Recruit %s for %d G?,要招募 %s 吗？费用 %d G
+FACILITY_NO_MEMBERS,인원 없음,No members,没有成员
+FACILITY_SEND_TO_MINE,광산 배치,Send to Mine,派往矿山
+FACILITY_HAS_INJURED_MEMBERS,부상자 있음,Has injured members,有负伤者
+FACILITY_CHOOSE_A_PARTY_TO_TRAIN_G,"파티를 골라 훈련합니다. 1인당 %d G, 소요시간 %s. 훈련이 끝나면 파티원이 1레벨 오릅니다. 파티에 없는 길드원은 훈련할 수 없습니다.","Choose a party to train. %d G per member, takes %s. Each member gains 1 level at the end. Members without a party can't train.",选择队伍进行训练。每人 %d G，所需时间 %s。训练结束后队员提升1级。未加入队伍的成员无法训练。
+FACILITY_WITHOUT_A_PARTY_PUT_THEM_IN,미편성 %d명 · 파티에 넣어야 훈련할 수 있습니다.,%d without a party · Put them in one to train.,未编队 %d人 · 加入队伍后才能训练。
+FACILITY_MEMBERS_G,%s  %d명  ·  %d G,%s  ·  Members %d  ·  %d G,%s  %d人  ·  %d G
+FACILITY_READY_TO_TRAIN,훈련 가능,Ready to train,可训练
+FACILITY_START_TRAINING,훈련 시작,Start Training,开始训练
+COMMON_INFIRMARY,의무실,Infirmary,医务室
+FACILITY_ONLY_INJURED_MEMBERS_ARE_SHOWN_TREATMEN,부상한 길드원만 표시됩니다. 1인 치료 %d G.,Only injured members are shown. Treatment is %d G each.,仅显示负伤的成员。每人治疗 %d G。
+FACILITY_NO_ONE_IS_INJURED,현재 부상 길드원이 없습니다.,No one is injured.,目前没有负伤的成员。
+FACILITY_HEAL_ALL_G,전체 회복 (%d명 · %d G),Heal All (%d · %d G),全部恢复 (%d人 · %d G)
+FACILITY_ONE_BY_ONE,개별 치료,One by one,单独治疗
+FACILITY_TAX_CAN_ONLY_BE_SETTLED_AT,점령한 성의 회계소에서만 세금을 정리할 수 있습니다.,Tax can only be settled at the tax office of a captured castle.,只能在已占领城堡的会计所整理税金。
+FACILITY_TAXES_FROM_TOWNS_UNDER,%s 관할 마을 세금,Taxes from towns under %s,%s 所辖村庄税金
+FACILITY_EVERY_GAME_HOUR_TAX_BUILDS_UP,일정 시간(게임 1시간)마다 성 아래 3개 마을에서 세금이 쌓입니다. 수령하면 이번 정산 주기가 비워집니다.,"Every game hour, tax builds up in the 3 towns under the castle. Collecting it empties the current cycle.",每隔一定时间(游戏1小时)，城堡下属的3个村庄会累积税金。领取后本次结算周期清空。
+FACILITY_UNCOLLECTED_G_THIS_CYCLE_G,미수령 %d G · 이번 주기 %d G%s,Uncollected %d G · This cycle %d G%s,未领取 %d G · 本周期 %d G%s
+FACILITY_LAST_COLLECTED, · 마지막 수령 %s, · Last collected %s, · 上次领取 %s
+FACILITY_G_PER_HOUR,%s  ·  시간당 %d G,%s  ·  %d G per hour,%s  ·  每小时 %d G
+FACILITY_UNCOLLECTED_G_THIS_CYCLE_G_2,미수령 %d G   ·   이번 주기 %d G,Uncollected %d G   ·   This cycle %d G,未领取 %d G   ·   本周期 %d G
+FACILITY_COLLECT_TAX,세금 수령,Collect Tax,领取税金
+FACILITY_YIELD_PER_HOUR,채취량  시간당 %d개,Yield  %d per hour,开采量  每小时%d个
+FACILITY_REMAINING,잔여량  %d / %d,Remaining  %d / %d,剩余量  %d / %d
+FACILITY_MINE,%s 광산,%s Mine,%s 矿山
+FACILITY_PARTIES_SENT_TO_THE_MINE_WORK,"파티를 광산에 보내면 몬스터를 막으며 일합니다. 별도 전투는 없고, 게임 1시간마다 배치한 파티 1개당 마석 1개를 캡니다. 파티가 많을수록 채취량이 늘어납니다. 이 성은 최대 %d개까지 캘 수 있습니다. 배치된 파티는 출정과 공성에 나가지 않습니다.","Parties sent to the mine work while holding off monsters. There is no separate battle: every game hour, each party mines 1 mana stone. More parties mean a higher yield. This castle holds up to %d. Parties at the mine don't join expeditions or sieges.",派往矿山的队伍会一边抵挡怪物一边工作。没有额外战斗，每过游戏1小时，每支队伍开采1个魔石。队伍越多，开采量越大。该城堡最多可开采%d个。派驻的队伍不参加出征和攻城。
+FACILITY_PARTIES_SENT,배치 %d개 파티,Parties sent: %d,派驻 %d支队伍
+FACILITY_MINING,  · 채굴 중,  · Mining,  · 采掘中
+FACILITY_MINING_AT_ANOTHER_CASTLE,  · 다른 성 채굴 중,  · Mining at another castle,  · 在其他城堡采掘中
+FACILITY_ON_DUTY,  · 업무 중,  · On duty,  · 业务中
+FACILITY_MEMBERS,%s  %d명  %s%s,%s  ·  Members %d  %s%s,%s  %d人  %s%s
+FACILITY_RECALL,복귀,Recall,召回
+FACILITY_QUEST_BOARD,%s 의뢰 게시판,%s Quest Board,%s 委托公告板
+FACILITY_MISSIONS_ARE_SEPARATE_FOR_EACH_TOWN,미션은 마을마다 독립입니다. 최종 칸 보스를 처치하면 클리어됩니다. 동일 미션은 마을당 최대 %d회.,Missions are separate for each town. Beat the boss on the last tile to clear. Each mission can be done up to %d times per town.,任务在各村庄之间相互独立。击败最后一格的首领即可通关。同一任务每村最多%d次。
+FACILITY_ACTIVE_HERE_ACTIVE_IN_OTHER_TOWNS,이 마을 진행 중: %d  ·  다른 마을 진행 중: %d (영향 없음),Active here: %d  ·  Active in other towns: %d (no effect),本村进行中: %d  ·  其他村庄进行中: %d (无影响)
+FACILITY_DIFFICULTY_ENEMY_LV,%s  (난이도 %d · 적 Lv.%d),%s  (difficulty %d · enemy Lv.%d),%s  (难度 %d · 敌人 Lv.%d)
+FACILITY_ONLY,[%s 전용],[%s only],[%s 专属]
+FACILITY_BOSS,보스,Boss,首领
+FACILITY_REWARD_G_FAME_FINAL_BOSS,보상: %d G / 명성 %d (×%.2f) · 최종 보스: %s,Reward: %d G / Fame %d (×%.2f) · Final boss: %s,奖励: %d G / 声望 %d (×%.2f) · 最终首领: %s
+FACILITY_COMPLETED_MAP_RESET,완료 %d/%d회 · 맵 초기화됨,Completed %d/%d · map reset,完成 %d/%d次 · 地图已重置
+FACILITY_ENEMY_LEVEL_ON_RETRY,재도전 시 적 레벨 +%d,Enemy level +%d on retry,再挑战时敌人等级 +%d
+FACILITY_RETRY,재도전 (%d/%d),Retry (%d/%d),再挑战 (%d/%d)
+FACILITY_DONE_THE_MAXIMUM_TIMES_IN_THIS,이 마을에서 최대 횟수 완료,Done the maximum times in this town,已达到本村最大次数
+FACILITY_PROGRESS_HERE_TILE_ENEMY_LV_DONE,이 마을 진행 %d/%d칸 · 적 Lv.%d · 완료 %d/%d,Progress here: tile %d/%d · enemy Lv.%d · done %d/%d,本村进度 %d/%d格 · 敌人 Lv.%d · 完成 %d/%d
+FACILITY_GO_ON_MISSION,미션 수행,Go on Mission,执行任务
+FACILITY_YOU_CANT_ENTER_THE_MISSION,미션에 입장할 수 없습니다.,You can't enter the mission.,无法进入任务。
+FACILITY_ACCEPT,수락,Accept,接受
+FACILITY_GATE,%s 성문,%s Gate,%s 城门
+FACILITY_ONLY_THIS_TOWNS_HUNTING_GROUND_AND,"이 마을에 연결된 사냥터와 던전만 입장할 수 있습니다. 사냥터는 미로(동서남북), 던전은 위/아래 층으로 더 깊이 들어갑니다. 다른 마을은 세계 지도로 이동 후 성문을 이용하세요.","Only this town's hunting ground and dungeon open here. Hunting grounds are mazes (N, E, S, W); dungeons go deeper floor by floor. For other towns, travel on the world map and use their gate.",只能进入与本村相连的狩猎场和地下城。狩猎场是迷宫(东南西北)，地下城则逐层深入。其他村庄请通过世界地图前往后使用其城门。
+FACILITY_NO_HUNTING_GROUND_OR_DUNGEON_DATA,이 마을의 사냥터·던전 데이터가 없습니다.,No hunting ground or dungeon data for this town.,没有本村的狩猎场和地下城数据。
+FACILITY_SPECIAL_BOSS_ENCOUNTERS,특수 보스 조우 (단독),Special boss encounters,特殊首领遭遇 (单独)
+FACILITY_VORAK_RIFT_ENCOUNTER,보락 — 균열 조우,Vorak — Rift Encounter,沃拉克 — 裂隙遭遇
+FACILITY_MORGANA_SANCTUM,모르가나 — 성소,Morgana — Sanctum,莫甘娜 — 圣所
+FACILITY_CHALLENGE,도전,Challenge,挑战
+FACILITY_YOU_CANT_CHALLENGE_THIS_YET,아직 도전할 수 없습니다.,You can't challenge this yet.,还不能挑战。
+FACILITY_DESIGN_TOWN,%s  ·  설계 마을 %d,%s  ·  design town %d,%s  ·  设计村庄 %d
+FACILITY_HUNTING_GROUND_LV,사냥터  %s  Lv.%d–%d,Hunting Ground  %s  Lv.%d–%d,狩猎场  %s  Lv.%d–%d
+FACILITY_CLEARED_TIMES, (+%d · %d회 클리어), (+%d · cleared %d times), (+%d · 通关%d次)
+FACILITY_ENTER,입장,Enter,进入
+FACILITY_DUNGEON_BOSS_LV,던전  %s  보스 Lv.%d,Dungeon  %s  Boss Lv.%d,地下城  %s  首领 Lv.%d
+FACILITY_BATTLE_TEST_NO_MAZE,전투 시험 (미로 없음),Battle test (no maze),战斗测试 (无迷宫)
+FACILITY_SET_OUT,출정,Set Out,出征
+COMMON_CANCEL,취소,Cancel,取消
+COMMON_PARTY_DUTIES,파티 업무,Party Duties,队伍业务
+COMMON_SETTINGS,설정,Settings,设置
+GUILD_GUILD_HALL,길드 홀,Guild Hall,公会大厅
+GUILD_SAVE_PARTIES,파티 저장,Save Parties,保存队伍
+GUILD_EDIT,편성,Edit,编组
+GUILD_GUILD_MENU,길드 메뉴,Guild Menu,公会菜单
+GUILD_PARTY_SETUP_SAVED,길드 파티 편성을 저장했습니다.,Party setup saved.,公会队伍编组已保存。
+GUILD_LV_MEMBERS_GOLD,%s  Lv.%d  |  길드원 %s  |  골드 %s,%s  Lv.%d  |  Members %s  |  Gold %s,%s  Lv.%d  |  成员 %s  |  金币 %s
+GUILD_MEMBERS,인원 %d / %d,Members %d / %d,人数 %d / %d
+GUILD_AVG_LV,평균 Lv.%s,Avg Lv.%s,平均 Lv.%s
+GUILD_NO_MEMBERS_IN_THIS_PARTY,이 파티에 배정된 길드원이 없습니다.,No members in this party.,该队伍没有分配成员。
+GUILD_MORE,+%d명 더 있음,+%d more,还有%d人
+GUILD_SELECTED_MEMBER,선택된 길드원,Selected Member,选中的成员
+COMMON_NO_MEMBERS,길드원이 없습니다.,No members.,没有公会成员。
+GUILD_EXP_MAX,EXP 최대,EXP MAX,EXP 最大
+GUILD_ASSIGNED,배정: %s,Assigned: %s,分配: %s
+GUILD_STATUS_INJURED,상태: 부상,Status: Injured,状态: 负伤
+GUILD_COMBAT_POWER,전투력,Combat Power,战斗力
+GUILD_TOTAL_COMBAT_POWER_CP,종합 전투력 (CP),Total Combat Power (CP),综合战斗力 (CP)
+GUILD_OFFENSE_SCORE,공격력 점수,Offense score,攻击力分数
+GUILD_SURVIVAL_SCORE,생존력 점수,Survival score,生存力分数
+GUILD_SUPPORT_SCORE,지원력 점수,Support score,支援力分数
+GUILD_BATTLE_STATS,전투 능력치,Battle Stats,战斗属性
+GUILD_RANK,등급,Rank,等级
+COMMON_MAX_HP,최대 HP,Max HP,最大 HP
+COMMON_MAX_MP,최대 MP,Max MP,最大 MP
+GUILD_PHYSICAL_ATTACK,물리 공격력,Physical Attack,物理攻击力
+COMMON_MAGIC_ATTACK,마법 공격력,Magic Attack,魔法攻击力
+COMMON_DEFENSE,방어력,Defense,防御力
+COMMON_MAGIC_DEFENSE,마법 방어력,Magic Defense,魔法防御力
+GUILD_ATTACK_SPEED,공격속도,Attack Speed,攻击速度
+GUILD_CRITICAL_CHANCE,치명타 확률,Critical Chance,暴击率
+GUILD_DODGE_CHANCE,회피율,Dodge Chance,闪避率
+GUILD_MOVE_SPEED_SPD,이동속도 (SPD),Move Speed (SPD),移动速度 (SPD)
+GUILD_BASE_STATS,기본 STAT,Base Stats,基本 STAT
+GUILD_STRENGTH_STR,힘 (STR),Strength (STR),力量 (STR)
+GUILD_VITALITY_VIT,활력 (VIT),Vitality (VIT),体力 (VIT)
+GUILD_AGILITY_AGI,민첩 (AGI),Agility (AGI),敏捷 (AGI)
+GUILD_INTELLECT_INT,지능 (INT),Intellect (INT),智力 (INT)
+GUILD_WISDOM_WIS,지혜 (WIS),Wisdom (WIS),智慧 (WIS)
+GUILD_DETAILED_STATS,상세 능력치,Detailed Stats,详细属性
+GUILD_EQUIPPED_GEAR,장착 장비,Equipped Gear,已装备
+GUILD_TAP_A_SLOT_TO_CHANGE_GEAR,슬롯을 누르면 길드원 정보에서 장착을 바꿀 수 있습니다.,Tap a slot to change gear in the member info.,点击栏位可在成员信息中更换装备。
+COMMON_ARMOR_2,갑옷,Armor,铠甲
+GUILD_EMPTY,%s · 비어 있음,%s · Empty,%s · 空
+GUILD_ALL_MEMBERS,전체 길드원,All Members,全部成员
+GUILD_CP,전투력↓,CP↓,战斗力↓
+GUILD_SELECT,%s 선택,Select %s,选择 %s
+COMMON_PARTY_CP,파티 CP %s,Party CP %s,队伍 CP %s
+GUILD_GO_TO_FACILITY,시설 이동,Go to Facility,前往设施
+GUILD_OPENS_THE_TOWN_FACILITY_SCREEN,기존 마을 시설 화면으로 이동합니다.,Opens the town facility screen.,前往原有的村庄设施画面。
+COMMON_MEMBER_LIST,길드원 목록,Member List,成员列表
+MEMBER_TEXT,%d / %d명,%d / %d,%d / %d人
+COMMON_SORT,정렬,Sort,排序
+MEMBER_DEFAULT,기본,Default,默认
+COMMON_LEVEL,레벨,Level,等级
+MEMBER_SORT_BY_TAP_AGAIN_TO_FLIP,%s 기준으로 정렬합니다. 다시 누르면 오름차순과 내림차순이 바뀝니다.,Sort by %s. Tap again to flip the order.,按%s排序。再次点击切换升序和降序。
+COMMON_ALL_2,전체,All,全部
+MEMBER_NO_MEMBERS_MATCH,조건에 맞는 길드원이 없습니다.,No members match.,没有符合条件的成员。
+MEMBER_DISMISS,해고,Dismiss,解雇
+MEMBER_DISMISS_THE_SELECTED_MEMBER,선택한 길드원을 해고합니다.,Dismiss the selected member.,解雇选中的成员。
+MEMBER_DISMISS_MEMBER,길드원 해고,Dismiss Member,解雇成员
+MEMBER_DISMISS_THEIR_GEAR_STAYS_WITH_THE,"%s 길드원을 해고할까요?\n장착한 장비는 길드에 남습니다.\n여관에서 계약금을 내고 다시 고용할 수 있으며,\n레벨과 능력치는 유지됩니다.","Dismiss %s?\nTheir gear stays with the guild.\nYou can rehire them at the inn for the signing fee,\nand they keep their level and stats.",要解雇成员 %s 吗？\n已装备的物品留在公会。\n可在旅馆支付签约金重新雇用，\n等级和属性保持不变。
+MEMBER_DISMISSED_CAN_BE_REHIRED_AT_THE,%s 해고 완료 · 여관에서 재고용 가능,%s dismissed · can be rehired at the inn,已解雇 %s · 可在旅馆重新雇用
+COMMON_NO_MEMBER_SELECTED,선택된 길드원이 없습니다.,No member selected.,没有选中的成员。
+MEMBER_LV_RANK,%s · Lv.%d · 등급 %s,%s · Lv.%d · Rank %s,%s · Lv.%d · 等级 %s
+MEMBER_MAX_LEVEL,최대 레벨,Max level,最高等级
+MEMBER_TO_NEXT_LEVEL_LV_EXP,다음 레벨(Lv.%d)까지 %s 남음,To next level (Lv.%d): %s EXP,距下一级(Lv.%d)还差 %s
+COMMON_ATTACK_2,공격력,Attack,攻击力
+MEMBER_MOVE_SPEED,이동 속도,Move Speed,移动速度
+MEMBER_ATTACK_SPEED,공격 속도,Attack Speed,攻击速度
+COMMON_CRITICAL,치명타,Critical,暴击
+MEMBER_DODGE,회피,Dodge,闪避
+MEMBER_SKILLS,보유 스킬 %d개,Skills: %d,持有技能 %d个
+MEMBER_VIEW_ANIMATION,애니메이션 보기,View Animation,查看动画
+MEMBER_NO_SKILLS,보유한 스킬이 없습니다.,No skills.,没有技能。
+MEMBER_MP_COOLDOWN_S,MP %s · 재사용 %s초,MP %s · Cooldown %ss,MP %s · 冷却 %s秒
+COMMON_EQUIPPED,장착 중,Equipped,已装备
+COMMON_EMPTY,비어 있음,Empty,空
+MEMBER_EQUIP,장착하기,Equip,装备
+COMMON_ACCURACY,명중,Accuracy,命中
+MEMBER_MORE, 외 %d, +%d more, 等%d项
+MEMBER_TAP_TO_CHOOSE_GEAR,눌러서 장비 선택,Tap to choose gear,点击选择装备
+MEMBER_TAP_TO_CHANGE_GEAR,\n눌러서 장비 변경,\nTap to change gear,\n点击更换装备
+COMMON_DETAILS,상세 정보,Details,详细信息
+COMMON_INN,여관,Inn,旅馆
+INN_ADVENTURERS_VISITING_THIS_TOWN,이 마을 방문 모험가 %d명,Adventurers visiting this town: %d,本村来访冒险者 %d人
+INN_NO_ADVENTURERS_ARE_VISITING_THIS_TOWN,이 마을에 방문 모험가가 없습니다.,No adventurers are visiting this town.,本村没有来访冒险者。
+INN_CP_RANK_FAME,CP %s   등급 %s   명성 %d,CP %s   Rank %s   Fame %d,CP %s   等级 %s   声望 %d
+INN_NEED_FAME,명성 부족 %d,Need fame %d,声望不足 %d
+INN_REHIRE_G,재고용 %d G,Rehire %d G,重新雇用 %d G
+INN_RECRUIT_G,영입 %d G,Recruit %d G,招募 %d G
+COMMON_CONSUMABLE,소모품,Consumable,消耗品
+COMMON_MATERIAL,재료,Material,材料
+ITEM_UNCOMMON,고급,Uncommon,高级
+ITEM_RARE,희귀,Rare,稀有
+ITEM_EPIC,영웅,Epic,英雄
+ITEM_LEGENDARY,전설,Legendary,传说
+ITEM_MYTHIC,신화,Mythic,神话
+ITEM_NOT_SET,미정,Not set,未定
+ITEM_MAGIC_ATTACK,마법 공격,Magic Attack,魔法攻击
+ITEM_MAGIC_DEFENSE,마법 방어,Magic Defense,魔法防御
+ITEM_HP_RECOVERY,HP 회복,HP Recovery,HP 恢复
+ITEM_MP_RECOVERY,MP 회복,MP Recovery,MP 恢复
+ITEM_TEMPORARY_ATTACK,일시 공격,Temporary Attack,临时攻击
+ITEM_DAMAGE_TO_ALL,전체 피해,Damage to All,全体伤害
+ITEM_ALL,전원 %s,All: %s,全员 %s
+ITEM_SIEGE_ATTACK,공성 공격,Siege Attack,攻城攻击
+ITEM_PARTY_INVINCIBLE_FOR_S_ATTACK_2,파티 전체 무적 %d초 · 공격 2배,Party invincible for %ds · attack ×2,全队无敌%d秒 · 攻击2倍
+ITEM_PARTY_ATTACK_2_FOR_S,파티 전체 공격 2배 %d초,Party attack ×2 for %ds,全队攻击2倍 %d秒
+ITEM_PARTY_DEFENSE_2_FOR_S,파티 전체 방어 2배 %d초,Party defense ×2 for %ds,全队防御2倍 %d秒
+ITEM_SUMMON_FOR_S_OR_UNTIL_HP,소환 %d초 또는 HP 0까지,Summon for %ds or until HP 0,召唤%d秒或至 HP 0
+ITEM_STAYS_FOR_A_HUNT_MISSION_OR,"사냥·미션·던전 동안 유지, HP 0이면 해제","Stays for a hunt, mission or dungeon; gone at HP 0",狩猎·任务·地下城期间持续，HP 0时解除
+ITEM_REQUIRED_LEVEL_LV,요구 레벨 Lv.%d,Required level Lv.%d,需求等级 Lv.%d
+ITEM_GATE_BREAKING,성문 파괴,Gate breaking,破坏城门
+ITEM_ATTACKS_BOSSES_AND_STRUCTURES,보스·구조물 공격,Attacks bosses and structures,攻击首领·建筑
+ITEM_GATES_AND_BOSSES,성문·보스 공용,Gates and bosses,城门·首领通用
+ITEM_PURPOSE,용도: %s,Purpose: %s,用途: %s
+ITEM_SIEGE_GATE,공성 성문,Siege gate,攻城城门
+ITEM_BOSS_ZONE,보스존,Boss zone,首领区
+ITEM_WHERE_TO_USE,사용 장소: %s,Where to use: %s,使用地点: %s
+ITEM_RUNS_S_THEN_DISAPPEARS,가동 %d초 후 소멸,"Runs %ds, then disappears",运作%d秒后消失
+ITEM_RUNS_S_OR_UNTIL_ITS_HP,가동 %d초 또는 구조물 HP 소진 시 소멸,Runs %ds or until its HP runs out,运作%d秒或建筑HP耗尽时消失
+ITEM_EXPLODES_AND_DISAPPEARS_AFTER_S,%d초 후 폭발·소멸,Explodes and disappears after %ds,%d秒后爆炸·消失
+ITEM_STRUCTURE_HP,배치물 체력 %d,Structure HP %d,设置物体力 %d
+DUTY_SHARE_EVENLY,균등 배분,Share Evenly,均等分配
+DUTY_SEE_EACH_PARTYS_DUTY_AND_ASSIGN,"파티별로 진행 중인 업무를 보고, 할당하거나 중단할 수 있습니다.","See each party's duty, and assign or stop it.",可查看各队伍进行中的业务，并进行分配或中止。
+DUTY_MEMBERS,%s · %d명,%s · Members %d,%s · %d人
+DUTY_THE_LORD_LEADS_THIS_PARTY_GIVE,군주가 직접 이끄는 파티입니다. 위임 업무는 다른 파티에 할당합니다.,The lord leads this party. Give delegated duties to other parties.,由领主亲自率领的队伍。委任业务请分配给其他队伍。
+DUTY_ASSIGN,업무 할당,Assign,分配业务
+DUTY_STOP,중단,Stop,中止
+DUTY_REPEAT,무한 반복,Repeat,无限重复
+DUTY_SEE_RESULT,결과 보기,See Result,查看结果
+DUTY_LEFT,남은 , left,剩余 
+DUTY_DONE_SEE_RESULT,완료 · 결과 보기%s,Done · See result%s,完成 · 查看结果%s
+DUTY_STANDBY,%s · %s · 대기%s,%s · %s · Standby%s,%s · %s · 待机%s
+DUTY_NO_ACCEPTED_QUEST,수락한 의뢰 없음,No accepted quest,没有已接受的委托
+DUTY_NO_TARGET,대상 없음,No target,没有目标
+DUTY_DUTY_RESULT,%s 업무 결과,%s Duty Result,%s 业务结果
+DUTY_NO_MEMBER_RESULTS,파티원 결과가 없습니다.,No member results.,没有队员结果。
+DUTY_FAME,명성 +%d,Fame +%d,声望 +%d
+DUTY_NO_ITEMS,아이템 없음,No items,没有道具
+DUTY_OK,정상,OK,正常
+DUTY_LEVEL_UP,레벨 업,Level Up,升级
+DUTY_MAX,   최대,   MAX,   最大
+COMMON_LORD_2,군주,Lord,领主
+PARTY_GUILD_PARTY_SETUP,길드 파티 편성,Guild Party Setup,公会队伍编组
+PARTY_NEW_PARTY,새 파티,New Party,新队伍
+PARTY_DISBAND_PARTY,파티 해산,Disband Party,解散队伍
+PARTY_DISBAND_ALL,전체 파티 해산,Disband All,解散全部队伍
+PARTY_DISBAND_EVERY_PARTY_AND_PUT_THE,모든 파티를 해산하고 길드원을 대기 상태로 돌립니다.,Disband every party and put the members on standby.,解散所有队伍，成员转为待机状态。
+PARTY_DISBAND_THIS_PARTY_AND_PUT_ITS,현재 파티를 해산하고 길드원을 대기 상태로 돌립니다.,Disband this party and put its members on standby.,解散当前队伍，成员转为待机状态。
+PARTY_DISBAND_ITS_MEMBERS_STAY_IN_THE,%s를 해산할까요?\n소속 길드원 %d명은 길드에 남아 대기 상태가 됩니다.,Disband %s?\nIts %d members stay in the guild on standby.,要解散 %s 吗？\n所属成员%d人留在公会并转为待机。
+PARTY_THE_LORDS_PARTY_STAYS_AS_AN,\n군주파티는 빈 파티로 유지되며 다시 편성할 수 있습니다.,\nThe Lord's Party stays as an empty party you can refill.,\n领主队伍会保留为空队伍，可重新编组。
+PARTY_UNSAVED_PARTY_CHANGES_WILL_BE_LOST,\n저장하지 않은 편성 변경은 취소됩니다.,\nUnsaved party changes will be lost.,\n未保存的编组更改将被取消。
+PARTY_DISBAND,해산,Disband,解散
+PARTY_DISBANDED_MEMBERS_ON_STANDBY_NOW,%s 해산 완료 · 길드원 %d명 대기 · 현재 %s,%s disbanded · %d members on standby · now %s,%s 解散完成 · 成员%d人待机 · 当前 %s
+PARTY_EVERY_PARTY_IS_ON_DUTY_TRAINING,"모든 파티가 업무, 훈련 또는 채굴 중입니다.","Every party is on duty, training or mining.",所有队伍都在执行业务、训练或采掘。
+PARTY_NO_PARTY_TO_DISBAND,해산할 파티가 없습니다.,No party to disband.,没有可解散的队伍。
+PARTY_DISBAND_ALL_PARTIES_THEIR_MEMBERS_STAY,파티 %d개를 모두 해산할까요?\n소속 길드원 %d명은 길드에 남아 대기 상태가 됩니다.,Disband all %d parties?\nTheir %d members stay in the guild on standby.,要解散全部%d支队伍吗？\n所属成员%d人留在公会并转为待机。
+PARTY_PARTIES_ON_DUTY_TRAINING_OR_MINING,"\n업무, 훈련, 채굴 중인 파티 %d개는 그대로 둡니다.","\n%d parties on duty, training or mining stay as they are.",\n执行业务、训练、采掘中的%d支队伍保持不变。
+PARTY_DISBAND_ALL_2,모두 해산,Disband All,全部解散
+PARTY_PARTIES_DISBANDED_MEMBERS_ON_STANDBY,파티 %d개 해산 완료 · 길드원 %d명 대기,%d parties disbanded · %d members on standby,%d支队伍解散完成 · 成员%d人待机
+PARTY_SAVE_THIS_SETUP_BEFORE_MAKING_A,현재 편성을 저장한 뒤 새 파티를 만드세요.,Save this setup before making a new party.,请先保存当前编组再组建新队伍。
+PARTY_PARTY_SIZE,파티 인원,Party Size,队伍人数
+PARTY_TOTAL_CP,총 전투력(CP),Total CP,总战斗力(CP)
+PARTY_FRONT_TANK_MELEE,전열 (탱커/근접),Front (tank/melee),前排 (坦克/近战)
+PARTY_0,0 명,0,0 人
+PARTY_BACK_RANGED_MAGIC,후열 (원거리/마법),Back (ranged/magic),后排 (远程/魔法)
+PARTY_PARTY_TYPE,파티 유형,Party Type,队伍类型
+PARTY_MEMBER_LIST,보유 길드원 목록,Member List,持有成员列表
+PARTY_HIGHEST_LEVEL,레벨 높은 순,Highest Level,等级从高到低
+PARTY_NAME,이름순,Name,按名称
+PARTY_UNASSIGNED,미배정 인원,Unassigned,未分配人员
+PARTY_AUTO_SETUP,전원자동편성,Auto Setup,全员自动编组
+PARTY_UNASSIGNED_ONLY,미배정만 배치,Unassigned only,仅安排未分配
+PARTY_BUILDS_EVERY_PARTY_FROM_UNASSIGNED_MEMBERS,미배정 길드원으로 모든 파티를 구성합니다.,Builds every party from unassigned members.,用未分配成员组成所有队伍。
+PARTY_A_PARTY_CAN_HAVE_UP_TO,ⓘ 길드원 중 최대 5명까지 파티에 편성할 수 있습니다.,ⓘ A party can have up to 5 members.,ⓘ 每支队伍最多可编入5名成员。
+PARTY_UNASSIGNED_2,미배정 인원 (%d/%d명 · %s),Unassigned (%d/%d · %s),未分配人员 (%d/%d人 · %s)
+PARTY_UNASSIGNED_3,미배정 인원 (%d/%d명),Unassigned (%d/%d),未分配人员 (%d/%d人)
+PARTY_MEMBERS,보유 길드원 목록 (%d/%d명 · %s),Members (%d/%d · %s),持有成员列表 (%d/%d人 · %s)
+PARTY_MEMBERS_2,보유 길드원 목록 (%d명),Members (%d),持有成员列表 (%d人)
+PARTY_CURRENT_FORMATION,현재 파티 배치,Current Formation,当前队伍布置
+PARTY_PARTY_CP_0,파티 CP 0,Party CP 0,队伍 CP 0
+PARTY_CP_CHANGE_FROM_THE_SAVED_SETUP,저장된 편성과 비교한 CP 변화,CP change from the saved setup,与已保存编组相比的 CP 变化
+PARTY_PICK_TWO_SWAP_PLACES_X_REMOVE,ⓘ 두 멤버 선택: 위치 교환 · X: 파티에서 제외,ⓘ Pick two: swap places · X: remove,ⓘ 选择两名成员: 交换位置 · X: 移出队伍
+PARTY_FRONT_3,전열 (3명),Front (3),前排 (3人)
+PARTY_BACK_2,후열 (2명),Back (2),后排 (2人)
+PARTY_FORMATION,진형 변경,Formation,更改阵型
+PARTY_AUTO_ASSIGN,전원 자동 배정,Auto Assign,全员自动分配
+PARTY_DONE,편성 완료,Done,编组完成
+PARTY_S_BATTLE_POLICY,%s 전투방침,%s's battle policy,%s 战斗方针
+PARTY_REMOVE_FROM_PARTY,파티에서 제외,Remove from party,移出队伍
+PARTY_SAVE_THIS_SETUP_BEFORE_ADDING_TO,현재 편성을 저장한 뒤 다른 파티에 추가하세요.,Save this setup before adding to another party.,请先保存当前编组再加入其他队伍。
+PARTY_THE_PARTY_IS_FULL_SO_ADDING,파티가 가득 차 %s에 추가합니다.,"The party is full, so adding to %s.",队伍已满，将加入 %s。
+PARTY_SAVING_WILL_REMOVE_THEM_FROM_ANOTHER,저장 시 다른 파티(%s)에서 해제됩니다.,Saving will remove them from another party (%s).,保存时将从其他队伍(%s)中移除。
+PARTY_NO_MEMBERS_IN_THE_SETUP,편성된 멤버가 없습니다.,No members in the setup.,没有编入的成员。
+PARTY_FRONT_AND_BACK_ROWS_TIDIED_UP,전열/후열 배치를 정리했습니다.,Front and back rows tidied up.,已整理前排/后排布置。
+PARTY_TEXT,%d 명,%d,%d 人
+PARTY_PERSONAL_CP_TOTAL_COMBO_BONUS,개인 CP 합계 %s · 조합 보너스 %s,Personal CP total %s · combo bonus %s,个人 CP 合计 %s · 组合加成 %s
+PARTY_BALANCED,균형 편성,Balanced,均衡编组
+PARTY_DEFENSIVE,방어 편성,Defensive,防御编组
+PARTY_SUPPORTIVE,지원 편성,Supportive,支援编组
+PARTY_ASSAULT,돌격 편성,Assault,突击编组
+MEMBER_PARTY_MEMBERS,파티원 목록,Party Members,队员列表
+MEMBER_CHOOSE_A_MEMBER_TO_SEE_DETAILS,ⓘ 길드원을 선택하면 상세 정보를 확인할 수 있습니다.,ⓘ Choose a member to see details.,ⓘ 选择成员可查看详细信息。
+MEMBER_CHOOSE_A_PARTY_MEMBER_TO_SEE,ⓘ 파티원을 선택하면 상세 정보를 확인할 수 있습니다.,ⓘ Choose a party member to see details.,ⓘ 选择队员可查看详细信息。
+MEMBER_NO_PARTY_MEMBERS,파티원이 없습니다.,No party members.,没有队员。
+MEMBER_NO_PARTY_MEMBER_SELECTED,선택된 파티원이 없습니다.,No party member selected.,没有选中的队员。
+MEMBER_MEMBER_DETAILS,길드원 상세 정보,Member Details,成员详细信息
+MEMBER_PARTY_MEMBER_DETAILS,파티원 상세 정보,Party Member Details,队员详细信息
+MEMBER_MAIN_GEAR,주요 장비,Main Gear,主要装备
+MEMBER_SKILLS_2,보유 스킬,Skills,持有技能
+MEMBER_SKILL_ANIMATION_PREVIEW,스킬 애니메이션 미리보기,Skill Animation Preview,技能动画预览
+MEMBER_VIEW_ONLY_GEAR_CANT_BE_CHANGED,열람 전용입니다. 장비는 바꿀 수 없습니다.,View only. Gear can't be changed.,仅供查看。无法更换装备。
+MEMBER_TAP_A_SLOT_TO_CHOOSE_GEAR,슬롯을 눌러 장착 가능한 장비를 고르세요.,Tap a slot to choose gear.,点击栏位选择可用装备。
+MEMBER_CHANGE,%s 장착 변경,Change %s,更换 %s
+MEMBER_EQUIP_2,%s 장착 — %s,Equip %s — %s,装备%s — %s
+MEMBER_NOW_EMPTY,현재: 비어 있음,Now: empty,当前: 空
+MEMBER_NOW,현재: %s%s,Now: %s%s,当前: %s%s
+COMMON_UNEQUIP,장착 해제,Unequip,卸下
+MEMBER_OWNED_GEAR_SAME_SLOT,보유 장비 (같은 슬롯),Owned gear (same slot),持有装备 (同栏位)
+MEMBER_NO_USABLE_IN_YOUR_BAG_BUY,장착 가능한 %s가 가방에 없습니다. 상점에서 구매하세요.,No usable %s in your bag. Buy one at the shop.,背包中没有可装备的%s。请在商店购买。
+MEMBER_FREE,%s  ×%d  ·  여유 %d,%s  ×%d  ·  %d free,%s  ×%d  ·  剩余 %d
+MEMBER_NONE_FREE,여유 없음,None free,没有剩余
+COMMON_EQUIP,장착,Equip,装备
+MEMBER_NEEDS_LV,Lv.%d 필요,Needs Lv.%d,需要 Lv.%d
+MEMBER_MANAGE_GEAR,장비 관리,Manage Gear,装备管理
+COMMON_CONTINUE,이어하기,Continue,继续游戏
+SAVE_NEW_GAME_NO_EMPTY_SLOT,새 게임 · 빈 슬롯이 없습니다,New Game · No empty slot,新游戏 · 没有空栏位
+SAVE_SAVED,저장 %s,Saved %s,保存 %s
+SAVE_UNREADABLE_SAVE,읽을 수 없는 저장,Unreadable save,无法读取的存档
+SAVE_PLAYING,플레이 중,Playing,游戏中
+SAVE_GUILD_LV_MEMBERS,길드 Lv.%d · 길드원 %d명,Guild Lv.%d · Members %d,公会 Lv.%d · 成员%d人
+SAVE_THIS_WILL_OVERWRITE_THE_SAVE_SAVE,덮어쓰게 됩니다. 저장할까요?,This will overwrite the save. Save here?,将覆盖存档。要保存吗？
+SAVE_THIS_WILL_OVERWRITE_THE_SAVE_START,덮어쓰게 됩니다. 새 게임을 시작할까요?,This will overwrite the save. Start a new game?,将覆盖存档。要开始新游戏吗？
+SAVE_SLOT,%d번 슬롯,Slot %d,%d号栏位
+SAVE_YES,예,Yes,是
+SAVE_NO,아니요,No,否
+SAVE_SAVED_TO_SLOT,%d번 슬롯에 저장했습니다.,Saved to slot %d.,已保存至%d号栏位。
+SAVE_COULDNT_SAVE,저장하지 못했습니다.,Couldn't save.,保存失败。
+SETTINGS_DISPLAY_MODE,화면 모드,Display Mode,画面模式
+SETTINGS_WINDOWED,창 모드,Windowed,窗口模式
+SETTINGS_FULL_SCREEN,전체 화면,Full Screen,全屏
+SETTINGS_MUSIC_VOLUME,BGM 볼륨,Music Volume,BGM 音量
+SETTINGS_SOUND_VOLUME,SFX 볼륨,Sound Volume,SFX 音量
+SETTINGS_DEBUG,디버그,Debug,调试
+SETTINGS_ON_ENTER_ANYWHERE_ALLIES_REVIVE_AT,"켜면 모든 장소 입장, 아군 즉시 부활, 금화·명성 최대. 끄면 금화·명성은 유지됩니다.","On: enter anywhere, allies revive at once, max gold and fame. Off: gold and fame stay.",开启后可进入所有地点、友军立即复活、金币·声望最大。关闭后金币·声望保持不变。
+SETTINGS_CONTROLS,조작 안내,Controls,操作说明
+SETTINGS_MOUSE_CLICK_BUILDINGS_AND_BUTTONS_HOVER,"마우스: 건물/버튼 클릭, 호버로 강조\nEsc / 취소: 일부 화면에서 뒤로 가기\n키보드: UI 포커스 이동 가능","Mouse: click buildings and buttons, hover to highlight\nEsc / Cancel: go back on some screens\nKeyboard: move the UI focus",鼠标: 点击建筑/按钮，悬停高亮\nEsc / 取消: 在部分画面返回\n键盘: 可移动 UI 焦点
+SETTINGS_WEB_MUSIC_STARTS_AFTER_YOUR_FIRST,\n웹: 첫 클릭 이후 BGM이 시작됩니다.,\nWeb: music starts after your first click.,\n网页: 首次点击后开始播放 BGM。
+SETTINGS_VOLUME_CHANGES_APPLY_RIGHT_AWAY,BGM / SFX 볼륨이 즉시 적용됩니다.,Volume changes apply right away.,BGM / SFX 音量立即生效。
+SETTINGS_BACK,뒤로 가기,Back,返回
+SETTINGS_DEBUG_MENU_OPEN,디버그 메뉴 열림,Debug menu open,调试菜单已打开
+SETTINGS_SWITCHED_TO_FULL_SCREEN,전체 화면으로 변경했습니다.,Switched to full screen.,已切换为全屏。
+SETTINGS_SWITCHED_TO_WINDOWED_MODE,창 모드로 변경했습니다.,Switched to windowed mode.,已切换为窗口模式。
+SETTINGS_MUSIC_VOLUME_2,BGM 볼륨: %d%%,Music volume: %d%%,BGM 音量: %d%%
+SETTINGS_SOUND_VOLUME_2,SFX 볼륨: %d%%,Sound volume: %d%%,SFX 音量: %d%%
+SETTINGS_DEBUG_MODE_ON,디버그 모드 켜짐,Debug mode on,调试模式 开启
+SETTINGS_DEBUG_MODE_OFF,디버그 모드 꺼짐,Debug mode off,调试模式 关闭
+SETTINGS_DEBUG_MODE_ALL_PLACES_OPEN_TOWNS,"디버그 모드: 장소 제한 해제(마을은 길드전 승리 필요), 아군 부활, 금화·명성 최대.","Debug mode: all places open (towns still need a guild war win), allies revive, max gold and fame.",调试模式: 解除地点限制(村庄仍需公会战获胜)、友军复活、金币·声望最大。
+SETTINGS_DEBUG_MODE_IS_OFF_GOLD_AND,디버그 모드를 껐습니다. 금화·명성은 그대로입니다.,Debug mode is off. Gold and fame stay as they are.,已关闭调试模式。金币·声望保持不变。
+SHOP_WELCOME_LOOKING_FOR_SOMETHING,어서 오세요! 필요한 물건이 있나요?,Welcome! Looking for something?,欢迎光临！有需要的东西吗？
+SHOP_A_GOOD_CHOICE_MAKES_A_STRONG,좋은 선택은 길드를 강하게 만듭니다.,A good choice makes a strong guild.,好的选择能让公会更强大。
+SHOP_IF_YOU_HAVE_SOMETHING_TO_SELL,팔고 싶은 물건이 있으면 언제든 말씀하세요.,"If you have something to sell, just say so.",如有想出售的物品，请随时告诉我。
+SHOP_CONFIRM_PURCHASE,구매 확인,Confirm Purchase,确认购买
+SHOP_SHOPKEEPER,상점 주인,Shopkeeper,商店老板
+SHOP_SIEGE_GEAR,공성기,Siege Gear,攻城器械
+SHOP_BUY,구매,Buy,购买
+SHOP_SELL,판매,Sell,出售
+SHOP_GOLD_G,골드 %d G,Gold %d G,金币 %d G
+SHOP_LORD_LV,군주 Lv.%d,Lord Lv.%d,领主 Lv.%d
+SHOP_YOU_OWN_NOTHING_IN_THIS_CATEGORY,이 분류의 보유 아이템이 없습니다.,You own nothing in this category.,没有该分类的持有道具。
+SHOP_OWNED_X,보유 x%d,Owned x%d,持有 x%d
+COMMON_CHOOSE_AN_ITEM,아이템을 선택하세요.,Choose an item.,请选择道具。
+SHOP_DURATION_S,지속시간 %ds,Duration %ds,持续时间 %d秒
+SHOP_EACH_G_TOTAL_G,단가 %d G · 합계 %d G,Each %d G · Total %d G,单价 %d G · 合计 %d G
+SHOP_BUY_G,구매 (%d G),Buy (%d G),购买 (%d G)
+SHOP_YOU_ARE_G_SHORT,골드가 %d G 부족합니다.,You are %d G short.,金币还差 %d G。
+SHOP_SELL_G_OWNED,판매 (%d G) · 보유 %d,Sell (%d G) · Owned %d,出售 (%d G) · 持有 %d
+SHOP_BUY_X_FOR_G,%s x%d 을(를) %d G에 구매할까요?,Buy %s x%d for %d G?,要购买 %s x%d 吗？共 %d G
+SHOP_PURCHASED,구매 완료!,Purchased!,购买完成！
+SHOP_PURCHASE_FAILED,구매 실패,Purchase failed,购买失败
+SHOP_IT_SEEMS_YOURE_SHORT_ON_GOLD,골드가 부족한 것 같아요…,It seems you're short on gold…,金币好像不够呢…
+SHOP_SOLD,판매 완료!,Sold!,出售完成！
+SHOP_SALE_FAILED,판매 실패,Sale failed,出售失败
+SIEGE_DEFENDING_GUILD_BREAK_A_GATE_THEN,수성 길드 %s — 성문 격파 후 중앙 탑 파괴가 승리 조건 · 예비 %d명 · 제한 %d분,"Defending guild %s — break a gate, then destroy the central tower to win · %d reserves · %d min limit",守城公会 %s — 击破城门后摧毁中央塔即为胜利 · 预备 %d人 · 限时 %d分
+SIEGE_THE_LORD_OF_HAS_FALLEN,%s 군주가 쓰러졌습니다,The lord of %s has fallen,%s 领主倒下了
+SIEGE_UNKNOWN_GATE,알 수 없는 성문,Unknown gate,未知的城门
+SIEGE_MEMBER_NOT_FOUND,길드원을 찾을 수 없습니다,Member not found,找不到公会成员
+SIEGE_KNOCKED_OUT_CANT_REJOIN_THIS_SIEGE,%s — 빈사 상태라 이번 공성전에 다시 출전할 수 없습니다,"%s — knocked out, can't rejoin this siege",%s — 濒死状态，无法再次参加本次攻城战
+SIEGE_AT_THE_MINE_CANT_JOIN_THIS,%s — 광산에 배치되어 이번 공성전에 나갈 수 없습니다,"%s — at the mine, can't join this siege",%s — 派驻在矿山，无法参加本次攻城战
+SIEGE_WITHDRAWN,%s 배치 해제,%s withdrawn,已取消 %s 的布置
+SIEGE_THE_FORCE_IS_FULL_MAX,참가 인원이 가득 찼습니다 (최대 %d명),The force is full (max %d),参战人数已满 (最多%d人)
+SIEGE_IS_FULL_MAX,%s 배치가 가득 찼습니다 (최대 %d),%s is full (max %d),%s 布置已满 (最多 %d)
+SIEGE_PLACED,%s → %s 배치 (%d/%d),%s → %s placed (%d/%d),%s → 布置于 %s (%d/%d)
+SIEGE_NO_MEMBERS_LEFT_TO_PLACE,배치할 수 있는 남은 멤버가 없습니다,No members left to place,没有可布置的剩余成员
+SIEGE_THE_GATES_ARE_FULL,성문 정원이 가득 찼습니다,The gates are full,城门人数已满
+SIEGE_AUTO_PLACED_TANKS_HEALERS_MAGES_AND,자동 배치 %d명 · 각 성문에 탱커·힐러·마법사·딜러를 나눴습니다,"Auto-placed %d · tanks, healers, mages and DPS split between gates",自动布置%d人 · 坦克、治疗、法师、输出已分配至各城门
+SIEGE_IS_DOWN_CANT_REJOIN_THIS_SIEGE,%s 빈사 — 이번 공성전에서 재출전 불가,%s is down — can't rejoin this siege,%s 濒死 — 无法再次参加本次攻城战
+SIEGE_THIS_MEMBER_ISNT_KNOCKED_OUT,빈사 멤버가 아닙니다,This member isn't knocked out,不是濒死成员
+SIEGE_ALREADY_REPLACED,이미 교체했습니다,Already replaced,已替换
+SIEGE_NO_RESERVE_MEMBER_TO_SWAP_IN,교체할 예비 멤버가 없습니다,No reserve member to swap in,没有可替换的预备成员
+SIEGE_NO_GATE_TO_PLACE_AT,배치할 성문이 없습니다,No gate to place at,没有可布置的城门
+SIEGE_SAME_JOB,동직,same job,同职业
+SIEGE_BY_CP,CP순,by CP,按CP
+SIEGE_DOWN_SWAPPED_IN,%s 빈사 → %s 교체 (%s · %s),%s down → %s swapped in (%s · %s),%s 濒死 → 替换为 %s (%s · %s)
+SIEGE_YOUR_LORD_FELL_THE_SIEGE_IS,군주가 전사해 공성전이 패배했습니다.,Your lord fell. The siege is lost.,领主阵亡，攻城战失败。
+SIEGE_YOU_BROKE_THE_GATE_AND_DESTROYED,성문을 격파하고 중앙 탑을 파괴했습니다.,You broke the gate and destroyed the central tower.,击破城门并摧毁了中央塔。
+SIEGE_THE_10_MINUTE_LIMIT_RAN_OUT,제한 시간 10분이 지나 공성전이 패배했습니다.,The 10-minute limit ran out. The siege is lost.,超过10分钟时限，攻城战失败。
+SIEGE_DEPLOY_TROOPS_UP_TO_10_PER,병력 투입 — 성문별 최대 10명,Deploy troops — up to 10 per gate,投入兵力 — 每个城门最多10人
+SIEGE_NAME_JOB_CP_PLACED_MEMBERS_SHOW,이름 · 직업 · CP. 이미 배치된 길드원은 배치 성문이 표시됩니다.,Name · Job · CP. Placed members show their gate.,名称 · 职业 · CP。已布置的成员会显示所在城门。
+SIEGE_JOB,직군,Job,职业
+SIEGE_NAME,이름,Name,名称
+SIEGE_AUTO_PLACE,자동 배치,Auto Place,自动布置
+SIEGE_PLACED_2,%s 배치 %d / %d,%s placed %d / %d,%s 布置 %d / %d
+SIEGE_NOT_PLACED,미배치,Not placed,未布置
+SIEGE_AT,%s 배치됨,At %s,已布置于%s
+COMMON_REMOVE,해제,Remove,解除
+SIEGE_TO,%s으로,To %s,至%s
+SIEGE_PLACE,배치,Place,布置
+SIEGE_NO_ALLY_TO_BUFF,버프할 아군이 없습니다,No ally to buff,没有可强化的友军
+SIEGE_USED_ALLIES_ATTACK_LEFT,%s 사용 — 아군 공격 +%d (남은 %d),%s used — allies' attack +%d (%d left),使用 %s — 友军攻击 +%d (剩余 %d)
+SIEGE_THIS_ITEM_CANT_BE_USED_IN,공성전에서 쓸 수 없는 아이템,This item can't be used in a siege,攻城战中无法使用的道具
+SIEGE_ALL_ALLIES_HP,아군 전원 HP +%d,All allies HP +%d,全体友军 HP +%d
+SIEGE_ALL_ALLIES_MP,아군 전원 MP +%d,All allies MP +%d,全体友军 MP +%d
+SIEGE_USED_LEFT,%s 사용 — %s (남은 %d),%s used — %s (%d left),使用 %s — %s (剩余 %d)
+SIEGE_NO_ALLY_AT_CAN_RECEIVE_THE,%s에 효과를 받을 아군이 없습니다,No ally at %s can receive the effect,%s 没有可获得效果的友军
+SIEGE_USED_ALLIES_S_LEFT,"%s 사용 — %s 아군 %d명, %.0f초 (남은 %d)","%s used — %s, %d allies, %.0fs (%d left)",使用 %s — %s 友军%d人，%.0f秒 (剩余 %d)
+COMMON_THE_BATTLEFIELD_ISNT_READY,전장이 준비되지 않았습니다,The battlefield isn't ready,战场尚未准备好
+SIEGE_LEFT,%s — %s (남은 %d),%s — %s (%d left),%s — %s (剩余 %d)
+SIEGE_LASTS_S_LEFT,"%s — %s, %.0f초 유지 (남은 %d)","%s — %s, lasts %.0fs (%d left)",%s — %s，持续%.0f秒 (剩余 %d)
+SIEGE_IS_STILL_RUNNING_WAIT_UNTIL_IT,%s가 아직 가동 중입니다. 사라질 때까지 기다리면 다시 호출할 수 있습니다,%s is still running. Wait until it disappears to call it again,%s 仍在运作。待其消失后可再次召唤
+SIEGE_ATTACKS_THE,%s 성문 공격,Attacks the %s,攻击%s城门
+SIEGE_ATTACKS_ENEMY_TROOPS,적 병력 공격,Attacks enemy troops,攻击敌方兵力
+SIEGE_LESS_DAMAGE_TO_ALLIES,아군 피해 감소,Less damage to allies,降低友军所受伤害
+SIEGE_PLACED_S_LEFT,"%s 배치 — %s (%.0f초, 남은 %d)","%s placed — %s (%.0fs, %d left)",布置 %s — %s (%.0f秒，剩余 %d)
+SIEGE_LORD,%s 군주 %s,%s Lord %s,%s 领主 %s
+SIEGE_SIEGE_RESULT,공성전 결과,Siege Result,攻城战结果
+SIEGE_DRAG_TO_MOVE_THE_MAP_WHEEL,마우스 드래그로 전장 이동 / 휠·버튼으로 확대·축소,Drag to move the map / wheel or buttons to zoom,拖动鼠标移动战场 / 滚轮·按钮缩放
+SIEGE_ZOOM,확대 +,Zoom +,放大 +
+SIEGE_ZOOM_IN,지도 확대,Zoom in,放大地图
+SIEGE_ZOOM_2,축소 −,Zoom −,缩小 −
+SIEGE_ZOOM_OUT,지도 축소,Zoom out,缩小地图
+SIEGE_HELP_TAP_THE_SIDE_PANELS_DRAG,도움말 — 좌우 패널 클릭 / 지도 드래그 / 미니맵,Help — tap the side panels / drag the map / minimap,帮助 — 点击左右面板 / 拖动地图 / 小地图
+COMMON_CANT_SWAP,교체할 수 없습니다,Can't swap,无法替换
+SIEGE_OPEN_A_GATE_AND_DESTROY_THE,성문을 열고 중앙 탑을 파괴하면 승리합니다. 제한 시간 10분.,Open a gate and destroy the central tower to win. 10-minute limit.,打开城门并摧毁中央塔即可获胜。限时10分钟。
+SIEGE_CENTRAL_TOWER_HP,중앙 탑 HP,Central Tower HP,中央塔 HP
+SIEGE_ATTACKERS_ALIVE_ON_THE_FIELD_TOTAL,공격군: 전장에 있는 생존 인원 / 남은 전체 인원(예비 병력 포함)\n군주를 포함하며 소환수는 제외합니다.,"Attackers: alive on the field / total left (with reserves)\nIncludes the lord, not summons.",攻方: 战场存活人数 / 剩余总人数(含预备兵力)\n包含领主，不含召唤物。
+SIEGE_DEFENDERS_ALIVE_ON_THE_FIELD_TOTAL,"수비군: 전장에 있는 생존 인원 / 남은 전체 인원(예비 병력 포함)\n성문과 중앙 탑의 수비군, 무명 궁수, 군주를 포함합니다.","Defenders: alive on the field / total left (with reserves)\nIncludes gate and tower guards, nameless archers and the lord.",守方: 战场存活人数 / 剩余总人数(含预备兵力)\n包含城门和中央塔守军、无名弓手和领主。
+SIEGE_SIEGE_DEFEAT,공성전 패배,Siege defeat,攻城战失败
+SIEGE_PERFORMANCE_MODE,성능 모드,Performance Mode,性能模式
+SIEGE_AUTO,자동,Auto,自动
+SIEGE_ON,켜기,On,开启
+SIEGE_OFF,끄기,Off,关闭
+SIEGE_LEAVE_SIEGE,공성전 철수,Leave Siege,撤离攻城战
+SIEGE_SIEGE_SETTINGS,공성전 설정,Siege Settings,攻城战设置
+SIEGE_LEAVING_THE_SIEGE_COUNTS_AS_A,공성전에서 철수하면 패배로 처리됩니다.\n철수한 뒤 지도로 돌아갑니다.,Leaving the siege counts as a defeat.\nYou will return to the map.,撤离攻城战将视为失败。\n撤离后返回地图。
+SIEGE_CLOSE_THE_SIEGE_SCREEN_AND_RETURN,공성전 화면을 닫고 지도로 돌아갑니다.,Close the siege screen and return to the map.,关闭攻城战画面并返回地图。
+SIEGE_THE_BATTLE_HASNT_STARTED_YET_YOU,아직 전투가 시작되지 않았습니다.\n철수하면 패배 처리 없이 지도로 돌아갑니다.,The battle hasn't started yet.\nYou can leave for the map without a defeat.,战斗尚未开始。\n撤离不计为失败，并返回地图。
+SIEGE_LEAVE,철수 확인,Leave,确认撤离
+SIEGE_NAME_TAGS,이름표,Name Tags,名牌
+SIEGE_HP_BARS,HP 막대,HP Bars,HP 条
+SIEGE_SPEECH_BUBBLES,말풍선,Speech Bubbles,对话气泡
+SIEGE_SHOW,표시,Show,显示
+SIEGE_HIDE,숨기기,Hide,隐藏
+SIEGE_PERFORMANCE_MODE_CUTS_DAMAGE_NUMBERS_AND,성능 모드는 데미지 숫자와 전투 효과를 줄입니다. 자동은 화면이 느려질 때 켜집니다.,Performance mode cuts damage numbers and battle effects. Auto turns it on when the screen slows down.,性能模式会减少伤害数字和战斗特效。自动模式在画面变慢时开启。
+SIEGE_GENERAL_SETTINGS,일반 설정,General Settings,常规设置
+SIEGE_LEAVE_2,철수,Leave,撤离
+SIEGE_YOU_LEFT_THE_SIEGE,공성전에서 철수했습니다.,You left the siege.,已撤离攻城战。
+SIEGE_COULDNT_OPEN_SETTINGS,설정을 열 수 없습니다.,Couldn't open settings.,无法打开设置。
+SIEGE_PICK_A_GATE_AND_PLACE_UP,성문을 고르고 길드원을 최대 10명까지 배치하세요.,Pick a gate and place up to 10 members.,请选择城门并布置最多10名成员。
+SIEGE_DEPLOY_ZONE,투입 지역: %s,Deploy zone: %s,投入区域: %s
+SIEGE_YOU_CAN_GO_TO_THE_CENTRAL,성문을 연 뒤에 중앙 탑으로 갈 수 있습니다.,You can go to the central tower after opening a gate.,打开城门后才能前往中央塔。
+SIEGE_LORD_APPEARS_AT,"군주 %s, %s에 나타남",Lord %s appears at %s,领主 %s 出现在 %s
+SIEGE_ATTACK_UP,공격력 증가,Attack Up,攻击力提升
+SIEGE_ALLIES_ATTACK_15,아군 공격 +15%,Allies' attack +15%,友军攻击 +15%
+SIEGE_DEFENSE_UP,방어력 증가,Defense Up,防御力提升
+SIEGE_ALLIES_DEFENSE_10,아군 방어 +10%,Allies' defense +10%,友军防御 +10%
+SIEGE_BATTLE_RALLY,전투 독려,Battle Rally,战斗激励
+SIEGE_MORALE_UP_MOVE_SPEED_5,"사기 상승, 이동 속도 +5%","Morale up, move speed +5%",士气上升，移动速度 +5%
+SIEGE_0,0명,0,0人
+SIEGE_ATTACK,%s공격,Attack %s,攻击%s
+SIEGE_ORDERED_ATTACK,%s공격 지시,Ordered: attack %s,下令攻击%s
+SIEGE_LORD_SUPPORT,군주 지원,Lord Support,领主支援
+SIEGE_MOVE_THE_LORD_TO_THE_TO,%s으로 군주를 이동해 지원합니다.,Move the lord to the %s to support.,将领主移动至%s进行支援。
+SIEGE_LORD_POLICY,군주 방침,Lord Policy,领主方针
+SIEGE_CHARGE,전진공격,Charge,前进攻击
+SIEGE_FIGHTS_CAN_FALL,직접 공격 · 전사 가능,Fights · can fall,亲自攻击 · 可能阵亡
+SIEGE_COMMAND,후방지휘,Command,后方指挥
+SIEGE_ATK_25_DMG_15,공격 +25% · 피해 -15%,Atk +25% · Dmg -15%,攻击 +25% · 伤害 -15%
+SIEGE_YOU_CANT_CHANGE_THE_LORDS_POLICY,지금은 군주 방침을 바꿀 수 없습니다.,You can't change the lord's policy now.,现在无法更改领主方针。
+SIEGE_LORD_POLICY_CHARGE_ATTACKS_ENEMY_MEMBERS,군주 방침: 전진공격 — 적 멤버를 직접 공격합니다.,Lord policy: Charge — attacks enemy members directly.,领主方针: 前进攻击 — 直接攻击敌方成员。
+SIEGE_LORD_POLICY_COMMAND_BUFFS_ALLIES_AT,군주 방침: 후방지휘 — 후방에서 같은 성문의 아군에게 버프를 줍니다.,Lord policy: Command — buffs allies at the same gate from the rear.,领主方针: 后方指挥 — 在后方为同一城门的友军提供增益。
+SIEGE_GATE_TOWER_HP,성문·탑 HP,Gate & Tower HP,城门·塔 HP
+SIEGE_ALL_GATES,전 성문 지휘 → %s,All gates → %s,全城门指挥 → %s
+SIEGE_MEMBER_STATUS,길드원 상태,Member Status,成员状态
+SIEGE_NO_MEMBERS_AT_THIS_GATE,이 성문에 배치된 길드원이 없습니다.,No members at this gate.,该城门没有布置成员。
+SIEGE_CHARACTER_DETAILS,캐릭터 상세,Character Details,角色详情
+SIEGE_MEMBER_STATUS_2,길드원 상태 (%s),Member Status (%s),成员状态 (%s)
+SIEGE_SWAPPED,교체됨,Swapped,已替换
+SIEGE_SWAP,교체하기,Swap,替换
+SIEGE_LORD_2,군주●,Lord●,领主●
+SIEGE_ACTIVE, (활성), (active), (激活)
+SIEGE_THE_LORD_APPEARS_AT_ATTACKERS_DEFENDERS,군주가 %s에 나타났습니다 — 공격 %d / 수비 %d,The lord appears at %s — attackers %d / defenders %d,领主出现在 %s — 攻 %d / 守 %d
+SIEGE_ON_2,활성화,on,激活
+SIEGE_YOU_HAVE_NO,%s 보유 수량이 없습니다.,You have no %s.,没有持有 %s。
+SIEGE_CANT_BE_USED,사용할 수 없습니다.,Can't be used.,无法使用。
+SIEGE_USED,%s 사용,%s used,使用 %s
+SIEGE_USED_1_LEFT,"%s 사용 (−1, 남은 수량 %d)","%s used (−1, %d left)",使用 %s (−1，剩余数量 %d)
+SIEGE_ORDERS,%s 지휘 → %s,%s orders → %s,%s 指挥 → %s
+SIEGE_JOB_LV_CP_HP_MP_STATUS,%s\n직업 아이콘 · %s\nLv.%d  CP %d\nHP %d/%d\nMP %d/%d\n상태: %s,%s\nJob · %s\nLv.%d  CP %d\nHP %d/%d\nMP %d/%d\nStatus: %s,%s\n职业图标 · %s\nLv.%d  CP %d\nHP %d/%d\nMP %d/%d\n状态: %s
+SIEGE_DETAILS,%s 상세 정보,%s details,%s 详细信息
+SIEGE_ATTACK_2,공격 %s,Attack %s,攻击 %s
+SIEGE_DEFEND,수비 %s,Defend %s,守备 %s
+SIEGE_GATE,문,Gate,门
+SIEGE_WEST_ROAD,서로,West Road,西路
+SIEGE_EAST_ROAD,동로,East Road,东路
+SIEGE_SOUTH_ROAD,남로,South Road,南路
+SIEGE_DEFEND_SOUTH_GATE,수비 남문,Defend South Gate,守备 南门
+SIEGE_SOUTH_GATE,남문,South Gate,南门
+TITLE_GUILD_MASTER_TOWN_HUB,길드마스터 — 마을 허브,Guild Master — Town Hub,公会大师 — 村庄中心
+TITLE_NEW_GAME,새 게임,New Game,新游戏
+TITLE_ABOUT_THE_GAME,게임 소개,About the Game,游戏介绍
+TITLE_CREDITS,크레딧,Credits,制作人员
+TITLE_QUIT,게임 종료,Quit,退出游戏
+TITLE_TOWN_GUILD_WARS_WERE_ADDED_SO,마을 길드전이 추가되어 새 게임으로 시작합니다.,"Town guild wars were added, so a new game will start.",新增了村庄公会战，将以新游戏开始。
+TOWN_TITLE,타이틀,Title,标题画面
+TOWN_GUILD_LV,%s · 길드: %s  Lv.%d,%s · Guild: %s  Lv.%d,%s · 公会: %s  Lv.%d
+TOWN_FAME,명성 %d,Fame %d,声望 %d
+TOWN_GOLD_G,골드 %s G,Gold %s G,金币 %s G
+TOWN_MEMBERS,길드원 %s,Members %s,成员 %s
+TOWN_PARTIES,파티 현황,Parties,队伍状况
+TOWN_FOLD,접기,Fold,收起
+TOWN_PARTIES_2,파티 %d,Parties %d,队伍 %d
+TOWN_STANDBY,대기 %d명,Standby %d,待机 %d人
+TOWN_DONE,완료,Done,完成
+TOWN_DUTY,업무,Duty,业务
+TOWN_AWAY,원정,Away,远征
+TOWN_MINING,채굴,Mining,采掘
+TOWN_TAP_TO_SEE_THE_DUTY_RESULT,클릭해서 업무 결과 보기,Tap to see the duty result,点击查看业务结果
+TOWN_DEPLETED,고갈,Depleted,枯竭
+UI_GUILD_HQ,길드 본부,Guild HQ,公会总部
+UI_QUEST_BOARD,의뢰 게시판,Quest Board,委托公告板
+UI_HUNTING_GATE,사냥터 출구,Hunting Gate,狩猎场出口
+STORAGE_USE,사용,Use,使用
+STORAGE_AUTO_EQUIP,자동 장착,Auto Equip,自动装备
+STORAGE_UNEQUIP_ALL,전체 장착 해제,Unequip All,全部卸下
+STORAGE_THE_WAREHOUSE_IS_EMPTY,보관 중인 아이템이 없습니다.,The warehouse is empty.,没有保管中的道具。
+STORAGE_NO_ITEMS_OF_THIS_TYPE,이 종류의 아이템이 없습니다.,No items of this type.,没有该类道具。
+STORAGE_REQUIRED_LEVEL,요구 레벨 %d,Required level %d,需求等级 %d
+STORAGE_OWNED_FREE,"보유 %d, 여유 %d","Owned %d, free %d",持有 %d，剩余 %d
+STORAGE_CANT_HOLD_GEMS,특수석 장착 불가,Can't hold gems,无法镶嵌特殊石
+STORAGE_CAN_HOLD_GEMS_SOCKETS,"특수석 장착 가능, 홈 %d개","Can hold gems, %d sockets",可镶嵌特殊石，%d个孔
+STORAGE_SET_FIRE_CRYSTALS_AND_OTHER_GEMS,대장간에서 화염 결정 등을\n박을 수 있습니다.,Set fire crystals and other gems\nat the blacksmith.,可在铁匠铺镶嵌\n火焰结晶等。
+STORAGE_NONE_LEFT_TO_GIVE_TO_OTHER,남은 수량이 없어 다른 길드원에게 줄 수 없습니다.,None left to give to other members.,没有剩余数量，无法给其他成员。
+STORAGE_THIS_CONSUMABLE_IS_USED_IN_BATTLE,이 소모품은 전투 중에 사용합니다.,This consumable is used in battle.,该消耗品在战斗中使用。
+STORAGE_REQUIRED_LEVEL_2,요구 레벨,Required level,需求等级
+STORAGE_MEMBERS_CHANGED_GEAR,%d명 장비 교체,%d members changed gear,%d人更换了装备
+STORAGE_THE_WAREHOUSE_HAS_NOTHING_BETTER,더 좋은 장비가 창고에 없습니다.,The warehouse has nothing better.,仓库中没有更好的装备。
+STORAGE_TAKE_OFF_ALL_WEAPONS_ARMOR_AND,"1~3파티 모든 길드원의 무기, 방어구, 장신구를 벗겨 창고로 돌려보낼까요?","Take off all weapons, armor and accessories from members of parties 1–3 and return them to the warehouse?",要卸下1~3队所有成员的武器、防具和饰品并放回仓库吗？
+STORAGE_UNEQUIP_ALL_2,모두 해제,Unequip All,全部卸下
+STORAGE_MEMBERS_UNEQUIPPED,%d명 장비 해제,%d members unequipped,%d人卸下了装备
+STORAGE_NO_GEAR_TO_TAKE_OFF,해제할 장비가 없습니다.,No gear to take off.,没有可卸下的装备。
+WORKSHOP_CHOOSE_WHAT_TO_MAKE_TO_SEE,만들 물건을 고르면 오른쪽에 설명이 나옵니다.,Choose what to make to see its details on the right.,选择要制作的物品，右侧会显示说明。
+WORKSHOP_CRAFT,제작,Craft,制作
+WORKSHOP_MANA_STONES,보유 마석 %d,Mana Stones %d,持有魔石 %d
+WORKSHOP_MANA_STONES_CAN_ONLY_BE_WORKED,점령한 성에서만 마석을 가공할 수 있습니다.,Mana stones can only be worked at a captured castle.,只能在已占领的城堡加工魔石。
+WORKSHOP_MANA_STONES_2,마석 %d,Mana Stones %d,魔石 %d
+WORKSHOP_NEEDS_MANA_STONES,필요 마석 %d,Needs %d mana stones,需要魔石 %d
+WORKSHOP_NOT_ENOUGH_MANA_STONES,마석이 부족합니다.,Not enough mana stones.,魔石不足。
+WORKSHOP_CRAFTING,제작 중,Crafting,制作中
+WORKSHOP_CRAFTED,%s 제작 완료,%s crafted,%s 制作完成
+WORKSHOP_COULDNT_CRAFT_IT,제작하지 못했습니다.,Couldn't craft it.,制作失败。
+WORLD_HUMAN_WORLD,인간의 세계,Human World,人类世界
+WORLD_CHOOSE_A_TOWN_TO_ENTER_SWORDS,마을 선택 후 입장 · 칼 표시는 길드전,Choose a town to enter · Swords mark guild wars,选择村庄后进入 · 剑标记为公会战
+WORLD_TO_HOME_TOWN,출발 마을로,To Home Town,前往出发村庄
+WORLD_SELECTION,선택 정보,Selection,选择信息
+WORLD_CHOOSE_A_TOWN_THEN_PRESS_ENTER,마을을 고른 뒤 마을 입장을 누르세요.,"Choose a town, then press Enter Town.",选择村庄后请点击进入村庄。
+WORLD_EXPEDITION_PARTY,출정 파티,Expedition Party,出征队伍
+WORLD_ENTER_DUNGEON,던전 입장,Enter Dungeon,进入地下城
+WORLD_JOIN_SIEGE,공성전 입장,Join Siege,进入攻城战
+WORLD_CHALLENGE_TO_GUILD_WAR,길드전 도전,Challenge to Guild War,挑战公会战
+WORLD_BACK_TO_HOME_TOWN,출발 마을로 돌아가기,Back to Home Town,返回出发村庄
+WORLD_V,화,V,火
+WORLD_H,홈,H,家
+WORLD_T,촌,T,村
+WORLD_ENTER_AFTER_WINNING_THE_GUILD_WAR,%s — 길드전 승리 후 입장,%s — enter after winning the guild war,%s — 公会战获胜后可进入
+WORLD_MARKER_DATA_NOT_FOUND,마커 데이터를 찾을 수 없습니다.,Marker data not found.,找不到标记数据。
+WORLD_CASTLE_HELD_BY,성채 · %s 길드 점령,Castle · held by %s,城堡 · %s 公会占领
+WORLD_CASTLE_HELD_BY_LORD,성채 · 점령 길드 %s · 군주 %s,Castle · held by %s · Lord %s,城堡 · 占领公会 %s · 领主 %s
+WORLD_CASTLE,성채 · Castle,Castle,城堡
+WORLD_LAIR_BASEMENT_F7,둥지 · 지하 7층,Lair · Basement F7,巢穴 · 地下7层
+WORLD_TOWN_WIN_THE_GUILD_WAR_TO,마을 · 길드전 승리 후 입장,Town · Win the guild war to enter,村庄 · 公会战获胜后可进入
+WORLD_HOME_TOWN,출발 마을 · Home Town,Home Town,出发村庄
+WORLD_TOWN,마을 · Village,Town,村庄
+WORLD_RELATED_BOSSES,관련 보스,Related bosses,相关首领
+WORLD_F4_LV_99_F7_LV_100,%s\n4층 %s  Lv.99\n7층 %s  Lv.100\n권장 레벨 %d–%d,%s\nF4 %s  Lv.99\nF7 %s  Lv.100\nRecommended level %d–%d,%s\n4层 %s  Lv.99\n7层 %s  Lv.100\n推荐等级 %d–%d
+WORLD_SOUTHERN_VOLCANO_DEPTHS,남부화산 지하,Southern Volcano Depths,南部火山地下
+WORLD_DESIGN_TOWN_BOSS_HUNTING_GROUND_LV,설계 마을 %d · 보스 %s\n사냥터 %s  Lv.%d–%d\n던전 %s  보스 Lv.%d,Design town %d · Boss %s\nHunting Ground %s  Lv.%d–%d\nDungeon %s  Boss Lv.%d,设计村庄 %d · 首领 %s\n狩猎场 %s  Lv.%d–%d\n地下城 %s  首领 Lv.%d
+WORLD_ENTER_DUNGEON_DEMON_KING_LV_100,던전 입장  마왕 Lv.100,Enter Dungeon  Demon King Lv.100,进入地下城  魔王 Lv.100
+WORLD_DUNGEON_LOCKED,던전 입장 불가,Dungeon Locked,无法进入地下城
+WORLD_CHALLENGE_TO_GUILD_WAR_ENEMY_LV,길드전 도전  상대 Lv.%d,Challenge to Guild War  Enemy Lv.%d,挑战公会战  对手 Lv.%d
+WORLD_ENTER_CASTLE,성 입장,Enter Castle,进入城堡
+WORLD_WIN_THE_GUILD_WAR_TO_ENTER,길드전에서 이기면 이 마을에 들어갈 수 있습니다.,Win the guild war to enter this town.,公会战获胜后可进入该村庄。
+WORLD_YOU_ARE_STAYING_IN_THIS_TOWN,지금 머무는 마을입니다.,You are staying in this town.,这是当前停留的村庄。
+WORLD_ENTER_THE_HUNTING_GROUND_AND_DUNGEON,사냥터·던전은 마을 안 성문에서 입장합니다.,Enter the hunting ground and dungeon from the town gate.,狩猎场·地下城请从村内城门进入。
+WORLD_CAPTURED_CASTLE_ENTER_CASTLE_MAP,점령한 성 · 성맵 입장,Captured castle · Enter castle map,已占领城堡 · 进入城堡地图
+WORLD_CAPTURED_CASTLE_USE_THE_GUILD_FACILITIES,점령한 성입니다. 성맵에서 길드·시설·회계소를 이용할 수 있습니다.,"Captured castle. Use the guild, facilities and tax office on the castle map.",已占领的城堡。可在城堡地图使用公会、设施和会计所。
+WORLD_YOU_CAN_START_A_SIEGE_OR,공성전을 하거나 점령 길드 정보를 볼 수 있습니다.,You can start a siege or see the guild that holds it.,可进行攻城战或查看占领公会信息。
+WORLD_BASEMENT_F7_FIRST_KILL_REWARD,지하 7층 · 최초 격파 보상,Basement F7 · First kill reward,地下7层 · 首次击破奖励
+WORLD_GO_DOWN_TO_BASEMENT_F7_OF,남부화산 지하 7층으로 들어갑니다. 최초 격파 보상이 큽니다.,Go down to basement F7 of the Southern Volcano. The first kill reward is big.,进入南部火山地下7层。首次击破奖励丰厚。
+WORLD_YOU_CANT_ENTER_YET,아직 입장할 수 없습니다.,You can't enter yet.,还不能进入。
+WORLD_OPENS_AFTER_YOU_CAPTURE_ALL_3,%s 세계 성 3개를 점령하면 열립니다,Opens after you capture all 3 castles of the %s world,占领%s世界的3座城堡后开放
+WORLD_TOWN_GARRISON_LV,%s 마을 주둔 길드원 (Lv.%d),%s town garrison (Lv.%d),%s 村庄驻守成员 (Lv.%d)
+WORLD_GUILD,길드,Guild,公会
+WORLD_MEMBERS,%s 길드원,%s members,%s 成员
+WORLD_TOWNS,소속 마을,Towns,所属村庄
+WORLD_HUNT_LV_DUNGEON_LV,· %s  사냥 Lv.%d–%d / 던전 Lv.%d,· %s  Hunt Lv.%d–%d / Dungeon Lv.%d,· %s  狩猎 Lv.%d–%d / 地下城 Lv.%d
+WORLD_MEMBERS_2,%s%s (%d명)%s,%s%s (%d)%s,%s%s (%d人)%s
+WORLD_IS_READY_TO_SET_OUT,%s 출정 준비,%s is ready to set out,%s 出征准备
+WORLD_YOU_CANT_ENTER,입장할 수 없습니다.,You can't enter.,无法进入。
+SMITH_TAB_ENHANCE,강화,Enhance,强化
+ITEM_RARITY_COMMON,일반,Common,普通
+GUILD_NAV_HOME,길드홈,Home,主页
+GUILD_NAV_PARTY,파티 편성,Parties,队伍编组
+GUILD_NAV_DUTY,파티 업무,Duties,队伍业务
+GUILD_NAV_MEMBERS,길드원,Members,公会成员
+GUILD_NAV_TOWN,마을로,To Town,回村庄
+SIEGE_SHORT_WEST,서문,West,西门
+SIEGE_SHORT_SOUTH,남문,South,南门
+SIEGE_SHORT_EAST,동문,East,东门
+SETTINGS_LANGUAGE,언어,Language,语言

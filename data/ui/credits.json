@@ -36,7 +36,8 @@
     {
       "heading": "Font",
       "lines": [
-        "Noto Sans KR"
+        "Noto Sans KR",
+        "Noto Sans SC"
       ]
     },
     {
@@ -67,7 +68,7 @@
       ]
     },
     {
-      "heading": "Noto Sans KR — SIL Open Font License 1.1",
+      "heading": "Noto Sans KR, Noto Sans SC — SIL Open Font License 1.1",
       "lines": [
         "© 2014-2021 Adobe (http://www.adobe.com/).",
         "Noto is a trademark of Google Inc.",
