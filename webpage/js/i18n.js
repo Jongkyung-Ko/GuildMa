@@ -542,7 +542,32 @@
       "이 브라우저에서는 재생할 수 없어요": "This track can't be played in this browser",
       "일시정지": "Pause",
       "언어 선택": "Choose language",
-      "Play Now": "Play Now"
+      "Play Now": "Play Now",
+      "홍보 영상 보기": "Watch Trailer",
+      "배경 음악 재생": "Play background music",
+      "배경 음악 정지": "Stop background music",
+      "배경 음악 음량": "Background music volume",
+      "홈페이지로": "Homepage",
+      "홍보 영상": "Trailer",
+      "세계 지도": "World Map",
+      "길드 강화": "Strengthen the Guild",
+      "레벨업": "Level Up",
+      "길드전과 공성전": "Guild Wars and Sieges",
+      "Guild Master — 홍보 영상": "Guild Master — Trailer",
+      "Guild Master 홍보 영상과 실제 게임 플레이 장면.": "Guild Master trailer and real gameplay scenes.",
+      "소리와 함께 보기": "Play with sound",
+      "소리 끄기": "Mute",
+      "인간의 세계, 엘프의 세계, 오크의 세계 지도": "Maps of the Human World, Elven World, and Orc World",
+      "마을, 여관 영입, 멤버 정보, 장비 강화": "Town, inn recruitment, member info, and equipment enhancement",
+      "사냥 전투와 레벨업": "Hunting combat and level up",
+      "길드전과 공성전, 성 점령": "Guild war, siege, and castle capture",
+      "길드 마스터가 되어 세계를 제패하라!": "Become a Guild Master and conquer the world!",
+      "세 세계, 아홉 개의 성. 모든 영광을 당신의 길드로!": "Three worlds. Nine castles. Claim the glory for your guild!",
+      "우수한 멤버를 영입하여 길드를 강화하라!": "Recruit outstanding members and strengthen your guild!",
+      "미션과 사냥을 통해 길드 멤버를 레벨업 시켜라!": "Level up guild members through missions and hunts!",
+      "길드전을 통해 거점 마을을 확보하고": "Secure base towns through Guild Wars",
+      "힘을 모아 9개의 성을 점령하라!": "Gather strength and capture the nine castles!",
+      "이제 길드 마스터가 되어라!": "Become the Guild Master"
     },
     zh: {
       "Guild Master — 판타지 길드 운영 RPG": "公会大师 Guild Master — 奇幻公会经营RPG",
@@ -1084,7 +1109,32 @@
       "이 브라우저에서는 재생할 수 없어요": "此浏览器无法播放这首音乐",
       "일시정지": "暂停",
       "언어 선택": "选择语言",
-      "Play Now": "立即游玩"
+      "Play Now": "立即游玩",
+      "홍보 영상 보기": "观看宣传片",
+      "배경 음악 재생": "播放背景音乐",
+      "배경 음악 정지": "停止背景音乐",
+      "배경 음악 음량": "背景音乐音量",
+      "홈페이지로": "返回首页",
+      "홍보 영상": "宣传片",
+      "세계 지도": "世界地图",
+      "길드 강화": "强化公会",
+      "레벨업": "升级",
+      "길드전과 공성전": "公会战与攻城战",
+      "Guild Master 홍보 영상과 실제 게임 플레이 장면.": "公会大师宣传片与真实游戏画面。",
+      "소리와 함께 보기": "开启声音播放",
+      "소리 끄기": "关闭声音",
+      "인간의 세계, 엘프의 세계, 오크의 세계 지도": "人类世界、精灵世界与兽人世界地图",
+      "사냥 전투와 레벨업": "狩猎战斗与升级",
+      "길드전과 공성전, 성 점령": "公会战、攻城战与城堡占领",
+      "길드 마스터가 되어 세계를 제패하라!": "成为公会大师，征服整个世界！",
+      "세 세계, 아홉 개의 성. 모든 영광을 당신의 길드로!": "三个世界，九座城堡，荣耀属于你的公会！",
+      "우수한 멤버를 영입하여 길드를 강화하라!": "招募强大成员，壮大你的公会！",
+      "미션과 사냥을 통해 길드 멤버를 레벨업 시켜라!": "完成任务、外出狩猎，提升公会成员等级！",
+      "길드전을 통해 거점 마을을 확보하고": "通过公会战夺取据点村庄，",
+      "힘을 모아 9개의 성을 점령하라!": "凝聚力量，攻占九座城堡！",
+      "이제 길드 마스터가 되어라!": "成为公会大师！",
+      "Guild Master — 홍보 영상": "公会大师 — 宣传片",
+      "마을, 여관 영입, 멤버 정보, 장비 강화": "村庄、旅馆招募、成员信息与装备强化"
     }
   };
 
@@ -1112,7 +1162,7 @@
   window.GuildI18n = { translate, musicLabel, get language() { return current; } };
 
   // Music controls own their labels because they change with playback state.
-  const dynamic = el => !!el.closest(".track-play, .track-error, [data-lang-switch]");
+  const dynamic = el => !!el.closest(".track-play, .track-error, [data-lang-switch], [data-sound-toggle]");
 
   function bind() {
     const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);

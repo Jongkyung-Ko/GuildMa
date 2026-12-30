@@ -1,0 +1,45 @@
+/* Homepage background music control */
+.bgm-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 2px 6px 2px 2px;
+  border-radius: 2px;
+  flex: none;
+}
+.bgm-toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--gold-bright);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.bgm-toggle:hover { color: #fff; }
+.bgm-toggle[aria-pressed="true"] { color: var(--gold); }
+.bgm-volume {
+  width: 72px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .bgm-control { gap: 4px; padding-right: 4px; }
+  .bgm-volume { width: 52px; }
+  .bgm-toggle { min-width: 26px; min-height: 26px; padding: 3px 4px; font-size: 12px; }
+}
+@media (max-width: 420px) {
+  .bgm-volume { width: 44px; }
+  .nav-actions { gap: 6px; }
+}
+@media (min-width: 981px) {
+  .nav nav { gap: 16px; }
+  .nav nav a { white-space: nowrap; }
+  .bgm-volume { width: 58px; }
+}
