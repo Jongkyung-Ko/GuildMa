@@ -948,6 +948,61 @@ func spawn_shield_goblin(owner: Node) -> void:
 	log_combat(tr("COMBAT_S_SUMMONING_SHIELD_GOBLIN_SUMMONED") % I18n.a(str(owner.get("display_name"))))
 
 
+func proc_gear_summon(owner: Node, summon_item_id: String, duration: float) -> void:
+	## Weapon proc (Demon King blade): one timed summon per wielder. A re-proc while it
+	## is alive refreshes its timer instead of adding a second one.
+	if owner == null or not is_instance_valid(owner) or bool(owner.get("is_dead")):
+		return
+	if phase == Phase.DEFEAT or phase == Phase.VICTORY:
+		return
+	var owner_id := str(owner.get("member_id"))
+	var hold := duration if duration > 0.0 else 15.0
+	for a in _allies:
+		if a == null or not is_instance_valid(a) or bool(a.is_dead):
+			continue
+		if a.has_meta("gear_summon_owner") and str(a.get_meta("gear_summon_owner")) == owner_id and str(a.get("summon_item_id")) == summon_item_id:
+			a.summon_time_left = hold
+			return
+	var item: Dictionary = GameState.get_item(summon_item_id) if GameState else {}
+	if item.is_empty():
+		return
+	var factor := _party_level_factor()
+	var data := {
+		"id": summon_item_id,
+		"summon_item_id": summon_item_id,
+		"summon_kind": _summon_kind(item),
+		"name": "마왕" if summon_item_id == "summon_demon_king" else str(item.get("name", "소환")),
+		"job": str(item.get("summon_job", "dps")),
+		"sub_job": str(item.get("summon_sub_job", "")),
+		"sprite_dir": str(item.get("summon_sprite_dir", "")),
+		"sprite": str(item.get("summon_sprite", "")),
+		"hp": float(item.get("summon_hp", 80)) * factor,
+		"mp": float(item.get("summon_mp", 0)),
+		"atk": float(item.get("summon_atk", 10)) * factor,
+		"matk": float(item.get("summon_matk", 0)) * factor,
+		"def": float(item.get("summon_def", 2)) * factor,
+		"mdef": float(item.get("summon_mdef", item.get("summon_def", 2))) * factor,
+		"move": float(item.get("summon_move", 110)),
+		"attack_range": float(item.get("summon_range", 40)),
+		"attack_interval": float(item.get("summon_interval", 1.0)),
+		"summon_sec": hold,
+	}
+	var actor: Node = ALLY_SCRIPT.new()
+	actor.name = "Summon_gear_%s_%d" % [summon_item_id, _allies.size()]
+	_ally_root.add_child(actor)
+	actor.bind_manager(self)
+	actor.setup_summon(data, balance)
+	actor.set_meta("gear_summon_owner", owner_id)
+	actor.global_position = CombatFieldBounds.clamp_point(owner.global_position + Vector2(40, -20), actor)
+	actor.died.connect(_on_combatant_died)
+	actor.hp_changed.connect(func(_c, _m):
+		if _ui and _ui.has_method("refresh"):
+			_ui.refresh()
+	)
+	_allies.append(actor)
+	log_combat(tr("COMBAT_SUMMONED_LASTS_S") % I18n.a([str(data["name"]), hold]))
+
+
 func _tick_summons(delta: float) -> void:
 	var expired: Array = []
 	for a in _allies:

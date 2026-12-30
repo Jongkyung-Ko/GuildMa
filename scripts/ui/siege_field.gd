@@ -2384,6 +2384,69 @@ func spawn_shield_goblin(owner) -> void:
 	_invalidate_gate_cache()
 
 
+func proc_gear_summon(owner, summon_item_id: String, duration: float) -> void:
+	## Weapon proc (Demon King blade): one timed summon per wielder. A re-proc while it
+	## is alive refreshes its timer instead of adding a second one.
+	if owner == null or not is_instance_valid(owner) or bool(owner.get("is_dead")):
+		return
+	if battle == null or actors == null or str(battle.outcome) != "":
+		return
+	var owner_id := str(owner.get("member_id"))
+	var hold := duration if duration > 0.0 else 15.0
+	for uid in fighters.keys():
+		var f = fighters[uid]
+		if f == null or not is_instance_valid(f) or bool(f.is_dead):
+			continue
+		if f.has_meta("gear_summon_owner") and str(f.get_meta("gear_summon_owner")) == owner_id and str(f.get("summon_item_id")) == summon_item_id:
+			f.summon_time_left = hold
+			return
+	var item: Dictionary = GameState.get_item(summon_item_id) if GameState else {}
+	if item.is_empty():
+		return
+	var factor := _party_level_factor()
+	_summon_seq += 1
+	var uid := "gear_%s_%d" % [summon_item_id, _summon_seq]
+	var data := {
+		"id": summon_item_id,
+		"summon_item_id": summon_item_id,
+		"summon_kind": _summon_kind(item),
+		"name": "마왕" if summon_item_id == "summon_demon_king" else str(item.get("name", "소환")),
+		"job": str(item.get("summon_job", "dps")),
+		"sub_job": str(item.get("summon_sub_job", "")),
+		"sprite_dir": str(item.get("summon_sprite_dir", "")),
+		"sprite": str(item.get("summon_sprite", "")),
+		"hp": float(item.get("summon_hp", 80)) * factor,
+		"mp": float(item.get("summon_mp", 0)),
+		"atk": float(item.get("summon_atk", 10)) * factor,
+		"matk": float(item.get("summon_matk", 0)) * factor,
+		"def": float(item.get("summon_def", 2)) * factor,
+		"mdef": float(item.get("summon_mdef", item.get("summon_def", 2))) * factor,
+		"move": float(item.get("summon_move", 110)),
+		"attack_range": float(item.get("summon_range", 40)),
+		"attack_interval": float(item.get("summon_interval", 1.0)),
+		"summon_sec": hold,
+	}
+	var unit := {
+		"uid": uid,
+		"source_id": "",
+		"name": str(data["name"]),
+		"job": str(data.get("job", "dps")),
+		"summon": true,
+		"summon_data": data,
+		"hp": float(data.get("hp", 80)),
+		"max_hp": float(data.get("hp", 80)),
+	}
+	var gate := str(owner.get("gate_id"))
+	if gate == "":
+		gate = "중문"
+	var fighter = _spawn_summon(uid, unit, gate, _summons.size())
+	if fighter != null:
+		fighter.set_meta("gear_summon_owner", owner_id)
+	fighters[uid] = fighter
+	_summons[uid] = {"unit": unit, "gate": gate, "index": _summons.size()}
+	_invalidate_gate_cache()
+
+
 func _ensure_doors() -> void:
 	if battle == null or actors == null:
 		return

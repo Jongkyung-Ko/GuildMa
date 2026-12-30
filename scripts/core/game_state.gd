@@ -6333,6 +6333,9 @@ func equipment_effects(member: Dictionary) -> Dictionary:
 		"charm_chance": 0.0,
 		"charm_sec": 0.0,
 		"hp_mp_mult": 1.0,
+		"summon_attack_chance": 0.0,
+		"summon_attack_sec": 0.0,
+		"summon_attack_item": "",
 	}
 	var eq: Dictionary = member.get("equipment", {}) if typeof(member.get("equipment", {})) == TYPE_DICTIONARY else {}
 	for slot in ["weapon", "armor", "accessory"]:
@@ -6352,6 +6355,11 @@ func equipment_effects(member: Dictionary) -> Dictionary:
 		out["charm_sec"] = maxf(float(out["charm_sec"]), float(item.get("charm_sec", 0)))
 		if item.has("hp_mp_mult"):
 			out["hp_mp_mult"] = maxf(float(out["hp_mp_mult"]), float(item.get("hp_mp_mult", 1.0)))
+		var proc_chance := float(item.get("summon_attack_chance", 0.0))
+		if proc_chance > float(out["summon_attack_chance"]):
+			out["summon_attack_chance"] = proc_chance
+			out["summon_attack_sec"] = float(item.get("summon_attack_sec", 0.0))
+			out["summon_attack_item"] = str(item.get("summon_attack_item", ""))
 	return out
 
 
