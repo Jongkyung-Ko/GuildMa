@@ -29,6 +29,8 @@ var _assist_focus = null
 var _assist_t: float = 0.0
 var _death_fx_playing: bool = false
 var _death_mat: ShaderMaterial = null
+var _lane_attack: float = 1.0
+var _lane_taken: float = 1.0
 var _allow_flags: int = -1
 var _allow_gate: String = ""
 var _allow_side: String = ""
@@ -129,9 +131,9 @@ func _physics_process(delta: float) -> void:
 		z_index = depth
 	if field != null:
 		field.set_context(self)
-	update_offscreen_visuals()
-	delta = _combat_delta(delta)
-	_sync_anim_speed()
+		if _offscreen_visuals or (field.has_view and not field.live_rect.has_point(position)):
+			update_offscreen_visuals()
+	## A siege always runs at 1x (get_combat_speed), so there is no speed to apply here.
 	_tick_skill_state(delta)
 	_atk_timer = maxf(0.0, _atk_timer - delta)
 	if _hit_lock_t > 0.0:
@@ -161,9 +163,10 @@ func _physics_process(delta: float) -> void:
 	_tick_bomb_flicker(delta)
 	if _sprite and _flash_t <= 0.0 and not bomb_flicker_active() and _sprite.modulate != _tint:
 		_sprite.modulate = _tint
-	_sync_party_buff_fx()
-	_tick_party_buff_fx(delta)
-	_boost_party_buff_sparkles()
+	if _party_buff_mat != null or not _buffs.is_empty() or is_summon or team != Team.ALLY:
+		_sync_party_buff_fx()
+		_tick_party_buff_fx(delta)
+		_boost_party_buff_sparkles()
 	if _is_attacking():
 		_attack_elapsed += delta
 		var anim_dead := false
@@ -292,15 +295,13 @@ func _physics_process(delta: float) -> void:
 func _combat_on() -> bool:
 	if field == null:
 		return false
-	return bool(field.is_combat_active())
+	return field.is_combat_active()
 
 
 func _breached() -> bool:
 	if field == null:
 		return false
-	if Zones.is_tower(gate_id):
-		return bool(field.any_gate_breached())
-	return bool(field.is_breached(gate_id))
+	return field.is_breached(gate_id)
 
 
 func _can_enter_tower() -> bool:
@@ -340,8 +341,9 @@ func _should_break_gate() -> bool:
 func _allowed() -> Array:
 	var engaged := _combat_on()
 	var breached := _breached()
-	var side := "lord" if siege_side == "lord" else siege_side
-	var can_tower := _can_enter_tower()
+	var side := siege_side
+	## Same rule as _can_enter_tower, without asking for the breach again.
+	var can_tower := field != null and (supporting_tower or gate_id == Zones.TOWER or (side != "def" and breached))
 	var flags := (1 if engaged else 0) | (2 if breached else 0) | (4 if can_tower else 0)
 	if flags != _allow_flags or gate_id != _allow_gate or side != _allow_side:
 		_allow_flags = flags
@@ -360,10 +362,7 @@ func update_offscreen_visuals() -> void:
 		return
 	var offscreen := false
 	if field != null and is_instance_valid(field):
-		var view = field.get("view_rect")
-		if view is Rect2 and (view as Rect2).size.x > 1.0:
-			## Include a margin for tall sprites and effects near the edge.
-			offscreen = not (view as Rect2).grow(220.0).has_point(position)
+		offscreen = field.has_view and not field.live_rect.has_point(position)
 	if offscreen == _offscreen_visuals:
 		if offscreen and _sprite != null and not _is_attacking():
 			_pause_offscreen_loop()
@@ -447,8 +446,9 @@ func _boost_party_buff_sparkles() -> void:
 func _apply_lane_buffs() -> void:
 	if field == null:
 		return
-	var mul := float(field.attack_mul_for(self))
-	var taken := float(field.taken_mul_for(self))
+	field.apply_lane_multipliers(self)
+	var mul := _lane_attack
+	var taken := _lane_taken
 	var atk_b := 0.0
 	var matk_b := 0.0
 	var def_b := 0.0
@@ -553,7 +553,8 @@ var _previous_assist = null
 func _pick_foe():
 	if field == null or not _combat_on():
 		return null
-	var assist = _resolve_assist_target()
+	## Attackers cannot reach anyone behind a closed gate, so no assist call applies to them.
+	var assist = _resolve_assist_target() if siege_side == "def" or _breached() else null
 	if _previous_assist != null:
 		if not is_instance_valid(_previous_assist) or _previous_assist.is_dead:
 			_foe_timer = 0.0
@@ -603,6 +604,9 @@ func _search_foe():
 	var best = null
 	var best_score := -INF
 	var gate_under_attack: bool = field != null and bool(field.is_gate_under_attack(gate_id))
+	## A closed gate leaves attackers no one to fight, so skip the whole search.
+	if siege_side != "def" and not _breached():
+		return null
 	for other in field.combat_peers(self):
 		if other == self or other.is_dead:
 			continue
@@ -994,8 +998,7 @@ func _door_approach(door: Vector2) -> Vector2:
 var _name_shift: float = 0.0
 var _cached_name_width: float = -1.0
 var _cached_name_text: String = ""
-var _cached_name_size: int = -1
-var _cached_name_font: Font = null
+var _cached_name_lang: String = ""
 var _previous_name_offset := Vector2.ZERO
 var _has_previous_name_offset: bool = false
 

@@ -44,23 +44,25 @@ func _process(delta: float) -> void:
 			_placement_step += 1
 			if siege_field != null and is_instance_valid(siege_field):
 				siege_field.place_damage_number(self, _text, _font_size)
-		if _life > _duration * 0.55:
-			self_modulate.a = clampf(1.0 - ((_life - _duration * 0.55) / (_duration * 0.45)), 0.0, 1.0)
+		_fade()
 		return
 	if siege_field != null and is_instance_valid(siege_field):
 		siege_field.place_damage_number(self, _text, _font_size)
-	queue_redraw()
+	_fade()
 	if _life >= _duration:
 		queue_free()
 
 
+func _fade() -> void:
+	## Fade the drawn text as a whole, so the outline is not drawn again every frame.
+	if _life > _duration * 0.55:
+		self_modulate.a = clampf(1.0 - ((_life - _duration * 0.55) / (_duration * 0.45)), 0.0, 1.0)
+
+
 func _draw() -> void:
-	var alpha := 1.0
 	var pooled := siege_pool != null and is_instance_valid(siege_pool)
-	if not pooled and _life > _duration * 0.55:
-		alpha = 1.0 - ((_life - _duration * 0.55) / (_duration * 0.45))
-	var col := Color(_color.r, _color.g, _color.b, alpha)
-	var outline := Color(0.05, 0.05, 0.08, alpha * 0.95)
+	var col := Color(_color.r, _color.g, _color.b, 1.0)
+	var outline := Color(0.05, 0.05, 0.08, 0.95)
 	var font: Font = ThemeDB.fallback_font
 	if pooled and _cached_font != null:
 		font = _cached_font

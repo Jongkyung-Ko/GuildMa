@@ -52,7 +52,15 @@ var _attack_cache: Dictionary = {}
 var _door_sig: Dictionary = {}
 ## Gates whose collapse effect has already been announced this battle.
 var _breach_announced: Dictionary = {}
-var view_rect := Rect2()
+var view_rect := Rect2():
+	set(value):
+		view_rect = value
+		has_view = value.size.x > 1.0
+		live_rect = value.grow(OFFSCREEN_MARGIN)
+## Fighters outside this area run without idle animation. The margin covers tall sprites and effects.
+const OFFSCREEN_MARGIN := 220.0
+var live_rect := Rect2().grow(OFFSCREEN_MARGIN)
+var has_view: bool = false
 var zoom_controls_rect := Rect2()
 var _plate_sig := ""
 var show_nameplates: bool = true
@@ -101,6 +109,10 @@ var _sync_revision: int = 0
 var _sync_saved_revision: int = -1
 ## gate/engine id -> last dust msec (throttle overlapping puffs).
 var _dust_at: Dictionary = {}
+## Finished hit puffs waiting for reuse.
+var _dust_free: Array = []
+## A puff grows to about this far from its center.
+const DUST_REACH := 320.0
 var _tower_collapsed: bool = false
 
 
@@ -160,7 +172,7 @@ func get_opponents(_team) -> Array:
 func is_breached(gate: String) -> bool:
 	if battle == null:
 		return false
-	if Zones.is_tower(gate):
+	if gate == Zones.TOWER:
 		return any_gate_breached()
 	return float(battle.gate_hp.get(gate, 1.0)) <= 0.0
 
@@ -218,28 +230,47 @@ func _def_lord_supports(fighter) -> bool:
 
 
 func attack_mul_for(fighter) -> float:
+	return _attack_mul(fighter, _aura_for(fighter))
+
+
+func taken_mul_for(fighter) -> float:
+	return _taken_mul(fighter, _aura_for(fighter))
+
+
+func _aura_for(fighter) -> bool:
+	return _def_lord_supports(fighter) if fighter.siege_side == "def" else _lord_supports(fighter)
+
+
+func apply_lane_multipliers(fighter) -> void:
+	## Both multipliers read the same lord aura, so check it once.
+	var aura := _aura_for(fighter)
+	fighter._lane_attack = _attack_mul(fighter, aura)
+	fighter._lane_taken = _taken_mul(fighter, aura)
+
+
+func _attack_mul(fighter, aura: bool) -> float:
 	var mul := 1.0
 	if str(fighter.siege_side) == "def":
 		## Defending lord aura: reinforce the gate they stand on.
-		if _def_lord_supports(fighter):
+		if aura:
 			mul *= 1.2
 		return mul
 	if bool(buffs.get("atk", {}).get("active", false)):
 		mul *= 1.15
-	if _lord_supports(fighter):
+	if aura:
 		mul *= 1.25
 	return mul
 
 
-func taken_mul_for(fighter) -> float:
+func _taken_mul(fighter, aura: bool) -> float:
 	var taken := 1.0
 	if str(fighter.siege_side) == "def":
-		if _def_lord_supports(fighter):
+		if aura:
 			taken *= 0.88
 		return taken
 	if bool(buffs.get("def", {}).get("active", false)):
 		taken *= 0.9
-	if _lord_supports(fighter):
+	if aura:
 		taken *= 0.85
 	## Siege tower (and similar) engines lower ally damage taken on that gate.
 	for eng in _engines:
@@ -574,7 +605,10 @@ func _invalidate_gate_cache() -> void:
 
 func update_offscreen_visuals() -> void:
 	for f in fighters.values():
-		if f != null and is_instance_valid(f) and f is FighterScript and not f.is_dead:
+		if f == null or not is_instance_valid(f) or not (f is FighterScript) or f.is_dead:
+			continue
+		## Fighters that were and stay on screen have nothing to update.
+		if f._offscreen_visuals or (has_view and not live_rect.has_point(f.position)):
 			f.update_offscreen_visuals()
 
 
@@ -601,18 +635,22 @@ func separate_fighters() -> void:
 	## fighter keeps at most SEP_STEP of that correction so a crowd does not snap.
 	if _gate_cache_dirty:
 		_rebuild_gate_cache()
-	var gap: float = FighterScript.BODY_GAP
-	var iters: int = FIELD_SEPARATION_ITERS
+	## Positions are worked on as plain values. A node is moved once, after the pass:
+	## moving it for every pair would also move all of its sprites and labels each time.
 	var units: Array = []
+	var at := PackedVector2Array()
+	var gates: Array = []
+	var lanes: Array = []
 	var interior: Array[bool] = []
-	var before: Dictionary = {}
 	var breached := any_gate_breached()
 	for gate in _gate_cache.keys():
 		for f in _gate_cache[gate]:
 			if f == null or not is_instance_valid(f) or bool(f.is_dead):
 				continue
 			units.append(f)
-			before[f] = f.position
+			at.append(f.position)
+			gates.append(f.gate_id)
+			lanes.append(f._allowed())
 			interior.append(breached and (
 				Zones.in_interior_link(f.position)
 				or Zones.is_tower(str(f.gate_id))
@@ -621,15 +659,19 @@ func separate_fighters() -> void:
 	var count := units.size()
 	if count < 2:
 		return
+	var before := at.duplicate()
+	var gap: float = FighterScript.BODY_GAP
+	var gap_sq := gap * gap
+	var center_inside: Rect2 = Zones.of("중문").inside
 	var cell_size := maxf(SEP_CELL, gap)
 	var grid: Dictionary = _sep_grid
 	var cells: Array[Vector2i] = []
 	cells.resize(count)
-	for _iter in iters:
+	for _iter in FIELD_SEPARATION_ITERS:
 		for bucket in grid.values():
 			(bucket as Array).clear()
 		for i in count:
-			var p: Vector2 = units[i].position
+			var p := at[i]
 			var cell := Vector2i(floori(p.x / cell_size), floori(p.y / cell_size))
 			cells[i] = cell
 			var bucket = grid.get(cell)
@@ -639,7 +681,6 @@ func separate_fighters() -> void:
 				grid[cell] = [i]
 		var moved := false
 		for i in count:
-			var a = units[i]
 			var cell := cells[i]
 			for offset in SEP_NEIGHBORS:
 				var neighbors = grid.get(cell + offset)
@@ -648,87 +689,72 @@ func separate_fighters() -> void:
 				for j in neighbors:
 					if offset == Vector2i.ZERO and j <= i:
 						continue
-					var b = units[j]
-					var delta_pos: Vector2 = a.position - b.position
-					if absf(delta_pos.x) >= 78.0 or absf(delta_pos.y) >= 96.0:
+					var lo: int = i if i < j else j
+					var hi: int = j if i < j else i
+					var away := at[lo] - at[hi]
+					if absf(away.x) >= 78.0 or absf(away.y) >= 96.0:
+						continue
+					var dist_sq := away.length_squared()
+					if dist_sq >= gap_sq and (away.x * away.x) / (78.0 * 78.0) + (away.y * away.y) / (96.0 * 96.0) >= 1.0:
 						continue
 					## Units from different gates share the plaza once a door is open.
-					if a.gate_id != b.gate_id and not (interior[i] and interior[j]):
+					if gates[lo] != gates[hi] and not (interior[lo] and interior[hi]):
 						continue
-					var corrected := false
-					if i < j:
-						corrected = _separate_pair(a, b, gap)
-					else:
-						corrected = _separate_pair(b, a, gap)
-					if corrected:
+					## Tower sprites are taller than they are wide; separate them vertically as well.
+					if (
+						(center_inside.has_point(at[lo]) or Zones.in_interior_link(at[lo]))
+						and (center_inside.has_point(at[hi]) or Zones.in_interior_link(at[hi]))
+					):
+						var radii := Vector2(78.0, 96.0)
+						var normalized := away / radii
+						var length := normalized.length()
+						if length >= 1.0:
+							continue
+						if length < 0.001:
+							normalized = Vector2(1.0, 0.0) if _spawned_before(units[lo], units[hi]) else Vector2(-1.0, 0.0)
+							length = 0.0
+						var correction := normalized.normalized() * (1.0 - length) * radii
+						var lo_start := at[lo]
+						at[lo] = Zones.clamp_point(lo_start + correction * 0.5, lanes[lo])
+						at[hi] = Zones.clamp_point(at[hi] - (correction - (at[lo] - lo_start)), lanes[hi])
 						moved = true
+						continue
+					if dist_sq >= gap_sq:
+						continue
+					var dist := sqrt(dist_sq)
+					if dist < 0.05:
+						var sign := 1.0 if units[lo]._crowd_index() >= units[hi]._crowd_index() else -1.0
+						away = Vector2(sign, sign * 0.65)
+						dist = away.length()
+					var dir := away / dist
+					var need := gap - dist
+					var lo_before := at[lo]
+					at[lo] = Zones.clamp_point(lo_before + dir * (need * 0.5), lanes[lo])
+					var shifted := at[lo].distance_to(lo_before)
+					var rest := maxf(0.0, need * 0.5 + (need * 0.5 - shifted))
+					at[hi] = Zones.clamp_point(at[hi] - dir * rest, lanes[hi])
+					moved = true
 		if not moved:
 			break
-	## The interior previously received both a gate pass and a shared pass.
-	_cap_separation(units, before, interior)
+	## Each fighter keeps only a short step of the correction, so a crowd does not snap.
+	for i in count:
+		var start := before[i]
+		var moved_by := at[i] - start
+		var dist := moved_by.length()
+		if dist > 0.001:
+			var limit := 6.0 if Zones.in_interior_link(start) or center_inside.has_point(start) else SEP_STEP
+			## The interior previously received both a gate pass and a shared pass.
+			if interior[i]:
+				limit *= 2.0
+			limit *= _separation_scale
+			if dist > limit:
+				at[i] = Zones.clamp_point(start + moved_by * (limit / dist), lanes[i])
+		if at[i] != start:
+			units[i].position = at[i]
 
 
-func _cap_separation(units: Array, before: Dictionary, interior: Array[bool] = []) -> void:
-	var center_inside: Rect2 = Zones.of("중문").inside
-	for i in units.size():
-		var f = units[i]
-		var start: Vector2 = before[f]
-		var moved: Vector2 = f.position - start
-		var dist := moved.length()
-		if dist <= 0.001:
-			continue
-		var limit := 6.0 if Zones.in_interior_link(start) or center_inside.has_point(start) else SEP_STEP
-		if not interior.is_empty() and interior[i]:
-			limit *= 2.0
-		limit *= _separation_scale
-		if dist <= limit or dist <= 0.001:
-			continue
-		f.position = Zones.clamp_point(start + moved * (limit / dist), f._allowed())
-
-
-func _separate_pair(a, b, gap: float) -> bool:
-	var away: Vector2 = a.position - b.position
-	## Reject distant pairs before checking which battlefield area contains them.
-	if absf(away.x) >= maxf(78.0, gap) or absf(away.y) >= maxf(96.0, gap):
-		return false
-	if away.length_squared() >= gap * gap and (away.x * away.x) / (78.0 * 78.0) + (away.y * away.y) / (96.0 * 96.0) >= 1.0:
-		return false
-	## Tower sprites are taller than they are wide; separate them vertically as well.
-	var center_inside: Rect2 = Zones.of("중문").inside
-	var a_inner: bool = Zones.in_interior_link(a.position) or center_inside.has_point(a.position)
-	var b_inner: bool = Zones.in_interior_link(b.position) or center_inside.has_point(b.position)
-	if a_inner and b_inner:
-		var radii := Vector2(78.0, 96.0)
-		var normalized := away / radii
-		var length := normalized.length()
-		if length >= 1.0:
-			return false
-		if length < 0.001:
-			normalized = Vector2(1.0, 0.0) if a.get_instance_id() < b.get_instance_id() else Vector2(-1.0, 0.0)
-			length = 0.0
-		var direction := normalized.normalized()
-		var correction := direction * (1.0 - length) * radii
-		var a_start: Vector2 = a.position
-		a.position = Zones.clamp_point(a.position + correction * 0.5, a._allowed())
-		var a_moved: Vector2 = a.position - a_start
-		b.position = Zones.clamp_point(b.position - (correction - a_moved), b._allowed())
-		return true
-	var dist_sq := away.length_squared()
-	if dist_sq >= gap * gap:
-		return false
-	var dist := sqrt(dist_sq)
-	if dist < 0.05:
-		var sign := 1.0 if a._crowd_index() >= b._crowd_index() else -1.0
-		away = Vector2(sign, sign * 0.65)
-		dist = away.length()
-	var dir := away / dist
-	var need := gap - dist
-	var a_before: Vector2 = a.position
-	a.position = Zones.clamp_point(a.position + dir * (need * 0.5), a._allowed())
-	var shifted: float = a.position.distance_to(a_before)
-	var rest := maxf(0.0, need * 0.5 + (need * 0.5 - shifted))
-	b.position = Zones.clamp_point(b.position - dir * rest, b._allowed())
-	return true
+func _spawned_before(a, b) -> bool:
+	return a.get_instance_id() < b.get_instance_id()
 
 
 func living_allies() -> Array:
@@ -1198,10 +1224,23 @@ func spawn_structure_dust(pos: Vector2, key: String = "") -> void:
 		if int(_dust_at.get(key, 0)) + 110 > now:
 			return
 		_dust_at[key] = now
-	var fx: Node2D = BreachFxScript.new()
-	fx.mode = "dust"
-	fx.name = "HitDust_%d" % Time.get_ticks_msec()
-	actors.add_child(fx)
+	if view_rect.size.x > 1.0 and not view_rect.grow(DUST_REACH).has_point(pos):
+		return
+	var fx: Node2D = null
+	while fx == null and not _dust_free.is_empty():
+		var idle = _dust_free.pop_back()
+		if is_instance_valid(idle) and not idle.is_queued_for_deletion():
+			fx = idle
+	if fx != null:
+		fx.restart()
+		## Newer puffs draw above older ones, as when each hit added a node.
+		actors.move_child(fx, -1)
+	else:
+		fx = BreachFxScript.new()
+		fx.mode = "dust"
+		fx.pool = _dust_free
+		fx.name = "HitDust_%d" % Time.get_ticks_msec()
+		actors.add_child(fx)
 	fx.position = pos
 	fx.scale = Vector2(1.55, 1.55)
 	fx.z_as_relative = false
@@ -1901,27 +1940,19 @@ func _name_width(fighter) -> float:
 	var label = fighter.get("_name_label")
 	if label == null:
 		return 220.0
+	var raw := str(label.text)
+	if fighter is FighterScript and fighter._cached_name_width >= 0.0 and fighter._cached_name_text == raw and fighter._cached_name_lang == I18n.current():
+		return fighter._cached_name_width
 	var font: Font = label.get_theme_font("font")
 	if font == null:
 		return 220.0
 	var fs: int = label.get_theme_font_size("font_size")
-	var text := I18n.t(str(label.text))
+	var measured := maxf(60.0, font.get_string_size(I18n.t(raw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0)
 	if fighter is FighterScript:
-		if (
-			fighter._cached_name_width >= 0.0
-			and fighter._cached_name_text == text
-			and fighter._cached_name_size == fs
-			and fighter._cached_name_font == font
-		):
-			return fighter._cached_name_width
-		var measured := maxf(60.0, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0)
 		fighter._cached_name_width = measured
-		fighter._cached_name_text = text
-		fighter._cached_name_size = fs
-		fighter._cached_name_font = font
-		return measured
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	return maxf(60.0, w + 8.0)
+		fighter._cached_name_text = raw
+		fighter._cached_name_lang = I18n.current()
+	return measured
 
 
 func _name_shift_into_view(fighter) -> float:

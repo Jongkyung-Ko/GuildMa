@@ -22,7 +22,11 @@ func add_member(m: Dictionary) -> void:
 		_add("cast:%s:%s" % [sid, dir], func(): SkillCatalogScript.combat_cast(sid, dir))
 		var fx := str(SkillCatalogScript.get_skill(sid).get("fx", ""))
 		if fx != "":
-			_add("fx:%s" % fx, func(): SpriteFactory.vfx_frames(fx))
+			add_fx(fx)
+
+
+func add_fx(kind: String) -> void:
+	_add("fx:%s" % kind, func(): SpriteFactory.vfx_frames(kind))
 
 
 func add_face(m: Dictionary) -> void:
