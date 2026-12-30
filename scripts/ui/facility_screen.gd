@@ -37,6 +37,10 @@ const INTERIOR := {
 const WorkshopPanelScript := preload("res://scripts/ui/workshop_panel.gd")
 const WarehousePanelScript := preload("res://scripts/ui/warehouse_panel.gd")
 
+## What the player picked in a trade panel. A language change builds the panel again.
+const PANEL_STATE := ["mode", "category", "selected_id", "selected_enhance", "selected_sockets", "selected_gem_id",
+	"selected_socket_slot", "buy_qty", "member_id", "focus_slot"]
+
 var facility_id: String = "guild"
 var _content: VBoxContainer
 var _toast: Label
@@ -49,6 +53,7 @@ var _right_scroll: ScrollContainer
 var _trade_mode: bool = false
 var _inn_mode: bool = false
 var _training_sig: String = ""
+var _lang := ""
 
 
 func _ready() -> void:
@@ -59,7 +64,47 @@ func _ready() -> void:
 	_rebuild_content()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _toast != null:
+		_rebuild.call_deferred()
+
+
+## Build the open facility again in the new language and keep what the player had selected.
+func _rebuild() -> void:
+	var panel := _open_panel()
+	while panel != null and (panel.get("_busy") == true or panel.get("_crafting") == true):
+		await get_tree().process_frame ## Let a running forge or craft finish first.
+		panel = _open_panel()
+	if not is_inside_tree() or _lang == I18n.current():
+		return
+	var kept := {}
+	if panel != null:
+		for key in PANEL_STATE:
+			if key in panel:
+				kept[key] = panel.get(key)
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_trade_mode = false
+	_inn_mode = false
+	_training_sig = ""
+	_build_shell()
+	_rebuild_content()
+	panel = _open_panel()
+	if panel != null and not kept.is_empty():
+		for key in kept:
+			panel.set(key, kept[key])
+		panel.call("_refresh")
+
+
+func _open_panel() -> Control:
+	if not _trade_mode or _main_box.get_child_count() == 0:
+		return null
+	return _main_box.get_child(0) as Control
+
+
 func _build_shell() -> void:
+	_lang = I18n.current()
 	var bg := ColorRect.new()
 	bg.color = Color(0.07, 0.08, 0.12)
 	bg.set_anchors_preset(PRESET_FULL_RECT)

@@ -73,15 +73,15 @@ func _ready() -> void:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	panel.add_child(root)
-	root.add_child(UIStyle.label(tr("SIEGE_DEPLOY_TROOPS_UP_TO_10_PER"), 18, UIStyle.GOLD_BRIGHT))
-	root.add_child(UIStyle.label(tr("SIEGE_NAME_JOB_CP_PLACED_MEMBERS_SHOW"), 12, UIStyle.TEXT_DIM))
+	root.add_child(UIStyle.label("SIEGE_DEPLOY_TROOPS_UP_TO_10_PER", 18, UIStyle.GOLD_BRIGHT))
+	root.add_child(UIStyle.label("SIEGE_NAME_JOB_CP_PLACED_MEMBERS_SHOW", 12, UIStyle.TEXT_DIM))
 
 	var gates := HBoxContainer.new()
 	gates.add_theme_constant_override("separation", 8)
 	root.add_child(gates)
 	for g in GATES:
 		var b := Button.new()
-		b.text = SiegeZones.display_name(g)
+		b.text = SiegeZones.name_key(g)
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(120, 36)
 		UIStyle.apply_button(b)
@@ -92,15 +92,15 @@ func _ready() -> void:
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 8)
 	root.add_child(tools)
-	tools.add_child(UIStyle.label(tr("SIEGE_JOB"), 12))
+	tools.add_child(UIStyle.label("SIEGE_JOB", 12))
 	for job_id in JOB_FILTERS:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(44, 36)
 		if str(job_id) == "":
-			b.text = tr("COMMON_ALL_2")
-			b.tooltip_text = tr("COMMON_ALL_2")
+			b.text = "COMMON_ALL_2"
+			b.tooltip_text = "COMMON_ALL_2"
 		else:
 			var tex := _job_tex(str(JOB_ICON.get(job_id, "")))
 			if tex != null:
@@ -114,24 +114,24 @@ func _ready() -> void:
 		_filter_btns[jid] = b
 		tools.add_child(b)
 	_style_filter_buttons()
-	tools.add_child(UIStyle.label(tr("COMMON_SORT"), 12))
+	tools.add_child(UIStyle.label("COMMON_SORT", 12))
 	var sort_opt := OptionButton.new()
 	sort_opt.add_item("CP")
-	sort_opt.add_item(tr("COMMON_LEVEL"))
-	sort_opt.add_item(tr("SIEGE_NAME"))
+	sort_opt.add_item("COMMON_LEVEL")
+	sort_opt.add_item("SIEGE_NAME")
 	sort_opt.item_selected.connect(func(idx: int):
 		_sort = ["cp", "level", "name"][idx]
 		_rebuild()
 	)
 	tools.add_child(sort_opt)
 	var auto := Button.new()
-	auto.text = tr("SIEGE_AUTO_PLACE")
+	auto.text = "SIEGE_AUTO_PLACE"
 	auto.custom_minimum_size = Vector2(140, 36)
 	UIStyle.apply_button(auto)
 	auto.pressed.connect(_on_auto)
 	tools.add_child(auto)
 	var close_b := Button.new()
-	close_b.text = tr("COMMON_CLOSE")
+	close_b.text = "COMMON_CLOSE"
 	UIStyle.apply_button(close_b)
 	close_b.pressed.connect(func(): visible = false)
 	tools.add_child(close_b)
@@ -148,7 +148,7 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_list)
 	var start_b := Button.new()
-	start_b.text = tr("COMMON_START_BATTLE")
+	start_b.text = "COMMON_START_BATTLE"
 	start_b.custom_minimum_size = Vector2(180, 40)
 	UIStyle.apply_button(start_b)
 	start_b.pressed.connect(func():
@@ -288,14 +288,14 @@ func _row(m: Dictionary) -> Control:
 		b.text = "빈사"
 		b.disabled = true
 	elif mining:
-		b.text = tr("COMMON_MINE")
+		b.text = "COMMON_MINE"
 		b.disabled = true
 	elif assigned == _gate:
-		b.text = tr("COMMON_REMOVE")
+		b.text = "COMMON_REMOVE"
 	elif assigned != "":
 		b.text = tr("SIEGE_TO") % I18n.a(SiegeZones.display_name(_gate))
 	else:
-		b.text = tr("SIEGE_PLACE")
+		b.text = "SIEGE_PLACE"
 	b.custom_minimum_size = Vector2(110, 32)
 	UIStyle.apply_button(b)
 	if not down and not mining:

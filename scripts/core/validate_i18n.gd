@@ -46,6 +46,7 @@ func _run() -> void:
 	_check("data names inside a format", "%s x%d" % I18n.a(["마석", 3]) == "Mana Stone x3")
 
 	await _check_siege()
+	await _check_open_screens()
 
 	var font: Font = root.get_node("UIStyle").draw_font()
 	var missing := ""
@@ -81,7 +82,85 @@ func _check_siege() -> void:
 	_check("siege texts follow the language", _has(siege, "Start Battle") and _has(siege, "Lord Support"))
 	var left := _korean(siege)
 	_check("no Korean left in the siege %s" % ", ".join(left), left.is_empty())
+	## The next switch starts from English, and some English words are also data names.
+	siege._open_settings()
+	await _wait()
+	await _press(siege._settings_overlay, "Lang_zh_CN")
+	siege.close_settings_overlay()
+	await _wait()
+	_check("siege goes from English to Chinese", _has(siege, "前进攻击") and _has(siege, "后方指挥") and _has(siege, "西门") \
+		and _has(siege, "南门") and _has(siege, "东门") and _has(siege, "塔"))
+	left = _foreign(siege)
+	_check("no Korean or English left in the siege %s" % ", ".join(left), left.is_empty())
 	siege.free()
+
+
+## Every screen stays open while the language changes: Korean, English, Chinese, Korean.
+func _check_open_screens() -> void:
+	I18n.choose("ko")
+	root.get_node("GameState").new_game(1)
+	root.set_meta("village_town_id", "elderwood")
+	root.set_meta("facility_id", "shop")
+	root.set_meta("guildwar_village_id", "moonshadow")
+	for row in [
+		["town", "res://scenes/town/town.tscn", "Shop", "商店"],
+		["guild hall", "res://scenes/facilities/guild_hall.tscn", "Parties", "队伍编组"],
+		["guild hall duties", "res://scenes/facilities/guild_hall.tscn", "Duties", "队伍业务"],
+		["guild hall members", "res://scenes/facilities/guild_hall.tscn", "Members", "公会成员"],
+		["guild hall party setup", "res://scenes/facilities/guild_hall.tscn", "Parties", "队伍编组"],
+		["shop", "res://scenes/facilities/facility.tscn", "Weapon", "武器"],
+		["world map", "res://scenes/world_map/world_map.tscn", "Settings", "设置"],
+		["guild war", "res://scenes/guildwar/guildwar.tscn", "Go Back", "返回"],
+	]:
+		var scene := await _open(row[1])
+		var page: String = {"guild hall duties": "duty", "guild hall members": "stats", "guild hall party setup": "party"}.get(row[0], "")
+		if page != "":
+			scene._set_mode(page)
+			await _wait()
+		if row[0] == "shop":
+			scene._open_panel().category = "weapon"
+			scene._open_panel()._refresh()
+		var before := _seen(scene)
+		await _switch("en")
+		var left := _korean(scene)
+		_check("%s switches to English %s" % [row[0], ", ".join(left)], _has(scene, row[2]) and left.is_empty())
+		await _switch("zh_CN")
+		left = _foreign(scene)
+		_check("%s switches to Chinese %s" % [row[0], ", ".join(left)], _has(scene, row[3]) and left.is_empty())
+		if row[0] == "shop":
+			_check("shop keeps the open category", scene._open_panel().category == "weapon")
+		await _switch("ko")
+		_check("%s comes back to Korean" % row[0], _same(before, _seen(scene)))
+		scene.free()
+	I18n.choose("en")
+
+
+func _switch(lang: String) -> void:
+	I18n.choose(lang)
+	await _wait()
+	await _wait()
+
+
+## Order can differ after a rebuild; the texts may not. The game clock may tick.
+func _same(a: PackedStringArray, b: PackedStringArray) -> bool:
+	for text in b:
+		if not a.has(text):
+			print("  new text: ", text)
+	for text in a:
+		if not b.has(text):
+			print("  lost text: ", text)
+	a.sort()
+	b.sort()
+	return a == b
+
+
+## What the player sees, without the clock.
+func _seen(node: Node) -> PackedStringArray:
+	var clock := RegEx.create_from_string("\\d+:\\d+")
+	var out: PackedStringArray = []
+	for text in _shown(node, true):
+		out.append(clock.sub(text, "", true))
+	return out
 
 
 func _open(path: String) -> Node:
@@ -101,12 +180,14 @@ func _press(scene: Node, button: String) -> void:
 	await _wait()
 
 
-func _shown(node: Node) -> PackedStringArray:
+func _shown(node: Node, only_visible := false) -> PackedStringArray:
 	var out: PackedStringArray = []
+	if only_visible and (node is CanvasItem or node is Window) and not node.visible:
+		return out
 	if (node is Label or node is Button) and not str(node.name).begins_with("Lang_"):
 		out.append(node.atr(node.text))
 	for child in node.get_children(true):
-		out.append_array(_shown(child))
+		out.append_array(_shown(child, only_visible))
 	return out
 
 
@@ -122,6 +203,24 @@ func _korean(scene: Node) -> PackedStringArray:
 				out.append(text)
 				break
 	return out
+
+
+## Texts that should be Chinese but show Korean, or an English text that has a Chinese version.
+func _foreign(scene: Node) -> PackedStringArray:
+	var out := _korean(scene)
+	var shown := _shown(scene, true)
+	for table in ["strings", "data"]:
+		var en := load("res://data/i18n/%s.en.translation" % table) as Translation
+		var zh := load("res://data/i18n/%s.zh_CN.translation" % table) as Translation
+		for key in en.get_message_list():
+			var english := String(en.get_message(key))
+			if english != String(zh.get_message(key)) and not out.has(english) and _has_letter(english) and shown.has(english):
+				out.append(english)
+	return out
+
+
+func _has_letter(text: String) -> bool:
+	return text.to_lower() != text.to_upper()
 
 
 func _check(what: String, ok: bool) -> void:

@@ -54,7 +54,12 @@ static func gates() -> PackedStringArray:
 
 
 static func display_name(gate: String) -> String:
-	return I18n.t("SIEGE_SOUTH_GATE") if gate == "중문" else I18n.t(gate)
+	return I18n.t(name_key(gate))
+
+
+## For texts that stay on screen: the control translates the key in any language.
+static func name_key(gate: String) -> String:
+	return "SIEGE_SOUTH_GATE" if gate == "중문" else gate
 
 
 static func is_tower(gate: String) -> bool:

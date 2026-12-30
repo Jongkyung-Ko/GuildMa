@@ -27,6 +27,7 @@ var _pick_buttons: Dictionary = {}
 var _start_btn: Button = null
 var _hint: Label = null
 var _dialog: Control = null
+var _starting := false
 
 
 func _ready() -> void:
@@ -163,6 +164,7 @@ func start_battle() -> void:
 	for row in _rows: ## Rows keep the lord's party first.
 		if picked.has(row.id):
 			parties.append({"members": row.members, "label": row.label})
+	_starting = true
 	_start_btn.disabled = true
 	for pid in _pick_buttons:
 		_pick_buttons[pid].disabled = true
@@ -250,7 +252,23 @@ func _fit_ground() -> void:
 	ground.size = art * k
 
 
+## Before the battle the party screen is built again with the same picks. In battle the HUD repaints.
+func _retranslate() -> void:
+	if hud != null:
+		hud.refresh()
+		return
+	if _setup_layer == null or _starting:
+		return
+	_setup_layer.free()
+	_pick_buttons.clear()
+	_rows = GuildwarSetup.player_party_rows(GameState)
+	_build_setup()
+	move_child(_setup_layer, 0)
+
+
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and (_setup_layer != null or hud != null):
+		_retranslate.call_deferred()
 	if what == NOTIFICATION_RESIZED and speech != null:
 		_fit_ground()
 		field.rect = _field_rect()

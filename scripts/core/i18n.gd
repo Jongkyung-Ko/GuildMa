@@ -78,11 +78,12 @@ static func with_english(ko_name: String, sep: String = "  ") -> String:
 	return "%s%s(%s)" % [shown, sep, english]
 
 
-## For a screen that must keep running (a siege behind the settings): swap every fixed
-## text under node from the previous language to the current one. Live values are redrawn by the screen.
+## For a screen that must keep running (a siege behind the settings). Texts set as a key follow the
+## language by themselves. This swaps the finished texts under node: the text in the previous
+## language is looked up as a key again. Texts built from parts are redrawn by the screen.
 static func retext(node: Node) -> void:
 	var keys := {}
-	for table in ["strings", "data"]:
+	for table in ["data", "strings"]: ## UI keys win over data text that reads the same.
 		var old := load("res://data/i18n/%s.%s.translation" % [table, previous]) as Translation
 		if old != null:
 			for key in old.get_message_list():
@@ -93,8 +94,9 @@ static func retext(node: Node) -> void:
 static func _retext(node: Node, keys: Dictionary) -> void:
 	if node is OptionButton:
 		for i in node.item_count:
-			if keys.has(node.get_item_text(i)):
-				node.set_item_text(i, _swap(node.get_item_text(i), keys))
+			var item: String = node.get_item_text(i)
+			if not _is_key(item):
+				node.set_item_text(i, _swap(item, keys))
 	elif node is Label or node is Button:
 		node.text = _swap(node.text, keys)
 	if node is Control and node.tooltip_text != "":
@@ -103,9 +105,14 @@ static func _retext(node: Node, keys: Dictionary) -> void:
 		_retext(child, keys)
 
 
-## Korean data text stays as it is: it is its own key and the control translates it.
 static func _swap(text: String, keys: Dictionary) -> String:
-	if t(text) != text:
-		return text
-	var key := str(keys.get(text, ""))
-	return t(key) if key != "" and key.is_valid_identifier() and key == key.to_upper() and key.to_ascii_buffer().get_string_from_ascii() == key else text
+	return text if _is_key(text) or not keys.has(text) else t(str(keys[text]))
+
+
+## The control translates such a text itself: a UI key, or the Korean text of a data entry.
+static func _is_key(text: String) -> bool:
+	for table in ["strings", "data"]:
+		var ko := load("res://data/i18n/%s.ko.translation" % table) as Translation
+		if ko != null and ko.get_message(text) != &"":
+			return true
+	return false

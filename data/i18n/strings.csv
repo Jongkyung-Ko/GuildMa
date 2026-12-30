@@ -25,9 +25,9 @@ COMBAT_FINAL_BOSS,최종 보스,Final boss,最终首领
 COMMON_NORMAL,일반,Normal,普通
 COMBAT_DUNGEON_BATTLE_F,던전 전투 시작 — %s %d층 (%s),Dungeon battle — %s F%d (%s),地下城战斗开始 — %s %d层(%s)
 COMBAT_FLOOR_ALREADY_CLEARED_GO_UP_OR,이미 클리어한 층 — 위/아래 층으로 이동하세요,Floor already cleared — go up or down,该层已通关 — 请前往上层或下层
-COMBAT_HUNT_START_ROOM_TYPE,사냥 시작 — %s / %s (room=%s type=%s),Hunt start — %s / %s (room=%s type=%s),狩猎开始 — %s / %s (room=%s type=%s)
+COMBAT_HUNT_START,사냥 시작 — %s / %s,Hunt start — %s / %s,狩猎开始 — %s / %s
 COMBAT_ROOM_ALREADY_CLEARED_OPEN_THE_MAP,이미 클리어한 방 — 지도를 열어 이동하세요,Room already cleared — open the map to move,该房间已通关 — 请打开地图移动
-COMBAT_BATTLE_START_AUTO_BATTLE_PHASE_2,전투 시작 — 자동전투 (Phase 2-2),Battle start — auto battle (Phase 2-2),战斗开始 — 自动战斗 (Phase 2-2)
+COMBAT_BATTLE_START_AUTO_BATTLE_PHASE_2,전투 시작 — 자동전투,Battle start — auto battle,战斗开始 — 自动战斗
 COMBAT_BATTLE_SPEED,전투 속도 ×%d,Battle speed ×%d,战斗速度 ×%d
 COMMON_DEFEND,방어,Defend,防御
 COMMON_HEAL_FIRST,치유우선,Heal First,治疗优先
@@ -138,7 +138,7 @@ COMMON_CLOSE,닫기,Close,关闭
 COMBAT_DUNGEON_BATTLE_F_2,던전 전투 — %d층,Dungeon battle — F%d,地下城战斗 — %d层
 COMBAT_HUNTING,사냥 — %s,Hunting — %s,狩猎 — %s
 COMBAT_EXPLORE,탐험,Explore,探险
-COMBAT_IN_BATTLE_PHASE_2_2,전투 중 — Phase 2-2,In battle — Phase 2-2,战斗中 — Phase 2-2
+COMBAT_IN_BATTLE_PHASE_2_2,전투 중,In battle,战斗中
 COMBAT_RESUME_ESC,재개 (Esc),Resume (Esc),继续 (Esc)
 COMBAT_VICTORY_FINAL_BOSS_DEFEATED_TO_TOWN,승리! — 최종 보스 격파 (마을로),Victory! — Final boss defeated (to town),胜利！— 击败最终首领(回村庄)
 COMBAT_VICTORY_BOSS_DEFEATED_MOVE_TO_THE,승리! — 보스 격파 (다음 층은 직접 이동),Victory! — Boss defeated (move to the next floor yourself),胜利！— 击败首领(请自行前往下一层)
@@ -1113,7 +1113,7 @@ SIEGE_ALLIES_DEFENSE_10,아군 방어 +10%,Allies' defense +10%,友军防御 +10
 SIEGE_BATTLE_RALLY,전투 독려,Battle Rally,战斗激励
 SIEGE_MORALE_UP_MOVE_SPEED_5,"사기 상승, 이동 속도 +5%","Morale up, move speed +5%",士气上升，移动速度 +5%
 SIEGE_0,0명,0,0人
-SIEGE_ATTACK,%s공격,Attack %s,攻击%s
+SIEGE_ATTACK,%s공격,%s Attack,%s攻击
 SIEGE_ORDERED_ATTACK,%s공격 지시,Ordered: attack %s,下令攻击%s
 SIEGE_LORD_SUPPORT,군주 지원,Lord Support,领主支援
 SIEGE_MOVE_THE_LORD_TO_THE_TO,%s으로 군주를 이동해 지원합니다.,Move the lord to the %s to support.,将领主移动至%s进行支援。
@@ -1264,3 +1264,7 @@ SIEGE_SHORT_WEST,서문,West,西门
 SIEGE_SHORT_SOUTH,남문,South,南门
 SIEGE_SHORT_EAST,동문,East,东门
 SETTINGS_LANGUAGE,언어,Language,语言
+CREDITS_THANK_YOU,Thank you for playing,Thank you for playing,感谢您的游玩
+CREDITS_SKIP_HINT,Click or press Esc to skip to the end,Click or press Esc to skip to the end,点击或按 Esc 键跳到结尾
+CREDITS_BACK_TO_TITLE,Back to Title,Back to Title,返回标题
+CREDITS_GUILD_MEMBERS,Guild Members,Guild Members,公会成员

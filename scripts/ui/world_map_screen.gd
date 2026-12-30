@@ -41,6 +41,7 @@ var _toast_left := 0.0
 var _world_id: String = "human"
 var _world_title: Label
 var _bg_path: String = BG_PATH
+var _lang := ""
 
 
 func _ready() -> void:
@@ -88,7 +89,35 @@ func _load_markers() -> void:
 		_markers = list.duplicate(true)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _toast != null:
+		_rebuild.call_deferred()
+
+
+## Build the screen again in the new language, on the same world and with the same place selected.
+func _rebuild() -> void:
+	if not is_inside_tree() or _lang == I18n.current():
+		return
+	var info_open := _guild_overlay != null and is_instance_valid(_guild_overlay) and _guild_overlay.visible
+	var party_open := _party_menu != null and is_instance_valid(_party_menu)
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_guild_overlay = null
+	_guild_info = null
+	_party_menu = null
+	_marker_buttons.clear()
+	get_tree().root.set_meta("world_map_select_id", _selected_id)
+	_build_ui()
+	_layout_map()
+	if info_open:
+		_open_guild_info()
+	elif party_open:
+		_open_party_menu()
+
+
 func _build_ui() -> void:
+	_lang = I18n.current()
 	var under := ColorRect.new()
 	under.color = Color(0.04, 0.05, 0.08)
 	under.set_anchors_preset(PRESET_FULL_RECT)

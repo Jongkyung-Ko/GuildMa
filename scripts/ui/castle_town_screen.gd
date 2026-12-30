@@ -49,6 +49,11 @@ func _ready() -> void:
 	_refresh_hud()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _hud_title != null:
+		_refresh_hud.call_deferred()
+
+
 func _map_path() -> String:
 	var world_id := "human"
 	if GameState:
@@ -203,13 +208,13 @@ func _build_hud() -> void:
 	row.add_child(spacer)
 
 	var map_btn := Button.new()
-	map_btn.text = tr("COMMON_WORLD_MAP")
+	map_btn.text = "COMMON_WORLD_MAP"
 	UIStyle.apply_button(map_btn)
 	map_btn.pressed.connect(func(): SceneRouter.go_world_map())
 	row.add_child(map_btn)
 
 	var save_btn := Button.new()
-	save_btn.text = tr("COMMON_SAVE")
+	save_btn.text = "COMMON_SAVE"
 	UIStyle.apply_button(save_btn)
 	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
 	row.add_child(save_btn)
@@ -221,7 +226,7 @@ func _build_hud() -> void:
 	toast_bar.offset_top = -40
 	toast_bar.offset_bottom = -8
 	add_child(toast_bar)
-	_toast = UIStyle.label(tr("CASTLE_THE_CENTRAL_STATUE_OPENS_THE_GUILD"), 14, UIStyle.TEXT)
+	_toast = UIStyle.label("CASTLE_THE_CENTRAL_STATUE_OPENS_THE_GUILD", 14, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_FULL_RECT)
 	_toast.offset_left = 12
 	_toast.offset_right = -12

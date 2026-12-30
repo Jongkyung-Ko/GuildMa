@@ -37,6 +37,43 @@ def tile(s, box, fit):
     return [text(s, box, fit, 17, (242, 242, 242), erase_mode="flat", crisp=True)]
 
 
+def item_names():
+    """The 24 item cells. The painted Korean had no meaning, so each cell is named after its icon."""
+    rows = ["Potion Potion Potion Potion Drum Drum Drum Drum",
+            "Herb Elixir Elixir Scroll Herb Scroll Scroll Scroll",
+            "Tonic Scroll Tonic Barrel Barrel Barrel Barrel Barrel"]
+    centers = [86, 187, 288, 388, 487, 585, 682, 780]
+    out = []
+    for row, y, count in zip(rows, (890, 993, 1094), (4, 6, 4)):
+        for name, x in zip(row.split(), centers):
+            ## The "x3" on the right hangs into the first rows of the name, so that corner is kept.
+            out.append(text(name, (x - 32, y, x + 18, y + 22), (x - 38, y, x + 38, y + 24), 17, side="left", shadow=True))
+            out.append(text("", (x + 18, y + count, x + 34, y + 22), None, 0, side="right"))
+    return out
+
+
+def member_cards():
+    """18 member cards: the name, and the unreadable marks between the two bars."""
+    out = []
+    for x, mark, name in ((101, 116, "Iron"), (268, 279, "Kai"), (431, 442, "Kay")):
+        for y in (541, 639, 740, 839, 940, 1041):
+            out.append(text(name, (x, y, x + 60, y + 24), (x + 1, y, x + 68, y + 24), 19, align="left", shadow=True))
+            out.append(text("", (mark, y + 57, mark + 42, y + (65 if y == 541 else 66)), None, 0, erase_mode="row"))
+    return out
+
+
+def gate_card(y, gate, allies, foes, state, color):
+    """One gate of the 'battle status' list."""
+    return [
+        text(gate, (99, y, 136, y + 25), (100, y, 200, y + 24), 18, align="left", shadow=True),
+        text(f"Allies {allies}/50", (184, y + 28, 260, y + 46), (185, y + 28, 262, y + 46), 14, align="left", shadow=True),
+        text("Foes", (101, y + 45, 131, y + 61), (102, y + 45, 170, y + 61), 13, align="left", shadow=True),
+        text(f"Foes {foes}/50", (184, y + 58, 260, y + 77), (185, y + 58, 262, y + 77), 14, align="left", shadow=True),
+        text(state, (171, y + 90, 223, y + 112), (170, y + 90, 226, y + 112), 15, color, shadow=True),
+    ]
+
+
+RED, BLUE, GOLD = (250, 196, 184), (178, 232, 248), (252, 232, 70)
 GUILD = "assets/ui/guild/menu/"
 HALL = "assets/ui/party/guild_members/"
 SPECS = {
@@ -48,9 +85,10 @@ SPECS = {
             text("Allies", (384, 110, 474, 160), (350, 112, 510, 160), 38, shadow=True),
             text("Enemies", (384, 360, 474, 411), (340, 361, 520, 410), 38, shadow=True),
             text("West Attack", (128, 605, 246, 643), (122, 606, 276, 643), 25, (236, 208, 150), shadow=True),
-            text("South Defend", (398, 605, 518, 643), (390, 606, 550, 643), 25, (236, 208, 150), shadow=True),
-            text("East Breach", (672, 605, 794, 643), (664, 606, 820, 643), 25, (236, 208, 150), shadow=True),
+            text("South Attack", (398, 605, 518, 643), (390, 606, 550, 643), 25, (236, 208, 150), shadow=True),
+            text("East Attack", (672, 605, 794, 643), (664, 606, 820, 643), 25, (236, 208, 150), shadow=True),
             text("Lord Buffs", (372, 772, 492, 808), (366, 772, 498, 808), 26, (243, 214, 150), shadow=True),
+            *item_names(),
         ],
         "assets/backgrounds/siege/siege_ui_layout_ref.png": [
             text("Siege", (97, 9, 181, 45), (98, 8, 196, 45), 33, (252, 222, 74), align="left", shadow=True),
@@ -63,6 +101,47 @@ SPECS = {
             text("Healer", (948, 879, 991, 910), (945, 879, 993, 910), 17, shadow=True),
             text("Mage", (1079, 879, 1137, 910), (1080, 879, 1138, 910), 19, shadow=True),
             text("Deploy", (1489, 876, 1600, 914), (1486, 876, 1602, 914), 32, (38, 28, 10)),
+            text("Plaza Control", (967, 9, 1097, 34), (968, 9, 1100, 34), 19, align="left", shadow=True),
+            text("Battle Status", (55, 100, 130, 125), (56, 100, 180, 125), 19, align="left", shadow=True),
+            *gate_card(148, "West Gate", 12, 15, "Clash", RED),
+            *gate_card(282, "South Gate", 18, 20, "Defend", BLUE),
+            *gate_card(415, "East Gate", 14, 12, "Fight", GOLD),
+            text("Lord Buffs", (55, 562, 130, 586), (56, 562, 180, 586), 19, align="left", shadow=True),
+            text("ATK", (156, 612, 206, 635), (157, 612, 206, 635), 18, shadow=True),
+            text("DEF", (156, 647, 206, 670), (157, 647, 206, 670), 18, shadow=True),
+            text("Range: 300", (120, 681, 210, 700), (122, 681, 210, 700), 14, align="left", shadow=True),
+            text("Battle Items", (45, 722, 133, 745), (46, 722, 180, 745), 19, align="left", shadow=True),
+            text("West Gate", (577, 335, 628, 365), (560, 335, 646, 365), 20, shadow=True),
+            text("Drag to move the map", (760, 769, 969, 794), (761, 769, 984, 794), 19, align="left", shadow=True),
+            text("Wheel to zoom", (760, 795, 888, 820), (761, 795, 984, 820), 19, align="left", shadow=True),
+            text("Minimap", (1407, 86, 1460, 109), (1408, 86, 1500, 109), 19, align="left", shadow=True),
+            text("View All", (1568, 86, 1639, 109), (1564, 86, 1643, 109), 18, shadow=True),
+            text("West", (1384, 191, 1420, 213), (1380, 191, 1424, 213), 17, shadow=True),
+            text("East", (1609, 191, 1645, 213), (1606, 191, 1648, 213), 17, shadow=True),
+            text("South", (1500, 275, 1536, 297), (1494, 275, 1542, 297), 17, shadow=True),
+            text("Zone Orders", (1414, 328, 1489, 352), (1415, 328, 1580, 352), 19, align="left", shadow=True),
+            *[t for y, gate, state, color in ((374, "West Gate", "Clash", RED), (416, "South Gate", "Defend", BLUE),
+                                              (458, "East Gate", "Fight", GOLD))
+              for t in (text(gate, (1384, y, 1421, y + 23), (1385, y, 1474, y + 23), 17, align="left", shadow=True),
+                        text(state, (1490, y, 1545, y + 23), (1482, y, 1553, y + 23), 17, color, shadow=True),
+                        text("Order", (1586, y, 1620, y + 23), (1579, y, 1623, y + 23), 15, shadow=True))],
+            text("Members (37/50)", (1407, 513, 1592, 541), (1409, 513, 1600, 541), 20, align="left", shadow=True),
+            *[t for y, name, state, color in (
+                (556, "Marc (Lv.35)", "Fighting", WHITE), (602, "Reina (Lv.34)", "Fighting", WHITE),
+                (647, "Kyle (Lv.34)", "Fighting", WHITE), (693, "Seria (Lv.33)", "Standby", GOLD),
+                (739, "Aylin (Lv.33)", "Fighting", WHITE), (785, "Ronan (Lv.32)", "Fighting", WHITE))
+              for t in (text(name, (1443, y - 1, 1537, y + 18), (1444, y - 1, 1580, y + 18), 15, align="left", shadow=True),
+                        text(state, (1596, y + 5, 1642, y + 26), (1591, y + 5, 1647, y + 26), 14, color, shadow=True))],
+        ],
+        "assets/ui/siege/right_battle_ref.png": [
+            text("Gate HP", (26, 275, 110, 304), (27, 275, 180, 304), 24, align="left", shadow=True),
+            *[text(s, (39, y, 80, y + 24), (40, y, 98, y + 24), 20, align="left", shadow=True)
+              for s, y in (("West", 317), ("South", 351), ("East", 384))],
+            text("Attack", (94, 441, 135, 467), (90, 441, 162, 467), 21, shadow=True),
+            text("Defend", (249, 441, 290, 467), (244, 441, 316, 467), 21, shadow=True),
+            text("Support", (413, 441, 454, 467), (404, 441, 484, 467), 21, shadow=True),
+            text("Member Status", (25, 497, 141, 524), (27, 497, 260, 524), 24, align="left", shadow=True),
+            *member_cards(),
         ],
     },
     "2_loaded_but_covered": {
@@ -100,9 +179,15 @@ def erase(img: np.ndarray, spec: dict) -> None:
         colors, n = np.unique(img[..., :3].reshape(-1, 3), axis=0, return_counts=True)
         img[y0:y1, x0:x1, :3] = colors[n.argmax()]
         return
+    if mode == "row":
+        ## Marks lying on level bars: every row takes the clean colour just left of them.
+        img[y0:y1, x0:x1, :3] = img[y0:y1, max(0, x0 - 3):x0, :3].astype(float).mean(axis=1).round()[:, None]
+        return
     ## Each row blends from the clean pixel left of the text to the one right of it.
     left = img[y0:y1, max(0, x0 - 3):x0, :3].astype(float).mean(axis=1)
     right = img[y0:y1, x1:x1 + 3, :3].astype(float).mean(axis=1)
+    if spec.get("side"):  # only one side is clean
+        left = right = left if spec["side"] == "left" else right
     t = np.linspace(0, 1, x1 - x0)[None, :, None]
     fill = left[:, None] * (1 - t) + right[:, None] * t
     box = img[y0:y1, x0:x1, :3].astype(float)
@@ -181,10 +266,10 @@ def sheet(name: str, pairs: list) -> None:
         ims = []
         for im in (before, after):
             im = on_checker(im)
-            k = min(w / im.width, (200 if len(pairs) > 8 else 760) / im.height, 4.0)
+            k = min(w / im.width, (200 if len(pairs) > 14 else 1150) / im.height, 4.0)
             ims.append(im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS))
         cells.append((path, wide, ims))
-    cols = 1 if len(cells) < 8 else 2
+    cols = 1 if len(cells) < 15 else 2
     per = -(-len(cells) // cols)  # rows in a column
     high = [max((2 * c[2][0].height + pad if c[1] else c[2][0].height) for c in cells[r::per]) + 44 for r in range(per)]
     col_w = 2 * cw + 3 * pad
@@ -199,7 +284,7 @@ def sheet(name: str, pairs: list) -> None:
         d.text((x, y), path.replace("assets/", "", 1), font=f, fill=(200, 205, 220))
         S.paste(ims[0], (x, y + 26))
         S.paste(ims[1], (x, y + 26 + ims[0].height + 6) if wide else (x + cw + pad, y + 26))
-    S.save(OUT / name)
+    S.save(OUT / name, quality=92, subsampling=0)
     print("sheet", name, S.size)
 
 
@@ -219,13 +304,17 @@ def main() -> None:
             after.save(dst)
             before = Image.open(ROOT / path)
             if path.endswith("siege_ui_layout_ref.png"):
-                ## The game only shows the top and bottom strips of this picture.
-                for tag, box in [("위 띠", (0, 0, 960, 66)), ("아래 띠", (0, 848, 1671, 941))]:
+                ## The whole picture first, then its text areas enlarged.
+                pairs.append((path, before, after))
+                for tag, box in [("위 띠", (0, 0, 1400, 72)), ("아래 띠", (0, 848, 1671, 941)),
+                                 ("왼쪽 위", (0, 80, 290, 545)), ("왼쪽 아래", (0, 545, 290, 845)),
+                                 ("오른쪽 위", (1360, 75, 1671, 500)), ("오른쪽 아래", (1360, 500, 1671, 845)),
+                                 ("가운데", (540, 320, 1010, 840))]:
                     pairs.append((f"{path} ({tag})", before.crop(box), after.crop(box)))
             else:
                 pairs.append((path, before, after))
         if not args.apply:
-            sheet(f"compare_{group}.png", pairs)
+            sheet(f"compare_{group}.jpg", pairs)
 
 
 if __name__ == "__main__":

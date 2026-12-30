@@ -170,11 +170,9 @@ func _ready() -> void:
 			log_combat(tr("COMBAT_FLOOR_ALREADY_CLEARED_GO_UP_OR"))
 	elif is_hunt_combat():
 		var room := GameState.get_current_hunt_room()
-		log_combat(tr("COMBAT_HUNT_START_ROOM_TYPE") % I18n.a([
+		log_combat(tr("COMBAT_HUNT_START") % I18n.a([
 			str(GameState.get_active_hunt_map().get("hunt_name", hunt_id)),
 			str(room.get("name", "")),
-			str(room.get("room_id", "")),
-			str(room.get("room_type", "")),
 		]))
 		if bool(room.get("cleared", false)):
 			# Revisit cleared room: no fight, allow map travel.

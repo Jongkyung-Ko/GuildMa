@@ -457,7 +457,7 @@ func _build_ui() -> void:
 	_build_tower_hud()
 	_build_troop_hud()
 	_end_dialog = AcceptDialog.new()
-	_end_dialog.title = tr("SIEGE_SIEGE_RESULT")
+	_end_dialog.title = "SIEGE_SIEGE_RESULT"
 	_end_dialog.confirmed.connect(_leave_to_map)
 	_end_dialog.canceled.connect(_leave_to_map)
 	add_child(_end_dialog)
@@ -547,7 +547,7 @@ func _build_center_viewport() -> void:
 
 	var hint := Label.new()
 	hint.name = "MapControlHint"
-	hint.text = tr("SIEGE_DRAG_TO_MOVE_THE_MAP_WHEEL")
+	hint.text = "SIEGE_DRAG_TO_MOVE_THE_MAP_WHEEL"
 	hint.anchor_left = 1.0
 	hint.anchor_right = 1.0
 	hint.anchor_top = 1.0
@@ -584,11 +584,11 @@ func _build_zoom_controls() -> void:
 
 	_zoom_in_btn = Button.new()
 	_zoom_in_btn.name = "ZoomInButton"
-	_zoom_in_btn.text = tr("SIEGE_ZOOM")
+	_zoom_in_btn.text = "SIEGE_ZOOM"
 	_zoom_in_btn.position = Vector2(0, 0)
 	_zoom_in_btn.size = Vector2(108, 36)
 	_zoom_in_btn.focus_mode = Control.FOCUS_NONE
-	_zoom_in_btn.tooltip_text = tr("SIEGE_ZOOM_IN")
+	_zoom_in_btn.tooltip_text = "SIEGE_ZOOM_IN"
 	UIStyle.apply_button(_zoom_in_btn)
 	UIStyle.apply_font(_zoom_in_btn, 14)
 	_zoom_in_btn.pressed.connect(_zoom_button.bind(ZOOM_STEP))
@@ -596,11 +596,11 @@ func _build_zoom_controls() -> void:
 
 	_zoom_out_btn = Button.new()
 	_zoom_out_btn.name = "ZoomOutButton"
-	_zoom_out_btn.text = tr("SIEGE_ZOOM_2")
+	_zoom_out_btn.text = "SIEGE_ZOOM_2"
 	_zoom_out_btn.position = Vector2(0, 40)
 	_zoom_out_btn.size = Vector2(108, 36)
 	_zoom_out_btn.focus_mode = Control.FOCUS_NONE
-	_zoom_out_btn.tooltip_text = tr("SIEGE_ZOOM_OUT")
+	_zoom_out_btn.tooltip_text = "SIEGE_ZOOM_OUT"
 	UIStyle.apply_button(_zoom_out_btn)
 	UIStyle.apply_font(_zoom_out_btn, 14)
 	_zoom_out_btn.pressed.connect(_zoom_button.bind(-ZOOM_STEP))
@@ -642,7 +642,7 @@ func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
 	_start_btn = Button.new()
 	_start_btn.name = "StartBattleButton"
-	_start_btn.text = tr("COMMON_START_BATTLE")
+	_start_btn.text = "COMMON_START_BATTLE"
 	_start_btn.position = Vector2(1174, 856)
 	_start_btn.size = Vector2(184, 48)
 	_start_btn.focus_mode = Control.FOCUS_NONE
@@ -1015,7 +1015,7 @@ func _build_tower_hud() -> void:
 	_design.add_child(hud)
 
 	var title := Label.new()
-	title.text = tr("SIEGE_CENTRAL_TOWER_HP")
+	title.text = "SIEGE_CENTRAL_TOWER_HP"
 	title.position = Vector2(956, 6)
 	title.size = Vector2(190, 29)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1196,7 +1196,7 @@ func _check_battle_outcome() -> void:
 		_field.sync()
 		_field.fighting = false
 	if _start_btn:
-		_start_btn.text = tr("COMMON_VICTORY") if kind == "win" else tr("COMMON_DEFEAT")
+		_start_btn.text = "COMMON_VICTORY" if kind == "win" else "COMMON_DEFEAT"
 		_start_btn.disabled = true
 	_refresh_timer_hud()
 	_refresh_tower_hud()
@@ -1310,11 +1310,11 @@ func _add_performance_row(box: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	box.add_child(row)
-	var lab := UIStyle.label(tr("SIEGE_PERFORMANCE_MODE"), 28, UIStyle.TEXT)
+	var lab := UIStyle.label("SIEGE_PERFORMANCE_MODE", 28, UIStyle.TEXT)
 	lab.custom_minimum_size = Vector2(200, 64)
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(lab)
-	for option in [["auto", tr("SIEGE_AUTO")], ["on", tr("SIEGE_ON")], ["off", tr("SIEGE_OFF")]]:
+	for option in [["auto", "SIEGE_AUTO"], ["on", "SIEGE_ON"], ["off", "SIEGE_OFF"]]:
 		var mode := str(option[0])
 		var b := _siege_menu_button(str(option[1]), "Performance_" + mode, _on_performance_choice.bind(mode))
 		b.toggle_mode = true
@@ -1401,7 +1401,7 @@ func _build_siege_menu_content() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 22)
 	_siege_menu_panel.add_child(box)
-	var title := UIStyle.label(tr("SIEGE_LEAVE_SIEGE") if _retreat_confirming else tr("SIEGE_SIEGE_SETTINGS"), 36, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label("SIEGE_LEAVE_SIEGE" if _retreat_confirming else "SIEGE_SIEGE_SETTINGS", 36, UIStyle.GOLD_BRIGHT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
@@ -1419,25 +1419,25 @@ func _build_siege_menu_content() -> void:
 		var actions := HBoxContainer.new()
 		actions.add_theme_constant_override("separation", 18)
 		box.add_child(actions)
-		actions.add_child(_siege_menu_button(tr("COMMON_CANCEL"), "RetreatCancel", _set_retreat_confirmation.bind(false)))
-		var confirm := _siege_menu_button(tr("SIEGE_LEAVE"), "RetreatConfirm", _confirm_retreat)
+		actions.add_child(_siege_menu_button("COMMON_CANCEL", "RetreatCancel", _set_retreat_confirmation.bind(false)))
+		var confirm := _siege_menu_button("SIEGE_LEAVE", "RetreatConfirm", _confirm_retreat)
 		confirm.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
 		actions.add_child(confirm)
 		return
 
-	_add_display_row(box, tr("SIEGE_NAME_TAGS"), "Nameplates", bool(_field.show_nameplates), true)
-	_add_display_row(box, tr("SIEGE_HP_BARS"), "HpBars", bool(_field.show_hp_bars), false)
+	_add_display_row(box, "SIEGE_NAME_TAGS", "Nameplates", bool(_field.show_nameplates), true)
+	_add_display_row(box, "SIEGE_HP_BARS", "HpBars", bool(_field.show_hp_bars), false)
 	if _speech:
 		var speech_row := HBoxContainer.new()
 		speech_row.add_theme_constant_override("separation", 14)
 		box.add_child(speech_row)
-		var speech_label := UIStyle.label(tr("SIEGE_SPEECH_BUBBLES"), 28, UIStyle.TEXT)
+		var speech_label := UIStyle.label("SIEGE_SPEECH_BUBBLES", 28, UIStyle.TEXT)
 		speech_label.custom_minimum_size = Vector2(200, 64)
 		speech_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		speech_row.add_child(speech_label)
 		for value in [true, false]:
 			var shown: bool = value
-			var b := _siege_menu_button(tr("SIEGE_SHOW") if shown else tr("SIEGE_HIDE"), "Speech" + ("Show" if shown else "Hide"), _on_speech_choice.bind(shown))
+			var b := _siege_menu_button("SIEGE_SHOW" if shown else "SIEGE_HIDE", "Speech" + ("Show" if shown else "Hide"), _on_speech_choice.bind(shown))
 			b.toggle_mode = true
 			b.button_pressed = bool(_speech.enabled) == shown
 			if b.button_pressed:
@@ -1451,18 +1451,18 @@ func _build_siege_menu_content() -> void:
 				b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 			speech_row.add_child(b)
 	_add_performance_row(box)
-	var hint := UIStyle.label(tr("SIEGE_PERFORMANCE_MODE_CUTS_DAMAGE_NUMBERS_AND"), 21, UIStyle.TEXT_DIM)
+	var hint := UIStyle.label("SIEGE_PERFORMANCE_MODE_CUTS_DAMAGE_NUMBERS_AND", 21, UIStyle.TEXT_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	box.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
-	row.add_child(_siege_menu_button(tr("SIEGE_GENERAL_SETTINGS"), "GeneralSettings", _open_settings))
-	var retreat := _siege_menu_button(tr("SIEGE_LEAVE_2"), "Retreat", _set_retreat_confirmation.bind(true))
+	row.add_child(_siege_menu_button("SIEGE_GENERAL_SETTINGS", "GeneralSettings", _open_settings))
+	var retreat := _siege_menu_button("SIEGE_LEAVE_2", "Retreat", _set_retreat_confirmation.bind(true))
 	retreat.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
 	row.add_child(retreat)
-	box.add_child(_siege_menu_button(tr("COMMON_CLOSE"), "CloseMenu", _close_siege_menu))
+	box.add_child(_siege_menu_button("COMMON_CLOSE", "CloseMenu", _close_siege_menu))
 
 
 func _add_display_row(box: VBoxContainer, text: String, key: String, enabled: bool, is_name: bool) -> void:
@@ -1475,7 +1475,7 @@ func _add_display_row(box: VBoxContainer, text: String, key: String, enabled: bo
 	row.add_child(lab)
 	for value in [true, false]:
 		var shown: bool = value
-		var b := _siege_menu_button(tr("SIEGE_SHOW") if shown else tr("SIEGE_HIDE"), key + ("Show" if shown else "Hide"), _on_display_choice.bind(is_name, shown))
+		var b := _siege_menu_button("SIEGE_SHOW" if shown else "SIEGE_HIDE", key + ("Show" if shown else "Hide"), _on_display_choice.bind(is_name, shown))
 		b.toggle_mode = true
 		b.button_pressed = shown == enabled
 		if shown == enabled:
@@ -1564,6 +1564,7 @@ func _retranslate() -> void:
 	## Texts built from parts are made again. An old status message is dropped.
 	_status_toast.text = ""
 	_member_sig = ""
+	_side_panels.retranslate()
 	if _side_panels.member_gate != "":
 		_side_panels.set_member_gate(_side_panels.member_gate)
 	var zone_lines := _map_root.get_node_or_null("SiegeZoneLines")
@@ -1611,7 +1612,7 @@ func _build_bottom_live() -> void:
 	_bottom_gate.focus_mode = Control.FOCUS_NONE
 	_bottom_gate.z_index = 28
 	for g in ["서문", "중문", "동문"]:
-		_bottom_gate.add_item(ZonesForMembers.display_name(g))
+		_bottom_gate.add_item(ZonesForMembers.name_key(g))
 	_bottom_gate.selected = 0
 	_style_bottom_option(_bottom_gate)
 	_bottom_gate.item_selected.connect(_on_bottom_gate_selected)
@@ -1718,7 +1719,7 @@ func _refresh_bottom_live() -> void:
 	if _bottom_reserve != null:
 		_bottom_reserve.text = "%d / %d" % [_battle.reserve_count(), _battle.force_cap()]
 	if _bottom_gate != null:
-		var want := ZonesForMembers.display_name(_deploy_gate)
+		var want := ZonesForMembers.name_key(_deploy_gate)
 		for i in range(_bottom_gate.item_count):
 			if _bottom_gate.get_item_text(i) == want and _bottom_gate.selected != i:
 				_bottom_gate.select(i)

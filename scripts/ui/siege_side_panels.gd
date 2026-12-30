@@ -139,9 +139,9 @@ func _init_test_data() -> void:
 		"탑": {"atk": 0, "def": 10, "state": "정상", "atk_hp": 0, "atk_max": 0, "def_hp": 0, "def_max": 0, "gate_hp": 5550, "gate_max": 5550},
 	}
 	buffs = {
-		"atk": {"name": tr("SIEGE_ATTACK_UP"), "active": false, "desc": tr("SIEGE_ALLIES_ATTACK_15")},
-		"def": {"name": tr("SIEGE_DEFENSE_UP"), "active": false, "desc": tr("SIEGE_ALLIES_DEFENSE_10")},
-		"rally": {"name": tr("SIEGE_BATTLE_RALLY"), "active": false, "desc": tr("SIEGE_MORALE_UP_MOVE_SPEED_5")},
+		"atk": {"name": "SIEGE_ATTACK_UP", "active": false, "desc": "SIEGE_ALLIES_ATTACK_15"},
+		"def": {"name": "SIEGE_DEFENSE_UP", "active": false, "desc": "SIEGE_ALLIES_DEFENSE_10"},
+		"rally": {"name": "SIEGE_BATTLE_RALLY", "active": false, "desc": "SIEGE_MORALE_UP_MOVE_SPEED_5"},
 	}
 	## Battle tray is rebuilt from GameState.inventory (shop-bought + starter siege gear).
 	items = []
@@ -355,7 +355,7 @@ func _make_faction_card(side: String, title: String, icon_path: String, accent: 
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var n_lbl := UIStyle.label(tr("SIEGE_0"), 10, COL_DIM)
+	var n_lbl := UIStyle.label("SIEGE_0", 10, COL_DIM)
 	n_lbl.name = "Count"
 	head.add_child(n_lbl)
 
@@ -428,7 +428,7 @@ func _make_gate_attack_btn(gate_name: String) -> Control:
 	icon.texture = _load_tex(str(GATE_ATTACK_ICON.get(gate_name, ICON_GATE)))
 	col.add_child(icon)
 
-	var lbl := UIStyle.label(tr("SIEGE_ATTACK") % I18n.a(Zones.display_name(gate_name)), 11, COL_GOLD)
+	var lbl := UIStyle.label(tr("SIEGE_ATTACK") % I18n.t("SIEGE_SHORT_%s" % str({"서문": "WEST", "중문": "SOUTH", "동문": "EAST"}[gate_name])), 11, COL_GOLD)
 	lbl.name = "Label"
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(lbl)
@@ -596,7 +596,7 @@ func _mount_lord_controls(shell: Control) -> void:
 	panel.add_theme_stylebox_override("panel", bg)
 	shell.add_child(panel)
 
-	_lord_heading(panel, tr("SIEGE_LORD_SUPPORT"), 1)
+	_lord_heading(panel, "SIEGE_LORD_SUPPORT", 1)
 	var icons := {"서문": "west", "중문": "south", "동문": "east"}
 	var w := (panel.size.x - 12.0 - 12.0) / 3.0
 	var i := 0
@@ -622,16 +622,15 @@ func _mount_lord_controls(shell: Control) -> void:
 		if UIStyle.ui_font_bold != null:
 			l.add_theme_font_override("font", UIStyle.ui_font_bold)
 		b.add_child(l)
-		b.tooltip_text = tr("SIEGE_MOVE_THE_LORD_TO_THE_TO") % I18n.a(Zones.display_name(g))
 		b.pressed.connect(_on_lord_support_pressed.bind(g))
 		_support_btns[g] = b
 		i += 1
 
-	_lord_heading(panel, tr("SIEGE_LORD_POLICY"), 86)
+	_lord_heading(panel, "SIEGE_LORD_POLICY", 86)
 	var pw := panel.size.x - 12.0
 	var policies := [
-		["attack", tr("SIEGE_CHARGE"), tr("SIEGE_FIGHTS_CAN_FALL")],
-		["rear", tr("SIEGE_COMMAND"), tr("SIEGE_ATK_25_DMG_15")],
+		["attack", "SIEGE_CHARGE", "SIEGE_FIGHTS_CAN_FALL"],
+		["rear", "SIEGE_COMMAND", "SIEGE_ATK_25_DMG_15"],
 	]
 	for j in policies.size():
 		var policy: Array = policies[j]
@@ -653,10 +652,21 @@ func _mount_lord_controls(shell: Control) -> void:
 		desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(desc)
-		b.tooltip_text = "%s: %s" % I18n.a([str(policy[1]), str(policy[2])])
 		b.pressed.connect(_on_lord_policy_pressed.bind(id))
 		_policy_btns[id] = b
+	retranslate()
 	_refresh_lord_controls()
+
+
+## Tooltips built from parts cannot translate themselves.
+func retranslate() -> void:
+	for g in _support_btns:
+		_support_btns[g].tooltip_text = tr("SIEGE_MOVE_THE_LORD_TO_THE_TO") % I18n.a(Zones.display_name(g))
+	for policy in [["attack", "SIEGE_CHARGE", "SIEGE_FIGHTS_CAN_FALL"], ["rear", "SIEGE_COMMAND", "SIEGE_ATK_25_DMG_15"]]:
+		if _policy_btns.has(policy[0]):
+			_policy_btns[policy[0]].tooltip_text = "%s: %s" % I18n.a([policy[1], policy[2]])
+	for id in _buff_btns:
+		_refresh_buff_btn(id)
 
 
 func _on_lord_support_pressed(gate_name: String) -> void:
@@ -720,7 +730,7 @@ func _mount_item_grid(shell: Control) -> void:
 	cover.add_child(box)
 	cover.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var title := UIStyle.label(tr("COMMON_BATTLE_ITEMS"), 15, COL_GOLD)
+	var title := UIStyle.label("COMMON_BATTLE_ITEMS", 15, COL_GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
@@ -905,7 +915,7 @@ func _cover_right_lower(shell: Control) -> void:
 
 
 func _build_right_gates(shell: Control) -> void:
-	var title := UIStyle.label(tr("SIEGE_GATE_TOWER_HP"), 15, COL_GOLD)
+	var title := UIStyle.label("SIEGE_GATE_TOWER_HP", 15, COL_GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place_on_right(shell, title, Rect2(20, 252, 488, 24))
 	var ys := [280.0, 318.0, 356.0, 394.0]
@@ -953,7 +963,7 @@ func _set_all_commands(cmd: String) -> void:
 
 
 func _build_right_members(shell: Control) -> void:
-	var title := UIStyle.label(tr("SIEGE_MEMBER_STATUS"), 13, COL_GOLD)
+	var title := UIStyle.label("SIEGE_MEMBER_STATUS", 13, COL_GOLD)
 	_member_title = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -969,7 +979,7 @@ func _build_right_members(shell: Control) -> void:
 	_member_grid.position = grid_rect.position
 	_member_grid.size = grid_rect.size
 	shell.add_child(_member_grid)
-	_member_empty = UIStyle.label(tr("SIEGE_NO_MEMBERS_AT_THIS_GATE"), 17, COL_TEXT)
+	_member_empty = UIStyle.label("SIEGE_NO_MEMBERS_AT_THIS_GATE", 17, COL_TEXT)
 	_member_empty.position = grid_rect.position + Vector2(0, 12)
 	_member_empty.size = Vector2(grid_rect.size.x, 30)
 	_member_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1003,12 +1013,12 @@ func _build_right_members(shell: Control) -> void:
 	shell.add_child(_detail_panel)
 	var dvb := VBoxContainer.new()
 	_detail_panel.add_child(dvb)
-	dvb.add_child(UIStyle.label(tr("SIEGE_CHARACTER_DETAILS"), 12, COL_GOLD))
+	dvb.add_child(UIStyle.label("SIEGE_CHARACTER_DETAILS", 12, COL_GOLD))
 	_detail_body = UIStyle.label("", 11, COL_TEXT)
 	_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dvb.add_child(_detail_body)
 	var close_b := Button.new()
-	close_b.text = tr("COMMON_CLOSE")
+	close_b.text = "COMMON_CLOSE"
 	close_b.custom_minimum_size = Vector2(0, 26)
 	UIStyle.apply_button(close_b)
 	close_b.pressed.connect(func(): _detail_panel.visible = false)
@@ -1035,7 +1045,7 @@ func _place_dot(dot: ColorRect, plate_pos: Vector2) -> void:
 func _make_hp_row(gate_name: String) -> Control:
 	var host_row := HBoxContainer.new()
 	host_row.add_theme_constant_override("separation", 6)
-	var name_lbl := UIStyle.label(Zones.display_name(gate_name), 13, COL_TEXT)
+	var name_lbl := UIStyle.label(Zones.name_key(gate_name), 13, COL_TEXT)
 	name_lbl.custom_minimum_size = Vector2(40, 0)
 	host_row.add_child(name_lbl)
 	var count_lbl := UIStyle.label("0/0", 11, COL_DIM)
@@ -1109,7 +1119,7 @@ func _set_hp_gauge(row: Control, node_name: String, cur: float, mx: float) -> vo
 func _make_command_row(gate_name: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
-	row.add_child(UIStyle.label(Zones.display_name(gate_name), 11, COL_TEXT))
+	row.add_child(UIStyle.label(Zones.name_key(gate_name), 11, COL_TEXT))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
@@ -1127,7 +1137,7 @@ func _make_command_row(gate_name: String) -> Control:
 	opt.item_selected.connect(func(idx: int): _on_command_selected(gate_name, opt.get_item_text(idx)))
 	row.add_child(opt)
 	var lord_btn := Button.new()
-	lord_btn.text = tr("COMMON_LORD_2")
+	lord_btn.text = "COMMON_LORD_2"
 	lord_btn.custom_minimum_size = Vector2(40, 26)
 	lord_btn.focus_mode = Control.FOCUS_NONE
 	UIStyle.apply_button(lord_btn)
@@ -1414,7 +1424,7 @@ func set_lord_gate(gate: String) -> void:
 		var b: Button = _lord_btns[g]
 		if b == null:
 			continue
-		b.text = tr("SIEGE_LORD_2") if str(g) == gate else tr("COMMON_LORD_2")
+		b.text = "SIEGE_LORD_2" if str(g) == gate else "COMMON_LORD_2"
 
 
 func move_faction_dots(atk_plate: Vector2, def_plate: Vector2, lord_plate: Vector2) -> void:

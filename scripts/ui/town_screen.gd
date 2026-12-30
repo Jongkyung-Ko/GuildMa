@@ -52,6 +52,21 @@ func _ready() -> void:
 	_refresh_hud()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _toast != null:
+		_retranslate.call_deferred()
+
+
+## Buttons hold their key and follow by themselves. The rest is written again.
+func _retranslate() -> void:
+	for facility_id in _nameplates:
+		_nameplates[facility_id].text = UIStyle.facility_name(facility_id)
+	_toast.visible = false
+	_refresh_hud()
+	_layout_party_status() ## Also lays out the nameplates and redraws the party cells.
+	_layout_nameplates()
+
+
 func _process(delta: float) -> void:
 	if _party_marquees.is_empty() or _party_status_folded:
 		return
@@ -283,25 +298,25 @@ func _build_hud() -> void:
 	row.add_child(spacer)
 
 	var map_btn := Button.new()
-	map_btn.text = tr("COMMON_WORLD_MAP")
+	map_btn.text = "COMMON_WORLD_MAP"
 	UIStyle.apply_button(map_btn)
 	map_btn.pressed.connect(func(): SceneRouter.go_world_map())
 	row.add_child(map_btn)
 
 	var save_btn := Button.new()
-	save_btn.text = tr("COMMON_SAVE")
+	save_btn.text = "COMMON_SAVE"
 	UIStyle.apply_button(save_btn)
 	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
 	row.add_child(save_btn)
 
 	var settings_btn := Button.new()
-	settings_btn.text = tr("COMMON_SETTINGS")
+	settings_btn.text = "COMMON_SETTINGS"
 	UIStyle.apply_button(settings_btn)
 	settings_btn.pressed.connect(func(): SceneRouter.go_settings(false))
 	row.add_child(settings_btn)
 
 	var title_btn := Button.new()
-	title_btn.text = tr("TOWN_TITLE")
+	title_btn.text = "TOWN_TITLE"
 	UIStyle.apply_button(title_btn)
 	title_btn.pressed.connect(func():
 		GameState.save_game()
@@ -371,7 +386,7 @@ func _build_party_status() -> void:
 
 	_party_expand_btn = Button.new()
 	_party_expand_btn.name = "PartyStatusExpand"
-	_party_expand_btn.text = tr("TOWN_PARTIES")
+	_party_expand_btn.text = "TOWN_PARTIES"
 	UIStyle.apply_button(_party_expand_btn)
 	_party_expand_btn.visible = false
 	_party_expand_btn.pressed.connect(_toggle_party_status)

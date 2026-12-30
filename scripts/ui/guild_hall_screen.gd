@@ -171,6 +171,7 @@ var _member_info_nav_mode: bool = false
 var _info_nav_labels: Dictionary = {}
 ## Guild-member list sort: true = combat power descending.
 var _member_sort_cp_desc: bool = true
+var _lang := ""
 
 
 func _ready() -> void:
@@ -219,7 +220,42 @@ func _is_dense_landscape() -> bool:
 	return wsz.y <= 420 or float(wsz.x) / float(wsz.y) >= 2.0
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _layout_built:
+		_rebuild.call_deferred()
+
+
+## Build the open page again in the new language. An unsaved party draft is kept.
+func _rebuild() -> void:
+	if not is_inside_tree() or _lang == I18n.current():
+		return
+	var kind := ""
+	if _formation != null and is_instance_valid(_formation) and _formation.visible:
+		_formation_state = _formation.call("view_state")
+		kind = str(_formation_state.get("party_kind", ""))
+	_layout_built = false
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_formation = null
+	_duty_panel = null
+	_duty_result = null
+	_member_info = null
+	_formation_menu = null
+	_member_info_nav_mode = false
+	_nav_buttons.clear()
+	_formation_menu_buttons.clear()
+	_info_nav_labels.clear()
+	_build_shell()
+	_first_layout()
+	if kind != "":
+		_open_formation(kind)
+	elif _mode == MENU_DUTY or _mode == MENU_STATS:
+		_set_mode(_mode)
+
+
 func _build_shell() -> void:
+	_lang = I18n.current()
 	var bg := ColorRect.new()
 	bg.color = Color(0.06, 0.07, 0.1)
 	bg.set_anchors_preset(PRESET_FULL_RECT)
