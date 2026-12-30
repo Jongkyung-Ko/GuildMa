@@ -81,7 +81,7 @@ func _rebuild() -> void:
 	_debug_hold = null
 	_pw_dialog = null
 	_build()
-	_fit_panel_center()
+	_fit_panel_center.call_deferred()
 
 
 func _build() -> void:
