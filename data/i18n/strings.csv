@@ -718,11 +718,6 @@ FACILITY_ACCEPT,수락,Accept,接受
 FACILITY_GATE,%s 성문,%s Gate,%s 城门
 FACILITY_ONLY_THIS_TOWNS_HUNTING_GROUND_AND,"이 마을에 연결된 사냥터와 던전만 입장할 수 있습니다. 사냥터는 미로(동서남북), 던전은 위/아래 층으로 더 깊이 들어갑니다. 다른 마을은 세계 지도로 이동 후 성문을 이용하세요.","Only this town's hunting ground and dungeon open here. Hunting grounds are mazes (N, E, S, W); dungeons go deeper floor by floor. For other towns, travel on the world map and use their gate.",只能进入与本村相连的狩猎场和地下城。狩猎场是迷宫(东南西北)，地下城则逐层深入。其他村庄请通过世界地图前往后使用其城门。
 FACILITY_NO_HUNTING_GROUND_OR_DUNGEON_DATA,이 마을의 사냥터·던전 데이터가 없습니다.,No hunting ground or dungeon data for this town.,没有本村的狩猎场和地下城数据。
-FACILITY_SPECIAL_BOSS_ENCOUNTERS,특수 보스 조우 (단독),Special boss encounters,特殊首领遭遇 (单独)
-FACILITY_VORAK_RIFT_ENCOUNTER,보락 — 균열 조우,Vorak — Rift Encounter,沃拉克 — 裂隙遭遇
-FACILITY_MORGANA_SANCTUM,모르가나 — 성소,Morgana — Sanctum,莫甘娜 — 圣所
-FACILITY_CHALLENGE,도전,Challenge,挑战
-FACILITY_YOU_CANT_CHALLENGE_THIS_YET,아직 도전할 수 없습니다.,You can't challenge this yet.,还不能挑战。
 FACILITY_DESIGN_TOWN,%s  ·  설계 마을 %d,%s  ·  design town %d,%s  ·  设计村庄 %d
 FACILITY_HUNTING_GROUND_LV,사냥터  %s  Lv.%d–%d,Hunting Ground  %s  Lv.%d–%d,狩猎场  %s  Lv.%d–%d
 FACILITY_CLEARED_TIMES, (+%d · %d회 클리어), (+%d · cleared %d times), (+%d · 通关%d次)

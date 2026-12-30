@@ -1009,32 +1009,6 @@ func _build_gate() -> void:
 	else:
 		_content.add_child(UIStyle.label(tr("FACILITY_NO_HUNTING_GROUND_OR_DUNGEON_DATA"), 14, UIStyle.TEXT_DIM))
 
-	_content.add_child(UIStyle.label(tr("FACILITY_SPECIAL_BOSS_ENCOUNTERS"), 15, UIStyle.GOLD_BRIGHT))
-	for enc in [
-		{"id": "vorak_rift", "label": tr("FACILITY_VORAK_RIFT_ENCOUNTER")},
-		{"id": "morgana_sanctum", "label": tr("FACILITY_MORGANA_SANCTUM")},
-	]:
-		var erow := HBoxContainer.new()
-		erow.add_theme_constant_override("separation", 8)
-		var el := UIStyle.label(str(enc["label"]), 14)
-		el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		el.clip_text = true
-		erow.add_child(el)
-		var ebtn := Button.new()
-		ebtn.text = tr("FACILITY_CHALLENGE")
-		ebtn.custom_minimum_size = Vector2(64, 0)
-		UIStyle.apply_button(ebtn)
-		var eid := str(enc["id"])
-		ebtn.pressed.connect(func():
-			var gate: Dictionary = GameState.can_start_special_encounter(eid)
-			if not bool(gate.get("ok", false)):
-				GameState.emit_message(str(gate.get("reason", tr("FACILITY_YOU_CANT_CHALLENGE_THIS_YET"))), true)
-				return
-			SceneRouter.go_special_encounter(eid)
-		)
-		erow.add_child(ebtn)
-		_content.add_child(erow)
-
 	_add_gate_back_row()
 
 
