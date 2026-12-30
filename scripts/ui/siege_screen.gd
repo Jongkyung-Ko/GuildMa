@@ -657,6 +657,7 @@ func _refresh_zoom_controls() -> void:
 
 func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_siege_menu)
+	_build_retreat_button()
 	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
 	_start_btn = Button.new()
@@ -683,6 +684,49 @@ func _build_hotspots() -> void:
 	UIStyle.apply_font(_status_toast, 13)
 	_status_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_design.add_child(_status_toast)
+
+
+func _build_retreat_button() -> void:
+	## Fixed button on the right of the lord policy heading, in the lord control panel.
+	var panel := _design.find_child("LordControls", true, false) as Control
+	if panel == null:
+		return
+	var b := Button.new()
+	b.name = "Retreat"
+	b.text = "SIEGE_LEAVE_2"
+	b.tooltip_text = "SIEGE_LEAVE_SIEGE"
+	b.focus_mode = Control.FOCUS_NONE
+	for kind in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.13, 0.085, 0.05, 1.0)
+		if kind == "hover":
+			sb.bg_color = sb.bg_color.lightened(0.12)
+		elif kind == "pressed":
+			sb.bg_color = Color(0.36, 0.25, 0.09, 1.0)
+		sb.border_color = Color(0.82, 0.68, 0.32, 0.9)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(5)
+		sb.content_margin_left = 4
+		sb.content_margin_right = 4
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+		b.add_theme_stylebox_override(kind, sb)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for kind in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(kind, Color(1.0, 0.62, 0.56))
+	UIStyle.apply_font(b, 22)
+	panel.add_child(b)
+	b.position = Vector2(panel.size.x - 90.0, 82.0)
+	b.size = Vector2(84.0, 34.0)
+	b.pressed.connect(_open_retreat_confirmation)
+
+
+func _open_retreat_confirmation() -> void:
+	if (_siege_menu != null and is_instance_valid(_siege_menu)) or (_settings_overlay != null and is_instance_valid(_settings_overlay)):
+		return
+	_open_siege_menu()
+	_retreat_confirming = true
+	_build_siege_menu_content()
 
 
 func _add_hotspot(rect: Rect2, node_name: String, cb: Callable) -> void:
@@ -1487,9 +1531,6 @@ func _build_siege_menu_content() -> void:
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
 	row.add_child(_siege_menu_button("SIEGE_GENERAL_SETTINGS", "GeneralSettings", _open_settings))
-	var retreat := _siege_menu_button("SIEGE_LEAVE_2", "Retreat", _set_retreat_confirmation.bind(true))
-	retreat.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
-	row.add_child(retreat)
 	box.add_child(_siege_menu_button("COMMON_CLOSE", "CloseMenu", _close_siege_menu))
 
 
