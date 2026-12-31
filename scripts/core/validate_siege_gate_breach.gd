@@ -57,9 +57,16 @@ func _run() -> void:
 		_finish()
 		return
 	before = before.duplicate()
-	var west := Vector2i(890, 1392)
-	var east := Vector2i(3400, 1392)
-	var court := Vector2i(2144, 1200)
+	## Field points on the small plate.
+	var plate_scale: float = scene.PLATE_SCALE
+	var west := Vector2i(Vector2(890, 1392) * plate_scale)
+	var east := Vector2i(Vector2(3400, 1392) * plate_scale)
+	var court := Vector2i(Vector2(2144, 1200) * plate_scale)
+	var tiles: int = scene.get("_map_tex").find_children("MapTile_*", "TextureRect", true, false).size()
+	if tiles == 8:
+		_pass("all sharp map tiles are loaded")
+	else:
+		_fail("sharp map tiles loaded: %d of 8" % tiles)
 	var west_before := before.get_pixelv(west)
 	var east_before := before.get_pixelv(east)
 	var court_before := before.get_pixelv(court)
@@ -85,7 +92,11 @@ func _run() -> void:
 		var overlay: TextureRect = entry["overlay"]
 		if overlay.visible:
 			var region: Rect2i = entry["region"]
-			after.blend_rect(entry["image"], Rect2i(Vector2i.ZERO, region.size), region.position)
+			var art: Image = overlay.texture.get_image()
+			art.clear_mipmaps()
+			art.convert(Image.FORMAT_RGBA8)
+			art.resize(region.size.x, region.size.y, Image.INTERPOLATE_LANCZOS)
+			after.blend_rect(art, Rect2i(Vector2i.ZERO, region.size), region.position)
 	var west_after := after.get_pixelv(west)
 	var east_after := after.get_pixelv(east)
 	var court_after := after.get_pixelv(court)
