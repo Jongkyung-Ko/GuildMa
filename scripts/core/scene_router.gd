@@ -147,12 +147,20 @@ func go_credits() -> void:
 	get_tree().change_scene_to_file(CREDITS)
 
 
+## Opens the settings window over the current screen, which stays as it is behind it.
 func go_settings(from_title: bool = true, return_to: String = "") -> void:
 	# Keep whatever BGM is already playing.
-	# return_to: "" | "town" | "siege" | … — settings Back uses this when not from title.
-	get_tree().root.set_meta("settings_from_title", from_title)
-	get_tree().root.set_meta("settings_return", return_to)
-	get_tree().change_scene_to_file(SETTINGS)
+	# return_to: "" | "guild" | "world_map" — the screen to reload when debug mode was switched.
+	var root := get_tree().root
+	if root.has_node("SettingsWindow"):
+		return
+	root.set_meta("settings_from_title", from_title)
+	root.set_meta("settings_return", return_to)
+	var window := (load(SETTINGS) as PackedScene).instantiate() as Control
+	window.name = "SettingsWindow"
+	window.set_meta("settings_as_overlay", true)
+	window.z_index = 200
+	root.add_child(window)
 
 
 func go_facility(facility_id: String) -> void:

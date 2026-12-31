@@ -982,7 +982,6 @@ SETTINGS_CONTROLS,조작 안내,Controls,操作说明
 SETTINGS_MOUSE_CLICK_BUILDINGS_AND_BUTTONS_HOVER,"마우스: 건물/버튼 클릭, 호버로 강조\nEsc / 취소: 일부 화면에서 뒤로 가기\n키보드: UI 포커스 이동 가능","Mouse: click buildings and buttons, hover to highlight\nEsc / Cancel: go back on some screens\nKeyboard: move the UI focus",鼠标: 点击建筑/按钮，悬停高亮\nEsc / 取消: 在部分画面返回\n键盘: 可移动 UI 焦点
 SETTINGS_WEB_MUSIC_STARTS_AFTER_YOUR_FIRST,\n웹: 첫 클릭 이후 BGM이 시작됩니다.,\nWeb: music starts after your first click.,\n网页: 首次点击后开始播放 BGM。
 SETTINGS_VOLUME_CHANGES_APPLY_RIGHT_AWAY,BGM / SFX 볼륨이 즉시 적용됩니다.,Volume changes apply right away.,BGM / SFX 音量立即生效。
-SETTINGS_BACK,뒤로 가기,Back,返回
 SETTINGS_DEBUG_MENU_OPEN,디버그 메뉴 열림,Debug menu open,调试菜单已打开
 SETTINGS_DEBUG_PW_TITLE,비밀번호 입력,Enter password,输入密码
 SETTINGS_DEBUG_PW_WRONG,비밀번호가 틀렸습니다,Wrong password,密码错误

@@ -14,6 +14,7 @@ const SUBTITLE := Color(0.81, 0.77, 0.71)
 var _toast: Label
 var _intro_played := false
 var _first: Button
+var _settings_btn: Button
 var _lang := ""
 
 
@@ -59,7 +60,7 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 0)
 	add_child(column)
 
-	column.add_child(_language_row(22 if big else 13, 48 if big else 26))
+	column.add_child(UIStyle.language_row(22 if big else 13, 48 if big else 26))
 	column.add_child(_gap(4 if big else 10))
 
 	var brand := UIStyle.label("GuildMaster", 56 if big else 46, UIStyle.GOLD_BRIGHT)
@@ -83,7 +84,8 @@ func _build() -> void:
 		cont.mouse_default_cursor_shape = CURSOR_ARROW
 	column.add_child(cont)
 	column.add_child(_menu_btn(tr("TITLE_ABOUT_THE_GAME"), _on_game_intro, big))
-	column.add_child(_menu_btn(tr("COMMON_SETTINGS"), func(): SceneRouter.go_settings(true), big))
+	_settings_btn = _menu_btn(tr("COMMON_SETTINGS"), _on_settings, big)
+	column.add_child(_settings_btn)
 	column.add_child(_menu_btn(tr("TITLE_CREDITS"), func(): SceneRouter.go_credits(), big))
 	column.add_child(_gap(12))
 	column.add_child(_menu_btn(tr("TITLE_QUIT"), func(): get_tree().quit(), big))
@@ -101,7 +103,10 @@ func _build() -> void:
 	if GameState.save_was_reset:
 		_toast.text = tr("TITLE_TOWN_GUILD_WARS_WERE_ADDED_SO")
 
-	_first.grab_focus()
+	if get_tree().root.has_node("SettingsWindow"): ## Drawn again because the language changed there.
+		column.hide()
+	else:
+		_first.grab_focus()
 
 
 ## The light crosses the logo when the title opens, not again when the language changes.
@@ -132,29 +137,6 @@ func _menu_btn(text: String, cb: Callable, big: bool) -> Button:
 	return b
 
 
-## Same buttons as UIStyle.language_row, without the boxes. The current language is underlined.
-func _language_row(font_size: int, height: int) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.name = "LanguageRow"
-	row.add_theme_constant_override("separation", 20)
-	for lang in I18n.LANGS:
-		var b := UIStyle.text_button(lang[1], font_size, height)
-		b.name = "Lang_%s" % lang[0]
-		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		if lang[0] == I18n.current():
-			b.add_theme_font_override("font", UIStyle.ui_font_bold)
-			b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
-			var line := ColorRect.new()
-			line.color = UIStyle.GOLD_BRIGHT
-			line.set_anchors_preset(PRESET_BOTTOM_WIDE)
-			line.offset_top = -1
-			line.mouse_filter = MOUSE_FILTER_IGNORE
-			b.add_child(line)
-		b.pressed.connect(I18n.choose.bind(lang[0]))
-		row.add_child(b)
-	return row
-
-
 ## The slot window takes the place of the menu until it closes.
 func _open_slots(mode: String) -> Control:
 	var menu := get_node("Menu") as Control
@@ -167,6 +149,16 @@ func _open_slots(mode: String) -> Control:
 			if is_instance_valid(from) and from.is_inside_tree():
 				from.grab_focus())
 	return panel
+
+
+## The settings window would cut the logo in half, so the menu waits until it closes.
+func _on_settings() -> void:
+	SceneRouter.go_settings(true)
+	get_node("Menu").hide()
+	get_tree().root.get_node("SettingsWindow").tree_exited.connect(func():
+		if is_inside_tree():
+			get_node("Menu").show()
+			_settings_btn.grab_focus())
 
 
 func _on_new_game() -> void:
