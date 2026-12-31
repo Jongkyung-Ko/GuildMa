@@ -280,6 +280,16 @@ const SLIM_LINE := Color(0.31, 0.45, 0.69)
 const SLIM_CHOSEN := [Color(0.16, 0.3, 0.56), Color(0.56, 0.76, 1.0)]
 
 
+## Dark blue frame that goes with the slim buttons.
+static func slim_panel_style() -> StyleBoxFlat:
+	var box := panel_style()
+	box.bg_color = Color(0.045, 0.068, 0.12, 0.95)
+	box.border_color = Color(SLIM_LINE, 0.6)
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(8)
+	return box
+
+
 ## look: [fill, border]
 static func slim_button_box(look: Array) -> StyleBoxFlat:
 	var box := button_normal()

@@ -451,12 +451,7 @@ func _build_select_panel() -> void:
 
 func _make_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
-	var box := UIStyle.panel_style()
-	box.bg_color = Color(0.045, 0.068, 0.12, 0.95)
-	box.border_color = Color(LINE, 0.6)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(8)
-	panel.add_theme_stylebox_override("panel", box)
+	panel.add_theme_stylebox_override("panel", UIStyle.slim_panel_style())
 	return panel
 
 
