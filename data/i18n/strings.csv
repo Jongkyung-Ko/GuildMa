@@ -869,6 +869,12 @@ DUTY_NO_ITEMS,아이템 없음,No items,没有道具
 DUTY_OK,정상,OK,正常
 DUTY_LEVEL_UP,레벨 업,Level Up,升级
 DUTY_MAX,   최대,   MAX,   最大
+DUTY_LEADER,파티장,Leader,队长
+DUTY_BADGE_DONE,완료,Done,完成
+DUTY_NONE,맡은 업무 없음,No duty,没有业务
+DUTY_FINISHED,업무를 마쳤습니다,The duty is finished,业务已完成
+DUTY_COMBO_BONUS,조합 보너스 +%d%%,Combo bonus +%d%%,组合加成 +%d%%
+DUTY_GOLD,%s골드,%s gold,%s 金币
 COMMON_LORD_2,군주,Lord,领主
 PARTY_GUILD_PARTY_SETUP,길드 파티 편성,Guild Party Setup,公会队伍编组
 PARTY_NEW_PARTY,새 파티,New Party,新队伍

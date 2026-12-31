@@ -4,15 +4,17 @@ extends SceneTree
 ## Env:
 ##   REVIEW_PHASE=before|after   (default before) → artifacts subfolder
 ##   STORE_DIR=/path/to/media/autonomous-review/<phase>  (optional second write)
+##   CAPTURE_STEAM_DECK=1        (optional) → add 1280×800 when the layout changes substantially
+## Target: 1920×1080.
 ##
 ## DISPLAY=:1 godot4 --path . --display-driver x11 -s res://scripts/core/capture_autonomous_review.gd
 
 const ART_ROOT := "/opt/cursor/artifacts/autonomous-review"
 
 const SIZES := [
-	["mobile_landscape_844x390", Vector2i(844, 390)],
-	["pc_1366x768", Vector2i(1366, 768)],
+	["pc_1920x1080", Vector2i(1920, 1080)],
 ]
+const STEAM_DECK := ["pc_1280x800", Vector2i(1280, 800)]
 
 
 func _init() -> void:
@@ -34,6 +36,13 @@ func _store_dir() -> String:
 	return OS.get_environment("STORE_DIR").strip_edges()
 
 
+func _targets() -> Array:
+	var out: Array = SIZES.duplicate()
+	if OS.get_environment("CAPTURE_STEAM_DECK").strip_edges() == "1":
+		out.append(STEAM_DECK)
+	return out
+
+
 func _run() -> void:
 	var art := _art_dir()
 	DirAccess.make_dir_recursive_absolute(art)
@@ -49,7 +58,7 @@ func _run() -> void:
 
 	var win := root.get_window()
 	var hall: Node = null
-	for entry in SIZES:
+	for entry in _targets():
 		var tag: String = entry[0]
 		var sz: Vector2i = entry[1]
 

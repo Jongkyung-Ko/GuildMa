@@ -1,16 +1,16 @@
 extends SceneTree
 
 ## PR16 landscape-only regression captures across screens.
-## Required targets: mobile landscape 844×390 + PC 1366×768.
+## Target: 1920×1080. Set CAPTURE_STEAM_DECK=1 to add 1280×800 when the layout changes substantially.
 ## Portrait layouts are out of scope (GuildMaster is landscape-only).
 ## godot --path . -s res://scripts/core/capture_pr16_regression.gd
 
 const ART := "/opt/cursor/artifacts/pr16-regression"
 
-const ORIENTATIONS := [
-	["landscape_844x390", Vector2i(844, 390)],
-	["pc_1366x768", Vector2i(1366, 768)],
+const SIZES := [
+	["pc_1920x1080", Vector2i(1920, 1080)],
 ]
+const STEAM_DECK := ["pc_1280x800", Vector2i(1280, 800)]
 
 
 func _init() -> void:
@@ -29,6 +29,13 @@ func _note(msg: String) -> void:
 	print("NOTE: ", msg)
 
 
+func _targets() -> Array:
+	var out: Array = SIZES.duplicate()
+	if OS.get_environment("CAPTURE_STEAM_DECK").strip_edges() == "1":
+		out.append(STEAM_DECK)
+	return out
+
+
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ART)
 	await process_frame
@@ -43,7 +50,7 @@ func _run() -> void:
 	var failed := 0
 	var current: Node = null
 
-	for ori in ORIENTATIONS:
+	for ori in _targets():
 		var tag: String = ori[0]
 		var sz: Vector2i = ori[1]
 		if win:
@@ -129,10 +136,7 @@ func _run() -> void:
 		# Landscape-only: wide footer must stay visible (portrait compact stack disabled).
 		if current.has_method("_is_dense_landscape"):
 			var dense := bool(current.call("_is_dense_landscape"))
-			if tag.begins_with("landscape") and not dense:
-				_fail("%s guild hall: expected dense landscape packing on short window" % tag)
-				failed += 1
-			elif tag.begins_with("pc") and dense:
+			if dense:
 				_fail("%s guild hall: unexpected dense packing on PC" % tag)
 				failed += 1
 			else:
