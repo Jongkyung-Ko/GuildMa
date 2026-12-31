@@ -2678,7 +2678,6 @@ func _home(spec: Dictionary) -> Vector2:
 	var gate := str(spec.gate)
 	var side := str(spec.side)
 	var index := int(spec.index)
-	var z: Dictionary = {} if Zones.is_tower(gate) else Zones.of(gate)
 	var unit = spec.get("unit", {})
 	var is_def_lord := str(spec.get("uid", "")) == "def_lord"
 	if typeof(unit) == TYPE_DICTIONARY and str(unit.get("uid", "")) == "def_lord":
@@ -2696,7 +2695,8 @@ func _home(spec: Dictionary) -> Vector2:
 			"동문":
 				back = Vector2(380, 0)
 			"중문":
-				back = Vector2(0, 250)
+				## On the road, between the two halves of the engine rows.
+				back = Vector2(0, 360)
 		return Zones.clamp_point(front + back, [Zones.of(gate).outside])
 	if Zones.is_tower(gate):
 		return Zones.tower_slot(index)
@@ -2706,7 +2706,7 @@ func _home(spec: Dictionary) -> Vector2:
 		return Zones.defender_slot(gate, index)
 	if side == "lord":
 		return Zones.lord_appear(gate)
-	return Zones.slot(z.outside, index)
+	return Zones.attacker_slot(gate, index)
 
 
 func _read_balance() -> Dictionary:

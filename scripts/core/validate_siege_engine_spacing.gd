@@ -55,7 +55,7 @@ func _check_berths(gate: String) -> void:
 	_check(apart, "%s has ten engine places that do not touch" % gate)
 	var people: Array = [Zones.lord_appear(gate), Zones.door_front(gate), Zones.mouth_center(gate)]
 	for i in 10:
-		people.append(Zones.slot(Zones.of(gate).outside, i))
+		people.append(Zones.attacker_slot(gate, i))
 	var free := true
 	for spot in berths:
 		for p in people:
