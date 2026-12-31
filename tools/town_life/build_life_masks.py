@@ -46,6 +46,23 @@ STONE_TREES = [
     (258, 680, 30, 42), (783, 610, 42, 54), (725, 625, 16, 36), (1190, 615, 36, 56), (938, 625, 18, 32),
     (895, 632, 18, 32),
 ]
+# Houses and other solid things. Trees behind them must not drag them along.
+SOLID = [
+    [(48, 158), (128, 141), (174, 141), (174, 188), (228, 200), (270, 253), (270, 340), (70, 350), (70, 218)],
+    [(332, 250), (340, 138), (362, 122), (440, 126), (476, 15), (592, 66), (702, 118), (738, 128), (754, 240), (750, 312), (332, 326)],
+    [(270, 243), (310, 226), (360, 260), (348, 322), (272, 327)],
+    [(1008, 312), (1120, 220), (1180, 210), (1196, 200), (1244, 200), (1244, 256), (1206, 262), (1206, 422), (1012, 412)],
+    [(272, 534), (334, 534), (334, 612), (272, 612)],
+    [(1096, 100), (1130, 86), (1222, 86), (1222, 190), (1140, 190)],
+]
+# These stand before the houses, so nothing solid is cut out of them.
+IN_FRONT = {(373, 312), (770, 285), (380, 375), (430, 340), (755, 325), (750, 200)}
+CHERRY = {(250, 155), (240, 205)}
+# Leaves can be told from stone by colour here. Elsewhere the crowns are only drawn in a little.
+LEAFY = {"elderwood", "mistfall", "abyssgate", "moonshadow"}
+# Bare branches show the wall behind them, so only trees on open ground move, and less.
+BARE = {"deadcrown", "demonfall", "gravehall"}
+BARE_KEEP = {(43, 245), (373, 312), (448, 480), (375, 550), (980, 364), (1258, 315), (1227, 405), (808, 430)}
 # Same fit as ART_FIT in town_screen.gd.
 FIT = {
     "abyssgate": ((0.956, 0.951), (30, 58)),
@@ -66,21 +83,56 @@ def soft(mask, sigma):
     return cv2.GaussianBlur(mask.astype(np.float32), (0, 0), sigma)
 
 
-def sway_map(name, xx, yy):
-    (sx, sy), (ox, oy) = FIT.get(name, ((1, 1), (0, 0)))
-    trees = {"moonshadow": MOON_TREES, "stoneguard": STONE_TREES}.get(name)
-    if trees is None:
-        trees = [(x * sx + ox, y * sy + oy, a * sx, b * sy) for x, y, a, b in TREES]
+def solid_mask(polygons, fit):
+    (sx, sy), (ox, oy) = fit
+    out = np.zeros((SIZE[1], SIZE[0]), np.uint8)
+    for poly in polygons:
+        pts = [((x * sx + ox) / 2, (y * sy + oy) / 2) for x, y in poly]
+        cv2.fillPoly(out, [np.array(pts, np.float32).round().astype(np.int32)], 1)
+    return out.astype(bool)
+
+
+def leaf_mask(rgb, blossom, night):
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    if blossom:
+        leaf = (r > g * 1.35) & (b > g * 1.2) & (r > 0.3)
+    else:
+        leaf = (g > r * 1.06) & (g > b * (0.6 if night else 0.86))
+    leaf = leaf.astype(np.uint8)
+    leaf = cv2.morphologyEx(leaf, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    leaf = cv2.morphologyEx(leaf, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    return leaf.astype(np.float32)
+
+
+def sway_map(name, rgb, xx, yy):
+    fit = FIT.get(name, ((1, 1), (0, 0)))
+    (sx, sy), (ox, oy) = fit
+    own = {"moonshadow": MOON_TREES, "stoneguard": STONE_TREES}.get(name)
+    solid = solid_mask(SOLID, fit)
+    night = name in ("abyssgate", "moonshadow")
+    leaves = [leaf_mask(rgb, k, night) if name in LEAFY else 1.0 for k in (False, True)]
+    rim = 1.12 if name in LEAFY else 0.98
     out = np.zeros_like(xx)
-    for x, y, a, b in trees:
-        inside = np.clip((1.12 - np.hypot((xx - x) / a, (yy - y) / b)) / 0.3, 0, 1)
+    for x, y, a, b in own or TREES:
+        front = (x, y) in IN_FRONT
+        leaf = leaves[(x, y) in CHERRY and name != "mistfall"]
+        if name in BARE and (x, y) not in BARE_KEEP:
+            continue
+        if own is None:
+            x, y, a, b = x * sx + ox, y * sy + oy, a * sx, b * sy
+        inside = np.clip((rim - np.hypot((xx - x) / a, (yy - y) / b)) / 0.3, 0, 1)
         height = np.clip((y + b - yy) / (2 * b), 0, 1)
-        out = np.maximum(out, inside * (0.2 + 0.8 * height) * min(1.0, 0.45 + b / 110))
+        crown = inside * (0.2 + 0.8 * height) * min(1.0, 0.45 + b / 110) * leaf
+        if name in BARE:
+            crown = crown * 0.6
+        if not front:
+            crown = np.where(solid, 0, crown)
+        out = np.maximum(out, crown)
     for l, t, r, b in FLAGS:
         l, r, t, b = l * sx + ox, r * sx + ox, t * sy + oy, b * sy + oy
         inside = (xx > l) & (xx < r) & (yy > t) & (yy < b + 3)
-        out = np.maximum(out, inside * np.clip((yy - t) / (b - t), 0, 1) * 0.62)
-    return soft(out, 1.6)
+        out = np.maximum(out, inside * np.clip((yy - t) / (b - t), 0, 1) * 0.5)
+    return soft(out, 1.2)
 
 
 def light_map(name, rgb, xx, yy):
@@ -88,6 +140,8 @@ def light_map(name, rgb, xx, yy):
     lamps = (r > 0.93) & (g > 0.62) & (b < 0.55) & (r - b > 0.4)
     if name in ("deadcrown", "demonfall", "abyssgate", "moonshadow", "mistfall"):
         lamps = (r > 0.72) & (g > 0.4) & (r - b > 0.34) & ~((yy > 400) & (np.hypot(xx - 650, yy - 450) < 130))
+    if name == "elderwood":
+        lamps &= ~((xx > 770) & (xx < 1065) & (yy > 215) & (yy < 312))  # Bright sand, not light.
     out = soft(lamps, 1.2) * 0.4
     ore = np.zeros_like(lamps)
 
@@ -101,8 +155,9 @@ def light_map(name, rgb, xx, yy):
     elif name == "demonfall":
         lava = box(0, 0, 1280, 105) | box(760, 0, 1280, 180) | box(225, 130, 345, 245) | box(0, 635, 1280, 720)
         ore = (r > 0.45) & (r - g > 0.26) & (r - b > 0.32) & (lava | box(600, 415, 705, 455))
+        ore &= ~solid_mask(SOLID, ((1, 1), (0, 0)))
     elif name == "deadcrown":
-        lava = box(480, 420, 980, 620) | box(1000, 0, 1160, 100)
+        lava = box(480, 420, 980, 568) | box(1000, 0, 1160, 100)
         ore = (r > 0.36) & (r - g > 0.16) & (r - b > 0.18) & lava
         # Not on townspeople or the flowers around the fountain.
         ore &= ~box(715, 460, 795, 545) & ~box(515, 500, 580, 580) & (np.hypot((xx - 652) / 100, (yy - 455) / 58) > 1)
@@ -139,7 +194,7 @@ def main():
         r, g, bl = rgb[..., 0], rgb[..., 1], rgb[..., 2]
         water &= (r - bl > 0.25) if name == "demonfall" else (bl - r > 0.12)
         light, ore = light_map(name, rgb, xx, yy)
-        rgb8 = np.stack([sway_map(name, xx, yy), soft(water, 0.8), light], -1).clip(0, 1) * 255
+        rgb8 = np.stack([sway_map(name, rgb, xx, yy), soft(water, 0.8), light], -1).clip(0, 1) * 255
         Image.fromarray(rgb8.astype(np.uint8)).save(LIFE / f"{name}.png", optimize=True)
         data[name] = glints(ore, rgb.max(-1), GLINTS.get(name, 0), name)
         print(name, "glints", len(data[name]), "water px", int(water.sum()))

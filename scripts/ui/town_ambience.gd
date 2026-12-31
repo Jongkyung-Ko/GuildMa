@@ -21,7 +21,7 @@ const BIRD_FPS := 13.0
 const FIRST_FLOCK := Vector2(2.0, 5.0)
 const FLOCK_GAP := Vector2(9.0, 20.0)
 
-const CHIMNEYS := [Vector2(149, 143), Vector2(1218, 204)]
+const CHIMNEYS := [Vector2(150, 150), Vector2(1218, 212)]
 
 ## Basin center on each plate. The others match Elderwood.
 const POOL := {"abyssgate": Vector2(657, 471), "moonshadow": Vector2(644, 476), "stoneguard": Vector2(669, 439)}
@@ -31,10 +31,10 @@ const WATER := {
 	"demonfall": Color(1.0, 0.66, 0.22), "abyssgate": Color(0.62, 0.6, 1.0),
 	"moonshadow": Color(0.62, 0.8, 1.0), "deadcrown": Color(0.6, 0.78, 0.9), "mistfall": Color(0.7, 0.84, 0.92),
 }
-## Night and southern birds are dark silhouettes. White birds elsewhere.
+## Night and southern birds are dimmed. White birds elsewhere.
 const BIRD_TINT := {
-	"gravehall": Color(0.3, 0.32, 0.42), "mistfall": Color(0.72, 0.76, 0.78), "deadcrown": Color(0.26, 0.21, 0.24),
-	"demonfall": Color(0.3, 0.16, 0.16), "abyssgate": Color(0.42, 0.3, 0.62), "moonshadow": Color(0.55, 0.52, 0.78),
+	"gravehall": Color(0.3, 0.32, 0.42), "mistfall": Color(0.72, 0.76, 0.78), "deadcrown": Color(0.62, 0.54, 0.55),
+	"demonfall": Color(0.8, 0.5, 0.42), "abyssgate": Color(0.42, 0.3, 0.62), "moonshadow": Color(0.55, 0.52, 0.78),
 }
 const GLINT_TINT := {
 	"abyssgate": Color(0.93, 0.74, 1.0), "demonfall": Color(1.0, 0.74, 0.32),
@@ -126,8 +126,8 @@ func _add_fountain() -> void:
 
 func launch_flock() -> void:
 	var to_right := randf() < 0.5
-	var start_y := randf_range(105.0, 300.0)
-	var slope := randf_range(-0.16, 0.05)
+	var start_y := randf_range(88.0, 205.0)
+	var slope := randf_range(-0.07, 0.06)
 	var speed := randf_range(88.0, 125.0)
 	for i in randi_range(2, 5):
 		# A loose V behind the leader.
@@ -286,10 +286,12 @@ func _add_petals(tint: Color) -> void:
 
 
 func _add_smoke() -> void:
-	var tone := Color(0.93, 0.93, 0.95)
+	var tone := Color(0.84, 0.86, 0.9)
 	if _art in ["abyssgate", "moonshadow", "deadcrown", "demonfall"]:
 		tone = Color(0.55, 0.5, 0.6)
 	for spot: Vector2 in CHIMNEYS:
+		if _art == "abyssgate" and spot == CHIMNEYS[1]:
+			spot.x += 19.0 ## This house is painted a little further right.
 		var p := _particles("Smoke", 12, DotTexture, 6.0)
 		p.position = _on_plate(spot)
 		p.emission_rect_extents = Vector2(2, 1)
@@ -304,7 +306,8 @@ func _add_smoke() -> void:
 		grow.add_point(Vector2(0, 0.35))
 		grow.add_point(Vector2(1, 1))
 		p.scale_amount_curve = grow
-		p.color_ramp = _fade(tone, 0.5)
+		p.color_ramp = _fade(tone, 0.6)
+		p.color_ramp.set_offset(1, 0.04)
 
 
 func _particles(node_name: String, count: int, tex: Texture2D, lifetime: float) -> CPUParticles2D:
