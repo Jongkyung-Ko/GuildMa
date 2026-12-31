@@ -46,10 +46,17 @@ func _check(marker: Dictionary) -> void:
 	if EXPECT[shown] != "":
 		_expect(amb.has_node(EXPECT[shown]), "%s (%s) shows %s" % [id, shown, EXPECT[shown]])
 	_expect(amb.get("_fit") == town.ART_FIT.get(shown, {"scale": Vector2.ONE, "offset": Vector2.ZERO}), "%s fit" % id)
-	amb.call("launch_flock")
-	var birds: Array = amb.get("_birds")
-	_expect(birds.size() >= 2, "%s flock" % id)
-	for i in 40:
+	var sizes := {}
+	var headings := {}
+	for i in 60:
+		amb.set("_birds", [] as Array[Dictionary])
+		amb.call("launch_flock")
+		var birds: Array = amb.get("_birds")
+		sizes[birds.size()] = true
+		var velocity: Vector2 = birds[0]["velocity"]
+		headings[roundi(rad_to_deg(velocity.angle()) / 15.0)] = true
+	_expect(sizes.size() >= 4 and headings.size() >= 4, "%s flocks differ in size and heading" % id)
+	for i in 45:
 		amb.call("_step_birds", 1.0)
 		amb.set("_next_flock", 99.0)
 	_expect((amb.get("_birds") as Array).is_empty(), "%s birds leave" % id)

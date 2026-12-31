@@ -18,8 +18,11 @@ const BIRD_SIZE := 40.0
 ## Wing beat, then a short glide with raised wings.
 const BIRD_BEATS := [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 1, 1, 1, 1]
 const BIRD_FPS := 13.0
-const FIRST_FLOCK := Vector2(2.0, 5.0)
-const FLOCK_GAP := Vector2(9.0, 20.0)
+## Seconds until the next birds. Now and then, never on a beat.
+const FIRST_FLOCK := Vector2(4.0, 25.0)
+const FLOCK_GAP := Vector2(18.0, 75.0)
+## Lone birds and pairs are common, a big flock is rare.
+const FLOCK_SIZES := [1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 7]
 
 const CHIMNEYS := [Vector2(150, 150), Vector2(1218, 212)]
 
@@ -126,21 +129,31 @@ func _add_fountain() -> void:
 
 func launch_flock() -> void:
 	var to_right := randf() < 0.5
-	var start_y := randf_range(88.0, 205.0)
-	var slope := randf_range(-0.07, 0.06)
-	var speed := randf_range(88.0, 125.0)
-	for i in randi_range(2, 5):
-		# A loose V behind the leader.
-		var row := (i + 1) / 2
-		var side := 1.0 if i % 2 == 0 else -1.0
-		var back := row * randf_range(36.0, 50.0)
+	var from := Vector2(-40.0, randf_range(70.0, 330.0))
+	var to := Vector2(PLATE.x + 40.0, randf_range(70.0, 300.0))
+	match randi() % 4:
+		0: # Climbs away over the walls.
+			to = Vector2(randf_range(700.0, 1250.0), -40.0)
+		1: # Comes down from the sky and passes on.
+			from = Vector2(randf_range(30.0, 560.0), -40.0)
+	if not to_right:
+		from.x = PLATE.x - from.x
+		to.x = PLATE.x - to.x
+	var heading := (to - from).normalized()
+	var across := heading.orthogonal()
+	var speed := randf_range(75.0, 140.0)
+	var in_line := randf() < 0.3
+	for i in int(FLOCK_SIZES.pick_random()):
+		# A loose V behind the leader, or a straggling line.
+		var row := i if in_line else (i + 1) / 2
+		var side := 0.0 if in_line else (1.0 if i % 2 == 0 else -1.0)
+		var place := from - heading * row * randf_range(34.0, 54.0)
+		place += across * (side * row * randf_range(15.0, 27.0) + randf_range(-6.0, 6.0))
 		_birds.append({
-			"x": -40.0 - back if to_right else PLATE.x + 40.0 + back,
-			"y": start_y + side * row * randf_range(17.0, 25.0),
-			"dir": 1.0 if to_right else -1.0,
-			"speed": speed, "slope": slope,
-			"beat": randf() * BIRD_BEATS.size(),
-			"scale": randf_range(0.86, 1.08), "phase": randf() * TAU,
+			"pos": place, "velocity": heading * speed,
+			"beat": randf() * BIRD_BEATS.size(), "rate": BIRD_FPS * randf_range(0.85, 1.15),
+			"scale": randf_range(0.82, 1.1), "phase": randf() * TAU,
+			"left": (from.distance_to(to) + from.distance_to(place) + 60.0) / speed,
 		})
 
 
@@ -152,11 +165,10 @@ func _step_birds(delta: float) -> void:
 	if _birds.is_empty():
 		return
 	for b in _birds:
-		b["x"] += b["dir"] * b["speed"] * delta
-		b["y"] += (b["slope"] * b["speed"] + sin(_time * 1.3 + b["phase"]) * 4.0) * delta
-		b["beat"] += BIRD_FPS * delta
-	_birds = _birds.filter(func(b: Dictionary) -> bool:
-		return b["x"] < PLATE.x + 240.0 if b["dir"] > 0.0 else b["x"] > -240.0)
+		b["pos"] += (b["velocity"] + Vector2(0, sin(_time * 1.3 + b["phase"]) * 5.0)) * delta
+		b["beat"] += b["rate"] * delta
+		b["left"] -= delta
+	_birds = _birds.filter(func(b: Dictionary) -> bool: return b["left"] > 0.0)
 	_bird_layer.queue_redraw()
 
 
@@ -165,7 +177,11 @@ func _draw_birds() -> void:
 	for b in _birds:
 		var frame: int = BIRD_BEATS[int(b["beat"]) % BIRD_BEATS.size()]
 		var s: float = BIRD_SIZE * b["scale"] / BIRD_FRAME.x
-		_bird_layer.draw_set_transform(Vector2(b["x"], b["y"]), 0.0, Vector2(s * b["dir"], s))
+		var velocity: Vector2 = b["velocity"]
+		var facing := signf(velocity.x)
+		# The body leans into a climb or a descent, but never stands on its tail.
+		var lean := clampf(atan2(velocity.y, absf(velocity.x)), -0.6, 0.6) * facing
+		_bird_layer.draw_set_transform(b["pos"], lean, Vector2(s * facing, s))
 		_bird_layer.draw_texture_rect_region(BirdTexture, Rect2(-BIRD_FRAME * 0.5, BIRD_FRAME),
 			Rect2(Vector2(frame * BIRD_FRAME.x, 0), BIRD_FRAME), tint)
 
