@@ -333,6 +333,35 @@ static func apply_text_look(b: Button, font_size: int, height: int, side_margin:
 	b.add_theme_constant_override("outline_size", 3)
 
 
+## Button on a dark bar or window: a gold outline and a light fill, so it reads as a button.
+static func apply_outlined_button(b: Button, font_size: int, height: int, side_margin: int) -> void:
+	apply_text_look(b, font_size, height)
+	b.set_meta("side_margin", side_margin)
+	fill_outlined_button(b, false)
+
+
+## `filled` marks the chosen option or the main action.
+static func fill_outlined_button(b: Button, filled: bool) -> void:
+	var looks := { ## [fill, border]
+		"normal": [Color(0.42, 0.31, 0.09) if filled else Color(0.17, 0.15, 0.20, 0.95), GOLD_BRIGHT if filled else Color(GOLD, 0.8)],
+		"hover": [Color(0.54, 0.40, 0.12) if filled else Color(0.29, 0.25, 0.23), GOLD_BRIGHT],
+		"pressed": [Color(0.42, 0.31, 0.09), GOLD_BRIGHT],
+		"disabled": [Color(0.10, 0.10, 0.14, 0.8), Color(TEXT_DIM, 0.35)],
+		"focus": [Color(0, 0, 0, 0), GOLD_BRIGHT],
+	}
+	for state in looks:
+		var s := StyleBoxFlat.new()
+		s.bg_color = looks[state][0]
+		s.border_color = looks[state][1]
+		s.set_border_width_all(outline_width())
+		s.set_corner_radius_all(4)
+		s.content_margin_left = b.get_meta("side_margin", 10)
+		s.content_margin_right = b.get_meta("side_margin", 10)
+		b.add_theme_stylebox_override(state, s)
+	b.add_theme_font_override("font", _ui_style_autoload().ui_font_bold if filled else _ui_style_autoload().ui_font)
+	b.add_theme_color_override("font_color", GOLD_BRIGHT if filled else TEXT)
+
+
 ## Button that floats over the battlefield: it needs a back, so it is a small window.
 static func apply_float_button(b: Button, font_size: int) -> void:
 	apply_button(b)
