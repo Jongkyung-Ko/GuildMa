@@ -145,7 +145,7 @@ func _build_shell() -> void:
 	town_btn.pressed.connect(func(): SceneRouter.go_hub())
 	top_row.add_child(town_btn)
 
-	# Left nav — scroll so all facilities stay reachable at 844×390 / 1280 / 1366.
+	# Left nav — every facility shares the rail height, so nothing scrolls at 844×390 / 1280 / 1366.
 	var nav := UIStyle.make_panel()
 	nav.name = "FacilityNav"
 	nav.anchor_left = 0.0
@@ -156,46 +156,14 @@ func _build_shell() -> void:
 	nav.offset_right = 188
 	nav.offset_top = 76
 	nav.offset_bottom = -40
-	nav.clip_contents = true
 	add_child(nav)
-	var nav_scroll := ScrollContainer.new()
-	nav_scroll.name = "FacilityNavScroll"
-	nav_scroll.set_anchors_preset(PRESET_FULL_RECT)
-	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	nav_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	nav.add_child(nav_scroll)
 	var nav_box := VBoxContainer.new()
-	nav_box.add_theme_constant_override("separation", 6)
-	nav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nav_scroll.add_child(nav_box)
-	nav_box.add_child(UIStyle.label(tr("FACILITY_FACILITIES"), 16, UIStyle.TEXT_DIM))
+	nav_box.add_theme_constant_override("separation", 5)
+	nav.add_child(nav_box)
+	nav_box.add_child(UIStyle.label(tr("FACILITY_FACILITIES"), 14, UIStyle.TEXT_DIM))
 	var nav_ids: Array = CASTLE_FACILITY_ORDER if SceneRouter.hub_kind() == "castle" else FACILITY_ORDER
 	for fid in nav_ids:
-		var b := Button.new()
-		b.text = UIStyle.facility_name(fid)
-		if SceneRouter.hub_kind() == "castle" and fid == "infirmary":
-			b.text = tr("COMMON_HOSPITAL")
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.expand_icon = false
-		b.custom_minimum_size = Vector2(0, 56)
-		b.add_theme_constant_override("h_separation", 8)
-		b.add_theme_constant_override("icon_max_width", 40)
-		var icon_path := str(FACILITY_ICON.get(fid, ""))
-		if icon_path != "" and ResourceLoader.exists(icon_path):
-			b.icon = load(icon_path)
-		UIStyle.apply_button(b)
-		if I18n.current() == "en":
-			## Longer names take two lines in the narrow rail.
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			b.add_theme_font_size_override("font_size", 12)
-		if fid == facility_id:
-			b.add_theme_stylebox_override("normal", UIStyle.button_pressed())
-			b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
-		b.pressed.connect(_make_nav_cb(fid))
-		nav_box.add_child(b)
+		nav_box.add_child(_nav_button(fid))
 
 	# Main area — anchor to viewport so right-edge content stays visible
 	_main_host = UIStyle.make_panel()
@@ -263,6 +231,48 @@ func _build_shell() -> void:
 	add_child(_confirm)
 
 	_refresh_gold()
+
+
+func _nav_button(fid: String) -> Button:
+	var b := Button.new()
+	b.name = "Nav_%s" % fid
+	b.text = UIStyle.facility_name(fid)
+	if SceneRouter.hub_kind() == "castle" and fid == "infirmary":
+		b.text = tr("COMMON_HOSPITAL")
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	UIStyle.apply_button(b)
+	b.custom_minimum_size.y = 40
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if I18n.current() == "en":
+		## Longer names take two lines in the narrow rail.
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.add_theme_font_size_override("font_size", 12)
+	var here := fid == facility_id
+	for state in ["normal", "hover", "pressed"]:
+		var box := UIStyle.button_pressed() if here or state == "pressed" else (UIStyle.button_hover() if state == "hover" else UIStyle.button_normal())
+		UIStyle.outline(box, here or state != "normal")
+		box.content_margin_left = 58
+		box.content_margin_right = 4
+		box.content_margin_top = 2
+		box.content_margin_bottom = 2
+		b.add_theme_stylebox_override(state, box)
+	if here:
+		b.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+	## The picture sits in a fixed column, so every name starts at the same place.
+	var icon := TextureRect.new()
+	icon.texture = load(FACILITY_ICON[fid])
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	icon.offset_left = 6
+	icon.offset_right = 52
+	icon.offset_top = 5
+	icon.offset_bottom = -5
+	b.add_child(icon)
+	b.pressed.connect(_make_nav_cb(fid))
+	return b
 
 
 func _make_nav_cb(fid: String) -> Callable:
