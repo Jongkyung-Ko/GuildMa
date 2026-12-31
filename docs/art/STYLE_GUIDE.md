@@ -29,12 +29,13 @@ Cohesive world: guild town (warm daylight, blue roofs) vs hunt/combat (cooler fo
 Animation: frames 0–3 idle/walk, 4–7 attack.
 
 ## Monsters
-The 18 human-world field monsters each have a folder named after their id under `assets/sprites/monsters/`:
+All 54 field monsters (18 each for the human, elf and orc worlds) have a folder named after their id under `assets/sprites/monsters/`:
 152×120 frames, facing right, feet at y=110, drawn at the heroes' pixel size (`idle` 2, `walk` 4, `attack` 4, `hit` 1, `death` 1; the blow lands on `attack_01`).
+Worlds: humans in earthy greens and iron; elves in silver, navy, moonlight and leaf green; orcs in bone, leather, red cloth and embers.
 Look: large head, fierce eyes, thin outlines tinted from the part they surround (no black outline). Elite and enhanced colours are added in game.
 Rebuild with `python3 tools/mob_art/build.py`.
 
-`wolf` / `slime` / `goblin` — 6 frames each, shared by the elf and orc field monsters until they get their own art.
+`wolf` / `slime` / `goblin` — 6 frames each, the older shared sheets. Only the unlinked `shadow_crypt` and monsters that spawn nowhere still use them.
 
 ## Menu frames
 Every menu frame uses the settings window outline: `UIStyle.outline()` — 1 unit (2 on phone-sized screens), `GOLD` at 50%, corner radius 4.
