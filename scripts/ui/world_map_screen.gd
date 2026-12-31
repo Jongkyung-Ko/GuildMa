@@ -16,7 +16,7 @@ const GUILDWAR_SWORD := "res://assets/icons/world_map/guildwar_sword.png"
 ## Head and crown inside the 512×512 lord portraits.
 const LORD_FACE := Rect2(66, 0, 380, 380)
 ## Brightened, because the button color below darkens the see-through face.
-const LORD_TINT := Color(1.3, 1.3, 1.3, 0.72)
+const LORD_TINT := Color(1.12, 1.12, 1.12, 0.72)
 
 var _markers: Array = []
 var _home_id: String = "elderwood"
