@@ -12,6 +12,7 @@ Cohesive world: guild town (warm daylight, blue roofs) vs hunt/combat (cooler fo
   - After editing a source PNG, run `tools/town_hd/upscale_villages.py`.
 - Combat actor height ≈ 56px; buildings ≈ 130–160px
 - Korean UI: embedded Noto Sans KR (Regular/Bold OTF)
+- Battle fighters (hunt, dungeon, mission) are drawn with `shaders/smooth_sprite.gdshader`: smooth shrinking, soft edges and a dark rim about one screen pixel wide. Do not paint that rim into the PNGs.
 
 ## Character mapping (from sliced sheets)
 | Job | Folder | Notes |
