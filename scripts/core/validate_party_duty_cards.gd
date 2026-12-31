@@ -159,6 +159,9 @@ func _run() -> void:
 func _check_fit(panel: Control, tag: String) -> void:
 	var list := panel.find_child("DutyPartyList", true, false) as Control
 	_check(list.get_combined_minimum_size().x <= panel.size.x, "%s cards fit the width (%d / %d)" % [tag, list.get_combined_minimum_size().x, panel.size.x])
+	var page := panel.find_child("DutyScroll", true, false) as ScrollContainer
+	if not page.get_v_scroll_bar().visible:
+		_check(absf(list.get_global_rect().end.x - page.get_global_rect().end.x) < 1.0, tag + " cards reach the right edge")
 	var heights := {}
 	for c in list.get_children():
 		heights[int((c as Control).size.y)] = true

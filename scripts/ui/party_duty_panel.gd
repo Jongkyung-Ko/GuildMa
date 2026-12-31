@@ -159,10 +159,13 @@ func _rebuild() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("h_separation", 10)
 	_list.add_theme_constant_override("v_separation", 10)
-	## Keeps the scroll bar off the right-hand cards.
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.add_theme_constant_override("margin_right", 6)
+	## Keep the scroll bar off the right-hand cards, but only while it shows.
+	var bar := scroll.get_v_scroll_bar()
+	bar.visibility_changed.connect(func():
+		pad.add_theme_constant_override("margin_right", 6 if bar.visible else 0)
+	)
 	scroll.add_child(pad)
 	pad.add_child(_list)
 
