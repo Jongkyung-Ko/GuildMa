@@ -215,11 +215,13 @@ func _member_card(member: Dictionary) -> Control:
 	level_row.add_theme_constant_override("separation", 5)
 	info.add_child(level_row)
 	level_row.add_child(_text("Lv.%d" % level_before, 14, Color(0.9, 0.93, 0.98)))
-	var tag: Control = null
+	## Shown when the bar reaches the new level.
+	var on_level_up: Array[Control] = []
 	if leveled:
-		level_row.add_child(_text("→", 14, SOFT))
-		level_row.add_child(_text("Lv.%d" % level_after, 14, UIStyle.GOLD_BRIGHT, true))
-		tag = _tag(tr("DUTY_LEVEL_UP"), LEVEL_LINE, Color(0.165, 0.106, 0.0))
+		on_level_up = [_text("→", 14, SOFT), _text("Lv.%d" % level_after, 14, UIStyle.GOLD_BRIGHT, true),
+			_tag(tr("DUTY_LEVEL_UP"), LEVEL_LINE, Color(0.165, 0.106, 0.0))]
+		level_row.add_child(on_level_up[0])
+		level_row.add_child(on_level_up[1])
 	if hurt:
 		_pin(card, _tag(tr("DUTY_INJURED"), HURT_LINE, Color.WHITE), 7)
 
@@ -237,21 +239,28 @@ func _member_card(member: Dictionary) -> Control:
 	total.name = "DutyResultExpTotal"
 	numbers.add_child(total)
 
-	if tag:
-		_pin(card, tag, 33 if hurt else 7)
+	if leveled:
+		_pin(card, on_level_up[2], 33 if hurt else 7)
 	# Drawn last, so the portrait never covers the border.
+	card.add_child(_border(HURT_LINE if hurt else CARD_LINE, 2 if hurt else 1))
+	if leveled and not hurt:
+		on_level_up.append(_border(LEVEL_LINE, 2))
+		card.add_child(on_level_up[3])
+
+	_play_exp(member, gauge, gain, total, on_level_up)
+	return card
+
+
+func _border(tint: Color, width: int) -> Panel:
 	var line := StyleBoxFlat.new()
 	line.draw_center = false
-	line.set_border_width_all(2 if leveled or hurt else 1)
-	line.border_color = HURT_LINE if hurt else (LEVEL_LINE if leveled else CARD_LINE)
+	line.set_border_width_all(width)
+	line.border_color = tint
 	line.set_corner_radius_all(RADIUS)
 	var border := Panel.new()
 	border.add_theme_stylebox_override("panel", line)
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(border)
-
-	_play_exp(member, gauge, gain, total, tag)
-	return card
+	return border
 
 
 ## Places a tag in the top right corner of the card.
@@ -298,7 +307,7 @@ func _portrait(member: Dictionary, hurt: bool) -> Control:
 
 ## The bar fills from the old EXP to the new. On a level up it fills to the end first,
 ## then starts again on the new level.
-func _play_exp(member: Dictionary, gauge: ExpGauge, gain: Label, total: Label, tag: Control) -> void:
+func _play_exp(member: Dictionary, gauge: ExpGauge, gain: Label, total: Label, on_level_up: Array[Control]) -> void:
 	var level_before := int(member.get("level_before", 1))
 	var leveled := int(member.get("level_after", level_before)) > level_before
 	var before := int(member.get("exp_before", 0))
@@ -317,13 +326,13 @@ func _play_exp(member: Dictionary, gauge: ExpGauge, gain: Label, total: Label, t
 		var to := need_before if old_level else after
 		var part := t if not leveled else (t * 2.0 if old_level else t * 2.0 - 1.0)
 		var now := lerpf(from, to, part)
-		gauge.old_ratio = float(from) / need if need > 0 else 0.0
+		gauge.old_ratio = float(from) / need if need > 0 else 1.0 ## Highest level: full, nothing gained.
 		gauge.new_ratio = clampf(now / need, 0.0, 1.0) if need > 0 else 1.0
 		gauge.queue_redraw()
 		gain.text = "EXP +%s" % _commas(roundi(gained * t))
 		total.text = "%s / %s" % [_commas(roundi(now)), _commas(need)] if need > 0 else tr("DUTY_MAX").strip_edges()
-		if tag:
-			tag.modulate.a = 0.0 if old_level else 1.0
+		for part_shown in on_level_up:
+			part_shown.modulate.a = 0.0 if old_level else 1.0
 	show_at.call(0.0)
 	var tween := gauge.create_tween()
 	tween.tween_interval(FILL_DELAY)
@@ -452,7 +461,7 @@ class ExpGauge extends Control:
 		var filled := size.x * clampf(new_ratio, 0.0, 1.0)
 		var held := size.x * clampf(old_ratio, 0.0, 1.0)
 		if filled >= 1.0:
-			_bar(filled, Color(0.949, 0.749, 0.263), round_end, round_end)
+			_bar(filled, Color(0.949, 0.749, 0.263), round_end, round_end, held if held >= 1.0 else 0.0)
 		if held >= 1.0:
 			_bar(held, Color(0.239, 0.427, 0.722), round_end, round_end if filled - held < 1.0 else 0.0)
 		var rim := StyleBoxFlat.new()
@@ -462,11 +471,15 @@ class ExpGauge extends Control:
 		rim.set_corner_radius_all(int(round_end))
 		draw_style_box(rim, Rect2(Vector2.ZERO, size))
 
-	func _bar(width: float, fill: Color, left: float, right: float) -> void:
+	func _bar(to: float, fill: Color, left: float, right: float, from := 0.0) -> void:
 		var box := StyleBoxFlat.new()
 		box.bg_color = fill
 		box.corner_radius_top_left = int(left)
 		box.corner_radius_bottom_left = int(left)
 		box.corner_radius_top_right = int(right)
 		box.corner_radius_bottom_right = int(right)
-		draw_style_box(box, Rect2(0, 0, width, size.y))
+		if from > 0.0:
+			box.corner_radius_top_left = 0
+			box.corner_radius_bottom_left = 0
+		if to > from:
+			draw_style_box(box, Rect2(from, 0, to - from, size.y))
