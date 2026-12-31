@@ -110,9 +110,8 @@ func _build_world() -> void:
 	bg.position = Vector2.ZERO
 	bg.size = Vector2(1280, 720)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Design plate is already 1280×720 — cover keeps aspect if source differs.
 	var plate := _current_village_plate()
-	UIStyle.apply_cover_texture(bg, load(str(plate.get("town_bg"))) as Texture2D)
+	_apply_plate(bg, load(str(plate.get("town_bg"))) as Texture2D)
 	world.add_child(bg)
 	world.set_meta("village_name_ko", str(plate.get("name_ko", "엘더우드")))
 
@@ -156,12 +155,18 @@ func _dense() -> bool:
 	return false
 
 
+## The plates are 2560×1440 illustrations, so they are scaled smoothly instead of by nearest pixel.
+func _apply_plate(rect: TextureRect, plate: Texture2D) -> void:
+	UIStyle.apply_cover_texture(rect, plate)
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func _add_glow(host: Node, b: Dictionary, town_bg: Texture2D, fit: Dictionary) -> void:
 	var glow := TextureRect.new()
 	glow.name = "Glow_%s" % str(b["id"])
 	glow.size = Vector2(1280, 720)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIStyle.apply_cover_texture(glow, town_bg)
+	_apply_plate(glow, town_bg)
 	var mat := ShaderMaterial.new()
 	mat.shader = GlowShader
 	mat.set_shader_parameter("center", b["glow"][0] * fit["scale"] + fit["offset"])
@@ -325,8 +330,8 @@ func _build_hud() -> void:
 
 func _current_village_plate() -> Dictionary:
 	var vid := str(get_tree().root.get_meta("village_town_id", "elderwood"))
-	var fallback := "res://assets/backgrounds/town_bg.png"
-	var bg := "res://assets/backgrounds/villages/%s.png" % vid
+	var fallback := "res://assets/backgrounds/villages/elderwood.webp"
+	var bg := "res://assets/backgrounds/villages/%s.webp" % vid
 	if not ResourceLoader.exists(bg):
 		bg = fallback
 	var name_ko := "엘더우드"

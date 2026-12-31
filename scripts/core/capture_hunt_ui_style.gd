@@ -51,7 +51,18 @@ func _run() -> void:
 			combat.toggle_pause()
 		ui.refresh()
 		await _shot("1_hunt")
-		combat.select_ally(combat.get_allies()[0])
+		## Mixed levels, a wounded, a drained and a fallen member, plus a summon.
+		var allies: Array = combat.get_allies()
+		gs.get_member_by_id(str(allies[1].member_id))["level"] = 27
+		gs.get_member_by_id(str(allies[2].member_id))["level"] = 100
+		gs.add_item("summon_golem", 1)
+		combat.toggle_pause()
+		combat.use_combat_item("summon_golem")
+		allies[3].take_damage(99999.0, null, {"heavy": true})
+		combat.toggle_pause()
+		allies[1].hp = allies[1].hp_max * 0.35
+		allies[2].mp = allies[2].mp_max * 0.2
+		combat.select_ally(allies[0])
 		combat.set_focus_enemy(combat.get_enemies()[0])
 		ui.bind_boss(combat.get_enemies()[0])
 		ui.refresh()

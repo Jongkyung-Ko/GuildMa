@@ -19,7 +19,7 @@
       ],
       "boss_id": "orc_fenrir",
       "blurb": "오크 세계의 출발 마을. 붉은 깃발 아래 초원 사냥터가 열린다.",
-      "town_bg": "res://assets/backgrounds/villages/elderwood.png",
+      "town_bg": "res://assets/backgrounds/villages/elderwood.webp",
       "is_home": true
     },
     {
@@ -36,7 +36,7 @@
       ],
       "boss_id": "orc_malkav",
       "blurb": "뼈 울타리 관문 마을. 수도 요새로 가는 길목이다.",
-      "town_bg": "res://assets/backgrounds/villages/moonshadow.png"
+      "town_bg": "res://assets/backgrounds/villages/moonshadow.webp"
     },
     {
       "id": "drumhollow",
@@ -52,7 +52,7 @@
       ],
       "boss_id": "orc_malachi",
       "blurb": "전쟁 북이 울리는 동쪽 마을.",
-      "town_bg": "res://assets/backgrounds/villages/mistfall.png"
+      "town_bg": "res://assets/backgrounds/villages/mistfall.webp"
     },
     {
       "id": "ashdust",
@@ -68,7 +68,7 @@
       ],
       "boss_id": "orc_gorgon",
       "blurb": "검은 바위와 연기 속의 북쪽 야영 마을.",
-      "town_bg": "res://assets/backgrounds/villages/frostheim.png"
+      "town_bg": "res://assets/backgrounds/villages/frostheim.webp"
     },
     {
       "id": "chaincamp",
@@ -84,7 +84,7 @@
       ],
       "boss_id": "orc_lilith",
       "blurb": "쇠사슬 절벽 아래 채굴 야영지.",
-      "town_bg": "res://assets/backgrounds/villages/stoneguard.png"
+      "town_bg": "res://assets/backgrounds/villages/stoneguard.webp"
     },
     {
       "id": "wolffang",
@@ -100,7 +100,7 @@
       ],
       "boss_id": "orc_bone_golem",
       "blurb": "늑대 이빨 깃발을 건 동쪽 요새 마을.",
-      "town_bg": "res://assets/backgrounds/villages/gravehall.png"
+      "town_bg": "res://assets/backgrounds/villages/gravehall.webp"
     },
     {
       "id": "lavawood",
@@ -116,7 +116,7 @@
       ],
       "boss_id": "orc_behemoth",
       "blurb": "용암 줄기 옆 서쪽 전초 마을.",
-      "town_bg": "res://assets/backgrounds/villages/demonfall.png"
+      "town_bg": "res://assets/backgrounds/villages/demonfall.webp"
     },
     {
       "id": "skullridge",
@@ -132,7 +132,7 @@
       ],
       "boss_id": "orc_vorak",
       "blurb": "해골 제단이 늘어선 동쪽 능선 마을.",
-      "town_bg": "res://assets/backgrounds/villages/deadcrown.png"
+      "town_bg": "res://assets/backgrounds/villages/deadcrown.webp"
     },
     {
       "id": "blackmaw",
@@ -148,7 +148,7 @@
       ],
       "boss_id": "orc_morgana",
       "blurb": "검은 굴 입구의 남서 마을.",
-      "town_bg": "res://assets/backgrounds/villages/abyssgate.png"
+      "town_bg": "res://assets/backgrounds/villages/abyssgate.webp"
     },
     {
       "id": "gromgar",
