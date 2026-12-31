@@ -570,7 +570,9 @@ func _refresh_visuals() -> void:
 		_attack_active_idx = SpriteFactory.attack_active_frame_for_enemy(enemy_kind)
 		# Monsters keep centered art; foot sits near the bottom of the sheet.
 		_sprite_pivot = _enemy_center_pivot()
-		_sprite_scale = BASE_SPRITE_SCALE * ENEMY_SHEET_SCALE
+		_sprite_scale = BASE_SPRITE_SCALE
+		if not SpriteFactory.has_mob_pack(enemy_kind):
+			_sprite_scale *= ENEMY_SHEET_SCALE
 		_face_right = false
 		_restore_sprite_tint()
 	_apply_sprite_pivot()
