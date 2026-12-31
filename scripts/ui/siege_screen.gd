@@ -15,6 +15,13 @@ const MAP_TEX_PATH := "res://assets/backgrounds/siege/siege_battlefield_map.png"
 const MAP_TEX_PATH_ELF := "res://assets/backgrounds/siege/siege_battlefield_map_elf.png"
 const MAP_TEX_PATH_ORC := "res://assets/backgrounds/siege/siege_battlefield_map_orc.png"
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
+## The sharp map is stored as tiles, 4 pixels for each pixel of the painted map. See tools/build_siege_map_hires.py.
+const MAP_TILE_PATH := "res://assets/backgrounds/siege/hires/%s_%d_%d.webp"
+const MAP_TILE_GRID := Vector2i(4, 2)
+const MAP_TILE_BORDER := 16 ## Pixels of the neighbouring tiles around each tile, so no seam shows.
+const MAP_SRC := Vector2(1671, 941)
+## The plate under the tiles is a small copy: minimap, map edge, and what shows if a tile is missing.
+const PLATE_SCALE := 0.25
 const BREACH_PATCH_PATH := "res://data/siege/gate_breach_patches.json"
 const ZonesForMembers := preload("res://scripts/ui/siege_zones.gd")
 const BreachFxScript := preload("res://scripts/ui/siege_gate_breach_fx.gd")
@@ -209,8 +216,7 @@ func _load_image_file(path: String) -> Image:
 
 
 func _build_world_map_plate() -> Texture2D:
-	## Build one 4288×3104 plate from 01. Preserve source aspect (letterbox).
-	## Never slice into separate region images.
+	## Small copy of the whole 4288×3104 field from map 01. Preserve source aspect (letterbox).
 	var map_path := map_tex_path()
 	var src := _load_image_file(map_path)
 	if src == null and map_path != MAP_TEX_PATH:
@@ -222,22 +228,57 @@ func _build_world_map_plate() -> Texture2D:
 	if src.get_format() != Image.FORMAT_RGBA8:
 		src.convert(Image.FORMAT_RGBA8)
 
-	var plate := Image.create(int(MAP_FULL.x), int(MAP_FULL.y), false, Image.FORMAT_RGBA8)
+	var full := Vector2i(MAP_FULL * PLATE_SCALE)
+	var plate := Image.create(full.x, full.y, false, Image.FORMAT_RGBA8)
 	plate.fill(Color(0.12, 0.22, 0.14, 1))
-
-	var sx := MAP_FULL.x / float(src.get_width())
-	var sy := MAP_FULL.y / float(src.get_height())
-	var uni := minf(sx, sy) ## fit inside plate, keep aspect
-	var dw := int(round(src.get_width() * uni))
-	var dh := int(round(src.get_height() * uni))
-	var scaled := src.duplicate()
-	scaled.resize(dw, dh, Image.INTERPOLATE_LANCZOS)
-	var ox := int((MAP_FULL.x - dw) * 0.5)
-	var oy := int((MAP_FULL.y - dh) * 0.5)
-	plate.blit_rect(scaled, Rect2i(0, 0, dw, dh), Vector2i(ox, oy))
+	var art := _plate_rect(Rect2(Vector2.ZERO, MAP_SRC))
+	src.resize(art.size.x, art.size.y, Image.INTERPOLATE_LANCZOS)
+	plate.blit_rect(src, Rect2i(Vector2i.ZERO, art.size), art.position)
 	_map_plate_img = plate
 	_load_breach_patches()
 	return ImageTexture.create_from_image(plate)
+
+
+## Where a rectangle of the painted map lies on the field.
+func _field_rect(src: Rect2) -> Rect2:
+	var uni := minf(MAP_FULL.x / MAP_SRC.x, MAP_FULL.y / MAP_SRC.y)
+	return Rect2((MAP_FULL - MAP_SRC * uni) * 0.5 + src.position * uni, src.size * uni)
+
+
+func _plate_rect(src: Rect2) -> Rect2i:
+	var at := _field_rect(src)
+	var from := Vector2i((at.position * PLATE_SCALE).round())
+	return Rect2i(from, Vector2i((at.end * PLATE_SCALE).round()) - from)
+
+
+func _build_map_tiles() -> void:
+	var race := _world_id if _world_id in ["elf", "orc"] else "human"
+	var step := MAP_SRC / Vector2(MAP_TILE_GRID)
+	for y in MAP_TILE_GRID.y:
+		for x in MAP_TILE_GRID.x:
+			var path := MAP_TILE_PATH % [race, x, y]
+			var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+			if tex == null:
+				push_warning("SiegeScreen: missing map tile %s" % path)
+				continue
+			var inner := AtlasTexture.new()
+			inner.atlas = tex
+			inner.region = Rect2(Vector2.ONE * MAP_TILE_BORDER, tex.get_size() - Vector2.ONE * MAP_TILE_BORDER * 2.0)
+			var at := _field_rect(Rect2(Vector2(x, y) * step, step))
+			_map_tex.add_child(_map_picture("MapTile_%d_%d" % [x, y], inner, at))
+
+
+func _map_picture(node_name: String, tex: Texture2D, at: Rect2) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.name = node_name
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.texture = tex
+	pic.position = at.position
+	pic.size = at.size
+	return pic
 
 
 func _load_breach_patches() -> void:
@@ -258,18 +299,6 @@ func _load_breach_patches() -> void:
 		_breach_patches = row
 
 
-func _plate_fit(src_w: int, src_h: int) -> Dictionary:
-	## Same letterbox used when the intact map is stamped onto the 4288×3104 plate.
-	var sx := MAP_FULL.x / float(src_w)
-	var sy := MAP_FULL.y / float(src_h)
-	var uni := minf(sx, sy)
-	var dw := int(round(float(src_w) * uni))
-	var dh := int(round(float(src_h) * uni))
-	var ox := int((MAP_FULL.x - float(dw)) * 0.5)
-	var oy := int((MAP_FULL.y - float(dh)) * 0.5)
-	return {"dw": dw, "dh": dh, "ox": ox, "oy": oy}
-
-
 var _prepared_breaches: Dictionary = {}
 var _perf_last_usec: int = 0
 
@@ -282,41 +311,14 @@ func _prepare_breach_overlay(gate: String) -> bool:
 	var spec: Variant = _breach_patches[gate]
 	if typeof(spec) != TYPE_DICTIONARY:
 		return false
-	var patch := _load_image_file(str(spec.get("path", "")))
-	if patch == null:
+	var path := str(spec.get("path", ""))
+	var texture: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	if texture == null:
 		push_warning("SiegeScreen: missing breach patch for %s" % gate)
 		return false
-	if patch.get_format() != Image.FORMAT_RGBA8:
-		patch.convert(Image.FORMAT_RGBA8)
-	var fit := _plate_fit(1671, 941)
-	var dw := int(fit.dw)
-	var dh := int(fit.dh)
-	var ox := int(fit.ox)
-	var oy := int(fit.oy)
-	var sx := int(spec.get("x", 0))
-	var sy := int(spec.get("y", 0))
-	var sw := int(spec.get("w", patch.get_width()))
-	var sh := int(spec.get("h", patch.get_height()))
-	var px := ox + int(round(float(sx) * float(dw) / 1671.0))
-	var py := oy + int(round(float(sy) * float(dh) / 941.0))
-	var px2 := ox + int(round(float(sx + sw) * float(dw) / 1671.0))
-	var py2 := oy + int(round(float(sy + sh) * float(dh) / 941.0))
-	var pw := maxi(1, px2 - px)
-	var ph := maxi(1, py2 - py)
-	var scaled := patch.duplicate()
-	scaled.resize(pw, ph, Image.INTERPOLATE_LANCZOS)
-	var region := Rect2i(px, py, pw, ph)
-	var combined := _map_plate_img.get_region(region)
-	combined.blend_rect(scaled, Rect2i(0, 0, pw, ph), Vector2i.ZERO)
-	var texture := ImageTexture.create_from_image(combined)
-	var overlay := TextureRect.new()
-	overlay.name = "BreachedGate_%s" % gate
-	overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	overlay.stretch_mode = TextureRect.STRETCH_SCALE
-	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.texture = texture
-	overlay.position = Vector2(px, py)
-	overlay.size = Vector2(pw, ph)
+	var src := Rect2(float(spec.get("x", 0)), float(spec.get("y", 0)), float(spec.get("w", 1)), float(spec.get("h", 1)))
+	var at := _field_rect(src)
+	var overlay := _map_picture("BreachedGate_%s" % gate, texture, at)
 	overlay.visible = false
 	if _map_tex != null:
 		_map_tex.add_child(overlay)
@@ -324,23 +326,25 @@ func _prepare_breach_overlay(gate: String) -> bool:
 	if _side_panels != null:
 		var minimap = _side_panels.get("_minimap_tex")
 		if minimap is TextureRect and is_instance_valid(minimap):
-			mini = TextureRect.new()
-			mini.name = "BreachedGate_%s" % gate
-			mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			mini.stretch_mode = TextureRect.STRETCH_SCALE
-			mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mini.texture = texture
+			## A copy at the size of the plate stays as crisp as the rest of the minimap.
+			var small := texture.get_image()
+			small.clear_mipmaps()
+			small.convert(Image.FORMAT_RGBA8)
+			var small_size := _plate_rect(src).size
+			small.resize(small_size.x, small_size.y, Image.INTERPOLATE_LANCZOS)
+			mini = _map_picture("BreachedGate_%s" % gate, ImageTexture.create_from_image(small), Rect2())
+			mini.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			minimap.add_child(mini)
-			mini.anchor_left = float(px) / MAP_FULL.x
-			mini.anchor_top = float(py) / MAP_FULL.y
-			mini.anchor_right = float(px + pw) / MAP_FULL.x
-			mini.anchor_bottom = float(py + ph) / MAP_FULL.y
+			mini.anchor_left = at.position.x / MAP_FULL.x
+			mini.anchor_top = at.position.y / MAP_FULL.y
+			mini.anchor_right = at.end.x / MAP_FULL.x
+			mini.anchor_bottom = at.end.y / MAP_FULL.y
 			mini.offset_left = 0
 			mini.offset_top = 0
 			mini.offset_right = 0
 			mini.offset_bottom = 0
 			mini.visible = false
-	_prepared_breaches[gate] = {"overlay": overlay, "minimap": mini, "image": combined, "region": region}
+	_prepared_breaches[gate] = {"overlay": overlay, "minimap": mini, "region": _plate_rect(src)}
 	return true
 
 
@@ -560,6 +564,7 @@ func _build_center_viewport() -> void:
 	if _map_plate_tex != null:
 		_map_tex.texture = _map_plate_tex
 	_map_root.add_child(_map_tex)
+	_build_map_tiles()
 
 	_actors = Control.new()
 	_actors.name = "BattleActors"
