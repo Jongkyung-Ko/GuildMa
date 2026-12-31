@@ -38,10 +38,16 @@ func _rebuild() -> void:
 func _build() -> void:
 	_lang = I18n.current()
 	var bg := TextureRect.new()
-	bg.texture = load("res://assets/backgrounds/title_bg.png")
+	bg.texture = load("res://assets/backgrounds/title_castle.png")
 	bg.stretch_mode = TextureRect.STRETCH_SCALE
 	bg.set_anchors_preset(PRESET_FULL_RECT)
-	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var scenery := ShaderMaterial.new()
+	scenery.shader = load("res://shaders/title_background.gdshader")
+	scenery.set_shader_parameter("lights", load("res://assets/backgrounds/title_lights.png"))
+	scenery.set_shader_parameter("sky", load("res://assets/backgrounds/title_sky.png"))
+	bg.material = scenery
 	add_child(bg)
 
 	add_child(UIStyle.shade(Vector2(1, 0), [0.0, 0.18, 0.34, 0.48], [0.86, 0.72, 0.28, 0.0]))
@@ -89,6 +95,17 @@ func _build() -> void:
 	column.add_child(_menu_btn(tr("TITLE_CREDITS"), func(): SceneRouter.go_credits(), big))
 	column.add_child(_gap(12))
 	column.add_child(_menu_btn(tr("TITLE_QUIT"), func(): get_tree().quit(), big))
+
+	var studio := UIStyle.label("Maspro Studio", 28 if big else 20, SUBTITLE)
+	studio.name = "Studio"
+	studio.add_theme_font_override("font", load(TITLE_FONT))
+	studio.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	studio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	studio.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	studio.offset_top = -84 if big else -76
+	studio.offset_bottom = -40
+	studio.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(studio)
 
 	_toast = UIStyle.label("", 22 if big else 14, UIStyle.TEXT)
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

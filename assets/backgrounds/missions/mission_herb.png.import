@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://missionbgherb01"
-path="res://.godot/imported/mission_herb.png-missionrun01.ctex"
+uid="uid://bnrxahlh2uhh5"
+path="res://.godot/imported/mission_herb.png-d9caf9146ff5c5e700e0e86ce9e59646.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/backgrounds/missions/mission_herb.png"
-dest_files=["res://.godot/imported/mission_herb.png-missionrun01.ctex"]
+dest_files=["res://.godot/imported/mission_herb.png-d9caf9146ff5c5e700e0e86ce9e59646.ctex"]
 
 [params]
 

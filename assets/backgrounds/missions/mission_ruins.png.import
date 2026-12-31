@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://missionbgruins01"
-path="res://.godot/imported/mission_ruins.png-missionrun01.ctex"
+uid="uid://be1tewriter1u"
+path="res://.godot/imported/mission_ruins.png-ea9b90da0f8c7219c33ceac8735e2d6d.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/backgrounds/missions/mission_ruins.png"
-dest_files=["res://.godot/imported/mission_ruins.png-missionrun01.ctex"]
+dest_files=["res://.godot/imported/mission_ruins.png-ea9b90da0f8c7219c33ceac8735e2d6d.ctex"]
 
 [params]
 
