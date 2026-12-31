@@ -1095,6 +1095,28 @@
       "icon": "res://assets/items/leather_scrap.png"
     },
     {
+      "id": "hide_wolf",
+      "name": "늑대 가죽",
+      "category": "material",
+      "rarity": "common",
+      "price": 60,
+      "shop": false,
+      "desc": "숲 늑대의 두툼한 가죽. 상점에 팔 수 있다.",
+      "slot": "",
+      "icon": "res://assets/items/wolf_hide.png"
+    },
+    {
+      "id": "wood_oak",
+      "name": "참나무 목재",
+      "category": "material",
+      "rarity": "common",
+      "price": 60,
+      "shop": false,
+      "desc": "단단한 참나무 통나무. 상점에 팔 수 있다.",
+      "slot": "",
+      "icon": "res://assets/items/oak_wood.png"
+    },
+    {
       "id": "enhance_stone",
       "name": "강화석",
       "category": "material",

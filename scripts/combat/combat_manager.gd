@@ -1720,6 +1720,9 @@ func _spawn_one_enemy(data: Dictionary, slot_i: int) -> Node:
 				var boss_bonus := GameState.dungeon_level_bonus(dungeon_id) + int(fdef.get("boss_level_bonus", 0))
 				if boss_bonus > 0:
 					bdef = GameState.scale_dungeon_boss_def(bdef, boss_bonus)
+			elif is_hunt_combat():
+				## Same per-level curve as dungeon bosses. No clears, no change.
+				bdef = GameState.scale_dungeon_boss_def(bdef, GameState.hunt_level_bonus(hunt_id))
 			enemy.setup_from_boss(bdef, scaled)
 		else:
 			enemy.setup_from_enemy(scaled)

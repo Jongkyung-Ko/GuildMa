@@ -598,6 +598,27 @@ static func apply_cover_texture(tex_rect: TextureRect, tex: Texture2D = null) ->
 	tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
+static var _blurred := {}
+
+
+## Soft copy of a picture, or of one part of it, for use behind text. Kept after the first call.
+static func blurred(path: String, crop := Rect2i()) -> Texture2D:
+	var key := "%s%s" % [path, crop]
+	if not _blurred.has(key):
+		var img := (load(path) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		if crop.has_area():
+			img = img.get_region(crop)
+		var small := Vector2i(140, maxi(1, roundi(140.0 * img.get_height() / img.get_width())))
+		img.resize(small.x, small.y, Image.INTERPOLATE_LANCZOS)
+		for i in 2: ## Doubling in steps leaves no grid from the small copy.
+			small *= 2
+			img.resize(small.x, small.y, Image.INTERPOLATE_BILINEAR)
+		_blurred[key] = ImageTexture.create_from_image(img)
+	return _blurred[key]
+
+
 static func fit_texture_cover_centered(
 	tex_rect: TextureRect,
 	area: Vector2,
