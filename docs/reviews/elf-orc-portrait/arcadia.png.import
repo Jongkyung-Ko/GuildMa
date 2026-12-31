@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by5q7wvk843vu"
-path="res://.godot/imported/before_after.png-37c5881d03f20db4127aa43c5dec7e04.ctex"
+uid="uid://btjnpvbjt5u4t"
+path="res://.godot/imported/arcadia.png-d741eb78e37641e51c09f6af42c2c109.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/reviews/elf-orc-portrait/before_after.png"
-dest_files=["res://.godot/imported/before_after.png-37c5881d03f20db4127aa43c5dec7e04.ctex"]
+source_file="res://docs/reviews/elf-orc-portrait/arcadia.png"
+dest_files=["res://.godot/imported/arcadia.png-d741eb78e37641e51c09f6af42c2c109.ctex"]
 
 [params]
 
