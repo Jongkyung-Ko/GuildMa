@@ -11,6 +11,12 @@ const BG_PATH := "res://assets/backgrounds/world_map_background.jpg"
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 ## Design plate matches map art aspect (1024×576) scaled into 1280×720 shell.
 const MAP_DESIGN := Vector2(1280, 720)
+const GUILD_MARK := "res://assets/ui/guild/guild_mark.png"
+const GUILDWAR_SWORD := "res://assets/icons/world_map/guildwar_sword.png"
+## Head and crown inside the 512×512 lord portraits.
+const LORD_FACE := Rect2(66, 0, 380, 380)
+## Brightened, because the button color below darkens the see-through face.
+const LORD_TINT := Color(1.12, 1.12, 1.12, 0.72)
 
 var _markers: Array = []
 var _home_id: String = "elderwood"
@@ -444,6 +450,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	var is_lair := kind == "lair"
 	var is_home := bool(m.get("is_home", false)) or mid == _home_id
 	var locked := kind == "village" and _is_locked(mid)
+	var ours := _is_ours(mid, kind)
 	var hit := Vector2(56, 56) if (is_castle or is_lair) else Vector2(44, 44)
 
 	var root := Control.new()
@@ -458,7 +465,7 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	if is_castle:
-		if GameState != null and GameState.player_owns_castle(mid):
+		if ours:
 			style.bg_color = Color(0.18, 0.42, 0.28, 0.9)
 			style.border_color = UIStyle.GOLD_BRIGHT
 		else:
@@ -478,6 +485,10 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 		style.border_color = UIStyle.GOLD
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(8 if (is_castle or is_lair) else hit.x * 0.5)
+	if not (is_castle or is_lair):
+		## A see-through fill shows a seam down the middle of a full circle.
+		style.bg_color.a = 1.0
+		style.corner_detail = 16
 	plate.add_theme_stylebox_override("panel", style)
 	root.add_child(plate)
 
@@ -485,22 +496,20 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	glyph.set_anchors_preset(PRESET_FULL_RECT)
-	glyph.text = tr("COMMON_CASTLE") if is_castle else (tr("WORLD_V") if is_lair else (tr("WORLD_H") if is_home else tr("WORLD_T")))
+	glyph.text = tr("WORLD_V") if is_lair else (tr("WORLD_H") if is_home else tr("WORLD_T"))
 	glyph.add_theme_color_override("font_color", Color(1, 0.96, 0.88))
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIStyle.apply_font(glyph, 13 if (is_castle or is_lair) else 12)
 	root.add_child(glyph)
-	if locked:
+	if ours:
 		glyph.text = ""
-		var swords := TextureRect.new()
-		swords.name = "GuildwarMark"
-		swords.texture = load("res://assets/icons/stat/stat_atk.png")
-		swords.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		swords.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		swords.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		swords.position = Vector2(8, 8)
-		swords.size = hit - Vector2(16, 16)
-		root.add_child(swords)
+		_add_marker_icon(root, "GuildMark", GUILD_MARK, hit, 7.0 if is_castle else 6.0)
+	elif is_castle:
+		glyph.text = ""
+		_add_lord_face(root, mid)
+	elif locked:
+		glyph.text = ""
+		_add_marker_icon(root, "GuildwarMark", GUILDWAR_SWORD, hit, 7.0)
 
 	var name_ko := str(m.get("name_ko", m.get("name", mid)))
 	var tag := UIStyle.label(name_ko, 14 if is_lair else 12, UIStyle.GOLD_BRIGHT)
@@ -539,6 +548,8 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	ring.add_theme_stylebox_override("panel", ring_style)
 	root.add_child(ring)
 	root.move_child(ring, 0)
+	if is_castle:
+		_add_castle_banner(root, mid, hit, label_off.y)
 
 	var btn := Button.new()
 	btn.flat = true
@@ -569,6 +580,99 @@ func _add_marker(host: Node, m: Dictionary) -> void:
 	# Stash normalized pos for layout.
 	root.set_meta("norm_pos", _norm_pos(m.get("pos", [0.5, 0.5])))
 	root.set_meta("hit", hit)
+
+
+## Taken by the player guild: a captured castle, or a village won in a guild war.
+func _is_ours(mid: String, kind: String) -> bool:
+	if GameState == null:
+		return false
+	if kind == "castle":
+		return GameState.player_owns_castle(mid)
+	return kind == "village" and bool(GameState.guildwar_wins.get(mid, false))
+
+
+func _add_marker_icon(root: Control, node_name: String, path: String, hit: Vector2, inset: float) -> void:
+	var icon := TextureRect.new()
+	icon.name = node_name
+	icon.texture = load(path)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.position = Vector2(inset, inset)
+	icon.size = hit - Vector2(inset, inset) * 2.0
+	root.add_child(icon)
+
+
+## The occupying lord, see-through, cut to the rounded inside of the castle button.
+func _add_lord_face(root: Control, castle_id: String) -> void:
+	var path := str(GameState.get_occupying_lord(castle_id).get("portrait", "")) if GameState else ""
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var frame := Panel.new()
+	frame.name = "LordFrame"
+	frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	var mask := StyleBoxFlat.new()
+	mask.bg_color = Color.WHITE
+	mask.set_corner_radius_all(6)
+	frame.add_theme_stylebox_override("panel", mask)
+	root.add_child(frame)
+	var face := AtlasTexture.new()
+	face.atlas = load(path)
+	face.region = LORD_FACE
+	var pic := TextureRect.new()
+	pic.name = "LordFace"
+	pic.texture = face
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.modulate = LORD_TINT
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.set_anchors_preset(PRESET_FULL_RECT)
+	frame.add_child(pic)
+
+
+## Holding guild's name and total CP. Shown above the castle name while the castle is selected.
+func _add_castle_banner(root: Control, castle_id: String, hit: Vector2, name_y: float) -> void:
+	if GameState == null:
+		return
+	var banner := PanelContainer.new()
+	banner.name = "GuildBanner"
+	banner.visible = false
+	banner.z_index = 10
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.05, 0.08, 0.92)
+	style.border_color = UIStyle.GOLD
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 8
+	style.content_margin_right = 8
+	style.content_margin_top = 2
+	style.content_margin_bottom = 2
+	banner.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", -2)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(box)
+	var cp := GameState.format_combat_power(GameState.castle_guild_total_cp(castle_id))
+	for row in [
+		["GuildName", GameState.castle_owner_display_name(castle_id), UIStyle.GOLD_BRIGHT],
+		["GuildCp", "%s %s" % [tr("PARTY_TOTAL_CP"), cp], UIStyle.TEXT],
+	]:
+		var line := UIStyle.label(row[1], 12, row[2])
+		line.name = row[0]
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(line)
+	root.add_child(banner)
+	var place := func():
+		banner.position = Vector2((hit.x - banner.size.x) * 0.5, name_y - 2.0 - banner.size.y)
+	banner.resized.connect(place)
+	banner.reset_size()
+	place.call()
 
 
 func _norm_pos(raw) -> Vector2:
@@ -780,6 +884,9 @@ func _select_marker(mid: String) -> void:
 				break
 		if ring:
 			ring.visible = idk == mid
+		var banner := root.get_node_or_null("GuildBanner") as Control
+		if banner:
+			banner.visible = idk == mid
 		if plate == null:
 			continue
 		if idk == mid:
@@ -788,13 +895,10 @@ func _select_marker(mid: String) -> void:
 			plate.modulate = Color(1, 1, 1, 1)
 
 
-func _on_marker_pressed(mid: String, kind: String) -> void:
+func _on_marker_pressed(mid: String, _kind: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	if kind == "castle" and _world_open() and GameState != null and GameState.player_owns_castle(mid):
-		SceneRouter.go_castle_town(mid)
-		return
-	## Everything else stays on the map and only fills the side panel.
+	## A click never leaves the map. It fills the side panel, whose buttons do the entering.
 	_select_marker(mid)
 
 
