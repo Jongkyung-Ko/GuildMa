@@ -282,6 +282,7 @@ func _enter_facility(facility_id: String) -> void:
 
 func _build_hud() -> void:
 	var top := UIStyle.make_panel()
+	top.add_theme_stylebox_override("panel", UIStyle.slim_panel_style())
 	top.set_anchors_preset(PRESET_TOP_WIDE)
 	top.offset_left = 12
 	top.offset_right = -12
@@ -381,8 +382,7 @@ func _build_party_status() -> void:
 	panel.name = "PartyStatusPanel"
 	_party_status_panel = panel
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var bs := UIStyle.panel_style()
-	bs.bg_color = Color(0.08, 0.10, 0.16, 0.97)
+	var bs := UIStyle.slim_panel_style()
 	bs.content_margin_left = 8
 	bs.content_margin_right = 8
 	bs.content_margin_top = 4
@@ -398,7 +398,7 @@ func _build_party_status() -> void:
 	_party_expand_btn = Button.new()
 	_party_expand_btn.name = "PartyStatusExpand"
 	_party_expand_btn.text = "TOWN_PARTIES"
-	UIStyle.apply_button(_party_expand_btn)
+	UIStyle.apply_slim_button(_party_expand_btn)
 	_party_expand_btn.visible = false
 	_party_expand_btn.pressed.connect(_toggle_party_status)
 	add_child(_party_expand_btn)
@@ -520,13 +520,13 @@ func _refresh_party_status() -> void:
 	var fold := Button.new()
 	fold.name = "PartyStatusFold"
 	fold.text = tr("TOWN_FOLD")
-	UIStyle.apply_button(fold)
-	var fs := UIStyle.button_normal()
-	fs.content_margin_left = 8
-	fs.content_margin_right = 8
-	fs.content_margin_top = 2
-	fs.content_margin_bottom = 2
-	fold.add_theme_stylebox_override("normal", fs)
+	UIStyle.apply_slim_button(fold)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var fs := fold.get_theme_stylebox(state)
+		fs.content_margin_left = 8
+		fs.content_margin_right = 8
+		fs.content_margin_top = 2
+		fs.content_margin_bottom = 2
 	fold.add_theme_font_size_override("font_size", 18 if dense else 12)
 	fold.custom_minimum_size = Vector2(0, 40 if dense else 28)
 	fold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -549,7 +549,12 @@ func _fill_roomy_party_status(rows: Array, dense: bool) -> void:
 	for row in rows:
 		if typeof(row) != TYPE_DICTIONARY:
 			continue
-		_party_status_body.add_child(VSeparator.new())
+		var divider := VSeparator.new()
+		var line := StyleBoxLine.new()
+		line.color = Color(UIStyle.SLIM_LINE, 0.45)
+		line.vertical = true
+		divider.add_theme_stylebox_override("separator", line)
+		_party_status_body.add_child(divider)
 		_party_status_body.add_child(_party_status_cell(row, dense, false))
 
 

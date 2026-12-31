@@ -5,8 +5,8 @@ extends SceneTree
 
 const ART := "/opt/cursor/artifacts/duty-results"
 const SIZES := [
-	["844x390", Vector2i(844, 390)],
-	["1366x768", Vector2i(1366, 768)],
+	["1920x1080", Vector2i(1920, 1080)],
+	["1280x800", Vector2i(1280, 800)],
 ]
 
 
@@ -60,7 +60,7 @@ func _run() -> void:
 		Input.warp_mouse(Vector2(4, 4))
 		for _o in 8:
 			await process_frame
-		await create_timer(0.15).timeout
+		await create_timer(1.5).timeout ## The EXP bars fill first.
 		await _shot("town_duty_result_%s" % tag)
 
 		if town:
@@ -106,7 +106,7 @@ func _run() -> void:
 			duty_panel.emit_signal("result_requested", dispatch)
 		for _r in 8:
 			await process_frame
-		await create_timer(0.15).timeout
+		await create_timer(1.5).timeout ## The EXP bars fill first.
 		await _shot("hall_duty_result_%s" % tag)
 
 	print("CAPTURE duty results done")
