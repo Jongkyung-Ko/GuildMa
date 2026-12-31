@@ -5017,8 +5017,11 @@ func current_village_town_id() -> String:
 
 ## Every village but the starting one opens by winning its guild war. Debug mode opens all without recording a win.
 func is_village_open(village_id: String) -> bool:
-	if debug_mode:
-		return true
+	return debug_mode or is_village_won(village_id)
+
+
+## The starting village, or one whose guild war is won. Ignores debug mode.
+func is_village_won(village_id: String) -> bool:
 	var link := get_village_boss_link(village_id)
 	return int(link.get("design_village", 0)) <= 1 or bool(guildwar_wins.get(village_id, false))
 

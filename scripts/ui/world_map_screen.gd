@@ -732,17 +732,20 @@ func _select_marker(mid: String) -> void:
 	var here := mid == current_vid
 	var world_open := _world_open()
 	var locked := kind == "village" and _is_locked(mid)
-	var owned_castle := kind == "castle" and GameState != null and GameState.can_enter_castle(mid)
+	var owned_castle := kind == "castle" and GameState != null and GameState.player_owns_castle(mid)
+	## Debug mode adds entry next to the guild war and siege buttons instead of replacing them.
+	var debug_entry := GameState != null and GameState.is_debug_mode() and (locked or (kind == "castle" and not owned_castle))
 	var lair_gate: Dictionary = {}
 	if kind == "lair" and GameState:
 		lair_gate = GameState.can_enter_lair(mid)
 	var can_lair := world_open and bool(lair_gate.get("ok", false))
 	## A player already staying in a village of a closed world can still go back into it.
-	_town_btn.visible = kind == "village" and not locked and (world_open or here)
+	_town_btn.visible = debug_entry or (kind == "village" and not locked and (world_open or here))
+	_town_btn.text = tr("WORLD_ENTER_CASTLE") if kind == "castle" else tr("COMMON_ENTER_TOWN")
 	_dungeon_btn.visible = kind == "lair" and world_open
 	_dungeon_btn.disabled = not can_lair
 	_dungeon_btn.text = tr("WORLD_ENTER_DUNGEON_DEMON_KING_LV_100") if can_lair else tr("WORLD_DUNGEON_LOCKED")
-	_party_btn.visible = _town_btn.visible or _dungeon_btn.visible
+	_party_btn.visible = (_town_btn.visible and not debug_entry) or _dungeon_btn.visible
 	_party_btn.text = GameState.expedition_party_caption() if GameState else tr("WORLD_EXPEDITION_PARTY")
 	_guildwar_btn.visible = locked and world_open
 	if _guildwar_btn.visible:
@@ -753,7 +756,7 @@ func _select_marker(mid: String) -> void:
 
 	if not world_open:
 		_status_label.text = _world_lock_text()
-	elif locked:
+	elif locked and not debug_entry:
 		_status_label.text = tr("WORLD_WIN_THE_GUILD_WAR_TO_ENTER")
 	elif kind == "village":
 		_status_label.text = tr("WORLD_YOU_ARE_STAYING_IN_THIS_TOWN") if here else tr("WORLD_ENTER_THE_HUNTING_GROUND_AND_DUNGEON")
@@ -788,7 +791,7 @@ func _select_marker(mid: String) -> void:
 func _on_marker_pressed(mid: String, kind: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	if kind == "castle" and _world_open() and GameState != null and GameState.can_enter_castle(mid):
+	if kind == "castle" and _world_open() and GameState != null and GameState.player_owns_castle(mid):
 		SceneRouter.go_castle_town(mid)
 		return
 	## Everything else stays on the map and only fills the side panel.
@@ -796,7 +799,7 @@ func _on_marker_pressed(mid: String, kind: String) -> void:
 
 
 func _is_locked(village_id: String) -> bool:
-	return GameState != null and not GameState.is_village_open(village_id)
+	return GameState != null and not GameState.is_village_won(village_id)
 
 
 func _world_open() -> bool:
@@ -817,7 +820,7 @@ func _enter_siege() -> void:
 		AudioManager.play_ui_click()
 	if str(_find_marker(_selected_id).get("kind", "")) != "castle":
 		return
-	if GameState != null and GameState.can_enter_castle(_selected_id):
+	if GameState != null and GameState.player_owns_castle(_selected_id):
 		SceneRouter.go_castle_town(_selected_id)
 		return
 	SceneRouter.go_siege(_selected_id, str(get_tree().root.get_meta("village_town_id", _home_id)))
@@ -913,7 +916,11 @@ func _open_village_town() -> void:
 	if _selected_id == "":
 		return
 	var marker := _find_marker(_selected_id)
-	if str(marker.get("kind", "")) != "village":
+	var kind := str(marker.get("kind", ""))
+	if kind == "castle" and GameState != null and GameState.can_enter_castle(_selected_id):
+		SceneRouter.go_castle_town(_selected_id)
+		return
+	if kind != "village":
 		return
 	SceneRouter.go_village_town(_selected_id)
 

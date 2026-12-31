@@ -116,8 +116,9 @@ func _run() -> void:
 	else:
 		_pass("lair gated again after debug off")
 	_expect(not gs.is_village_open("frostheim"), "village locked again after debug off")
-	_expect(_map_siege_state("elf", "lunasil") == [false, false], "elf castle closed again after debug off")
-	_expect(_map_siege_state("human", "eldria") == [true, false], "unowned castle offers the siege again after debug off")
+	_expect(_map_buttons("elf", "lunasil") == [false, false, false], "elf castle closed again after debug off")
+	_expect(_map_buttons("human", "eldria") == [false, true, false], "unowned castle offers the siege only after debug off")
+	_expect(_map_buttons("human", "frostheim") == [false, false, true], "locked village offers the guild war only after debug off")
 
 	gs.set_debug_mode(true)
 	gs.new_game()
@@ -140,13 +141,18 @@ func _expect(ok: bool, what: String) -> void:
 		_fail(what)
 
 
-## [siege/enter button visible, it reads "enter castle"]
-func _map_siege_state(world: String, castle: String) -> Array:
+## Which buttons show after pressing a marker: [entry, siege, guild war]
+func _map_buttons(world: String, marker: String) -> Array:
 	var map: Control = load("res://scenes/world_map/world_map.tscn").instantiate()
 	root.add_child(map)
 	map._switch_world(world)
-	map._select_marker(castle)
-	var out := [map._siege_btn.visible, map._siege_btn.text == tr("WORLD_ENTER_CASTLE")]
+	map._on_marker_pressed(marker, str(map._find_marker(marker).get("kind", "")))
+	var castle: bool = map._find_marker(marker).get("kind", "") == "castle"
+	if map._town_btn.visible:
+		_expect(map._town_btn.text == tr("WORLD_ENTER_CASTLE" if castle else "COMMON_ENTER_TOWN"), "entry button is named for %s" % marker)
+	if map._siege_btn.visible:
+		_expect(map._siege_btn.text == tr("WORLD_JOIN_SIEGE"), "siege button keeps its name for %s" % marker)
+	var out := [map._town_btn.visible, map._siege_btn.visible, map._guildwar_btn.visible]
 	map.free()
 	return out
 
@@ -160,7 +166,8 @@ func _check_unlocks(wins: Dictionary, owners: Dictionary) -> void:
 			short.append(item.id)
 	_expect(short.is_empty(), "debug holds 50+ of every item %s" % str(short))
 	for pick in [["human", "eldria"], ["elf", "lunasil"], ["orc", "kargash"]]:
-		_expect(_map_siege_state(pick[0], pick[1]) == [true, true], "debug map offers castle entry: %s" % pick[1])
+		_expect(_map_buttons(pick[0], pick[1]) == [true, true, false], "debug map offers castle entry and siege: %s" % pick[1])
+	_expect(_map_buttons("human", "frostheim") == [true, false, true], "debug map offers village entry and guild war")
 	root.set_meta("castle_town_id", "lunasil")
 	var town: Control = load(sr.CASTLE_TOWN).instantiate()
 	root.add_child(town)
