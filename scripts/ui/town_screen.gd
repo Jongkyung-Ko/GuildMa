@@ -57,6 +57,7 @@ var _party_info: PartyInfoPopupScript
 ## Cells that open the info popup, and backgrounds that blink until the result is read.
 var _busy_cells: Array[Control] = []
 var _cells_rebuilt := false
+var _pointed_party := ""
 var _unread_styles: Array[StyleBoxFlat] = []
 var _hud_gold: Label
 var _hud_rep: Label
@@ -96,7 +97,12 @@ func _process(delta: float) -> void:
 	if _cells_rebuilt:
 		_cells_rebuilt = false ## New cells have no place yet. Keep the popup as it is for this frame.
 	else:
-		_party_info.follow(_party_under_pointer())
+		var pointed := _party_under_pointer()
+		_party_info.follow(pointed)
+		var pid := str(pointed.get_meta("party_id")) if pointed else ""
+		if pid != _pointed_party:
+			_pointed_party = pid
+			_mark_pointed_cell()
 	if _party_status_folded:
 		return
 	for m in _party_marquees.values():
@@ -105,6 +111,15 @@ func _process(delta: float) -> void:
 	var wave := 0.5 - 0.5 * cos(TAU * Time.get_ticks_msec() / 1000.0 / RESULT_BLINK_PERIOD)
 	for style in _unread_styles:
 		style.bg_color = RESULT_BLINK_LOW.lerp(RESULT_BLINK_HIGH, wave)
+
+
+## Outlines the cell that the info popup belongs to.
+func _mark_pointed_cell() -> void:
+	for cell: Control in _busy_cells:
+		var style := cell.get_theme_stylebox("panel") as StyleBoxFlat
+		var on := str(cell.get_meta("party_id")) == _pointed_party
+		style.border_color = UIStyle.SLIM_CHOSEN[1] if on else cell.get_meta("border")[0]
+		style.set_border_width_all(1 if on else cell.get_meta("border")[1])
 
 
 ## Cell of a party that is busy, when the pointer rests on it. Read from the pointer each
@@ -556,6 +571,8 @@ func _refresh_party_status() -> void:
 	else:
 		_fill_roomy_party_status(rows, dense)
 
+	_mark_pointed_cell()
+
 	var fold := Button.new()
 	fold.name = "PartyStatusFold"
 	fold.text = tr("TOWN_FOLD")
@@ -727,6 +744,7 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 			cell.set_meta("state", state)
 			cell.set_meta("title", str(row.get("label", "")))
 			cell.set_meta("detail", _party_info_line(row, state))
+			cell.set_meta("border", [cell_style.border_color, cell_style.border_width_left])
 			_busy_cells.append(cell)
 	return cell
 
