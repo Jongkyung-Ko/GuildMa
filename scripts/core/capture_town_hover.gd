@@ -3,7 +3,7 @@ extends SceneTree
 ## Town nameplate hover: functional checks + captures with a real pointer event.
 ## OUT_DIR=/tmp/town-hover DISPLAY=:1 godot4 --path . --display-driver x11 -s res://scripts/core/capture_town_hover.gd
 
-const SIZES := [Vector2i(1366, 768), Vector2i(844, 390)]
+const SIZES := [Vector2i(1920, 1080), Vector2i(1366, 768), Vector2i(844, 390)]
 ## Points on each painted building, read off the art (1280×720 plate) and away from its nameplate.
 const ON_BUILDING := {
 	"elderwood": {"blacksmith": Vector2(225, 235), "shop": Vector2(200, 360), "inn": Vector2(60, 430), "guild": Vector2(400, 200), "training": Vector2(860, 250), "warehouse": Vector2(320, 260), "quest": Vector2(875, 420), "infirmary": Vector2(1160, 270), "gate": Vector2(1050, 560)},
@@ -48,6 +48,7 @@ func _run() -> void:
 		_point_at(_plate("warehouse"))
 		await _wait(0.4)
 		await _shot("%s_warehouse" % village)
+		await _wait(0.1) # Same stall as above.
 		if ON_BUILDING.has(village):
 			await _check_buildings(village)
 	await _open_town("elderwood")
