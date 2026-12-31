@@ -50,6 +50,8 @@ var _right_panel: PanelContainer = null
 var _ally_grid: GridContainer = null
 var _party_list_sig: String = ""
 var _enemy_list_sig: String = ""
+var _big := false
+var _all_label: Label = null
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 const STANCE_LABELS := {
@@ -89,6 +91,7 @@ func bind_boss(boss: Node) -> void:
 
 
 func _build() -> void:
+	_big = UIStyle.is_big_text()
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -102,7 +105,10 @@ func _build() -> void:
 	top.offset_right = -12
 	top.offset_top = 8
 	top.offset_bottom = 64
-	top.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	var top_style := UIStyle.hud_style()
+	top_style.content_margin_top = 4
+	top_style.content_margin_bottom = 4
+	top.add_theme_stylebox_override("panel", top_style)
 	_root.add_child(top)
 
 	var top_row := HBoxContainer.new()
@@ -113,7 +119,8 @@ func _build() -> void:
 	var tactics_wrap := HBoxContainer.new()
 	tactics_wrap.add_theme_constant_override("separation", 6)
 	top_row.add_child(tactics_wrap)
-	tactics_wrap.add_child(UIStyle.label(tr("COMMON_ALL"), 14, UIStyle.GOLD_BRIGHT))
+	_all_label = UIStyle.label(tr("COMMON_ALL"), 18 if _big else 15, UIStyle.TEXT_DIM)
+	tactics_wrap.add_child(_all_label)
 	_stance_buttons.clear()
 	var stance_group := ButtonGroup.new()
 	for sid in ["aggressive", "defensive", "heal_focus", "retreat"]:
@@ -123,14 +130,14 @@ func _build() -> void:
 		btn.button_group = stance_group
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.tooltip_text = tr("COMBAT_APPLY_TO_ALL") + _stance_tooltip(sid)
-		btn.custom_minimum_size = Vector2(0, 28)
-		UIStyle.apply_button(btn)
+		_apply_bar_button(btn)
 		var captured: String = sid
 		btn.pressed.connect(func(): _on_stance_pressed(captured))
 		tactics_wrap.add_child(btn)
 		_stance_buttons[sid] = btn
 
-	_status = UIStyle.label(tr("COMBAT_IN_BATTLE"), 16, UIStyle.GOLD_BRIGHT)
+	top_row.add_child(UIStyle.hairline(0.3, true))
+	_status = UIStyle.label(tr("COMBAT_IN_BATTLE"), 20 if _big else 16, UIStyle.GOLD_BRIGHT)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.clip_text = true
 	top_row.add_child(_status)
@@ -138,34 +145,35 @@ func _build() -> void:
 	_auto_move_btn = Button.new()
 	_auto_move_btn.focus_mode = Control.FOCUS_NONE
 	_auto_move_btn.tooltip_text = tr("COMBAT_AUTO_MOVE_3_SECONDS_AFTER_A")
-	UIStyle.apply_button(_auto_move_btn)
+	_apply_bar_button(_auto_move_btn)
 	_auto_move_btn.pressed.connect(_on_auto_move_toggle)
 	top_row.add_child(_auto_move_btn)
 	_refresh_auto_move_btn()
 
-	_focus_label = UIStyle.label(tr("COMBAT_FOCUS"), 13, UIStyle.TEXT_DIM)
+	_focus_label = UIStyle.label(tr("COMBAT_FOCUS"), 17 if _big else 14, UIStyle.TEXT_DIM)
 	_focus_label.clip_text = true
-	_focus_label.custom_minimum_size.x = 100
+	_focus_label.custom_minimum_size.x = 130 if _big else 100
 	top_row.add_child(_focus_label)
 
 	_clear_focus_btn = Button.new()
 	_clear_focus_btn.text = tr("COMBAT_UNFOCUS")
 	_clear_focus_btn.tooltip_text = tr("COMBAT_CLEAR_THE_FOCUS_TARGET")
 	_clear_focus_btn.visible = false
-	UIStyle.apply_button(_clear_focus_btn)
+	_apply_bar_button(_clear_focus_btn)
 	_clear_focus_btn.pressed.connect(_on_clear_focus)
 	top_row.add_child(_clear_focus_btn)
 
+	top_row.add_child(UIStyle.hairline(0.3, true))
 	_speed_btn = Button.new()
 	_speed_btn.text = tr("COMBAT_SPEED_1")
 	_speed_btn.tooltip_text = tr("COMBAT_CYCLE_BATTLE_SPEED_1X_2X_4X")
-	UIStyle.apply_button(_speed_btn)
+	_apply_bar_button(_speed_btn)
 	_speed_btn.pressed.connect(_on_speed)
 	top_row.add_child(_speed_btn)
 
 	_pause_btn = Button.new()
 	_pause_btn.text = tr("COMBAT_PAUSE_ESC")
-	UIStyle.apply_button(_pause_btn)
+	_apply_bar_button(_pause_btn)
 	_pause_btn.pressed.connect(_on_pause)
 	top_row.add_child(_pause_btn)
 
@@ -173,7 +181,7 @@ func _build() -> void:
 	_town_btn.text = tr("COMMON_TO_TOWN")
 	if _manager != null and _manager.has_method("is_siege_combat") and _manager.is_siege_combat():
 		_town_btn.text = tr("COMMON_TO_CASTLE")
-	UIStyle.apply_button(_town_btn)
+	_apply_bar_button(_town_btn)
 	_town_btn.pressed.connect(_on_town)
 	top_row.add_child(_town_btn)
 	_refresh_speed_btn()
@@ -188,7 +196,10 @@ func _build() -> void:
 	_right_panel.offset_left = -268
 	_right_panel.offset_right = -10
 	_right_panel.offset_top = 72
-	_right_panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	var right_style := UIStyle.hud_style()
+	right_style.content_margin_left = 11 ## The rows of a finished battle are 234 wide.
+	right_style.content_margin_right = 11
+	_right_panel.add_theme_stylebox_override("panel", right_style)
 	_root.add_child(_right_panel)
 
 	var right_scroll := ScrollContainer.new()
@@ -200,12 +211,15 @@ func _build() -> void:
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.add_theme_constant_override("separation", 4)
 	right_scroll.add_child(right_col)
-	right_col.add_child(UIStyle.label(tr("COMMON_PARTY"), 14, UIStyle.GOLD_BRIGHT))
+	right_col.add_child(_heading(tr("COMMON_PARTY"), UIStyle.GOLD_BRIGHT))
 	_party_box = VBoxContainer.new()
 	_party_box.add_theme_constant_override("separation", 2)
 	_party_box.custom_minimum_size.x = 220
 	right_col.add_child(_party_box)
-	right_col.add_child(UIStyle.label(tr("COMMON_ENEMY"), 14, UIStyle.DANGER))
+	var list_gap := Control.new()
+	list_gap.custom_minimum_size.y = 6
+	right_col.add_child(list_gap)
+	right_col.add_child(_heading(tr("COMMON_ENEMY"), UIStyle.DANGER))
 	_enemy_box = VBoxContainer.new()
 	_enemy_box.add_theme_constant_override("separation", 2)
 	_enemy_box.custom_minimum_size.x = 220
@@ -227,7 +241,7 @@ func _build() -> void:
 	var bottom := PanelContainer.new()
 	bottom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bottom.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	bottom.add_theme_stylebox_override("panel", UIStyle.hud_style())
 	_bottom_row.add_child(bottom)
 
 	_log = RichTextLabel.new()
@@ -241,6 +255,7 @@ func _build() -> void:
 	_log.add_theme_font_size_override("normal_font_size", 13)
 	_log.add_theme_color_override("default_color", UIStyle.TEXT_DIM)
 	UIStyle.apply_font(_log, 13)
+	UIStyle.style_scroll(_log.get_v_scroll_bar())
 	bottom.add_child(_log)
 
 	# 3) Personal stance panel — right of log.
@@ -248,7 +263,7 @@ func _build() -> void:
 	_ally_panel.custom_minimum_size = Vector2(268, 0)
 	_ally_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_ally_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var ally_panel_sb := UIStyle.panel_style(true)
+	var ally_panel_sb := UIStyle.hud_style()
 	ally_panel_sb.content_margin_left = 8
 	ally_panel_sb.content_margin_right = 8
 	ally_panel_sb.content_margin_top = 6
@@ -260,9 +275,10 @@ func _build() -> void:
 	var ally_col := VBoxContainer.new()
 	ally_col.add_theme_constant_override("separation", 4)
 	_ally_panel.add_child(ally_col)
-	_ally_title = UIStyle.label(tr("COMBAT_PERSONAL"), 13, UIStyle.GOLD_BRIGHT)
+	_ally_title = UIStyle.label(tr("COMBAT_PERSONAL"), 15, UIStyle.GOLD_BRIGHT)
 	_ally_title.clip_text = true
 	ally_col.add_child(_ally_title)
+	ally_col.add_child(UIStyle.hairline(0.4))
 
 	_ally_grid = GridContainer.new()
 	_ally_grid.columns = 3
@@ -321,27 +337,33 @@ func _build() -> void:
 
 
 func _apply_dense_button(btn: Button) -> void:
-	UIStyle.apply_button(btn)
-	var normal := UIStyle.button_normal()
-	normal.content_margin_left = 8
-	normal.content_margin_right = 8
-	normal.content_margin_top = 3
-	normal.content_margin_bottom = 3
-	var hover := UIStyle.button_hover()
-	hover.content_margin_left = 8
-	hover.content_margin_right = 8
-	hover.content_margin_top = 3
-	hover.content_margin_bottom = 3
-	var pressed := UIStyle.button_pressed()
-	pressed.content_margin_left = 8
-	pressed.content_margin_right = 8
-	pressed.content_margin_top = 3
-	pressed.content_margin_bottom = 3
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_stylebox_override("pressed", pressed)
-	btn.add_theme_stylebox_override("focus", hover)
-	btn.custom_minimum_size = Vector2(0, 26)
+	UIStyle.apply_text_look(btn, 18 if _big else 15, 26, 4)
+	btn.add_theme_color_override("font_disabled_color", Color(UIStyle.TEXT_DIM, 0.8))
+	btn.add_theme_color_override("font_pressed_color", UIStyle.GOLD_BRIGHT)
+
+
+func _apply_bar_button(btn: Button) -> void:
+	UIStyle.apply_text_look(btn, 20 if _big else 16, 48 if _big else 34, 6)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.add_theme_color_override("font_pressed_color", UIStyle.GOLD_BRIGHT)
+
+
+## refresh() runs often, so the font and colour change only when the choice does.
+func _mark(btn: Button, chosen: bool) -> void:
+	if btn.has_meta("chosen") and bool(btn.get_meta("chosen")) == chosen:
+		return
+	btn.set_meta("chosen", chosen)
+	UIStyle.mark_chosen(btn, chosen)
+
+
+func _heading(text: String, color: Color) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var title := UIStyle.label(text, 15, color)
+	title.add_theme_font_override("font", UIStyle.ui_font_bold)
+	box.add_child(title)
+	box.add_child(UIStyle.hairline(0.4))
+	return box
 
 
 func _layout_chrome() -> void:
@@ -465,7 +487,7 @@ func refresh() -> void:
 			_pause_btn.text = tr("COMBAT_PAUSE_ESC")
 		"paused":
 			_status.text = tr("COMMON_PAUSED")
-			_status.add_theme_color_override("font_color", UIStyle.TEXT)
+			_status.add_theme_color_override("font_color", UIStyle.GOLD) ## White text is a button here.
 			_pause_btn.disabled = false
 			_pause_btn.text = tr("COMBAT_RESUME_ESC")
 		"victory":
@@ -747,8 +769,7 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 			var normal := StyleBoxFlat.new()
 			normal.bg_color = Color(0.2, 0.32, 0.4, 0.28) if is_selected else (Color(0.35, 0.28, 0.1, 0.22) if is_focus else Color(0, 0, 0, 0))
 			normal.border_color = (Color(0.45, 0.85, 1.0) if is_selected else UIStyle.GOLD_BRIGHT) if highlighted else Color(0, 0, 0, 0)
-			normal.set_border_width_all(1 if highlighted else 0)
-			normal.set_corner_radius_all(3)
+			normal.border_width_left = 2 if highlighted else 0
 			normal.content_margin_left = 2
 			normal.content_margin_right = 2
 			normal.content_margin_top = 1
@@ -800,17 +821,11 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 	hp_bar.max_value = maxf(1.0, float(u.hp_max))
 	hp_bar.value = float(u.hp)
 	hp_bar.show_percentage = false
-	hp_bar.custom_minimum_size = Vector2(44 if is_ally else 70, 8)
+	hp_bar.custom_minimum_size = Vector2(44 if is_ally else 70, 5)
 	hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not is_ally else Control.SIZE_SHRINK_BEGIN
 	hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hp_bg := StyleBoxFlat.new()
-	hp_bg.bg_color = Color(0.08, 0.09, 0.12, 0.75)
-	hp_bg.set_corner_radius_all(2)
-	var hp_fill := StyleBoxFlat.new()
-	hp_fill.bg_color = Color(0.42, 0.86, 0.48, 0.95) if is_ally else Color(0.9, 0.4, 0.35, 0.95)
-	hp_fill.set_corner_radius_all(2)
-	hp_bar.add_theme_stylebox_override("background", hp_bg)
-	hp_bar.add_theme_stylebox_override("fill", hp_fill)
+	hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UIStyle.style_bar(hp_bar, UIStyle.OK if is_ally else UIStyle.DANGER)
 	row.add_child(hp_bar)
 
 	var hp_l := UIStyle.label("%d" % int(u.hp), 10, UIStyle.TEXT_DIM)
@@ -828,16 +843,10 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 		mp_bar.max_value = maxf(1.0, mp_max)
 		mp_bar.value = mp_cur
 		mp_bar.show_percentage = false
-		mp_bar.custom_minimum_size = Vector2(36, 8)
+		mp_bar.custom_minimum_size = Vector2(36, 5)
 		mp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var mp_bg := StyleBoxFlat.new()
-		mp_bg.bg_color = Color(0.08, 0.09, 0.12, 0.75)
-		mp_bg.set_corner_radius_all(2)
-		var mp_fill := StyleBoxFlat.new()
-		mp_fill.bg_color = Color(0.4, 0.65, 0.95, 0.95)
-		mp_fill.set_corner_radius_all(2)
-		mp_bar.add_theme_stylebox_override("background", mp_bg)
-		mp_bar.add_theme_stylebox_override("fill", mp_fill)
+		mp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		UIStyle.style_bar(mp_bar, Color(0.4, 0.65, 0.95))
 		row.add_child(mp_bar)
 		var mp_l := UIStyle.label("%d" % int(mp_cur), 10, Color(0.65, 0.78, 0.95))
 		mp_l.name = "MpLabel"
@@ -864,6 +873,7 @@ func _stance_tooltip(stance_id: String) -> String:
 
 func _refresh_tactics(pname: String) -> void:
 	var fighting := pname == "fighting" or pname == "paused"
+	_all_label.add_theme_color_override("font_color", Color(UIStyle.TEXT_DIM, 1.0 if fighting else 0.6))
 	var stance := "aggressive"
 	if _manager != null and _manager.has_method("get_party_stance"):
 		stance = str(_manager.get_party_stance())
@@ -873,10 +883,7 @@ func _refresh_tactics(pname: String) -> void:
 			continue
 		btn.disabled = not fighting
 		btn.set_pressed_no_signal(fighting and sid == stance)
-		if sid == stance and fighting:
-			btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
-		else:
-			btn.add_theme_color_override("font_color", UIStyle.TEXT)
+		_mark(btn, fighting and sid == stance)
 
 	var focus = null
 	if _manager != null and _manager.has_method("get_focus_enemy"):
@@ -921,10 +928,7 @@ func _refresh_ally_panel(fighting: bool) -> void:
 			continue
 		btn.disabled = not fighting
 		btn.set_pressed_no_signal(sid == effective)
-		if sid == effective:
-			btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
-		else:
-			btn.add_theme_color_override("font_color", UIStyle.TEXT)
+		_mark(btn, sid == effective)
 	if _ally_follow_btn:
 		_ally_follow_btn.disabled = not has_override
 		_ally_follow_btn.add_theme_color_override(
@@ -1002,6 +1006,7 @@ func _refresh_auto_move_btn() -> void:
 	var on := GameState != null and bool(GameState.auto_move_enabled)
 	_auto_move_btn.text = tr("COMBAT_AUTO_MOVE_ON") if on else tr("COMBAT_AUTO_MOVE_3")
 	_auto_move_btn.disabled = false
+	_mark(_auto_move_btn, on)
 
 
 func _on_auto_move_toggle() -> void:

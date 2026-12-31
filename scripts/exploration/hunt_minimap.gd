@@ -46,8 +46,7 @@ func _font() -> Font:
 
 func _draw() -> void:
 	var panel := Rect2(Vector2.ZERO, size)
-	draw_rect(panel, Color(0.07, 0.08, 0.12, 0.78), true)
-	draw_rect(panel, UIStyle.GOLD, false, 1.5)
+	draw_style_box(UIStyle.hud_style(), panel)
 
 	var map := GameState.get_active_hunt_map()
 	if map.is_empty():

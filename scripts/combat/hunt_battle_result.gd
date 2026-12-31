@@ -31,6 +31,7 @@ var _exp: Label
 var _items: Label
 var _party: GridContainer
 var _shown_key: String = ""
+var _big := false
 
 
 func _ready() -> void:
@@ -53,7 +54,7 @@ func show_result(data: Dictionary) -> void:
 
 func _build() -> void:
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.06, 0.66)
+	dim.color = Color(0, 0, 0, 0.5)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
@@ -64,7 +65,15 @@ func _build() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	var panel := UIStyle.make_panel(true)
+	_big = UIStyle.is_big_text()
+	var body := 20 if _big else 16
+	var panel := PanelContainer.new()
+	var style := UIStyle.window_style()
+	style.content_margin_left = 36
+	style.content_margin_right = 36
+	style.content_margin_top = 16 if _big else 24
+	style.content_margin_bottom = 12 if _big else 18
+	panel.add_theme_stylebox_override("panel", style)
 	panel.name = "Card"
 	panel.custom_minimum_size = Vector2(560, 0)
 	center.add_child(panel)
@@ -74,10 +83,14 @@ func _build() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_child(col)
 
-	col.add_child(UIStyle.label(tr("RESULT_BATTLE_RESULT"), 22, UIStyle.GOLD_BRIGHT))
-	_subtitle = UIStyle.label("", 15, UIStyle.OK)
+	var title := UIStyle.label(tr("RESULT_BATTLE_RESULT"), 34 if _big else 26, UIStyle.GOLD_BRIGHT)
+	title.add_theme_font_override("font", UIStyle.ui_font_bold)
+	col.add_child(title)
+	col.add_child(UIStyle.hairline(0.55))
+	_subtitle = UIStyle.label("", body, UIStyle.OK)
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_subtitle)
+	col.add_child(UIStyle.hairline(0.16))
 
 	var columns := HBoxContainer.new()
 	columns.name = "Columns"
@@ -90,10 +103,10 @@ func _build() -> void:
 	rewards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rewards.add_theme_constant_override("separation", 4)
 	columns.add_child(rewards)
-	rewards.add_child(UIStyle.label(tr("RESULT_REWARDS"), 14, UIStyle.GOLD))
-	_gold = UIStyle.label("", 16, UIStyle.GOLD_BRIGHT)
-	_exp = UIStyle.label("", 16, UIStyle.TEXT)
-	_items = UIStyle.label("", 14, UIStyle.TEXT)
+	rewards.add_child(UIStyle.label(tr("RESULT_REWARDS"), body - 1, UIStyle.TEXT_DIM))
+	_gold = UIStyle.label("", body, UIStyle.GOLD_BRIGHT)
+	_exp = UIStyle.label("", body, UIStyle.TEXT)
+	_items = UIStyle.label("", body - 2, UIStyle.TEXT)
 	_items.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_items.custom_minimum_size.x = 160
 	rewards.add_child(_gold)
@@ -105,7 +118,7 @@ func _build() -> void:
 	party_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	party_col.add_theme_constant_override("separation", 4)
 	columns.add_child(party_col)
-	party_col.add_child(UIStyle.label(tr("COMMON_PARTY"), 14, UIStyle.GOLD))
+	party_col.add_child(UIStyle.label(tr("COMMON_PARTY"), body - 1, UIStyle.TEXT_DIM))
 	# Two columns, no scroll: every level-up stays on the card at 844×390.
 	_party = GridContainer.new()
 	_party.columns = 2
@@ -114,15 +127,15 @@ func _build() -> void:
 	_party.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	party_col.add_child(_party)
 
-	var btn_row := CenterContainer.new()
-	col.add_child(btn_row)
-	var btn := Button.new()
+	col.add_child(UIStyle.hairline(0.16))
+	var btn := UIStyle.text_button(tr("RESULT_CONTINUE"), 28 if _big else 18, 58 if _big else 40)
 	btn.name = "ContinueButton"
-	btn.text = tr("RESULT_CONTINUE")
-	btn.custom_minimum_size = Vector2(168, 40)
-	UIStyle.apply_button(btn)
+	btn.custom_minimum_size.x = 168
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+	UIStyle.add_focus_mark(btn)
 	btn.pressed.connect(func() -> void: continued.emit())
-	btn_row.add_child(btn)
+	col.add_child(btn)
 
 
 func _fill(data: Dictionary) -> void:
@@ -225,7 +238,7 @@ func _fill_party(members) -> void:
 				lv1,
 				frac,
 			])
-		var row := UIStyle.label(text, 13, color)
+		var row := UIStyle.label(text, 18 if _big else 14, color)
 		row.autowrap_mode = TextServer.AUTOWRAP_OFF
 		row.clip_text = false
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -238,5 +251,5 @@ func _fit() -> void:
 		return
 	var view := get_viewport_rect().size
 	# Use the window width so two party columns fit without clipping "레벨 업".
-	card.custom_minimum_size.x = clampf(minf(760.0, view.x - 28.0), 480.0, maxf(480.0, view.x - 20.0))
+	card.custom_minimum_size.x = clampf(minf(900.0 if _big else 760.0, view.x - 28.0), 480.0, maxf(480.0, view.x - 20.0))
 	_party.columns = 2 if view.x >= 640.0 else 1

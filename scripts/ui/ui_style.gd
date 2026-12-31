@@ -309,20 +309,81 @@ static func text_button(text: String, font_size: int, height: int) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	apply_text_look(b, font_size, height)
+	b.mouse_entered.connect(func():
+		if b.focus_mode != Control.FOCUS_NONE:
+			b.grab_focus())
+	return b
+
+
+## The look of text_button for a button that already exists. Hovering does not take the focus, so
+## Space or Enter cannot press a battle button the mouse only passed over.
+static func apply_text_look(b: Button, font_size: int, height: int, side_margin: int = 0) -> void:
 	apply_button(b)
 	b.custom_minimum_size.y = height
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var box := StyleBoxEmpty.new()
+		if side_margin > 0:
+			box.content_margin_left = side_margin
+			box.content_margin_right = side_margin
+		b.add_theme_stylebox_override(state, box)
 	b.add_theme_font_override("font", _ui_style_autoload().ui_font)
 	b.add_theme_font_size_override("font_size", font_size)
 	b.add_theme_color_override("font_focus_color", GOLD_BRIGHT)
 	b.add_theme_color_override("font_disabled_color", Color(TEXT_DIM, 0.6))
 	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.35))
 	b.add_theme_constant_override("outline_size", 3)
-	b.mouse_entered.connect(func():
-		if b.focus_mode != Control.FOCUS_NONE:
-			b.grab_focus())
-	return b
+
+
+## Button that floats over the battlefield: it needs a back, so it is a small window.
+static func apply_float_button(b: Button, font_size: int) -> void:
+	apply_button(b)
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var box := hud_style()
+		box.set_content_margin_all(4)
+		if state == "hover" or state == "pressed":
+			box.border_color = GOLD_BRIGHT
+		elif state == "disabled":
+			box.border_color = Color(TEXT_DIM, 0.3)
+		b.add_theme_stylebox_override(state, box)
+	b.add_theme_font_size_override("font_size", font_size)
+
+
+## Phones shrink the 1280×720 design, so text is drawn larger there.
+static func is_big_text() -> bool:
+	var node := _ui_style_autoload()
+	return node != null and (node.is_mobile_like() or node.get_window().size.y < 500)
+
+
+static func hairline(alpha: float, vertical: bool = false) -> ColorRect:
+	var line := ColorRect.new()
+	line.color = Color(GOLD, alpha)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var width := 2 if is_big_text() else 1
+	line.custom_minimum_size = Vector2(width, 0) if vertical else Vector2(0, width)
+	return line
+
+
+## Thin flat bar in the manner of the volume sliders.
+static func style_bar(bar: ProgressBar, color: Color) -> void:
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(TEXT_DIM, 0.25)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("background", back)
+	bar.add_theme_stylebox_override("fill", fill)
+
+
+static func style_scroll(bar: ScrollBar) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(TEXT_DIM, 0.12)
+	track.content_margin_left = 2
+	track.content_margin_right = 2
+	bar.add_theme_stylebox_override("scroll", track)
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var grab := StyleBoxFlat.new()
+		grab.bg_color = Color(GOLD, 0.6) if state == "grabber" else GOLD_BRIGHT
+		bar.add_theme_stylebox_override(state, grab)
 
 
 static func add_focus_mark(b: Button) -> void:
@@ -448,6 +509,18 @@ static func window_style() -> StyleBoxFlat:
 	s.set_corner_radius_all(4)
 	s.shadow_color = Color(0, 0, 0, 0.5)
 	s.shadow_size = 24
+	return s
+
+
+## window_style for panels that stay on the battlefield: slightly see-through, almost no shadow.
+static func hud_style() -> StyleBoxFlat:
+	var s := window_style()
+	s.bg_color = Color(SHADE, 0.88)
+	s.shadow_size = 4
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
 	return s
 
 

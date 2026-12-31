@@ -23,19 +23,15 @@ func bind_boss(boss: Node) -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_TOP_WIDE)
-	offset_top = 68
-	offset_bottom = 118
+	offset_top = 72
+	offset_bottom = 122
 	offset_left = 180
 	offset_right = -280
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.07, 0.1, 0.78)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
+	var sb := UIStyle.hud_style()
 	sb.content_margin_top = 6
 	sb.content_margin_bottom = 6
 	panel.add_theme_stylebox_override("panel", sb)
@@ -51,7 +47,7 @@ func _ready() -> void:
 	_name_l = Label.new()
 	_name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_l.add_theme_font_size_override("font_size", 16)
-	_name_l.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
+	_name_l.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	row.add_child(_name_l)
 	_phase_l = Label.new()
 	_phase_l.add_theme_font_size_override("font_size", 13)
@@ -63,16 +59,9 @@ func _ready() -> void:
 	_bar.max_value = 100
 	_bar.value = 100
 	_bar.show_percentage = false
-	_bar.custom_minimum_size = Vector2(0, 16)
+	_bar.custom_minimum_size = Vector2(0, 8)
 	_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.12, 0.1, 0.12, 0.9)
-	bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.85, 0.22, 0.28, 0.95)
-	fill.set_corner_radius_all(3)
-	_bar.add_theme_stylebox_override("background", bg)
-	_bar.add_theme_stylebox_override("fill", fill)
+	UIStyle.style_bar(_bar, Color(0.85, 0.22, 0.28))
 	col.add_child(_bar)
 
 	var bottom := HBoxContainer.new()
@@ -95,6 +84,7 @@ func _ready() -> void:
 		ui = ml.root.get_node_or_null("/root/UIStyle")
 	if ui != null and ui.has_method("apply_font"):
 		ui.apply_font(_name_l, 16)
+		_name_l.add_theme_font_override("font", ui.ui_font_bold)
 		ui.apply_font(_phase_l, 13)
 		ui.apply_font(_hp_l, 12)
 		ui.apply_font(_skill_l, 12)
