@@ -5832,15 +5832,22 @@ func _grant_catchup_exp(clear_amount: int, design_village: int) -> void:
 		emit_message(tr("GAME_MEMBERS_LAGGING_BEHIND_GOT_CATCH_UP") % paid)
 
 
+func _mission_complete_exp(design_village: int, difficulty: int) -> int:
+	var table = leveling_village(design_village).get("mission_complete", {})
+	return int(table.get(str(difficulty), 0)) if typeof(table) == TYPE_DICTIONARY else 0
+
+
+## Clear EXP per expedition member, for the quest board. Kill and boss EXP are separate.
+## Members already at the town's level cap get less (band_cap_exp_frac).
+func mission_clear_exp(quest_def: Dictionary, village_id: String, replay: bool) -> int:
+	var amount := _mission_complete_exp(_village_design_band(village_id), int(quest_def.get("difficulty", 1)))
+	return int(round(float(amount) * float(leveling.get("replay_exp_frac", 0.5)))) if replay else amount
+
+
 func grant_mission_completion(aq: Dictionary, run: Dictionary) -> int:
 	var vid := str(run.get("village_id", aq.get("village_id", "")))
 	var design := _village_design_band(vid)
-	var row := leveling_village(design)
-	var diff := str(int(run.get("difficulty", aq.get("difficulty", 1))))
-	var table = row.get("mission_complete", {})
-	var amount := 0
-	if typeof(table) == TYPE_DICTIONARY:
-		amount = int(table.get(diff, 0))
+	var amount := _mission_complete_exp(design, int(run.get("difficulty", aq.get("difficulty", 1))))
 	var replay := int(aq.get("clear_count", 0)) > 0
 	begin_combat_exp_context("mission", design, replay)
 	active_mission_quest_id = str(aq.get("id", active_mission_quest_id))

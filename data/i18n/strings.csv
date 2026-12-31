@@ -702,17 +702,19 @@ FACILITY_MEMBERS,%s  %d명  %s%s,%s  ·  Members %d  %s%s,%s  %d人  %s%s
 FACILITY_RECALL,복귀,Recall,召回
 FACILITY_QUEST_BOARD,%s 의뢰 게시판,%s Quest Board,%s 委托公告板
 FACILITY_MISSIONS_ARE_SEPARATE_FOR_EACH_TOWN,미션은 마을마다 독립입니다. 최종 칸 보스를 처치하면 클리어됩니다. 동일 미션은 마을당 최대 %d회.,Missions are separate for each town. Beat the boss on the last tile to clear. Each mission can be done up to %d times per town.,任务在各村庄之间相互独立。击败最后一格的首领即可通关。同一任务每村最多%d次。
-FACILITY_ACTIVE_HERE_ACTIVE_IN_OTHER_TOWNS,이 마을 진행 중: %d  ·  다른 마을 진행 중: %d (영향 없음),Active here: %d  ·  Active in other towns: %d (no effect),本村进行中: %d  ·  其他村庄进行中: %d (无影响)
-FACILITY_DIFFICULTY_ENEMY_LV,%s  (난이도 %d · 적 Lv.%d),%s  (difficulty %d · enemy Lv.%d),%s  (难度 %d · 敌人 Lv.%d)
-FACILITY_ONLY,[%s 전용],[%s only],[%s 专属]
+FACILITY_ACTIVE_HERE_ACTIVE_IN_OTHER_TOWNS,이 마을 진행 중: %d  ·  다른 마을 진행 중: %d,Active here: %d  ·  Active in other towns: %d,本村进行中: %d  ·  其他村庄进行中: %d
 FACILITY_BOSS,보스,Boss,首领
-FACILITY_REWARD_G_FAME_FINAL_BOSS,보상: %d G / 명성 %d (×%.2f) · 최종 보스: %s,Reward: %d G / Fame %d (×%.2f) · Final boss: %s,奖励: %d G / 声望 %d (×%.2f) · 最终首领: %s
-FACILITY_COMPLETED_MAP_RESET,완료 %d/%d회 · 맵 초기화됨,Completed %d/%d · map reset,完成 %d/%d次 · 地图已重置
 FACILITY_ENEMY_LEVEL_ON_RETRY,재도전 시 적 레벨 +%d,Enemy level +%d on retry,再挑战时敌人等级 +%d
 FACILITY_RETRY,재도전 (%d/%d),Retry (%d/%d),再挑战 (%d/%d)
 FACILITY_DONE_THE_MAXIMUM_TIMES_IN_THIS,이 마을에서 최대 횟수 완료,Done the maximum times in this town,已达到本村最大次数
-FACILITY_PROGRESS_HERE_TILE_ENEMY_LV_DONE,이 마을 진행 %d/%d칸 · 적 Lv.%d · 완료 %d/%d,Progress here: tile %d/%d · enemy Lv.%d · done %d/%d,本村进度 %d/%d格 · 敌人 Lv.%d · 完成 %d/%d
 FACILITY_GO_ON_MISSION,미션 수행,Go on Mission,执行任务
+QUEST_ENEMY_LV,적 Lv.%d,Enemy Lv.%d,敌人 Lv.%d
+QUEST_DONE_COUNT,완료 %d/%d회,Done %d/%d,完成 %d/%d次
+QUEST_PROGRESS,진행 %d/%d칸,Tile %d/%d,进度 %d/%d格
+QUEST_MAX_DONE,최대 완료,All done,已达上限
+QUEST_REWARD_GOLD,보상 골드,Gold,奖励金币
+QUEST_REWARD_FAME,보상 명성,Fame,奖励声望
+QUEST_REWARD_EXP,경험치 (1인당),EXP (each),经验值 (每人)
 FACILITY_YOU_CANT_ENTER_THE_MISSION,미션에 입장할 수 없습니다.,You can't enter the mission.,无法进入任务。
 FACILITY_ACCEPT,수락,Accept,接受
 FACILITY_GATE,%s 성문,%s Gate,%s 城门
