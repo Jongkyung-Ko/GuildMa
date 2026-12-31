@@ -670,7 +670,6 @@ func _refresh_zoom_controls() -> void:
 func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_siege_menu)
 	_build_retreat_button()
-	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
 	_status_toast = Label.new()
 	_status_toast.position = Vector2(LEFT_W + 10, TOP_H + MAIN_H - MAP_MESSAGE_H + 2)
 	_status_toast.size = Vector2(CENTER_W - 322, MAP_MESSAGE_H - 4)
