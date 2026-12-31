@@ -8,6 +8,9 @@ extends Control
 const I18n = preload("res://scripts/core/i18n.gd")
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BG_PATH := "res://assets/backgrounds/world_map_background.jpg"
+const LifeShader = preload("res://shaders/world_map_life.gdshader")
+## Motion maps by world, built in tools/world_map/.
+const LIFE_MAPS := {"human": "res://assets/effects/world_map/human_%s.png"}
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 ## Design plate matches map art aspect (1024×576) scaled into 1280×720 shell.
 const MAP_DESIGN := Vector2(1280, 720)
@@ -141,10 +144,7 @@ func _build_ui() -> void:
 	_bg.name = "WorldMapBg"
 	_bg.set_anchors_preset(PRESET_FULL_RECT)
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var map_tex: Texture2D = null
-	if ResourceLoader.exists(_bg_path) or FileAccess.file_exists(_bg_path):
-		map_tex = load(_bg_path) as Texture2D
-	UIStyle.apply_cover_texture(_bg, map_tex)
+	_paint_map()
 	_map_host.add_child(_bg)
 
 	for m in _markers:
@@ -210,12 +210,31 @@ func _rebuild_map_markers() -> void:
 		if root != null and is_instance_valid(root):
 			root.queue_free()
 	_marker_buttons.clear()
-	if _bg != null and (ResourceLoader.exists(_bg_path) or FileAccess.file_exists(_bg_path)):
-		UIStyle.apply_cover_texture(_bg, load(_bg_path) as Texture2D)
+	_paint_map()
 	for m in _markers:
 		if typeof(m) != TYPE_DICTIONARY:
 			continue
 		_add_marker(_map_host, m)
+
+
+## The painting of this world, moving where it has motion maps (LIFE_MAPS).
+func _paint_map() -> void:
+	if _bg == null:
+		return
+	var tex: Texture2D = null
+	if ResourceLoader.exists(_bg_path) or FileAccess.file_exists(_bg_path):
+		tex = load(_bg_path) as Texture2D
+	UIStyle.apply_cover_texture(_bg, tex)
+	_bg.material = null
+	if not LIFE_MAPS.has(_world_id):
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = LifeShader
+	for map_name in ["flow", "light", "air", "puff"]:
+		mat.set_shader_parameter(map_name, load(LIFE_MAPS[_world_id] % map_name))
+	_bg.material = mat
+	## Slow currents move by less than a pixel at a time.
+	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 func _build_top_bar() -> void:
