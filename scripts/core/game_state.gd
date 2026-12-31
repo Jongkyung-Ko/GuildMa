@@ -2586,6 +2586,7 @@ func load_game(slot: int = 0) -> bool:
 	castle_mine = data.get("castle_mine", {})
 	if typeof(castle_mine) != TYPE_DICTIONARY:
 		castle_mine = {}
+	_migrate_mine_workers()
 	_sync_mine_workers()
 	active_hunt_id = str(data.get("active_hunt_id", ""))
 	active_mission_quest_id = str(data.get("active_mission_quest_id", ""))
@@ -6175,19 +6176,6 @@ func _sync_mine_workers() -> void:
 		row["parties"] = cleaned
 		row["workers"] = []
 		castle_mine[id] = row
-	for raw in mine_workers:
-		var pid := member_party_kind(str(raw))
-		if pid == "" or used.has(pid) or not _party_has_members(pid):
-			continue
-		var home := _first_owned_castle_id()
-		if home == "":
-			break
-		var row := _ensure_castle_mine(home)
-		var parties: Array = row.get("parties", [])
-		parties.append(pid)
-		row["parties"] = parties
-		castle_mine[home] = row
-		used[pid] = home
 	var kept: Array = []
 	for pid in used.keys():
 		for mid in get_guild_party(str(pid)):
@@ -6195,6 +6183,34 @@ func _sync_mine_workers() -> void:
 			if sid != "" and not kept.has(sid):
 				kept.append(sid)
 	mine_workers = kept
+
+
+## Saves older than the per-castle ledger only list the mining members. Send their parties to
+## the first owned castle. Runs on load only: at any other time it would undo a recall.
+func _migrate_mine_workers() -> void:
+	for cid in castle_mine.keys():
+		var row := _ensure_castle_mine(str(cid))
+		if not (row["parties"] as Array).is_empty() or not (row["workers"] as Array).is_empty():
+			return
+	var home := _first_owned_castle_id()
+	if home == "":
+		return
+	var parties: Array = _ensure_castle_mine(home)["parties"]
+	for raw in mine_workers:
+		var pid := member_party_kind(str(raw))
+		if pid != "" and not parties.has(pid):
+			parties.append(pid)
+
+
+## An empty mine sends its parties home. Returns how many left.
+func _recall_from_empty_mine(castle_id: String) -> int:
+	var row := _ensure_castle_mine(castle_id)
+	var count := (row["parties"] as Array).size()
+	if int(row["remaining"]) > 0 or count == 0:
+		return 0
+	row["parties"] = []
+	_sync_mine_workers()
+	return count
 
 
 func is_mine_party(party_id: String) -> bool:
@@ -6291,7 +6307,7 @@ func _accrue_mine_hour() -> void:
 		return
 	_sync_mine_workers()
 	var total := 0
-	var depleted: Array = []
+	var returned: Dictionary = {} ## castle id -> parties sent home
 	for cid in castle_owners.keys():
 		if str(castle_owners[cid]) != "player":
 			continue
@@ -6300,21 +6316,23 @@ func _accrue_mine_hour() -> void:
 		var n := mine_parties_at(id).size()
 		var rem := int(row.get("remaining", 0))
 		var gained := mini(n, rem)
-		if gained <= 0:
-			continue
 		row["remaining"] = rem - gained
 		castle_mine[id] = row
 		total += gained
-		if int(row["remaining"]) <= 0:
-			depleted.append(id)
-	if total <= 0:
+		var back := _recall_from_empty_mine(id)
+		if back > 0:
+			returned[id] = back
+	if total <= 0 and returned.is_empty():
 		return
 	mana_stones += total
 	save_game()
-	emit_message(tr("GAME_MINED_MANA_STONES_HAVE") % [total, mana_stones])
-	for id in depleted:
+	if total > 0:
+		emit_message(tr("GAME_MINED_MANA_STONES_HAVE") % [total, mana_stones])
+	for id in returned:
 		var cname := str(get_castle_marker(str(id)).get("name_ko", id))
-		emit_message(tr("GAME_THE_MINE_HAS_RUN_OUT_OF") % I18n.a(cname))
+		emit_message(tr("GAME_THE_MINE_HAS_RUN_OUT_OF") % I18n.a([cname, returned[id]]))
+	if not returned.is_empty():
+		state_changed.emit()
 
 
 func workshop_recipes() -> Array:

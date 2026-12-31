@@ -434,7 +434,7 @@ GAME_IS_BACK_FROM_THE_MINE,%s을(를) 광산에서 복귀시켰습니다.,%s is 
 GAME_THIS_CASTLES_MINE_HAS_RUN_OUT,이 성 광산의 마석이 모두 고갈되었습니다.,This castle's mine has run out of mana stones.,该城堡矿山的魔石已全部枯竭。
 GAME_HOLDS_OFF_MONSTERS_AND_MINES_MANA,%s이(가) 광산에서 몬스터를 막으며 마석을 캡니다.,%s holds off monsters and mines mana stones.,%s 在矿山抵挡怪物并开采魔石。
 GAME_MINED_MANA_STONES_HAVE,광산에서 마석 %d개를 캤습니다. (보유 %d),Mined %d mana stones. (have %d),在矿山开采了%d个魔石。(持有 %d)
-GAME_THE_MINE_HAS_RUN_OUT_OF,%s 광산의 마석이 고갈되었습니다.,The %s mine has run out of mana stones.,%s 矿山的魔石已枯竭。
+GAME_THE_MINE_HAS_RUN_OUT_OF,%s 광산의 마석이 고갈되어 파티 %d개가 복귀했습니다.,The %s mine has run out of mana stones. Parties back: %d.,%s 矿山的魔石已枯竭，%d个队伍已返回。
 GAME_CRAFTING_IS_ONLY_POSSIBLE_AT_THE,점령한 성의 마석가공소에서만 제작할 수 있습니다.,Crafting is only possible at the Mana Stone Workshop of a captured castle.,只能在已占领城堡的魔石加工坊制作。
 GAME_THAT_CANT_BE_CRAFTED,제작할 수 없는 물건입니다.,That can't be crafted.,无法制作的物品。
 GAME_NOT_ENOUGH_MANA_STONES_NEED_HAVE,마석이 부족합니다. (필요 %d / 보유 %d),Not enough mana stones. (need %d / have %d),魔石不足。(需要 %d / 持有 %d)
