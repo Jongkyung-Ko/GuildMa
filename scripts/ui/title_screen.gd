@@ -6,10 +6,13 @@ const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 const GAME_INTRO_URL := "https://jongkyung-ko.github.io/GuildMa/home/"
 
 const TITLE_FONT := "res://assets/fonts/NotoSerifKR-Bold-latin.otf"
+const TITLE_AURORA := "res://shaders/title_aurora.gdshader"
+const AURORA_SWEEP_SECONDS := 3.5
 const MARGIN_LEFT := 72
 const SUBTITLE := Color(0.81, 0.77, 0.71)
 
 var _toast: Label
+var _intro_played := false
 var _first: Button
 var _lang := ""
 
@@ -65,6 +68,7 @@ func _build() -> void:
 	brand.add_theme_constant_override("shadow_offset_x", 0)
 	brand.add_theme_constant_override("shadow_offset_y", 2)
 	column.add_child(brand)
+	_add_aurora(brand)
 
 	var sub := UIStyle.label(tr("TITLE_GUILD_MASTER_TOWN_HUB"), 20 if big else 14, SUBTITLE)
 	column.add_child(sub)
@@ -98,6 +102,21 @@ func _build() -> void:
 		_toast.text = tr("TITLE_TOWN_GUILD_WARS_WERE_ADDED_SO")
 
 	_first.grab_focus()
+
+
+## The light crosses the logo when the title opens, not again when the language changes.
+func _add_aurora(brand: Label) -> void:
+	var aurora := ShaderMaterial.new()
+	aurora.shader = load(TITLE_AURORA)
+	aurora.set_shader_parameter("text_size", brand.get_minimum_size())
+	brand.material = aurora
+	if _intro_played:
+		return
+	_intro_played = true
+	aurora.set_shader_parameter("sweep", -0.2)
+	var tween := brand.create_tween()
+	tween.tween_property(aurora, "shader_parameter/sweep", 1.4, AURORA_SWEEP_SECONDS) \
+		.set_delay(0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _gap(height: int) -> Control:
