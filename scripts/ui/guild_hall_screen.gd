@@ -211,6 +211,15 @@ func _deferred_hall_refresh() -> void:
 	_refresh_hall()
 
 
+func _use_pc_menu() -> bool:
+	## A PC browser window is often 2:1 or wider (1920x945) and counts as dense.
+	## Only a phone or a really short window keeps the compact menu.
+	if not _dense:
+		return true
+	var win := get_window()
+	return win != null and win.size.y > 420 and not UIStyle.is_mobile_like()
+
+
 func _is_dense_landscape() -> bool:
 	## Short physical landscape window — tighten chrome so hall/parties/detail fit.
 	var win := get_window()
@@ -563,7 +572,7 @@ func _apply_responsive_layout() -> void:
 	_body_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	## Members page: pad + unclip so nav gold glow can paint fully.
 	## PC keeps one left edge so the menu does not shift between guild pages.
-	var body_left := (NAV_GLOW_INSET if members_full and _dense else pad)
+	var body_left := (NAV_GLOW_INSET if members_full and not _use_pc_menu() else pad)
 	_body_scroll.offset_left = body_left
 	_body_scroll.offset_right = -pad
 	_body_scroll.clip_contents = not members_full
@@ -1073,7 +1082,7 @@ func _refresh_top() -> void:
 func _nav_rail_width(content_w: float) -> float:
 	## 12.5% of the page on every guild screen. Never the full body width.
 	## PC pages differ slightly in content width, so measure the screen instead.
-	var base_w := content_w if _dense else size.x
+	var base_w := size.x if _use_pc_menu() else content_w
 	return clampf(base_w * MI_RATIO_NAV, 108.0, 260.0)
 
 
@@ -1193,8 +1202,8 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 	for extra in ["MenuSpacer", "MenuDivider"]:
 		var node := _formation_menu.find_child(extra, true, false) as Control
 		if node:
-			node.visible = not _dense
-	if not _dense:
+			node.visible = _use_pc_menu()
+	if _use_pc_menu():
 		_fit_pc_menu(panel_sb, rail_h)
 		return
 	var box := _formation_menu.get_node_or_null("FormationMenuBox") as VBoxContainer
