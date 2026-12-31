@@ -17,6 +17,7 @@
 - 공식 아이템 16종 레지스트리(`ITM_*`), `stat_modifiers`, 아이콘 경로, 등급 코드 N/U/R/E/L/M
 - 기존 상점/대장간 UI·레거시 유료 아이템·강화 재료는 유지
 - 세계 지도 마을↔사냥터/던전 연결은 **중부 → 북부 → 남부** 난이도 순 (`data/world/village_boss_links.json`). 설계 마을 1~9 능력치 표는 유지하고, 지리 배선만 재연결한다.
+- 인간 세계 지도 연출: 북부 눈, 중부 호수 반짝임·안개·강과 폭포, 남부 화산 연기·용암이 움직인다 (`shaders/world_map_life.gdshader`, 움직임 지도는 `tools/world_map/build_human_life.py`로 생성). 지도 원화는 엘프·오크와 같은 1280×720. 엘프·오크 지도는 아직 정지 화면이다.
 - 미션 의뢰(7칸 일직선): 마을 독립 밸런스, 퀘스트 1→4 레벨 상승, 지역 내 마을별 퇴치 몬스터 분리 (`data/quests.json` v3, `GuildMaster_Mission_Quest_v1.0.md`)
 - 레벨·경험치: 다음 레벨 요구량 `100 + 20×(L−1)`, 상한 1000, 마을별 처치·보스·완료 경험치, 출정 파티 지급, 따라잡기 (`data/design/leveling.json`, `GuildMaster_Leveling_Balance_v1.0.md`)
 - 사냥 교전 시간: 일반 방 약 23초, 정예 방 약 35–45초, 보스는 일반 방의 약 3배. 이후 사냥터 동시 출현 5–7, 정예 방 정예 2마리, 보스 HP는 설계표 고정값 (`data/combat/hunts.json`, `data/design/monster_stats.json`, `GuildMaster_Member_Monster_Stats_v1.2.md` §8.1)
