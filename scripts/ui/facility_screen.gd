@@ -205,7 +205,7 @@ func _build_shell() -> void:
 
 	# Shop/blacksmith trade UIs remount `_main_box` immediately — skip loading an
 	# interior texture that would be freed the same frame (BGM hitch on web).
-	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn" and facility_id != "mine" and facility_id != "workshop" and facility_id != "warehouse":
+	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn" and facility_id != "mine" and facility_id != "workshop" and facility_id != "warehouse" and facility_id != "quest":
 		_left_visual = VBoxContainer.new()
 		var short_facility := facility_id == "accounting"
 		var left_w := 340.0
@@ -230,6 +230,14 @@ func _build_shell() -> void:
 
 	if facility_id == "mine":
 		_mount_content_scroll()
+
+	if facility_id == "quest":
+		## The four quest cards fill the panel, so there is no side picture and no scroll.
+		_content = VBoxContainer.new()
+		_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_content.add_theme_constant_override("separation", 8)
+		_main_box.add_child(_content)
 
 	_toast = UIStyle.label("", 14, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_BOTTOM_WIDE)
@@ -867,116 +875,310 @@ func _build_mine() -> void:
 		_content.add_child(row)
 
 
+## Quest board: header line, then every quest as one card in a 2-column grid. No scrolling.
 func _build_quest() -> void:
 	var here := GameState.current_village_town_id()
 	var vname := str(GameState.get_village_boss_link(here).get("village_name_ko", here))
-	_content.add_child(UIStyle.label(tr("FACILITY_QUEST_BOARD") % I18n.a(vname), 20, UIStyle.GOLD_BRIGHT))
-	var expedition := Button.new()
-	expedition.text = GameState.expedition_party_caption()
-	expedition.custom_minimum_size = Vector2(0, 36)
-	UIStyle.apply_button(expedition)
-	expedition.pressed.connect(func():
-		GameState.cycle_expedition_party()
-		_rebuild_content()
-	)
-	_content.add_child(expedition)
 	var max_clears := GameState.mission_max_clears()
-	var rules := UIStyle.label(tr("FACILITY_MISSIONS_ARE_SEPARATE_FOR_EACH_TOWN") % max_clears, 13, UIStyle.TEXT_DIM)
-	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_content.add_child(rules)
-	_content.add_child(UIStyle.label(
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	_content.add_child(head)
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_theme_constant_override("separation", 0)
+	head.add_child(titles)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 14)
+	titles.add_child(title_row)
+	title_row.add_child(_quest_text(tr("FACILITY_QUEST_BOARD") % I18n.a(vname), 20, UIStyle.GOLD_BRIGHT, true))
+	title_row.add_child(UIStyle.label(
 		tr("FACILITY_ACTIVE_HERE_ACTIVE_IN_OTHER_TOWNS") % [
 			GameState.count_village_quests(here, true),
 			GameState.count_other_village_quests(here),
 		],
-		14, UIStyle.TEXT_DIM
+		13, UIStyle.TEXT
 	))
+	var rules := UIStyle.label(tr("FACILITY_MISSIONS_ARE_SEPARATE_FOR_EACH_TOWN") % max_clears, 13, UIStyle.TEXT_DIM)
+	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	titles.add_child(rules)
+	var expedition := Button.new()
+	expedition.name = "ExpeditionParty"
+	expedition.text = GameState.expedition_party_caption()
+	expedition.custom_minimum_size = Vector2(0, 42)
+	expedition.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UIStyle.apply_button(expedition)
+	expedition.pressed.connect(func():
+		GameState.cycle_expedition_party()
+		_rebuild_content()
+	, CONNECT_DEFERRED)
+	head.add_child(expedition)
+
+	var grid := GridContainer.new()
+	grid.name = "QuestGrid"
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_content.add_child(grid)
 	for q in GameState.quest_catalog:
-		var shown: Dictionary = GameState.localize_quest_for_village(q, here)
-		# Strict: only this village's instance — never another town's progress.
-		var active_q: Dictionary = GameState.get_active_quest(str(q.get("id")), here)
-		if not active_q.is_empty() and str(active_q.get("village_id", "")) != here:
-			active_q = {}
-		var active := not active_q.is_empty()
-		var completed := active and str(active_q.get("status", "")) == "completed"
-		var clears := int(active_q.get("clear_count", 0)) if active else 0
-		var can_replay := completed and clears < max_clears
-		var card := UIStyle.make_panel(active and not completed)
-		var vb := VBoxContainer.new()
-		card.add_child(vb)
-		var title_src: Dictionary = active_q if active else shown
-		var enemy_lv := GameState.mission_enemy_level_for(shown, here)
-		if active and typeof(active_q.get("mission_run", {})) == TYPE_DICTIONARY:
-			enemy_lv = int(active_q.get("mission_run", {}).get("enemy_level", enemy_lv))
-		elif can_replay:
-			enemy_lv = GameState.mission_enemy_level_for(shown, here) + clears
-		vb.add_child(UIStyle.label(
-			tr("FACILITY_DIFFICULTY_ENEMY_LV") % I18n.a([title_src.get("name"), title_src.get("difficulty"), enemy_lv]),
-			16, UIStyle.GOLD_BRIGHT
-		))
-		vb.add_child(UIStyle.label(tr("FACILITY_ONLY") % I18n.a(vname), 12, UIStyle.TEXT_DIM))
-		var desc := UIStyle.label(str(title_src.get("desc")), 13, UIStyle.TEXT_DIM)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vb.add_child(desc)
-		var band := int(GameState.get_village_boss_link(here).get("design_village", 1))
-		var mult := 1.0
-		var table = GameState.quest_file.get("village_band_mult", {})
-		if typeof(table) == TYPE_DICTIONARY and table.has(str(band)):
-			mult = float(table[str(band)])
-		var payout_g := int(round(float(shown.get("gold", 0)) * mult))
-		var payout_r := int(round(float(shown.get("reputation", 0)) * mult))
-		var boss_name := str(GameState.get_boss_def(str(GameState.get_village_boss_link(here).get("boss_id", ""))).get("name", tr("FACILITY_BOSS")))
-		vb.add_child(UIStyle.label(tr("FACILITY_REWARD_G_FAME_FINAL_BOSS") % I18n.a([payout_g, payout_r, mult, boss_name]), 13))
-		var qid := str(q.get("id"))
-		if completed:
-			vb.add_child(UIStyle.label(tr("FACILITY_COMPLETED_MAP_RESET") % [clears, max_clears], 14, UIStyle.OK))
-			if can_replay:
-				vb.add_child(UIStyle.label(tr("FACILITY_ENEMY_LEVEL_ON_RETRY") % clears, 13, UIStyle.TEXT_DIM))
-				var again := Button.new()
-				again.text = tr("FACILITY_RETRY") % [clears + 1, max_clears]
-				UIStyle.apply_button(again)
-				again.pressed.connect(func():
-					GameState.restart_mission(qid, here)
-				)
-				vb.add_child(again)
-			else:
-				vb.add_child(UIStyle.label(tr("FACILITY_DONE_THE_MAXIMUM_TIMES_IN_THIS"), 14, UIStyle.TEXT_DIM))
-		elif active:
-			var run: Dictionary = active_q.get("mission_run", {})
-			if typeof(run) == TYPE_DICTIONARY and not run.is_empty():
-				var cur := int(run.get("current_tile", 1))
-				var max_t := int(run.get("tile_count", 7))
-				var score := int(run.get("score", 0))
-				var progress := tr("FACILITY_PROGRESS_HERE_TILE_ENEMY_LV_DONE") % [
-					cur, max_t, int(run.get("enemy_level", enemy_lv)), clears, max_clears,
-				]
-				if str(run.get("mission_type", "")) == "combat_score":
-					progress += tr("COMMON_SCORE") % score
-				vb.add_child(UIStyle.label(progress, 13, UIStyle.TEXT_DIM))
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 8)
-			var stuck := Button.new()
-			stuck.text = tr("COMMON_IN_PROGRESS")
-			stuck.disabled = true
-			UIStyle.apply_button(stuck)
-			row.add_child(stuck)
-			var go := Button.new()
-			go.text = tr("FACILITY_GO_ON_MISSION")
-			UIStyle.apply_button(go)
-			go.pressed.connect(func():
-				var gate: Dictionary = SceneRouter.go_mission(qid)
-				if not bool(gate.get("ok", false)):
-					GameState.emit_message(str(gate.get("reason", tr("FACILITY_YOU_CANT_ENTER_THE_MISSION"))), true)
-			)
-			row.add_child(go)
-			vb.add_child(row)
-		else:
-			var btn := Button.new()
-			btn.text = tr("FACILITY_ACCEPT")
-			UIStyle.apply_button(btn)
-			btn.pressed.connect(func(): GameState.accept_quest(qid))
-			vb.add_child(btn)
-		_content.add_child(card)
+		grid.add_child(_quest_card(q, here, max_clears))
+
+
+func _quest_card(q: Dictionary, here: String, max_clears: int) -> Control:
+	var qid := str(q.get("id"))
+	var link: Dictionary = GameState.get_village_boss_link(here)
+	var shown: Dictionary = GameState.localize_quest_for_village(q, here)
+	# Strict: only this village's instance — never another town's progress.
+	var active_q: Dictionary = GameState.get_active_quest(qid, here)
+	if not active_q.is_empty() and str(active_q.get("village_id", "")) != here:
+		active_q = {}
+	var active := not active_q.is_empty()
+	var completed := active and str(active_q.get("status", "")) == "completed"
+	var clears := int(active_q.get("clear_count", 0)) if active else 0
+	var can_replay := completed and clears < max_clears
+	var maxed := completed and not can_replay
+	var title_src: Dictionary = active_q if active else shown
+	var run: Dictionary = {}
+	if active and typeof(active_q.get("mission_run", {})) == TYPE_DICTIONARY:
+		run = active_q.get("mission_run", {})
+	var enemy_lv := int(run.get("enemy_level", GameState.mission_enemy_level_for(shown, here) + clears))
+
+	var card := PanelContainer.new()
+	card.name = "QuestCard_%s" % qid
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0.055, 0.063, 0.11)
+	frame.border_color = UIStyle.GOLD
+	if active and not completed:
+		frame.border_color = UIStyle.GOLD_BRIGHT
+	elif maxed:
+		frame.border_color = Color(0.42, 0.4, 0.33)
+	frame.set_border_width_all(2)
+	frame.set_corner_radius_all(4)
+	frame.set_content_margin_all(2)
+	card.add_theme_stylebox_override("panel", frame)
+
+	var art_path := str(q.get("card_art", q.get("background", "")))
+	if art_path != "" and ResourceLoader.exists(art_path):
+		var art := TextureRect.new()
+		art.clip_contents = true
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UIStyle.apply_cover_texture(art, load(art_path) as Texture2D)
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		if maxed:
+			art.modulate = Color(0.4, 0.4, 0.45)
+		card.add_child(art)
+	var veil := TextureRect.new()
+	veil.texture = UIStyle.gradient(Color(0.055, 0.063, 0.11), Vector2(1, 0), [0.0, 0.6, 1.0], [0.82, 0.62, 0.04])
+	veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	veil.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(veil)
+
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 0)
+	card.add_child(rows)
+	var pad := MarginContainer.new()
+	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_left", 14)
+	pad.add_theme_constant_override("margin_right", 14)
+	pad.add_theme_constant_override("margin_top", 8)
+	rows.add_child(pad)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 3)
+	pad.add_child(info)
+
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	info.add_child(name_row)
+	name_row.add_child(_quest_text(I18n.t(str(title_src.get("name"))), 21, UIStyle.GOLD_BRIGHT, true))
+	if completed:
+		name_row.add_child(_quest_badge(tr("QUEST_DONE_COUNT") % [clears, max_clears], Color(0.72, 0.74, 0.78) if maxed else UIStyle.OK))
+	elif active:
+		name_row.add_child(_quest_badge(tr("COMMON_IN_PROGRESS"), UIStyle.GOLD_BRIGHT))
+
+	## Text keeps to the dark left side; the right edge stays free for the art.
+	var desc_row := HBoxContainer.new()
+	info.add_child(desc_row)
+	var desc := _quest_text(_keep_words(I18n.t(str(title_src.get("desc")))), 14, UIStyle.TEXT)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desc.size_flags_stretch_ratio = 6.0
+	desc_row.add_child(desc)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desc_row.add_child(gap)
+
+	var rank := HBoxContainer.new()
+	rank.add_theme_constant_override("separation", 8)
+	info.add_child(rank)
+	rank.add_child(_quest_text(tr("DUNGEON_DIFFICULTY"), 14, UIStyle.TEXT))
+	rank.add_child(_quest_pips(int(title_src.get("difficulty", 1))))
+	rank.add_child(_quest_text(tr("QUEST_ENEMY_LV") % enemy_lv, 14, UIStyle.TEXT, true))
+	var boss_row := HBoxContainer.new()
+	boss_row.add_theme_constant_override("separation", 6)
+	info.add_child(boss_row)
+	boss_row.add_child(_quest_text(tr("COMBAT_FINAL_BOSS"), 14, UIStyle.TEXT))
+	var boss_name := str(GameState.get_boss_def(str(link.get("boss_id", ""))).get("name", tr("FACILITY_BOSS")))
+	boss_row.add_child(_quest_text(I18n.t(boss_name), 14, Color(1.0, 0.69, 0.63), true))
+
+	if maxed:
+		info.add_child(_quest_text(tr("FACILITY_DONE_THE_MAXIMUM_TIMES_IN_THIS"), 14, UIStyle.TEXT_DIM, true))
+	elif can_replay:
+		info.add_child(_quest_text(tr("FACILITY_ENEMY_LEVEL_ON_RETRY") % clears, 14, Color(1.0, 0.77, 0.43), true))
+	elif not run.is_empty():
+		var progress := tr("QUEST_PROGRESS") % [int(run.get("current_tile", 1)), int(run.get("tile_count", 7))]
+		if str(run.get("mission_type", "")) == "combat_score":
+			progress += tr("COMMON_SCORE") % int(run.get("score", 0))
+		progress += " · " + tr("QUEST_DONE_COUNT") % [clears, max_clears]
+		info.add_child(_quest_text(progress, 14, UIStyle.TEXT, true))
+
+	## Accepting rebuilds the board and frees this button, so every press runs deferred.
+	var btn := Button.new()
+	btn.name = "QuestAction"
+	btn.custom_minimum_size = Vector2(116, 46)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UIStyle.apply_button(btn)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var box := btn.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		box.content_margin_left = 8
+		box.content_margin_right = 8
+		if state == "normal" and not completed:
+			box.bg_color = Color(0.54, 0.37, 0.09)
+			box.border_color = UIStyle.GOLD_BRIGHT
+		btn.add_theme_stylebox_override(state, box)
+	if maxed:
+		btn.text = tr("QUEST_MAX_DONE")
+		btn.disabled = true
+	elif can_replay:
+		btn.text = tr("FACILITY_RETRY") % [clears + 1, max_clears]
+		btn.pressed.connect(func(): GameState.restart_mission(qid, here), CONNECT_DEFERRED)
+	elif active:
+		btn.text = tr("FACILITY_GO_ON_MISSION")
+		btn.pressed.connect(func():
+			var gate: Dictionary = SceneRouter.go_mission(qid)
+			if not bool(gate.get("ok", false)):
+				GameState.emit_message(str(gate.get("reason", tr("FACILITY_YOU_CANT_ENTER_THE_MISSION"))), true)
+		, CONNECT_DEFERRED)
+	else:
+		btn.text = tr("FACILITY_ACCEPT")
+		btn.pressed.connect(func(): GameState.accept_quest(qid), CONNECT_DEFERRED)
+	rows.add_child(_quest_reward_bar(shown, here, clears, btn))
+	return card
+
+
+## Gold, fame and clear EXP in large figures, with the card's button on the right.
+func _quest_reward_bar(shown: Dictionary, here: String, clears: int, btn: Button) -> Control:
+	var bar := PanelContainer.new()
+	bar.name = "RewardBar"
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.15, 0.11, 0.04, 0.93)
+	style.border_color = UIStyle.GOLD
+	style.border_width_top = 2
+	style.content_margin_left = 12
+	style.content_margin_right = 8
+	style.content_margin_top = 6
+	style.content_margin_bottom = 6
+	bar.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	bar.add_child(row)
+	var band := str(int(GameState.get_village_boss_link(here).get("design_village", 1)))
+	var mult := float(GameState.quest_file.get("village_band_mult", {}).get(band, 1.0))
+	var gold := int(round(float(shown.get("gold", 0)) * mult))
+	var fame := int(round(float(shown.get("reputation", 0)) * mult))
+	var clear_exp := GameState.mission_clear_exp(shown, here, clears > 0)
+	row.add_child(_quest_reward("gold", tr("QUEST_REWARD_GOLD"), "%s G" % _quest_num(gold), UIStyle.GOLD_BRIGHT, 1.2))
+	row.add_child(_quest_reward("fame", tr("QUEST_REWARD_FAME"), "+%s" % _quest_num(fame), Color(0.66, 0.83, 1.0), 1.0))
+	row.add_child(_quest_reward("exp", tr("QUEST_REWARD_EXP"), "+%s" % _quest_num(clear_exp), Color(0.6, 0.93, 0.65), 1.1))
+	row.add_child(btn)
+	return bar
+
+
+func _quest_reward(kind: String, caption: String, amount: String, color: Color, share: float) -> Control:
+	var row := HBoxContainer.new()
+	row.name = "Reward_%s" % kind
+	row.size_flags_stretch_ratio = share
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 6)
+	var icon := TextureRect.new()
+	icon.texture = load("res://assets/sprites/icons/reward_%s.png" % kind)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.custom_minimum_size = Vector2(32, 32)
+	row.add_child(icon)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", -6)
+	row.add_child(col)
+	col.add_child(UIStyle.label(caption, 12, color.lerp(UIStyle.TEXT, 0.6)))
+	col.add_child(_quest_text(amount, 23, color, true))
+	return row
+
+
+func _quest_text(text: String, size: int, color: Color, bold: bool = false) -> Label:
+	var l := UIStyle.label(text, size, color)
+	var fonts: Node = get_node_or_null("/root/UIStyle")
+	if bold and fonts != null and fonts.ui_font_bold != null:
+		l.add_theme_font_override("font", fonts.ui_font_bold)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("shadow_offset_x", 1)
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	return l
+
+
+func _quest_badge(text: String, color: Color) -> Control:
+	var badge := PanelContainer.new()
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 8
+	style.content_margin_right = 8
+	badge.add_theme_stylebox_override("panel", style)
+	var l := _quest_text(text, 12, Color(0.07, 0.08, 0.12), true)
+	l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	badge.add_child(l)
+	return badge
+
+
+## Difficulty as filled diamonds out of the four quest ranks.
+func _quest_pips(difficulty: int) -> Control:
+	var pips := Control.new()
+	pips.custom_minimum_size = Vector2(66, 16)
+	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pips.draw.connect(func():
+		for i in 4:
+			var c := Vector2(8 + i * 16, 8)
+			var pts := PackedVector2Array([c + Vector2(0, -7), c + Vector2(7, 0), c + Vector2(0, 7), c + Vector2(-7, 0)])
+			pips.draw_colored_polygon(pts, Color(1.0, 0.6, 0.24) if i < difficulty else Color(0, 0, 0, 0.5))
+			pts.append(pts[0])
+			pips.draw_polyline(pts, Color(1.0, 0.7, 0.36), 1.5, true)
+	)
+	return pips
+
+
+## Korean lines break between any two letters by default. Word joiners keep each word whole.
+func _keep_words(text: String) -> String:
+	if I18n.current() != "ko":
+		return text
+	var words := PackedStringArray()
+	for word in text.split(" "):
+		words.append(String.chr(0x2060).join(word.split("")))
+	return " ".join(words)
+
+
+func _quest_num(n: int) -> String:
+	var s := str(n)
+	var i := s.length() - 3
+	while i > 0:
+		s = s.insert(i, ",")
+		i -= 3
+	return s
 
 
 func _build_gate() -> void:

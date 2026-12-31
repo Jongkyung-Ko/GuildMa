@@ -360,6 +360,7 @@
       "desc": "이 마을을 위협하는 주요 몬스터를 7칸 전진하며 처치 스코어를 쌓는다.",
       "mission_type": "combat_score",
       "background": "res://assets/backgrounds/missions/mission_wolf.png",
+      "card_art": "res://assets/backgrounds/missions/card_exterminate.jpg",
       "uses_village_exterminate": true,
       "pool_bias": []
     },
@@ -372,6 +373,7 @@
       "desc": "의무실에 필요한 약초를 모아 오시오. 7칸 약초길을 완주하면 완료.",
       "mission_type": "traverse",
       "background": "res://assets/backgrounds/missions/mission_herb.png",
+      "card_art": "res://assets/backgrounds/missions/card_herb.jpg",
       "pool_bias": []
     },
     {
@@ -383,6 +385,7 @@
       "desc": "상단을 안전한 길까지 호위하시오. 7칸 대상길을 돌파하면 완료.",
       "mission_type": "escort",
       "background": "res://assets/backgrounds/missions/mission_escort.png",
+      "card_art": "res://assets/backgrounds/missions/card_escort.jpg",
       "pool_bias": []
     },
     {
@@ -394,6 +397,7 @@
       "desc": "고대 폐허의 위험을 파악하시오. 7칸 폐허 통로를 정찰하면 완료. 네 미션 중 최고 난이도.",
       "mission_type": "scout",
       "background": "res://assets/backgrounds/missions/mission_ruins.png",
+      "card_art": "res://assets/backgrounds/missions/card_ruins.jpg",
       "pool_bias": []
     }
   ]
