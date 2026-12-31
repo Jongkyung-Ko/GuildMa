@@ -24,6 +24,8 @@ var _tint: Color = Color.WHITE
 var _hitting_gate: bool = false
 var _pending_engine = null
 var _hitting_tower: bool = false
+## True while a defender walks out through the breach to strike an engine.
+var _sallying: bool = false
 var _last_attacker = null
 var _assist_focus = null
 var _assist_t: float = 0.0
@@ -242,7 +244,7 @@ func _physics_process(delta: float) -> void:
 			return
 	var foe = _pick_foe()
 	var eng = _pick_engine()
-	var eng_range := _structure_range()
+	_sallying = foe == null and eng != null and not _is_ranged_unit()
 	## Keep shots beat distant garrison fights so archers/mages still fire at the statue.
 	if _is_ranged_unit() and _should_break_tower() and _in_keep_strike_range():
 		var foe_on_keep := foe != null and position.distance_to(foe.position) <= attack_range * 0.5
@@ -255,7 +257,7 @@ func _physics_process(delta: float) -> void:
 		_face_pos(foe.position)
 		_attack_or_skill(foe)
 		return
-	if _is_ranged_unit() and eng != null and position.distance_to(eng.position) <= eng_range:
+	if _is_ranged_unit() and _in_engine_range(eng):
 		_face_pos(eng.position)
 		_swing_at_engine(eng)
 		return
@@ -265,12 +267,12 @@ func _physics_process(delta: float) -> void:
 			return
 		_step_toward(_approach_goal(foe.position), delta)
 		return
-	if eng != null and position.distance_to(eng.position) <= eng_range:
+	if _in_engine_range(eng):
 		_face_pos(eng.position)
 		_swing_at_engine(eng)
 		return
 	if eng != null:
-		_step_toward(_approach_goal(eng.position), delta)
+		_step_toward(_engine_side(eng) if _sallying else _approach_goal(eng.position), delta)
 		return
 	if _should_break_gate():
 		var door := _door_approach(Zones.door_front(gate_id))
@@ -344,12 +346,18 @@ func _allowed() -> Array:
 	var side := siege_side
 	## Same rule as _can_enter_tower, without asking for the breach again.
 	var can_tower := field != null and (supporting_tower or gate_id == Zones.TOWER or (side != "def" and breached))
-	var flags := (1 if engaged else 0) | (2 if breached else 0) | (4 if can_tower else 0)
+	## A defender sent out against an engine may cross the attackers' camp, and walks back.
+	var sally := side == "def" and breached and not Zones.is_tower(gate_id) and (
+		_sallying or Zones.chamber(gate_id, position) == "out"
+	)
+	var flags := (1 if engaged else 0) | (2 if breached else 0) | (4 if can_tower else 0) | (8 if sally else 0)
 	if flags != _allow_flags or gate_id != _allow_gate or side != _allow_side:
 		_allow_flags = flags
 		_allow_gate = gate_id
 		_allow_side = side
 		_allow_rects = Zones.allowed(gate_id, side, engaged, breached, can_tower)
+		if sally:
+			_allow_rects.append(Zones.of(gate_id).outside)
 	return _allow_rects
 
 
@@ -511,6 +519,24 @@ func _in_keep_strike_range() -> bool:
 	return position.distance_to(keep) <= maxf(attack_range, 120.0) or (
 		Zones.in_tower(position) and Zones.statue_clear_distance(position) <= 1.12
 	)
+
+
+func _in_engine_range(eng) -> bool:
+	if eng == null:
+		return false
+	if _is_ranged_unit():
+		## Reach is measured to the road in front of the gate, so parking an engine
+		## deeper in the camp does not protect it.
+		var d := minf(position.distance_to(eng.position), position.distance_to(Zones.engine_front(gate_id)))
+		return d <= _structure_range()
+	return position.distance_to(_engine_side(eng)) <= 24.0
+
+
+func _engine_side(eng) -> Vector2:
+	## Nearest place to stand beside an engine.
+	var block := Zones.engine_block(eng.position).grow(2.0)
+	var side := position.clamp(block.position, block.end)
+	return field.clear_of_engines(side, _allowed()) if field.has_method("clear_of_engines") else side
 
 
 func _pick_engine():
@@ -907,6 +933,8 @@ func _step_toward(goal: Vector2, delta: float) -> void:
 	if Zones.in_tower(position) and Zones.in_tower(dest):
 		dest = _around_statue(dest)
 	var allowed: Array = _allowed()
+	if field != null and field.has_method("around_engines"):
+		dest = field.around_engines(position, dest, allowed)
 	var delta_pos := dest - position
 	if delta_pos.length() <= 8.0:
 		_set_anim_state(AnimState.IDLE)

@@ -657,7 +657,7 @@ func separate_fighters() -> void:
 				or bool(f.get("supporting_tower"))
 			))
 	var count := units.size()
-	if count < 2:
+	if count < 1 or (count < 2 and _engine_blocks.is_empty()):
 		return
 	var before := at.duplicate()
 	var gap: float = FighterScript.BODY_GAP
@@ -734,6 +734,13 @@ func separate_fighters() -> void:
 					var rest := maxf(0.0, need * 0.5 + (need * 0.5 - shifted))
 					at[hi] = Zones.clamp_point(at[hi] - dir * rest, lanes[hi])
 					moved = true
+		## Engines stand still, so the character makes all of the room.
+		if not _engine_blocks.is_empty():
+			for i in count:
+				var free := clear_of_engines(at[i], lanes[i])
+				if free != at[i]:
+					at[i] = free
+					moved = true
 		if not moved:
 			break
 	## Each fighter keeps only a short step of the correction, so a crowd does not snap.
@@ -746,6 +753,8 @@ func separate_fighters() -> void:
 			## The interior previously received both a gate pass and a shared pass.
 			if interior[i]:
 				limit *= 2.0
+			if not _engine_blocks.is_empty() and clear_of_engines(start, lanes[i]) != start:
+				limit = maxf(limit, 6.0)
 			limit *= _separation_scale
 			if dist > limit:
 				at[i] = Zones.clamp_point(start + moved_by * (limit / dist), lanes[i])
@@ -1100,9 +1109,11 @@ func _deploy_siege_engine(item: Dictionary) -> Dictionary:
 	eng.name = "SiegeEngine_%s_%d" % [item_id, Time.get_ticks_msec() % 100000]
 	actors.add_child(eng)
 	eng.position = _engine_spawn_point(gate)
+	eng.reset_physics_interpolation()
 	eng.setup(self, gate, item)
 	eng.finished.connect(_on_engine_finished)
 	_engines.append(eng)
+	_refresh_engine_blocks()
 	## Immediate first pulse so use feedback is visible right away.
 	eng._fire()
 	if eng.shots_left > 0:
@@ -1123,10 +1134,109 @@ func _deploy_siege_engine(item: Dictionary) -> Dictionary:
 
 
 func _engine_spawn_point(gate: String) -> Vector2:
-	var door: Vector2 = Zones.door_point(gate)
-	var lord = Zones.lord_appear(gate)
-	## Sit between the lord appear point and the door on the attacker side.
-	return door.lerp(lord, 0.45) + Vector2(0, 18)
+	## First berth without an engine, preferring one where nobody is standing.
+	var fallback := Vector2.INF
+	for spot in Zones.engine_berths(gate):
+		var taken := false
+		for eng in active_engines():
+			if (eng.position as Vector2).distance_to(spot) < 60.0:
+				taken = true
+				break
+		if taken:
+			continue
+		if fallback == Vector2.INF:
+			fallback = spot
+		var block := Zones.engine_block(spot)
+		var occupied := false
+		for f in fighters.values():
+			if f != null and is_instance_valid(f) and not bool(f.is_dead) and block.has_point(f.position):
+				occupied = true
+				break
+		if not occupied:
+			return spot
+	return fallback if fallback != Vector2.INF else Zones.engine_front(gate)
+
+
+## Ground kept clear of characters. Engines parked in one column share one block, so
+## nobody tries to squeeze between them.
+var _engine_blocks: Array[Rect2] = []
+
+
+func _refresh_engine_blocks() -> void:
+	_engine_blocks.clear()
+	for eng in active_engines():
+		var block := Zones.engine_block(eng.position)
+		var i := 0
+		while i < _engine_blocks.size():
+			if _engine_blocks[i].intersects(block):
+				block = block.merge(_engine_blocks[i])
+				_engine_blocks.remove_at(i)
+				i = 0
+			else:
+				i += 1
+		_engine_blocks.append(block)
+
+
+func clear_of_engines(point: Vector2, lanes: Array) -> Vector2:
+	## Nearest place beside the engines that is still inside the fighter's lane.
+	for block in _engine_blocks:
+		if not block.has_point(point):
+			continue
+		var best := point
+		var best_d := INF
+		for q in [
+			Vector2(block.position.x - 1.0, point.y), Vector2(block.end.x + 1.0, point.y),
+			Vector2(point.x, block.position.y - 1.0), Vector2(point.x, block.end.y + 1.0),
+		]:
+			var d := point.distance_squared_to(q)
+			if d < best_d and Zones.contains(lanes, q):
+				best_d = d
+				best = q
+		return best
+	return point
+
+
+func around_engines(from: Vector2, goal: Vector2, lanes: Array) -> Vector2:
+	## Next point to walk to so that the way to the goal goes around parked engines.
+	if _engine_blocks.is_empty():
+		return goal
+	var dest := clear_of_engines(goal, lanes)
+	var hit := Rect2()
+	var hit_d := INF
+	for block in _engine_blocks:
+		if block.has_point(from) or not _crosses(block, from, dest):
+			continue
+		var d := from.distance_squared_to(from.clamp(block.position, block.end))
+		if d < hit_d:
+			hit_d = d
+			hit = block
+	if hit_d == INF:
+		return dest
+	var edge := hit.grow(6.0)
+	var best := dest
+	var best_len := INF
+	for corner in [edge.position, Vector2(edge.end.x, edge.position.y), edge.end, Vector2(edge.position.x, edge.end.y)]:
+		if _crosses(hit, from, corner) or not Zones.contains(lanes, corner):
+			continue
+		var length := from.distance_to(corner) + (corner as Vector2).distance_to(dest)
+		## The far corner can be hidden behind the block again; count the extra side.
+		if _crosses(hit, corner, dest):
+			length += minf(hit.size.x, hit.size.y)
+		if from.distance_to(corner) > 8.0 and length < best_len:
+			best_len = length
+			best = corner
+	return best
+
+
+static func _crosses(block: Rect2, from: Vector2, to: Vector2) -> bool:
+	if block.has_point(from) or block.has_point(to):
+		return true
+	var a := block.position
+	var c := block.end
+	return (
+		Geometry2D.segment_intersects_segment(from, to, a, c) != null
+		or Geometry2D.segment_intersects_segment(from, to, Vector2(c.x, a.y), Vector2(a.x, c.y)) != null
+	)
 
 
 func apply_engine_gate_damage(gate: String, raw: float) -> void:
@@ -1182,6 +1292,7 @@ func _hit_foe_with_engine(foe, raw: float) -> void:
 
 func _on_engine_finished(eng) -> void:
 	_engines.erase(eng)
+	_refresh_engine_blocks()
 
 
 func _has_active_engine(item_id: String) -> bool:
@@ -2567,7 +2678,6 @@ func _home(spec: Dictionary) -> Vector2:
 	var gate := str(spec.gate)
 	var side := str(spec.side)
 	var index := int(spec.index)
-	var z: Dictionary = {} if Zones.is_tower(gate) else Zones.of(gate)
 	var unit = spec.get("unit", {})
 	var is_def_lord := str(spec.get("uid", "")) == "def_lord"
 	if typeof(unit) == TYPE_DICTIONARY and str(unit.get("uid", "")) == "def_lord":
@@ -2585,7 +2695,8 @@ func _home(spec: Dictionary) -> Vector2:
 			"동문":
 				back = Vector2(380, 0)
 			"중문":
-				back = Vector2(0, 250)
+				## On the road, between the two halves of the engine rows.
+				back = Vector2(0, 360)
 		return Zones.clamp_point(front + back, [Zones.of(gate).outside])
 	if Zones.is_tower(gate):
 		return Zones.tower_slot(index)
@@ -2595,7 +2706,7 @@ func _home(spec: Dictionary) -> Vector2:
 		return Zones.defender_slot(gate, index)
 	if side == "lord":
 		return Zones.lord_appear(gate)
-	return Zones.slot(z.outside, index)
+	return Zones.attacker_slot(gate, index)
 
 
 func _read_balance() -> Dictionary:
