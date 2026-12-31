@@ -111,11 +111,11 @@ static func _build_zone(gate: String) -> Dictionary:
 			# Depth = travel length (y); span = walkable width (x).
 			var mouth := Rect2(center.x - MOUTH_SPAN * 0.5, center.y - MOUTH_DEPTH * 0.5, MOUTH_SPAN, MOUTH_DEPTH)
 			var inside_end := mouth.position.y + 120.0
-			var chamber_x := center.x - 339.5
 			## Leave the central plaza clear for the tower garrison.
 			## Widen the shorter chamber so its defenders and their names have room.
 			var inside := Rect2(center.x - 700.0, CENTER_INSIDE_TOP, 1400.0, inside_end - CENTER_INSIDE_TOP)
-			var outside := Rect2(chamber_x, inside_end + STAGE_GAP, 679, 650)
+			## Wide enough for two long rows of units and two of engines side by side.
+			var outside := Rect2(center.x - 560.0, inside_end + STAGE_GAP, 1120, 650)
 			return {"inside": inside, "mouth": mouth, "outside": outside}
 
 
@@ -411,6 +411,47 @@ static func door_point(gate: String) -> Vector2:
 	return Vector2(mouth.get_center().x, mouth.end.y - 16.0)
 
 
+## Room an engine needs so no character's body, and no other engine, covers it.
+## Characters are placed by their feet and engines by their middle, hence the taller
+## share below. The share above also keeps the engine's name and HP bar clear.
+const ENGINE_CLEAR := Rect2(-124, -82, 248, 238)
+
+
+static func engine_block(at: Vector2) -> Rect2:
+	return Rect2(ENGINE_CLEAR.position + at, ENGINE_CLEAR.size)
+
+
+static func engine_front(gate: String) -> Vector2:
+	## Road spot between the attacking lord and the door. Defending archers and mages
+	## measure their reach to it, wherever the engine itself is parked.
+	return door_point(gate).lerp(lord_appear(gate), 0.45) + Vector2(0, 18)
+
+
+static func engine_berths(gate: String) -> Array[Vector2]:
+	## Parking places in the attackers' camp, best first. They stay off the road, the unit
+	## rows and the lord's places, and there is one for each of the ten engine kinds.
+	var spots: Array[Vector2] = []
+	var outside: Rect2 = of(gate).outside if not is_tower(gate) else Rect2()
+	if is_tower(gate):
+		return [engine_front(gate)]
+	if horizontal(gate):
+		var row_a := slot(outside, 0).x
+		var row_b := slot(outside, 5).x
+		var road_y := gate_center(gate).y
+		var between := (row_a + row_b) * 0.5
+		var behind := row_a - 142.0 if outside_is_low(gate) else row_b + 146.0
+		for x in [between, behind]:
+			for dy in [-195.0, 142.0, -320.0, 267.0, -445.0, 392.0]:
+				spots.append(Vector2(x, road_y + dy))
+		return spots
+	## 중문 engines form two rows behind the units, filled outward from the road.
+	## The painted map ends near y 2960, so the second row stays above that.
+	for dy in [350.0, 475.0]:
+		for dx in [-175.0, 175.0, -300.0, 300.0, -425.0, 425.0]:
+			spots.append(Vector2(outside.get_center().x + dx, outside.position.y + dy))
+	return spots
+
+
 static func door_front(gate: String) -> Vector2:
 	## Attacker-side face of the painted door. Melee stands here while the gate holds.
 	var c := gate_center(gate)
@@ -438,6 +479,16 @@ static func strike_mouth(gate: String) -> Rect2:
 		return Rect2(x0, mouth.position.y, maxf(mouth.end.x - x0, 8.0), mouth.size.y)
 	var y0 := c.y + face
 	return Rect2(mouth.position.x, y0, mouth.size.x, maxf(mouth.end.y - y0, 8.0))
+
+
+static func attacker_slot(gate: String, index: int) -> Vector2:
+	var outside: Rect2 = of(gate).outside
+	if gate != "중문":
+		return slot(outside, index)
+	## Two rows of five across the road, both facing the gate.
+	var col := posmod(index, 5) - 2
+	var row := int(index / 5.0) % 2
+	return Vector2(outside.get_center().x + 180.0 * float(col), outside.position.y + 120.0 + 125.0 * float(row))
 
 
 static func slot(rect: Rect2, index: int) -> Vector2:

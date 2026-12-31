@@ -4,7 +4,8 @@ extends CanvasLayer
 ## Layout (approved mock):
 ## - Party tactics in top-left
 ## - Personal stance panel to the right of the bottom log
-## - Right list: one-line name[stance] HP MP (allies) / name HP (enemies)
+## - Right list: portrait card with name[stance], level, HP, MP (members) /
+##   one-line name HP MP (summons) / name HP (enemies)
 ## Hunting: small maze minimap (top-left) + expanded modal + N/E/S/W pad.
 ## Dungeon: vertical floor minimap + ↑/↓ floor pad after clear (no maze travel).
 
@@ -16,6 +17,7 @@ const DUNGEON_MINIMAP := preload("res://scripts/dungeon/dungeon_minimap.gd")
 const DUNGEON_FLOOR_PAD := preload("res://scripts/dungeon/dungeon_floor_pad.gd")
 const MISSION_ADVANCE_PAD := preload("res://scripts/mission/mission_advance_pad.gd")
 const HUNT_RESULT := preload("res://scripts/combat/hunt_battle_result.gd")
+const GUILDWAR_HUD := preload("res://scripts/guildwar/guildwar_hud.gd") ## Face crops, cached by path.
 const ITEM_SLOTS := preload("res://scripts/combat/combat_item_slots.gd")
 
 var _manager: Node = null
@@ -205,6 +207,7 @@ func _build() -> void:
 	var right_scroll := ScrollContainer.new()
 	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UIStyle.style_scroll(right_scroll.get_v_scroll_bar())
 	_right_panel.add_child(right_scroll)
 
 	var right_col := VBoxContainer.new()
@@ -213,7 +216,7 @@ func _build() -> void:
 	right_scroll.add_child(right_col)
 	right_col.add_child(_heading(tr("COMMON_PARTY"), UIStyle.GOLD_BRIGHT))
 	_party_box = VBoxContainer.new()
-	_party_box.add_theme_constant_override("separation", 2)
+	_party_box.add_theme_constant_override("separation", 4)
 	_party_box.custom_minimum_size.x = 220
 	right_col.add_child(_party_box)
 	var list_gap := Control.new()
@@ -393,7 +396,8 @@ func _layout_chrome() -> void:
 	var tray_clear := bottom_pad + 8.0
 	if _item_slots != null and is_instance_valid(_item_slots) and _item_slots.has_method("tray_height"):
 		tray_clear = bottom_pad + float(_item_slots.tray_height()) + 6.0
-	_right_panel.offset_bottom = -maxf(bottom_pad + bottom_h + 8.0, tray_clear)
+	## The bottom strip ends left of this panel, so only the item tray limits it.
+	_right_panel.offset_bottom = -tray_clear
 	if _ally_panel:
 		_ally_panel.custom_minimum_size = Vector2(250.0 if short else 268.0, 0)
 	if _log:
@@ -674,12 +678,13 @@ func _list_structure_sig(units: Array, is_ally: bool) -> String:
 		var is_focus: bool = (not is_ally and focus != null and u == focus)
 		var is_selected: bool = (is_ally and selected != null and u == selected)
 		var stance := _stance_short_for(u) if is_ally and not dead else "-"
-		parts.append("%d:%d:%d:%d:%s" % [
+		parts.append("%d:%d:%d:%d:%s:%d" % [
 			u.get_instance_id(),
 			1 if dead else 0,
 			1 if is_focus else 0,
 			1 if is_selected else 0,
 			stance,
+			_level_of(u) if is_ally else 0,
 		])
 	return "|".join(parts)
 
@@ -708,21 +713,16 @@ func _update_list_vitals(box: VBoxContainer, units: Array, is_ally: bool) -> voi
 			break
 		var u: Node = valid[idx]
 		idx += 1
-		var row: Node = child
-		if child is Button and child.get_child_count() > 0:
-			row = child.get_child(0)
-		if row == null or not (row is HBoxContainer):
-			continue
-		var hp_bar := row.get_node_or_null("HpBar") as ProgressBar
-		var hp_l := row.get_node_or_null("HpLabel") as Label
+		var hp_bar := child.find_child("HpBar", true, false) as ProgressBar
+		var hp_l := child.find_child("HpLabel", true, false) as Label
 		if hp_bar:
 			hp_bar.max_value = maxf(1.0, float(u.hp_max))
 			hp_bar.value = float(u.hp)
 		if hp_l:
 			hp_l.text = "%d" % int(u.hp)
 		if is_ally:
-			var mp_bar := row.get_node_or_null("MpBar") as ProgressBar
-			var mp_l := row.get_node_or_null("MpLabel") as Label
+			var mp_bar := child.find_child("MpBar", true, false) as ProgressBar
+			var mp_l := child.find_child("MpLabel", true, false) as Label
 			var mp_max := float(u.get("mp_max"))
 			var mp_cur := float(u.get("mp"))
 			if mp_bar:
@@ -752,6 +752,9 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 		var dead: bool = bool(u.is_dead)
 		var is_focus: bool = (not is_ally and focus != null and u == focus)
 		var is_selected: bool = (is_ally and selected != null and u == selected)
+		if is_ally and not bool(u.get("is_summon")):
+			box.add_child(_make_member_card(u, dead, is_selected, can_select_ally and not dead))
+			continue
 		var row := _make_compact_row(u, is_ally, dead, is_focus, is_selected)
 		if (can_focus or can_select_ally) and not dead:
 			var pick := Button.new()
@@ -783,6 +786,152 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 			box.add_child(row)
 
 
+## 0 for units that are not guild members.
+func _level_of(u: Node) -> int:
+	var member: Dictionary = GameState.get_member_by_id(str(u.member_id)) if GameState else {}
+	return int(member.get("level", 0))
+
+
+func _unit_caption(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_selected: bool) -> String:
+	var prefix := ""
+	if is_selected:
+		prefix = "◇"
+	elif is_focus:
+		prefix = "▶"
+	var caption := "%s%s" % I18n.a([prefix, str(u.display_name)])
+	if dead:
+		caption += tr("COMBAT_DOWN") if is_ally else tr("COMBAT_DEFEATED_2")
+	elif is_ally:
+		caption += "[%s]" % I18n.a(_stance_short_for(u))
+	return caption
+
+
+## Portrait on the left; name[stance] and level, HP, MP on the right.
+## The card keeps one size in and out of battle, so the list does not jump on victory.
+func _make_member_card(u: Node, dead: bool, is_selected: bool, can_pick: bool) -> Button:
+	var face := 41.0 if _big else 34.0
+	var card := Button.new()
+	card.focus_mode = Control.FOCUS_NONE
+	card.custom_minimum_size = Vector2(0, 51.0 if _big else 38.0) ## Just the three text lines.
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for state in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(UIStyle.GOLD, 0.14 if state != "normal" else 0.0)
+		if is_selected:
+			## Same blue as the ring under the chosen member on the field.
+			style.bg_color = Color(0.45, 0.85, 1.0, 0.14)
+			style.border_color = Color(0.45, 0.85, 1.0)
+			style.border_width_left = 2
+		card.add_theme_stylebox_override(state, style)
+	if can_pick:
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.tooltip_text = tr("COMBAT_SET_PERSONAL_STANCE")
+		card.pressed.connect(_on_ally_row_pressed.bind(u))
+	else:
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 5
+	row.offset_right = -4
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	card.add_child(row)
+
+	var frame := PanelContainer.new()
+	var border := StyleBoxFlat.new()
+	border.bg_color = UIStyle.SHADE
+	border.border_color = Color(0.45, 0.85, 1.0) if is_selected else Color(UIStyle.GOLD, 0.5)
+	border.set_border_width_all(2 if _big else 1)
+	border.set_content_margin_all(2 if _big else 1)
+	frame.add_theme_stylebox_override("panel", border)
+	frame.custom_minimum_size = Vector2(face, face)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(frame)
+	var portrait := TextureRect.new()
+	portrait.name = "Portrait"
+	var member: Dictionary = GameState.get_member_by_id(str(u.member_id)) if GameState else {}
+	var crop := AtlasTexture.new()
+	crop.atlas = GUILDWAR_HUD.bake(GUILDWAR_HUD.face_path(member if not member.is_empty() else {"job": u.job}), 72, "face")
+	crop.region = Rect2(5, 0, 62, 62) ## Some paintings have a white strip on the left.
+	portrait.texture = crop
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if dead:
+		portrait.modulate = Color(0.4, 0.4, 0.45)
+	frame.add_child(portrait)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 0)
+	row.add_child(col)
+
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", 4)
+	col.add_child(_fixed_line(head, 17 if _big else 14))
+	var name_color := UIStyle.TEXT_DIM if dead else (Color(0.55, 0.88, 1.0) if is_selected else UIStyle.TEXT)
+	var name_l := UIStyle.label(_unit_caption(u, true, dead, false, is_selected), 15 if _big else 12, name_color)
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(name_l)
+	var level := _level_of(u)
+	if level > 0:
+		var level_l := UIStyle.number_label("Lv.%d" % level, 15 if _big else 11, UIStyle.TEXT_DIM if dead else UIStyle.GOLD_BRIGHT)
+		level_l.name = "LevelLabel"
+		level_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_child(level_l)
+
+	col.add_child(_vital_row("Hp", float(u.hp), float(u.hp_max), UIStyle.OK, UIStyle.TEXT))
+	var mp_row := _vital_row("Mp", float(u.get("mp")), float(u.get("mp_max")), Color(0.4, 0.65, 0.95), Color(0.75, 0.87, 1.0))
+	if dead:
+		mp_row.modulate.a = 0.45
+	col.add_child(mp_row)
+	return card
+
+
+func _vital_row(kind: String, value: float, most: float, bar_color: Color, text_color: Color) -> Control:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	var bar := ProgressBar.new()
+	bar.name = kind + "Bar"
+	bar.max_value = maxf(1.0, most)
+	bar.value = value
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 6 if _big else 5)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIStyle.style_bar(bar, bar_color)
+	row.add_child(bar)
+	var number := UIStyle.number_label("%d" % int(value), 15 if _big else 11, text_color)
+	number.name = kind + "Label"
+	number.custom_minimum_size.x = 44 if _big else 32
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(number)
+	return _fixed_line(row, 17 if _big else 12)
+
+
+## The font reserves more height than its glyphs use, so three lines would not fit beside the portrait.
+func _fixed_line(line: Control, height: float) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size.y = height
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(line)
+	line.set_anchors_preset(Control.PRESET_HCENTER_WIDE)
+	line.grow_vertical = Control.GROW_DIRECTION_BOTH
+	return holder
+
+
 func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_selected: bool) -> HBoxContainer:
 	## One-line: ◇이름[공] HP■■ 220 MP■ 45  (enemies: name HP only)
 	var row := HBoxContainer.new()
@@ -790,16 +939,7 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.custom_minimum_size = Vector2(0, 20)
 
-	var prefix := ""
-	if is_selected:
-		prefix = "◇"
-	elif is_focus:
-		prefix = "▶"
-	var dname := "%s%s" % I18n.a([prefix, str(u.display_name)])
-	if dead:
-		dname += tr("COMBAT_DOWN") if is_ally else tr("COMBAT_DEFEATED_2")
-	elif is_ally:
-		dname += "[%s]" % I18n.a(_stance_short_for(u))
+	var dname := _unit_caption(u, is_ally, dead, is_focus, is_selected)
 
 	var name_color := UIStyle.TEXT_DIM if dead else UIStyle.TEXT
 	if is_focus and not dead:
@@ -828,9 +968,9 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 	UIStyle.style_bar(hp_bar, UIStyle.OK if is_ally else UIStyle.DANGER)
 	row.add_child(hp_bar)
 
-	var hp_l := UIStyle.label("%d" % int(u.hp), 10, UIStyle.TEXT_DIM)
+	var hp_l := UIStyle.number_label("%d" % int(u.hp), 15 if _big else 11, UIStyle.TEXT_DIM if dead else UIStyle.TEXT)
 	hp_l.name = "HpLabel"
-	hp_l.custom_minimum_size.x = 28
+	hp_l.custom_minimum_size.x = 40
 	hp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(hp_l)
 
@@ -843,12 +983,12 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 		mp_bar.max_value = maxf(1.0, mp_max)
 		mp_bar.value = mp_cur
 		mp_bar.show_percentage = false
-		mp_bar.custom_minimum_size = Vector2(36, 5)
+		mp_bar.custom_minimum_size = Vector2(24, 5)
 		mp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		UIStyle.style_bar(mp_bar, Color(0.4, 0.65, 0.95))
 		row.add_child(mp_bar)
-		var mp_l := UIStyle.label("%d" % int(mp_cur), 10, Color(0.65, 0.78, 0.95))
+		var mp_l := UIStyle.number_label("%d" % int(mp_cur), 15 if _big else 11, Color(0.75, 0.87, 1.0))
 		mp_l.name = "MpLabel"
 		mp_l.custom_minimum_size.x = 24
 		mp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE

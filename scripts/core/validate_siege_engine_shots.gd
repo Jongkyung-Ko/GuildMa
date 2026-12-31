@@ -95,7 +95,6 @@ func _collect(node, out: Dictionary) -> void:
 func _test(plate: Control, field: StubField, item: Dictionary, gate: String, with_foe: bool) -> void:
 	var id := str(item["id"])
 	var center: Vector2 = Zones.gate_center(gate)
-	var door: Vector2 = Zones.door_point(gate)
 	var foe: StubFoe = null
 	if with_foe:
 		foe = StubFoe.new()
@@ -104,7 +103,8 @@ func _test(plate: Control, field: StubField, item: Dictionary, gate: String, wit
 	field.foe = foe
 	var eng = EngineScript.new()
 	plate.add_child(eng)
-	eng.position = door.lerp(Zones.lord_appear(gate), 0.45) + Vector2(0, 18)
+	## Nearest berth with a defender inside, farthest one without.
+	eng.position = Zones.engine_berths(gate)[0 if with_foe else 9]
 	eng.setup(field, gate, item)
 	eng.set_process(false)
 	var tag := "%s × %s%s" % [id, gate, "" if with_foe else " (no defender)"]
@@ -157,7 +157,7 @@ func _check_flight(eng, shots: Array, muzzle: Vector2, target: Vector2, tag: Str
 		var first: Vector2 = path[0]["at"]
 		var final: Vector2 = path[path.size() - 1]["at"]
 		## A volley spreads 22px to each side, and the last sample sits one step before the hit.
-		if first.distance_to(muzzle) > 1.0 or final.distance_to(target) > 44.0:
+		if first.distance_to(muzzle) > 1.0 or final.distance_to(target) > 28.0 + first.distance_to(target) * 0.03:
 			move_ok = false
 		for i in range(1, path.size()):
 			var from: Vector2 = path[i - 1]["at"]

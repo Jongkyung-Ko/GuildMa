@@ -18,7 +18,7 @@
       ],
       "boss_id": "gorgon",
       "blurb": "눈덮인 산기슭의 촌락. 습지 사냥터에서 고르곤과 맞선다.",
-      "town_bg": "res://assets/backgrounds/villages/frostheim.png"
+      "town_bg": "res://assets/backgrounds/villages/frostheim.webp"
     },
     {
       "id": "stoneguard",
@@ -34,7 +34,7 @@
       ],
       "boss_id": "lilith",
       "blurb": "절벽 요새 마을. 심연의 경계로 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/stoneguard.png"
+      "town_bg": "res://assets/backgrounds/villages/stoneguard.webp"
     },
     {
       "id": "gravehall",
@@ -50,7 +50,7 @@
       ],
       "boss_id": "bone_golem",
       "blurb": "얼어붙은 묘역 인근 취락. 망자의 숨결이 감돈다.",
-      "town_bg": "res://assets/backgrounds/villages/gravehall.png"
+      "town_bg": "res://assets/backgrounds/villages/gravehall.webp"
     },
     {
       "id": "icecrown",
@@ -98,7 +98,7 @@
       "boss_id": "fenrir",
       "blurb": "길드의 출발 마을. 초보자의 숲 사냥터에서 펜리르와 맞선다.",
       "is_home": true,
-      "town_bg": "res://assets/backgrounds/villages/elderwood.png"
+      "town_bg": "res://assets/backgrounds/villages/elderwood.webp"
     },
     {
       "id": "moonshadow",
@@ -114,7 +114,7 @@
       ],
       "boss_id": "malkav",
       "blurb": "달빛 호수 기슭의 마을. 푸른 초원으로 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/moonshadow.png"
+      "town_bg": "res://assets/backgrounds/villages/moonshadow.webp"
     },
     {
       "id": "mistfall",
@@ -130,7 +130,7 @@
       ],
       "boss_id": "malachi",
       "blurb": "안개 계곡의 교역 거점. 황혼의 폐허로 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/mistfall.png"
+      "town_bg": "res://assets/backgrounds/villages/mistfall.webp"
     },
     {
       "id": "eldria",
@@ -177,7 +177,7 @@
       ],
       "boss_id": "behemoth",
       "blurb": "용암 계곡의 전초기지. 고대 전장으로 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/demonfall.png"
+      "town_bg": "res://assets/backgrounds/villages/demonfall.webp"
     },
     {
       "id": "deadcrown",
@@ -197,7 +197,7 @@
       ],
       "boss_id": "vorak",
       "blurb": "화산 기슭의 잿빛 마을. 폭풍 능선으로 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/deadcrown.png"
+      "town_bg": "res://assets/backgrounds/villages/deadcrown.webp"
     },
     {
       "id": "abyssgate",
@@ -213,7 +213,7 @@
       ],
       "boss_id": "morgana",
       "blurb": "심연 입구를 잇는 관문 촌락. 종말의 공허로 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/abyssgate.png"
+      "town_bg": "res://assets/backgrounds/villages/abyssgate.webp"
     },
     {
       "id": "abysscal",

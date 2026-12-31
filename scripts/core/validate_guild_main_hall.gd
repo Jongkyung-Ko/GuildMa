@@ -58,6 +58,11 @@ func _run() -> void:
 		var ids: Array = stage.call("member_ids")
 		_check(ids.size() == gs.get("members").size(), "%s all %d members gather" % [tag, ids.size()])
 		_check_layout(stage, gs, tag)
+		var breathing: Array = ids.filter(func(mid): return stage.call("actor_for", mid).get_node("Sprite").material != null)
+		breathing.sort()
+		var lords: Array = gs.call("get_guild_party", "p1")
+		lords.sort()
+		_check(breathing == lords, "%s only the lord's party breathes (%d)" % [tag, breathing.size()])
 		_check(stage.call("talk_kind", "p1") == "lord" and stage.call("talk_kind", "p2") == "hunt" and stage.call("talk_kind", "p3") == "dungeon", tag + " talk follows the duty")
 
 		## Watch the chatter for a while.

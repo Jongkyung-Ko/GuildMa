@@ -51,7 +51,18 @@ func _run() -> void:
 			combat.toggle_pause()
 		ui.refresh()
 		await _shot("1_hunt")
-		combat.select_ally(combat.get_allies()[0])
+		## Mixed levels, a wounded, a drained and a fallen member, plus a summon.
+		var allies: Array = combat.get_allies()
+		gs.get_member_by_id(str(allies[1].member_id))["level"] = 27
+		gs.get_member_by_id(str(allies[2].member_id))["level"] = 100
+		gs.add_item("summon_golem", 1)
+		combat.toggle_pause()
+		combat.use_combat_item("summon_golem")
+		allies[3].take_damage(99999.0, null, {"heavy": true})
+		combat.toggle_pause()
+		allies[1].hp = allies[1].hp_max * 0.35
+		allies[2].mp = allies[2].mp_max * 0.2
+		combat.select_ally(allies[0])
 		combat.set_focus_enemy(combat.get_enemies()[0])
 		ui.bind_boss(combat.get_enemies()[0])
 		ui.refresh()
@@ -60,6 +71,13 @@ func _run() -> void:
 		slots.open_slot(3)
 		await _shot("3_item_picker")
 		slots.open_slot(3)
+		var mix := ["potion_hp_s", "potion_mp_party", "elixir_str", "party_invuln", "bomb_mid", "summon_dragon", "bot_mage", "summon_goblin"]
+		for i in mix.size():
+			gs.add_item(mix[i], [3, 12, 2, 1, 5, 1, 2, 4][i])
+			slots.assign_slot(i, mix[i])
+		slots._set_hot(4)
+		await _shot("9_items")
+		slots._set_hot(-1)
 		ui._open_hunt_modal()
 		await _shot("4_map_fighting")
 		ui.get("_modal")._close()

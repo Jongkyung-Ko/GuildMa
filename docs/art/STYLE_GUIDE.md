@@ -7,6 +7,9 @@ Cohesive world: guild town (warm daylight, blue roofs) vs hunt/combat (cooler fo
 ## Technical
 - Base resolution: 1280×720
 - Texture filter: Nearest
+- Village backgrounds are the exception: 2560×1440 clean illustrations (`assets/backgrounds/villages/<id>.webp`), shown with linear filtering and mipmaps. Coordinates stay on the 1280×720 plate.
+  - The 1280×720 `<id>.png` files are their source and are also used by the homepage. The game build leaves them out.
+  - After editing a source PNG, run `tools/town_hd/upscale_villages.py`.
 - Combat actor height ≈ 56px; buildings ≈ 130–160px
 - Korean UI: embedded Noto Sans KR (Regular/Bold OTF)
 

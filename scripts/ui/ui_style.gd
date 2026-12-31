@@ -435,6 +435,17 @@ static func label(text: String, size: int = 16, color: Color = TEXT) -> Label:
 	return l
 
 
+## Thin small digits break up when the canvas is scaled to the window, so battle numbers are bold.
+static func number_label(text: String, size: int, color: Color = TEXT) -> Label:
+	var number := label(text, size, color)
+	var face := FontVariation.new()
+	face.base_font = _ui_style_autoload().ui_font_bold
+	if is_big_text():
+		face.spacing_glyph = 1 ## Keeps the digits apart on a phone.
+	number.add_theme_font_override("font", face)
+	return number
+
+
 static func _ui_style_autoload() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
@@ -605,6 +616,27 @@ static func apply_cover_texture(tex_rect: TextureRect, tex: Texture2D = null) ->
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+static var _blurred := {}
+
+
+## Soft copy of a picture, or of one part of it, for use behind text. Kept after the first call.
+static func blurred(path: String, crop := Rect2i()) -> Texture2D:
+	var key := "%s%s" % [path, crop]
+	if not _blurred.has(key):
+		var img := (load(path) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		if crop.has_area():
+			img = img.get_region(crop)
+		var small := Vector2i(140, maxi(1, roundi(140.0 * img.get_height() / img.get_width())))
+		img.resize(small.x, small.y, Image.INTERPOLATE_LANCZOS)
+		for i in 2: ## Doubling in steps leaves no grid from the small copy.
+			small *= 2
+			img.resize(small.x, small.y, Image.INTERPOLATE_BILINEAR)
+		_blurred[key] = ImageTexture.create_from_image(img)
+	return _blurred[key]
 
 
 static func fit_texture_cover_centered(
