@@ -50,7 +50,8 @@ func _run() -> void:
 		gone += int(not popup.visible)
 	_check(gone == 0, "popup stays open while the cells are rebuilt")
 	var save := load("res://scripts/ui/save_slot_panel.gd").open(town, "save") as Control
-	await _wait(0.1)
+	for i in 4: ## Counted in frames, because a slow renderer draws few of them.
+		await process_frame
 	_check(not popup.visible, "no popup under the save window")
 	save.free()
 	await _wait(0.1)
