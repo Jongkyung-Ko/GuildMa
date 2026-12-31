@@ -22,14 +22,14 @@ func _run() -> void:
 	var gs: Node = root.get_node("/root/GameState")
 	gs.call("new_game")
 	var out := OS.get_environment("OUT_DIR")
-	for sz in [Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(844, 390)]:
+	for sz in [Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(1920, 945), Vector2i(1794, 876), Vector2i(844, 390)]:
 		root.get_window().size = sz
 		await _frames(3)
 		change_scene_to_file("res://scenes/facilities/guild_hall.tscn")
 		await _frames(16)
 		var hall := current_scene
-		var dense: bool = hall.get("_dense")
-		_check("%s dense only on the short window" % sz, dense == (sz.y == 390))
+		var dense: bool = not hall.call("_use_pc_menu")
+		_check("%s compact menu only on the short window" % sz, dense == (sz.y == 390))
 		var frame := Rect2()
 		for mode in ["members", "party", "duty", "stats"]:
 			hall.call("_set_mode", mode)

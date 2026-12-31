@@ -23,6 +23,13 @@
 - 여관 스카우트: 마을별 방문 명단, 목록 세로 스크롤, `req_reputation`은 마을 상한. 실효 영입 명성은 같은 마을 CP에 따라 내려간다 (`data/adventurers.json`, `GuildMaster_Inn_Scouts_v1.0.md`)
 - 마을 던전 지하 7층 확장: 인간·엘프·오크 27개 마을 던전(`data/combat/dungeons.json`)을 지하 3층에서 지하 7층으로 확장. 기존 1~3층 데이터는 유지(3층은 중층 보스)하고 4~7층 심층 몬스터·호위 및 최종 보스(`level_offset`, `boss_level_bonus`)를 추가. `shadow_crypt`(11층)와 `den_south_volcano`(7층)는 유지
 
+## 길드홈 메인 홀 (2026-12-31 결정)
+
+- 길드홈에는 모든 길드원이 사냥터와 같은 이미지·크기로 모인다. 군주와 군주파티는 단상 위, 나머지는 파티별로 아래 바닥에 선다.
+- 말풍선은 동시에 최대 4개, 바탕 불투명도 60%. 같은 파티끼리 묻고 답하며, 진행 중인 업무(사냥·던전·의뢰·훈련·채굴)에 맞는 대사를 쓴다. 대사는 `data/ui/guild_hall_talk.json`.
+- 이름은 평소에 숨기고, 마우스를 올리면 작은 요약 창이 서서히 나타난다. 막대 없이 글자만, 게임 언어와 관계없이 영어로 표시한다(이름·직업·레벨·CP·HP·MP·ATK·DEF·MATK·MDEF).
+- 구현: `scripts/ui/guild_main_hall.gd`, 검사: `scripts/core/validate_guild_main_hall.gd`
+
 ## 설계서상 미확정이라 임의 추가하지 않은 항목
 
 - 아이템 가격·드롭률·상점 판매 목록 확정값

@@ -54,14 +54,15 @@ func _click(control: Control, relative: Vector2 = Vector2(0.5, 0.5)) -> void:
 	await _wait()
 
 
-func _actors(hall: Node) -> Array:
-	var out: Array = []
-	var layer: Node = hall.get("_hall_layer")
-	for c in layer.get_children():
-		if c.has_meta("member_id"):
-			out.append(str(c.get_meta("member_id")))
-	out.sort()
-	return out
+func _everyone(hall: Node, gs: Node) -> bool:
+	## The main hall always shows the whole guild, whatever party is selected.
+	var shown: Array = hall.get("_main_hall").call("member_ids")
+	var want: Array = []
+	for m in gs.get("members"):
+		want.append(str(m["id"]))
+	shown.sort()
+	want.sort()
+	return shown == want
 
 
 func _run() -> void:
@@ -105,26 +106,14 @@ func _run() -> void:
 		_check(absf(first.size.x - expected_w) <= 2.0, tag + " card keeps four-column width (%.1f / %.1f)" % [first.size.x, expected_w])
 		var bar := scroll.get_h_scroll_bar()
 		_check(bar.visible and bar.max_value > bar.page, tag + " horizontal scrollbar available")
-		var expected: Array = gs.call("get_guild_party", "p1")
-		expected.sort()
-		_check(_actors(hall) == expected, tag + " initial hall shows lord party")
+		_check(_everyone(hall, gs), tag + " hall shows every member")
 		await _capture("lord_" + tag)
 
 		await _click(host.get_child(1) as Control, Vector2(0.5, 0.15))
 		_check(str(hall.get("_hall_party_id")) == "p2", tag + " clicking card selects party")
-		expected = gs.call("get_guild_party", "p2")
-		expected.sort()
-		_check(_actors(hall) == expected, tag + " selected party members appear in hall")
+		_check(_everyone(hall, gs), tag + " hall keeps every member after selecting a party")
 		var info := hall.find_child("SelectedPartyInfo", true, false)
 		_check(info != null, tag + " selected party information appears")
-		for actor in (hall.get("_hall_layer") as Node).get_children():
-			if actor.has_meta("member_id"):
-				var plate := actor.get_node("HallNameplate") as Control
-				var sprite: AnimatedSprite2D = null
-				for ch in actor.get_children():
-					if ch is AnimatedSprite2D:
-						sprite = ch
-				_check(sprite != null and plate.position.y >= sprite.position.y, tag + " name is below character")
 		await _capture("selected_" + tag)
 
 		var third := host.get_child(2) as Control
@@ -159,7 +148,7 @@ func _run() -> void:
 		hall.call("_select_hall_party", "p1")
 		hall.call("_refresh_all")
 		await _wait()
-		_check(_actors(hall).size() == 5, tag + " full party shows five members")
+		_check(_everyone(hall, gs), tag + " full party still shows every member")
 		await _capture("full_" + tag)
 		parties[0]["member_ids"] = original
 		parties[2]["member_ids"] = removed + parties[2]["member_ids"]
@@ -173,7 +162,7 @@ func _run() -> void:
 		var scroll_rect := scroll.get_global_rect()
 		_check(last_rect.end.x <= scroll_rect.end.x + 2.0 and last_rect.position.x >= scroll_rect.position.x - 2.0, tag + " last party reachable by scrolling")
 		await _click(last, Vector2(0.5, 0.15))
-		_check(str(hall.get("_hall_party_id")) == "p6" and _actors(hall).is_empty(), tag + " empty party selection clears hall")
+		_check(str(hall.get("_hall_party_id")) == "p6" and _everyone(hall, gs), tag + " empty party can be selected")
 		await _capture("empty_" + tag)
 		var saved_scroll := scroll.scroll_horizontal
 		hall.call("_refresh_all")
