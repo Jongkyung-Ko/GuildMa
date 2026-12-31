@@ -540,7 +540,7 @@ func get_retreat_point(actor: Node2D) -> Vector2:
 	## Pull allies toward the left field edge (party spawn flank / exit).
 	var r := CombatFieldBounds.safe_rect(actor)
 	var y := actor.global_position.y if actor != null else r.get_center().y
-	return Vector2(r.position.x + 28.0, y)
+	return CombatFieldBounds.clamp_point(Vector2(r.position.x + 28.0, y), actor)
 
 
 func get_tactics_config() -> Dictionary:
@@ -1120,6 +1120,7 @@ func return_to_town() -> void:
 	get_tree().root.set_meta("siege_castle_id", "")
 	get_tree().root.set_meta("siege_boss_id", "")
 	CombatFieldBounds.use_dungeon_arena = false
+	CombatFieldBounds.use_background("")
 	# Full leave: always pass local hunt_id so reset works even if active_hunt_id was cleared.
 	if hunt_id != "" and GameState and special_encounter_id == "" and mission_quest_id == "" and siege_boss_id == "":
 		GameState.leave_hunt_session(hunt_id)
@@ -1516,6 +1517,7 @@ func _build_ground() -> void:
 		ground.texture = load(dungeon_bg)
 	elif ResourceLoader.exists(hunt_bg):
 		ground.texture = load(hunt_bg)
+	CombatFieldBounds.use_background("" if ground.texture == null else ground.texture.resource_path)
 	_battlefield.add_child(ground)
 	_battlefield.move_child(ground, 0)
 
