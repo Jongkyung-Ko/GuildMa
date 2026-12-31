@@ -862,11 +862,15 @@ DUTY_DONE_SEE_RESULT,완료 · 결과 보기%s,Done · See result%s,完成 · �
 DUTY_STANDBY,%s · %s · 대기%s,%s · %s · Standby%s,%s · %s · 待机%s
 DUTY_NO_ACCEPTED_QUEST,수락한 의뢰 없음,No accepted quest,没有已接受的委托
 DUTY_NO_TARGET,대상 없음,No target,没有目标
-DUTY_DUTY_RESULT,%s 업무 결과,%s Duty Result,%s 业务结果
+DUTY_SUCCESS,업무 성공,Duty Success,业务成功
+DUTY_FAILURE,업무 실패,Duty Failed,业务失败
+DUTY_DONE_AT,%s 완료,Done %s,%s 完成
+DUTY_REWARDS,획득 보상,Rewards,获得奖励
+DUTY_REWARD_GOLD,골드,Gold,金币
+DUTY_REWARD_FAME,명성,Fame,声望
+DUTY_INJURED,부상,Injured,受伤
 DUTY_NO_MEMBER_RESULTS,파티원 결과가 없습니다.,No member results.,没有队员结果。
-DUTY_FAME,명성 +%d,Fame +%d,声望 +%d
-DUTY_NO_ITEMS,아이템 없음,No items,没有道具
-DUTY_OK,정상,OK,正常
+DUTY_NO_ITEMS,획득한 아이템이 없습니다,No items gained,没有获得道具
 DUTY_LEVEL_UP,레벨 업,Level Up,升级
 DUTY_MAX,   최대,   MAX,   最大
 DUTY_LEADER,파티장,Leader,队长

@@ -1,9 +1,11 @@
 extends ColorRect
 class_name PartyDutyResultPanel
 
-## Centered duty-result popup. Portraits, EXP gauges, and item icons carry the result.
+## Duty-result popup: one portrait card per member with an EXP bar, then the rewards.
+## Laid out on the 1280×720 plate and scaled down when the window is smaller.
 
 const I18n = preload("res://scripts/core/i18n.gd")
+const ItemUIScript = preload("res://scripts/ui/item_ui.gd")
 
 signal closed
 
@@ -16,29 +18,30 @@ const DETAIL_PORTRAIT := {
 	"healer": "portrait_healer_seira.png",
 	"mage": "portrait_mage_kai.png",
 }
-const ICON_GOLD := "res://assets/sprites/icons/gold.png"
-const ICON_REP := "res://assets/sprites/icons/rep.png"
-const ItemUIScript = preload("res://scripts/ui/item_ui.gd")
+const ICON_GOLD := "res://assets/sprites/icons/reward_gold.png"
+const ICON_REP := "res://assets/sprites/icons/reward_fame.png"
+
+const PANEL_WIDTH := 946.0
+const CARD_WIDTH := 168.0
+const PAD := 23
+const RADIUS := 8
+## Seconds before the EXP bars start to fill, and how long they fill.
+const FILL_DELAY := 0.25
+const FILL_TIME := 0.9
+
+const NAVY := Color(0.043, 0.067, 0.122)
+const CARD_BG := Color(0.063, 0.102, 0.18)
+const CARD_LINE := Color(0.173, 0.267, 0.439)
+const LEVEL_LINE := Color(0.91, 0.706, 0.227)
+const HURT_LINE := Color(0.659, 0.196, 0.22)
+const SOFT := Color(0.624, 0.698, 0.824)
+const GAIN := Color(1.0, 0.84, 0.36)
 
 var _report: Dictionary = {}
-var _dense: bool = false
-var _short: bool = false
-
-
-func _font(short_size: int, dense_size: int, normal_size: int) -> int:
-	if _short:
-		return short_size
-	return dense_size if _dense else normal_size
-
-
-func _px(short_size: float, dense_size: float, normal_size: float) -> float:
-	if _short:
-		return short_size
-	return dense_size if _dense else normal_size
 
 
 func _ready() -> void:
-	color = Color(0.02, 0.03, 0.06, 0.42)
+	color = Color(0.016, 0.027, 0.059, 0.66)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 90
@@ -48,11 +51,6 @@ func _ready() -> void:
 
 func show_report(report: Dictionary) -> void:
 	_report = report.duplicate(true)
-	var win := Vector2(DisplayServer.window_get_size())
-	if win.x < 8.0 or win.y < 8.0:
-		win = get_viewport_rect().size
-	_short = win.y <= 420.0
-	_dense = _short or (win.x > 0.0 and win.x / maxf(win.y, 1.0) >= 2.0)
 	_rebuild()
 	visible = true
 	move_to_front()
@@ -64,251 +62,352 @@ func _fit_panel() -> void:
 	var panel := get_node_or_null("DutyResultPanel") as Control
 	if panel == null:
 		return
-	# Overlay is laid out in viewport pixels. Window pixels diverge under stretch,
-	# which pushed the popup off-center on short landscape.
-	var view := size
-	if view.x < 8.0 or view.y < 8.0:
-		view = get_viewport_rect().size
-	var margin := 16.0 if _short else (20.0 if _dense else 36.0)
-	var panel_w := minf(view.x * (0.72 if _short else (0.56 if _dense else 0.38)), view.x - margin * 2.0)
-	var panel_h := minf(view.y * (0.86 if _short else (0.74 if _dense else 0.64)), view.y - margin * 2.0)
-	panel_w = maxf(panel_w, minf(420.0, view.x - margin * 2.0))
-	panel_h = maxf(panel_h, minf(240.0, view.y - margin * 2.0))
-	panel.set_anchors_preset(PRESET_TOP_LEFT)
-	panel.position = Vector2((view.x - panel_w) * 0.5, (view.y - panel_h) * 0.5)
-	panel.size = Vector2(panel_w, panel_h)
-	panel.custom_minimum_size = Vector2.ZERO
-	panel.clip_contents = true
+	panel.reset_size()
+	var room := size - Vector2(32, 24)
+	var fit := minf(1.0, minf(room.x / panel.size.x, room.y / panel.size.y))
+	panel.scale = Vector2(fit, fit)
+	panel.position = ((size - panel.size * fit) * 0.5).round()
 
 
 func _rebuild() -> void:
 	for child in get_children():
 		child.free()
-	var panel := UIStyle.make_panel(true)
+	var panel := PanelContainer.new()
 	panel.name = "DutyResultPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.clip_contents = true
-	var panel_style := panel.get_theme_stylebox("panel")
-	if panel_style is StyleBoxFlat:
-		var opaque := (panel_style as StyleBoxFlat).duplicate() as StyleBoxFlat
-		opaque.bg_color.a = 1.0
-		panel.add_theme_stylebox_override("panel", opaque)
+	panel.custom_minimum_size.x = PANEL_WIDTH
+	var frame := UIStyle.slim_panel_style()
+	frame.bg_color = NAVY
+	frame.border_color = UIStyle.SLIM_LINE
+	frame.set_corner_radius_all(RADIUS + 1)
+	frame.set_content_margin_all(1)
+	frame.shadow_size = 16
+	panel.add_theme_stylebox_override("panel", frame)
 	add_child(panel)
 
 	var root := VBoxContainer.new()
-	root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	root.offset_left = 8
-	root.offset_top = 6
-	root.offset_right = -8
-	root.offset_bottom = -6
-	root.add_theme_constant_override("separation", 6 if _short else (4 if _dense else 6))
+	root.add_theme_constant_override("separation", 0)
 	panel.add_child(root)
+	root.add_child(_header())
 
-	var title := UIStyle.label(tr("DUTY_DUTY_RESULT") % I18n.a(str(_report.get("party_label", tr("COMMON_PARTY")))), _font(26, 14, 18), UIStyle.GOLD_BRIGHT)
-	title.add_theme_font_size_override("font_size", _font(26, 14, 18))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(title)
-
-	var outcome := tr("COMMON_SUCCESS") if bool(_report.get("success", false)) else tr("COMMON_FAILURE")
-	var summary := UIStyle.label("%s · %s · %s · %s" % I18n.a([
-		str(_report.get("duty_label", "")),
-		str(_report.get("target", "")),
-		outcome,
-		str(_report.get("time", "")),
-	]), _font(20, 11, 13), UIStyle.OK if bool(_report.get("success", false)) else UIStyle.DANGER)
-	summary.add_theme_font_size_override("font_size", _font(20, 11, 13))
-	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(summary)
-
-	root.add_child(_reward_row())
-
-	var scroll := ScrollContainer.new()
-	scroll.name = "DutyResultMembers"
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, _px(160.0, 72.0, 120.0))
-	root.add_child(scroll)
-
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 3 if _dense else 4)
-	scroll.add_child(list)
-
-	var rows: Array = _report.get("member_results", [])
-	if typeof(rows) != TYPE_ARRAY or rows.is_empty():
-		var empty := UIStyle.label(tr("DUTY_NO_MEMBER_RESULTS"), _font(20, 12, 14), UIStyle.TEXT)
-		empty.add_theme_font_size_override("font_size", _font(20, 12, 14))
-		list.add_child(empty)
-	else:
-		for row in rows:
-			if typeof(row) != TYPE_DICTIONARY:
-				continue
-			list.add_child(_member_row(row))
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 16)
+	root.add_child(_padded(body, PAD, 17, 18))
+	body.add_child(_members())
+	body.add_child(_rewards())
 
 	var close_b := Button.new()
 	close_b.name = "DutyResultClose"
 	close_b.text = tr("COMMON_OK")
-	var close_size := Vector2(140, 48) if _short else Vector2(96, 24 if _dense else 30)
-	close_b.custom_minimum_size = close_size
-	close_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	UIStyle.apply_button(close_b)
-	close_b.custom_minimum_size = close_size
-	if _short:
-		close_b.add_theme_font_size_override("font_size", 22)
+	UIStyle.apply_slim_button(close_b, true)
+	close_b.custom_minimum_size = Vector2(147, 39)
 	close_b.pressed.connect(_on_close)
-	root.add_child(close_b)
+	body.add_child(close_b)
 
 
-func _reward_row() -> Control:
+func _padded(content: Control, side: int, top: int, bottom: int) -> MarginContainer:
+	var box := MarginContainer.new()
+	box.add_theme_constant_override("margin_left", side)
+	box.add_theme_constant_override("margin_right", side)
+	box.add_theme_constant_override("margin_top", top)
+	box.add_theme_constant_override("margin_bottom", bottom)
+	box.add_child(content)
+	return box
+
+
+func _text(text: String, font_size: int, tint: Color, bold := false) -> Label:
+	var line := UIStyle.label(text, font_size, tint)
+	if bold and UIStyle.ui_font_bold:
+		line.add_theme_font_override("font", UIStyle.ui_font_bold)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return line
+
+
+func _header() -> Control:
+	var success := bool(_report.get("success", false))
+	var box := PanelContainer.new()
+	box.name = "DutyResultHeader"
+	# Rounded like the window. The color wash is cut to this shape.
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.055, 0.102, 0.192) if success else Color(0.102, 0.078, 0.141)
+	style.corner_radius_top_left = RADIUS
+	style.corner_radius_top_right = RADIUS
+	box.add_theme_stylebox_override("panel", style)
+	box.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+
+	var wash := TextureRect.new()
+	wash.texture = UIStyle.gradient(Color(0.09, 0.22, 0.416) if success else Color(0.353, 0.122, 0.165), Vector2(1, 0), [0.0, 0.6], [1.0, 0.0])
+	wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wash.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	box.add_child(wash)
+
 	var row := HBoxContainer.new()
-	row.name = "DutyResultRewards"
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(_padded(row, PAD, 12, 12))
+	var outcome := _text(tr("DUTY_SUCCESS") if success else tr("DUTY_FAILURE"), 27, UIStyle.GOLD_BRIGHT if success else Color(1.0, 0.616, 0.58), true)
+	outcome.name = "DutyResultOutcome"
+	row.add_child(outcome)
+
+	var what := VBoxContainer.new()
+	what.alignment = BoxContainer.ALIGNMENT_CENTER
+	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	what.add_theme_constant_override("separation", -2)
+	row.add_child(what)
+	what.add_child(_text("%s · %s" % I18n.a([str(_report.get("party_label", tr("COMMON_PARTY"))), str(_report.get("duty_label", ""))]), 17, Color.WHITE, true))
+	var target := str(_report.get("target", ""))
+	if target != "":
+		what.add_child(_text(I18n.t(target), 14, SOFT))
+	row.add_child(_text(tr("DUTY_DONE_AT") % I18n.a(str(_report.get("time", ""))), 14, SOFT))
+	return box
+
+
+# --- Members ---
+
+func _members() -> Control:
+	var row := HBoxContainer.new()
+	row.name = "DutyResultMembers"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12 if _short else (8 if _dense else 12))
-	row.add_child(_reward_chip(ICON_GOLD, "+%d G" % int(_report.get("gold", 0))))
-	row.add_child(_reward_chip(ICON_REP, tr("DUTY_FAME") % int(_report.get("reputation", 0))))
-	var items: Array = _report.get("items", [])
-	var shown := 0
+	row.add_theme_constant_override("separation", 15)
+	var rows: Variant = _report.get("member_results", [])
+	if typeof(rows) == TYPE_ARRAY:
+		for member in rows:
+			if typeof(member) == TYPE_DICTIONARY:
+				row.add_child(_member_card(member))
+	if row.get_child_count() == 0:
+		row.add_child(_text(tr("DUTY_NO_MEMBER_RESULTS"), 15, SOFT))
+	return row
+
+
+func _member_card(member: Dictionary) -> Control:
+	var level_before := int(member.get("level_before", 1))
+	var level_after := int(member.get("level_after", level_before))
+	var leveled := level_after > level_before
+	var hurt := bool(member.get("injured", false))
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size.x = CARD_WIDTH
+	var shape := StyleBoxFlat.new()
+	shape.bg_color = CARD_BG
+	shape.set_corner_radius_all(RADIUS)
+	card.add_theme_stylebox_override("panel", shape)
+	card.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	card.add_child(column)
+	column.add_child(_portrait(member, hurt))
+
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 3)
+	column.add_child(_padded(info, 11, 0, 9))
+	var who := HBoxContainer.new()
+	who.add_theme_constant_override("separation", 6)
+	info.add_child(who)
+	var name_line := _text(I18n.t(str(member.get("name", ""))), 17, Color(1.0, 0.914, 0.659), true)
+	name_line.clip_text = true
+	name_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.add_child(name_line)
+	who.add_child(_text(UIStyle.job_name(str(member.get("job", ""))), 13, SOFT))
+
+	var level_row := HBoxContainer.new()
+	level_row.add_theme_constant_override("separation", 5)
+	info.add_child(level_row)
+	level_row.add_child(_text("Lv.%d" % level_before, 14, Color(0.9, 0.93, 0.98)))
+	var tag: Control = null
+	if leveled:
+		level_row.add_child(_text("→", 14, SOFT))
+		level_row.add_child(_text("Lv.%d" % level_after, 14, UIStyle.GOLD_BRIGHT, true))
+		tag = _tag(tr("DUTY_LEVEL_UP"), LEVEL_LINE, Color(0.165, 0.106, 0.0))
+	if hurt:
+		_pin(card, _tag(tr("DUTY_INJURED"), HURT_LINE, Color.WHITE), 7)
+
+	var gauge := ExpGauge.new()
+	gauge.name = "DutyResultExpGauge"
+	gauge.custom_minimum_size.y = 12
+	info.add_child(gauge)
+	var numbers := HBoxContainer.new()
+	info.add_child(numbers)
+	var gain := _text("", 14, GAIN, true)
+	gain.name = "DutyResultExpGain"
+	gain.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	numbers.add_child(gain)
+	var total := _text("", 11, SOFT)
+	total.name = "DutyResultExpTotal"
+	numbers.add_child(total)
+
+	if tag:
+		_pin(card, tag, 33 if hurt else 7)
+	# Drawn last, so the portrait never covers the border.
+	var line := StyleBoxFlat.new()
+	line.draw_center = false
+	line.set_border_width_all(2 if leveled or hurt else 1)
+	line.border_color = HURT_LINE if hurt else (LEVEL_LINE if leveled else CARD_LINE)
+	line.set_corner_radius_all(RADIUS)
+	var border := Panel.new()
+	border.add_theme_stylebox_override("panel", line)
+	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(border)
+
+	_play_exp(member, gauge, gain, total, tag)
+	return card
+
+
+## Places a tag in the top right corner of the card.
+func _pin(card: Control, tag: Control, top: int) -> void:
+	var spot := _padded(tag, 7, top, 0)
+	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.size_flags_horizontal = Control.SIZE_SHRINK_END
+	tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	card.add_child(spot)
+
+
+func _tag(text: String, fill: Color, tint: Color) -> Control:
+	var box := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.set_corner_radius_all(3)
+	style.content_margin_left = 7
+	style.content_margin_right = 7
+	box.add_theme_stylebox_override("panel", style)
+	box.add_child(_text(text, 12, tint, true))
+	return box
+
+
+func _portrait(member: Dictionary, hurt: bool) -> Control:
+	var face := TextureRect.new()
+	face.name = "DutyResultPortrait"
+	face.texture = _portrait_for(member)
+	face.custom_minimum_size = Vector2(CARD_WIDTH, CARD_WIDTH)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if hurt:
+		face.self_modulate = Color(0.55, 0.52, 0.56)
+	# The picture melts into the card below it.
+	var fade := TextureRect.new()
+	fade.texture = UIStyle.gradient(CARD_BG, Vector2(0, 1), [0.0, 1.0], [0.0, 1.0])
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	fade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	fade.anchor_top = 0.68
+	face.add_child(fade)
+	return face
+
+
+## The bar fills from the old EXP to the new. On a level up it fills to the end first,
+## then starts again on the new level.
+func _play_exp(member: Dictionary, gauge: ExpGauge, gain: Label, total: Label, tag: Control) -> void:
+	var level_before := int(member.get("level_before", 1))
+	var leveled := int(member.get("level_after", level_before)) > level_before
+	var before := int(member.get("exp_before", 0))
+	var after := int(member.get("exp_after", 0))
+	var gained := int(member.get("exp_gained", 0))
+	var need_after := int(member.get("exp_to_next", 0))
+	var need_before := int(member.get("exp_need_before", 0))
+	if not leveled:
+		need_before = need_after ## 0 at the highest level.
+	elif need_before <= 0:
+		need_before = GameState.exp_to_next_level(level_before)
+	var show_at := func(t: float) -> void:
+		var old_level := leveled and t < 0.5
+		var need := need_before if old_level or not leveled else need_after
+		var from := before if old_level or not leveled else 0
+		var to := need_before if old_level else after
+		var part := t if not leveled else (t * 2.0 if old_level else t * 2.0 - 1.0)
+		var now := lerpf(from, to, part)
+		gauge.old_ratio = float(from) / need if need > 0 else 0.0
+		gauge.new_ratio = clampf(now / need, 0.0, 1.0) if need > 0 else 1.0
+		gauge.queue_redraw()
+		gain.text = "EXP +%s" % _commas(roundi(gained * t))
+		total.text = "%s / %s" % [_commas(roundi(now)), _commas(need)] if need > 0 else tr("DUTY_MAX").strip_edges()
+		if tag:
+			tag.modulate.a = 0.0 if old_level else 1.0
+	show_at.call(0.0)
+	var tween := gauge.create_tween()
+	tween.tween_interval(FILL_DELAY)
+	tween.tween_method(show_at, 0.0, 1.0, FILL_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _commas(value: int) -> String:
+	var digits := str(absi(value))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.right(3) + out
+		digits = digits.left(-3)
+	return ("-" if value < 0 else "") + digits + out
+
+
+# --- Rewards ---
+
+func _rewards() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.add_child(_text(tr("DUTY_REWARDS"), 14, SOFT))
+	var row := HFlowContainer.new()
+	row.name = "DutyResultRewards"
+	row.add_theme_constant_override("h_separation", 11)
+	row.add_theme_constant_override("v_separation", 8)
+	box.add_child(row)
+	var gold := int(_report.get("gold", 0))
+	var fame := int(_report.get("reputation", 0))
+	if gold > 0:
+		row.add_child(_slot(load(ICON_GOLD), "+%s G" % _commas(gold), tr("DUTY_REWARD_GOLD"), UIStyle.GOLD_BRIGHT))
+	if fame > 0:
+		row.add_child(_slot(load(ICON_REP), "+%s" % _commas(fame), tr("DUTY_REWARD_FAME")))
+	var found := false
+	var items: Variant = _report.get("items", [])
 	if typeof(items) == TYPE_ARRAY:
 		for entry in items:
 			if typeof(entry) != TYPE_DICTIONARY:
 				continue
-			row.add_child(_item_chip(entry))
-			shown += 1
-	if shown == 0:
-		var none := UIStyle.label(tr("DUTY_NO_ITEMS"), _font(20, 12, 14), UIStyle.TEXT_DIM)
-		none.add_theme_font_size_override("font_size", _font(20, 12, 14))
-		row.add_child(none)
-	return row
-
-
-func _reward_chip(icon_path: String, text: String) -> Control:
-	var chip := HBoxContainer.new()
-	chip.add_theme_constant_override("separation", 4)
-	chip.add_child(_icon(icon_path, _px(28.0, 18.0, 22.0)))
-	var reward_label := UIStyle.label(text, _font(20, 11, 13), UIStyle.GOLD_BRIGHT)
-	reward_label.add_theme_font_size_override("font_size", _font(20, 11, 13))
-	chip.add_child(reward_label)
-	return chip
-
-
-func _item_chip(entry: Dictionary) -> Control:
-	var chip := HBoxContainer.new()
-	chip.add_theme_constant_override("separation", 4)
-	var item_id := str(entry.get("id", ""))
-	var item: Dictionary = GameState.get_item(item_id)
-	if item.is_empty():
-		item = {"id": item_id, "name": str(entry.get("name", item_id))}
-	var tex: Texture2D = ItemUIScript.load_icon(item)
-	var icon := TextureRect.new()
-	icon.texture = tex
-	var item_px := _px(32.0, 22.0, 26.0)
-	icon.custom_minimum_size = Vector2(item_px, item_px)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	chip.add_child(icon)
-	var label := "%s ×%d" % I18n.a([str(entry.get("name", item.get("name", item_id))), int(entry.get("qty", 0))])
-	var item_label := UIStyle.label(label, _font(20, 11, 13), UIStyle.TEXT)
-	item_label.add_theme_font_size_override("font_size", _font(20, 11, 13))
-	chip.add_child(item_label)
-	return chip
-
-
-func _member_row(row: Dictionary) -> Control:
-	var box := PanelContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 12 if _short else (8 if _dense else 10))
-	box.add_child(line)
-
-	var face := TextureRect.new()
-	face.name = "DutyResultPortrait"
-	face.texture = _portrait_for(row)
-	var face_size := _px(52.0, 32.0, 42.0)
-	face.custom_minimum_size = Vector2(face_size, face_size)
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	line.add_child(face)
-
-	var meta := VBoxContainer.new()
-	meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meta.add_theme_constant_override("separation", 2)
-	line.add_child(meta)
-
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	meta.add_child(head)
-	var injured := bool(row.get("injured", false))
-	var name_label := UIStyle.label(str(row.get("name", "")), _font(22, 12, 14), UIStyle.DANGER if injured else UIStyle.GOLD_BRIGHT)
-	name_label.add_theme_font_size_override("font_size", _font(22, 12, 14))
-	head.add_child(name_label)
-	var job_label := UIStyle.label(UIStyle.job_name(str(row.get("job", ""))), _font(18, 11, 13), UIStyle.TEXT_DIM)
-	job_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
-	head.add_child(job_label)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(spacer)
-	var status_label := UIStyle.label(str(row.get("status", tr("DUTY_OK"))), _font(18, 11, 13), UIStyle.DANGER if injured else UIStyle.OK)
-	status_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
-	head.add_child(status_label)
-
-	var level_before := int(row.get("level_before", 1))
-	var level_after := int(row.get("level_after", level_before))
-	var level_text := "Lv.%d" % level_after
-	if level_after > level_before:
-		level_text = "Lv.%d → Lv.%d" % [level_before, level_after]
-	var level_row := HBoxContainer.new()
-	level_row.add_theme_constant_override("separation", 8)
-	meta.add_child(level_row)
-	var level_label := UIStyle.label(level_text, _font(18, 11, 13), UIStyle.TEXT)
-	level_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
-	level_row.add_child(level_label)
-	if level_after > level_before:
-		var up_label := UIStyle.label(tr("DUTY_LEVEL_UP"), _font(18, 11, 13), UIStyle.GOLD_BRIGHT)
-		up_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
-		level_row.add_child(up_label)
-	var gained := int(row.get("exp_gained", 0))
-	var exp_after := int(row.get("exp_after", 0))
-	var need := int(row.get("exp_to_next", 0))
-	var exp_caption := "EXP +%d" % gained
-	if need > 0:
-		exp_caption += "   %d/%d" % [exp_after, need]
-	else:
-		exp_caption += tr("DUTY_MAX")
-	var exp_label := UIStyle.label(exp_caption, _font(18, 11, 13), UIStyle.TEXT_DIM)
-	exp_label.add_theme_font_size_override("font_size", _font(18, 11, 13))
-	level_row.add_child(exp_label)
-
-	meta.add_child(_exp_gauge(row))
+			found = true
+			var item_id := str(entry.get("id", ""))
+			var item: Dictionary = GameState.get_item(item_id)
+			if item.is_empty():
+				item = {"id": item_id}
+			var item_name := str(entry.get("name", item.get("name", item_id)))
+			row.add_child(_slot(ItemUIScript.load_icon(item), "× %d" % int(entry.get("qty", 0)), I18n.t(item_name)))
+	if not found:
+		row.add_child(_slot(null, "", tr("DUTY_NO_ITEMS")))
 	return box
 
 
-func _exp_gauge(row: Dictionary) -> Control:
-	var gauge := ExpGauge.new()
-	gauge.name = "DutyResultExpGauge"
-	gauge.custom_minimum_size = Vector2(0, _px(12.0, 8.0, 10.0))
-	gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var level_before := int(row.get("level_before", 1))
-	var level_after := int(row.get("level_after", level_before))
-	var need_after := int(row.get("exp_to_next", 0))
-	var need_before := int(row.get("exp_need_before", 0))
-	if need_before <= 0:
-		need_before = GameState.exp_to_next_level(level_before)
-	var exp_before := int(row.get("exp_before", 0))
-	var exp_after := int(row.get("exp_after", 0))
-	if level_after > level_before or need_before <= 0:
-		gauge.before_ratio = 0.0
-		gauge.after_ratio = 1.0 if need_after <= 0 else clampf(float(exp_after) / float(need_after), 0.0, 1.0)
-		gauge.leveled = level_after > level_before
-	else:
-		gauge.before_ratio = clampf(float(exp_before) / float(need_before), 0.0, 1.0)
-		gauge.after_ratio = clampf(float(exp_after) / float(need_before), 0.0, 1.0)
-		gauge.leveled = false
-	return gauge
+func _slot(icon: Texture2D, amount: String, caption: String, tint := Color.WHITE) -> Control:
+	var box := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.067, 0.106, 0.188)
+	style.border_color = Color(0.204, 0.314, 0.498)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 8
+	style.content_margin_right = 14
+	style.content_margin_top = 5
+	style.content_margin_bottom = 5
+	box.add_theme_stylebox_override("panel", style)
+	box.custom_minimum_size.y = 52
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 10)
+	box.add_child(line)
+	if icon == null:
+		style.content_margin_left = 14
+		line.add_child(_text(caption, 14, Color(0.5, 0.57, 0.69)))
+		return box
+	var pic := TextureRect.new()
+	pic.texture = icon
+	pic.custom_minimum_size = Vector2(38, 38)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	line.add_child(pic)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", -3)
+	line.add_child(words)
+	words.add_child(_text(amount, 17, tint, true))
+	words.add_child(_text(caption, 12, SOFT))
+	return box
 
 
 func _portrait_for(row: Dictionary) -> Texture2D:
@@ -319,26 +418,15 @@ func _portrait_for(row: Dictionary) -> Texture2D:
 	if custom != "" and ResourceLoader.exists(custom):
 		return load(custom) as Texture2D
 	var job := str(row.get("job", "lord"))
-	var face_name := str(DETAIL_PORTRAIT.get(job, ""))
-	if face_name != "":
-		var face_path := DETAIL_PORTRAIT_DIR + face_name
-		if ResourceLoader.exists(face_path):
-			return load(face_path) as Texture2D
-	var job_path := PORTRAIT_DIR + "portrait_%s.png" % job
-	if ResourceLoader.exists(job_path):
-		return load(job_path) as Texture2D
-	return load(PORTRAIT_DIR + "portrait_lord.png") as Texture2D
-
-
-func _icon(path: String, px: float) -> TextureRect:
-	var icon := TextureRect.new()
-	if path != "" and ResourceLoader.exists(path):
-		icon.texture = load(path) as Texture2D
-	icon.custom_minimum_size = Vector2(px, px)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	return icon
+	var face_path := DETAIL_PORTRAIT_DIR + str(DETAIL_PORTRAIT.get(job, DETAIL_PORTRAIT["lord"]))
+	if not ResourceLoader.exists(face_path):
+		return load(PORTRAIT_DIR + "portrait_lord.png") as Texture2D
+	# The lead portraits carry white strips inside their left and top edges.
+	var art := load(face_path) as Texture2D
+	var cut := AtlasTexture.new()
+	cut.atlas = art
+	cut.region = Rect2(Vector2(0.135, 0.045) * art.get_size(), Vector2(0.86, 0.86) * art.get_size())
+	return cut
 
 
 func _on_close() -> void:
@@ -349,25 +437,36 @@ func _on_close() -> void:
 	closed.emit()
 
 
+## Blue is the EXP held before, gold is what this duty added.
 class ExpGauge extends Control:
-	var before_ratio: float = 0.0
-	var after_ratio: float = 0.0
-	var leveled: bool = false
+	var old_ratio := 0.0
+	var new_ratio := 0.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		resized.connect(queue_redraw)
 
 	func _draw() -> void:
-		var track := Rect2(Vector2.ZERO, size)
-		draw_rect(track, Color(0.08, 0.09, 0.12, 0.95), true)
-		var fill_before := clampf(before_ratio, 0.0, 1.0)
-		var fill_after := clampf(after_ratio, 0.0, 1.0)
-		if fill_before > 0.0:
-			draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * fill_before, size.y)), Color(0.28, 0.42, 0.62, 1.0), true)
-		if fill_after > fill_before:
-			var x := size.x * fill_before
-			draw_rect(Rect2(Vector2(x, 0.0), Vector2(size.x * (fill_after - fill_before), size.y)), Color(0.95, 0.78, 0.28, 1.0), true)
-		elif leveled and fill_after > 0.0:
-			draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * fill_after, size.y)), Color(0.95, 0.78, 0.28, 1.0), true)
-		draw_rect(track, Color(0.82, 0.68, 0.32, 0.9), false, 1.0)
+		var round_end := size.y * 0.5
+		_bar(size.x, Color(0.024, 0.039, 0.078), round_end, round_end)
+		var filled := size.x * clampf(new_ratio, 0.0, 1.0)
+		var held := size.x * clampf(old_ratio, 0.0, 1.0)
+		if filled >= 1.0:
+			_bar(filled, Color(0.949, 0.749, 0.263), round_end, round_end)
+		if held >= 1.0:
+			_bar(held, Color(0.239, 0.427, 0.722), round_end, round_end if filled - held < 1.0 else 0.0)
+		var rim := StyleBoxFlat.new()
+		rim.draw_center = false
+		rim.border_color = Color(0.204, 0.314, 0.498)
+		rim.set_border_width_all(1)
+		rim.set_corner_radius_all(int(round_end))
+		draw_style_box(rim, Rect2(Vector2.ZERO, size))
+
+	func _bar(width: float, fill: Color, left: float, right: float) -> void:
+		var box := StyleBoxFlat.new()
+		box.bg_color = fill
+		box.corner_radius_top_left = int(left)
+		box.corner_radius_bottom_left = int(left)
+		box.corner_radius_top_right = int(right)
+		box.corner_radius_bottom_right = int(right)
+		draw_style_box(box, Rect2(0, 0, width, size.y))
