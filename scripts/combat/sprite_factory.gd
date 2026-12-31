@@ -67,6 +67,8 @@ static func _build_enemy_frames(kind: String) -> SpriteFrames:
 	var idle_path := boss_idle_path(kind)
 	if idle_path != "":
 		return single_texture_frames(idle_path)
+	if has_mob_pack(kind):
+		return _mob_pack_frames("res://assets/sprites/monsters/%s" % kind)
 	var base := "res://assets/sprites/monsters/%s" % kind
 	if not ResourceLoader.exists(base + "/frame_00.png"):
 		base = "res://assets/sprites/monsters/wolf"
@@ -76,6 +78,22 @@ static func _build_enemy_frames(kind: String) -> SpriteFrames:
 	_add_seq(sf, "attack", base, "frame_%02d.png", [2, 3, 4, 3], 10.0, false)
 	_add_seq(sf, "hit", base, "frame_%02d.png", [4], 10.0, false)
 	_add_seq(sf, "death", base, "frame_%02d.png", [5], 1.0, false)
+	return sf
+
+
+static func has_mob_pack(kind: String) -> bool:
+	## Field monsters with their own frames per action, painted at the heroes' pixel size.
+	return kind != "" and ResourceLoader.exists("res://assets/sprites/monsters/%s/idle_00.png" % kind)
+
+
+static func _mob_pack_frames(base: String) -> SpriteFrames:
+	## Speeds and the attack impact frame match the older six-frame sheets, so combat timing is unchanged.
+	var sf := SpriteFrames.new()
+	_add_seq(sf, "idle", base, "idle_%02d.png", [0, 1], 4.0, true)
+	_add_seq(sf, "walk", base, "walk_%02d.png", [0, 1, 2, 3], 9.0, true)
+	_add_seq(sf, "attack", base, "attack_%02d.png", [0, 1, 2, 3], 10.0, false)
+	_add_seq(sf, "hit", base, "hit_%02d.png", [0], 10.0, false)
+	_add_seq(sf, "death", base, "death_%02d.png", [0], 1.0, false)
 	return sf
 
 
