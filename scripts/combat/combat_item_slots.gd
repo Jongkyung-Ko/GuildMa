@@ -1,20 +1,23 @@
 extends Control
 
 ## Bottom-right combat consumable slots.
-## Each slot is half the mockup flask (32px vs ~64px).
 ## Empty slot: click opens the owned-item list and registers the pick.
-## Registered slot: click uses that item. Each registered slot has its own X to clear.
+## Registered slot: click uses that item.
+## The slot under the mouse lights up and shows an X that clears it. On a touch screen a long
+## press shows the X, and that press does not use the item.
 
 const I18n = preload("res://scripts/core/i18n.gd")
 const SiegeItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 const SLOT_COUNT := 10
 const SLOT_COLS := 5
 const SLOT_ROWS := 2
-const SLOT_PX := 32
+const SLOT_PX := 46
 const SLOT_GAP := 4
 ## Match the party status panel: left edge 268px from the right, right inset 10px.
 const TRAY_LEFT := 268.0
 const TRAY_RIGHT := 10.0
+const ICON_DIR := "res://assets/items/slots/" ## Made by tools/build_slot_icons.py.
+const HOLD_MSEC := 450
 const POTION_ORDER := [
 	"potion_hp_s", "potion_hp_m", "potion_hp_party",
 	"potion_mp_s", "potion_mp_m", "potion_mp_party",
@@ -41,6 +44,11 @@ var _picker: PanelContainer
 var _picker_box: VBoxContainer
 var _tray: PanelContainer = null
 var _bottom_pad: float = 8.0
+var _hot: int = -1 ## Slot that is lit and shows its X.
+var _hold_slot: int = -1
+var _hold_from: int = 0
+var _held: bool = false
+static var _icons: Dictionary = {}
 
 
 func setup(manager: Node) -> void:
@@ -125,30 +133,12 @@ func use_assigned(index: int) -> Dictionary:
 
 func refresh_qty() -> void:
 	for i in SLOT_COUNT:
-		var btn: Button = _slots[i]
-		var icon: TextureRect = btn.get_node("Icon")
-		var qty: Label = btn.get_node("Qty")
-		var item_id := assigned_id(i)
-		var clear_btn: Button = btn.get_node_or_null("Clear")
-		if item_id == "" or GameState == null:
-			icon.texture = null
-			qty.text = ""
-			if clear_btn:
-				clear_btn.visible = false
-			_layout_slot(btn)
-			continue
-		var item: Dictionary = GameState.get_item(item_id)
-		icon.texture = ItemUI.load_icon(item) if not item.is_empty() else null
-		qty.text = "x%d" % GameState.inventory_qty(item_id)
-		if clear_btn:
-			clear_btn.visible = true
-		_layout_slot(btn)
+		_paint_slot(i)
 
 
 func set_bottom_pad(pad: float) -> void:
 	_bottom_pad = maxf(8.0, pad)
 	_apply_tray_offsets()
-	_layout_all_slots()
 
 
 func _apply_tray_offsets() -> void:
@@ -193,6 +183,7 @@ func _build() -> void:
 	_tray = PanelContainer.new()
 	_tray.name = "ItemTray"
 	_tray.mouse_filter = Control.MOUSE_FILTER_STOP
+	set_process(false)
 	_tray.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_tray.add_theme_stylebox_override("panel", _tray_style())
 	add_child(_tray)
@@ -209,7 +200,6 @@ func _build() -> void:
 		var btn := _make_slot(i)
 		grid.add_child(btn)
 		_slots.append(btn)
-		_layout_slot(btn)
 
 	_picker = PanelContainer.new()
 	_picker.name = "ItemPicker"
@@ -235,211 +225,187 @@ func _build() -> void:
 
 
 func _make_slot(index: int) -> Button:
+	var big := UIStyle.is_big_text()
 	var btn := Button.new()
 	btn.name = "ItemSlot%d" % index
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.text = ""
-	var normal := _slot_style(false)
-	var hover := _slot_style(true)
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_stylebox_override("pressed", hover)
-	btn.add_theme_stylebox_override("focus", normal)
-	# clip_contents drops the bottom gold border once the 844×390 canvas shrinks the slot.
-	btn.clip_contents = false
-	var icon := TextureRect.new()
-	icon.name = "Icon"
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	btn.add_child(icon)
-	var qty := Label.new()
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for part in ["Shadow", "Icon"]:
+		var picture := TextureRect.new()
+		picture.name = part
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		## The pictures are shrunk with premultiplied alpha, which keeps dark fringes off the outline.
+		var blend := CanvasItemMaterial.new()
+		blend.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+		picture.material = blend
+		if part == "Shadow":
+			picture.modulate = Color(0, 0, 0, 0.55)
+		btn.add_child(picture)
+	var plus := UIStyle.label("+", 18 if big else 14, UIStyle.TEXT_DIM)
+	plus.name = "Plus"
+	plus.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(plus)
+	var qty := UIStyle.number_label("", 15 if big else 11, UIStyle.TEXT)
 	qty.name = "Qty"
-	qty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	qty.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	qty.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	qty.offset_right = -3
+	qty.offset_bottom = 2
 	qty.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	qty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	qty.add_theme_font_size_override("font_size", 10)
-	qty.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
-	qty.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	qty.add_theme_constant_override("outline_size", 2)
-	UIStyle.apply_font(qty, 10)
+	qty.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	qty.add_theme_color_override("font_outline_color", UIStyle.SHADE)
+	qty.add_theme_constant_override("outline_size", 5)
+	qty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(qty)
-	var qty_mark := QtyMark.new()
-	qty_mark.name = "QtyMark"
-	qty_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	qty_mark.visible = false
-	qty_mark.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	btn.add_child(qty_mark)
+
 	var clear_btn := Button.new()
 	clear_btn.name = "Clear"
-	clear_btn.text = ""
 	clear_btn.visible = false
 	clear_btn.focus_mode = Control.FOCUS_NONE
-	clear_btn.mouse_filter = Control.MOUSE_FILTER_STOP
-	clear_btn.clip_text = true
-	clear_btn.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	var clear_style := _clear_style(false)
-	clear_btn.add_theme_stylebox_override("normal", clear_style)
-	clear_btn.add_theme_stylebox_override("hover", clear_style)
-	clear_btn.add_theme_stylebox_override("pressed", clear_style)
-	clear_btn.add_theme_stylebox_override("focus", clear_style)
+	clear_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state in ["normal", "hover", "pressed", "focus"]:
+		clear_btn.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	clear_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	var mark := ClearMark.new()
-	mark.name = "Mark"
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	mark.offset_left = 0
-	mark.offset_top = 0
-	mark.offset_right = 0
-	mark.offset_bottom = 0
 	clear_btn.add_child(mark)
 	clear_btn.pressed.connect(_on_clear_pressed.bind(index))
 	btn.add_child(clear_btn)
-	btn.resized.connect(_layout_slot.bind(btn))
+
+	btn.resized.connect(_paint_slot.bind(index))
+	btn.gui_input.connect(_on_slot_input.bind(index))
 	btn.pressed.connect(_on_slot_pressed.bind(index))
 	return btn
 
 
-func _stretch_scale() -> float:
-	var vp := get_viewport()
-	if vp != null:
-		var scaled := vp.get_screen_transform().get_scale().y
-		# Headless reports a tiny dummy scale. Real windows stay near 0.5–1.2.
-		if scaled >= 0.25:
-			return scaled
-	var logical_h := 720.0
-	if vp != null and vp.get_visible_rect().size.y >= 1.0:
-		logical_h = vp.get_visible_rect().size.y
-	var window_h := float(DisplayServer.window_get_size().y)
-	if window_h < 1.0:
-		return 1.0
-	return window_h / logical_h
-
-
-func _layout_slot(btn: Button) -> void:
-	## Icon stays left and square. Quantity sits bottom-right and may overlap the icon.
-	## The X button keeps its own border, inset from the slot border. Quantity also stays inside.
-	if btn == null or not is_instance_valid(btn):
+func _paint_slot(index: int) -> void:
+	if index >= _slots.size():
 		return
-	var sz := btn.size
-	if sz.x < 12.0 or sz.y < 12.0:
+	var btn: Button = _slots[index]
+	var item_id := assigned_id(index)
+	var item: Dictionary = GameState.get_item(item_id) if item_id != "" and GameState != null else {}
+	var hot := index == _hot
+	var look := [hot, item.is_empty()]
+	if btn.get_meta("look", []) != look: ## Repainted on every hit, so leave the theme alone.
+		btn.set_meta("look", look)
+		var style := _slot_style(hot, item.is_empty())
+		for state in ["normal", "hover", "pressed", "focus"]:
+			btn.add_theme_stylebox_override(state, style)
+	(btn.get_node("Qty") as Label).text = "" if item.is_empty() else str(GameState.inventory_qty(item_id))
+	var clear_btn: Button = btn.get_node("Clear")
+	clear_btn.visible = hot and not item.is_empty()
+	## The X must leave the middle of the slot free for use; after a long press a finger gets more.
+	var reach := 30.0 if _held else ClearMark.side()
+	clear_btn.offset_left = -reach
+	clear_btn.offset_bottom = reach
+	var plus: Label = btn.get_node("Plus")
+	plus.visible = item.is_empty()
+	plus.modulate.a = 1.0 if hot else 0.35
+
+	var icon: TextureRect = btn.get_node("Icon")
+	var shadow: TextureRect = btn.get_node("Shadow")
+	var scale_now := _screen_scale()
+	icon.texture = null if item.is_empty() or btn.size.x < 12.0 else _icon(item, (btn.size - Vector2(6, 4)) * scale_now)
+	shadow.texture = icon.texture
+	if icon.texture == null:
 		return
-	var icon: TextureRect = btn.get_node_or_null("Icon")
-	var qty: Label = btn.get_node_or_null("Qty")
-	var clear_btn: Button = btn.get_node_or_null("Clear")
-	if icon == null or qty == null or clear_btn == null:
+	## One picture pixel on one screen pixel, or the outline turns rough again.
+	var side := icon.texture.get_size() / scale_now
+	var corner := btn.global_position + (btn.size - side) * 0.5
+	icon.size = side
+	icon.position = (corner * scale_now).round() / scale_now - btn.global_position
+	shadow.size = side
+	shadow.position = icon.position + Vector2(0, 1.5)
+
+
+func _screen_scale() -> float:
+	var scaled := get_viewport().get_screen_transform().get_scale().y if is_inside_tree() else 1.0
+	return scaled if scaled >= 0.25 else 1.0 ## Headless reports a tiny dummy scale.
+
+
+## The item's picture shrunk once, smoothly, to the pixels it covers.
+static func _icon(item: Dictionary, box: Vector2) -> Texture2D:
+	var path := ICON_DIR + str(item.get("icon", "")).get_file()
+	var source: Texture2D = load(path) if ResourceLoader.exists(path) else ItemUI.load_icon(item)
+	if source == null:
+		return null
+	var ratio := minf(box.x / source.get_width(), box.y / source.get_height())
+	var px := Vector2i((source.get_size() * ratio).round()).max(Vector2i.ONE)
+	var key := "%s|%s" % [source.resource_path, px]
+	if not _icons.has(key):
+		var img := source.get_image()
+		if img == null or img.is_empty():
+			return source
+		img = img.duplicate()
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		img.convert(Image.FORMAT_RGBA8)
+		img.premultiply_alpha()
+		img.resize(px.x, px.y, Image.INTERPOLATE_LANCZOS)
+		_icons[key] = ImageTexture.create_from_image(img)
+	return _icons[key]
+
+
+func _set_hot(index: int) -> void:
+	if index == _hot:
 		return
-	var scale := maxf(_stretch_scale(), 0.25)
-	var compact := scale < 0.85
-	# Slot border is 1 layout pixel. Leave a dark gap between that border
-	# and the X box / quantity, including after the 844×390 shrink.
-	var inset := clampf(ceilf(2.6 / scale), 3.0, 5.0)
-	var gap := 1.0
-	var clear_side := 13.0
-	var qty_floor := 12.0
-	if compact:
-		# 1 logical pixel is under 1 screen pixel here, so the X and the
-		# count need a wider layout gap or their borders touch.
-		inset = clampf(ceilf(2.2 / scale), 3.0, 4.0)
-		gap = maxf(2.0, ceilf(1.4 / scale))
-		clear_side = 11.0
-		qty_floor = ceilf(5.0 / scale)
-	var inner := sz.y - inset * 2.0
-	if clear_side + gap + qty_floor > inner:
-		clear_side = maxf(9.0, inner - gap - qty_floor)
-	clear_side = minf(clear_side, sz.x - inset * 2.0)
-	clear_side = maxf(clear_side, 9.0)
-
-	_style_clear(clear_btn, compact)
-	clear_btn.custom_minimum_size = Vector2.ZERO
-	clear_btn.anchor_left = 0.0
-	clear_btn.anchor_top = 0.0
-	clear_btn.anchor_right = 0.0
-	clear_btn.anchor_bottom = 0.0
-	clear_btn.offset_left = sz.x - inset - clear_side
-	clear_btn.offset_top = inset
-	clear_btn.offset_right = sz.x - inset
-	clear_btn.offset_bottom = inset + clear_side
-
-	var mark: ClearMark = clear_btn.get_node_or_null("Mark")
-	if mark != null:
-		mark.stroke = 1.7 if compact else 1.6
-		mark.queue_redraw()
-
-	var qty_top := clear_btn.offset_bottom + gap
-	# Label glyphs and outline paint past the control rect. Keep extra room
-	# so the count stays off the slot's bottom gold border.
-	var qty_bottom := sz.y - inset - (0.0 if compact else 3.0)
-	if qty_bottom < qty_top + 6.0:
-		qty_bottom = minf(sz.y - 2.0, qty_top + 6.0)
-	var qty_h := maxf(6.0, qty_bottom - qty_top)
-	var qty_mark: QtyMark = btn.get_node_or_null("QtyMark")
-	qty.visible = not compact or qty.text == ""
-	if qty_mark != null:
-		qty_mark.visible = compact and qty.text != ""
-		# One bitmap pixel stays about one screen pixel, and the 5-row
-		# glyph must fit under the X without crossing its border.
-		qty_mark.pixel = minf(1.0 / scale, qty_h / 5.0)
-		qty_mark.label_text = qty.text
-		qty_mark.queue_redraw()
-
-	var font_px := clampi(int(floor(qty_h)), 9, 12)
-	qty.add_theme_constant_override("outline_size", 1)
-	qty.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	qty.add_theme_font_size_override("font_size", font_px)
-	UIStyle.apply_font(qty, font_px)
-	qty.clip_text = false
-	var qsz := qty.get_minimum_size()
-	var qty_w := maxf(ceilf(qsz.x) + 1.0, 16.0)
-	if compact and qty_mark != null:
-		qty_w = maxf(qty_mark.text_width(), 8.0)
-	qty_w = minf(qty_w, sz.x - inset - 2.0)
-
-	qty.anchor_left = 0.0
-	qty.anchor_top = 0.0
-	qty.anchor_right = 0.0
-	qty.anchor_bottom = 0.0
-	var qty_right := sz.x - inset - (1.0 if compact else 0.0)
-	qty.offset_right = qty_right
-	qty.offset_left = qty_right - qty_w
-	qty.offset_top = qty_top
-	qty.offset_bottom = qty_bottom
-	if qty_mark != null:
-		qty_mark.anchor_left = 0.0
-		qty_mark.anchor_top = 0.0
-		qty_mark.anchor_right = 0.0
-		qty_mark.anchor_bottom = 0.0
-		qty_mark.offset_left = qty.offset_left
-		qty_mark.offset_top = qty.offset_top
-		qty_mark.offset_right = qty.offset_right
-		qty_mark.offset_bottom = qty.offset_bottom
-
-	# Icon stays on the left, square, and clear of the X. Quantity may overlap it.
-	var icon_side := minf(sz.y - 4.0, clear_btn.offset_left - 3.0)
-	icon_side = clampf(icon_side, 10.0, sz.y - 2.0)
-	var icon_top := (sz.y - icon_side) * 0.5
-	icon.anchor_left = 0.0
-	icon.anchor_top = 0.0
-	icon.anchor_right = 0.0
-	icon.anchor_bottom = 0.0
-	icon.offset_left = 2.0
-	icon.offset_top = icon_top
-	icon.offset_right = 2.0 + icon_side
-	icon.offset_bottom = icon_top + icon_side
+	var before := _hot
+	_hot = index
+	for i in [before, index]:
+		if i >= 0:
+			_paint_slot(i)
 
 
-func _layout_all_slots() -> void:
-	for btn in _slots:
-		_layout_slot(btn)
+## Touches also arrive as mouse events, marked with the emulation device.
+func _on_slot_input(event: InputEvent, index: int) -> void:
+	var touch := event.device == InputEvent.DEVICE_ID_EMULATION
+	if event is InputEventMouseMotion and not touch:
+		_set_hot(index)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_held = false
+			if touch:
+				_set_hot(-1)
+			_hold_slot = index if touch and assigned_id(index) != "" else -1
+			_hold_from = Time.get_ticks_msec()
+		else:
+			_hold_slot = -1
+		set_process(_hold_slot >= 0)
+
+
+func _process(_delta: float) -> void:
+	if Time.get_ticks_msec() - _hold_from < HOLD_MSEC:
+		return
+	set_process(false)
+	_held = true
+	_set_hot(_hold_slot)
+
+
+## The light goes out when the mouse leaves the slot, or at the next press elsewhere.
+func _input(event: InputEvent) -> void:
+	if _hot < 0:
+		return
+	var leaves: bool = event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION
+	var press: bool = event is InputEventMouseButton and event.pressed
+	if (leaves or press) and not _slots[_hot].get_global_rect().has_point(event.position):
+		_held = false
+		_set_hot(-1)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
-		_layout_all_slots()
+		## The window may keep the slots at one size and still change their pixels.
+		refresh_qty.call_deferred()
+	elif what == NOTIFICATION_WM_MOUSE_EXIT and not _held:
+		_set_hot(-1)
 
 
 func _load_shortcuts() -> void:
@@ -453,11 +419,13 @@ func _load_shortcuts() -> void:
 
 
 func _on_clear_pressed(index: int) -> void:
+	_held = false
+	_set_hot(-1)
 	clear_slot(index)
 
 
 func _on_slot_pressed(index: int) -> void:
-	if index < 0 or index >= SLOT_COUNT:
+	if index < 0 or index >= SLOT_COUNT or _held:
 		return
 	if assigned_id(index) != "":
 		use_assigned(index)
@@ -519,13 +487,13 @@ func _make_pick_row(item: Dictionary) -> Button:
 	btn.set_meta("item_id", item_id)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.text = ""
-	btn.custom_minimum_size = Vector2(220, 28)
+	btn.custom_minimum_size = Vector2(220, 30)
 	for state in ["normal", "hover", "pressed"]:
-		## A hairline below each row, and a gold tint under the pointer.
+		## A hairline below each row, and a light back under the pointer.
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(UIStyle.GOLD, 0.0 if state == "normal" else 0.18)
+		box.bg_color = Color(UIStyle.TEXT_DIM, 0.0 if state == "normal" else 0.38)
 		box.border_color = Color(UIStyle.GOLD, 0.16)
-		box.border_width_bottom = 1
+		box.border_width_bottom = 2 if UIStyle.is_big_text() else 1
 		btn.add_theme_stylebox_override(state, box)
 	var qty := GameState.inventory_qty(item_id) if GameState else 0
 	var row := HBoxContainer.new()
@@ -538,10 +506,13 @@ func _make_pick_row(item: Dictionary) -> Button:
 	row.add_theme_constant_override("separation", 6)
 	btn.add_child(row)
 	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(18, 18)
+	icon.custom_minimum_size = Vector2(26, 24)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture = ItemUI.load_icon(item)
+	icon.texture = _icon(item, Vector2(26, 24) * _screen_scale())
+	var blend := CanvasItemMaterial.new()
+	blend.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	icon.material = blend
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
 	var name := UIStyle.label("%s   x%d" % I18n.a([str(item.get("name", item_id)), qty]), 12, UIStyle.TEXT)
@@ -555,7 +526,7 @@ func _make_pick_row(item: Dictionary) -> Button:
 
 func _fit_picker() -> void:
 	var rows := _picker_box.get_child_count()
-	var h := 16 + rows * 30
+	var h := 16 + rows * 33
 	h = clampi(h, 64, 280)
 	var bottom := _picker.offset_bottom
 	_picker.offset_top = bottom - float(h)
@@ -607,107 +578,23 @@ func _tray_style() -> StyleBoxFlat:
 	return s
 
 
-func _slot_style(hot: bool) -> StyleBoxFlat:
+func _slot_style(hot: bool, empty: bool) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(UIStyle.TEXT_DIM, 0.07)
-	s.border_color = UIStyle.GOLD_BRIGHT if hot else Color(UIStyle.GOLD, 0.4)
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(2)
-	s.set_content_margin_all(1)
+	s.bg_color = Color(UIStyle.TEXT_DIM, (0.18 if empty else 0.38) if hot else (0.05 if empty else 0.12))
+	s.set_corner_radius_all(4)
+	if hot:
+		s.border_color = UIStyle.GOLD_BRIGHT
+		s.set_border_width_all(2 if UIStyle.is_big_text() else 1)
 	return s
 
 
-func _clear_style(compact: bool) -> StyleBoxFlat:
-	var clear_style := StyleBoxFlat.new()
-	# Gold face with a dark ×, matching the approved slot drawing.
-	clear_style.bg_color = Color(0.78, 0.62, 0.28, 1.0)
-	clear_style.border_color = UIStyle.GOLD_BRIGHT
-	clear_style.set_border_width_all(1)
-	clear_style.set_corner_radius_all(1 if compact else 2)
-	clear_style.content_margin_left = 0
-	clear_style.content_margin_right = 0
-	clear_style.content_margin_top = 0
-	clear_style.content_margin_bottom = 0
-	return clear_style
-
-
-func _style_clear(clear_btn: Button, compact: bool) -> void:
-	var clear_style := _clear_style(compact)
-	clear_btn.add_theme_stylebox_override("normal", clear_style)
-	clear_btn.add_theme_stylebox_override("hover", clear_style)
-	clear_btn.add_theme_stylebox_override("pressed", clear_style)
-	clear_btn.add_theme_stylebox_override("focus", clear_style)
-
-
 class ClearMark extends Control:
-	var stroke: float = 1.35
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			queue_redraw()
+	static func side() -> float:
+		return 20.0 if UIStyle.is_big_text() else 18.0
 
 	func _draw() -> void:
-		if size.x < 4.0 or size.y < 4.0:
-			return
-		var pad := maxf(2.0, minf(size.x, size.y) * 0.26)
-		var col := Color(0.12, 0.08, 0.04, 1)
-		var a := Vector2(pad, pad)
-		var b := Vector2(size.x - pad, size.y - pad)
-		var c := Vector2(size.x - pad, pad)
-		var d := Vector2(pad, size.y - pad)
-		draw_line(a, b, col, stroke, true)
-		draw_line(c, d, col, stroke, true)
-
-
-class QtyMark extends Control:
-	## 3×5 pixel digits. One bitmap pixel maps to about one screen pixel,
-	## so the count stays readable after the 844×390 canvas shrink.
-	var label_text: String = ""
-	var pixel: float = 1.85
-	const GLYPHS := {
-		"x": ["#.#", ".#.", "#.#", ".#.", "#.#"],
-		"0": ["###", "#.#", "#.#", "#.#", "###"],
-		"1": [".#.", "##.", ".#.", ".#.", "###"],
-		"2": ["###", "..#", "###", "#..", "###"],
-		"3": ["###", "..#", "###", "..#", "###"],
-		"4": ["#.#", "#.#", "###", "..#", "..#"],
-		"5": ["###", "#..", "###", "..#", "###"],
-		"6": ["###", "#..", "###", "#.#", "###"],
-		"7": ["###", "..#", "..#", "..#", "..#"],
-		"8": ["###", "#.#", "###", "#.#", "###"],
-		"9": ["###", "#.#", "###", "..#", "###"],
-	}
-
-	func text_width() -> float:
-		if label_text == "":
-			return 0.0
-		var n := label_text.length()
-		return float(n * 3 + maxi(n - 1, 0)) * pixel
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			queue_redraw()
-
-	func _draw() -> void:
-		if label_text == "" or pixel < 0.5:
-			return
-		var col := UIStyle.GOLD_BRIGHT if UIStyle != null else Color(1.0, 0.88, 0.45)
-		var shadow := Color(0, 0, 0, 0.9)
-		var w := text_width()
-		var h := 5.0 * pixel
-		var origin := Vector2(size.x - w, size.y - h)
-		_paint(origin + Vector2(pixel * 0.35, pixel * 0.35), shadow)
-		_paint(origin, col)
-
-	func _paint(origin: Vector2, col: Color) -> void:
-		var cursor := origin.x
-		for i in label_text.length():
-			var ch := label_text.substr(i, 1)
-			var rows: Array = GLYPHS.get(ch, [])
-			for y in rows.size():
-				var row := str(rows[y])
-				for x in row.length():
-					if row.substr(x, 1) != "#":
-						continue
-					draw_rect(Rect2(cursor + float(x) * pixel, origin.y + float(y) * pixel, pixel, pixel), col, true)
-			cursor += 4.0 * pixel
+		var middle := Vector2(size.x - side() * 0.5, side() * 0.5)
+		var arm := side() * 0.17
+		draw_circle(middle, side() * 0.36, Color(UIStyle.SHADE, 0.6))
+		for turn in [Vector2(1, 1), Vector2(1, -1)]:
+			draw_line(middle - turn * arm, middle + turn * arm, UIStyle.GOLD_BRIGHT, 2.0 if UIStyle.is_big_text() else 1.3, true)
