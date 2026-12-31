@@ -116,6 +116,11 @@ const FORMATION_MENU_ICON := {
 	MENU_FACILITY: "res://assets/ui/guild/menu/icons/icon_town_%s.png",
 }
 
+## PC menu only: the shared set repeats one picture for two entries.
+const PC_MENU_ICON := {
+	MENU_MEMBERS: "res://assets/ui/guild/menu/icons/icon_home.png",
+	MENU_DUTY: "res://assets/ui/guild/menu/icons/icon_duty_board.png",
+}
 const HALL_BARKS_PATH := "res://data/ui/guild_hall_barks.json"
 const HALL_BUBBLE_SEC := 2.0
 
@@ -557,7 +562,8 @@ func _apply_responsive_layout() -> void:
 	_toast.offset_bottom = -(pad + (4.0 if (panel_open or members_full) else foot_h))
 	_body_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	## Members page: pad + unclip so nav gold glow can paint fully.
-	var body_left := (NAV_GLOW_INSET if members_full else pad)
+	## PC keeps one left edge so the menu does not shift between guild pages.
+	var body_left := (NAV_GLOW_INSET if members_full and _dense else pad)
 	_body_scroll.offset_left = body_left
 	_body_scroll.offset_right = -pad
 	_body_scroll.clip_contents = not members_full
@@ -1066,7 +1072,9 @@ func _refresh_top() -> void:
 
 func _nav_rail_width(content_w: float) -> float:
 	## 12.5% of the page on every guild screen. Never the full body width.
-	return clampf(content_w * MI_RATIO_NAV, 108.0, 260.0)
+	## PC pages differ slightly in content width, so measure the screen instead.
+	var base_w := content_w if _dense else size.x
+	return clampf(base_w * MI_RATIO_NAV, 108.0, 260.0)
 
 
 func _fit_nav_rail(nav_w: float, rail_h: float) -> void:
@@ -1094,6 +1102,19 @@ func _ensure_formation_menu() -> void:
 	title.name = "FormationMenuTitle"
 	box.add_child(title)
 	for mid in MENU_IDS:
+		if mid == MENU_FACILITY:
+			## PC only: pushes 마을로 to the bottom, away from the page tabs.
+			var spacer := Control.new()
+			spacer.name = "MenuSpacer"
+			spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			box.add_child(spacer)
+			var line := ColorRect.new()
+			line.name = "MenuDivider"
+			line.color = Color(UIStyle.GOLD, 0.4)
+			line.custom_minimum_size = Vector2(0, 1)
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			box.add_child(line)
 		var b := Button.new()
 		b.name = "FormationMenuBtn_%s" % mid
 		b.focus_mode = Control.FOCUS_NONE
@@ -1122,7 +1143,17 @@ func _ensure_formation_menu() -> void:
 		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(lab)
+		var texts := VBoxContainer.new()
+		texts.name = "Texts"
+		texts.add_theme_constant_override("separation", 0)
+		texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(texts)
+		texts.add_child(lab)
+		var stat := UIStyle.label("", 12, UIStyle.TEXT_DIM)
+		stat.name = "Status"
+		stat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texts.add_child(stat)
 		box.add_child(b)
 		_formation_menu_buttons[mid] = b
 
@@ -1159,6 +1190,13 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 	_formation_menu.position = Vector2(inset, 0)
 	_formation_menu.size = menu_size
 	_formation_menu.custom_minimum_size = menu_size
+	for extra in ["MenuSpacer", "MenuDivider"]:
+		var node := _formation_menu.find_child(extra, true, false) as Control
+		if node:
+			node.visible = not _dense
+	if not _dense:
+		_fit_pc_menu(panel_sb, rail_h)
+		return
 	var box := _formation_menu.get_node_or_null("FormationMenuBox") as VBoxContainer
 	if box:
 		box.add_theme_constant_override("separation", 8 if _dense else 6)
@@ -1189,14 +1227,7 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 		var b: Button = _formation_menu_buttons.get(mid)
 		if b == null or not is_instance_valid(b):
 			continue
-		var active := _mode
-		if _formation != null and is_instance_valid(_formation) and _formation.visible:
-			active = MENU_PARTY
-		elif _duty_panel != null and is_instance_valid(_duty_panel) and _duty_panel.visible:
-			active = MENU_DUTY
-		elif _member_info != null and is_instance_valid(_member_info) and _member_info.visible:
-			active = MENU_STATS
-		var selected := str(mid) == active
+		var selected := str(mid) == _active_menu_id()
 		var icon_path := str(FORMATION_MENU_ICON.get(mid, "")) % ("on" if selected else "off")
 		b.text = ""
 		b.icon = null
@@ -1212,12 +1243,17 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 		b.add_theme_stylebox_override("focus", normal)
 		var row := b.get_node_or_null("Row") as HBoxContainer
 		if row:
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.offset_left = 0.0
 			row.add_theme_constant_override("separation", gap)
+			var stat := row.get_node_or_null("Texts/Status") as Label
+			if stat:
+				stat.visible = false
 			var icon := row.get_node_or_null("Icon") as TextureRect
 			if icon:
 				icon.texture = _load_tex(icon_path)
 				icon.custom_minimum_size = Vector2(icon_px, icon_px)
-			var lab := row.get_node_or_null("Caption") as Label
+			var lab := row.get_node_or_null("Texts/Caption") as Label
 			if lab:
 				lab.text = _nav_caption(mid)
 				lab.custom_minimum_size = Vector2(label_col, 0)
@@ -1228,13 +1264,121 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 					ui2.call("apply_font", lab, font_px)
 
 
+func _active_menu_id() -> String:
+	if _formation != null and is_instance_valid(_formation) and _formation.visible:
+		return MENU_PARTY
+	if _duty_panel != null and is_instance_valid(_duty_panel) and _duty_panel.visible:
+		return MENU_DUTY
+	if _member_info != null and is_instance_valid(_member_info) and _member_info.visible:
+		return MENU_STATS
+	return _mode
+
+
+## PC guild menu: borderless rows, one gold selection, live status under each name.
+func _fit_pc_menu(panel_sb: StyleBoxFlat, rail_h: float) -> void:
+	panel_sb.content_margin_left = 8
+	panel_sb.content_margin_right = 8
+	panel_sb.content_margin_top = 10
+	panel_sb.content_margin_bottom = 8
+	var box := _formation_menu.get_node_or_null("FormationMenuBox") as VBoxContainer
+	if box:
+		box.add_theme_constant_override("separation", 4)
+	var ui := get_node_or_null("/root/UIStyle")
+	var title := _formation_menu.find_child("FormationMenuTitle", true, false) as Label
+	if title and ui:
+		ui.call("apply_font", title, 14)
+	var tabs := MENU_IDS.size() - 1
+	var row_h := clampf((rail_h - 130.0) / float(maxi(tabs, 1)), 44.0, 64.0)
+	var active := _active_menu_id()
+	for mid in MENU_IDS:
+		var b: Button = _formation_menu_buttons.get(mid)
+		if b == null or not is_instance_valid(b):
+			continue
+		var selected := str(mid) == active
+		b.custom_minimum_size = Vector2(0, minf(row_h, 52.0) if mid == MENU_FACILITY else row_h)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var normal := _formation_menu_button_style(selected, false)
+		var hover := normal
+		if not selected:
+			hover = normal.duplicate() as StyleBoxFlat
+			hover.border_color = Color.TRANSPARENT
+			normal.bg_color = Color.TRANSPARENT
+			normal.border_color = Color.TRANSPARENT
+		b.add_theme_stylebox_override("normal", normal)
+		b.add_theme_stylebox_override("hover", hover)
+		b.add_theme_stylebox_override("pressed", hover)
+		b.add_theme_stylebox_override("focus", normal)
+		var row := b.get_node_or_null("Row") as HBoxContainer
+		if row == null:
+			continue
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		row.offset_left = 10.0
+		row.add_theme_constant_override("separation", 10)
+		var icon := row.get_node_or_null("Icon") as TextureRect
+		if icon:
+			var shared := str(FORMATION_MENU_ICON.get(mid, "")) % ("on" if selected else "off")
+			icon.texture = _load_tex(str(PC_MENU_ICON.get(mid, shared)), shared)
+			icon.custom_minimum_size = Vector2(30, 30)
+		var lab := row.get_node_or_null("Texts/Caption") as Label
+		if lab:
+			lab.text = _nav_caption(mid)
+			lab.custom_minimum_size = Vector2.ZERO
+			if ui:
+				ui.call("apply_font", lab, 16)
+				if selected and ui.get("ui_font_bold") != null:
+					lab.add_theme_font_override("font", ui.get("ui_font_bold"))
+			lab.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT if selected else UIStyle.TEXT)
+		var stat := row.get_node_or_null("Texts/Status") as Label
+		if stat:
+			stat.text = _menu_status_text(mid)
+			stat.visible = stat.text != ""
+			if ui:
+				ui.call("apply_font", stat, 12)
+			stat.add_theme_color_override("font_color", UIStyle.TEXT if selected else UIStyle.TEXT_DIM)
+
+
+func _menu_status_text(mid: String) -> String:
+	match mid:
+		MENU_MEMBERS:
+			return tr("GUILD_NAV_STAT_HOME") % int(GameState.guild_level)
+		MENU_STATS:
+			return tr("GUILD_NAV_STAT_MEMBERS") % GameState.member_count_text()
+		MENU_PARTY, MENU_DUTY:
+			var ids: Array = GameState.list_guild_party_ids()
+			var formed := 0
+			var others := 0
+			var busy := 0
+			for pid in ids:
+				if not GameState.get_guild_party(pid).is_empty():
+					formed += 1
+				## The lord's party goes out in person and takes no delegated duty.
+				if pid == GameState.expedition_party_id:
+					continue
+				others += 1
+				if _is_party_busy(pid):
+					busy += 1
+			if mid == MENU_PARTY:
+				return tr("GUILD_NAV_STAT_PARTY") % [formed, ids.size()]
+			return tr("GUILD_NAV_STAT_DUTY") % [busy, others]
+	return ""
+
+
+func _is_party_busy(pid: String) -> bool:
+	if GameState.is_party_training(pid) or GameState.is_mine_party(pid):
+		return true
+	for party in GameState.guild_party_list:
+		if typeof(party) == TYPE_DICTIONARY and str(party.get("id", "")) == pid:
+			return str(party.get("duty_status", "")) == "running"
+	return false
+
+
 func _formation_menu_label_column(font_px: int) -> float:
 	## Longest caption keeps every label on one shared start x.
 	var widest := 0.0
 	var probe: Label = null
 	for b in _formation_menu_buttons.values():
 		if b is Button:
-			probe = (b as Button).get_node_or_null("Row/Caption") as Label
+			probe = (b as Button).get_node_or_null("Row/Texts/Caption") as Label
 			if probe:
 				break
 	var font: Font = null

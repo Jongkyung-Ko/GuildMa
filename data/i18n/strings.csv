@@ -1261,6 +1261,10 @@ GUILD_NAV_PARTY,파티 편성,Parties,队伍编组
 GUILD_NAV_DUTY,파티 업무,Duties,队伍业务
 GUILD_NAV_MEMBERS,길드원,Members,公会成员
 GUILD_NAV_TOWN,마을로,To Town,回村庄
+GUILD_NAV_STAT_HOME,길드 Lv.%d,Guild Lv.%d,公会 Lv.%d
+GUILD_NAV_STAT_PARTY,편성 %d / %d,Formed %d / %d,编组 %d / %d
+GUILD_NAV_STAT_DUTY,진행 %d / %d,Active %d / %d,进行 %d / %d
+GUILD_NAV_STAT_MEMBERS,%s명,%s,%s名
 SIEGE_SHORT_WEST,서문,West,西门
 SIEGE_SHORT_SOUTH,남문,South,南门
 SIEGE_SHORT_EAST,동문,East,东门
