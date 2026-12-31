@@ -3,7 +3,7 @@ extends Control
 const I18n = preload("res://scripts/core/i18n.gd")
 
 var _from_title: bool = true
-var _window_option: OptionButton
+var _window_buttons: Array[Button] = []
 var _bgm_volume: HSlider
 var _sfx_volume: HSlider
 var _debug_check: CheckBox
@@ -20,10 +20,13 @@ var _info: Label
 var _panel: PanelContainer
 var _lang := ""
 var _box: VBoxContainer
+var _debug_row: Control
+var _big := false
+var _focus_before: Control
+var _debug_before := false
 
-const PANEL_W := 600.0
-const PANEL_H := 560.0
-const PANEL_MARGIN := 16.0
+const PANEL_W := 560.0
+const PANEL_W_BIG := 900.0 ## Phones shrink the 1280×720 design.
 const DISPLAY_CONFIG := "user://display.cfg"
 ## Release builds (web too) hide the debug row until the title text is held this long.
 const DEBUG_HOLD_SEC := 3.0
@@ -60,13 +63,12 @@ static func save_window_mode(fullscreen: bool) -> void:
 func _ready() -> void:
 	_from_title = bool(get_tree().root.get_meta("settings_from_title", true))
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_focus_before = get_viewport().gui_get_focus_owner()
+	_debug_before = GameState != null and GameState.is_debug_mode()
 	_build()
+	UIStyle.keep_focus_in(self)
 	if not resized.is_connected(_fit_panel_center):
 		resized.connect(_fit_panel_center)
-	var win := get_window()
-	if win and not win.size_changed.is_connected(_fit_panel_center):
-		win.size_changed.connect(_fit_panel_center)
-	call_deferred("_fit_panel_center")
 
 
 func _notification(what: int) -> void:
@@ -81,153 +83,230 @@ func _rebuild() -> void:
 	_debug_hold = null
 	_pw_dialog = null
 	_build()
-	_fit_panel_center.call_deferred()
 
 
 func _build() -> void:
 	_lang = I18n.current()
+	_big = get_window().size.y < 500 or UIStyle.is_mobile_like()
 	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.09, 0.14)
+	bg.color = Color(0, 0, 0, 0.5) if _is_window() else Color(0.08, 0.09, 0.14)
 	bg.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(bg)
 
-	_panel = UIStyle.make_panel()
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	_panel = PanelContainer.new()
 	_panel.name = "SettingsPanel"
-	## Center anchors + half-size offsets (no fixed position like Vector2(340, 80)).
-	_panel.set_anchors_preset(PRESET_CENTER)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_panel.custom_minimum_size = Vector2(PANEL_W, PANEL_H)
-	_apply_center_offsets(PANEL_W, PANEL_H)
-	add_child(_panel)
+	_panel.custom_minimum_size.x = PANEL_W_BIG if _big else PANEL_W
+	var style := UIStyle.window_style()
+	style.content_margin_left = 36
+	style.content_margin_right = 36
+	style.content_margin_top = 16 if _big else 24
+	style.content_margin_bottom = 12 if _big else 18
+	_panel.add_theme_stylebox_override("panel", style)
+	center.add_child(_panel)
 
 	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 12)
+	_box.add_theme_constant_override("separation", 0)
 	_panel.add_child(_box)
 
-	var title := UIStyle.label(tr("COMMON_SETTINGS"), 28, UIStyle.GOLD_BRIGHT)
+	var title := UIStyle.label(tr("COMMON_SETTINGS"), 34 if _big else 26, UIStyle.GOLD_BRIGHT)
 	title.name = "SettingsTitle"
+	title.add_theme_font_override("font", UIStyle.ui_font_bold)
 	_box.add_child(title)
+	_box.add_child(_gap(6 if _big else 12))
+	_box.add_child(_line(0.55))
 
-	var lang_row := UIStyle.language_row(15)
-	var lang_label := UIStyle.label(tr("SETTINGS_LANGUAGE"), 16, UIStyle.TEXT_DIM)
-	lang_label.custom_minimum_size.x = 96
-	lang_row.add_child(lang_label)
-	lang_row.move_child(lang_label, 0)
-	_box.add_child(lang_row)
+	var text_size := 25 if _big else 16
+	var row_height := 58 if _big else 34
+	var languages := UIStyle.language_row(text_size, row_height)
+	_add_row(tr("SETTINGS_LANGUAGE"), languages)
 
-	_box.add_child(UIStyle.label(tr("SETTINGS_DISPLAY_MODE"), 16, UIStyle.TEXT_DIM))
-	_window_option = OptionButton.new()
-	_window_option.add_item(tr("SETTINGS_WINDOWED"), 0)
-	_window_option.add_item(tr("SETTINGS_FULL_SCREEN"), 1)
-	_window_option.selected = 1 if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else 0
-	_window_option.item_selected.connect(_on_window_mode)
-	_box.add_child(_window_option)
+	var modes := HBoxContainer.new()
+	modes.add_theme_constant_override("separation", 20)
+	_window_buttons.clear()
+	for key in ["SETTINGS_WINDOWED", "SETTINGS_FULL_SCREEN"]:
+		var b := UIStyle.text_button(tr(key), text_size, row_height)
+		b.pressed.connect(_on_window_mode.bind(_window_buttons.size()))
+		_window_buttons.append(b)
+		modes.add_child(b)
+	_mark_window_mode(1 if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else 0)
+	_add_row(tr("SETTINGS_DISPLAY_MODE"), modes)
 
 	var bgm_v := 72.0
 	var sfx_v := 85.0
 	if AudioManager:
 		bgm_v = AudioManager.bgm_linear * 100.0
 		sfx_v = AudioManager.sfx_linear * 100.0
+	_bgm_volume = _add_volume_row(tr("SETTINGS_MUSIC_VOLUME"), bgm_v, _on_bgm_volume)
+	_sfx_volume = _add_volume_row(tr("SETTINGS_SOUND_VOLUME"), sfx_v, _on_sfx_volume)
 
-	_box.add_child(UIStyle.label(tr("SETTINGS_MUSIC_VOLUME"), 16, UIStyle.TEXT_DIM))
-	_bgm_volume = HSlider.new()
-	_bgm_volume.min_value = 0
-	_bgm_volume.max_value = 100
-	_bgm_volume.value = bgm_v
-	_bgm_volume.value_changed.connect(_on_bgm_volume)
-	_box.add_child(_bgm_volume)
-
-	_box.add_child(UIStyle.label(tr("SETTINGS_SOUND_VOLUME"), 16, UIStyle.TEXT_DIM))
-	_sfx_volume = HSlider.new()
-	_sfx_volume.min_value = 0
-	_sfx_volume.max_value = 100
-	_sfx_volume.value = sfx_v
-	_sfx_volume.value_changed.connect(_on_sfx_volume)
-	_box.add_child(_sfx_volume)
-
-	_debug_title = UIStyle.label(tr("SETTINGS_DEBUG"), 16, UIStyle.TEXT_DIM)
-	_box.add_child(_debug_title)
+	var debug_box := VBoxContainer.new()
+	debug_box.add_theme_constant_override("separation", 2)
 	_debug_check = CheckBox.new()
+	_debug_check.add_theme_font_size_override("font_size", text_size)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		_debug_check.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_debug_check.add_theme_constant_override("h_separation", 16 if _big else 10)
+	_debug_check.add_theme_icon_override("unchecked", _check_box(false))
+	_debug_check.add_theme_icon_override("checked", _check_box(true))
+	_debug_check.add_theme_color_override("font_pressed_color", UIStyle.GOLD_BRIGHT)
+	_debug_check.add_theme_color_override("font_focus_color", UIStyle.GOLD_BRIGHT)
 	_debug_check.toggled.connect(_on_debug_toggled)
-	_box.add_child(_debug_check)
+	debug_box.add_child(_debug_check)
 	_sync_debug_check()
-	_debug_hint = UIStyle.label(tr("SETTINGS_ON_ENTER_ANYWHERE_ALLIES_REVIVE_AT"), 13, UIStyle.TEXT_DIM)
+	_debug_hint = UIStyle.label(tr("SETTINGS_ON_ENTER_ANYWHERE_ALLIES_REVIVE_AT"), 19 if _big else 13, UIStyle.TEXT_DIM)
 	_debug_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_box.add_child(_debug_hint)
+	debug_box.add_child(_debug_hint)
+	_debug_title = _add_row(tr("SETTINGS_DEBUG"), debug_box)
+	_debug_row = _debug_title.get_parent().get_parent()
 	var release := treat_as_release or not OS.is_debug_build()
 	_debug_open = not release or (GameState != null and GameState.is_debug_mode())
-	_apply_debug_visible()
 	if release:
 		_wire_debug_hold(title)
 
-	_help_title = UIStyle.label(tr("SETTINGS_CONTROLS"), 16, UIStyle.TEXT_DIM)
-	_box.add_child(_help_title)
-	_help = UIStyle.label(tr("SETTINGS_MOUSE_CLICK_BUILDINGS_AND_BUTTONS_HOVER") + (tr("SETTINGS_WEB_MUSIC_STARTS_AFTER_YOUR_FIRST") if OS.has_feature("web") else ""), 15, UIStyle.TEXT)
+	_help = UIStyle.label(tr("SETTINGS_MOUSE_CLICK_BUILDINGS_AND_BUTTONS_HOVER") + (tr("SETTINGS_WEB_MUSIC_STARTS_AFTER_YOUR_FIRST") if OS.has_feature("web") else ""), 14, UIStyle.TEXT)
 	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_box.add_child(_help)
+	_help_title = _add_row(tr("SETTINGS_CONTROLS"), _help)
 
-	_info = UIStyle.label(tr("SETTINGS_VOLUME_CHANGES_APPLY_RIGHT_AWAY"), 14, UIStyle.OK)
-	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_box.add_child(_info)
-
-	var back := Button.new()
-	back.text = tr("SETTINGS_BACK")
-	UIStyle.apply_button(back)
+	_box.add_child(_gap(6 if _big else 12))
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 24)
+	_box.add_child(foot)
+	var back := UIStyle.text_button(tr("COMMON_CLOSE"), 28 if _big else 17, row_height)
+	back.name = "Close"
+	back.custom_minimum_size.x = 160 if _big else 110
+	UIStyle.add_focus_mark(back)
 	back.pressed.connect(_on_back)
-	_box.add_child(back)
+	foot.add_child(back)
+	_info = UIStyle.label(tr("SETTINGS_VOLUME_CHANGES_APPLY_RIGHT_AWAY"), 19 if _big else 13, UIStyle.OK)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	foot.add_child(_info)
+
+	_fit_panel_center()
+	(languages.get_node("Lang_%s" % _lang) as Button).grab_focus()
 
 
-func _apply_center_offsets(w: float, h: float) -> void:
-	if _panel == null:
-		return
-	_panel.offset_left = -w * 0.5
-	_panel.offset_top = -h * 0.5
-	_panel.offset_right = w * 0.5
-	_panel.offset_bottom = h * 0.5
-	## Lock drawn size to the centered offsets (PanelContainer otherwise grows with content).
-	_panel.size = Vector2(w, h)
+func _is_window() -> bool:
+	return bool(get_meta("settings_as_overlay", false))
 
 
+func _gap(height: int) -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size.y = height
+	return gap
+
+
+func _line(alpha: float) -> ColorRect:
+	var line := ColorRect.new()
+	line.color = Color(UIStyle.GOLD, alpha)
+	line.custom_minimum_size.y = 2 if _big else 1
+	return line
+
+
+## Name on the left, control on the right, hairline below. Returns the name label, which turns gold
+## while the control has the focus.
+func _add_row(text: String, control: Control) -> Label:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 5 if _big else 7)
+	row.add_child(_gap(0))
+	var cells := HBoxContainer.new()
+	cells.add_theme_constant_override("separation", 16)
+	row.add_child(cells)
+	var name_label := UIStyle.label(text, 23 if _big else 15, UIStyle.TEXT_DIM)
+	name_label.custom_minimum_size.x = 190 if _big else 120
+	name_label.size_flags_vertical = Control.SIZE_FILL
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cells.add_child(name_label)
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cells.add_child(control)
+	row.add_child(_line(0.16))
+	_box.add_child(row)
+	for part in [control] + control.find_children("*", "Control", true, false):
+		if part.focus_mode == FOCUS_ALL:
+			part.focus_entered.connect(func(): name_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT))
+			part.focus_exited.connect(func(): name_label.add_theme_color_override("font_color", UIStyle.TEXT_DIM))
+	return name_label
+
+
+func _add_volume_row(text: String, value: float, changed: Callable) -> HSlider:
+	var cells := HBoxContainer.new()
+	cells.custom_minimum_size.y = 58 if _big else 34
+	cells.add_theme_constant_override("separation", 16)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.value = value
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_FILL
+	slider.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(UIStyle.TEXT_DIM, 0.3)
+	track.content_margin_top = 2 if _big else 1
+	track.content_margin_bottom = 2 if _big else 1
+	var filled := track.duplicate() as StyleBoxFlat
+	filled.bg_color = UIStyle.GOLD
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", filled)
+	slider.add_theme_stylebox_override("grabber_area_highlight", filled)
+	slider.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	slider.add_theme_icon_override("grabber", _knob(UIStyle.GOLD))
+	slider.add_theme_icon_override("grabber_highlight", _knob(UIStyle.GOLD_BRIGHT))
+	cells.add_child(slider)
+	var number := UIStyle.label(str(int(value)), 23 if _big else 15, UIStyle.TEXT)
+	number.custom_minimum_size.x = 52 if _big else 32
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cells.add_child(number)
+	slider.value_changed.connect(func(v: float): number.text = str(int(v)))
+	slider.value_changed.connect(changed)
+	_add_row(text, cells)
+	return slider
+
+
+func _knob(tint: Color) -> GradientTexture2D:
+	var side := 28 if _big else 14
+	var texture := UIStyle.gradient(tint, Vector2(1, 0.5), [0.0, 0.86, 1.0], [1.0, 1.0, 0.0])
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.width = side
+	texture.height = side
+	return texture
+
+
+## The stock empty box is too dark for this window.
+func _check_box(on: bool) -> ImageTexture:
+	var side := 26 if _big else 16
+	var edge := 2 if _big else 1
+	var image := Image.create(side, side, false, Image.FORMAT_RGBA8)
+	image.fill(UIStyle.GOLD)
+	image.fill_rect(Rect2i(edge, edge, side - edge * 2, side - edge * 2), UIStyle.SHADE)
+	if on:
+		image.fill_rect(Rect2i(edge * 4, edge * 4, side - edge * 8, side - edge * 8), UIStyle.GOLD_BRIGHT)
+	return ImageTexture.create_from_image(image)
+
+
+func _mark_window_mode(idx: int) -> void:
+	for i in _window_buttons.size():
+		UIStyle.mark_chosen(_window_buttons[i], i == idx)
+
+
+## The window is centred by its container. Short windows (844×390) leave the help out.
 func _fit_panel_center() -> void:
-	## Keep 600×560 on 1280×720; shrink on short windows so the panel stays on-screen and centered.
-	if _panel == null or not is_instance_valid(_panel):
-		return
-	var avail := size
-	var win := get_window()
-	if avail.x < 8.0 or avail.y < 8.0:
-		if win != null:
-			avail = Vector2(win.size)
-	var w := minf(PANEL_W, maxf(280.0, avail.x - PANEL_MARGIN * 2.0))
-	var h := minf(PANEL_H, maxf(240.0, avail.y - PANEL_MARGIN * 2.0))
-	_panel.custom_minimum_size = Vector2(w, h)
-	_panel.clip_contents = true
-	_panel.set_anchors_preset(PRESET_CENTER)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_apply_center_offsets(w, h)
-	## Short landscape (844×390): hide the long help block so debug + back stay visible.
-	var win_h := avail.y
-	if win != null and win.size.y > 0:
-		win_h = float(win.size.y)
-	var compact := win_h < 500.0
-	if compact:
-		h = minf(h, 292.0)
-		_panel.custom_minimum_size = Vector2(w, h)
-		_apply_center_offsets(w, h)
-	if _help_title:
-		_help_title.visible = not compact
-	if _help:
-		_help.visible = not compact
-	if _box:
-		_box.add_theme_constant_override("separation", 8 if compact else 12)
+	if _help != null:
+		_help_title.get_parent().get_parent().visible = get_window().size.y >= 500
+		_help.visible = get_window().size.y >= 500
 	_apply_debug_visible()
 
 
 func _apply_debug_visible() -> void:
-	for c in [_debug_title, _debug_check, _debug_hint]:
-		if c:
-			c.visible = _debug_open
+	if _debug_row != null:
+		_debug_row.visible = _debug_open
 
 
 func _wire_debug_hold(title: Label) -> void:
@@ -280,7 +359,10 @@ func _open_pw_dialog() -> void:
 	var center := CenterContainer.new()
 	_pw_dialog.add_child(center)
 	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var panel := UIStyle.make_panel()
+	var panel := PanelContainer.new()
+	var style := UIStyle.window_style()
+	style.set_content_margin_all(20)
+	panel.add_theme_stylebox_override("panel", style)
 	panel.name = "DebugPwPanel"
 	center.add_child(panel)
 	var row := HBoxContainer.new()
@@ -420,6 +502,7 @@ func _show_toast(text: String, color: Color = UIStyle.OK) -> void:
 
 func _on_window_mode(idx: int) -> void:
 	save_window_mode(idx == 1)
+	_mark_window_mode(idx)
 	if idx == 1:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_info.text = tr("SETTINGS_SWITCHED_TO_FULL_SCREEN")
@@ -427,7 +510,6 @@ func _on_window_mode(idx: int) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_size(Vector2i(1280, 720))
 		_info.text = tr("SETTINGS_SWITCHED_TO_WINDOWED_MODE")
-	call_deferred("_fit_panel_center")
 
 
 func _on_bgm_volume(v: float) -> void:
@@ -464,14 +546,19 @@ func _on_debug_toggled(on: bool) -> void:
 
 
 func _on_back() -> void:
-	## Overlay opened on top of an active screen (e.g. mid-siege) — just close it.
-	if bool(get_meta("settings_as_overlay", false)):
+	if _is_window():
 		var host := get_parent()
 		if host != null and host.has_method("close_settings_overlay"):
 			host.close_settings_overlay()
-		else:
-			queue_free()
-		return
+			return
+		hide()
+		queue_free()
+		if is_instance_valid(_focus_before) and _focus_before.is_visible_in_tree():
+			_focus_before.grab_focus.call_deferred()
+		## Debug mode opens places and fills the purse, so the screen behind is loaded again.
+		if _from_title or GameState == null or GameState.is_debug_mode() == _debug_before:
+			get_tree().root.set_meta("settings_return", "")
+			return
 	var ret := str(get_tree().root.get_meta("settings_return", ""))
 	get_tree().root.set_meta("settings_return", "")
 	if _from_title:
@@ -494,6 +581,7 @@ func _on_back() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		if _pw_dialog != null:
 			_close_pw_dialog()
 		else:

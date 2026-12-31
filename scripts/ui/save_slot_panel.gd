@@ -94,6 +94,7 @@ func _ready() -> void:
 		foot.add_child(keys)
 
 	_first_focus(close_btn).grab_focus()
+	UIStyle.keep_focus_in(self)
 
 
 ## The slot being played, else the slot saved last, else the first one that can be picked.

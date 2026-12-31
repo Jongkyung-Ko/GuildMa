@@ -408,25 +408,64 @@ static func speech_bubble(text: String, font_size: int, lord: bool) -> PanelCont
 
 
 ## Row of language buttons for the title and settings screens. Their names never change.
-static func language_row(font_size: int = 16) -> HBoxContainer:
+static func language_row(font_size: int, height: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "LanguageRow"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 20)
 	for lang in I18n.LANGS:
-		var b := Button.new()
+		var b := text_button(lang[1], font_size, height)
 		b.name = "Lang_%s" % lang[0]
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		b.text = lang[1]
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		apply_button(b)
-		_ui_style_autoload().apply_font(b, font_size)
-		if lang[0] == I18n.current():
-			b.add_theme_stylebox_override("normal", button_pressed())
-			b.add_theme_color_override("font_color", GOLD_BRIGHT)
+		mark_chosen(b, lang[0] == I18n.current())
 		b.pressed.connect(I18n.choose.bind(lang[0]))
 		row.add_child(b)
 	return row
+
+
+## Underline for the chosen one in a row of text buttons.
+static func mark_chosen(b: Button, chosen: bool) -> void:
+	var line := b.get_node_or_null("Chosen") as ColorRect
+	if line == null:
+		line = ColorRect.new()
+		line.name = "Chosen"
+		line.color = GOLD_BRIGHT
+		line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(line)
+	line.visible = chosen
+	var fonts := _ui_style_autoload()
+	line.offset_top = -2 if fonts.is_mobile_like() or fonts.get_window().size.y < 500 else -1 ## One unit can vanish on a phone.
+	b.add_theme_font_override("font", fonts.ui_font_bold if chosen else fonts.ui_font)
+	b.add_theme_color_override("font_color", GOLD_BRIGHT if chosen else TEXT)
+
+
+## Floating window with a hairline border.
+static func window_style() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(SHADE, 0.98)
+	s.border_color = Color(GOLD, 0.5)
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(4)
+	s.shadow_color = Color(0, 0, 0, 0.5)
+	s.shadow_size = 24
+	return s
+
+
+## Keeps the keyboard inside a window that lies over another screen.
+static func keep_focus_in(window: Control) -> void:
+	var vp := window.get_viewport()
+	var last := [vp.gui_get_focus_owner()]
+	var watch := func(now: Control):
+		if window.is_ancestor_of(now):
+			last[0] = now
+		elif is_instance_valid(last[0]) and last[0] != null and window.is_ancestor_of(last[0]):
+			(func():
+				if is_instance_valid(last[0]) and last[0].is_inside_tree():
+					last[0].grab_focus()).call_deferred()
+	vp.gui_focus_changed.connect(watch)
+	window.tree_exiting.connect(func():
+		if vp.gui_focus_changed.is_connected(watch):
+			vp.gui_focus_changed.disconnect(watch))
 
 
 static func job_name(job: String) -> String:
