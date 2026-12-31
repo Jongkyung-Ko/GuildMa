@@ -24,7 +24,7 @@ Cursor cannot auto-spawn a second cloud agent from Godot or capture scripts. Coo
 
 ## Key scripts
 
-The three capture scripts below still output the old 844×390 and 1366×768 sizes; they are not updated to the sizes above yet.
+The three capture scripts below output 1920×1080. Set `CAPTURE_STEAM_DECK=1` to add 1280×800.
 
 ```bash
 # Full-screen hall audit (distinct selection states)

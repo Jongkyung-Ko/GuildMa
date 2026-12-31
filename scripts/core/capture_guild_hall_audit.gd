@@ -1,20 +1,27 @@
 extends SceneTree
 
 ## Full-screen guild hall captures for independent QA (landscape only).
-## Targets: 844×390 mobile landscape + 1366×768 PC.
+## Target: 1920×1080. Set CAPTURE_STEAM_DECK=1 to add 1280×800 when the layout changes substantially.
 ## Per resolution: new_game + rebuild hall so selection never leaks across sizes.
 ## godot --path . --display-driver x11 -s res://scripts/core/capture_guild_hall_audit.gd
 
 const ART := "/opt/cursor/artifacts/guild-hall-audit"
 
 const SIZES := [
-	["mobile_landscape_844x390", Vector2i(844, 390)],
-	["pc_1366x768", Vector2i(1366, 768)],
+	["pc_1920x1080", Vector2i(1920, 1080)],
 ]
+const STEAM_DECK := ["pc_1280x800", Vector2i(1280, 800)]
 
 
 func _init() -> void:
 	call_deferred("_run")
+
+
+func _targets() -> Array:
+	var out: Array = SIZES.duplicate()
+	if OS.get_environment("CAPTURE_STEAM_DECK").strip_edges() == "1":
+		out.append(STEAM_DECK)
+	return out
 
 
 func _run() -> void:
@@ -27,11 +34,11 @@ func _run() -> void:
 
 	var win := root.get_window()
 	var hall: Node = null
-	for entry in SIZES:
+	for entry in _targets():
 		var tag: String = entry[0]
 		var sz: Vector2i = entry[1]
 
-		# Fresh save state per resolution — prevents 844 dps selection leaking into PC main.
+		# Fresh save state per resolution — prevents the dps selection leaking into the next size's main.
 		gs.call("new_game")
 		if win:
 			win.size = sz
