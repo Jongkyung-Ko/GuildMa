@@ -895,13 +895,10 @@ func _select_marker(mid: String) -> void:
 			plate.modulate = Color(1, 1, 1, 1)
 
 
-func _on_marker_pressed(mid: String, kind: String) -> void:
+func _on_marker_pressed(mid: String, _kind: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	if kind == "castle" and _world_open() and GameState != null and GameState.player_owns_castle(mid):
-		SceneRouter.go_castle_town(mid)
-		return
-	## Everything else stays on the map and only fills the side panel.
+	## A click never leaves the map. It fills the side panel, whose buttons do the entering.
 	_select_marker(mid)
 
 

@@ -47,7 +47,19 @@ func _run() -> void:
 	_check("won village shows our mark", _pin(after, "moonshadow").has_node("GuildMark") and not _pin(after, "moonshadow").has_node("GuildwarMark"))
 	_check("locked village keeps the sword", _pin(after, "mistfall").has_node("GuildwarMark"))
 	_check("home village has no mark", not _pin(after, "elderwood").has_node("GuildMark"))
+	after.call("_select_marker", "elderwood")
+	for b in _pin(after, "eldria").get_children():
+		if b is Button:
+			b.pressed.emit()
+	await create_timer(0.3).timeout
+	_check("clicking our castle stays on the map and selects it",
+		current_scene == null and after.get("_selected_id") == "eldria" and _pin(after, "eldria").get_node("GuildBanner").visible)
+	var enter: Button = after.get("_siege_btn")
+	_check("enter castle button is offered", enter.visible and enter.text == "성 입장")
 	await _shot("human_captured")
+	enter.pressed.emit()
+	await create_timer(0.8).timeout
+	_check("the button enters the castle", current_scene != null and str(current_scene.scene_file_path).contains("castle_town"))
 	after.free()
 	print("=== validate_world_map_emblems: %d fail ===" % _failed)
 	quit(0 if _failed == 0 else 1)
