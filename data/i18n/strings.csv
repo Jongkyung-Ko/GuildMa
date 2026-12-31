@@ -168,8 +168,6 @@ COMBAT_PERSONAL_2,개인 · %s,Personal · %s,个人 · %s
 COMBAT_SPEED,속도 ×%d,Speed ×%d,速度 ×%d
 COMBAT_AUTO_MOVE_ON,자동이동 ON,Auto Move ON,自动移动 ON
 COMBAT_AUTO_MOVE_3,자동이동,Auto Move,自动移动
-RESULT_WOLF_HIDE,늑대 가죽,Wolf Hide,狼皮
-RESULT_OAK_WOOD,참나무 목재,Oak Wood,橡木
 RESULT_BOAR_HIDE,멧돼지 가죽,Boar Hide,野猪皮
 RESULT_LINEN_CLOTH,리넨 천,Linen Cloth,亚麻布
 RESULT_COPPER_ORE,구리 광석,Copper Ore,铜矿石
@@ -728,8 +726,7 @@ GATE_DEPTH,깊이,Depth,深度
 GATE_FLOORS,지하 %d층,B%d,地下%d层
 GATE_FLOOR_BOSS,지하 %d층 보스,B%d boss,地下%d层首领
 GATE_CLEARED,%d회 클리어,Cleared %d times,通关%d次
-GATE_HUNT_LEVEL_BONUS,클리어로 몬스터 레벨 +%d (보스 제외),Monster level +%d from clears (not the boss),通关后怪物等级 +%d (首领除外)
-GATE_DUNGEON_LEVEL_BONUS,클리어로 몬스터·보스 레벨 +%d,Monster and boss level +%d from clears,通关后怪物和首领等级 +%d
+GATE_LEVEL_BONUS,클리어로 몬스터·보스 레벨 +%d,Monster and boss level +%d from clears,通关后怪物和首领等级 +%d
 GATE_HUNT_HOW,동서남북으로 이어진 미로를 지나 보스를 찾습니다.,"Cross a maze (N, E, S, W) to find the boss.",穿过东南西北相连的迷宫，击败首领。
 GATE_DUNGEON_HOW,위/아래 층으로 이동하며 더 깊이 들어갑니다.,"Move between floors, going deeper each time.",上下移动楼层，逐层深入。
 GATE_MONSTER_DROPS,몬스터 획득 아이템 (확률),Monster drops (chance),怪物掉落物品 (随机)

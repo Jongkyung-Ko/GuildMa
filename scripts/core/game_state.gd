@@ -1965,7 +1965,7 @@ func scale_mission_boss_def(bdef: Dictionary, level_bonus: int) -> Dictionary:
 	return out
 
 
-## Dungeon boss scaling (deep floor boss_level_bonus + repeat clear level_bonus).
+## Dungeon and hunt boss scaling (repeat clear level_bonus, plus deep floor boss_level_bonus in dungeons).
 func scale_dungeon_boss_def(bdef: Dictionary, level_bonus: int) -> Dictionary:
 	var out := bdef.duplicate(true)
 	var bonus := maxi(0, level_bonus)

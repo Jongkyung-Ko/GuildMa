@@ -1243,12 +1243,12 @@ func _add_gate_cards(village_id: String, summary: Dictionary) -> void:
 	var hunt: Dictionary = GameState.get_hunt_def(str(summary.get("hunt_id", "")))
 	var dungeon: Dictionary = GameState.get_dungeon_def(str(summary.get("dungeon_id", "")))
 	var clear_exp: Dictionary = GameState.leveling_village(int(summary.get("design_village", 1)))
-	## Clears raise dungeon bosses and all common monsters, but not the hunting ground's boss.
-	var boss_lv := int(dungeon.get("boss_level", 0))
+	## Both places share the town boss. Its level rises with the clears of each place.
+	var boss_lv := int(dungeon.get("boss_level", 0)) + int(summary.get("hunt_level_bonus", 0))
 	var level_text := "Lv.%d–%d" % [int(summary.get("hunt_level_min", 0)), int(summary.get("hunt_level_max", 0))]
 	var hunt_card := _gate_card({
 		"art": UIStyle.blurred(GATE_HUNT_BG), "kind": tr("COMMON_HUNTING_GROUND"),
-		"name": str(summary.get("hunt_name", "")), "about": str(hunt.get("blurb", "")), "how": tr("GATE_HUNT_HOW"), "bonus_text": tr("GATE_HUNT_LEVEL_BONUS"),
+		"name": str(summary.get("hunt_name", "")), "about": str(hunt.get("blurb", "")), "how": tr("GATE_HUNT_HOW"),
 		"clears": int(summary.get("hunt_clear_count", 0)), "bonus": int(summary.get("hunt_level_bonus", 0)),
 		"bosses": [[tr("FACILITY_BOSS"), str(hunt.get("boss_id", "")), boss_lv]],
 		"materials": hunt.get("reward_table", {}).get("materials", []),
@@ -1259,7 +1259,7 @@ func _add_gate_cards(village_id: String, summary: Dictionary) -> void:
 	columns.add_child(hunt_card)
 
 	var bosses := []
-	var last_lv := boss_lv
+	var last_lv := int(summary.get("dungeon_level", 0))
 	var floors: Dictionary = dungeon.get("floors", {})
 	for n in range(1, int(summary.get("dungeon_max_floor", 7)) + 1):
 		var fdef: Dictionary = floors.get(str(n), {})
@@ -1269,7 +1269,7 @@ func _add_gate_cards(village_id: String, summary: Dictionary) -> void:
 		bosses.append([tr("GATE_FLOOR_BOSS") % n, str(fdef.get("boss_id", "")), last_lv])
 	var dungeon_card := _gate_card({
 		"art": UIStyle.blurred(GATE_DUNGEON_BG, GATE_DUNGEON_CROP), "kind": tr("COMMON_DUNGEON"),
-		"name": str(summary.get("dungeon_name", "")), "about": str(dungeon.get("blurb", "")), "how": tr("GATE_DUNGEON_HOW"), "bonus_text": tr("GATE_DUNGEON_LEVEL_BONUS"),
+		"name": str(summary.get("dungeon_name", "")), "about": str(dungeon.get("blurb", "")), "how": tr("GATE_DUNGEON_HOW"),
 		"clears": int(summary.get("dungeon_clear_count", 0)), "bonus": int(summary.get("dungeon_level_bonus", 0)),
 		"bosses": bosses, "materials": [],
 		"figures": [[tr("GATE_DEPTH"), tr("GATE_FLOORS") % int(summary.get("dungeon_max_floor", 7)), UIStyle.GOLD_BRIGHT], [tr("COMBAT_FINAL_BOSS"), "Lv.%d" % last_lv, GATE_BOSS_COLOR]],
@@ -1336,7 +1336,7 @@ func _gate_card(d: Dictionary, enter: Callable) -> PanelContainer:
 		boss_row.add_child(_quest_text(I18n.t(str(GameState.get_boss_def(b[1]).get("name", tr("FACILITY_BOSS")))), 14, GATE_BOSS_COLOR, true))
 		boss_row.add_child(_quest_text("Lv.%d" % int(b[2]), 14, UIStyle.TEXT, true))
 	if int(d.bonus) > 0:
-		info.add_child(_quest_text(str(d.bonus_text) % int(d.bonus), 14, Color(1.0, 0.77, 0.43), true))
+		info.add_child(_quest_text(tr("GATE_LEVEL_BONUS") % int(d.bonus), 14, Color(1.0, 0.77, 0.43), true))
 
 	## Only what the game really gives: drops missing from the item catalog have no name or icon.
 	var drops := []

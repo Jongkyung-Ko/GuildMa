@@ -10,8 +10,6 @@ signal continued
 
 ## Hunt drop ids that are not in the item catalog yet.
 const FALLBACK_NAMES := {
-	"hide_wolf": "RESULT_WOLF_HIDE",
-	"wood_oak": "RESULT_OAK_WOOD",
 	"hide_boar": "RESULT_BOAR_HIDE",
 	"cloth_linen": "RESULT_LINEN_CLOTH",
 	"ore_copper": "RESULT_COPPER_ORE",
