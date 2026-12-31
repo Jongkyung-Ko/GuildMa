@@ -16,7 +16,8 @@ void vertex() {
 void fragment() {
 	vec3 base = texture(TEXTURE, UV).rgb;
 	float falloff = 1.0 - smoothstep(0.35, 1.0, length((plate_pos - center) / radius));
-	// Brighten what is painted, then add a little light so dark villages still glow.
-	vec3 lit = base * (vec3(1.0) + warm * 0.55) + warm * 0.10;
+	// Lift dark and middle tones most, so night villages glow and white paper keeps its detail.
+	vec3 room = vec3(1.0) - base;
+	vec3 lit = base + warm * room * (base * 0.95 + 0.14);
 	COLOR = vec4(min(lit, vec3(1.0)), falloff * strength);
 }

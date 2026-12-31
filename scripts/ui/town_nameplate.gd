@@ -114,7 +114,8 @@ func _refresh() -> void:
 	_style.shadow_size = roundi(lerpf(3.0, 7.0, glow))
 	_style.shadow_offset = Vector2(0, lerpf(2.0, 5.0, glow))
 	_refresh_border()
-	var font := UIStyle.GOLD_BRIGHT.lerp(FONT_LIT, glow)
+	# Text flips quickly near the middle. At the same pace it would vanish into the plate.
+	var font := UIStyle.GOLD_BRIGHT.lerp(FONT_LIT, smoothstep(0.38, 0.52, glow))
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		add_theme_color_override(key, font)
 
