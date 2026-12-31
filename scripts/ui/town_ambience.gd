@@ -129,8 +129,8 @@ func _add_fountain() -> void:
 
 func launch_flock() -> void:
 	var to_right := randf() < 0.5
-	var from := Vector2(-40.0, randf_range(70.0, 330.0))
-	var to := Vector2(PLATE.x + 40.0, randf_range(70.0, 300.0))
+	var from := Vector2(-40.0, randf_range(65.0, 180.0))
+	var to := Vector2(PLATE.x + 40.0, randf_range(65.0, 180.0))
 	match randi() % 4:
 		0: # Climbs away over the walls.
 			to = Vector2(randf_range(700.0, 1250.0), -40.0)
