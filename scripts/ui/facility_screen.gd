@@ -784,9 +784,7 @@ func _build_mine() -> void:
 		frame.clip_contents = true
 		var frame_style := StyleBoxFlat.new()
 		frame_style.bg_color = Color(0.04, 0.05, 0.08, 1.0)
-		frame_style.border_color = UIStyle.GOLD
-		frame_style.set_border_width_all(2)
-		frame_style.set_corner_radius_all(6)
+		UIStyle.outline(frame_style)
 		frame_style.content_margin_left = 0
 		frame_style.content_margin_right = 0
 		frame_style.content_margin_top = 0
@@ -956,14 +954,10 @@ func _quest_card(q: Dictionary, here: String, max_clears: int) -> Control:
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var frame := StyleBoxFlat.new()
 	frame.bg_color = Color(0.055, 0.063, 0.11)
-	frame.border_color = UIStyle.GOLD
-	if active and not completed:
-		frame.border_color = UIStyle.GOLD_BRIGHT
-	elif maxed:
-		frame.border_color = Color(0.42, 0.4, 0.33)
-	frame.set_border_width_all(2)
-	frame.set_corner_radius_all(4)
-	frame.set_content_margin_all(2)
+	UIStyle.outline(frame, active and not completed)
+	if maxed:
+		frame.border_color = Color(0.42, 0.4, 0.33, 0.5)
+	frame.set_content_margin_all(UIStyle.outline_width())
 	card.add_theme_stylebox_override("panel", frame)
 
 	var art_path := str(q.get("card_art", q.get("background", "")))
@@ -1081,8 +1075,8 @@ func _quest_reward_bar(shown: Dictionary, here: String, clears: int, btn: Button
 	bar.name = "RewardBar"
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.15, 0.11, 0.04, 0.93)
-	style.border_color = UIStyle.GOLD
-	style.border_width_top = 2
+	style.border_color = Color(UIStyle.GOLD, 0.5)
+	style.border_width_top = UIStyle.outline_width()
 	style.content_margin_left = 12
 	style.content_margin_right = 8
 	style.content_margin_top = 6

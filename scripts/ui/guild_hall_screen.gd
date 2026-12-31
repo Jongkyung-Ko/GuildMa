@@ -1155,7 +1155,6 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 	panel_sb.content_margin_right = pad
 	panel_sb.content_margin_top = 8 if _dense else 10
 	panel_sb.content_margin_bottom = 8 if _dense else 10
-	panel_sb.set_border_width_all(3 if _dense else 2)
 	_formation_menu.add_theme_stylebox_override("panel", panel_sb)
 	var inset := 2.0
 	var menu_size := Vector2(maxf(nav_w - inset * 2.0, 72.0), rail_h)
