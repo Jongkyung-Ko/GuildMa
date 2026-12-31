@@ -1,9 +1,9 @@
 extends Control
 
 ## Town hub: premium environment art + facility hotspots.
-## The painted town_bg carries the buildings. Hovering lights up the painted building
-## (hit = pointer areas, glow = [center, radius], both on the 1280×720 plate). Only the infirmary has no painted
-## building, so it keeps its sprite.
+## The painted town_bg carries every building. Hovering lights up the painted building.
+## hit = pointer areas, label = nameplate center, glow = [center, radius], all on the 1280×720 plate.
+## tools/town_warehouse paints the warehouse into the plates.
 ## Facility nameplates stay visible and open the facility. Party duty status sits in a bottom bar.
 
 const I18n = preload("res://scripts/core/i18n.gd")
@@ -12,28 +12,27 @@ const BUILDINGS := [
 	{"id": "shop", "hit": [Rect2(125, 332, 210, 165)], "label": Vector2(220, 455), "glow": [Vector2(225, 410), Vector2(135, 115)]},
 	{"id": "inn", "hit": [Rect2(0, 370, 122, 130), Rect2(0, 500, 268, 138)], "label": Vector2(135, 545), "glow": [Vector2(115, 515), Vector2(165, 135)]},
 	{"id": "guild", "hit": [Rect2(440, 75, 250, 60), Rect2(335, 135, 410, 190)], "label": Vector2(578, 270), "glow": [Vector2(545, 190), Vector2(250, 185)]},
+	{"id": "warehouse", "hit": [Rect2(268, 228, 92, 104)], "label": Vector2(314, 313), "glow": [Vector2(313, 282), Vector2(90, 85)]},
 	{"id": "training", "hit": [Rect2(775, 180, 285, 125)], "label": Vector2(915, 265), "glow": [Vector2(915, 235), Vector2(185, 105)]},
-	{"id": "warehouse", "hit": [Rect2(1015, 215, 200, 205)], "label": Vector2(1110, 385), "glow": [Vector2(1125, 320), Vector2(145, 135)]},
+	{"id": "infirmary", "hit": [Rect2(1015, 215, 200, 205)], "label": Vector2(1110, 385), "glow": [Vector2(1125, 320), Vector2(145, 135)]},
 	{"id": "quest", "hit": [Rect2(820, 365, 115, 125)], "label": Vector2(878, 480), "glow": [Vector2(877, 428), Vector2(95, 90)]},
-	{"id": "infirmary", "tex": "res://assets/sprites/buildings/infirmary.png", "hit": [Rect2(697, 268, 124, 124)], "label": Vector2(758, 397), "glow": [Vector2(759, 330), Vector2(95, 85)]},
 	{"id": "gate", "hit": [Rect2(1015, 495, 230, 145)], "label": Vector2(1115, 575), "glow": [Vector2(1115, 560), Vector2(150, 125)]},
 ]
 
-## Stoneguard paints the same town smaller, so the buildings sit elsewhere on its plate.
+## These villages paint the town at another height or size. The other plates match Elderwood.
 const ART_FIT := {
-	"stoneguard": {"scale": Vector2(0.838, 0.86), "offset": Vector2(112, 68)},
+	"abyssgate": {"scale": Vector2(0.956, 0.951), "offset": Vector2(30, 58)},
+	"moonshadow": {"scale": Vector2(0.975, 0.931), "offset": Vector2(9, 75)},
+	"stoneguard": {"scale": Vector2(0.838, 0.867), "offset": Vector2(112, 64)},
 }
 
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 const NameplateScript = preload("res://scripts/ui/town_nameplate.gd")
 const GlowShader = preload("res://shaders/town_glow.gdshader")
-const AlphaCutoffShader = preload("res://shaders/alpha_cutoff.gdshader")
 const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 ## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
 const COMPACT_PARTY_MIN := 7
 const COMPACT_COLS := 6
-const SPRITE_IDLE := Color(1, 1, 1, 0.15)
-const SPRITE_LIT := Color(1.1, 1.05, 0.95, 0.92)
 ## How long a tapped nameplate stays lit before the facility opens.
 const TAP_LIGHT_TIME := 0.1
 const MARQUEE_SPEED := 30.0
@@ -126,7 +125,7 @@ func _build_world() -> void:
 		_add_building(world, b, fit)
 	# Nameplates come last, so a neighbour's building never takes their pointer.
 	for b in BUILDINGS:
-		_add_nameplate(world, b)
+		_add_nameplate(world, b, fit)
 
 	# Wider EXPAND viewports (landscape phones): center the design plate horizontally.
 	resized.connect(_center_town_world)
@@ -185,8 +184,7 @@ func _add_building(host: Node, b: Dictionary, fit: Dictionary) -> void:
 	var facility_id := str(b["id"])
 	var areas: Array[Rect2] = []
 	for r: Rect2 in b["hit"]:
-		# A building with its own sprite is not part of the painting.
-		areas.append(r if b.has("tex") else Rect2(r.position * fit["scale"] + fit["offset"], r.size * fit["scale"]))
+		areas.append(Rect2(r.position * fit["scale"] + fit["offset"], r.size * fit["scale"]))
 	var bounds := areas[0]
 	for r in areas:
 		bounds = bounds.merge(r)
@@ -196,21 +194,6 @@ func _add_building(host: Node, b: Dictionary, fit: Dictionary) -> void:
 	root.size = bounds.size
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(root)
-
-	if b.has("tex"):
-		var sprite := TextureRect.new()
-		sprite.name = "Sprite"
-		sprite.texture = load(b["tex"])
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		sprite.size = bounds.size
-		var mat := ShaderMaterial.new()
-		mat.shader = AlphaCutoffShader
-		sprite.material = mat
-		sprite.modulate = SPRITE_IDLE
-		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(sprite)
 
 	for r in areas:
 		var btn := Button.new()
@@ -223,7 +206,7 @@ func _add_building(host: Node, b: Dictionary, fit: Dictionary) -> void:
 		_connect_area(btn, facility_id)
 
 
-func _add_nameplate(host: Node, b: Dictionary) -> void:
+func _add_nameplate(host: Node, b: Dictionary, fit: Dictionary) -> void:
 	var facility_id := str(b["id"])
 	var tag := NameplateScript.new()
 	tag.name = "Nameplate_%s" % facility_id
@@ -231,7 +214,7 @@ func _add_nameplate(host: Node, b: Dictionary) -> void:
 	tag.z_index = 8
 	host.add_child(tag)
 	tag.set_meta("facility_id", facility_id)
-	tag.set_meta("label_center", b.get("label", Vector2.ZERO))
+	tag.set_meta("label_center", b["label"] * fit["scale"] + fit["offset"])
 	_nameplates[facility_id] = tag
 	tag.glow_changed.connect(_light_building.bind(facility_id))
 	_connect_area(tag, facility_id)
@@ -259,9 +242,6 @@ func _light_building(amount: float, facility_id: String) -> void:
 	var glow := get_node("TownWorld/Glow_%s" % facility_id) as TextureRect
 	glow.visible = amount > 0.0
 	(glow.material as ShaderMaterial).set_shader_parameter("strength", amount)
-	var sprite := get_node_or_null("TownWorld/Hotspot_%s/Sprite" % facility_id) as TextureRect
-	if sprite:
-		sprite.modulate = SPRITE_IDLE.lerp(SPRITE_LIT, amount)
 
 
 func _enter_facility(facility_id: String) -> void:

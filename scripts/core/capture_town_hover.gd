@@ -6,11 +6,13 @@ extends SceneTree
 const SIZES := [Vector2i(1366, 768), Vector2i(844, 390)]
 ## Points on each painted building, read off the art (1280×720 plate) and away from its nameplate.
 const ON_BUILDING := {
-	"elderwood": {"blacksmith": Vector2(225, 235), "shop": Vector2(200, 360), "inn": Vector2(60, 430), "guild": Vector2(400, 200), "training": Vector2(860, 250), "warehouse": Vector2(1160, 270), "quest": Vector2(875, 420), "infirmary": Vector2(758, 340), "gate": Vector2(1050, 560)},
-	"stoneguard": {"blacksmith": Vector2(290, 270), "shop": Vector2(300, 400), "inn": Vector2(130, 450), "guild": Vector2(450, 230), "training": Vector2(860, 275), "warehouse": Vector2(1070, 310), "quest": Vector2(860, 430), "infirmary": Vector2(758, 340), "gate": Vector2(985, 580)},
+	"elderwood": {"blacksmith": Vector2(225, 235), "shop": Vector2(200, 360), "inn": Vector2(60, 430), "guild": Vector2(400, 200), "training": Vector2(860, 250), "warehouse": Vector2(320, 260), "quest": Vector2(875, 420), "infirmary": Vector2(1160, 270), "gate": Vector2(1050, 560)},
+	"abyssgate": {"blacksmith": Vector2(245, 285), "shop": Vector2(220, 400), "inn": Vector2(90, 470), "guild": Vector2(410, 250), "training": Vector2(820, 290), "warehouse": Vector2(345, 305), "quest": Vector2(865, 455), "infirmary": Vector2(1140, 310), "gate": Vector2(1045, 570)},
+	"moonshadow": {"blacksmith": Vector2(225, 290), "shop": Vector2(200, 410), "inn": Vector2(65, 480), "guild": Vector2(390, 270), "training": Vector2(830, 310), "warehouse": Vector2(315, 315), "quest": Vector2(865, 460), "infirmary": Vector2(1140, 340), "gate": Vector2(1045, 590)},
+	"stoneguard": {"blacksmith": Vector2(290, 270), "shop": Vector2(300, 400), "inn": Vector2(150, 440), "guild": Vector2(450, 230), "training": Vector2(850, 265), "warehouse": Vector2(385, 285), "quest": Vector2(860, 420), "infirmary": Vector2(1070, 310), "gate": Vector2(990, 580)},
 }
-## Open ground that used to open the warehouse and the quest board.
-const EMPTY_GROUND := [Vector2(1000, 450), Vector2(715, 520)]
+## Open ground that used to open the warehouse, the quest board and the infirmary.
+const EMPTY_GROUND := [Vector2(1000, 450), Vector2(715, 520), Vector2(758, 340)]
 const IDS := ["blacksmith", "shop", "inn", "guild", "training", "warehouse", "quest", "infirmary", "gate"]
 
 var _out := "/tmp/town-hover"
@@ -40,11 +42,12 @@ func _run() -> void:
 	root.size = SIZES[0]
 	DisplayServer.window_set_size(SIZES[0])
 	root.get_node("/root/UIStyle").call("_apply_display_adapt")
-	for village in ["frostheim", "abyssgate", "stoneguard"]:
+	for village in ["frostheim", "gravehall", "mistfall", "deadcrown", "demonfall", "abyssgate", "moonshadow", "stoneguard"]:
 		await _open_town(village)
-		_point_at(_plate("guild"))
+		await _shot("%s_idle" % village)
+		_point_at(_plate("warehouse"))
 		await _wait(0.4)
-		await _shot("%s_guild" % village)
+		await _shot("%s_warehouse" % village)
 		if ON_BUILDING.has(village):
 			await _check_buildings(village)
 	await _open_town("elderwood")
@@ -86,8 +89,8 @@ func _check_buildings(village: String) -> void:
 		await _wait(0.4)
 		for other: String in IDS:
 			_expect((_plate(other).get("glow") > 0.0) == (other == id), "%s: pointing at %s, checking %s" % [village, id, other])
-		if village == "stoneguard":
-			await _shot("stoneguard_on_%s" % id)
+		if village != "elderwood":
+			await _shot("%s_on_%s" % [village, id])
 			await _wait(0.1)
 	if village == "elderwood":
 		for spot: Vector2 in EMPTY_GROUND:
