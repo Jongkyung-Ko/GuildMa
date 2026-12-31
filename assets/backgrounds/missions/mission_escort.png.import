@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://eqo0s84rp4ae"
-path="res://.godot/imported/mission_escort.png-aca4fcdcd98cf3c0502075f083be65db.ctex"
+uid="uid://missionbgescort01"
+path="res://.godot/imported/mission_escort.png-missionrun01.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/backgrounds/missions/mission_escort.png"
-dest_files=["res://.godot/imported/mission_escort.png-aca4fcdcd98cf3c0502075f083be65db.ctex"]
+dest_files=["res://.godot/imported/mission_escort.png-missionrun01.ctex"]
 
 [params]
 

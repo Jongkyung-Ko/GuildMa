@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnrxahlxdolh5"
-path="res://.godot/imported/mission_wolf.png-f52e7f73cb383b1af3e9e587a2a0b53d.ctex"
+uid="uid://missionbgwolf01"
+path="res://.godot/imported/mission_wolf.png-missionrun01.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/backgrounds/missions/mission_wolf.png"
-dest_files=["res://.godot/imported/mission_wolf.png-f52e7f73cb383b1af3e9e587a2a0b53d.ctex"]
+dest_files=["res://.godot/imported/mission_wolf.png-missionrun01.ctex"]
 
 [params]
 
