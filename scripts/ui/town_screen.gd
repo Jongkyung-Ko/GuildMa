@@ -310,25 +310,25 @@ func _build_hud() -> void:
 
 	var map_btn := Button.new()
 	map_btn.text = "COMMON_WORLD_MAP"
-	UIStyle.apply_button(map_btn)
+	UIStyle.apply_slim_button(map_btn)
 	map_btn.pressed.connect(func(): SceneRouter.go_world_map())
 	row.add_child(map_btn)
 
 	var save_btn := Button.new()
 	save_btn.text = "COMMON_SAVE"
-	UIStyle.apply_button(save_btn)
+	UIStyle.apply_slim_button(save_btn)
 	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
 	row.add_child(save_btn)
 
 	var settings_btn := Button.new()
 	settings_btn.text = "COMMON_SETTINGS"
-	UIStyle.apply_button(settings_btn)
+	UIStyle.apply_slim_button(settings_btn)
 	settings_btn.pressed.connect(func(): SceneRouter.go_settings(false))
 	row.add_child(settings_btn)
 
 	var title_btn := Button.new()
 	title_btn.text = "TOWN_TITLE"
-	UIStyle.apply_button(title_btn)
+	UIStyle.apply_slim_button(title_btn)
 	title_btn.pressed.connect(func():
 		GameState.save_game()
 		GameState.is_playing = false
