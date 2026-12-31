@@ -765,12 +765,8 @@ func _make_item_btn(idx: int) -> Control:
 
 	var panel := Panel.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.08, 0.07, 0.1, 0.95)
-	psb.border_color = PANEL_EDGE
-	psb.set_border_width_all(1)
-	psb.set_corner_radius_all(6)
-	panel.add_theme_stylebox_override("panel", psb)
+	panel.name = "Back"
+	panel.add_theme_stylebox_override("panel", _item_back(false))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host_row.add_child(panel)
 
@@ -803,17 +799,70 @@ func _make_item_btn(idx: int) -> Control:
 	host_row.add_child(count_lbl)
 	host_row.tooltip_text = str(it.get("name", ""))
 
+	var flash := Panel.new()
+	flash.name = "Flash"
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var light := StyleBoxFlat.new()
+	light.bg_color = Color(1.0, 0.95, 0.72)
+	light.set_corner_radius_all(6)
+	flash.add_theme_stylebox_override("panel", light)
+	flash.modulate.a = 0.0
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host_row.add_child(flash)
+	host_row.move_child(flash, 1) ## Behind the icon, so the item stays readable while it blinks.
+
 	var hit := Button.new()
 	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hit.flat = true
 	hit.focus_mode = Control.FOCUS_NONE
 	hit.modulate = Color(1, 1, 1, 0.01)
+	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	hit.pressed.connect(func(): _on_item_clicked(idx))
+	hit.gui_input.connect(func(event: InputEvent):
+		## A touch also arrives as mouse motion; a finger must not leave the light on.
+		if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
+			_light_item(host_row, true))
+	hit.mouse_exited.connect(func(): _light_item(host_row, false))
 	host_row.add_child(hit)
 
 	_item_btns.append(host_row)
 	_refresh_item_btn(idx)
 	return host_row
+
+
+func _item_back(lit: bool) -> StyleBoxFlat:
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.33, 0.36, 0.47, 1.0) if lit else Color(0.08, 0.07, 0.1, 0.95)
+	back.border_color = COL_GOLD if lit else PANEL_EDGE
+	back.set_border_width_all(2 if lit else 1)
+	back.set_corner_radius_all(6)
+	return back
+
+
+func _light_item(row: Control, lit: bool) -> void:
+	if bool(row.get_meta("lit", false)) == lit:
+		return
+	row.set_meta("lit", lit)
+	(row.get_node("Back") as Panel).add_theme_stylebox_override("panel", _item_back(lit))
+
+
+## Two quick blinks on the item that was used. The last one of a kind leaves after its blinks.
+func _flash_item(idx: int) -> void:
+	var row: Control = _item_btns[idx]
+	var flash: Control = row.get_node("Flash")
+	var old: Tween = row.get_meta("flash") if row.has_meta("flash") else null
+	if old != null:
+		old.kill()
+	flash.modulate.a = 0.0
+	var tween := row.create_tween()
+	row.set_meta("flash", tween)
+	for peak in [1.0, 0.75]:
+		tween.tween_property(flash, "modulate:a", peak, 0.06)
+		tween.tween_property(flash, "modulate:a", 0.0, 0.18)
+	tween.tween_callback(func():
+		row.remove_meta("flash")
+		_refresh_item_btn(idx))
+	_refresh_item_btn(idx)
 
 
 func _right_local(r: Rect2) -> Rect2:
@@ -1606,7 +1655,7 @@ func _refresh_item_btn(idx: int) -> void:
 	var it: Dictionary = items[idx]
 	var count_lbl: Label = row.find_child("Count", true, false) as Label
 	var left := int(it.get("count", 0))
-	row.visible = left > 0
+	row.visible = left > 0 or row.has_meta("flash")
 	if count_lbl:
 		count_lbl.text = "×%d" % left
 	var icon: CanvasItem = row.find_child("Icon", true, false) as CanvasItem
@@ -1684,7 +1733,7 @@ func _on_item_clicked(idx: int) -> void:
 		else:
 			it["count"] = maxi(0, count - 1)
 		items[idx] = it
-		_refresh_item_btn(idx)
+		_flash_item(idx)
 		toast.call(str(res.get("message", tr("SIEGE_USED") % I18n.a(str(it.get("name", ""))))))
 		return
 	if bool(it.get("inventory", false)) and GameState != null:
@@ -1695,7 +1744,7 @@ func _on_item_clicked(idx: int) -> void:
 	else:
 		it["count"] = count - 1
 	items[idx] = it
-	_refresh_item_btn(idx)
+	_flash_item(idx)
 	toast.call(tr("SIEGE_USED_1_LEFT") % I18n.a([str(it.get("name", "")), int(it.get("count", 0))]))
 
 
