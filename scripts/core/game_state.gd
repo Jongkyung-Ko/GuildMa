@@ -5333,6 +5333,18 @@ func castle_owner_display_name(castle_id: String) -> String:
 	return gname if gname != "" else tr("GAME_AI_GARRISON_GUILD")
 
 
+## Sum of personal CP over the guild holding the castle, its lord included.
+func castle_guild_total_cp(castle_id: String) -> int:
+	var roster: Array = members
+	if not player_owns_castle(castle_id):
+		roster = get_occupying_members(castle_id)
+		roster.append(get_occupying_lord(castle_id))
+	var total := 0
+	for m in roster:
+		total += get_member_combat_power_value(m)
+	return total
+
+
 func capture_castle(castle_id: String) -> void:
 	## Siege victory: the castle now belongs to the player guild and taxes its three villages.
 	if castle_id == "":
