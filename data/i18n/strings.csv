@@ -1120,6 +1120,9 @@ SIEGE_YOU_LEFT_THE_SIEGE,공성전에서 철수했습니다.,You left the siege.
 SIEGE_COULDNT_OPEN_SETTINGS,설정을 열 수 없습니다.,Couldn't open settings.,无法打开设置。
 SIEGE_PICK_A_GATE_AND_PLACE_UP,성문을 고르고 길드원을 최대 10명까지 배치하세요.,Pick a gate and place up to 10 members.,请选择城门并布置最多10名成员。
 SIEGE_DEPLOY_ZONE,투입 지역: %s,Deploy zone: %s,投入区域: %s
+SIEGE_BAR_RESERVES,예비 병력,Reserves,预备兵力
+SIEGE_BAR_DEPLOY_ZONE,투입 지역 선택,Deploy zone,投入区域
+SIEGE_BAR_DEPLOY,병력 투입,Deploy,投入兵力
 SIEGE_YOU_CAN_GO_TO_THE_CENTRAL,성문을 연 뒤에 중앙 탑으로 갈 수 있습니다.,You can go to the central tower after opening a gate.,打开城门后才能前往中央塔。
 SIEGE_LORD_APPEARS_AT,"군주 %s, %s에 나타남",Lord %s appears at %s,领主 %s 出现在 %s
 SIEGE_ATTACK_UP,공격력 증가,Attack Up,攻击力提升

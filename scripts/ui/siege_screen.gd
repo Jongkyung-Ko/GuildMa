@@ -27,6 +27,19 @@ const RIGHT_W := 356.0
 const MAIN_H := 776.0
 const MAP_MESSAGE_H := 30.0
 
+## Bottom bar: one row of equally tall boxes, centred in the bar.
+const BAR_H := 52.0
+const BAR_Y := TOP_H + MAIN_H + 1.0 + (BOTTOM_H - BAR_H) * 0.5
+const BAR_GAP := 8.0
+const BAR_RESERVE := Rect2(13, BAR_Y, 332, BAR_H) ## Same edges as the cards of the left panel.
+const BAR_ZONE := Rect2(353, BAR_Y, 264, BAR_H)
+const BAR_JOBS_X := 625.0
+const BAR_JOB_W := 134.0
+const BAR_START := Rect2(1194, BAR_Y, 218, BAR_H)
+const BAR_DEPLOY := Rect2(1420, BAR_Y, 218, BAR_H) ## Ends with the buttons of the right panel.
+const BAR_ICON := "res://assets/icons/siege/bar_%s.png"
+const JOB_KEYS := {"tank": "COMMON_TANK", "dps": "COMMON_DPS", "healer": "COMMON_HEALER", "mage": "COMMON_MAGE"}
+
 ## zoom 1.0 → viewport shows ~1/16 of plate (1072×776 of 4288×3104).
 ## zoom 0.25 → entire plate fits the center view; higher = closer.
 const ZOOM_MIN := 0.25
@@ -401,7 +414,7 @@ func _build_ui() -> void:
 	_map_plate_tex = _build_world_map_plate()
 	_build_center_viewport()
 
-	# Keep top/bottom chrome from attached UI ref (design locked).
+	# Keep the top chrome from the attached UI ref (design locked). The bottom bar is drawn here.
 	# Left/right are interactive panels at the same package rects.
 	var ui_img := _load_image_file(UI_REF_PATH)
 	if ui_img != null:
@@ -410,10 +423,9 @@ func _build_ui() -> void:
 		if ui_img.get_format() != Image.FORMAT_RGBA8:
 			ui_img.convert(Image.FORMAT_RGBA8)
 		_place_crop(ui_img, "TopInfoBar", Rect2i(0, 0, int(DESIGN.x), int(TOP_H)), Vector2(0, 0))
-		_place_crop(ui_img, "BottomReserveBar", Rect2i(0, int(TOP_H + MAIN_H), int(DESIGN.x), int(BOTTOM_H)), Vector2(0, TOP_H + MAIN_H))
 	else:
 		_add_marker("TopInfoBar", Vector2(0, 0), Vector2(DESIGN.x, TOP_H))
-		_add_marker("BottomReserveBar", Vector2(0, TOP_H + MAIN_H), Vector2(DESIGN.x, BOTTOM_H))
+	_build_bottom_bar()
 
 	_side_panels = SidePanelsScript.new()
 	_side_panels.setup(
@@ -658,20 +670,6 @@ func _refresh_zoom_controls() -> void:
 func _build_hotspots() -> void:
 	_add_hotspot(Rect2(1592, 12, 44, 40), "SettingsHotspot", _open_siege_menu)
 	_build_retreat_button()
-	_add_hotspot(Rect2(12, 852, 140, 56), "BackHotspot", _leave_to_map)
-	_add_hotspot(Rect2(1420, 852, 210, 56), "DeployHotspot", _open_deploy)
-	_start_btn = Button.new()
-	_start_btn.name = "StartBattleButton"
-	_start_btn.text = "COMMON_START_BATTLE"
-	_start_btn.position = Vector2(1174, 856)
-	_start_btn.size = Vector2(184, 48)
-	_start_btn.focus_mode = Control.FOCUS_NONE
-	UIStyle.apply_button(_start_btn)
-	UIStyle.apply_font(_start_btn, 16)
-	_start_btn.pressed.connect(_begin_combat)
-	_start_btn.z_index = 30
-	_design.add_child(_start_btn)
-
 	_status_toast = Label.new()
 	_status_toast.position = Vector2(LEFT_W + 10, TOP_H + MAIN_H - MAP_MESSAGE_H + 2)
 	_status_toast.size = Vector2(CENTER_W - 322, MAP_MESSAGE_H - 4)
@@ -1671,105 +1669,171 @@ func _open_deploy() -> void:
 		_toast(tr("SIEGE_PICK_A_GATE_AND_PLACE_UP"))
 
 
+## Bar behind the bottom controls. Every control in it has the same height and gap.
+func _build_bottom_bar() -> void:
+	var bar := Panel.new()
+	bar.name = "BottomReserveBar"
+	bar.position = Vector2(0, TOP_H + MAIN_H)
+	bar.size = Vector2(DESIGN.x, BOTTOM_H)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.043, 0.059, 0.082)
+	back.border_color = Color(UIStyle.GOLD, 0.75)
+	back.border_width_top = 2
+	bar.add_theme_stylebox_override("panel", back)
+	_design.add_child(bar)
+
+
 func _build_bottom_live() -> void:
-	## Overlay live values on the locked bottom chrome without moving icons.
-	_bottom_reserve = _make_bottom_label(Rect2(195, 864, 100, 35), "0 / 50", Color(1.0, 0.86, 0.35))
+	## Reserves under the left panel, then gate choice, jobs at that gate, start and deploy.
+	_bottom_box(BAR_RESERVE)
+	_bottom_icon("reserve", BAR_RESERVE, 14.0, 42.0)
+	_bottom_text("SIEGE_BAR_RESERVES", Rect2(BAR_RESERVE.position.x + 68, BAR_Y, 130, BAR_H), 20)
+	_bottom_reserve = _bottom_text("0 / 50", Rect2(BAR_RESERVE.end.x - 122, BAR_Y, 108, BAR_H), 22, UIStyle.GOLD_BRIGHT)
+	_bottom_reserve.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	_bottom_box(BAR_ZONE)
+	_bottom_text("SIEGE_BAR_DEPLOY_ZONE", Rect2(BAR_ZONE.position.x + 12, BAR_Y, 112, BAR_H), 17)
 	_bottom_gate = OptionButton.new()
 	_bottom_gate.name = "BottomGateSelect"
-	_bottom_gate.position = Vector2(472, 862)
-	_bottom_gate.size = Vector2(108, 38)
 	_bottom_gate.focus_mode = Control.FOCUS_NONE
-	_bottom_gate.z_index = 28
 	for g in ["서문", "중문", "동문"]:
 		_bottom_gate.add_item(ZonesForMembers.name_key(g))
 	_bottom_gate.selected = 0
 	_style_bottom_option(_bottom_gate)
 	_bottom_gate.item_selected.connect(_on_bottom_gate_selected)
 	_design.add_child(_bottom_gate)
-	# Keep baked icon + job name art; only patch the trailing digit inside each badge.
-	# Inset from the right border so counts stay inside the chrome frame.
-	_bottom_jobs = {
-		"tank": _make_bottom_digit(Rect2(700, 866, 26, 30), "0"),
-		"dps": _make_bottom_digit(Rect2(842, 866, 26, 30), "0"),
-		"healer": _make_bottom_digit(Rect2(984, 866, 26, 30), "0"),
-		"mage": _make_bottom_digit(Rect2(1128, 866, 26, 30), "0"),
-	}
+	_bottom_gate.position = Vector2(BAR_ZONE.end.x - 135, BAR_Y + 7)
+	_bottom_gate.size = Vector2(128, BAR_H - 14)
+
+	_bottom_jobs = {}
+	var jobs := ["tank", "dps", "healer", "mage"]
+	for i in jobs.size():
+		var box := Rect2(BAR_JOBS_X + i * (BAR_JOB_W + BAR_GAP), BAR_Y, BAR_JOB_W, BAR_H)
+		_bottom_box(box)
+		_bottom_icon(jobs[i], box, 8.0, 32.0)
+		_bottom_text(JOB_KEYS[jobs[i]], Rect2(box.position.x + 45, BAR_Y, 58, BAR_H), 17)
+		_bottom_jobs[jobs[i]] = _bottom_count(Rect2(box.end.x - 34, BAR_Y + 11, 28, 30))
+
+	_start_btn = _bottom_button("StartBattleButton", "COMMON_START_BATTLE", BAR_START, _begin_combat)
+	var deploy := _bottom_button("DeployButton", "", BAR_DEPLOY, _open_deploy)
+	_paint_deploy_button(deploy)
 	_refresh_bottom_live()
 
 
-func _make_bottom_label(rect: Rect2, text: String, color: Color) -> Label:
-	var cover := ColorRect.new()
-	cover.position = rect.position
-	cover.size = rect.size
-	cover.color = Color(0.055, 0.078, 0.11, 1.0)
-	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cover.z_index = 27
-	_design.add_child(cover)
-	var lab := Label.new()
-	lab.text = text
+func _bottom_box(rect: Rect2) -> void:
+	var box := Panel.new()
+	box.position = rect.position
+	box.size = rect.size
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color(0.078, 0.106, 0.145)
+	look.border_color = Color(0.55, 0.6, 0.7, 0.45)
+	look.set_border_width_all(1)
+	look.set_corner_radius_all(6)
+	box.add_theme_stylebox_override("panel", look)
+	_design.add_child(box)
+
+
+func _bottom_icon(id: String, box: Rect2, inset: float, side: float) -> void:
+	var icon := TextureRect.new()
+	icon.texture = load(BAR_ICON % id)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_design.add_child(icon)
+	icon.position = box.position + Vector2(inset, (box.size.y - side) * 0.5)
+	icon.size = Vector2(side, side)
+
+
+func _bottom_text(text: String, rect: Rect2, font_size: int, color: Color = UIStyle.TEXT) -> Label:
+	var lab := UIStyle.label(text, font_size, color)
+	## Thin Korean strokes drop out when a phone shrinks the bar.
+	lab.add_theme_font_override("font", UIStyle.ui_font_bold)
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_design.add_child(lab)
 	lab.position = rect.position
 	lab.size = rect.size
-	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lab.add_theme_color_override("font_color", color)
-	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	lab.add_theme_constant_override("outline_size", 3)
-	UIStyle.apply_font(lab, 16)
-	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lab.z_index = 28
-	_design.add_child(lab)
 	return lab
 
 
-func _make_bottom_digit(rect: Rect2, text: String) -> Label:
-	## Tiny cover over the baked count only — job name/icon stay from the chrome image.
+func _bottom_count(rect: Rect2) -> Label:
 	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_design.add_child(holder)
 	holder.position = rect.position
 	holder.size = rect.size
-	holder.custom_minimum_size = rect.size
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.z_index = 27
-	_design.add_child(holder)
-	var cover := ColorRect.new()
-	cover.position = Vector2.ZERO
-	cover.size = rect.size
-	cover.color = Color(0.07, 0.10, 0.12, 1.0)
-	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(cover)
-	var lab := Label.new()
-	lab.text = text
-	lab.position = Vector2.ZERO
-	lab.size = rect.size
-	lab.custom_minimum_size = rect.size
+	var lab := UIStyle.number_label("0", 20, UIStyle.TEXT)
+	lab.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lab.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1.0))
-	lab.add_theme_constant_override("outline_size", 2)
-	lab.add_theme_font_size_override("font_size", 14)
-	UIStyle.apply_font(lab, 14)
 	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lab.z_index = 1
 	holder.add_child(lab)
 	lab.set_meta("digit_holder", holder)
 	return lab
 
 
+func _bottom_button(node_name: String, text: String, rect: Rect2, cb: Callable) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	UIStyle.apply_button(b)
+	UIStyle.apply_font(b, 20)
+	b.pressed.connect(cb)
+	_design.add_child(b)
+	b.position = rect.position
+	b.size = rect.size
+	return b
+
+
+## Gold, as on the painted layout: the first thing to press before the battle.
+func _paint_deploy_button(b: Button) -> void:
+	for state in ["normal", "hover", "pressed"]:
+		var look := UIStyle.button_normal()
+		look.bg_color = {"normal": Color(0.93, 0.70, 0.17), "hover": Color(1.0, 0.82, 0.32), "pressed": Color(0.78, 0.56, 0.12)}[state]
+		look.border_color = Color(1.0, 0.90, 0.55)
+		b.add_theme_stylebox_override(state, look)
+	## A button pins its own icon to the edge, so icon and text are centred as one group.
+	var ink := Color(0.13, 0.09, 0.03)
+	var middle := CenterContainer.new()
+	middle.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(middle)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.add_child(row)
+	var icon := TextureRect.new()
+	icon.texture = load(BAR_ICON % "reserve")
+	icon.custom_minimum_size = Vector2(34, 34)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.modulate = ink
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	var text := UIStyle.label("SIEGE_BAR_DEPLOY", 20, ink)
+	text.add_theme_font_override("font", UIStyle.ui_font_bold)
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(text)
+
+
 func _style_bottom_option(opt: OptionButton) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.13, 1.0)
-	sb.border_color = Color(0.55, 0.6, 0.7, 0.7)
-	## The underlying bar already draws the selector border.
-	sb.set_border_width_all(0)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	opt.add_theme_stylebox_override("normal", sb)
-	opt.add_theme_stylebox_override("hover", sb)
-	opt.add_theme_stylebox_override("pressed", sb)
+	for state in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.043, 0.059, 0.082) if state == "normal" else Color(0.12, 0.17, 0.23)
+		sb.border_color = Color(0.55, 0.6, 0.7, 0.7) if state == "normal" else UIStyle.GOLD_BRIGHT
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 6
+		opt.add_theme_stylebox_override(state, sb)
+	opt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	opt.add_theme_color_override("font_color", Color(0.7, 0.88, 1.0))
 	opt.add_theme_color_override("font_hover_color", Color(0.85, 0.94, 1.0))
-	UIStyle.apply_font(opt, 15)
+	UIStyle.apply_font(opt, 17)
 
 
 func _on_bottom_gate_selected(idx: int) -> void:
