@@ -869,6 +869,12 @@ DUTY_REWARDS,획득 보상,Rewards,获得奖励
 DUTY_REWARD_GOLD,골드,Gold,金币
 DUTY_REWARD_FAME,명성,Fame,声望
 DUTY_INJURED,부상,Injured,受伤
+DUTY_TIME_LEFT,남은 시간,Time left,剩余时间
+DUTY_FINISH_AT,완료 예정,Finishes,预计完成
+DUTY_SUCCESS_CHANCE,성공 확률,Success chance,成功率
+DUTY_AVERAGE_LEVEL,평균 레벨,Average level,平均等级
+DUTY_PROGRESS,진행,Progress,进度
+DUTY_HEALTHY,정상,Healthy,正常
 DUTY_NO_MEMBER_RESULTS,파티원 결과가 없습니다.,No member results.,没有队员结果。
 DUTY_NO_ITEMS,획득한 아이템이 없습니다,No items gained,没有获得道具
 DUTY_LEVEL_UP,레벨 업,Level Up,升级
