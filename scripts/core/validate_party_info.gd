@@ -71,15 +71,14 @@ func _run() -> void:
 	var high := 0.0
 	for i in 60:
 		await _wait(0.05)
-		var green: float = (_cell(busy).get_theme_stylebox("normal") as StyleBoxFlat).bg_color.g
-		if green < low:
-			low = green
-			if i > 5:
-				await _shot("blink_low")
-		if green > high:
-			high = green
-			if i > 5:
-				await _shot("blink_high")
+		low = minf(low, _green(busy))
+		high = maxf(high, _green(busy))
+	for shot in ["blink_low", "blink_high"]:
+		for i in 200:
+			await process_frame
+			if absf(_green(busy) - (low if shot == "blink_low" else high)) < 0.012:
+				break
+		await _shot(shot)
 	_check(high - low > 0.15, "unread result blinks (%.2f–%.2f)" % [low, high])
 	(_cell(busy) as Button).pressed.emit()
 	await _wait(0.3)
@@ -99,6 +98,10 @@ func _run() -> void:
 		await _shot("popup_training")
 	print("=== PARTY INFO: %s ===" % ("PASS" if _fails == 0 else "%d FAILED" % _fails))
 	quit(mini(_fails, 1))
+
+
+func _green(pid: String) -> float:
+	return (_cell(pid).get_theme_stylebox("normal") as StyleBoxFlat).bg_color.g
 
 
 func _cell(pid: String) -> Control:
