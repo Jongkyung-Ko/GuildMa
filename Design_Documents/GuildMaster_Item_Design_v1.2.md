@@ -910,6 +910,20 @@ AI봇 아이콘은 해당 캐릭터 시트를, 골렘·고블린·마왕·괴수
 | `leather_scrap` | 가죽 조각 | 수선·방어구 제작 (강화·함입 X) |
 | `hide_wolf` | 늑대 가죽 | 판매 전용 (상점 구매 X) |
 | `wood_oak` | 참나무 목재 | 판매 전용 (상점 구매 X) |
+| `hide_boar` | 멧돼지 가죽 | 판매 전용 (상점 구매 X) |
+| `cloth_linen` | 리넨 천 | 판매 전용 (상점 구매 X) |
+| `cloth_silk` | 비단 천 | 판매 전용 (상점 구매 X) |
+| `ore_copper` | 구리 광석 | 판매 전용 (상점 구매 X) |
+| `ore_silver` | 은 광석 | 판매 전용 (상점 구매 X) |
+| `ore_gold` | 금 광석 | 판매 전용 (상점 구매 X) |
+| `part_nail` | 못 | 판매 전용 (상점 구매 X) |
+| `part_gear` | 톱니바퀴 | 판매 전용 (상점 구매 X) |
+| `part_core` | 마력 핵 | 판매 전용 (상점 구매 X) |
+| `thread_sinew` | 힘줄 | 판매 전용 (상점 구매 X) |
+| `special_old_map` | 낡은 지도 | 판매 전용 (상점 구매 X) |
+| `special_guild_token` | 길드 증표 | 판매 전용 (상점 구매 X) |
+| `special_dungeon_key` | 던전 열쇠 | 판매 전용 (상점 구매 X) |
+| `special_seal_royal` | 왕실 인장 | 판매 전용 (상점 구매 X) |
 
 **드롭 참조만 있고 카탈로그 미등록 → 함입/재료 등록 대상**
 
@@ -920,13 +934,9 @@ AI봇 아이콘은 해당 캐릭터 시트를, 골렘·고블린·마왕·괴수
 | `crystal_light` | 성광 결정 | 특수석 |
 | `crystal_nature` | 자연 결정 | 특수석 |
 | `ITM_MAT_CRY_001` / `magic_crystal` | 마력 수정 | 특수석 (마나계) |
-| `ore_copper` / `ore_silver` / `ore_gold` | 구리·은·금 광석 | 강화·제작 소모 |
-| `hide_*` / `cloth_*` | 가죽·천 | 제작·수선 |
-| `part_core` / `part_gear` / `part_nail` | 부품 | 슬롯 확장·기계형 특수 |
 | `powder_grind` | 연마 가루 | 재함입 시 회수율 / 성공 보조 |
 | `special_memory_shard` | 기억 파편 | 희귀 특수석 |
 | `special_blessing` | 축복 | 보호 촉매 (`ITM_ENH_PRT_*`) |
-| `special_seal_royal` 등 | 인장·열쇠·지도 | 퀘스트/컨텐츠 (함입 X) |
 
 아이콘은 `fire_crystal`, `magic_crystal`, `enhance_stone`, 광석류가 존재한다. 빙·암·성·자연 결정 아이콘은 후속 제작한다.
 

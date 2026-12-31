@@ -8,21 +8,6 @@ const I18n = preload("res://scripts/core/i18n.gd")
 signal continued
 
 
-## Hunt drop ids that are not in the item catalog yet.
-const FALLBACK_NAMES := {
-	"hide_boar": "RESULT_BOAR_HIDE",
-	"cloth_linen": "RESULT_LINEN_CLOTH",
-	"ore_copper": "RESULT_COPPER_ORE",
-	"part_nail": "RESULT_NAIL",
-	"crystal_nature": "RESULT_NATURE_CRYSTAL",
-	"crystal_shadow": "RESULT_SHADOW_CRYSTAL",
-	"powder_grind": "RESULT_GRINDING_POWDER",
-	"thread_sinew": "RESULT_SINEW",
-	"part_core": "RESULT_MANA_CORE",
-	"special_memory_shard": "RESULT_MEMORY_SHARD",
-	"crystal_light": "RESULT_LIGHT_CRYSTAL",
-}
-
 var _subtitle: Label
 var _gold: Label
 var _exp: Label
@@ -195,7 +180,7 @@ func _item_name(item_id: String) -> String:
 			var named := str(it.get("name", ""))
 			if named != "":
 				return named
-	return str(FALLBACK_NAMES.get(item_id, item_id))
+	return item_id
 
 
 func _fill_party(members) -> void:

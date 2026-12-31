@@ -1506,6 +1506,34 @@ MP를 꽤 회복한다.,MP를 꽤 회복한다.,Restores a good amount of MP.,�
 숲 늑대의 두툼한 가죽. 상점에 팔 수 있다.,숲 늑대의 두툼한 가죽. 상점에 팔 수 있다.,Thick hide of a forest wolf. Sell it at the shop.,森林狼的厚皮。可在商店出售。
 참나무 목재,참나무 목재,Oak Wood,橡木
 단단한 참나무 통나무. 상점에 팔 수 있다.,단단한 참나무 통나무. 상점에 팔 수 있다.,Solid oak logs. Sell them at the shop.,坚硬的橡木。可在商店出售。
+멧돼지 가죽,멧돼지 가죽,Boar Hide,野猪皮
+뻣뻣한 털이 남은 멧돼지 가죽. 상점에 팔 수 있다.,뻣뻣한 털이 남은 멧돼지 가죽. 상점에 팔 수 있다.,Boar hide with stiff bristles. Can be sold at the shop.,带着硬毛的野猪皮。可在商店出售。
+리넨 천,리넨 천,Linen Cloth,亚麻布
+거칠지만 튼튼한 리넨 천. 상점에 팔 수 있다.,거칠지만 튼튼한 리넨 천. 상점에 팔 수 있다.,Rough but sturdy linen. Can be sold at the shop.,粗糙但结实的亚麻布。可在商店出售。
+비단 천,비단 천,Silk Cloth,丝布
+부드럽게 빛나는 비단 천. 상점에 팔 수 있다.,부드럽게 빛나는 비단 천. 상점에 팔 수 있다.,"Soft, shining silk. Can be sold at the shop.",柔软发光的丝布。可在商店出售。
+구리 광석,구리 광석,Copper Ore,铜矿石
+붉은 구리가 섞인 광석. 상점에 팔 수 있다.,붉은 구리가 섞인 광석. 상점에 팔 수 있다.,Ore streaked with red copper. Can be sold at the shop.,含有红铜的矿石。可在商店出售。
+은 광석,은 광석,Silver Ore,银矿石
+은맥이 흐르는 광석. 상점에 팔 수 있다.,은맥이 흐르는 광석. 상점에 팔 수 있다.,Ore with veins of silver. Can be sold at the shop.,含有银脉的矿石。可在商店出售。
+금 광석,금 광석,Gold Ore,金矿石
+금맥이 빛나는 귀한 광석. 상점에 팔 수 있다.,금맥이 빛나는 귀한 광석. 상점에 팔 수 있다.,Precious ore with shining veins of gold. Can be sold at the shop.,闪着金脉的稀有矿石。可在商店出售。
+못,못,Nail,钉子
+녹이 조금 슨 쇠못. 상점에 팔 수 있다.,녹이 조금 슨 쇠못. 상점에 팔 수 있다.,Iron nails with a little rust. Can be sold at the shop.,有些生锈的铁钉。可在商店出售。
+톱니바퀴,톱니바퀴,Gear,齿轮
+골렘의 몸에서 나온 황동 톱니바퀴. 상점에 팔 수 있다.,골렘의 몸에서 나온 황동 톱니바퀴. 상점에 팔 수 있다.,A brass gear from a golem. Can be sold at the shop.,来自魔像的黄铜齿轮。可在商店出售。
+마력 핵,마력 핵,Mana Core,魔力核心
+푸른 마력이 맴도는 핵. 상점에 팔 수 있다.,푸른 마력이 맴도는 핵. 상점에 팔 수 있다.,A core swirling with blue mana. Can be sold at the shop.,蓝色魔力环绕的核心。可在商店出售。
+힘줄,힘줄,Sinew,筋腱
+질기게 말린 짐승의 힘줄. 상점에 팔 수 있다.,질기게 말린 짐승의 힘줄. 상점에 팔 수 있다.,Tough dried beast sinew. Can be sold at the shop.,风干的坚韧兽筋。可在商店出售。
+낡은 지도,낡은 지도,Old Map,旧地图
+어디인지 알 수 없는 낡은 지도. 상점에 팔 수 있다.,어디인지 알 수 없는 낡은 지도. 상점에 팔 수 있다.,A worn map of an unknown place. Can be sold at the shop.,不知何处的旧地图。可在商店出售。
+길드 증표,길드 증표,Guild Token,公会证章
+옛 길드의 문양이 새겨진 증표. 상점에 팔 수 있다.,옛 길드의 문양이 새겨진 증표. 상점에 팔 수 있다.,A token with the mark of an old guild. Can be sold at the shop.,刻有旧公会徽记的证章。可在商店出售。
+던전 열쇠,던전 열쇠,Dungeon Key,地下城之匙
+맞는 문이 남아 있지 않은 옛 열쇠. 상점에 팔 수 있다.,맞는 문이 남아 있지 않은 옛 열쇠. 상점에 팔 수 있다.,An old key whose door is long gone. Can be sold at the shop.,门已不在的旧匙。可在商店出售。
+왕실 인장,왕실 인장,Royal Seal,王室印章
+왕관 문양이 찍힌 붉은 밀랍 인장. 상점에 팔 수 있다.,왕관 문양이 찍힌 붉은 밀랍 인장. 상점에 팔 수 있다.,A red wax seal with a crown. Can be sold at the shop.,印有王冠的红色蜡印。可在商店出售。
 강화석,강화석,Enhancement Stone,强化石
 장비 강화의 핵심 재료. 대장간에서 소모된다.,장비 강화의 핵심 재료. 대장간에서 소모된다.,The key material for enhancing gear. Used up at the blacksmith.,强化装备的核心材料，在铁匠铺消耗。
 차가운 마력이 응축된 푸른 결정. 대장간에서 특수석으로 함입한다.,차가운 마력이 응축된 푸른 결정. 대장간에서 특수석으로 함입한다.,A blue crystal of dense cold mana. Socket it as a gem at the blacksmith.,凝聚寒冷魔力的蓝色结晶。在铁匠铺作为特殊石镶嵌。
