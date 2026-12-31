@@ -42,6 +42,8 @@ func _run() -> void:
 	else:
 		_pass("debug starts off")
 
+	var wins: Dictionary = gs.guildwar_wins.duplicate(true)
+	var owners: Dictionary = gs.castle_owners.duplicate(true)
 	var start_gold := int(gs.gold)
 	var start_rep := int(gs.reputation)
 	var lair: Dictionary = gs.can_enter_lair("south_volcano")
@@ -74,13 +76,7 @@ func _run() -> void:
 	else:
 		_pass("debug opens south volcano")
 
-	## Debug mode does not skip the guild war that opens a village.
-	remote = sr._village_local_entry_gate("frostheim")
-	if bool(remote.get("ok", false)):
-		_fail("debug should not open a village before its guild war")
-	else:
-		_pass("debug keeps villages locked until the guild war is won")
-	gs.mark_guildwar_won("frostheim")
+	_check_unlocks(wins, owners)
 	remote = sr._village_local_entry_gate("frostheim")
 	if not bool(remote.get("ok", false)):
 		_fail("debug should allow remote village entry")
@@ -119,6 +115,9 @@ func _run() -> void:
 		_fail("lair should lock again after debug off on a fresh guild")
 	else:
 		_pass("lair gated again after debug off")
+	_expect(not gs.is_village_open("frostheim"), "village locked again after debug off")
+	_expect(_map_siege_state("elf", "lunasil") == [false, false], "elf castle closed again after debug off")
+	_expect(_map_siege_state("human", "eldria") == [true, false], "unowned castle offers the siege again after debug off")
 
 	gs.set_debug_mode(true)
 	gs.new_game()
@@ -132,6 +131,43 @@ func _run() -> void:
 	gs.gold = start_gold
 	gs.reputation = start_rep
 	_finish()
+
+
+func _expect(ok: bool, what: String) -> void:
+	if ok:
+		_pass(what)
+	else:
+		_fail(what)
+
+
+## [siege/enter button visible, it reads "enter castle"]
+func _map_siege_state(world: String, castle: String) -> Array:
+	var map: Control = load("res://scenes/world_map/world_map.tscn").instantiate()
+	root.add_child(map)
+	map._switch_world(world)
+	map._select_marker(castle)
+	var out := [map._siege_btn.visible, map._siege_btn.text == tr("WORLD_ENTER_CASTLE")]
+	map.free()
+	return out
+
+
+## Debug opens villages, castles and worlds and fills the bag, but records no win or capture.
+func _check_unlocks(wins: Dictionary, owners: Dictionary) -> void:
+	_expect(gs.list_village_boss_links().all(func(l): return gs.is_village_open(str(l.village_id))), "debug opens every village")
+	var short: Array = []
+	for item in gs._read_json("res://data/items.json").get("items", []):
+		if gs.inventory_qty(str(item.id)) < 50:
+			short.append(item.id)
+	_expect(short.is_empty(), "debug holds 50+ of every item %s" % str(short))
+	for pick in [["human", "eldria"], ["elf", "lunasil"], ["orc", "kargash"]]:
+		_expect(_map_siege_state(pick[0], pick[1]) == [true, true], "debug map offers castle entry: %s" % pick[1])
+	root.set_meta("castle_town_id", "lunasil")
+	var town: Control = load(sr.CASTLE_TOWN).instantiate()
+	root.add_child(town)
+	_expect(town._hud_title != null, "debug castle town opens instead of returning to the map")
+	town.free()
+	_expect(gs.guildwar_wins == wins and gs.castle_owners == owners \
+		and not gs.player_owns_castle("lunasil") and not gs.is_world_unlocked("elf"), "debug records no win or capture")
 
 
 func _check_revive() -> void:

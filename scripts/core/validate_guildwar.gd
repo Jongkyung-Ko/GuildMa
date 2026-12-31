@@ -274,38 +274,40 @@ func _check_cast_sheets() -> void:
 	_check(not first.is_empty() and first.frames == Catalog.combat_cast("SK_MAG_002").frames, "a cast stays in memory")
 
 
-## Villages open only by winning their guild war, in normal and debug mode, and old saves start over.
+## Villages open only by winning their guild war; debug mode opens them without a win. Old saves start over.
 func _check_village_lock() -> void:
 	var router: Node = root.get_node("/root/SceneRouter")
-	for debug in [false, true]:
-		var tag := "debug" if debug else "normal"
-		gs.new_game()
-		gs.debug_mode = debug
-		var open: Array = []
-		var no_war: Array = []
-		for link in gs.list_village_boss_links():
-			var vid := str(link.village_id)
-			if gs.is_village_open(vid):
-				open.append(vid)
-			elif GuildwarSetup.opponent_level(gs, vid) <= 0 or GuildwarSetup.opponent_parties(gs, vid).size() != 3:
-				no_war.append(vid)
-		_check(open == ["elderwood"], "%s: only the starting village is open %s" % [tag, str(open)])
-		_check(no_war.is_empty(), "%s: every locked village has a guild war %s" % [tag, str(no_war)])
-		router.go_village_town("moonshadow")
-		_check(gs.current_village_town_id() == "elderwood", "%s: a locked village cannot be entered" % tag)
-		_check(not router.go_village_hunt("moonshadow").ok and not router.go_village_dungeon("moonshadow").ok \
-			and not router.go_village_expedition("moonshadow").ok, "%s: its hunt and dungeon are closed too" % tag)
-		var map: Control = load("res://scenes/world_map/world_map.tscn").instantiate()
-		root.add_child(map)
-		map._on_marker_pressed("moonshadow", "village")
-		_check(map._guildwar_btn.visible and not map._town_btn.visible and map._guild_btn.visible \
-			and gs.current_village_town_id() == "elderwood", "%s: map offers the guild war instead" % tag)
-		gs.mark_guildwar_won("moonshadow")
-		map._select_marker("moonshadow")
-		_check(not map._guildwar_btn.visible and map._town_btn.visible, "%s: map offers entry after a win" % tag)
-		map.free()
-		gs.guildwar_wins = {}
-		_check(gs.load_game() and gs.is_village_open("moonshadow") and not gs.is_village_open("mistfall"), "%s: the win is saved" % tag)
+	gs.new_game()
+	gs.debug_mode = false
+	var open: Array = []
+	var no_war: Array = []
+	for link in gs.list_village_boss_links():
+		var vid := str(link.village_id)
+		if gs.is_village_open(vid):
+			open.append(vid)
+		elif GuildwarSetup.opponent_level(gs, vid) <= 0 or GuildwarSetup.opponent_parties(gs, vid).size() != 3:
+			no_war.append(vid)
+	_check(open == ["elderwood"], "only the starting village is open %s" % str(open))
+	_check(no_war.is_empty(), "every locked village has a guild war %s" % str(no_war))
+	router.go_village_town("moonshadow")
+	_check(gs.current_village_town_id() == "elderwood", "a locked village cannot be entered")
+	_check(not router.go_village_hunt("moonshadow").ok and not router.go_village_dungeon("moonshadow").ok \
+		and not router.go_village_expedition("moonshadow").ok, "its hunt and dungeon are closed too")
+	var map: Control = load("res://scenes/world_map/world_map.tscn").instantiate()
+	root.add_child(map)
+	map._on_marker_pressed("moonshadow", "village")
+	_check(map._guildwar_btn.visible and not map._town_btn.visible and map._guild_btn.visible \
+		and gs.current_village_town_id() == "elderwood", "map offers the guild war instead")
+	gs.mark_guildwar_won("moonshadow")
+	map._select_marker("moonshadow")
+	_check(not map._guildwar_btn.visible and map._town_btn.visible, "map offers entry after a win")
+	map.free()
+	gs.guildwar_wins = {}
+	_check(gs.load_game() and gs.is_village_open("moonshadow") and not gs.is_village_open("mistfall"), "the win is saved")
+	gs.new_game()
+	gs.debug_mode = true
+	router.go_village_town("moonshadow")
+	_check(gs.current_village_town_id() == "moonshadow" and gs.guildwar_wins.is_empty(), "debug enters a locked village without recording a win")
 	gs.debug_mode = false
 	root.set_meta("village_town_id", "elderwood")
 	## A finished battle opens the village only on victory.

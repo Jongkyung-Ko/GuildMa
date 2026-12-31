@@ -988,7 +988,7 @@ SETTINGS_MUSIC_VOLUME_2,BGM 볼륨: %d%%,Music volume: %d%%,BGM 音量: %d%%
 SETTINGS_SOUND_VOLUME_2,SFX 볼륨: %d%%,Sound volume: %d%%,SFX 音量: %d%%
 SETTINGS_DEBUG_MODE_ON,디버그 모드 켜짐,Debug mode on,调试模式 开启
 SETTINGS_DEBUG_MODE_OFF,디버그 모드 꺼짐,Debug mode off,调试模式 关闭
-SETTINGS_DEBUG_MODE_ALL_PLACES_OPEN_TOWNS,"디버그 모드: 장소 제한 해제(마을은 길드전 승리 필요), 아군 부활, 금화·명성 최대.","Debug mode: all places open (towns still need a guild war win), allies revive, max gold and fame.",调试模式: 解除地点限制(村庄仍需公会战获胜)、友军复活、金币·声望最大。
+SETTINGS_DEBUG_MODE_ALL_PLACES_OPEN_TOWNS,"디버그 모드: 마을·성 등 장소 제한 해제, 아군 부활, 금화·명성 최대, 아이템 50개 이상.","Debug mode: all places open (towns and castles included), allies revive, max gold and fame, 50+ of each item.",调试模式: 解除地点限制(含村庄和城堡)、友军复活、金币·声望最大、各道具至少50个。
 SETTINGS_DEBUG_MODE_IS_OFF_GOLD_AND,디버그 모드를 껐습니다. 금화·명성은 그대로입니다.,Debug mode is off. Gold and fame stay as they are.,已关闭调试模式。金币·声望保持不变。
 SHOP_WELCOME_LOOKING_FOR_SOMETHING,어서 오세요! 필요한 물건이 있나요?,Welcome! Looking for something?,欢迎光临！有需要的东西吗？
 SHOP_A_GOOD_CHOICE_MAKES_A_STRONG,좋은 선택은 길드를 강하게 만듭니다.,A good choice makes a strong guild.,好的选择能让公会更强大。

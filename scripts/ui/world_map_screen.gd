@@ -732,7 +732,7 @@ func _select_marker(mid: String) -> void:
 	var here := mid == current_vid
 	var world_open := _world_open()
 	var locked := kind == "village" and _is_locked(mid)
-	var owned_castle := kind == "castle" and GameState != null and GameState.player_owns_castle(mid)
+	var owned_castle := kind == "castle" and GameState != null and GameState.can_enter_castle(mid)
 	var lair_gate: Dictionary = {}
 	if kind == "lair" and GameState:
 		lair_gate = GameState.can_enter_lair(mid)
@@ -788,7 +788,7 @@ func _select_marker(mid: String) -> void:
 func _on_marker_pressed(mid: String, kind: String) -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	if kind == "castle" and _world_open() and GameState != null and GameState.player_owns_castle(mid):
+	if kind == "castle" and _world_open() and GameState != null and GameState.can_enter_castle(mid):
 		SceneRouter.go_castle_town(mid)
 		return
 	## Everything else stays on the map and only fills the side panel.
@@ -800,7 +800,7 @@ func _is_locked(village_id: String) -> bool:
 
 
 func _world_open() -> bool:
-	return GameState == null or GameState.is_world_unlocked(_world_id)
+	return GameState == null or GameState.is_debug_mode() or GameState.is_world_unlocked(_world_id)
 
 
 func _world_lock_text() -> String:
@@ -817,7 +817,7 @@ func _enter_siege() -> void:
 		AudioManager.play_ui_click()
 	if str(_find_marker(_selected_id).get("kind", "")) != "castle":
 		return
-	if GameState != null and GameState.player_owns_castle(_selected_id):
+	if GameState != null and GameState.can_enter_castle(_selected_id):
 		SceneRouter.go_castle_town(_selected_id)
 		return
 	SceneRouter.go_siege(_selected_id, str(get_tree().root.get_meta("village_town_id", _home_id)))
