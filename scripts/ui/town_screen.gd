@@ -28,6 +28,8 @@ const ART_FIT := {
 
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 const NameplateScript = preload("res://scripts/ui/town_nameplate.gd")
+const AmbienceScript = preload("res://scripts/ui/town_ambience.gd")
+const PlateShader = preload("res://shaders/town_plate.gdshader")
 const GlowShader = preload("res://shaders/town_glow.gdshader")
 const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 ## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
@@ -111,15 +113,22 @@ func _build_world() -> void:
 	bg.size = Vector2(1280, 720)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var plate := _current_village_plate()
+	# Elf and orc villages reuse these paintings under other ids, so the art itself decides.
+	var art := str(plate.get("town_bg")).get_file().get_basename()
 	_apply_plate(bg, load(str(plate.get("town_bg"))) as Texture2D)
+	bg.material = _living_material(PlateShader, art)
 	world.add_child(bg)
 	world.set_meta("village_name_ko", str(plate.get("name_ko", "엘더우드")))
 
 	# All lights sit right on the plate, below every building and nameplate.
-	var fit: Dictionary = ART_FIT.get(str(plate.get("id")), {"scale": Vector2.ONE, "offset": Vector2.ZERO})
+	var fit: Dictionary = ART_FIT.get(art, {"scale": Vector2.ONE, "offset": Vector2.ZERO})
 	for b in BUILDINGS:
-		_add_glow(world, b, bg.texture, fit)
+		_add_glow(world, b, bg.texture, fit, art)
 	_warm_glow_shader(world.get_node("Glow_guild"))
+	var ambience := AmbienceScript.new()
+	ambience.name = "Ambience"
+	ambience.setup(art, fit)
+	world.add_child(ambience)
 	for b in BUILDINGS:
 		_add_building(world, b, fit)
 	# Nameplates come last, so a neighbour's building never takes their pointer.
@@ -161,14 +170,21 @@ func _apply_plate(rect: TextureRect, plate: Texture2D) -> void:
 	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
-func _add_glow(host: Node, b: Dictionary, town_bg: Texture2D, fit: Dictionary) -> void:
+func _living_material(shader: Shader, art: String) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("life", load("res://assets/effects/town/life/%s.png" % art))
+	mat.set_shader_parameter("pool_center", AmbienceScript.pool_center(art))
+	return mat
+
+
+func _add_glow(host: Node, b: Dictionary, town_bg: Texture2D, fit: Dictionary, art: String) -> void:
 	var glow := TextureRect.new()
 	glow.name = "Glow_%s" % str(b["id"])
 	glow.size = Vector2(1280, 720)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_apply_plate(glow, town_bg)
-	var mat := ShaderMaterial.new()
-	mat.shader = GlowShader
+	var mat := _living_material(GlowShader, art)
 	mat.set_shader_parameter("center", b["glow"][0] * fit["scale"] + fit["offset"])
 	mat.set_shader_parameter("radius", b["glow"][1] * fit["scale"])
 	mat.set_shader_parameter("strength", 0.0)
