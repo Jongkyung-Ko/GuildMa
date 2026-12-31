@@ -77,6 +77,7 @@ var reputation: int = 0
 var debug_mode: bool = false
 const DEBUG_GOLD := 9999999
 const DEBUG_REPUTATION := 999999
+const DEBUG_ITEM_QTY := 50
 ## Combat auto-advance: after victory, countdown then move to the next fight.
 ## Persists across hunt / mission / dungeon until toggled off.
 var auto_move_enabled: bool = false
@@ -5014,8 +5015,10 @@ func current_village_town_id() -> String:
 	return str(get_tree().root.get_meta("village_town_id", "elderwood"))
 
 
-## Every village but the starting one opens by winning its guild war. Debug mode does not skip this.
+## Every village but the starting one opens by winning its guild war. Debug mode opens all without recording a win.
 func is_village_open(village_id: String) -> bool:
+	if debug_mode:
+		return true
 	var link := get_village_boss_link(village_id)
 	return int(link.get("design_village", 0)) <= 1 or bool(guildwar_wins.get(village_id, false))
 
@@ -5304,6 +5307,11 @@ func set_castle_owner(castle_id: String, owner_id: String) -> void:
 
 func player_owns_castle(castle_id: String) -> bool:
 	return get_castle_owner(castle_id) == "player"
+
+
+## Owned castles, or any castle in debug mode. Ownership itself never changes here.
+func can_enter_castle(castle_id: String) -> bool:
+	return debug_mode or player_owns_castle(castle_id)
 
 
 func castle_owner_display_name(castle_id: String) -> String:
@@ -5899,6 +5907,10 @@ func set_debug_mode(enabled: bool) -> void:
 func _apply_debug_resources() -> void:
 	gold = maxi(gold, DEBUG_GOLD)
 	reputation = maxi(reputation, DEBUG_REPUTATION)
+	for item in _read_json("res://data/items.json").get("items", []):
+		var iid := str(item.get("id", ""))
+		if iid != "":
+			add_item(iid, DEBUG_ITEM_QTY - inventory_qty(iid))
 
 
 func can_enter_lair(lair_id: String) -> Dictionary:

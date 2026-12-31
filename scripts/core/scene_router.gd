@@ -64,7 +64,7 @@ func go_hub() -> void:
 	## Facilities opened from an occupied castle return to that castle map.
 	if hub_kind() == "castle":
 		var cid := str(get_tree().root.get_meta("castle_town_id", ""))
-		if cid != "" and GameState != null and GameState.player_owns_castle(cid):
+		if cid != "" and GameState != null and GameState.can_enter_castle(cid):
 			go_castle_town(cid)
 			return
 	go_town()

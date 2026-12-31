@@ -37,7 +37,7 @@ func _ready() -> void:
 	castle_id = str(get_tree().root.get_meta("castle_town_id", get_tree().root.get_meta("castle_id", "eldria")))
 	if castle_id == "":
 		castle_id = "eldria"
-	if GameState != null and not GameState.player_owns_castle(castle_id):
+	if GameState != null and not GameState.can_enter_castle(castle_id):
 		SceneRouter.go_world_map()
 		return
 	_build()
