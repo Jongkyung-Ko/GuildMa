@@ -298,6 +298,11 @@ static func apply_slim_button(btn: Button, main := false) -> void:
 	btn.add_theme_stylebox_override("pressed", slim_button_box(SLIM_CHOSEN))
 	btn.add_theme_stylebox_override("hover_pressed", slim_button_box(SLIM_CHOSEN))
 	btn.add_theme_stylebox_override("disabled", slim_button_box([Color(0.06, 0.075, 0.11), Color(0.2, 0.25, 0.34)]))
+	# The engine's grey focus ring does not fit these buttons.
+	var focus := slim_button_box([Color.TRANSPARENT, SLIM_CHOSEN[1]])
+	focus.draw_center = false
+	focus.shadow_size = 0
+	btn.add_theme_stylebox_override("focus", focus)
 	btn.add_theme_color_override("font_color", Color(0.88, 0.93, 1.0))
 	btn.add_theme_color_override("font_disabled_color", Color(0.52, 0.58, 0.68))
 	for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
