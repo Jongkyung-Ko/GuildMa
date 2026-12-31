@@ -479,8 +479,8 @@ COMMON_EAST,동쪽,East,东
 COMMON_SOUTH,남쪽,South,南
 COMMON_WEST,서쪽,West,西
 COMMON_MINIMAP,미니맵,Minimap,小地图
-MAP_CHOOSE_A_ROOM_TO_MOVE_TO,%s — 이동할 방을 선택하세요,%s — choose a room to move to,%s — 请选择要前往的房间
-MAP_LEGEND,범례,Legend,图例
+MAP_OPEN,지도 크게 보기,Open the map,查看大地图
+MAP_PROGRESS,클리어 %d / 발견 %d,Cleared %d / Found %d,通关 %d / 发现 %d
 MAP_YOU_ARE_HERE,현재 위치,You are here,当前位置
 MAP_CLEARED_ROOM,클리어한 방,Cleared room,已通关房间
 MAP_CAN_MOVE,이동 가능,Can move,可移动

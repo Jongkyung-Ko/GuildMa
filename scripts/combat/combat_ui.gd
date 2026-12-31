@@ -133,6 +133,8 @@ func _build() -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.tooltip_text = tr("COMBAT_APPLY_TO_ALL") + _stance_tooltip(sid)
 		_apply_bar_button(btn)
+		## The chosen one is bold. Keep that width (btn.text is a translation key) so the bar does not shift.
+		btn.custom_minimum_size.x = ceilf(UIStyle.ui_font_bold.get_string_size(tr(btn.text), HORIZONTAL_ALIGNMENT_LEFT, -1, btn.get_theme_font_size("font_size")).x) + 24.0
 		var captured: String = sid
 		btn.pressed.connect(func(): _on_stance_pressed(captured))
 		tactics_wrap.add_child(btn)
@@ -154,7 +156,6 @@ func _build() -> void:
 
 	_focus_label = UIStyle.label(tr("COMBAT_FOCUS"), 17 if _big else 14, UIStyle.TEXT_DIM)
 	_focus_label.clip_text = true
-	_focus_label.custom_minimum_size.x = 130 if _big else 100
 	top_row.add_child(_focus_label)
 
 	_clear_focus_btn = Button.new()
@@ -340,13 +341,13 @@ func _build() -> void:
 
 
 func _apply_dense_button(btn: Button) -> void:
-	UIStyle.apply_text_look(btn, 18 if _big else 15, 26, 4)
+	UIStyle.apply_outlined_button(btn, 18 if _big else 15, 26, 4)
 	btn.add_theme_color_override("font_disabled_color", Color(UIStyle.TEXT_DIM, 0.8))
 	btn.add_theme_color_override("font_pressed_color", UIStyle.GOLD_BRIGHT)
 
 
 func _apply_bar_button(btn: Button) -> void:
-	UIStyle.apply_text_look(btn, 20 if _big else 16, 48 if _big else 34, 6)
+	UIStyle.apply_outlined_button(btn, 20 if _big else 16, 48 if _big else 36, 11)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.add_theme_color_override("font_pressed_color", UIStyle.GOLD_BRIGHT)
 
@@ -356,7 +357,7 @@ func _mark(btn: Button, chosen: bool) -> void:
 	if btn.has_meta("chosen") and bool(btn.get_meta("chosen")) == chosen:
 		return
 	btn.set_meta("chosen", chosen)
-	UIStyle.mark_chosen(btn, chosen)
+	UIStyle.fill_outlined_button(btn, chosen)
 
 
 func _heading(text: String, color: Color) -> VBoxContainer:
@@ -408,7 +409,7 @@ func _layout_chrome() -> void:
 
 func _attach_minimap() -> void:
 	var mobile := UIStyle.is_mobile_like() if UIStyle else false
-	var mini_size := Vector2(112, 112) if mobile else Vector2(132, 132)
+	var mini_size := Vector2(138, 148) if mobile else Vector2(156, 168)
 	if _manager and _manager.has_method("is_dungeon_combat") and _manager.is_dungeon_combat():
 		_dungeon_mini = DUNGEON_MINIMAP.new()
 		_dungeon_mini.position = Vector2(14, 72)
@@ -544,6 +545,20 @@ func refresh() -> void:
 	_refresh_speed_btn()
 	_refresh_auto_move_btn()
 	_refresh_tactics(pname)
+	_fit_status()
+
+
+## Long status texts shrink a little instead of losing their end.
+func _fit_status() -> void:
+	var full := 20 if _big else 16
+	var need := _text_width(_status, full)
+	var fit := full if need <= _status.size.x else clampi(floori(full * _status.size.x / need), 11, full)
+	if _status.get_theme_font_size("font_size") != fit:
+		_status.add_theme_font_size_override("font_size", fit)
+
+
+func _text_width(l: Label, font_size: int) -> float:
+	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 
 func _mission_status_text(victory: bool) -> String:
@@ -1035,6 +1050,10 @@ func _refresh_tactics(pname: String) -> void:
 		else:
 			_focus_label.text = tr("COMBAT_FOCUS")
 			_focus_label.add_theme_color_override("font_color", UIStyle.TEXT_DIM)
+	## Without a target the label is short, and the status text gets the room.
+	var focus_width := (130.0 if _big else 100.0) if focus != null else ceilf(_text_width(_focus_label, _focus_label.get_theme_font_size("font_size")))
+	if _focus_label.custom_minimum_size.x != focus_width:
+		_focus_label.custom_minimum_size.x = focus_width
 	if _clear_focus_btn:
 		_clear_focus_btn.visible = fighting and focus != null
 
