@@ -8,9 +8,9 @@ const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_pane
 const PartyDutyPanelScript = preload("res://scripts/ui/party_duty_panel.gd")
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
-const LookCatalogScript = preload("res://scripts/combat/look_catalog.gd")
 
-const HALL_BG := "res://assets/backgrounds/guild_hall_members.png"
+const MainHallScript = preload("res://scripts/ui/guild_main_hall.gd")
+const HALL_BG := "res://assets/backgrounds/guild_main_hall.webp"
 const HALL_BG_FALLBACK := "res://assets/backgrounds/guild_interior.png"
 const PORTRAIT_DIR := "res://assets/sprites/characters/"
 ## Face-focused busts for party strip slots (시안: 얼굴 + 이름 오버레이).
@@ -22,27 +22,6 @@ const DETAIL_PORTRAIT := {
 	"healer": "portrait_healer_seira.png",
 	"mage": "portrait_mage_kai.png",
 }
-## Idle sheets are ~64px tall; scale up so actors read clearly in the hall.
-const SPRITE_SCALE := 1.38
-const LORD_SCALE := 1.58
-const HALL_MEMBER_CAP := 10
-## Floor line on banquet rug front edge (시안: closer to table, less empty floor).
-const INTERIOR_FLOOR_T := 0.70
-## guild_hall_members.png cropped to drop excess bottom floor (1024×506).
-const INTERIOR_ASPECT := 1024.0 / 506.0
-const ACTOR_FOOT_MARGIN := 28.0
-const NAMEPLATE_H := 16.0
-const SPRITE_FOOT_OFFSET_Y := -30.0
-## Zoom + floor-pin match 시안 banquet framing.
-const INTERIOR_ZOOM := 1.18
-## Feet sit above party strip with full sprite clearance.
-const INTERIOR_FLOOR_PIN := 0.84
-## Design viewport used by project stretch (expand) — restore sprite aspect.
-const DESIGN_ASPECT := 1280.0 / 720.0
-## Target clear air between opaque sprite edges (combat_00 content, recentered).
-const VISUAL_GAP := 32.0
-## Padding from opaque sprite edge to hall gold frame.
-const EDGE_SPRITE_PAD := 20.0
 ## Left inset so selected nav glow is not clipped by the rail / window edge.
 const NAV_GLOW_INSET := 12.0
 const MENU_MEMBERS := "members"
@@ -69,7 +48,7 @@ const NAV_TEX_SELECTED := {
 const ICON_RES_GOLD := "res://assets/ui/party/guild_members/icons/res_gold.png"
 const ICON_RES_GEM := "res://assets/ui/party/guild_members/icons/res_gem.png"
 const ICON_SLOT_ADD := "res://assets/ui/party/guild_members/icons/slot_add.png"
-const ICON_TITLE_BAR := "res://assets/ui/party/guild_members/icons/title_bar.png"
+const ICON_TITLE_BAR := "res://assets/ui/party/guild_members/icons/hall_badge.png"
 const HEADER_PARTY := {
 	"hunt": "res://assets/ui/party/guild_members/headers/header_hunt.png",
 	"train": "res://assets/ui/party/guild_members/headers/header_train.png",
@@ -121,15 +100,8 @@ const PC_MENU_ICON := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/icons/icon_home.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/icons/icon_duty_board.png",
 }
-const HALL_BARKS_PATH := "res://data/ui/guild_hall_barks.json"
-const HALL_BUBBLE_SEC := 2.0
 
 var _mode: String = MENU_MEMBERS
-## Member whose speech bubble is showing in the hall. Survives hall rebuilds.
-var _hall_bubble_id: String = ""
-var _hall_bubble_text: String = ""
-var _hall_barks: Array = []
-var _hall_bubble_serial: int = 0
 var _assign_kind: String = ""
 var _draft_ids: Array = []
 var _toast: Label
@@ -147,13 +119,13 @@ var _nav_box: Container
 var _hall_wrap: PanelContainer
 var _hall_root: Control
 var _hall_layer: Control
+var _main_hall: Control
 var _detail_wrap: PanelContainer
 var _detail_box: VBoxContainer
 var _party_wrap: PanelContainer
 var _party_host: Container
 var _party_scroll: ScrollContainer
 var _hall_party_id: String = ""
-var _sprite_bottom_cache: Dictionary = {}
 var _party_press_id: String = ""
 var _party_drag_active: bool = false
 var _party_drag_moved: bool = false
@@ -181,7 +153,6 @@ var _lang := ""
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
-	_load_hall_barks()
 	_build_shell()
 	GameState.state_changed.connect(_on_state)
 	GameState.guild_roster_removed.connect(_on_guild_roster_removed)
@@ -372,7 +343,7 @@ func _build_shell() -> void:
 	interior.name = "Interior"
 	interior.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	interior.texture = _load_tex(HALL_BG, HALL_BG_FALLBACK)
-	# Manual cover + bottom-pin in _fit_interior so throne/floor stay in frame.
+	# Manual cover in _fit_interior so the dais and floor line up with the members.
 	interior.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	interior.stretch_mode = TextureRect.STRETCH_SCALE
 	interior.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -390,6 +361,12 @@ func _build_shell() -> void:
 	_hall_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	## Allow taller aspect-corrected sprites to clear the gold frame.
 	_hall_layer.clip_contents = false
+	_main_hall = MainHallScript.new()
+	_main_hall.name = "MainHall"
+	_main_hall.set_anchors_preset(PRESET_FULL_RECT)
+	_main_hall.member_pressed.connect(_on_hall_member_pressed)
+	_hall_root.add_child(_main_hall)
+	_hall_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hall_root.add_child(_hall_layer)
 	var title_wrap := Control.new()
 	title_wrap.name = "HallTitleWrap"
@@ -772,31 +749,16 @@ func _hall_area() -> Vector2:
 
 
 func _fit_interior() -> void:
-	## Cover the hall panel and floor-pin so the banquet rug / actors sit like 시안
-	## (crop excess stone floor under the table instead of bottom-pinning it in).
+	## Same rectangle the members are placed on.
 	if _hall_root == null:
 		return
 	var interior := _hall_root.get_node_or_null("Interior") as TextureRect
 	if interior == null:
 		return
-	var area := _hall_area()
-	if area.x < 8.0 or area.y < 8.0:
-		return
-	var w := area.x * INTERIOR_ZOOM
-	var h := w / INTERIOR_ASPECT
-	if h < area.y:
-		h = area.y
-		w = h * INTERIOR_ASPECT
-	interior.anchor_left = 0.0
-	interior.anchor_top = 0.0
-	interior.anchor_right = 0.0
-	interior.anchor_bottom = 0.0
-	# Floor-pin: INTERIOR_FLOOR_T of the texture lands near INTERIOR_FLOOR_PIN of the panel.
-	var pin_y := area.y * INTERIOR_FLOOR_PIN - h * INTERIOR_FLOOR_T
-	# Keep some top furniture visible; never leave a gap under the panel.
-	pin_y = clampf(pin_y, area.y - h, 0.0)
-	interior.position = Vector2((area.x - w) * 0.5, pin_y)
-	interior.size = Vector2(w, h)
+	var rect := MainHallScript.backdrop_rect(_hall_area())
+	interior.set_anchors_preset(PRESET_TOP_LEFT)
+	interior.position = rect.position
+	interior.size = rect.size
 
 
 func _ensure_nav_orientation(horizontal: bool) -> void:
@@ -1052,6 +1014,7 @@ func _on_save_parties() -> void:
 func _refresh_all() -> void:
 	_refresh_top()
 	_refresh_nav()
+	_main_hall.set_talking(_mode == MENU_MEMBERS and not _is_side_panel_open())
 	if _formation and _formation.visible:
 		_fit_formation()
 		return
@@ -1624,50 +1587,21 @@ func _refresh_hall() -> void:
 		var c := _hall_layer.get_child(0)
 		_hall_layer.remove_child(c)
 		c.free()
-
-	var pid := _selected_hall_party()
-	var party_ids: Array = GameState.get_guild_party(pid)
-	var lord: Dictionary = {}
-	var others: Array = []
-	for mid in party_ids:
-		var m: Dictionary = GameState.get_member_by_id(str(mid))
-		if m.is_empty():
-			continue
-		if str(m.get("job", "")) == "lord" and lord.is_empty():
-			lord = m
-		else:
-			others.append(m)
-	if lord.is_empty() and not others.is_empty():
-		lord = others.pop_front()
-
 	_fit_interior()
 	var area := _hall_area()
 	_hall_layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_hall_layer.size = area
 	_hall_layer.position = Vector2.ZERO
-	_compose_stage(lord, others, area)
-	_align_hall_nameplates(area)
+	var pid := _selected_hall_party()
+	_main_hall.size = area
+	_main_hall.refresh(not _use_pc_menu(), pid)
 	_add_hall_party_info(pid, area)
-	_draw_hall_bubble()
 
 
-func _align_hall_nameplates(area: Vector2) -> void:
-	var actors: Array = []
-	var common_y := 0.0
-	var plate_h := 0.0
-	for actor in _hall_layer.get_children():
-		if actor is Control and actor.has_meta("member_id"):
-			var plate := actor.get_node_or_null("HallNameplate") as Control
-			if plate:
-				actors.append(actor)
-				common_y = maxf(common_y, (actor as Control).position.y + plate.position.y)
-				plate_h = maxf(plate_h, plate.size.y)
-	var shift := maxf(0.0, common_y + plate_h - (area.y - 12.0))
-	for actor in actors:
-		var c := actor as Control
-		var plate := c.get_node("HallNameplate") as Control
-		plate.position.y = common_y - c.position.y
-		c.position.y -= shift
+func _on_hall_member_pressed(member_id: String) -> void:
+	_main_hall.say_something(member_id)
+	if member_id != GameState.selected_guild_member_id:
+		GameState.select_guild_member(member_id)
 
 
 func _selected_hall_party() -> String:
@@ -1720,417 +1654,15 @@ func _add_hall_party_info(pid: String, area: Vector2) -> void:
 		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(lab)
 
-	var left := 180.0 if _dense else 200.0
-	var available := maxf(100.0, area.x - left - 10.0)
+	## Right corner, so the lion banner over the throne stays in view.
 	var wanted := info.get_combined_minimum_size()
 	info.size = wanted
-	info.position = Vector2(left + maxf(0.0, (available - wanted.x) * 0.5), 8)
-
-	if ids.is_empty():
-		var empty := UIStyle.label(tr("GUILD_NO_MEMBERS_IN_THIS_PARTY"), 14 if _dense else 17, UIStyle.TEXT)
-		empty.name = "EmptyPartyMessage"
-		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		empty.position = Vector2(0, area.y * 0.55)
-		empty.size = Vector2(area.x, 30)
-		empty.add_theme_color_override("font_outline_color", Color.BLACK)
-		empty.add_theme_constant_override("outline_size", 4)
-		_hall_layer.add_child(empty)
-
-
-func _floor_y_for_hall(area: Vector2) -> float:
-	## Shared foot baseline on the interior stone floor, above the party border.
-	var interior: TextureRect = null
-	if _hall_root:
-		interior = _hall_root.get_node_or_null("Interior") as TextureRect
-	var floor_y: float
-	if interior and interior.size.y > 8.0:
-		floor_y = interior.position.y + interior.size.y * INTERIOR_FLOOR_T
-	else:
-		floor_y = area.y * 0.78
-	var max_y := area.y - ACTOR_FOOT_MARGIN
-	var min_y := area.y * 0.55
-	# Leave room below the feet for the members' nameplates.
-	max_y = minf(max_y, area.y - 48.0)
-	return clampf(floor_y - 12.0, min_y, max_y)
-
-
-func _sprite_scale_vec(base: float) -> Vector2:
-	## CONTENT_SCALE_ASPECT_EXPAND non-uniformly scales wide short windows.
-	## Prefer the physical window aspect (win.size) over the design viewport.
-	var win := get_window()
-	var win_aspect := DESIGN_ASPECT
-	if win and win.size.y > 0:
-		win_aspect = float(win.size.x) / float(win.size.y)
-	var y_mul := clampf(win_aspect / DESIGN_ASPECT, 1.0, 1.4)
-	return Vector2(base, base * y_mul)
-
-
-func _compose_stage(lord: Dictionary, others: Array, area: Vector2) -> void:
-	## Guildmaster centered; L/R use per-side steps so opaque-edge gaps match.
-	## Sprites are optically recentered so foot X == content center.
-	var floor_y := _floor_y_for_hall(area)
-	var center_x := area.x * 0.5
-	var show: Array = []
-	for i in mini(others.size(), HALL_MEMBER_CAP):
-		show.append(others[i])
-	var left_n := int(floor(float(show.size()) / 2.0))
-	var left_list: Array = show.slice(0, left_n)
-	var right_list: Array = show.slice(left_n, show.size())
-	left_list.reverse()
-
-	## A full bench needs a smaller scale so outer sprites stay inside the gold frame.
-	var crowded := show.size() > 6
-	var edge_pad := EDGE_SPRITE_PAD + (56.0 if crowded else 0.0)
-	var fit := 1.0
-	var scale_mem := SPRITE_SCALE
-	var scale_lord := LORD_SCALE
-	var gap_scale := 1.0
-	var clear_l := VISUAL_GAP
-	var clear_r := VISUAL_GAP
-	var left_xs: Array = []
-	var right_xs: Array = []
-	for _fit_i in 8:
-		scale_mem = SPRITE_SCALE * fit
-		scale_lord = LORD_SCALE * fit
-		var lord_r := _content_radius(str(lord.get("job", "lord")) if not lord.is_empty() else "lord", scale_lord)
-		var left_inner_r := 0.0
-		var right_inner_r := 0.0
-		if not left_list.is_empty():
-			left_inner_r = _content_radius(str(left_list[0].get("job", "dps")), scale_mem)
-		if not right_list.is_empty():
-			right_inner_r = _content_radius(str(right_list[0].get("job", "dps")), scale_mem)
-		clear_l = lord_r + left_inner_r + VISUAL_GAP if not left_list.is_empty() else VISUAL_GAP
-		clear_r = lord_r + right_inner_r + VISUAL_GAP if not right_list.is_empty() else VISUAL_GAP
-		var left_steps: Array = _flank_visual_steps(left_list, scale_mem)
-		var right_steps: Array = _flank_visual_steps(right_list, scale_mem)
-		var lo := edge_pad
-		var hi := area.x - edge_pad
-		if not left_list.is_empty():
-			lo = _content_radius(str(left_list[left_list.size() - 1].get("job", "dps")), scale_mem) + edge_pad
-		if not right_list.is_empty():
-			hi = area.x - (
-				_content_radius(str(right_list[right_list.size() - 1].get("job", "dps")), scale_mem) + edge_pad
-			)
-		gap_scale = 1.0
-		var placed_ok := false
-		for _attempt in 8:
-			left_xs = [] if left_list.is_empty() else _flank_xs_from_steps(
-				center_x - clear_l * gap_scale, -1.0, left_steps, gap_scale
-			)
-			right_xs = [] if right_list.is_empty() else _flank_xs_from_steps(
-				center_x + clear_r * gap_scale, 1.0, right_steps, gap_scale
-			)
-			var min_x := center_x
-			var max_x := center_x
-			for v in left_xs:
-				min_x = minf(min_x, float(v))
-			for v2 in right_xs:
-				max_x = maxf(max_x, float(v2))
-			if min_x >= lo - 0.5 and max_x <= hi + 0.5:
-				placed_ok = true
-				break
-			var need_l := maxf(0.0, lo - min_x)
-			var need_r := maxf(0.0, max_x - hi)
-			var span := maxf(1.0, max_x - min_x)
-			var floor_gap := 0.72 if crowded else 0.45
-			gap_scale = clampf(gap_scale * maxf(floor_gap, (span - need_l - need_r) / span), floor_gap, 1.0)
-		if placed_ok or fit <= 0.5:
-			break
-		fit *= 0.88
-
-	for i in left_list.size():
-		_spawn_hall_actor(left_list[i], Vector2(float(left_xs[i]), floor_y), scale_mem, false, 40 - i * 2, false)
-	for j in right_list.size():
-		_spawn_hall_actor(right_list[j], Vector2(float(right_xs[j]), floor_y), scale_mem, false, 40 - j * 2, true)
-
-	if not lord.is_empty():
-		var center_is_lord := str(lord.get("job", "")) == "lord"
-		_spawn_hall_actor(lord, Vector2(center_x, floor_y), scale_lord if center_is_lord else scale_mem, center_is_lord, 55)
-
-	print(
-		"LOG: hall stage area=", area,
-		" floor_y=", floor_y,
-		" center_x=", center_x,
-		" clear_l=", clear_l * gap_scale,
-		" clear_r=", clear_r * gap_scale,
-		" gap_scale=", gap_scale,
-		" fit=", fit,
-		" left=", left_list.size(),
-		" right=", right_list.size()
-	)
-
-	if others.size() > HALL_MEMBER_CAP:
-		var more := UIStyle.label(tr("GUILD_MORE") % (others.size() - HALL_MEMBER_CAP), 12, UIStyle.GOLD_BRIGHT)
-		more.position = Vector2(10, maxf(36.0, area.y - 52.0))
-		more.z_index = 60
-		_hall_layer.add_child(more)
-
-
-func _content_radius(job: String, scale_v: float) -> float:
-	## Half-width of opaque combat_00 content (after optical recenter).
-	var half := 64.0
-	match job:
-		"tank":
-			half = 61.0
-		"dps":
-			half = 64.0
-		"healer":
-			half = 49.0
-		"mage":
-			half = 65.0
-		"lord":
-			half = 48.0
-		_:
-			half = 64.0
-	return half * scale_v
-
-
-func _sprite_recenter_x(job: String) -> float:
-	## Sheet-space shift so opaque content centers on the foot (combat_00).
-	match job:
-		"tank":
-			return 10.5
-		"dps":
-			return 17.5
-		"healer":
-			return -8.5
-		"mage":
-			return 36.5
-		"lord":
-			return 33.5
-		_:
-			return 0.0
-
-
-func _flank_visual_steps(list: Array, scale_v: float) -> Array:
-	## Center-to-center steps that keep VISUAL_GAP between opaque edges.
-	var steps: Array = []
-	for i in range(1, list.size()):
-		var a := _content_radius(str(list[i - 1].get("job", "dps")), scale_v)
-		var b := _content_radius(str(list[i].get("job", "dps")), scale_v)
-		steps.append(a + b + VISUAL_GAP)
-	return steps
-
-
-func _flank_xs_from_steps(inner_x: float, dir: float, steps: Array, gap_scale: float) -> Array:
-	var xs: Array = []
-	var x := inner_x
-	xs.append(x)
-	for i in steps.size():
-		# Keep nameplates from stacking when a crowded row compresses sprite gaps.
-		var step := maxf(float(steps[i]) * gap_scale, NAMEPLATE_H + 42.0)
-		x = x + dir * step
-		xs.append(x)
-	return xs
-
-
-func _spawn_hall_actor(
-	member: Dictionary,
-	pos: Vector2,
-	scale_v: float,
-	is_lord: bool,
-	z: int = 50,
-	force_face_left: bool = false
-) -> void:
-	var mid := str(member.get("id", ""))
-	var selected := mid == GameState.selected_guild_member_id
-	# Selection/hit box ≈ visible idle body (sheet ~64px * scale, foot offset).
-	var scl_box := _sprite_scale_vec(scale_v)
-	var body_w := (34.0 if is_lord else 30.0) * scl_box.x
-	var body_h := (40.0 if is_lord else 36.0) * scl_box.y
-	var box_w := maxf(body_w + 8.0, 56.0)
-	var box_h := NAMEPLATE_H + 3.0 + body_h
-	var root := Control.new()
-	root.set_meta("member_id", mid)
-	# Keep z modest so modal overlay (z=80) always covers hall actors.
-	root.z_index = mini(z + (6 if selected else 0) + (10 if is_lord else 0), 70)
-	root.z_as_relative = true
-	# pos = shared foot point on the floor line.
-	root.position = Vector2(pos.x - box_w * 0.5, pos.y - box_h)
-	root.custom_minimum_size = Vector2(box_w, box_h)
-	root.size = Vector2(box_w, box_h)
-	root.mouse_filter = Control.MOUSE_FILTER_STOP
-	root.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	root.clip_contents = false
-	_hall_layer.add_child(root)
-
-	# Nameplate below the character's feet.
-	var plate := PanelContainer.new()
-	plate.name = "HallNameplate"
-	plate.position = Vector2(0, box_h + 12.0)
-	plate.custom_minimum_size = Vector2(box_w, NAMEPLATE_H)
-	plate.size = Vector2(box_w, NAMEPLATE_H)
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.z_index = 2
-	var plate_sb := StyleBoxFlat.new()
-	plate_sb.bg_color = Color(0.04, 0.04, 0.07, 0.88)
-	plate_sb.border_color = Color(0.82, 0.68, 0.32, 0.55 if (selected or is_lord) else 0.35)
-	plate_sb.set_border_width_all(1)
-	plate_sb.set_corner_radius_all(3)
-	plate_sb.content_margin_left = 3
-	plate_sb.content_margin_right = 3
-	plate_sb.content_margin_top = 1
-	plate_sb.content_margin_bottom = 1
-	plate.add_theme_stylebox_override("panel", plate_sb)
-	var name_fs := 12
-	if _dense:
-		name_fs = 13
-	elif is_lord or selected:
-		name_fs = 12
-	var name_col := UIStyle.GOLD_BRIGHT if (selected or is_lord) else Color(0.98, 0.96, 0.9)
-	var name_l := UIStyle.label(str(member.get("name", "")), name_fs, name_col)
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_child(name_l)
-	root.add_child(plate)
-
-	var body_x := (box_w - body_w) * 0.5
-	var body_y := NAMEPLATE_H + 3.0
-	if selected:
-		# Thin ring only — sized to character body, not nameplate.
-		var pad := 2.0
-		var rx := body_x - pad
-		var ry := body_y - pad
-		var rw := body_w + pad * 2.0
-		var rh := body_h + pad * 2.0
-		var glow := ColorRect.new()
-		glow.position = Vector2(rx, ry)
-		glow.size = Vector2(rw, rh)
-		glow.color = Color(1.0, 0.85, 0.35, 0.12)
-		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(glow)
-		for edge in [
-			[Vector2(rx, ry), Vector2(rw, 2)],
-			[Vector2(rx, ry + rh - 2.0), Vector2(rw, 2)],
-			[Vector2(rx, ry), Vector2(2, rh)],
-			[Vector2(rx + rw - 2.0, ry), Vector2(2, rh)],
-		]:
-			var line := ColorRect.new()
-			line.position = edge[0]
-			line.size = edge[1]
-			line.color = UIStyle.GOLD_BRIGHT
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			root.add_child(line)
-
-	var job := str(member.get("job", "dps"))
-	var sprite_dir := LookCatalogScript.draw_dir(member)
-	var spr := AnimatedSprite2D.new()
-	spr.sprite_frames = SpriteFactory.ally_frames(job, sprite_dir)
-	## The hall shows still characters: first idle frame only.
-	spr.animation = &"idle"
-	spr.stop()
-	spr.frame = 0
-	## Keep original art aspect (counteract canvas_items expand squash).
-	var scl := _sprite_scale_vec(scale_v)
-	spr.scale = scl
-	# Feet on shared floor line; nudge X so opaque content centers on foot.
-	# Member sheets are already centered in the job canvas, so skip the job offset.
-	var rcx := 0.0 if sprite_dir != "" else _sprite_recenter_x(job) * scl.x
-	if force_face_left:
-		rcx = -rcx
-	spr.position = Vector2(box_w * 0.5 + rcx, box_h)
-	spr.centered = true
-	spr.offset = Vector2(0, SPRITE_FOOT_OFFSET_Y)
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if force_face_left:
-		spr.flip_h = true
-	root.add_child(spr)
-	var visual_bottom := 0.0
-	var frames := spr.sprite_frames
-	if frames and frames.has_animation(&"idle"):
-		for fi in frames.get_frame_count(&"idle"):
-			var tex := frames.get_frame_texture(&"idle", fi)
-			if tex == null:
-				continue
-			var key := tex.get_instance_id()
-			if not _sprite_bottom_cache.has(key):
-				var bottom := tex.get_height() * 0.5
-				var img := tex.get_image()
-				if img != null and not img.is_empty():
-					if img.is_compressed():
-						img.decompress()
-					var used := img.get_used_rect()
-					if used.size.y > 0:
-						bottom = float(used.end.y) - tex.get_height() * 0.5
-				_sprite_bottom_cache[key] = bottom
-			visual_bottom = maxf(visual_bottom, (float(_sprite_bottom_cache[key]) + spr.offset.y) * scl.y)
-	plate.position = Vector2(0, box_h + visual_bottom + 4.0)
-	var plate_w := maxf(box_w, plate.get_combined_minimum_size().x)
-	plate.size = Vector2(plate_w, maxf(NAMEPLATE_H, plate.get_combined_minimum_size().y))
-	plate.position.x = (box_w - plate_w) * 0.5
-
-	var btn := Button.new()
-	btn.flat = true
-	btn.position = Vector2(body_x, body_y)
-	btn.size = Vector2(body_w, body_h)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.button_down.connect(_make_select_cb(mid))
-	root.add_child(btn)
-
-
-func _load_hall_barks() -> void:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HALL_BARKS_PATH))
-	if typeof(parsed) == TYPE_DICTIONARY:
-		_hall_barks = parsed.get("lines", [])
-
-
-## A random line that differs from the one before it.
-func _pick_hall_bark() -> String:
-	var pool := _hall_barks.duplicate()
-	pool.erase(_hall_bubble_text)
-	return str(pool.pick_random()) if not pool.is_empty() else _hall_bubble_text
-
-
-func _say_in_hall(member_id: String) -> void:
-	_hall_bubble_text = _pick_hall_bark()
-	_hall_bubble_id = member_id
-	_hall_bubble_serial += 1
-	var serial := _hall_bubble_serial
-	_draw_hall_bubble()
-	await get_tree().create_timer(HALL_BUBBLE_SEC).timeout
-	if is_inside_tree() and serial == _hall_bubble_serial:
-		_hall_bubble_id = ""
-		_draw_hall_bubble()
-
-
-func _draw_hall_bubble() -> void:
-	if _hall_layer == null:
-		return
-	var old := _hall_layer.get_node_or_null("HallBubble")
-	if old != null:
-		_hall_layer.remove_child(old)
-		old.queue_free()
-	if _hall_bubble_id == "":
-		return
-	for actor in _hall_layer.get_children():
-		if not (actor is Control) or str(actor.get_meta("member_id", "")) != _hall_bubble_id:
-			continue
-		var lord := str(GameState.get_member_by_id(_hall_bubble_id).get("job", "")) == "lord"
-		var bubble := UIStyle.speech_bubble(_hall_bubble_text, 17 if _dense else 15, lord)
-		bubble.name = "HallBubble"
-		bubble.z_index = 72
-		_hall_layer.add_child(bubble)
-		bubble.size = bubble.get_combined_minimum_size()
-		var c := actor as Control
-		bubble.position = Vector2(
-			clampf(c.position.x + (c.size.x - bubble.size.x) * 0.5, 4.0, maxf(4.0, _hall_area().x - bubble.size.x - 4.0)),
-			maxf(4.0, c.position.y + NAMEPLATE_H - bubble.size.y - 6.0)
-		)
-		return
+	info.position = Vector2(maxf(0.0, area.x - wanted.x - 10.0), 8)
 
 
 func _make_select_cb(member_id: String) -> Callable:
 	return func():
-		_say_in_hall(member_id)
 		if member_id != GameState.selected_guild_member_id:
-			## Selecting saves and rebuilds the hall, freeing the pressed button. Let the bubble draw first.
-			await get_tree().process_frame
-			await get_tree().process_frame
-			if not is_inside_tree():
-				return
 			GameState.select_guild_member(member_id)
 		if _mode == MENU_STATS:
 			_open_detail_stats()
