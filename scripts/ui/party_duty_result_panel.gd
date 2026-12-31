@@ -424,9 +424,13 @@ func _portrait_for(row: Dictionary) -> Texture2D:
 	if custom == "":
 		var member: Dictionary = GameState.get_member_by_id(str(row.get("id", "")))
 		custom = str(member.get("portrait", ""))
+	return portrait_of(custom, str(row.get("job", "lord")))
+
+
+## The member's own picture, or the picture of the job.
+static func portrait_of(custom: String, job: String) -> Texture2D:
 	if custom != "" and ResourceLoader.exists(custom):
 		return load(custom) as Texture2D
-	var job := str(row.get("job", "lord"))
 	var face_path := DETAIL_PORTRAIT_DIR + str(DETAIL_PORTRAIT.get(job, DETAIL_PORTRAIT["lord"]))
 	if not ResourceLoader.exists(face_path):
 		return load(PORTRAIT_DIR + "portrait_lord.png") as Texture2D

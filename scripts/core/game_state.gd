@@ -437,6 +437,18 @@ func time_text() -> String:
 	return _format_time(season, day, hour, minute)
 
 
+## Season, day and time that many game minutes from now.
+func time_text_after(minutes: int) -> String:
+	var total := hour * 60 + minute + maxi(0, minutes)
+	var on_day := day + int(total / 1440.0)
+	var on_season := season
+	while on_day > 30:
+		on_day -= 30
+		on_season = _next_season(on_season)
+	total %= 1440
+	return _format_time(on_season, on_day, int(total / 60.0), total % 60)
+
+
 func _format_time(s: String, d: int, h: int, m: int) -> String:
 	return tr("GAME_DAY") % I18n.a([s, d, h, m])
 
@@ -4268,20 +4280,24 @@ func _duty_rec_level(duty: String, target: String, village_id: String) -> int:
 	return 1
 
 
-func _resolve_party_duty(party: Dictionary) -> void:
-	var duty := str(party.get("duty", ""))
+## Chance (0–1) that the running duty succeeds. The result roll and the info popup share it.
+func party_duty_success_chance(party: Dictionary) -> float:
+	if str(party.get("duty", "")) == "train":
+		return 1.0
 	var ids: Array = party.get("member_ids", [])
-	var design := int(party.get("duty_design", 1))
-	var rec := int(party.get("duty_rec_level", 1))
-	var avg := _party_avg_level(ids)
-	var chance := 0.62 + (avg - float(rec)) * 0.03
+	var chance := 0.62 + (_party_avg_level(ids) - float(party.get("duty_rec_level", 1))) * 0.03
 	if _party_has_job(ids, "healer"):
 		chance += 0.08
 	if _party_has_job(ids, "tank"):
 		chance += 0.05
-	chance = clampf(chance, 0.40, 0.92)
-	if duty == "train":
-		chance = 1.0
+	return clampf(chance, 0.40, 0.92)
+
+
+func _resolve_party_duty(party: Dictionary) -> void:
+	var duty := str(party.get("duty", ""))
+	var ids: Array = party.get("member_ids", [])
+	var design := int(party.get("duty_design", 1))
+	var chance := party_duty_success_chance(party)
 	var success := true
 	if duty_force_success == 0:
 		success = false

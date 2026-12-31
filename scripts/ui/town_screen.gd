@@ -31,12 +31,16 @@ const NameplateScript = preload("res://scripts/ui/town_nameplate.gd")
 const AmbienceScript = preload("res://scripts/ui/town_ambience.gd")
 const PlateShader = preload("res://shaders/town_plate.gdshader")
 const GlowShader = preload("res://shaders/town_glow.gdshader")
+const PartyInfoPopupScript = preload("res://scripts/ui/party_info_popup.gd")
 const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 ## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
 const COMPACT_PARTY_MIN := 7
 const COMPACT_COLS := 6
 ## How long a tapped nameplate stays lit before the facility opens.
 const TAP_LIGHT_TIME := 0.1
+const RESULT_BLINK_PERIOD := 2.4
+const RESULT_BLINK_LOW := Color(0.07, 0.14, 0.13)
+const RESULT_BLINK_HIGH := Color(0.12, 0.36, 0.24)
 const MARQUEE_SPEED := 30.0
 const MARQUEE_HOLD := 1.0
 
@@ -49,6 +53,12 @@ var _party_status_folded: bool = false
 ## Small cells by party id: { clip, line, time }. One _process scrolls them all.
 var _party_marquees: Dictionary = {}
 var _duty_result: ColorRect
+var _party_info: PartyInfoPopupScript
+## Cells that open the info popup, and backgrounds that blink until the result is read.
+var _busy_cells: Array[Control] = []
+var _cells_rebuilt := false
+var _pointed_party := ""
+var _unread_styles: Array[StyleBoxFlat] = []
 var _hud_gold: Label
 var _hud_rep: Label
 var _hud_time: Label
@@ -84,10 +94,46 @@ func _retranslate() -> void:
 
 
 func _process(delta: float) -> void:
-	if _party_marquees.is_empty() or _party_status_folded:
+	if _cells_rebuilt:
+		_cells_rebuilt = false ## New cells have no place yet. Keep the popup as it is for this frame.
+	else:
+		var pointed := _party_under_pointer()
+		_party_info.follow(pointed)
+		var pid := str(pointed.get_meta("party_id")) if pointed else ""
+		if pid != _pointed_party:
+			_pointed_party = pid
+			_mark_pointed_cell()
+	if _party_status_folded:
 		return
 	for m in _party_marquees.values():
 		_step_marquee(m, delta)
+	# Follows the clock, so rebuilding a cell never breaks the rhythm.
+	var wave := 0.5 - 0.5 * cos(TAU * Time.get_ticks_msec() / 1000.0 / RESULT_BLINK_PERIOD)
+	for style in _unread_styles:
+		style.bg_color = RESULT_BLINK_LOW.lerp(RESULT_BLINK_HIGH, wave)
+
+
+## Outlines the cell that the info popup belongs to.
+func _mark_pointed_cell() -> void:
+	for cell: Control in _busy_cells:
+		var style := cell.get_theme_stylebox("panel") as StyleBoxFlat
+		var on := str(cell.get_meta("party_id")) == _pointed_party
+		style.border_color = UIStyle.SLIM_CHOSEN[1] if on else cell.get_meta("border")[0]
+		style.set_border_width_all(1 if on else cell.get_meta("border")[1])
+
+
+## Cell of a party that is busy, when the pointer rests on it. Read from the pointer each
+## frame, because the cells are rebuilt every game minute.
+func _party_under_pointer() -> Control:
+	if _party_status_folded or _duty_result.visible:
+		return null
+	if has_node("SaveSlotPanel"):
+		return null ## The save window lies on top.
+	var pointer := get_global_mouse_position()
+	for cell: Control in _busy_cells:
+		if cell.get_global_rect().has_point(pointer):
+			return cell
+	return null
 
 
 func _build_world() -> void:
@@ -406,6 +452,9 @@ func _build_party_status() -> void:
 	_duty_result = PartyDutyResultPanelScript.new()
 	_duty_result.name = "DutyResultOverlay"
 	add_child(_duty_result)
+	_party_info = PartyInfoPopupScript.new()
+	_party_info.name = "PartyInfoPopup"
+	add_child(_party_info)
 	_duty_result.closed.connect(_refresh_party_status)
 	_layout_party_status()
 
@@ -487,13 +536,14 @@ func _refresh_party_status() -> void:
 			continue
 		if compact:
 			## Text changes every second, so it is not a reason to rebuild small cells.
-			sig_bits.append("%s|%s|%s" % [
+			sig_bits.append("%s|%s|%s|%s" % [
 				str(row.get("party_id", "")),
 				str(_party_state(row)[0]) if str(row.get("status", "")) != "standby" else str(row.get("count", 0)),
 				str(_party_has_result(row)),
+				str(_party_unread(row)),
 			])
 			continue
-		sig_bits.append("%s|%s|%s|%s|%s|%s|%s" % [
+		sig_bits.append("%s|%s|%s|%s|%s|%s|%s|%s" % [
 			str(row.get("party_id", "")),
 			str(row.get("label", "")),
 			str(row.get("target", "")),
@@ -501,6 +551,7 @@ func _refresh_party_status() -> void:
 			str(row.get("remaining", "")),
 			str(row.get("count", 0)),
 			str(_party_state(row)[0]),
+			str(_party_unread(row)),
 		])
 	var sig := "\n".join(sig_bits)
 	if sig == _party_status_sig and _party_status_body.get_child_count() > 0:
@@ -509,6 +560,9 @@ func _refresh_party_status() -> void:
 		return
 	_party_status_sig = sig
 	_party_marquees.clear()
+	_busy_cells.clear()
+	_cells_rebuilt = true
+	_unread_styles.clear()
 	for child in _party_status_body.get_children():
 		child.free()
 
@@ -516,6 +570,8 @@ func _refresh_party_status() -> void:
 		_fill_compact_party_status(parties, dense)
 	else:
 		_fill_roomy_party_status(rows, dense)
+
+	_mark_pointed_cell()
 
 	var fold := Button.new()
 	fold.name = "PartyStatusFold"
@@ -609,6 +665,11 @@ func _party_has_result(row: Dictionary) -> bool:
 	return str(row.get("status", "")) == "done" and pid != "" and not GameState.latest_duty_report(pid).is_empty()
 
 
+## The result is there and nobody has opened it yet.
+func _party_unread(row: Dictionary) -> bool:
+	return _party_has_result(row) and not bool(GameState.latest_duty_report(str(row.get("party_id", ""))).get("seen", false))
+
+
 func _update_compact_texts(parties: Array) -> void:
 	for row in parties:
 		var m: Dictionary = _party_marquees.get(str(row.get("party_id", "")), {})
@@ -649,12 +710,13 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 		var btn := Button.new()
 		btn.name = "PartyStatus_%s" % party_id
 		btn.text = ""
-		btn.flat = not compact ## A flat button hides its background color.
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.tooltip_text = tr("TOWN_TAP_TO_SEE_THE_DUTY_RESULT")
 		btn.custom_minimum_size = Vector2(0, 40 if compact and dense else (26 if compact else (56 if dense else 44)))
 		var st := _party_cell_style(compact, true)
+		if _party_unread(row):
+			_unread_styles.append(st)
 		btn.add_theme_stylebox_override("normal", st)
 		btn.add_theme_stylebox_override("hover", st)
 		btn.add_theme_stylebox_override("pressed", st)
@@ -676,7 +738,28 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 	cell.add_child(labels)
 	if party_id != "":
 		cell.name = "PartyStatus_%s" % party_id
+		var state := str(_party_state(row)[2])
+		if state in ["duty", "training", "mining", "away"]:
+			cell.set_meta("party_id", party_id)
+			cell.set_meta("state", state)
+			cell.set_meta("title", str(row.get("label", "")))
+			cell.set_meta("detail", _party_info_line(row, state))
+			cell.set_meta("border", [cell_style.border_color, cell_style.border_width_left])
+			_busy_cells.append(cell)
 	return cell
+
+
+## What the party is doing and where, for the info popup.
+func _party_info_line(row: Dictionary, state: String) -> String:
+	match state:
+		"mining":
+			var left := _mine_left_text(str(row.get("party_id", "")))
+			return tr("GAME_MINING") if left == "" else "%s · %s" % I18n.a([tr("GAME_MINING"), left])
+		"away":
+			return "%s · %s" % I18n.a([str(row.get("target", "")), str(row.get("progress", ""))])
+		"training":
+			return "%s · %s" % I18n.a([GameState.duty_label("train"), tr("COMMON_TRAINING_GROUND")])
+	return "%s · %s" % I18n.a([str(row.get("duty_label", "")), str(row.get("target", ""))])
 
 
 func _party_cell_style(compact: bool, done: bool) -> StyleBoxFlat:
