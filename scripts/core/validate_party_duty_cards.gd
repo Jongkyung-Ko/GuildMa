@@ -82,8 +82,10 @@ func _run() -> void:
 		var est := (_node(panel, "p2", "LiveStatus") as Label).text
 		var gold := int(gs.get("gold"))
 		_check(est.contains("4시간") and est.contains("125"), "%s estimate before assigning: %s" % [tag, est])
+		await _shot("duty_estimate_" + tag)
 		(_node(panel, "p2", "AssignButton") as Button).pressed.emit()
 		await _wait()
+		await _shot("duty_running_" + tag)
 		_check(gold - int(gs.get("gold")) == 125, tag + " training costs what the card said")
 		_check((_node(panel, "p2", "AssignButton") as Button).disabled and (_node(panel, "p2", "DutyOption") as OptionButton).disabled, tag + " running party is locked")
 		(_node(panel, "p2", "StopButton") as Button).pressed.emit()

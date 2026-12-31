@@ -122,7 +122,7 @@ class WorkshopPanelRoot extends Control:
 
 	func _build_detail_panel() -> Control:
 		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(true))
+		panel.add_theme_stylebox_override("panel", ItemUI.detail_panel_style())
 		panel.custom_minimum_size = Vector2(230 if _short else 280, 0)
 		panel.size_flags_horizontal = Control.SIZE_FILL
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL

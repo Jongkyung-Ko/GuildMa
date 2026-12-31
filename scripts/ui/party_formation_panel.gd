@@ -204,6 +204,13 @@ func _panel_style(fill: Color = NAVY, border: Color = GOLD, pad: float = 10.0) -
 	return s
 
 
+## Outer frame of a panel, with the outline every menu shares.
+func _frame_style(fill: Color, pad: float) -> StyleBoxFlat:
+	var s := _panel_style(fill, GOLD, pad)
+	UIStyle.outline(s)
+	return s
+
+
 func _lbl(text: String, size_px: int, color: Color = INK) -> Label:
 	var l := UIStyle.label(text, size_px, color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -484,7 +491,7 @@ func _build_summary_strip() -> Control:
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.custom_minimum_size = Vector2(0, 32 if _dense else 56)
 	panel.clip_contents = true
-	panel.add_theme_stylebox_override("panel", _panel_style(NAVY_SOFT, GOLD, 4 if _dense else 10))
+	panel.add_theme_stylebox_override("panel", _frame_style(NAVY_SOFT, 4 if _dense else 10))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 4)
@@ -576,7 +583,7 @@ func _build_member_column() -> Control:
 	var panel := PanelContainer.new()
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _panel_style(NAVY, GOLD, 10 if not _dense else 8))
+	panel.add_theme_stylebox_override("panel", _frame_style(NAVY, 10 if not _dense else 8))
 	col.add_child(panel)
 
 	var stack := Control.new()
@@ -937,7 +944,7 @@ func _build_placement_column() -> Control:
 	var panel := PanelContainer.new()
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.clip_contents = true
-	panel.add_theme_stylebox_override("panel", _panel_style(NAVY, GOLD, 10 if not _dense else 6))
+	panel.add_theme_stylebox_override("panel", _frame_style(NAVY, 10 if not _dense else 6))
 	col.add_child(panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)

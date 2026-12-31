@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Headless check: half-size combat slots, picker lists owned usable items, use spends one.
+## Headless check: combat slots, picker lists owned usable items, use spends one.
 ## godot4 --path . --headless -s res://scripts/core/validate_combat_item_slots.gd
 
 
@@ -37,7 +37,7 @@ func _run() -> void:
 		return
 	var slot: Button = _find(bar, "ItemSlot0")
 	var slot9: Button = _find(bar, "ItemSlot9")
-	if slot == null or slot9 == null or int(slot.custom_minimum_size.x) != int(bar.slot_size()) or int(bar.slot_size()) != 32:
+	if slot == null or slot9 == null or int(slot.custom_minimum_size.x) != int(bar.slot_size()) or int(bar.slot_size()) != 46:
 		push_error("FAIL slot size %s" % str(slot.custom_minimum_size if slot else Vector2.ZERO))
 		quit(1)
 		return
@@ -201,7 +201,7 @@ func _run() -> void:
 		push_error("FAIL next combat did not restore shortcuts")
 		quit(1)
 		return
-	print("PASS combat item slots size=32 count=10 picker=%s party potions ok" % str(ids))
+	print("PASS combat item slots size=46 count=10 picker=%s party potions ok" % str(ids))
 	quit(0)
 
 

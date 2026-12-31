@@ -122,7 +122,7 @@ func _rebuild() -> void:
 	var root := PanelContainer.new()
 	root.name = "DutyRoot"
 	root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	root.add_theme_stylebox_override("panel", _panel_style(NAVY, GOLD, 10))
+	root.add_theme_stylebox_override("panel", _frame_style(NAVY, 10))
 	add_child(root)
 
 	var col := VBoxContainer.new()
@@ -159,7 +159,12 @@ func _rebuild() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("h_separation", 10)
 	_list.add_theme_constant_override("v_separation", 10)
-	scroll.add_child(_list)
+	## Keeps the scroll bar off the right-hand cards.
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_right", 6)
+	scroll.add_child(pad)
+	pad.add_child(_list)
 
 	for pid in GameState.list_guild_party_ids():
 		_list.add_child(_party_card(str(pid)))
@@ -194,7 +199,10 @@ func _party_card(pid: String) -> Control:
 	var card := PanelContainer.new()
 	card.name = "DutyCard_%s" % pid
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(NAVY_SOFT, GOLD_BRIGHT if state == "done" else Color(GOLD, 0.75), 9))
+	var frame := _frame_style(NAVY_SOFT, 9)
+	if state == "done":
+		frame.border_color = GOLD_BRIGHT
+	card.add_theme_stylebox_override("panel", frame)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 7)
 	card.add_child(vb)
@@ -475,11 +483,11 @@ func _portrait(member: Dictionary) -> Texture2D:
 	var path := FACE_DIR + str(FACE.get(str(member.get("job", "")), FACE["lord"]))
 	if not ResourceLoader.exists(path):
 		return null
-	## The lead portraits carry a white strip along their edges.
+	## The lead portraits carry white strips inside their left and top edges.
 	var art := load(path) as Texture2D
 	var cut := AtlasTexture.new()
 	cut.atlas = art
-	cut.region = Rect2(Vector2.ZERO, art.get_size()).grow(-art.get_width() * 0.06)
+	cut.region = Rect2(Vector2(0.135, 0.045) * art.get_size(), Vector2(0.86, 0.86) * art.get_size())
 	return cut
 
 
@@ -515,7 +523,7 @@ func _status_text(pid: String, party: Dictionary, state: String) -> String:
 ## Time and cost of the duty now chosen in the card, before it is assigned.
 func _estimate_text(pid: String, duty: String) -> String:
 	if duty == "":
-		return tr("COMMON_STANDBY")
+		return ""  ## The badge already says standby.
 	if GameState.get_guild_party(pid).size() < GameState.PARTY_DUTY_MIN:
 		return tr("GAME_A_DELEGATED_DUTY_NEEDS_AT_LEAST") % GameState.PARTY_DUTY_MIN
 	var parts: PackedStringArray = [GameState.duty_label(duty), GameState._format_game_minutes(GameState.party_duty_minutes(duty))]
@@ -541,7 +549,9 @@ func _sync_live_labels() -> void:
 		var party := _party(pid)
 		var state := _state(pid, party)
 		(card.find_child("DutyTitle", true, false) as Label).text = _duty_title(pid, party, state)
-		(card.find_child("LiveStatus", true, false) as Label).text = _status_text(pid, party, state)
+		var live := card.find_child("LiveStatus", true, false) as Label
+		live.text = _status_text(pid, party, state)
+		live.visible = live.text != ""
 		var bar := card.find_child("DutyProgress", true, false) as ProgressBar
 		if bar:
 			bar.value = clampf(_progress(pid, party), 0.0, 1.0)
@@ -635,6 +645,13 @@ func _panel_style(fill: Color, border: Color, pad: float) -> StyleBoxFlat:
 	s.content_margin_right = pad
 	s.content_margin_top = pad
 	s.content_margin_bottom = pad
+	return s
+
+
+## Outer frame of a panel, with the outline every menu shares.
+func _frame_style(fill: Color, pad: float) -> StyleBoxFlat:
+	var s := _panel_style(fill, GOLD, pad)
+	UIStyle.outline(s)
 	return s
 
 

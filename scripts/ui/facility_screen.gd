@@ -47,6 +47,10 @@ const WarehousePanelScript := preload("res://scripts/ui/warehouse_panel.gd")
 const PANEL_STATE := ["mode", "category", "selected_id", "selected_enhance", "selected_sockets", "selected_gem_id",
 	"selected_socket_slot", "buy_qty", "member_id", "focus_slot"]
 
+## Quest card under the mouse: how far its picture grows, and how long that takes.
+const QUEST_HOVER_ZOOM := 1.1
+const QUEST_HOVER_SEC := 0.25
+
 var facility_id: String = "guild"
 var _content: VBoxContainer
 var _toast: Label
@@ -59,6 +63,7 @@ var _right_scroll: ScrollContainer
 var _trade_mode: bool = false
 var _inn_mode: bool = false
 var _training_sig: String = ""
+var _quest_sig: String = ""
 var _lang := ""
 
 
@@ -383,6 +388,13 @@ func _rebuild_content() -> void:
 	if facility_id == "training" and _training_sig != "" and _training_sig == _training_signature() and _content.get_child_count() > 0:
 		_sync_training_live()
 		return
+	if facility_id == "quest":
+		## The clock reports a change twice a second. Keep the cards unless something on them changed,
+		## so the hover effect runs through and a click is not lost.
+		var sig := _quest_signature()
+		if sig == _quest_sig and _content.get_child_count() > 0:
+			return
+		_quest_sig = sig
 	for c in _content.get_children():
 		c.free()
 	match facility_id:
@@ -784,9 +796,7 @@ func _build_mine() -> void:
 		frame.clip_contents = true
 		var frame_style := StyleBoxFlat.new()
 		frame_style.bg_color = Color(0.04, 0.05, 0.08, 1.0)
-		frame_style.border_color = UIStyle.GOLD
-		frame_style.set_border_width_all(2)
-		frame_style.set_corner_radius_all(6)
+		UIStyle.outline(frame_style)
 		frame_style.content_margin_left = 0
 		frame_style.content_margin_right = 0
 		frame_style.content_margin_top = 0
@@ -929,6 +939,19 @@ func _build_quest() -> void:
 	_content.add_child(grid)
 	for q in GameState.quest_catalog:
 		grid.add_child(_quest_card(q, here, max_clears))
+	## After a click the new card lies under a still mouse: let it notice.
+	get_tree().process_frame.connect(func():
+		if is_inside_tree():
+			get_viewport().update_mouse_cursor_state()
+	, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+func _quest_signature() -> String:
+	var here := GameState.current_village_town_id()
+	var parts := [I18n.current(), here, GameState.expedition_party_caption(), GameState.count_other_village_quests(here)]
+	for q in GameState.quest_catalog:
+		parts.append(GameState.get_active_quest(str(q.get("id")), here))
+	return str(parts)
 
 
 func _quest_card(q: Dictionary, here: String, max_clears: int) -> Control:
@@ -956,26 +979,29 @@ func _quest_card(q: Dictionary, here: String, max_clears: int) -> Control:
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var frame := StyleBoxFlat.new()
 	frame.bg_color = Color(0.055, 0.063, 0.11)
-	frame.border_color = UIStyle.GOLD
-	if active and not completed:
-		frame.border_color = UIStyle.GOLD_BRIGHT
-	elif maxed:
-		frame.border_color = Color(0.42, 0.4, 0.33)
-	frame.set_border_width_all(2)
-	frame.set_corner_radius_all(4)
-	frame.set_content_margin_all(2)
+	UIStyle.outline(frame, active and not completed)
+	if maxed:
+		frame.border_color = Color(0.42, 0.4, 0.33, 0.5)
+	frame.set_content_margin_all(UIStyle.outline_width())
 	card.add_theme_stylebox_override("panel", frame)
 
+	## The stage cuts the art off at the card's edge while the art itself grows on hover.
+	var stage := Control.new()
+	stage.clip_contents = true
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(stage)
+	var art := TextureRect.new()
+	art.name = "Art"
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.resized.connect(func(): art.pivot_offset = art.size * 0.5)
+	stage.add_child(art)
 	var art_path := str(q.get("card_art", q.get("background", "")))
 	if art_path != "" and ResourceLoader.exists(art_path):
-		var art := TextureRect.new()
-		art.clip_contents = true
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		UIStyle.apply_cover_texture(art, load(art_path) as Texture2D)
 		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		if maxed:
 			art.modulate = Color(0.4, 0.4, 0.45)
-		card.add_child(art)
 	var veil := TextureRect.new()
 	veil.texture = UIStyle.gradient(Color(0.055, 0.063, 0.11), Vector2(1, 0), [0.0, 0.6, 1.0], [0.82, 0.62, 0.04])
 	veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1072,7 +1098,27 @@ func _quest_card(q: Dictionary, here: String, max_clears: int) -> Control:
 		btn.text = tr("FACILITY_ACCEPT")
 		btn.pressed.connect(func(): GameState.accept_quest(qid), CONNECT_DEFERRED)
 	rows.add_child(_quest_reward_bar(shown, here, clears, btn))
+
+	## Children let the mouse through, so the button and labels do not end the card's hover.
+	for child in card.find_children("*", "Control", true, false):
+		if (child as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+			(child as Control).mouse_filter = Control.MOUSE_FILTER_PASS
+	var glow := UIStyle.GOLD_BRIGHT if not maxed else frame.border_color
+	var hover := _hover_quest_card.bind(card, art, veil, frame, frame.border_color, glow)
+	card.mouse_entered.connect(hover.bind(true))
+	card.mouse_exited.connect(hover.bind(false))
 	return card
+
+
+## The card under the mouse: its picture grows and brightens and its outline lights up.
+func _hover_quest_card(on: bool, card: Control, art: Control, veil: Control, frame: StyleBoxFlat, line: Color, glow: Color) -> void:
+	if card.has_meta("hover_tween"):
+		(card.get_meta("hover_tween") as Tween).kill()
+	var tween := card.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	card.set_meta("hover_tween", tween)
+	tween.tween_property(art, "scale", Vector2.ONE * (QUEST_HOVER_ZOOM if on else 1.0), QUEST_HOVER_SEC)
+	tween.tween_property(veil, "modulate:a", 0.8 if on else 1.0, QUEST_HOVER_SEC)
+	tween.tween_property(frame, "border_color", glow if on else line, QUEST_HOVER_SEC)
 
 
 ## Gold, fame and clear EXP in large figures, with the card's button on the right.
@@ -1081,8 +1127,8 @@ func _quest_reward_bar(shown: Dictionary, here: String, clears: int, btn: Button
 	bar.name = "RewardBar"
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.15, 0.11, 0.04, 0.93)
-	style.border_color = UIStyle.GOLD
-	style.border_width_top = 2
+	style.border_color = Color(UIStyle.GOLD, 0.5)
+	style.border_width_top = UIStyle.outline_width()
 	style.content_margin_left = 12
 	style.content_margin_right = 8
 	style.content_margin_top = 6
@@ -1286,9 +1332,7 @@ func _gate_card(d: Dictionary, enter: Callable) -> PanelContainer:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var frame := StyleBoxFlat.new()
 	frame.bg_color = Color(0.055, 0.063, 0.11)
-	frame.border_color = UIStyle.GOLD
-	frame.set_border_width_all(2)
-	frame.set_corner_radius_all(4)
+	UIStyle.outline(frame)
 	frame.set_content_margin_all(2)
 	card.add_theme_stylebox_override("panel", frame)
 	var art := TextureRect.new()
@@ -1356,8 +1400,8 @@ func _gate_card(d: Dictionary, enter: Callable) -> PanelContainer:
 	var bar := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.15, 0.11, 0.04, 0.93)
-	style.border_color = UIStyle.GOLD
-	style.border_width_top = 2
+	style.border_color = Color(UIStyle.GOLD, 0.5)
+	style.border_width_top = UIStyle.outline_width()
 	style.content_margin_left = 12
 	style.content_margin_right = 8
 	style.content_margin_top = 6

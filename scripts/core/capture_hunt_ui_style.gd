@@ -71,6 +71,13 @@ func _run() -> void:
 		slots.open_slot(3)
 		await _shot("3_item_picker")
 		slots.open_slot(3)
+		var mix := ["potion_hp_s", "potion_mp_party", "elixir_str", "party_invuln", "bomb_mid", "summon_dragon", "bot_mage", "summon_goblin"]
+		for i in mix.size():
+			gs.add_item(mix[i], [3, 12, 2, 1, 5, 1, 2, 4][i])
+			slots.assign_slot(i, mix[i])
+		slots._set_hot(4)
+		await _shot("9_items")
+		slots._set_hot(-1)
 		ui._open_hunt_modal()
 		await _shot("4_map_fighting")
 		ui.get("_modal")._close()

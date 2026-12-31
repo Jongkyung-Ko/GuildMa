@@ -449,9 +449,7 @@ class WarehousePanelRoot extends Control:
 	func _panel_style(active: bool) -> StyleBoxFlat:
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color(0.06, 0.055, 0.07, 0.96)
-		s.border_color = UIStyle.GOLD_BRIGHT if active else UIStyle.GOLD
-		s.set_border_width_all(2)
-		s.set_corner_radius_all(6)
+		UIStyle.outline(s, active)
 		s.content_margin_left = 6
 		s.content_margin_right = 6
 		s.content_margin_top = 4
