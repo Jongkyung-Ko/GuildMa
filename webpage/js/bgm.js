@@ -130,6 +130,15 @@
     }
   }, true);
 
+  audio.addEventListener("error", () => {
+    const next = window.GuildMediaFallback && window.GuildMediaFallback(audio.getAttribute("src"));
+    if (!next) return;
+    audio.src = next;
+    const otherPlaying = Array.from(document.querySelectorAll("audio, video"))
+      .some(el => el !== audio && !el.paused && !el.ended);
+    if (!userStopped && enabled && !otherPlaying) playBgm();
+    else label();
+  });
   ["play", "pause", "ended"].forEach(ev => audio.addEventListener(ev, label));
   document.addEventListener("guild:languagechange", label);
   label();
