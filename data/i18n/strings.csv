@@ -168,17 +168,6 @@ COMBAT_PERSONAL_2,개인 · %s,Personal · %s,个人 · %s
 COMBAT_SPEED,속도 ×%d,Speed ×%d,速度 ×%d
 COMBAT_AUTO_MOVE_ON,자동이동 ON,Auto Move ON,自动移动 ON
 COMBAT_AUTO_MOVE_3,자동이동,Auto Move,自动移动
-RESULT_BOAR_HIDE,멧돼지 가죽,Boar Hide,野猪皮
-RESULT_LINEN_CLOTH,리넨 천,Linen Cloth,亚麻布
-RESULT_COPPER_ORE,구리 광석,Copper Ore,铜矿石
-RESULT_NAIL,못,Nail,钉子
-RESULT_NATURE_CRYSTAL,자연의 결정,Nature Crystal,自然结晶
-RESULT_SHADOW_CRYSTAL,그림자 결정,Shadow Crystal,暗影结晶
-RESULT_GRINDING_POWDER,분쇄 가루,Grinding Powder,研磨粉
-RESULT_SINEW,힘줄,Sinew,筋腱
-RESULT_MANA_CORE,마력 핵,Mana Core,魔力核心
-RESULT_MEMORY_SHARD,기억의 파편,Memory Shard,记忆碎片
-RESULT_LIGHT_CRYSTAL,빛의 결정,Light Crystal,光之结晶
 RESULT_BATTLE_RESULT,전투 결과,Battle Result,战斗结果
 RESULT_REWARDS,획득,Rewards,获得
 RESULT_CONTINUE,계속,Continue,继续

@@ -42,8 +42,8 @@ func _run() -> void:
 				root.set_meta("village_town_id", village.village_id)
 				await _open()
 				_check("%s %s %dx%d" % [lang, village.village_id, sz.x, sz.y])
-				if village.village_id == "abyssgate":
-					await _shot("gate_abyssgate_%s_%dx%d" % [lang, sz.x, sz.y])
+				if village.village_id in ["abyssgate", "demonfall", "moonshadow"]:
+					await _shot("gate_%s_%s_%dx%d" % [village.village_id, lang, sz.x, sz.y])
 		TranslationServer.set_locale("ko")
 		root.set_meta("village_town_id", "elderwood")
 		gs.hunt_progress = kept
