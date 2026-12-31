@@ -65,6 +65,7 @@ var summon_monster: bool = false
 ## Seconds left for a timed summon. Negative means the summon lasts until HP hits 0.
 var summon_time_left: float = -1.0
 var _item_invulnerable: bool = false
+static var _smooth_mat: ShaderMaterial = null
 var _party_buff_mat: ShaderMaterial = null
 var _grade_tint_mat: ShaderMaterial = null
 var _party_buff_fx_t: float = 0.0
@@ -121,6 +122,7 @@ var _sprite_scale: float = BASE_SPRITE_SCALE
 const ENEMY_SHEET_SCALE := 0.62
 ## Dragon, bone golem, and demon king summons read oversized on the hunt field.
 const LARGE_SUMMON_DRAW_SCALE := 0.7
+const SMOOTH_SHADER := preload("res://shaders/smooth_sprite.gdshader")
 const PARTY_BUFF_SHADER := preload("res://shaders/party_buff_rainbow.gdshader")
 const GRADE_TINT_SHADER := preload("res://shaders/grade_tint.gdshader")
 ## Hunt skill cast overlay (full character + effect). Each manifest row carries the
@@ -449,7 +451,8 @@ func _build_visuals() -> void:
 	add_child(_visual_root)
 
 	_sprite = AnimatedSprite2D.new()
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_sprite.material = _smooth_material()
 	_sprite.centered = false
 	_sprite.position = Vector2.ZERO
 	_shake_base = Vector2.ZERO
@@ -598,6 +601,14 @@ func _grade_tint(data: Dictionary) -> Color:
 	return painted if painted.a > 0.0 else Color(1, 1, 1, 1)
 
 
+## Shared by every fighter: even shrinking, soft edges and a thin dark rim.
+static func _smooth_material() -> ShaderMaterial:
+	if _smooth_mat == null:
+		_smooth_mat = ShaderMaterial.new()
+		_smooth_mat.shader = SMOOTH_SHADER
+	return _smooth_mat
+
+
 func _uses_grade_shader() -> bool:
 	## Multiply modulate crushes green hunt sprites. Colorize enhanced and elite instead.
 	if team != Team.ENEMY or is_summon or summon_monster or is_dead:
@@ -626,7 +637,7 @@ func _apply_grade_material() -> void:
 		return
 	if not _uses_grade_shader():
 		if _grade_tint_mat != null and _sprite.material == _grade_tint_mat:
-			_sprite.material = null
+			_sprite.material = _smooth_material()
 		return
 	if _grade_tint_mat == null:
 		_grade_tint_mat = ShaderMaterial.new()
@@ -1755,7 +1766,7 @@ func _die() -> void:
 	_sync_party_buff_fx()
 	if _sprite:
 		if _grade_tint_mat != null and _sprite.material == _grade_tint_mat:
-			_sprite.material = null
+			_sprite.material = _smooth_material()
 		_sprite.modulate = Color(0.55, 0.55, 0.6, 0.7)
 		_play_anim("death", true)
 		# Single-frame death (legacy): freeze pose. Multi-frame packs play out fully.
@@ -2078,7 +2089,7 @@ func _sync_party_buff_fx() -> void:
 			_party_sparkles.visible = true
 	else:
 		if _sprite.material == _party_buff_mat:
-			_sprite.material = null
+			_sprite.material = _smooth_material()
 			_apply_grade_material()
 		if _party_sparkles:
 			_party_sparkles.visible = false
@@ -2424,7 +2435,11 @@ func _begin_skill_cast(skill_id: String) -> bool:
 		_sprite.modulate = Color(1, 1, 1, 1)
 	_skill_cast = AnimatedSprite2D.new()
 	_skill_cast.name = "SkillCast"
-	_skill_cast.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_skill_cast.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var smooth := _smooth_material().duplicate() as ShaderMaterial
+	smooth.set_shader_parameter("sheet_cell", cast.cell)
+	smooth.set_shader_parameter("rim_alpha", 0.55) ## Sparks and slashes look dirty with the full rim.
+	_skill_cast.material = smooth
 	_skill_cast.sprite_frames = frames
 	_skill_cast.animation = &"play"
 	_skill_cast.centered = false

@@ -12,6 +12,7 @@ Cohesive world: guild town (warm daylight, blue roofs) vs hunt/combat (cooler fo
   - After editing a source PNG, run `tools/town_hd/upscale_villages.py`.
 - Combat actor height ≈ 56px; buildings ≈ 130–160px
 - Korean UI: embedded Noto Sans KR (Regular/Bold OTF)
+- Battle fighters (hunt, dungeon, mission) are drawn with `shaders/smooth_sprite.gdshader`: smooth shrinking, soft edges and a dark rim about one screen pixel wide. Do not paint that rim into the PNGs.
 
 ## Character mapping (from sliced sheets)
 | Job | Folder | Notes |
@@ -29,7 +30,8 @@ Animation: frames 0–3 idle/walk, 4–7 attack.
 
 ## Menu frames
 Every menu frame uses the settings window outline: `UIStyle.outline()` — 1 unit (2 on phone-sized screens), `GOLD` at 50%, corner radius 4.
-Buttons, rarity borders and chosen items keep their own heavier line.
+The entries of the left facility menu use it too (bright gold for the open one) and share the rail height, so nothing scrolls.
+Other buttons, rarity borders and chosen items keep their own heavier line.
 
 ## Do not
 - Ship ColorRect / primitive shapes as final characters or buildings
