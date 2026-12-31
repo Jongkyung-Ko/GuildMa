@@ -216,7 +216,9 @@ func _build() -> void:
 	_picker.visible = false
 	_picker.mouse_filter = Control.MOUSE_FILTER_STOP
 	_picker.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_picker.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	var picker_style := UIStyle.hud_style()
+	picker_style.bg_color.a = 0.98
+	_picker.add_theme_stylebox_override("panel", picker_style)
 	add_child(_picker)
 	_picker.offset_top = -168.0
 	_picker.offset_bottom = 0.0
@@ -495,8 +497,7 @@ func _rebuild_picker() -> void:
 		use_btn.text = tr("COMBAT_USE") % I18n.a(str(item.get("name", current)))
 		use_btn.custom_minimum_size = Vector2(0, 28)
 		use_btn.focus_mode = Control.FOCUS_NONE
-		UIStyle.apply_button(use_btn)
-		use_btn.add_theme_font_size_override("font_size", 12)
+		UIStyle.apply_text_look(use_btn, 12, 28)
 		use_btn.pressed.connect(func(): use_assigned(_open_index))
 		_picker_box.add_child(use_btn)
 	var owned := _owned_usable()
@@ -519,6 +520,13 @@ func _make_pick_row(item: Dictionary) -> Button:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.text = ""
 	btn.custom_minimum_size = Vector2(220, 28)
+	for state in ["normal", "hover", "pressed"]:
+		## A hairline below each row, and a gold tint under the pointer.
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(UIStyle.GOLD, 0.0 if state == "normal" else 0.18)
+		box.border_color = Color(UIStyle.GOLD, 0.16)
+		box.border_width_bottom = 1
+		btn.add_theme_stylebox_override(state, box)
 	var qty := GameState.inventory_qty(item_id) if GameState else 0
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -594,28 +602,18 @@ func _potion_rank(item_id: String) -> int:
 
 
 func _tray_style() -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.05, 0.06, 0.09, 0.92)
-	s.border_color = UIStyle.GOLD
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 5
-	s.content_margin_right = 5
-	s.content_margin_top = 5
-	s.content_margin_bottom = 5
+	var s := UIStyle.hud_style()
+	s.set_content_margin_all(5)
 	return s
 
 
 func _slot_style(hot: bool) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.08, 0.09, 0.12, 0.95)
-	s.border_color = UIStyle.GOLD_BRIGHT if hot else UIStyle.GOLD
+	s.bg_color = Color(UIStyle.TEXT_DIM, 0.07)
+	s.border_color = UIStyle.GOLD_BRIGHT if hot else Color(UIStyle.GOLD, 0.4)
 	s.set_border_width_all(1)
-	s.set_corner_radius_all(3)
-	s.content_margin_left = 1
-	s.content_margin_right = 1
-	s.content_margin_top = 1
-	s.content_margin_bottom = 1
+	s.set_corner_radius_all(2)
+	s.set_content_margin_all(1)
 	return s
 
 

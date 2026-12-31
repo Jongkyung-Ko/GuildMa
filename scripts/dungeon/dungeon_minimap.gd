@@ -44,8 +44,7 @@ func _draw() -> void:
 	var boss_floors: Dictionary = def.get("boss_floors", {})
 
 	var panel := Rect2(Vector2.ZERO, size)
-	draw_rect(panel, Color(0.06, 0.07, 0.1, 0.72), true)
-	draw_rect(panel, UIStyle.GOLD, false, 1.5)
+	draw_style_box(UIStyle.hud_style(), panel)
 
 	var top := maxi(1, cur - WINDOW_RADIUS)
 	var bottom := mini(max_f, cur + WINDOW_RADIUS)

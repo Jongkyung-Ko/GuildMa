@@ -35,8 +35,7 @@ func _build() -> void:
 		b.text = "%s\n%s" % I18n.a([LABELS[d], NAMES[d]])
 		b.custom_minimum_size = sz
 		b.focus_mode = Control.FOCUS_NONE
-		UIStyle.apply_button(b)
-		UIStyle.apply_font(b, 13 if mobile else 12)
+		UIStyle.apply_float_button(b, 13 if mobile else 12)
 		b.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		b.anchor_left = positions[d].x
 		b.anchor_right = positions[d].x
