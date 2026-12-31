@@ -954,6 +954,11 @@ COMMON_EQUIP,장착,Equip,装备
 MEMBER_NEEDS_LV,Lv.%d 필요,Needs Lv.%d,需要 Lv.%d
 MEMBER_MANAGE_GEAR,장비 관리,Manage Gear,装备管理
 COMMON_CONTINUE,이어하기,Continue,继续游戏
+SAVE_COL_SLOT,슬롯,Slot,栏位
+SAVE_COL_GAME_DATE,게임 날짜,Game Date,游戏日期
+SAVE_COL_GUILD_LEVEL,길드 레벨,Guild Level,公会等级
+SAVE_COL_SAVED_AT,저장한 시각,Saved At,保存时间
+SAVE_KEYS,↑↓ 선택 · Enter 확인 · Esc 닫기,↑↓ Select · Enter Confirm · Esc Close,↑↓ 选择 · Enter 确认 · Esc 关闭
 SAVE_NEW_GAME_NO_EMPTY_SLOT,새 게임 · 빈 슬롯이 없습니다,New Game · No empty slot,新游戏 · 没有空栏位
 SAVE_SAVED,저장 %s,Saved %s,保存 %s
 SAVE_UNREADABLE_SAVE,읽을 수 없는 저장,Unreadable save,无法读取的存档

@@ -15,6 +15,7 @@ const TEXT := Color(0.95, 0.93, 0.88)
 const TEXT_DIM := Color(0.72, 0.7, 0.64)
 const DANGER := Color(0.9, 0.35, 0.35)
 const OK := Color(0.45, 0.85, 0.5)
+const SHADE := Color(0.035, 0.03, 0.095)
 
 const FONT_REGULAR_PATH := "res://assets/fonts/NotoSansKR-Regular.otf"
 const FONT_BOLD_PATH := "res://assets/fonts/NotoSansKR-Bold.otf"
@@ -274,6 +275,81 @@ static func apply_button(btn: Button) -> void:
 	if not btn.has_meta("_gm_click_sfx"):
 		btn.set_meta("_gm_click_sfx", true)
 		btn.pressed.connect(_play_ui_click_sfx)
+
+
+static func gradient(tint: Color, direction: Vector2, offsets: Array, alphas: Array) -> GradientTexture2D:
+	var colors := PackedColorArray()
+	for alpha in alphas:
+		colors.append(Color(tint, alpha))
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array(offsets)
+	ramp.colors = colors
+	var texture := GradientTexture2D.new()
+	texture.gradient = ramp
+	texture.width = 256
+	texture.height = 256
+	texture.fill_to = direction
+	return texture
+
+
+## Dark gradient over a full-screen background, so text stays readable without a panel.
+static func shade(direction: Vector2, offsets: Array, alphas: Array) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = gradient(SHADE, direction, offsets, alphas)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+## Button without a box, for the title and the save slots. Pointing at it focuses it, so the mouse
+## and the arrow keys share one mark (add_focus_mark).
+static func text_button(text: String, font_size: int, height: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	apply_button(b)
+	b.custom_minimum_size.y = height
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.add_theme_font_override("font", _ui_style_autoload().ui_font)
+	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_color_override("font_focus_color", GOLD_BRIGHT)
+	b.add_theme_color_override("font_disabled_color", Color(TEXT_DIM, 0.6))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.35))
+	b.add_theme_constant_override("outline_size", 3)
+	b.mouse_entered.connect(func():
+		if b.focus_mode != Control.FOCUS_NONE:
+			b.grab_focus())
+	return b
+
+
+static func add_focus_mark(b: Button) -> void:
+	var mark := TextureRect.new()
+	mark.texture = gradient(GOLD, Vector2(1, 0), [0.0, 1.0], [0.32, 0.0])
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mark.offset_left = -14
+	mark.show_behind_parent = true
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.visible = false
+	b.add_child(mark)
+	var bar := ColorRect.new()
+	bar.color = GOLD_BRIGHT
+	bar.anchor_bottom = 1.0
+	bar.offset_right = 2
+	bar.offset_top = 7
+	bar.offset_bottom = -7
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.add_child(bar)
+	var fonts := _ui_style_autoload()
+	b.focus_entered.connect(func():
+		mark.show()
+		b.add_theme_font_override("font", fonts.ui_font_bold))
+	b.focus_exited.connect(func():
+		mark.hide()
+		b.add_theme_font_override("font", fonts.ui_font))
 
 
 static func _play_ui_click_sfx() -> void:
