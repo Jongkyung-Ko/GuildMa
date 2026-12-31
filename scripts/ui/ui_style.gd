@@ -275,6 +275,40 @@ static func apply_button(btn: Button) -> void:
 		btn.pressed.connect(_play_ui_click_sfx)
 
 
+## Slim blue menu buttons of the world map and the town top bar.
+const SLIM_LINE := Color(0.31, 0.45, 0.69)
+const SLIM_CHOSEN := [Color(0.16, 0.3, 0.56), Color(0.56, 0.76, 1.0)]
+
+
+## look: [fill, border]
+static func slim_button_box(look: Array) -> StyleBoxFlat:
+	var box := button_normal()
+	box.bg_color = look[0]
+	box.border_color = look[1]
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(6)
+	return box
+
+
+## main: the most important action, filled brighter.
+static func apply_slim_button(btn: Button, main := false) -> void:
+	apply_button(btn)
+	btn.add_theme_stylebox_override("normal", slim_button_box([Color(0.13, 0.27, 0.53), Color(0.42, 0.62, 0.95)] if main else [Color(0.075, 0.115, 0.2), Color(SLIM_LINE, 0.75)]))
+	btn.add_theme_stylebox_override("hover", slim_button_box([Color(0.18, 0.35, 0.66), Color(0.6, 0.79, 1.0)] if main else [Color(0.115, 0.18, 0.31), Color(0.5, 0.68, 0.94)]))
+	btn.add_theme_stylebox_override("pressed", slim_button_box(SLIM_CHOSEN))
+	btn.add_theme_stylebox_override("hover_pressed", slim_button_box(SLIM_CHOSEN))
+	btn.add_theme_stylebox_override("disabled", slim_button_box([Color(0.06, 0.075, 0.11), Color(0.2, 0.25, 0.34)]))
+	# The engine's grey focus ring does not fit these buttons.
+	var focus := slim_button_box([Color.TRANSPARENT, SLIM_CHOSEN[1]])
+	focus.draw_center = false
+	focus.shadow_size = 0
+	btn.add_theme_stylebox_override("focus", focus)
+	btn.add_theme_color_override("font_color", Color(0.88, 0.93, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.52, 0.58, 0.68))
+	for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		btn.add_theme_color_override(state, Color.WHITE)
+
+
 static func gradient(tint: Color, direction: Vector2, offsets: Array, alphas: Array) -> GradientTexture2D:
 	var colors := PackedColorArray()
 	for alpha in alphas:

@@ -10,8 +10,8 @@ const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BG_PATH := "res://assets/backgrounds/world_map_background.jpg"
 const LifeShader = preload("res://shaders/world_map_life.gdshader")
 ## Blue frame lines of this screen, and the look of a chosen or pressed button: fill, border.
-const LINE := Color(0.31, 0.45, 0.69)
-const CHOSEN := [Color(0.16, 0.3, 0.56), Color(0.56, 0.76, 1.0)]
+const LINE := UIStyle.SLIM_LINE
+const CHOSEN := UIStyle.SLIM_CHOSEN
 ## Motion maps by world, built in tools/world_map/. "set" holds the other shader values of that world.
 const LIFE_PATH := "res://assets/effects/world_map/%s_%s.png"
 const LIFE := {
@@ -460,28 +460,12 @@ func _make_panel() -> PanelContainer:
 	return panel
 
 
-## [fill, border]
 func _button_box(look: Array) -> StyleBoxFlat:
-	var box := UIStyle.button_normal()
-	box.bg_color = look[0]
-	box.border_color = look[1]
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(6)
-	return box
+	return UIStyle.slim_button_box(look)
 
 
-## Slim blue buttons of this screen. The main action of the selected place is filled brighter.
 func _style_button(btn: Button, main := false) -> void:
-	UIStyle.apply_button(btn)
-	btn.add_theme_stylebox_override("normal", _button_box([Color(0.13, 0.27, 0.53), Color(0.42, 0.62, 0.95)] if main else [Color(0.075, 0.115, 0.2), Color(LINE, 0.75)]))
-	btn.add_theme_stylebox_override("hover", _button_box([Color(0.18, 0.35, 0.66), Color(0.6, 0.79, 1.0)] if main else [Color(0.115, 0.18, 0.31), Color(0.5, 0.68, 0.94)]))
-	btn.add_theme_stylebox_override("pressed", _button_box(CHOSEN))
-	btn.add_theme_stylebox_override("hover_pressed", _button_box(CHOSEN))
-	btn.add_theme_stylebox_override("disabled", _button_box([Color(0.06, 0.075, 0.11), Color(0.2, 0.25, 0.34)]))
-	btn.add_theme_color_override("font_color", Color(0.88, 0.93, 1.0))
-	btn.add_theme_color_override("font_disabled_color", Color(0.52, 0.58, 0.68))
-	for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		btn.add_theme_color_override(state, Color.WHITE)
+	UIStyle.apply_slim_button(btn, main)
 
 
 func _process(delta: float) -> void:
