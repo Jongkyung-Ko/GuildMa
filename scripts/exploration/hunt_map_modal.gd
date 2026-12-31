@@ -63,24 +63,23 @@ func _build() -> void:
 	panel.offset_right = pw * 0.5
 	panel.offset_top = -ph * 0.5
 	panel.offset_bottom = ph * 0.5
-	panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	var style := UIStyle.window_style()
+	style.content_margin_left = 28
+	style.content_margin_right = 28
+	style.content_margin_top = 16
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
 	_root.add_child(panel)
 
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 8)
 	panel.add_child(outer)
 
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	outer.add_child(head)
-	var title := UIStyle.label(tr("COMMON_MINIMAP"), 20, UIStyle.GOLD_BRIGHT)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var close_btn := Button.new()
-	close_btn.text = tr("COMMON_CLOSE")
-	UIStyle.apply_button(close_btn)
-	close_btn.pressed.connect(_close)
-	head.add_child(close_btn)
+	var big := UIStyle.is_big_text()
+	var title := UIStyle.label(tr("COMMON_MINIMAP"), 28 if big else 24, UIStyle.GOLD_BRIGHT)
+	title.add_theme_font_override("font", UIStyle.ui_font_bold)
+	outer.add_child(title)
+	outer.add_child(UIStyle.hairline(0.55))
 
 	var map := GameState.get_active_hunt_map()
 	var sub := UIStyle.label(
@@ -107,30 +106,37 @@ func _build() -> void:
 	legend.custom_minimum_size.x = 150
 	legend.add_theme_constant_override("separation", 6)
 	body.add_child(legend)
-	legend.add_child(UIStyle.label(tr("MAP_LEGEND"), 14, UIStyle.GOLD))
+	legend.add_child(UIStyle.label(tr("MAP_LEGEND"), 14, UIStyle.TEXT_DIM))
 	legend.add_child(_legend_row(UIStyle.GOLD_BRIGHT, tr("MAP_YOU_ARE_HERE")))
 	legend.add_child(_legend_row(Color(0.45, 0.7, 0.45), tr("MAP_CLEARED_ROOM")))
 	legend.add_child(_legend_row(Color(0.35, 0.65, 0.95), tr("MAP_CAN_MOVE")))
 	legend.add_child(_legend_row(Color(0.45, 0.45, 0.5), tr("MAP_FOUND_NOT_CLEARED")))
 	legend.add_child(_legend_row(Color(0.95, 0.35, 0.35), tr("COMMON_BOSS_ROOM")))
 
-	var foot := PanelContainer.new()
-	foot.add_theme_stylebox_override("panel", UIStyle.panel_style())
-	outer.add_child(foot)
+	outer.add_child(UIStyle.hairline(0.16))
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 4)
-	foot.add_child(_detail)
+	outer.add_child(_detail)
+	outer.add_child(UIStyle.hairline(0.16))
 
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 10)
 	outer.add_child(actions)
-	_msg = UIStyle.label("", 12, UIStyle.TEXT_DIM)
+	var row_height := 48 if big else 34
+	var close_btn := UIStyle.text_button(tr("COMMON_CLOSE"), 22 if big else 17, row_height)
+	close_btn.name = "Close"
+	close_btn.custom_minimum_size.x = 110
+	UIStyle.add_focus_mark(close_btn)
+	close_btn.pressed.connect(_close)
+	actions.add_child(close_btn)
+	_msg = UIStyle.label("", 16 if big else 13, UIStyle.TEXT_DIM)
+	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_msg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(_msg)
-	_move_btn = Button.new()
-	_move_btn.text = tr("MAP_MOVE")
-	_move_btn.custom_minimum_size = Vector2(140, 36)
-	UIStyle.apply_button(_move_btn)
+	_move_btn = UIStyle.text_button(tr("MAP_MOVE"), 22 if big else 17, row_height)
+	_move_btn.custom_minimum_size.x = 110
+	_move_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_move_btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	_move_btn.pressed.connect(_on_move)
 	actions.add_child(_move_btn)
 
@@ -152,8 +158,8 @@ func _draw_map() -> void:
 	var rooms: Dictionary = map.get("rooms", {})
 	var cur := str(map.get("current_room_id", ""))
 	var sz := _map_view.size
-	_map_view.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.08, 0.09, 0.13, 0.95), true)
-	_map_view.draw_rect(Rect2(Vector2.ZERO, sz), UIStyle.GOLD, false, 1.2)
+	_map_view.draw_rect(Rect2(Vector2.ZERO, sz), Color(UIStyle.TEXT_DIM, 0.05), true)
+	_map_view.draw_rect(Rect2(Vector2.ZERO, sz), Color(UIStyle.GOLD, 0.25), false, 1.2)
 
 	var min_x := 999
 	var min_y := 999

@@ -22,8 +22,7 @@ func _build() -> void:
 	_btn.text = tr("COMMON_ADVANCE")
 	_btn.custom_minimum_size = sz
 	_btn.focus_mode = Control.FOCUS_NONE
-	UIStyle.apply_button(_btn)
-	UIStyle.apply_font(_btn, 13 if mobile else 12)
+	UIStyle.apply_float_button(_btn, 13 if mobile else 12)
 	_btn.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_btn.anchor_left = 0.5
 	_btn.anchor_right = 0.5
