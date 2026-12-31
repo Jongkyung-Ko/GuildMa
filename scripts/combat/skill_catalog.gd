@@ -268,7 +268,7 @@ static var _sheet_doc: Dictionary = {}
 static var _cast_cache: Dictionary = {} ## frame folder -> cast, oldest use first
 
 
-## {frames, size, offset, shrink}: size and offset are in source-frame pixels, and one
+## {frames, size, offset, shrink, cell}: cell is the frame size on a sheet, or zero. Size and offset are in source-frame pixels, and one
 ## sheet pixel covers `shrink` of them. Kept in memory so a cast never waits on loading.
 static func combat_cast(key: String, sprite_dir: String = "") -> Dictionary:
 	var row := cast_meta(key, sprite_dir)
@@ -286,7 +286,7 @@ static func combat_cast(key: String, sprite_dir: String = "") -> Dictionary:
 		if frames == null:
 			return {}
 		var tex := frames.get_frame_texture("play", 0)
-		cast = {"frames": frames, "size": tex.get_size(), "offset": Vector2.ZERO, "shrink": 1.0}
+		cast = {"frames": frames, "size": tex.get_size(), "offset": Vector2.ZERO, "shrink": 1.0, "cell": Vector2.ZERO}
 	if _cast_cache.size() >= CAST_CACHE_MAX:
 		_cast_cache.erase(_cast_cache.keys()[0])
 	_cast_cache[folder] = cast
@@ -316,7 +316,7 @@ static func _sheet_cast(folder: String) -> Dictionary:
 		sf.add_frame("play", part)
 	return {
 		"frames": sf, "size": Vector2(info.size[0], info.size[1]),
-		"offset": Vector2(info.offset[0], info.offset[1]), "shrink": float(info.shrink),
+		"offset": Vector2(info.offset[0], info.offset[1]), "shrink": float(info.shrink), "cell": cell,
 	}
 
 
