@@ -4,6 +4,7 @@
   "max_parties": 3,
   "party_size": 5,
   "enemy_parties": 3,
+  "opponent_level_override": {"moonshadow": 15},
   "enemy_party_jobs": [
     ["tank", "healer", "mage", "dps"],
     ["tank", "healer", "mage", "dps", "dps"],

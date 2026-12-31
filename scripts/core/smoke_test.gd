@@ -72,14 +72,17 @@ func _run() -> void:
 		if gs.get_guild_party(str(pid)).has(mid):
 			train_pid = str(pid)
 			break
-	var level_before: int = int(gs.get_member_by_id(mid).get("level", 1))
+	var trainee: Dictionary = gs.get_member_by_id(mid)
+	var level_before: int = int(trainee.get("level", 1))
+	var exp_before: int = int(trainee.get("exp", 0))
 	if train_pid == "" or not gs.start_party_training(train_pid):
 		printerr("FAIL party train start")
 		ok = false
 	else:
 		gs.advance_game_minutes(gs.training_duration_min())
-		if int(gs.get_member_by_id(mid).get("level", 1)) != level_before + 1:
-			printerr("FAIL party train level")
+		trainee = gs.get_member_by_id(mid)
+		if int(trainee.get("level", 1)) == level_before and int(trainee.get("exp", 0)) <= exp_before:
+			printerr("FAIL party train exp")
 			ok = false
 		else:
 			print("OK party training")

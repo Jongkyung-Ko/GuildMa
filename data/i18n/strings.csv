@@ -259,7 +259,7 @@ GAME_IS_AT_THE_MINE_AND_CANT,%s는 광산 배치 중이라 훈련할 수 없습�
 GAME_AN_EMPTY_PARTY_CANT_TRAIN,인원이 없는 파티는 훈련할 수 없습니다.,An empty party can't train.,没有成员的队伍无法训练。
 GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT,부상자가 있는 파티는 훈련할 수 없습니다.,A party with injured members can't train.,有负伤者的队伍无法训练。
 GAME_STARTED_TRAINING_COST_G_TIME,%s이(가) 훈련을 시작했습니다. 비용 %d G · 소요시간 %s,%s started training. Cost %d G · Time %s,%s 开始训练。费用 %d G · 所需时间 %s
-GAME_FINISHED_TRAINING_MEMBERS_LEVELED_UP,%s 훈련 완료. %d명이 레벨업했습니다.,%s finished training. %d members leveled up.,%s 训练完成。%d人升级。
+GAME_FINISHED_TRAINING_MEMBERS_LEVELED_UP,%s 훈련 완료. %d명이 경험치를 얻고 %d명이 레벨업했습니다.,%s finished training. Members who gained EXP: %d · Leveled up: %d,%s 训练完成。%d人获得经验，%d人升级。
 GAME_WAS_INJURED,%s 가 부상 상태가 되었습니다.,%s was injured.,%s 负伤了。
 GAME_INJURED_TREAT_THEM_AT_THE_INFIRMARY,%s 부상 — 의무실에서 치료하세요,%s injured — treat them at the infirmary,%s 负伤 — 请到医务室治疗
 GAME_NO_TREATMENT_NEEDED,회복이 필요한 상태가 아닙니다.,No treatment needed.,不需要恢复。
@@ -414,6 +414,7 @@ GAME_LEVELED_UP_LV,%s 레벨 업! (Lv.%d),%s leveled up! (Lv.%d),%s 升级！(Lv
 COMMON_PARTY_2,%d파티,Party %d,%d队
 GAME_EMPTY_PARTY,빈 파티,Empty party,空队伍
 COMMON_TRAINING_2,훈련 중,Training,训练中
+COMMON_TRAINING_CAPPED,훈련 효과 없음(상한 도달),No training effect (level cap reached),训练无效果（已达上限）
 COMMON_ON_DUTY,업무 중,On duty,业务中
 GAME_MINING_2,채굴 중,Mining,采掘中
 GAME_EXPEDITION_PARTY_MEMBERS,출정 파티: %s (%d명),Expedition: %s (%d),出征队伍: %s (%d人)
@@ -624,7 +625,7 @@ FACILITY_MANAGE_YOUR_GUILD_MEMBERS_AND_PARTIES,길드 정보와 길드원·파�
 FACILITY_MEET_VISITING_ADVENTURERS_AND_RECRUIT_T,방문 모험가를 확인하고 영입합니다.,Meet visiting adventurers and recruit them.,查看来访冒险者并进行招募。
 FACILITY_BUY_AND_SELL_WEAPONS_ARMOR_CONSUMABLES,무기·방어구·소모품·재료를 사고팝니다.,"Buy and sell weapons, armor, consumables and materials.",买卖武器、防具、消耗品和材料。
 FACILITY_ENHANCE_GEAR_FROM_0_TO_10,장비를 +0~+10까지 강화하고 장착합니다.,Enhance gear from +0 to +10 and equip it.,将装备从+0强化至+10并装备。
-FACILITY_PAY_GOLD_TO_TRAIN_A_WHOLE,파티 단위로 골드를 내고 일정 시간 훈련합니다. 완료하면 파티원이 레벨업합니다.,Pay gold to train a whole party for a set time. Members level up when it's done.,以队伍为单位支付金币训练一定时间。完成后队员升级。
+FACILITY_PAY_GOLD_TO_TRAIN_A_WHOLE,파티 단위로 골드를 내고 일정 시간 훈련합니다. 완료하면 파티원이 경험치를 얻습니다.,Pay gold to train a whole party for a set time. Members gain EXP when it's done.,以队伍为单位支付金币训练一定时间。完成后队员获得经验。
 FACILITY_SEE_YOUR_ITEMS_AS_ICONS_EQUIP,보유 아이템을 아이콘으로 보고 장착·해제·사용합니다.,"See your items as icons. Equip, unequip or use them.",以图标查看持有道具，并装备、卸下或使用。
 FACILITY_HEAL_INJURED_MEMBERS,부상 길드원을 회복합니다.,Heal injured members.,恢复负伤的公会成员。
 FACILITY_SETTLE_AND_COLLECT_TAX_FROM_THE,점령한 성 아래 마을 세금을 정리하고 수령합니다.,Settle and collect tax from the towns under your castles.,整理并领取已占领城堡下属村庄的税金。
@@ -659,7 +660,7 @@ FACILITY_RECRUIT_FOR_G,%s 을(를) %d G에 영입할까요?,Recruit %s for %d G?
 FACILITY_NO_MEMBERS,인원 없음,No members,没有成员
 FACILITY_SEND_TO_MINE,광산 배치,Send to Mine,派往矿山
 FACILITY_HAS_INJURED_MEMBERS,부상자 있음,Has injured members,有负伤者
-FACILITY_CHOOSE_A_PARTY_TO_TRAIN_G,"파티를 골라 훈련합니다. 1인당 %d G, 소요시간 %s. 훈련이 끝나면 파티원이 1레벨 오릅니다. 파티에 없는 길드원은 훈련할 수 없습니다.","Choose a party to train. %d G per member, takes %s. Each member gains 1 level at the end. Members without a party can't train.",选择队伍进行训练。每人 %d G，所需时间 %s。训练结束后队员提升1级。未加入队伍的成员无法训练。
+FACILITY_CHOOSE_A_PARTY_TO_TRAIN_G,"파티를 골라 훈련합니다. 1인당 %d G, 소요시간 %s. 훈련이 끝나면 파티원이 경험치를 얻습니다. 이 마을에서는 Lv.%d까지 훈련할 수 있습니다. 파티에 없는 길드원은 훈련할 수 없습니다.","Choose a party to train. %d G per member, takes %s. Each member gains EXP at the end. Training here works up to Lv.%d. Members without a party can't train.",选择队伍进行训练。每人 %d G，所需时间 %s。训练结束后队员获得经验。在本村最多可训练至 Lv.%d。未加入队伍的成员无法训练。
 FACILITY_WITHOUT_A_PARTY_PUT_THEM_IN,미편성 %d명 · 파티에 넣어야 훈련할 수 있습니다.,%d without a party · Put them in one to train.,未编队 %d人 · 加入队伍后才能训练。
 FACILITY_MEMBERS_G,%s  %d명  ·  %d G,%s  ·  Members %d  ·  %d G,%s  %d人  ·  %d G
 FACILITY_READY_TO_TRAIN,훈련 가능,Ready to train,可训练

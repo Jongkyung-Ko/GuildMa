@@ -47,6 +47,9 @@ static func opponent_level(gs: Node, village_id: String) -> int:
 			castle = str(link.get("castle_id", ""))
 	if design <= 1 or castle == "":
 		return 0
+	var fixed: Dictionary = rules().get("opponent_level_override", {})
+	if fixed.has(village_id):
+		return int(fixed[village_id])
 	var order := castle_order(gs)
 	var at := order.find(castle)
 	var here := int(gs.get_occupying_guild(castle).get("level_max", 0))

@@ -25,7 +25,7 @@ func _run() -> void:
 	gs.new_game()
 	var Setup = load("res://scripts/guildwar/guildwar_setup.gd")
 	_check(Setup.opponent_level(gs, "elderwood") == 0, "starting village has no guild war")
-	_check(Setup.opponent_level(gs, "moonshadow") == 18, "moonshadow Lv.18")
+	_check(Setup.opponent_level(gs, "moonshadow") == 15, "moonshadow Lv.15")
 	_check(Setup.opponent_level(gs, "mistfall") == 27, "mistfall Lv.27")
 	_check(Setup.opponent_level(gs, "frostheim") == 45, "frostheim Lv.45")
 	var last := 0

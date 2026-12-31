@@ -529,6 +529,8 @@ func _estimate_text(pid: String, duty: String) -> String:
 		return ""  ## The badge already says standby.
 	if GameState.get_guild_party(pid).size() < GameState.PARTY_DUTY_MIN:
 		return tr("GAME_A_DELEGATED_DUTY_NEEDS_AT_LEAST") % GameState.PARTY_DUTY_MIN
+	if duty == "train" and GameState.is_party_training_capped(pid):
+		return tr("COMMON_TRAINING_CAPPED")
 	var parts: PackedStringArray = [GameState.duty_label(duty), GameState._format_game_minutes(GameState.party_duty_minutes(duty))]
 	var gold: int = GameState.party_duty_gold(pid, duty)
 	if gold > 0:
