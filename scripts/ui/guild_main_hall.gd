@@ -35,6 +35,12 @@ const RUG_Y := 330.0
 const ROW_TOP := 292.0
 const ROW_BOTTOM := 402.0
 
+## Quiet breathing. The lord's party only for now; true gives it to every member.
+const BreathShader = preload("res://shaders/idle_breath.gdshader")
+const BREATH_EVERYONE := false
+const BREATH_SEC := 3.0
+const BREATH_RISE := 3.0  ## Screen units the head travels.
+
 ## The hover summary is English in every language, by the owner's choice.
 const JOB_EN := {"lord": "Lord", "tank": "Tank", "dps": "DPS", "healer": "Healer", "mage": "Mage"}
 
@@ -305,6 +311,15 @@ func _add_actor(mid: String, foot: Vector2, face_left: bool, party_id: String) -
 	spr.offset = -pivot
 	spr.scale = Vector2(-scl if face_left else scl, scl)
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if BREATH_EVERYONE or party_id == GameState.expedition_party_id:
+		var mat := ShaderMaterial.new()
+		mat.shader = BreathShader
+		mat.set_shader_parameter("foot", pivot)
+		mat.set_shader_parameter("rise", BREATH_RISE / scl)
+		mat.set_shader_parameter("period", BREATH_SEC)
+		## Golden-ratio steps keep neighbours out of time with each other.
+		mat.set_shader_parameter("phase", fmod(_actors.size() * 0.618, 1.0))
+		spr.material = mat
 	root.add_child(spr)
 
 	var body := Rect2(-18, -56, 36, 58)
