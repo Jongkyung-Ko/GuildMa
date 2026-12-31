@@ -274,13 +274,13 @@
           "id": "elf_field_rat_pack",
           "name": "달빛 여우",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "elf_field_rat_pack"
         },
         {
           "id": "elf_forest_goblin",
           "name": "숲 정령",
           "type": "melee",
-          "sprite": "goblin"
+          "sprite": "elf_forest_goblin"
         }
       ]
     },
@@ -293,13 +293,13 @@
           "id": "elf_swamp_wolf",
           "name": "이슬 늑대",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "elf_swamp_wolf"
         },
         {
           "id": "elf_shell_warrior",
           "name": "나무껍질 수호자",
           "type": "guard",
-          "sprite": "goblin"
+          "sprite": "elf_shell_warrior"
         }
       ]
     },
@@ -312,13 +312,13 @@
           "id": "elf_ruin_wraith",
           "name": "안개 망령",
           "type": "magic",
-          "sprite": "slime"
+          "sprite": "elf_ruin_wraith"
         },
         {
           "id": "elf_black_iron_orc",
           "name": "은빛 창병",
           "type": "melee",
-          "sprite": "goblin"
+          "sprite": "elf_black_iron_orc"
         }
       ]
     },
@@ -331,13 +331,13 @@
           "id": "elf_desert_raider",
           "name": "서리잎 약탈자",
           "type": "melee",
-          "sprite": "goblin"
+          "sprite": "elf_desert_raider"
         },
         {
           "id": "elf_sand_tracker",
           "name": "수정 궁수",
           "type": "ranged",
-          "sprite": "wolf"
+          "sprite": "elf_sand_tracker"
         }
       ]
     },
@@ -350,13 +350,13 @@
           "id": "elf_flame_lizard",
           "name": "별불 도마뱀",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "elf_flame_lizard"
         },
         {
           "id": "elf_ember_shaman",
           "name": "달빛 주술사",
           "type": "magic",
-          "sprite": "slime"
+          "sprite": "elf_ember_shaman"
         }
       ]
     },
@@ -369,13 +369,13 @@
           "id": "elf_abyss_lurker",
           "name": "고목 잠복자",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "elf_abyss_lurker"
         },
         {
           "id": "elf_abyss_priest",
           "name": "세계수 사제",
           "type": "ranged",
-          "sprite": "goblin"
+          "sprite": "elf_abyss_priest"
         }
       ]
     },
@@ -388,13 +388,13 @@
           "id": "elf_ancient_war_golem",
           "name": "호박 골렘",
           "type": "guard",
-          "sprite": "goblin"
+          "sprite": "elf_ancient_war_golem"
         },
         {
           "id": "elf_cursed_knight",
           "name": "덩굴 기사",
           "type": "melee",
-          "sprite": "goblin"
+          "sprite": "elf_cursed_knight"
         }
       ]
     },
@@ -407,13 +407,13 @@
           "id": "elf_storm_wyvern",
           "name": "폭풍 그리핀",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "elf_storm_wyvern"
         },
         {
           "id": "elf_chaos_sorcerer",
           "name": "황혼 술사",
           "type": "magic",
-          "sprite": "slime"
+          "sprite": "elf_chaos_sorcerer"
         }
       ]
     },
@@ -426,13 +426,13 @@
           "id": "elf_end_sentinel",
           "name": "영원의 파수",
           "type": "guard",
-          "sprite": "goblin"
+          "sprite": "elf_end_sentinel"
         },
         {
           "id": "elf_void_hunter",
           "name": "달그림자 사냥꾼",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "elf_void_hunter"
         }
       ]
     },
@@ -445,13 +445,13 @@
           "id": "orc_field_rat_pack",
           "name": "전쟁 멧돼지",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "orc_field_rat_pack"
         },
         {
           "id": "orc_forest_goblin",
           "name": "오크 정찰병",
           "type": "melee",
-          "sprite": "goblin"
+          "sprite": "orc_forest_goblin"
         }
       ]
     },
@@ -464,13 +464,13 @@
           "id": "orc_swamp_wolf",
           "name": "잿빛 늑대",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "orc_swamp_wolf"
         },
         {
           "id": "orc_shell_warrior",
           "name": "뼈갑 전사",
           "type": "guard",
-          "sprite": "goblin"
+          "sprite": "orc_shell_warrior"
         }
       ]
     },
@@ -483,13 +483,13 @@
           "id": "orc_ruin_wraith",
           "name": "연기 망령",
           "type": "magic",
-          "sprite": "slime"
+          "sprite": "orc_ruin_wraith"
         },
         {
           "id": "orc_black_iron_orc",
           "name": "철퇴 오크",
           "type": "melee",
-          "sprite": "goblin"
+          "sprite": "orc_black_iron_orc"
         }
       ]
     },
@@ -502,13 +502,13 @@
           "id": "orc_desert_raider",
           "name": "약탈 오크",
           "type": "melee",
-          "sprite": "goblin"
+          "sprite": "orc_desert_raider"
         },
         {
           "id": "orc_sand_tracker",
           "name": "뼈 투창병",
           "type": "ranged",
-          "sprite": "wolf"
+          "sprite": "orc_sand_tracker"
         }
       ]
     },
@@ -521,13 +521,13 @@
           "id": "orc_flame_lizard",
           "name": "용암 도마뱀",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "orc_flame_lizard"
         },
         {
           "id": "orc_ember_shaman",
           "name": "잿불 주술사",
           "type": "magic",
-          "sprite": "slime"
+          "sprite": "orc_ember_shaman"
         }
       ]
     },
@@ -540,13 +540,13 @@
           "id": "orc_abyss_lurker",
           "name": "협곡 잠복자",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "orc_abyss_lurker"
         },
         {
           "id": "orc_abyss_priest",
           "name": "해골 사제",
           "type": "ranged",
-          "sprite": "goblin"
+          "sprite": "orc_abyss_priest"
         }
       ]
     },
@@ -559,13 +559,13 @@
           "id": "orc_ancient_war_golem",
           "name": "전쟁 거신",
           "type": "guard",
-          "sprite": "goblin"
+          "sprite": "orc_ancient_war_golem"
         },
         {
           "id": "orc_cursed_knight",
           "name": "피의 기사",
           "type": "melee",
-          "sprite": "goblin"
+          "sprite": "orc_cursed_knight"
         }
       ]
     },
@@ -578,13 +578,13 @@
           "id": "orc_storm_wyvern",
           "name": "폭풍 와이번",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "orc_storm_wyvern"
         },
         {
           "id": "orc_chaos_sorcerer",
           "name": "혼돈 주술사",
           "type": "magic",
-          "sprite": "slime"
+          "sprite": "orc_chaos_sorcerer"
         }
       ]
     },
@@ -597,13 +597,13 @@
           "id": "orc_end_sentinel",
           "name": "잿불 파수",
           "type": "guard",
-          "sprite": "goblin"
+          "sprite": "orc_end_sentinel"
         },
         {
           "id": "orc_void_hunter",
           "name": "잿불 사냥꾼",
           "type": "mobile",
-          "sprite": "wolf"
+          "sprite": "orc_void_hunter"
         }
       ]
     }

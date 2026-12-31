@@ -3,6 +3,8 @@ from human_mobs_base import *
 SKH=R('#5a2c1c','#8a4c2e','#b87048','#dc9c6c','#f4c898'); SAND=R('#4a3320','#7a5a34','#ac8450','#d4b078','#f2dcaa'); CLO=R('#4e4436','#857658','#bcab84','#e2d4ae','#fbf4da')
 BLU=R('#141c38','#24386a','#3a60a0','#6494c8','#b4d8f0'); PUR=R('#1c1230','#36214e','#563678','#8258a4','#b890d0'); DPU=R('#120e1e','#221a36','#362c52','#544876','#8478a4'); MAG=R('#2c0e24','#541c42','#842c60','#b44c80','#e08cac'); TEAL=R('#152c30','#28504e','#437c76','#74aea0','#bce0cc')
 LIZ=R('#38100e','#6c2016','#a43a20','#d06430','#f0a45c'); STO=R('#2a2824','#4c4a42','#76725f','#a29c82','#d2ccae'); DGO=R('#3a2010','#6c4218','#a07026','#cc9c3c','#f4dc80'); DRK=R('#120f14','#241e26','#3c3440','#5e5460','#9a8e94'); FUB=R('#33221a','#5c4230','#8c6a4c','#ba9870','#e4cca0'); FUG=R('#26221f','#48423c','#726a5e','#9c9282','#cfc6b2'); PINK=R('#5a2a28','#8c4c46','#bc7a6c','#dca694','#f6d4c0'); CRAB=R('#3c1410','#74291a','#ac4a28','#d87c44','#f6b878'); SHELL=R('#26281a','#46502c','#707c42','#a0a862','#d6d898'); TEN=R('#1a3034','#2e5458','#4c8084','#7cb0a8','#bce0cc'); BLACKK=R(*['#160c10']*5)
+# colours that the elf and orc variants replace
+RUNE=('#1878a0','#7cf0ff'); BLADE=('#5a1890','#d890ff'); KCAPE=R('#1e0c1e','#3e1834','#64284c','#8c446a','#bc7c98'); WBELLY=R('#4a5a70','#7c90a4','#b0c4d0','#dce8ec','#ffffff'); WMEM=R('#1e1638','#3a2c60','#5e4a8e','#8a76b8','#c0b4e0')
 def glow(c,x,y,r,col,hi='#ffffff'):
     a,b=np.array(hx(col),float),np.array(hx(hi),float)
     for k,t in((1,0),(.72,.35),(.45,.7),(.24,1)): c.fill(c.tube([(x,y),(x+.05,y)],[r*k]*2),np.tile(a*(1-t)+b*t,(5,1)),line=0)
@@ -234,7 +236,7 @@ def golem():
         P=np.array(p,float); c.st([tuple(P[0]+[1.2,1.2]),tuple(P[1]+[0,1.4])],STO[4],1.1,m,smooth=False); return m
     def moss(x,y,w_): m=c.fill(c.m([(x-w_,y),(x-w_*.5,y-2.6),(x+w_*.5,y-2.4),(x+w_,y+.4),(x+w_*.6,y+3),(x+w_*.2,y+2),(x-w_*.2,y+4.6),(x-w_*.6,y+2.4)]),MO2,round=3,line=.5); c.fur(m,MO2,95,30,2.4,.7)
     def runes(L):
-        for q in L: c.st(q,'#1878a0',2,smooth=False,taper=False); c.st(q,'#7cf0ff',1,smooth=False,taper=False)
+        for q in L: c.st(q,RUNE[0],2,smooth=False,taper=False); c.st(q,RUNE[1],1,smooth=False,taper=False)
     c.lay('armB',(30,44)); rock([(20,40),(31,38),(35,48),(31,60),(20,58),(16,48)],-.8); rock([(12,60),(27,57),(33,66),(31,78),(20,82),(10,76)],-.7)
     c.lay('legB',(42,72)); rock([(34,70),(48,70),(48,82),(50,93),(30,93),(31,80)],-.7); c.lay('legF',(64,72)); rock([(56,70),(71,69),(71,80),(77,88),(77,93),(54,93),(55,82)]); runes([[(61,84),(65,80),(69,84)]])
     c.lay('body',(53,72)); rock([(38,62),(66,62),(70,72),(56,78),(37,73)],-.4); rock([(26,34),(38,26),(66,25),(77,35),(74,52),(66,65),(42,67),(30,54)],0,13,6); runes([[(52,46),(46,38),(38,36)],[(54,42),(55,34),(60,30)],[(57,48),(66,46),(71,40)],[(50,52),(44,58),(45,63)],[(56,53),(60,60),(66,60)]]); c.fill(c.tube([(54,48),(54.2,48)],[7.6,7.6]),DGO,round=3); glow(c,54.1,48,5.6,g)
@@ -251,12 +253,12 @@ def armr(c,pts,ramp,trim,round=6,bias=0,smooth=True):
     m=plate(c,pts,round,bias,ramp=ramp,smooth=smooth)
     return m
 def knight():
-    c=Rig(41); V=R('#1e0c1e','#3e1834','#64284c','#8c446a','#bc7c98'); g='#a838f0'
+    c=Rig(41); V=KCAPE; g='#a838f0'
     c.lay('cape',(46,54)); robe(c,[(52,50),(40,52),(31,64),(21,82),(28,82),(27,91),(35,86),(41,93),(48,84),(54,68)],V,[[(44,58),(34,74),(28,86)],[(48,62),(41,78),(40,90)]],bias=-.5)
     c.lay('armB',(44,57)); c.fill(c.tube([(44,58),(48,68),(60,72)],[4.8,4.2,3.6]),KN,round=4,bias=-.6)
     legs(c,KN,KN,10,GO); c.fill(c.tube([(64,79.6),(64.4,79.6)],[4.2,4.2]),KN,round=4,bias=.4); c.st([(62,78),(65,77)],KN[4],1)
     c.lay('body',(53,74)); k=robe(c,[(42,72),(64,71),(69,85),(62,82),(58,88),(52,83),(46,88),(38,84)],V,[[(46,75),(45,85)],[(53,75),(53,82)],[(60,74),(61,83)]]); m=armr(c,[(42,54),(52,51),(63,53),(67,61),(63,72),(52,75),(43,72),(39,62)],KN,GO,9); c.st([(53,52),(55,62),(54,74)],KN[0],1.1,m); c.st([(54.2,52),(56.2,62),(55.2,74)],KN[4],.6,m); gline(c,[(42,64),(53,69),(65,63)],m,1); gline(c,[(41,72),(53,75.6),(65,71.6)],None,1.8,DGO); c.st([(59,56),(61,59),(59.6,62),(62,66)],g,1.3,m,smooth=False); c.st([(46,58),(48,61),(46,65)],g,1.1,m,smooth=False)
-    c.lay('armF',(62,57)); b=c.fill(c.m([(75,66),(74,24),(78.6,10),(83.6,24),(83,66)],False),ST,round=4,bias=-.9); c.st([(78.8,18),(78.8,64)],'#5a1890',2.4,b,smooth=False,taper=False); c.st([(78.8,18),(78.8,64)],'#d890ff',1,b,smooth=False,taper=False); c.st([(76,26),(76,64)],ST[4],.7,b,smooth=False)
+    c.lay('armF',(62,57)); b=c.fill(c.m([(75,66),(74,24),(78.6,10),(83.6,24),(83,66)],False),ST,round=4,bias=-.9); c.st([(78.8,18),(78.8,64)],BLADE[0],2.4,b,smooth=False,taper=False); c.st([(78.8,18),(78.8,64)],BLADE[1],1,b,smooth=False,taper=False); c.st([(76,26),(76,64)],ST[4],.7,b,smooth=False)
     for y in(30,42,54): c.fill(c.m([(74.6,y),(71,y+3),(74.8,y+6)],False),ST,round=1,line=.5,bias=-1); c.fill(c.m([(83,y+4),(86.6,y+7),(83,y+10)],False),ST,round=1,line=.5,bias=-1)
     gline(c,[(68,64),(74,67.4),(84,67.4),(90,64)],None,2.6,DGO); c.fill(c.tube([(79,68),(79,82)],[1.8,1.8]),LE,round=2); glow(c,79,67,2.2,g); c.fill(c.tube([(79,83.4),(79.1,83.4)],[2.8,2.8]),DGO,round=3)
     c.fill(c.tube([(62,58),(69,67),(75,72)],[5,4.4,3.7]),KN,round=4); hand(c,79,73.4,KN,3.4); hand(c,79,78.6,KN,3.2)
@@ -270,7 +272,7 @@ def knight():
     c.st([(44,24),(49,20.6),(54,20)],KN[4],1.7,hm); return c
 
 def wyvern():
-    c=Rig(43); W1=R('#1e1638','#3a2c60','#5e4a8e','#8a76b8','#c0b4e0'); BE=R('#4a5a70','#7c90a4','#b0c4d0','#dce8ec','#ffffff'); BO2=R('#6a5010','#a88420','#e0bc38','#f8e478','#fffcd0')
+    c=Rig(43); W1=WMEM; BE=WBELLY; BO2=R('#6a5010','#a88420','#e0bc38','#f8e478','#fffcd0')
     def wing(n,pv,sh,el,tips,b):
         c.lay(n,pv); pts=[sh,el,tips[0]]
         for a,q in zip(tips[:-1],tips[1:]): mx=np.array([(a[0]+q[0])/2,(a[1]+q[1])/2]); cen=np.array(el); pts+= [tuple(mx+(cen-mx)*.28),q]

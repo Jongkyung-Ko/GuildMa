@@ -1359,7 +1359,7 @@
     },
     {
       "id": "elf_field_rat_pack",
-      "sprite": "wolf",
+      "sprite": "elf_field_rat_pack",
       "name": "달빛 여우",
       "tier": "normal",
       "design_type": "mobile",
@@ -1380,7 +1380,7 @@
     },
     {
       "id": "elf_forest_goblin",
-      "sprite": "goblin",
+      "sprite": "elf_forest_goblin",
       "name": "숲 정령",
       "tier": "normal",
       "design_type": "melee",
@@ -1401,7 +1401,7 @@
     },
     {
       "id": "elite_elf_field_rat_pack",
-      "sprite": "wolf",
+      "sprite": "elf_field_rat_pack",
       "name": "엘리트 달빛 여우",
       "tier": "elite",
       "design_type": "mobile",
@@ -1422,7 +1422,7 @@
     },
     {
       "id": "elite_elf_forest_goblin",
-      "sprite": "goblin",
+      "sprite": "elf_forest_goblin",
       "name": "엘리트 숲 정령",
       "tier": "elite",
       "design_type": "melee",
@@ -1470,7 +1470,7 @@
     },
     {
       "id": "elf_swamp_wolf",
-      "sprite": "wolf",
+      "sprite": "elf_swamp_wolf",
       "name": "이슬 늑대",
       "tier": "normal",
       "design_type": "mobile",
@@ -1491,7 +1491,7 @@
     },
     {
       "id": "elf_shell_warrior",
-      "sprite": "goblin",
+      "sprite": "elf_shell_warrior",
       "name": "나무껍질 수호자",
       "tier": "normal",
       "design_type": "guard",
@@ -1512,7 +1512,7 @@
     },
     {
       "id": "elite_elf_swamp_wolf",
-      "sprite": "wolf",
+      "sprite": "elf_swamp_wolf",
       "name": "엘리트 이슬 늑대",
       "tier": "elite",
       "design_type": "mobile",
@@ -1533,7 +1533,7 @@
     },
     {
       "id": "elite_elf_shell_warrior",
-      "sprite": "goblin",
+      "sprite": "elf_shell_warrior",
       "name": "엘리트 나무껍질 수호자",
       "tier": "elite",
       "design_type": "guard",
@@ -1581,7 +1581,7 @@
     },
     {
       "id": "elf_ruin_wraith",
-      "sprite": "slime",
+      "sprite": "elf_ruin_wraith",
       "name": "안개 망령",
       "tier": "normal",
       "design_type": "magic",
@@ -1602,7 +1602,7 @@
     },
     {
       "id": "elf_black_iron_orc",
-      "sprite": "goblin",
+      "sprite": "elf_black_iron_orc",
       "name": "은빛 창병",
       "tier": "normal",
       "design_type": "melee",
@@ -1623,7 +1623,7 @@
     },
     {
       "id": "elite_elf_ruin_wraith",
-      "sprite": "slime",
+      "sprite": "elf_ruin_wraith",
       "name": "엘리트 안개 망령",
       "tier": "elite",
       "design_type": "magic",
@@ -1644,7 +1644,7 @@
     },
     {
       "id": "elite_elf_black_iron_orc",
-      "sprite": "goblin",
+      "sprite": "elf_black_iron_orc",
       "name": "엘리트 은빛 창병",
       "tier": "elite",
       "design_type": "melee",
@@ -1692,7 +1692,7 @@
     },
     {
       "id": "elf_desert_raider",
-      "sprite": "goblin",
+      "sprite": "elf_desert_raider",
       "name": "서리잎 약탈자",
       "tier": "normal",
       "design_type": "melee",
@@ -1713,7 +1713,7 @@
     },
     {
       "id": "elf_sand_tracker",
-      "sprite": "wolf",
+      "sprite": "elf_sand_tracker",
       "name": "수정 궁수",
       "tier": "normal",
       "design_type": "ranged",
@@ -1734,7 +1734,7 @@
     },
     {
       "id": "elite_elf_desert_raider",
-      "sprite": "goblin",
+      "sprite": "elf_desert_raider",
       "name": "엘리트 서리잎 약탈자",
       "tier": "elite",
       "design_type": "melee",
@@ -1755,7 +1755,7 @@
     },
     {
       "id": "elite_elf_sand_tracker",
-      "sprite": "wolf",
+      "sprite": "elf_sand_tracker",
       "name": "엘리트 수정 궁수",
       "tier": "elite",
       "design_type": "ranged",
@@ -1803,7 +1803,7 @@
     },
     {
       "id": "elf_flame_lizard",
-      "sprite": "wolf",
+      "sprite": "elf_flame_lizard",
       "name": "별불 도마뱀",
       "tier": "normal",
       "design_type": "mobile",
@@ -1824,7 +1824,7 @@
     },
     {
       "id": "elf_ember_shaman",
-      "sprite": "slime",
+      "sprite": "elf_ember_shaman",
       "name": "달빛 주술사",
       "tier": "normal",
       "design_type": "magic",
@@ -1845,7 +1845,7 @@
     },
     {
       "id": "elite_elf_flame_lizard",
-      "sprite": "wolf",
+      "sprite": "elf_flame_lizard",
       "name": "엘리트 별불 도마뱀",
       "tier": "elite",
       "design_type": "mobile",
@@ -1866,7 +1866,7 @@
     },
     {
       "id": "elite_elf_ember_shaman",
-      "sprite": "slime",
+      "sprite": "elf_ember_shaman",
       "name": "엘리트 달빛 주술사",
       "tier": "elite",
       "design_type": "magic",
@@ -1914,7 +1914,7 @@
     },
     {
       "id": "elf_abyss_lurker",
-      "sprite": "wolf",
+      "sprite": "elf_abyss_lurker",
       "name": "고목 잠복자",
       "tier": "normal",
       "design_type": "mobile",
@@ -1935,7 +1935,7 @@
     },
     {
       "id": "elf_abyss_priest",
-      "sprite": "goblin",
+      "sprite": "elf_abyss_priest",
       "name": "세계수 사제",
       "tier": "normal",
       "design_type": "ranged",
@@ -1956,7 +1956,7 @@
     },
     {
       "id": "elite_elf_abyss_lurker",
-      "sprite": "wolf",
+      "sprite": "elf_abyss_lurker",
       "name": "엘리트 고목 잠복자",
       "tier": "elite",
       "design_type": "mobile",
@@ -1977,7 +1977,7 @@
     },
     {
       "id": "elite_elf_abyss_priest",
-      "sprite": "goblin",
+      "sprite": "elf_abyss_priest",
       "name": "엘리트 세계수 사제",
       "tier": "elite",
       "design_type": "ranged",
@@ -2025,7 +2025,7 @@
     },
     {
       "id": "elf_ancient_war_golem",
-      "sprite": "goblin",
+      "sprite": "elf_ancient_war_golem",
       "name": "호박 골렘",
       "tier": "normal",
       "design_type": "guard",
@@ -2046,7 +2046,7 @@
     },
     {
       "id": "elf_cursed_knight",
-      "sprite": "goblin",
+      "sprite": "elf_cursed_knight",
       "name": "덩굴 기사",
       "tier": "normal",
       "design_type": "melee",
@@ -2067,7 +2067,7 @@
     },
     {
       "id": "elite_elf_ancient_war_golem",
-      "sprite": "goblin",
+      "sprite": "elf_ancient_war_golem",
       "name": "엘리트 호박 골렘",
       "tier": "elite",
       "design_type": "guard",
@@ -2088,7 +2088,7 @@
     },
     {
       "id": "elite_elf_cursed_knight",
-      "sprite": "goblin",
+      "sprite": "elf_cursed_knight",
       "name": "엘리트 덩굴 기사",
       "tier": "elite",
       "design_type": "melee",
@@ -2136,7 +2136,7 @@
     },
     {
       "id": "elf_storm_wyvern",
-      "sprite": "wolf",
+      "sprite": "elf_storm_wyvern",
       "name": "폭풍 그리핀",
       "tier": "normal",
       "design_type": "mobile",
@@ -2157,7 +2157,7 @@
     },
     {
       "id": "elf_chaos_sorcerer",
-      "sprite": "slime",
+      "sprite": "elf_chaos_sorcerer",
       "name": "황혼 술사",
       "tier": "normal",
       "design_type": "magic",
@@ -2178,7 +2178,7 @@
     },
     {
       "id": "elite_elf_storm_wyvern",
-      "sprite": "wolf",
+      "sprite": "elf_storm_wyvern",
       "name": "엘리트 폭풍 그리핀",
       "tier": "elite",
       "design_type": "mobile",
@@ -2199,7 +2199,7 @@
     },
     {
       "id": "elite_elf_chaos_sorcerer",
-      "sprite": "slime",
+      "sprite": "elf_chaos_sorcerer",
       "name": "엘리트 황혼 술사",
       "tier": "elite",
       "design_type": "magic",
@@ -2247,7 +2247,7 @@
     },
     {
       "id": "elf_end_sentinel",
-      "sprite": "goblin",
+      "sprite": "elf_end_sentinel",
       "name": "영원의 파수",
       "tier": "normal",
       "design_type": "guard",
@@ -2268,7 +2268,7 @@
     },
     {
       "id": "elf_void_hunter",
-      "sprite": "wolf",
+      "sprite": "elf_void_hunter",
       "name": "달그림자 사냥꾼",
       "tier": "normal",
       "design_type": "mobile",
@@ -2289,7 +2289,7 @@
     },
     {
       "id": "elite_elf_end_sentinel",
-      "sprite": "goblin",
+      "sprite": "elf_end_sentinel",
       "name": "엘리트 영원의 파수",
       "tier": "elite",
       "design_type": "guard",
@@ -2310,7 +2310,7 @@
     },
     {
       "id": "elite_elf_void_hunter",
-      "sprite": "wolf",
+      "sprite": "elf_void_hunter",
       "name": "엘리트 달그림자 사냥꾼",
       "tier": "elite",
       "design_type": "mobile",
@@ -2358,7 +2358,7 @@
     },
     {
       "id": "orc_field_rat_pack",
-      "sprite": "wolf",
+      "sprite": "orc_field_rat_pack",
       "name": "전쟁 멧돼지",
       "tier": "normal",
       "design_type": "mobile",
@@ -2379,7 +2379,7 @@
     },
     {
       "id": "orc_forest_goblin",
-      "sprite": "goblin",
+      "sprite": "orc_forest_goblin",
       "name": "오크 정찰병",
       "tier": "normal",
       "design_type": "melee",
@@ -2400,7 +2400,7 @@
     },
     {
       "id": "elite_orc_field_rat_pack",
-      "sprite": "wolf",
+      "sprite": "orc_field_rat_pack",
       "name": "엘리트 전쟁 멧돼지",
       "tier": "elite",
       "design_type": "mobile",
@@ -2421,7 +2421,7 @@
     },
     {
       "id": "elite_orc_forest_goblin",
-      "sprite": "goblin",
+      "sprite": "orc_forest_goblin",
       "name": "엘리트 오크 정찰병",
       "tier": "elite",
       "design_type": "melee",
@@ -2469,7 +2469,7 @@
     },
     {
       "id": "orc_swamp_wolf",
-      "sprite": "wolf",
+      "sprite": "orc_swamp_wolf",
       "name": "잿빛 늑대",
       "tier": "normal",
       "design_type": "mobile",
@@ -2490,7 +2490,7 @@
     },
     {
       "id": "orc_shell_warrior",
-      "sprite": "goblin",
+      "sprite": "orc_shell_warrior",
       "name": "뼈갑 전사",
       "tier": "normal",
       "design_type": "guard",
@@ -2511,7 +2511,7 @@
     },
     {
       "id": "elite_orc_swamp_wolf",
-      "sprite": "wolf",
+      "sprite": "orc_swamp_wolf",
       "name": "엘리트 잿빛 늑대",
       "tier": "elite",
       "design_type": "mobile",
@@ -2532,7 +2532,7 @@
     },
     {
       "id": "elite_orc_shell_warrior",
-      "sprite": "goblin",
+      "sprite": "orc_shell_warrior",
       "name": "엘리트 뼈갑 전사",
       "tier": "elite",
       "design_type": "guard",
@@ -2580,7 +2580,7 @@
     },
     {
       "id": "orc_ruin_wraith",
-      "sprite": "slime",
+      "sprite": "orc_ruin_wraith",
       "name": "연기 망령",
       "tier": "normal",
       "design_type": "magic",
@@ -2601,7 +2601,7 @@
     },
     {
       "id": "orc_black_iron_orc",
-      "sprite": "goblin",
+      "sprite": "orc_black_iron_orc",
       "name": "철퇴 오크",
       "tier": "normal",
       "design_type": "melee",
@@ -2622,7 +2622,7 @@
     },
     {
       "id": "elite_orc_ruin_wraith",
-      "sprite": "slime",
+      "sprite": "orc_ruin_wraith",
       "name": "엘리트 연기 망령",
       "tier": "elite",
       "design_type": "magic",
@@ -2643,7 +2643,7 @@
     },
     {
       "id": "elite_orc_black_iron_orc",
-      "sprite": "goblin",
+      "sprite": "orc_black_iron_orc",
       "name": "엘리트 철퇴 오크",
       "tier": "elite",
       "design_type": "melee",
@@ -2691,7 +2691,7 @@
     },
     {
       "id": "orc_desert_raider",
-      "sprite": "goblin",
+      "sprite": "orc_desert_raider",
       "name": "약탈 오크",
       "tier": "normal",
       "design_type": "melee",
@@ -2712,7 +2712,7 @@
     },
     {
       "id": "orc_sand_tracker",
-      "sprite": "wolf",
+      "sprite": "orc_sand_tracker",
       "name": "뼈 투창병",
       "tier": "normal",
       "design_type": "ranged",
@@ -2733,7 +2733,7 @@
     },
     {
       "id": "elite_orc_desert_raider",
-      "sprite": "goblin",
+      "sprite": "orc_desert_raider",
       "name": "엘리트 약탈 오크",
       "tier": "elite",
       "design_type": "melee",
@@ -2754,7 +2754,7 @@
     },
     {
       "id": "elite_orc_sand_tracker",
-      "sprite": "wolf",
+      "sprite": "orc_sand_tracker",
       "name": "엘리트 뼈 투창병",
       "tier": "elite",
       "design_type": "ranged",
@@ -2802,7 +2802,7 @@
     },
     {
       "id": "orc_flame_lizard",
-      "sprite": "wolf",
+      "sprite": "orc_flame_lizard",
       "name": "용암 도마뱀",
       "tier": "normal",
       "design_type": "mobile",
@@ -2823,7 +2823,7 @@
     },
     {
       "id": "orc_ember_shaman",
-      "sprite": "slime",
+      "sprite": "orc_ember_shaman",
       "name": "잿불 주술사",
       "tier": "normal",
       "design_type": "magic",
@@ -2844,7 +2844,7 @@
     },
     {
       "id": "elite_orc_flame_lizard",
-      "sprite": "wolf",
+      "sprite": "orc_flame_lizard",
       "name": "엘리트 용암 도마뱀",
       "tier": "elite",
       "design_type": "mobile",
@@ -2865,7 +2865,7 @@
     },
     {
       "id": "elite_orc_ember_shaman",
-      "sprite": "slime",
+      "sprite": "orc_ember_shaman",
       "name": "엘리트 잿불 주술사",
       "tier": "elite",
       "design_type": "magic",
@@ -2913,7 +2913,7 @@
     },
     {
       "id": "orc_abyss_lurker",
-      "sprite": "wolf",
+      "sprite": "orc_abyss_lurker",
       "name": "협곡 잠복자",
       "tier": "normal",
       "design_type": "mobile",
@@ -2934,7 +2934,7 @@
     },
     {
       "id": "orc_abyss_priest",
-      "sprite": "goblin",
+      "sprite": "orc_abyss_priest",
       "name": "해골 사제",
       "tier": "normal",
       "design_type": "ranged",
@@ -2955,7 +2955,7 @@
     },
     {
       "id": "elite_orc_abyss_lurker",
-      "sprite": "wolf",
+      "sprite": "orc_abyss_lurker",
       "name": "엘리트 협곡 잠복자",
       "tier": "elite",
       "design_type": "mobile",
@@ -2976,7 +2976,7 @@
     },
     {
       "id": "elite_orc_abyss_priest",
-      "sprite": "goblin",
+      "sprite": "orc_abyss_priest",
       "name": "엘리트 해골 사제",
       "tier": "elite",
       "design_type": "ranged",
@@ -3024,7 +3024,7 @@
     },
     {
       "id": "orc_ancient_war_golem",
-      "sprite": "goblin",
+      "sprite": "orc_ancient_war_golem",
       "name": "전쟁 거신",
       "tier": "normal",
       "design_type": "guard",
@@ -3045,7 +3045,7 @@
     },
     {
       "id": "orc_cursed_knight",
-      "sprite": "goblin",
+      "sprite": "orc_cursed_knight",
       "name": "피의 기사",
       "tier": "normal",
       "design_type": "melee",
@@ -3066,7 +3066,7 @@
     },
     {
       "id": "elite_orc_ancient_war_golem",
-      "sprite": "goblin",
+      "sprite": "orc_ancient_war_golem",
       "name": "엘리트 전쟁 거신",
       "tier": "elite",
       "design_type": "guard",
@@ -3087,7 +3087,7 @@
     },
     {
       "id": "elite_orc_cursed_knight",
-      "sprite": "goblin",
+      "sprite": "orc_cursed_knight",
       "name": "엘리트 피의 기사",
       "tier": "elite",
       "design_type": "melee",
@@ -3135,7 +3135,7 @@
     },
     {
       "id": "orc_storm_wyvern",
-      "sprite": "wolf",
+      "sprite": "orc_storm_wyvern",
       "name": "폭풍 와이번",
       "tier": "normal",
       "design_type": "mobile",
@@ -3156,7 +3156,7 @@
     },
     {
       "id": "orc_chaos_sorcerer",
-      "sprite": "slime",
+      "sprite": "orc_chaos_sorcerer",
       "name": "혼돈 주술사",
       "tier": "normal",
       "design_type": "magic",
@@ -3177,7 +3177,7 @@
     },
     {
       "id": "elite_orc_storm_wyvern",
-      "sprite": "wolf",
+      "sprite": "orc_storm_wyvern",
       "name": "엘리트 폭풍 와이번",
       "tier": "elite",
       "design_type": "mobile",
@@ -3198,7 +3198,7 @@
     },
     {
       "id": "elite_orc_chaos_sorcerer",
-      "sprite": "slime",
+      "sprite": "orc_chaos_sorcerer",
       "name": "엘리트 혼돈 주술사",
       "tier": "elite",
       "design_type": "magic",
@@ -3246,7 +3246,7 @@
     },
     {
       "id": "orc_end_sentinel",
-      "sprite": "goblin",
+      "sprite": "orc_end_sentinel",
       "name": "잿불 파수",
       "tier": "normal",
       "design_type": "guard",
@@ -3267,7 +3267,7 @@
     },
     {
       "id": "orc_void_hunter",
-      "sprite": "wolf",
+      "sprite": "orc_void_hunter",
       "name": "잿불 사냥꾼",
       "tier": "normal",
       "design_type": "mobile",
@@ -3288,7 +3288,7 @@
     },
     {
       "id": "elite_orc_end_sentinel",
-      "sprite": "goblin",
+      "sprite": "orc_end_sentinel",
       "name": "엘리트 잿불 파수",
       "tier": "elite",
       "design_type": "guard",
@@ -3309,7 +3309,7 @@
     },
     {
       "id": "elite_orc_void_hunter",
-      "sprite": "wolf",
+      "sprite": "orc_void_hunter",
       "name": "엘리트 잿불 사냥꾼",
       "tier": "elite",
       "design_type": "mobile",
