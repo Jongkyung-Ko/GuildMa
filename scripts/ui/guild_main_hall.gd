@@ -28,7 +28,7 @@ const DAIS_SLOTS := [
 const CARPET_SLOTS := [Vector2(500, 352), Vector2(572, 356), Vector2(536, 398)]
 ## One party on a rug: loose circle. Two: tighter circles. More: one row each.
 const CIRCLE := [
-	Vector2(-88, 8), Vector2(-4, -4), Vector2(92, 4), Vector2(-48, 62), Vector2(50, 60),
+	Vector2(-88, 2), Vector2(-4, -10), Vector2(92, -2), Vector2(-48, 54), Vector2(50, 52),
 ]
 const RUG_X := 200.0
 const RUG_Y := 330.0
@@ -51,7 +51,7 @@ var _large := false  ## Phone layout: bigger text.
 var _selected_party := ""
 var _talking := false
 var _bubbles: Array = []  ## {"id", "node", "left"}
-var _pending: Array = []  ## {"id", "text", "left"}
+var _pending: Array = []  ## {"ids", "text", "left"}
 var _gap := 0.6
 var _last_group := -1
 var _last_lines: Dictionary = {}
@@ -255,19 +255,24 @@ func _place_floor_group(g: Dictionary, index: int, count: int, side: int, spots:
 			inward = off.x > 0.0
 		else:
 			var step := (ROW_BOTTOM - ROW_TOP) / float(count - 1)
-			at = Vector2(62.0 + 80.0 * i + (36.0 if index % 2 == 1 else 0.0), ROW_TOP + step * index)
+			at = Vector2(48.0 + 70.0 * i + (18.0 if index % 2 == 1 else 0.0), ROW_TOP + step * index)
 			inward = i >= 3
 		if side > 0:
 			## Mirror the whole rug, so facing flips with it.
 			at.x = STAGE.x - at.x
 			inward = not inward
 		spots.append([g.ids[i], at, inward, g.party])
-	if g.party != "" and count <= 2:
-		g.tag = _make_tag(count == 1)
-		g.tag.set_meta("anchor", Vector2(
-			(344.0 if count == 1 else (118.0 if index == 0 else 318.0)), 379.0 if count == 1 else 410.0
-		))
-		g.tag.set_meta("side", side)
+	if g.party == "":
+		return
+	var anchor := Vector2(344.0, 375.0)
+	if count == 2:
+		anchor = Vector2(118.0 if index == 0 else 318.0, 408.0)
+	elif count > 2:
+		## End of the row, by the carpet.
+		anchor = Vector2(412.0, ROW_TOP + (ROW_BOTTOM - ROW_TOP) / float(count - 1) * index - 16.0)
+	g.tag = _make_tag(count == 1)
+	g.tag.set_meta("anchor", anchor)
+	g.tag.set_meta("side", side)
 
 
 func _add_actor(mid: String, foot: Vector2, face_left: bool, party_id: String) -> void:
@@ -404,7 +409,7 @@ func _process(delta: float) -> void:
 		if p.left <= 0.0:
 			_pending.erase(p)
 			if _bubbles.size() < MAX_BUBBLES:
-				say(p.id, p.text)
+				say(_clearest_speaker(p.ids, p.text), p.text)
 	_gap -= delta
 	if _gap <= 0.0:
 		_gap = TALK_GAP_SEC
@@ -420,21 +425,42 @@ func _start_talk() -> void:
 		var gi := (_last_group + step) % _groups.size()
 		var g: Dictionary = _groups[gi]
 		var ids: Array = g.ids.duplicate()
-		if ids.is_empty() or _bubbles.any(func(b): return ids.has(b.id)) or _pending.any(func(p): return ids.has(p.id)):
+		if ids.is_empty() or _bubbles.any(func(b): return ids.has(b.id)) or _pending.any(func(p): return ids.has(p.ids[0])):
 			continue
 		var pair := _pick_pair(g)
 		if pair.is_empty():
 			continue
 		_last_group = gi
-		var first: String = ids[0]
-		if g.side != 0:
-			ids.shuffle()
-			first = ids[0]
-		say(first, _line(str(pair[0]), g.party))
+		var opening := _line(str(pair[0]), g.party)
+		## On the dais the lord always opens.
+		var first: String = ids[0] if g.side == 0 else _clearest_speaker(ids, opening)
+		say(first, opening)
 		ids.erase(first)
 		if not ids.is_empty() and pair.size() > 1:
-			_pending.append({"id": ids.pick_random(), "text": _line(str(pair[1]), g.party), "left": REPLY_DELAY_SEC})
+			_pending.append({"ids": ids, "text": _line(str(pair[1]), g.party), "left": REPLY_DELAY_SEC})
 		return
+
+
+## A random member whose bubble would hide nobody; else the one that hides least.
+func _clearest_speaker(ids: Array, text: String) -> String:
+	var order := ids.duplicate()
+	order.shuffle()
+	var probe := _make_bubble(text, "")
+	add_child(probe)
+	probe.size = probe.get_combined_minimum_size()
+	var best := str(order[0])
+	var best_cost := INF
+	for mid in order:
+		_bubble_spot(_actors[mid], probe)
+		var cost: float = probe.get_meta("cost")
+		if cost < best_cost:
+			best_cost = cost
+			best = str(mid)
+		if cost < 1.0:
+			break
+	remove_child(probe)
+	probe.free()
+	return best
 
 
 func _pick_pair(g: Dictionary) -> Array:
@@ -473,44 +499,52 @@ func _make_bubble(text: String, job: String) -> PanelContainer:
 	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lab)
 	box.draw.connect(func():
-		var x := float(box.get_meta("tail", box.size.x * 0.5))
-		var y := box.size.y
-		box.draw_colored_polygon(PackedVector2Array([Vector2(x - 6, y), Vector2(x + 6, y), Vector2(x, y + 7)]), border)
+		var tip: Vector2 = box.get_meta("tip", Vector2(box.size.x * 0.5, box.size.y + 8.0))
+		var x := clampf(tip.x, 12.0, box.size.x - 12.0)
+		var y := 0.0 if tip.y < 0.0 else box.size.y
+		box.draw_colored_polygon(PackedVector2Array([Vector2(x - 6, y), Vector2(x + 6, y), tip]), border)
 	)
 	return box
 
 
-## Over the head; slides sideways, then up, to stay clear of other bubbles.
+## Close to the speaker: over the head or under the feet, wherever it hides least.
 func _bubble_spot(actor: Control, node: Control) -> Vector2:
 	var sz := node.size
 	var head := actor.position + Vector2(0, float(actor.get_meta("head")) - 9.0)
+	var feet := actor.position + Vector2(0, 12.0)
 	var best := Vector2.ZERO
 	var best_cost := INF
-	for step in 4:
-		var lift := (sz.y + 5.0) * step
-		for slide in [0.5, 0.15, 0.85]:
+	for step in [0, -1, 1, 2]:
+		for slide in [0.5, 0.3, 0.7, 0.12, 0.88]:
+			var y: float = feet.y if step < 0 else head.y - sz.y - (sz.y + 5.0) * step
 			var at := Vector2(
 				clampf(head.x - sz.x * slide, 4.0, maxf(4.0, size.x - sz.x - 4.0)),
-				maxf(4.0, head.y - sz.y - lift)
+				clampf(y, 4.0, maxf(4.0, size.y - sz.y - 3.0))
 			)
+			var cost: float = absf(slide - 0.5) * 0.5 + (0.4 if step < 0 else 1.6 * step)
 			var rect := Rect2(at, sz).grow(3.0)
-			## Never over another bubble if avoidable; hiding a face costs more than one step up.
-			var cost := float(step) + (0.0 if slide == 0.5 else 0.2)
+			## Never over another bubble if avoidable.
 			for b in _bubbles:
 				if rect.intersects(Rect2(b.node.position, b.node.size)):
 					cost += 100.0
+			for g in _groups:
+				if g.tag != null and rect.intersects(Rect2(g.tag.position, g.tag.size)):
+					cost += 3.0
 			for other in _actors.values():
-				if other != actor and rect.intersects(Rect2(other.position + Vector2(-13, -54), Vector2(26, 28))):
-					cost += 1.5
+				if rect.intersects(_body_rect(other)):
+					cost += 2.0 if other != actor else 6.0
 			if cost < best_cost:
 				best_cost = cost
 				best = at
-	_set_tail(node, actor, best)
+	## The tail reaches the speaker even when the bubble had to move away.
+	var below := best.y > actor.position.y
+	node.set_meta("cost", best_cost)
+	node.set_meta("tip", (feet - Vector2(0, 8.0) if below else head + Vector2(0, 8.0)) - best)
 	return best
 
 
-func _set_tail(node: Control, actor: Control, at: Vector2) -> void:
-	node.set_meta("tail", clampf(actor.position.x - at.x, 12.0, node.size.x - 12.0))
+func _body_rect(actor: Control) -> Rect2:
+	return Rect2(actor.position + Vector2(-14, -52), Vector2(28, 52))
 
 
 func _drop_bubble(b: Dictionary) -> void:
@@ -594,10 +628,35 @@ func _fill_card(mid: String) -> void:
 	_card_row(vb, tr("COMMON_MAGIC_DEFENSE"), str(int(pv.get("mdef", 0))), int(12 * k), UIStyle.TEXT_DIM, UIStyle.TEXT)
 	_card.size = Vector2.ZERO
 	_card.size = _card.get_combined_minimum_size()
-	var x := actor.position.x + 28.0
-	if x + _card.size.x > size.x - 6.0:
-		x = actor.position.x - 28.0 - _card.size.x
-	_card.position = Vector2(x, clampf(actor.position.y - 30.0 - _card.size.y * 0.5, 6.0, maxf(6.0, size.y - _card.size.y - 6.0)))
+	_card.position = _card_spot(actor)
+
+
+## Beside or above the member, on the side that covers the fewest others.
+func _card_spot(actor: Control) -> Vector2:
+	var sz := _card.size
+	var p := actor.position
+	var best := Vector2.ZERO
+	var best_cost := INF
+	for at: Vector2 in [
+		Vector2(p.x + 28.0, p.y - 30.0 - sz.y * 0.5), Vector2(p.x - 28.0 - sz.x, p.y - 30.0 - sz.y * 0.5),
+		Vector2(p.x + 28.0, p.y - 30.0 - sz.y), Vector2(p.x - 28.0 - sz.x, p.y - 30.0 - sz.y),
+		Vector2(p.x - sz.x * 0.5, p.y - 66.0 - sz.y), Vector2(p.x - sz.x * 0.5, p.y + 10.0),
+	]:
+		var to := Vector2(
+			clampf(at.x, 6.0, maxf(6.0, size.x - sz.x - 6.0)), clampf(at.y, 6.0, maxf(6.0, size.y - sz.y - 6.0))
+		)
+		var rect := Rect2(to, sz)
+		var cost := to.distance_to(at) * 0.01 + (50.0 if rect.intersects(_body_rect(actor)) else 0.0)
+		for other in _actors.values():
+			if other != actor and rect.intersects(_body_rect(other)):
+				cost += 1.0
+		for b in _bubbles:
+			if rect.intersects(Rect2(b.node.position, b.node.size)):
+				cost += 0.6
+		if cost < best_cost:
+			best_cost = cost
+			best = to
+	return best
 
 
 func _card_row(vb: VBoxContainer, left: String, right: String, fs: int, lc: Color, rc: Color) -> void:

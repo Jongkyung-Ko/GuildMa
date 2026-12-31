@@ -64,9 +64,10 @@ func _run() -> void:
 		var most := 0
 		var overlaps := 0
 		var out_of_view := 0
+		var hidden := 0
 		var shot := false
 		var t0 := Time.get_ticks_msec()
-		while Time.get_ticks_msec() - t0 < 12000:
+		while Time.get_ticks_msec() - t0 < 24000:
 			await process_frame
 			var live: Array = stage.get("_bubbles")
 			most = maxi(most, live.size())
@@ -74,6 +75,10 @@ func _run() -> void:
 				var a := Rect2(live[i].node.position, live[i].node.size)
 				if not Rect2(Vector2.ZERO, stage.size).encloses(a):
 					out_of_view += 1
+				for mid in ids:
+					var who: Control = stage.call("actor_for", mid)
+					if a.intersects(Rect2(who.position + Vector2(-12, -50), Vector2(24, 48))):
+						hidden += 1
 				for j in range(i + 1, live.size()):
 					if a.intersects(Rect2(live[j].node.position, live[j].node.size)):
 						overlaps += 1
@@ -83,6 +88,7 @@ func _run() -> void:
 				await _shot("talk_" + tag)
 		_check(most == 4, "%s at most four bubbles, saw %d" % [tag, most])
 		_check(overlaps == 0 and out_of_view == 0, "%s bubbles stay apart and inside (%d, %d)" % [tag, overlaps, out_of_view])
+		_check(hidden == 0, "%s bubbles hide nobody (%d)" % [tag, hidden])
 		for b in stage.get("_bubbles"):
 			var sb := (b.node as Control).get_theme_stylebox("panel") as StyleBoxFlat
 			_check(is_equal_approx(sb.bg_color.a, 0.6), tag + " bubble is 60% opaque")
@@ -125,6 +131,7 @@ func _run() -> void:
 		await _wait(6)
 		_check(stage.call("member_ids").size() == 50, tag + " fifty members")
 		_check_layout(stage, gs, tag + " fifty")
+		await create_timer(5.0).timeout
 		await _shot("fifty_" + tag)
 	print("=== validate_guild_main_hall fails=%d ===" % _failed)
 	quit(0 if _failed == 0 else 1)
