@@ -19,7 +19,7 @@
       ],
       "boss_id": "elf_fenrir",
       "blurb": "엘프 길드의 출발 마을. 빛나는 고목 아래 달빛 숲 사냥터가 열린다.",
-      "town_bg": "res://assets/backgrounds/villages/elderwood.png",
+      "town_bg": "res://assets/backgrounds/villages/elderwood.webp",
       "is_home": true
     },
     {
@@ -36,7 +36,7 @@
       ],
       "boss_id": "elf_malkav",
       "blurb": "달빛 호수 기슭의 마을. 수정 물결 너머로 사냥터가 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/moonshadow.png",
+      "town_bg": "res://assets/backgrounds/villages/moonshadow.webp",
       "label_offset": [
         16,
         -6
@@ -56,7 +56,7 @@
       ],
       "boss_id": "elf_malachi",
       "blurb": "분홍 꽃숲의 교역 마을. 황혼 숲길이 던전으로 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/mistfall.png"
+      "town_bg": "res://assets/backgrounds/villages/mistfall.webp"
     },
     {
       "id": "frostleaf",
@@ -72,7 +72,7 @@
       ],
       "boss_id": "elf_gorgon",
       "blurb": "눈 덮인 은빛 숲의 촌락. 수정 호숫가에서 사냥한다.",
-      "town_bg": "res://assets/backgrounds/villages/frostheim.png"
+      "town_bg": "res://assets/backgrounds/villages/frostheim.webp"
     },
     {
       "id": "starmoss",
@@ -88,7 +88,7 @@
       ],
       "boss_id": "elf_lilith",
       "blurb": "별빛 이끼가 덮인 고원 마을. 수정 첨탑 아래로 길이 난다.",
-      "town_bg": "res://assets/backgrounds/villages/stoneguard.png"
+      "town_bg": "res://assets/backgrounds/villages/stoneguard.webp"
     },
     {
       "id": "mistwell",
@@ -104,7 +104,7 @@
       ],
       "boss_id": "elf_bone_golem",
       "blurb": "안개 샘이 솟는 동쪽 마을. 은빛 숲 깊은 곳으로 이어진다.",
-      "town_bg": "res://assets/backgrounds/villages/gravehall.png"
+      "town_bg": "res://assets/backgrounds/villages/gravehall.webp"
     },
     {
       "id": "mossgate",
@@ -120,7 +120,7 @@
       ],
       "boss_id": "elf_behemoth",
       "blurb": "이끼 낀 고대 나무 아래 관문 마을.",
-      "town_bg": "res://assets/backgrounds/villages/demonfall.png"
+      "town_bg": "res://assets/backgrounds/villages/demonfall.webp"
     },
     {
       "id": "vinebridge",
@@ -136,7 +136,7 @@
       ],
       "boss_id": "elf_vorak",
       "blurb": "덩굴 다리가 강을 건너는 남쪽 마을.",
-      "town_bg": "res://assets/backgrounds/villages/deadcrown.png"
+      "town_bg": "res://assets/backgrounds/villages/deadcrown.webp"
     },
     {
       "id": "duskleaf",
@@ -152,7 +152,7 @@
       ],
       "boss_id": "elf_morgana",
       "blurb": "호박빛 숲의 동쪽 마을. 고대수림 던전이 가깝다.",
-      "town_bg": "res://assets/backgrounds/villages/abyssgate.png"
+      "town_bg": "res://assets/backgrounds/villages/abyssgate.webp"
     },
     {
       "id": "lunasil",
