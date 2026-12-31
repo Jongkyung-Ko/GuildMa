@@ -15,7 +15,7 @@ Cohesive world: guild town (warm daylight, blue roofs) vs hunt/combat (cooler fo
   - Motion stays calm and never covers a nameplate. Code: `scripts/ui/town_ambience.gd`, `shaders/town_life.gdshaderinc`.
 - Combat actor height ≈ 56px; buildings ≈ 130–160px
 - Korean UI: embedded Noto Sans KR (Regular/Bold OTF)
-- Battle fighters (hunt, dungeon, mission) are drawn with `shaders/smooth_sprite.gdshader`: smooth shrinking, soft edges and a dark rim about one screen pixel wide. Do not paint that rim into the PNGs.
+- Battle fighters (hunt, dungeon, mission) are drawn with `shaders/smooth_sprite.gdshader`: smooth shrinking, soft edges and a dark rim about one screen pixel wide. Do not paint that rim into the PNGs. Its 7x7 look is costly, so it runs only near edges; check `scripts/core/measure_hunt_combat_perf.gd` after changing it.
 
 ## Character mapping (from sliced sheets)
 | Job | Folder | Notes |

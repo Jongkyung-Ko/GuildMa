@@ -80,6 +80,8 @@ var _auto_move_t: float = -1.0
 const AUTO_MOVE_DELAY_SEC := 3.0
 ## Combat playback speed (1 → 2 → 4 → 1). Default 1x. Independent of Engine.time_scale (hit-stop).
 var combat_speed: float = 1.0
+const HIT_STOP_MAX_FRAME_SEC := 0.04 ## Under 25 fps hits no longer pause the battle.
+var _last_frame_sec: float = 0.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
 ## Active party stance. Default aggressive per combat plan §3-3.
 var party_stance: String = STANCE_AGGRESSIVE
@@ -206,11 +208,16 @@ func shake_camera(amplitude: float = 3.0, duration: float = 0.12) -> void:
 
 func request_hit_stop(duration: float = 0.05) -> void:
 	# Local combat slowdown only — never leave Engine.time_scale stuck.
+	# The slowdown lasts whole frames. On a slow device one frame outlasts the pause itself,
+	# so every hit would hold the battle back instead of adding punch.
+	if _last_frame_sec > HIT_STOP_MAX_FRAME_SEC:
+		return
 	_hit_stop_t = maxf(_hit_stop_t, clampf(duration, 0.02, 0.08))
 	Engine.time_scale = 0.15
 
 
 func _process(delta: float) -> void:
+	_last_frame_sec = delta / maxf(Engine.time_scale, 0.01)
 	if _hit_stop_t > 0.0:
 		_hit_stop_t -= delta / maxf(Engine.time_scale, 0.01)
 		if _hit_stop_t <= 0.0:
