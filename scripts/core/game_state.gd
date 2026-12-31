@@ -3928,6 +3928,15 @@ func distribute_party_duties_evenly() -> bool:
 	return true
 
 
+## What a delegated duty takes, shown before it is assigned and used when it starts.
+func party_duty_minutes(duty: String) -> int:
+	return training_duration_min() if duty == "train" else int(DUTY_MINUTES.get(duty, 360))
+
+
+func party_duty_gold(party_id: String, duty: String) -> int:
+	return 25 * get_guild_party(party_id).size() if duty == "train" else 0
+
+
 func start_party_duty(party_id: String) -> bool:
 	_ensure_guild_parties()
 	var pid := resolve_party_id(party_id)
@@ -3958,7 +3967,7 @@ func start_party_duty(party_id: String) -> bool:
 			emit_message(tr("GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT_2"), true)
 			return false
 	if duty == "train":
-		var cost := 25 * ids.size()
+		var cost := party_duty_gold(pid, duty)
 		if not spend_gold(cost):
 			return false
 	var vid := str(party.get("duty_village", current_village_town_id()))
@@ -3966,7 +3975,7 @@ func start_party_duty(party_id: String) -> bool:
 	party["duty_design"] = design
 	party["duty_rec_level"] = _duty_rec_level(duty, str(party.get("duty_target", "")), vid)
 	party["duty_status"] = "running"
-	party["duty_total_min"] = training_duration_min() if duty == "train" else int(DUTY_MINUTES.get(duty, 360))
+	party["duty_total_min"] = party_duty_minutes(duty)
 	party["duty_left_min"] = int(party["duty_total_min"])
 	save_game()
 	_notify_duty_state_changed()
