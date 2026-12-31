@@ -35,6 +35,9 @@ const RUG_Y := 330.0
 const ROW_TOP := 292.0
 const ROW_BOTTOM := 402.0
 
+## The hover summary is English in every language, by the owner's choice.
+const JOB_EN := {"lord": "Lord", "tank": "Tank", "dps": "DPS", "healer": "Healer", "mage": "Mage"}
+
 const JOB_BORDER := {
 	"lord": Color(0.82, 0.68, 0.32),
 	"tank": Color(0.42, 0.62, 0.86),
@@ -574,12 +577,15 @@ func _show_card(mid: String) -> void:
 		_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_card.z_index = 8
 		_card.modulate.a = 0.0
-		var sb := UIStyle.panel_style()
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 7
-		sb.content_margin_bottom = 8
-		sb.bg_color.a = 0.96
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.06, 0.07, 0.12, 0.9)
+		sb.border_color = Color(UIStyle.GOLD, 0.7)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 7
+		sb.content_margin_right = 7
+		sb.content_margin_top = 1
+		sb.content_margin_bottom = 2
 		_card.add_theme_stylebox_override("panel", sb)
 		add_child(_card)
 	if _card_member != mid:
@@ -619,25 +625,35 @@ func _fill_card(mid: String) -> void:
 	for c in _card.get_children():
 		_card.remove_child(c)
 		c.queue_free()
-	var k := 1.35 if _large else 1.0
+	var fs := 14 if _large else 11
 	var pv: Dictionary = GameState.compute_combat_preview(m)
 	var vb := VBoxContainer.new()
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.custom_minimum_size.x = 176.0 * k
-	vb.add_theme_constant_override("separation", 3)
+	vb.add_theme_constant_override("separation", 0)
 	_card.add_child(vb)
-	_card_row(vb, str(m.get("name", "")), "CP %s" % GameState.format_combat_power(int(pv.get("cp", 0))), int(15 * k), UIStyle.GOLD_BRIGHT, UIStyle.GOLD_BRIGHT)
-	_card_row(vb, "%s · Lv.%d" % [UIStyle.job_name(str(m.get("job", ""))), int(m.get("level", 1))], "", int(12 * k), UIStyle.TEXT_DIM, UIStyle.TEXT)
+	var job := str(m.get("job", ""))
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", 6)
+	vb.add_child(head)
+	head.add_child(UIStyle.label(_english_name(str(m.get("name", ""))), fs + 1, UIStyle.GOLD_BRIGHT))
+	head.add_child(UIStyle.label("%s Lv.%d" % [JOB_EN.get(job, job), int(m.get("level", 1))], fs, UIStyle.TEXT))
+	head.add_child(UIStyle.label("CP %s" % GameState.format_combat_power(int(pv.get("cp", 0))), fs, UIStyle.GOLD_BRIGHT))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 0)
+	vb.add_child(grid)
 	## Members recover HP at home; only MP is stored between fights.
-	var hp := int(pv.get("hp", 0))
 	var mp_max := int(pv.get("mp", 0))
 	var mp := int(roundf(clampf(float(m.get("mp", mp_max)), 0.0, float(mp_max))))
-	_card_bar(vb, "HP", hp, hp, Color("c94b50"), k)
-	_card_bar(vb, "MP", mp, mp_max, Color("4386d5"), k)
-	_card_row(vb, tr("COMMON_ATTACK_2"), str(int(pv.get("atk", 0))), int(12 * k), UIStyle.TEXT_DIM, UIStyle.TEXT)
-	_card_row(vb, tr("COMMON_DEFENSE"), str(int(pv.get("def", 0))), int(12 * k), UIStyle.TEXT_DIM, UIStyle.TEXT)
-	_card_row(vb, tr("COMMON_MAGIC_ATTACK"), str(int(pv.get("matk", 0))), int(12 * k), UIStyle.TEXT_DIM, UIStyle.TEXT)
-	_card_row(vb, tr("COMMON_MAGIC_DEFENSE"), str(int(pv.get("mdef", 0))), int(12 * k), UIStyle.TEXT_DIM, UIStyle.TEXT)
+	for text in [
+		"HP %d" % int(pv.get("hp", 0)), "MP %d" % mp if mp == mp_max else "MP %d/%d" % [mp, mp_max],
+		"ATK %d" % int(pv.get("atk", 0)), "DEF %d" % int(pv.get("def", 0)),
+		"MATK %d" % int(pv.get("matk", 0)), "MDEF %d" % int(pv.get("mdef", 0)),
+	]:
+		grid.add_child(UIStyle.label(text, fs, UIStyle.TEXT))
 	_card.size = Vector2.ZERO
 	_card.size = _card.get_combined_minimum_size()
 	_card.position = _card_spot(actor)
@@ -671,30 +687,8 @@ func _card_spot(actor: Control) -> Vector2:
 	return best
 
 
-func _card_row(vb: VBoxContainer, left: String, right: String, fs: int, lc: Color, rc: Color) -> void:
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var a := UIStyle.label(left, fs, lc)
-	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(a)
-	if right != "":
-		row.add_child(UIStyle.label(right, fs, rc))
-	vb.add_child(row)
-
-
-func _card_bar(vb: VBoxContainer, title: String, now: int, top: int, color: Color, k: float) -> void:
-	_card_row(vb, title, "%d / %d" % [now, top], int(12 * k), UIStyle.TEXT_DIM, UIStyle.TEXT)
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.custom_minimum_size = Vector2(0, 5.0 * k)
-	bar.max_value = maxf(1.0, float(top))
-	bar.value = now
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.05, 0.06, 0.1)
-	bg.set_corner_radius_all(2)
-	var fill := bg.duplicate() as StyleBoxFlat
-	fill.bg_color = color
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	vb.add_child(bar)
+## Names the player typed have no English entry and stay as written.
+func _english_name(member_name: String) -> String:
+	var table := load("res://data/i18n/data.en.translation") as Translation
+	var en := String(table.get_message(member_name)) if table else ""
+	return en if en != "" else member_name

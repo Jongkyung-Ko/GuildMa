@@ -110,9 +110,12 @@ func _run() -> void:
 		for l in card.find_children("*", "Label", true, false):
 			text += (l as Label).text + " "
 		var ok := true
-		for want in ["오린", "탱커", "Lv.", "CP", "HP", "MP", "공격력", "방어력"]:
+		for want in ["Orin", "Tank", "Lv.", "CP", "HP", "MP", "ATK", "DEF"]:
 			ok = ok and text.contains(want)
 		_check(ok, "%s summary: %s" % [tag, text])
+		var korean := RegEx.create_from_string("[\\x{AC00}-\\x{D7A3}]")
+		_check(korean.search(text) == null, tag + " summary is English only")
+		_check(card.find_children("*", "ProgressBar", true, false).is_empty() and card.size.y < 110.0, "%s summary is compact text %s" % [tag, card.size])
 		_check(Rect2(Vector2.ZERO, stage.size).encloses(Rect2(card.position, card.size)), tag + " summary inside the hall")
 		await _shot("hover_" + tag)
 		_hover(current_scene.get("_top_bar"))
