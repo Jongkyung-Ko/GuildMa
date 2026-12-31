@@ -1332,9 +1332,7 @@ func _gate_card(d: Dictionary, enter: Callable) -> PanelContainer:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var frame := StyleBoxFlat.new()
 	frame.bg_color = Color(0.055, 0.063, 0.11)
-	frame.border_color = UIStyle.GOLD
-	frame.set_border_width_all(2)
-	frame.set_corner_radius_all(4)
+	UIStyle.outline(frame)
 	frame.set_content_margin_all(2)
 	card.add_theme_stylebox_override("panel", frame)
 	var art := TextureRect.new()
@@ -1402,8 +1400,8 @@ func _gate_card(d: Dictionary, enter: Callable) -> PanelContainer:
 	var bar := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.15, 0.11, 0.04, 0.93)
-	style.border_color = UIStyle.GOLD
-	style.border_width_top = 2
+	style.border_color = Color(UIStyle.GOLD, 0.5)
+	style.border_width_top = UIStyle.outline_width()
 	style.content_margin_left = 12
 	style.content_margin_right = 8
 	style.content_margin_top = 6
