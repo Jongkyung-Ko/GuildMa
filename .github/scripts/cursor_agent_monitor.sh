@@ -147,7 +147,7 @@ Design-review protocol (only when a material visual or design choice blocks the 
 - Stay inside the task issue. Ordinary coding does not include screenshots or progress snapshots.
 - Post at most one GitHub issue comment for that decision. The first line must be exactly `[DESIGN REVIEW REQUIRED]`.
 - Ask one short question and add the label `needs-design-approval` once.
-- Include one real Godot runtime screenshot captured with a display (`DISPLAY` and the x11 driver) using the capture scripts in AGENTS.md. Landscape checks use 844×390 and 1366×768.
+- Include one real Godot runtime screenshot captured with a display (`DISPLAY` and the x11 driver) using the capture scripts in AGENTS.md. Capture at 1920×1080; add 1280×800 (Steam Deck) only when the layout changes substantially. Phone sizes are not checked.
 - Link or attach that screenshot file. A mockup, a generated image, or a description presented as a screenshot does not qualify.
 - If Godot or a real display capture is unavailable, write `No runtime screenshot captured`, state the exact limitation, and include the recommended capture command from AGENTS.md. Finish without claiming a screenshot exists.
 - After posting the request, finish the run. Do not idle-wait for the reply inside the agent.

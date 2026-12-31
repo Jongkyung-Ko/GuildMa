@@ -93,7 +93,7 @@ The Cloud Agent asks for a design decision only when a material visual choice bl
 1. Posts one issue comment whose first line is `[DESIGN REVIEW REQUIRED]`.
 2. Asks one short question.
 3. Adds the label `needs-design-approval` once. The workflow creates that label if the Actions token can.
-4. Includes one real Godot runtime screenshot from a display (`DISPLAY` and the x11 driver), using the capture scripts in `AGENTS.md`. Landscape checks use 844×390 and 1366×768.
+4. Includes one real Godot runtime screenshot from a display (`DISPLAY` and the x11 driver), using the capture scripts in `AGENTS.md`. Capture at 1920×1080; add 1280×800 (Steam Deck) only when the layout changes substantially. Phone sizes are not checked.
 5. Finishes the run instead of waiting in the agent for the reply.
 
 The screenshot has to be a real capture linked or attached on the comment. A mockup or a generated image does not qualify. If this Cloud Agent cannot launch Godot or capture a real frame, the comment says `No runtime screenshot captured`, names the limitation, and includes the capture command from `AGENTS.md`. It must not claim a screenshot exists.
