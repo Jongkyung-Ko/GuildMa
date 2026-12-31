@@ -9,8 +9,24 @@ const I18n = preload("res://scripts/core/i18n.gd")
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BG_PATH := "res://assets/backgrounds/world_map_background.jpg"
 const LifeShader = preload("res://shaders/world_map_life.gdshader")
-## Motion maps by world, built in tools/world_map/.
-const LIFE_MAPS := {"human": "res://assets/effects/world_map/human_%s.png"}
+## Blue frame lines of this screen, and the look of a chosen or pressed button: fill, border.
+const LINE := Color(0.31, 0.45, 0.69)
+const CHOSEN := [Color(0.16, 0.3, 0.56), Color(0.56, 0.76, 1.0)]
+## Motion maps by world, built in tools/world_map/. "set" holds the other shader values of that world.
+const LIFE_PATH := "res://assets/effects/world_map/%s_%s.png"
+const LIFE := {
+	"human": {"maps": ["flow", "light", "air", "puff"], "set": {
+		"crater": Vector2(1149, 452), "vents": [Vector4(1149, 452, 1.0, 0.0)],
+	}},
+	"elf": {"maps": ["flow", "light", "air", "glow", "mote"], "set": {}},
+	"orc": {"maps": ["flow", "light", "air", "puff", "glow", "mote"], "set": {
+		"crater": Vector2(1117, 448), "flake_color": Color(0.46, 0.43, 0.42), "fog_color": Color(0.42, 0.39, 0.38),
+		"vents": [
+			Vector4(1117, 448, 0.95, -0.6), Vector4(250, 106, 0.7, 0.75), Vector4(1056, 150, 0.7, 0.75),
+			Vector4(727, 86, 0.5, 0.7), Vector4(1024, 112, 0.45, 0.55), Vector4(451, 60, 0.35, 0.6),
+		],
+	}},
+}
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 ## Design plate matches map art aspect (1024×576) scaled into 1280×720 shell.
 const MAP_DESIGN := Vector2(1280, 720)
@@ -217,7 +233,7 @@ func _rebuild_map_markers() -> void:
 		_add_marker(_map_host, m)
 
 
-## The painting of this world, moving where it has motion maps (LIFE_MAPS).
+## The painting of this world, moving where it has motion maps (LIFE).
 func _paint_map() -> void:
 	if _bg == null:
 		return
@@ -226,19 +242,23 @@ func _paint_map() -> void:
 		tex = load(_bg_path) as Texture2D
 	UIStyle.apply_cover_texture(_bg, tex)
 	_bg.material = null
-	if not LIFE_MAPS.has(_world_id):
+	if not LIFE.has(_world_id):
 		return
 	var mat := ShaderMaterial.new()
 	mat.shader = LifeShader
-	for map_name in ["flow", "light", "air", "puff"]:
-		mat.set_shader_parameter(map_name, load(LIFE_MAPS[_world_id] % map_name))
+	for map_name: String in LIFE[_world_id]["maps"]:
+		mat.set_shader_parameter(map_name, load(LIFE_PATH % [_world_id, map_name]))
+	var extra: Dictionary = LIFE[_world_id]["set"]
+	for key: String in extra:
+		mat.set_shader_parameter(key, extra[key])
+	mat.set_shader_parameter("vent_count", extra.get("vents", []).size())
 	_bg.material = mat
 	## Slow currents move by less than a pixel at a time.
 	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 func _build_top_bar() -> void:
-	var top := UIStyle.make_panel()
+	var top := _make_panel()
 	top.set_anchors_preset(PRESET_TOP_WIDE)
 	top.offset_left = 10
 	top.offset_right = -10
@@ -263,7 +283,7 @@ func _build_top_bar() -> void:
 			btn.text = str(world.get("short_ko", wid))
 			btn.toggle_mode = true
 			btn.button_pressed = wid == _world_id
-			UIStyle.apply_button(btn)
+			_style_button(btn)
 			var world_copy := wid
 			btn.pressed.connect(func():
 				_switch_world(world_copy)
@@ -277,7 +297,7 @@ func _build_top_bar() -> void:
 
 	var home_btn := Button.new()
 	home_btn.text = tr("WORLD_TO_HOME_TOWN")
-	UIStyle.apply_button(home_btn)
+	_style_button(home_btn)
 	home_btn.pressed.connect(_return_home)
 	row.add_child(home_btn)
 
@@ -285,19 +305,19 @@ func _build_top_bar() -> void:
 	settings_btn.name = "SettingsButton"
 	settings_btn.text = tr("COMMON_SETTINGS")
 	settings_btn.focus_mode = Control.FOCUS_NONE
-	UIStyle.apply_button(settings_btn)
+	_style_button(settings_btn)
 	settings_btn.pressed.connect(_open_settings)
 	row.add_child(settings_btn)
 
 	var back_btn := Button.new()
 	back_btn.text = tr("COMMON_BACK_TO_TOWN")
-	UIStyle.apply_button(back_btn)
+	_style_button(back_btn)
 	back_btn.pressed.connect(_return_home)
 	row.add_child(back_btn)
 
 
 func _build_select_panel() -> void:
-	_panel = UIStyle.make_panel()
+	_panel = _make_panel()
 	_panel.name = "SelectPanel"
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
@@ -325,8 +345,8 @@ func _build_select_panel() -> void:
 	box.add_child(_panel_kind)
 
 	var sep := ColorRect.new()
-	sep.color = Color(0.82, 0.68, 0.32, 0.35)
-	sep.custom_minimum_size = Vector2(0, 2)
+	sep.color = Color(LINE, 0.45)
+	sep.custom_minimum_size = Vector2(0, 1)
 	box.add_child(sep)
 
 	var info_scroll := ScrollContainer.new()
@@ -366,8 +386,7 @@ func _build_select_panel() -> void:
 	_town_btn = Button.new()
 	_town_btn.text = tr("COMMON_ENTER_TOWN")
 	_town_btn.custom_minimum_size = Vector2(0, 36)
-	UIStyle.apply_button(_town_btn)
-	_paint_button_blue(_town_btn)
+	_style_button(_town_btn, true)
 	_town_btn.pressed.connect(_open_village_town)
 	box.add_child(_town_btn)
 
@@ -375,21 +394,21 @@ func _build_select_panel() -> void:
 	_party_btn.name = "ExpeditionPartyBtn"
 	_party_btn.text = tr("WORLD_EXPEDITION_PARTY")
 	_party_btn.custom_minimum_size = Vector2(0, 36)
-	UIStyle.apply_button(_party_btn)
+	_style_button(_party_btn)
 	_party_btn.pressed.connect(_open_party_menu)
 	box.add_child(_party_btn)
 
 	_dungeon_btn = Button.new()
 	_dungeon_btn.text = tr("WORLD_ENTER_DUNGEON")
 	_dungeon_btn.custom_minimum_size = Vector2(0, 36)
-	UIStyle.apply_button(_dungeon_btn)
+	_style_button(_dungeon_btn, true)
 	_dungeon_btn.pressed.connect(_start_dungeon)
 	box.add_child(_dungeon_btn)
 
 	_siege_btn = Button.new()
 	_siege_btn.text = tr("WORLD_JOIN_SIEGE")
 	_siege_btn.custom_minimum_size = Vector2(0, 42)
-	UIStyle.apply_button(_siege_btn)
+	_style_button(_siege_btn, true)
 	_siege_btn.pressed.connect(_enter_siege)
 	box.add_child(_siege_btn)
 
@@ -398,7 +417,7 @@ func _build_select_panel() -> void:
 	_guildwar_btn.text = tr("WORLD_CHALLENGE_TO_GUILD_WAR")
 	_guildwar_btn.custom_minimum_size = Vector2(0, 42)
 	_guildwar_btn.visible = false
-	UIStyle.apply_button(_guildwar_btn)
+	_style_button(_guildwar_btn, true)
 	_guildwar_btn.pressed.connect(func(): SceneRouter.go_guildwar(_selected_id))
 	box.add_child(_guildwar_btn)
 
@@ -406,14 +425,14 @@ func _build_select_panel() -> void:
 	_guild_btn.name = "GuildInfoBtn"
 	_guild_btn.text = tr("COMMON_GUILD_INFO")
 	_guild_btn.custom_minimum_size = Vector2(0, 42)
-	UIStyle.apply_button(_guild_btn)
+	_style_button(_guild_btn)
 	_guild_btn.pressed.connect(_open_guild_info)
 	box.add_child(_guild_btn)
 
 	_travel_btn = Button.new()
 	_travel_btn.text = tr("WORLD_BACK_TO_HOME_TOWN")
 	_travel_btn.custom_minimum_size = Vector2(0, 42)
-	UIStyle.apply_button(_travel_btn)
+	_style_button(_travel_btn)
 	_travel_btn.pressed.connect(_return_home)
 	box.add_child(_travel_btn)
 
@@ -428,17 +447,39 @@ func _build_select_panel() -> void:
 	add_child(_toast)
 
 
-## Same shape as the other buttons, in blue.
-func _paint_button_blue(btn: Button) -> void:
-	for look in [
-		["normal", Color(0.10, 0.17, 0.32), Color(0.32, 0.48, 0.75)],
-		["hover", Color(0.14, 0.23, 0.42), Color(0.42, 0.58, 0.85)],
-		["pressed", Color(0.18, 0.29, 0.50), Color(0.42, 0.58, 0.85)],
-	]:
-		var style := UIStyle.button_normal()
-		style.bg_color = look[1]
-		style.border_color = look[2]
-		btn.add_theme_stylebox_override(look[0], style)
+func _make_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	var box := UIStyle.panel_style()
+	box.bg_color = Color(0.045, 0.068, 0.12, 0.95)
+	box.border_color = Color(LINE, 0.6)
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", box)
+	return panel
+
+
+## [fill, border]
+func _button_box(look: Array) -> StyleBoxFlat:
+	var box := UIStyle.button_normal()
+	box.bg_color = look[0]
+	box.border_color = look[1]
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(6)
+	return box
+
+
+## Slim blue buttons of this screen. The main action of the selected place is filled brighter.
+func _style_button(btn: Button, main := false) -> void:
+	UIStyle.apply_button(btn)
+	btn.add_theme_stylebox_override("normal", _button_box([Color(0.13, 0.27, 0.53), Color(0.42, 0.62, 0.95)] if main else [Color(0.075, 0.115, 0.2), Color(LINE, 0.75)]))
+	btn.add_theme_stylebox_override("hover", _button_box([Color(0.18, 0.35, 0.66), Color(0.6, 0.79, 1.0)] if main else [Color(0.115, 0.18, 0.31), Color(0.5, 0.68, 0.94)]))
+	btn.add_theme_stylebox_override("pressed", _button_box(CHOSEN))
+	btn.add_theme_stylebox_override("hover_pressed", _button_box(CHOSEN))
+	btn.add_theme_stylebox_override("disabled", _button_box([Color(0.06, 0.075, 0.11), Color(0.2, 0.25, 0.34)]))
+	btn.add_theme_color_override("font_color", Color(0.88, 0.93, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.52, 0.58, 0.68))
+	for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		btn.add_theme_color_override(state, Color.WHITE)
 
 
 func _process(delta: float) -> void:
@@ -1089,7 +1130,7 @@ func _open_party_menu() -> void:
 			_close_party_menu()
 	)
 	add_child(_party_menu)
-	var panel := UIStyle.make_panel()
+	var panel := _make_panel()
 	_party_menu.add_child(panel)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1110,10 +1151,9 @@ func _open_party_menu() -> void:
 			GameState.get_guild_party(pid).size(), " · %s" % I18n.a(reason) if reason != "" else "",
 		])
 		btn.disabled = reason != ""
-		UIStyle.apply_button(btn)
+		_style_button(btn)
 		if chosen:
-			btn.add_theme_stylebox_override("normal", UIStyle.button_pressed())
-			btn.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+			btn.add_theme_stylebox_override("normal", _button_box(CHOSEN))
 		btn.pressed.connect(_pick_party.bind(pid))
 		list.add_child(btn)
 	var anchor := _party_btn.get_global_rect()
