@@ -437,6 +437,17 @@ static func label(text: String, size: int = 16, color: Color = TEXT) -> Label:
 	return l
 
 
+## Thin small digits break up when the canvas is scaled to the window, so battle numbers are bold.
+static func number_label(text: String, size: int, color: Color = TEXT) -> Label:
+	var number := label(text, size, color)
+	var face := FontVariation.new()
+	face.base_font = _ui_style_autoload().ui_font_bold
+	if is_big_text():
+		face.spacing_glyph = 1 ## Keeps the digits apart on a phone.
+	number.add_theme_font_override("font", face)
+	return number
+
+
 static func _ui_style_autoload() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:

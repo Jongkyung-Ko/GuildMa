@@ -67,9 +67,7 @@ func _ready() -> void:
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 12)
 	col.add_child(bottom)
-	_hp_l = Label.new()
-	_hp_l.add_theme_font_size_override("font_size", 12)
-	_hp_l.add_theme_color_override("font_color", Color(0.9, 0.9, 0.88))
+	_hp_l = UIStyle.number_label("", 18 if UIStyle.is_big_text() else 14)
 	bottom.add_child(_hp_l)
 	_skill_l = Label.new()
 	_skill_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -86,7 +84,6 @@ func _ready() -> void:
 		ui.apply_font(_name_l, 16)
 		_name_l.add_theme_font_override("font", ui.ui_font_bold)
 		ui.apply_font(_phase_l, 13)
-		ui.apply_font(_hp_l, 12)
 		ui.apply_font(_skill_l, 12)
 
 
