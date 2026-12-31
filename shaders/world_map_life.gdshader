@@ -15,6 +15,10 @@ uniform sampler2D puff : filter_linear, repeat_disable;
 uniform sampler2D glow : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D mote : filter_linear, repeat_disable, hint_default_black;
 uniform vec3 flake_color = vec3(1.0);
+// 0 = snow, 1 = ash: smaller, sparser, uneven and blown sideways.
+uniform float ash = 0.0;
+// Strength of the light bands on lakes.
+uniform float lake_shine = 0.45;
 uniform vec3 fog_color = vec3(0.8, 0.86, 0.92);
 // Erupting crater. Far off the plate where there is none.
 uniform vec2 crater = vec2(-1000.0);
@@ -68,12 +72,18 @@ vec3 carried(sampler2D art, vec3 base, vec2 p, vec3 map, float beat, float reach
 
 // Flakes on a grid that slides down. Returns how much of a flake covers this point.
 float flakes(vec2 p, float cell, float fall, float radius) {
-	vec2 q = p + vec2(-fall * 0.28, -fall) * TIME;
+	vec2 q = p + vec2(-fall * mix(0.28, 1.1, ash), -fall * mix(1.0, 0.7, ash)) * TIME;
 	q.x += sin(TIME * 0.7 + p.y * 0.03) * 4.0;
 	vec2 id = floor(q / cell);
 	vec2 r = hash2(id);
 	vec2 at = (id + 0.2 + r * 0.6) * cell;
-	return smoothstep(radius, radius * 0.35, length(q - at)) * step(0.25, r.y);
+	vec2 d = q - at;
+	if (ash > 0.5) {
+		float a = r.x * 6.28 + TIME * (r.y - 0.5) * 3.0;
+		d = vec2(d.x * cos(a) - d.y * sin(a), (d.x * sin(a) + d.y * cos(a)) * 2.2);
+		radius *= 0.55 + r.x * 0.4;
+	}
+	return smoothstep(radius, radius * 0.35, length(d)) * step(mix(0.25, 0.6, ash), r.y);
 }
 
 void fragment() {
@@ -107,7 +117,7 @@ void fragment() {
 		c = mix(c, textureLod(TEXTURE, (p + wave * 3.0) / PLATE, 0.0).rgb, lit.g * texture(light, (p + wave * 3.0) / PLATE).g);
 		float a = noise(vec2(p.x * 0.09 + TIME * 0.55, p.y * 0.26));
 		float b = noise(vec2(p.x * 0.11 - TIME * 0.45, p.y * 0.3 + 20.0));
-		c += vec3(0.75, 0.95, 0.9) * smoothstep(0.34, 0.55, a * b) * 0.45 * lit.g;
+		c += vec3(0.75, 0.95, 0.9) * smoothstep(0.34, 0.55, a * b) * lake_shine * lit.g;
 		vec2 id = floor(p / 9.0);
 		vec2 r = hash2(id);
 		vec2 d = abs(p - (id + 0.25 + r * 0.5) * 9.0);
@@ -126,6 +136,8 @@ void fragment() {
 		}
 		// Billows leave the vent one after another, grow, lean with the wind and thin out.
 		float fire = 1.0 - smoothstep(2.0, 20.0, distance(vent, crater));
+		// Black smoke hides more of the fire under it.
+		fire *= 1.0 + min(vents[v].w, 0.0) * 0.9;
 		for (int i = 0; i < PUFFS; i++) {
 			float turn = TIME / PUFF_LIFE + float(i) * 0.618 + float(v) * 0.37;
 			float age = fract(turn);
@@ -173,7 +185,7 @@ void fragment() {
 	float air_light = max(tint.r, max(tint.g, tint.b));
 	if (air_light > 0.02) {
 		// Pink zones shed petals. Everywhere else small lights rise and blink.
-		float petal = step(0.5, tint.b / air_light) * step(0.9, tint.r / air_light);
+		float petal = step(tint.g, tint.b) * step(0.9, tint.r / air_light);
 		vec2 q = p + mix(vec2(-3.0, 8.0), vec2(-9.0, -11.0), petal) * TIME;
 		q += vec2(sin(TIME * 0.9 + p.y * 0.05), cos(TIME * 0.7 + p.x * 0.05)) * 4.0;
 		vec2 id = floor(q / 21.0);
@@ -186,7 +198,7 @@ void fragment() {
 		} else {
 			float blink = smoothstep(-0.2, 0.9, sin(TIME * (0.8 + r.x * 0.9) + r.y * 40.0));
 			float dist = length(d);
-			float light_spot = smoothstep(1.9, 0.5, dist) + smoothstep(7.0, 0.0, dist) * 0.3;
+			float light_spot = (smoothstep(1.9, 0.5, dist) + smoothstep(7.0, 0.0, dist) * 0.3) * step(0.35, hash2(id + 91.0).x);
 			c += (tint + 0.15 * air_light) * light_spot * blink;
 		}
 	}

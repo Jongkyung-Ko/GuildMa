@@ -5,7 +5,7 @@ Reads the 1280x720 painting of each world and writes to assets/effects/world_map
   <world>_flow.png  RG = direction and speed of the current, B = where it flows
   <world>_light.png R = lava, G = lake, B = waterfall
   <world>_air.png   R = snow or ash, G = fog, B = painted smoke (quarter size)
-  <world>_puff.png  R = shade, G = opacity of one billow of smoke (worlds with smoke)
+  <world>_puff.png  R = shade, G = opacity of one billow of smoke (human; shared by all worlds)
   <world>_glow.png  painted lights that breathe (elf, orc)
   <world>_mote.png  color of the fireflies, petals or embers in the air (elf, orc; quarter size)
 """
@@ -171,7 +171,7 @@ WORLDS = {
             [(1044, 150), (1050, 128), (1074, 106), (1080, 84), (1100, 70), (1124, 74), (1120, 98), (1100, 116), (1090, 136), (1072, 150)],
             [(1030, 120), (1050, 84), (1066, 40), (1072, 2), (1176, 2), (1164, 34), (1130, 68), (1090, 72), (1066, 108), (1046, 128)],
         ],
-        "puff": (1168, 398, 24),
+        "puff": None,
         "floors": (464, 432, 440),
         "lakes": [],
         "fog": [
@@ -179,7 +179,7 @@ WORLDS = {
             (225, 210, 80, 34, .8), (420, 118, 70, 18, .5), (1104, 188, 36, 24, .7), (1000, 478, 62, 18, .8), (880, 122, 60, 16, .4),
         ],
         "snow_line": ([0, 1280], [250, 250]),
-        "flakes": 0.6,
+        "flakes": 0.85,
         "motes": [
             (790, 520, 90, 100, (255, 130, 40)), (490, 550, 70, 70, (255, 130, 40)), (690, 650, 70, 45, (255, 130, 40)),
             (785, 245, 60, 45, (255, 125, 40)), (780, 335, 45, 30, (255, 125, 40)), (1130, 520, 95, 50, (255, 130, 40)),
@@ -283,17 +283,22 @@ def build(world):
         return
     # Painted lights: crystals and runes of the elves, lanterns and embers in the south.
     near = np.zeros((H, W))
+    lead = np.zeros((H, W))
     mote = np.zeros((H, W, 3))
     for cx, cy, rx, ry, color in spec["motes"]:
         spot = ellipse(xx, yy, cx, cy, rx, ry)
         near = np.maximum(near, spot)
-        mote = np.maximum(mote, spot[..., None] * np.array(color) / 255.0)
+        first = spot > lead
+        lead[first] = spot[first]
+        mote[first] = np.array(color) / 255.0
     teal = (g > 165) & (b > 150) & (r < 150) & (g > r + 60)
     amber = (r > 205) & (g > 110) & (b < 130) & (r - b > 95) if world == "elf" else hot
     lamp = (teal | amber) & (near > 0.05) & ~moving & ~lake
     glow = np.maximum(soft(lamp, 0.8), np.clip(soft(lamp, 5) * 1.6, 0, 0.7)) * np.clip(near * 3, 0, 1)
     save(np.repeat(glow[..., None], 3, 2), world, "glow")
-    save(mote, world, "mote", True)
+    # Nothing floats over the sea.
+    sea = soft(soft((b > r + 45) & (b > g + 12), 3) > 0.75, 5)
+    save(mote * (lead * np.clip(1 - sea * 1.6, 0, 1))[..., None], world, "mote", True)
 
 
 for name in sys.argv[1:] or WORLDS:

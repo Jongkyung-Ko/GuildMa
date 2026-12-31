@@ -15,14 +15,14 @@ const CHOSEN := [Color(0.16, 0.3, 0.56), Color(0.56, 0.76, 1.0)]
 ## Motion maps by world, built in tools/world_map/. "set" holds the other shader values of that world.
 const LIFE_PATH := "res://assets/effects/world_map/%s_%s.png"
 const LIFE := {
-	"human": {"maps": ["flow", "light", "air", "puff"], "set": {
+	"human": {"maps": ["flow", "light", "air"], "set": {
 		"crater": Vector2(1149, 452), "vents": [Vector4(1149, 452, 1.0, 0.0)],
 	}},
-	"elf": {"maps": ["flow", "light", "air", "glow", "mote"], "set": {}},
-	"orc": {"maps": ["flow", "light", "air", "puff", "glow", "mote"], "set": {
-		"crater": Vector2(1117, 448), "flake_color": Color(0.46, 0.43, 0.42), "fog_color": Color(0.42, 0.39, 0.38),
+	"elf": {"maps": ["flow", "light", "air", "glow", "mote"], "set": {"lake_shine": 0.13}},
+	"orc": {"maps": ["flow", "light", "air", "glow", "mote"], "set": {
+		"crater": Vector2(1117, 448), "ash": 1.0, "flake_color": Color(0.5, 0.42, 0.37), "fog_color": Color(0.42, 0.39, 0.38),
 		"vents": [
-			Vector4(1117, 448, 0.95, -0.6), Vector4(250, 106, 0.7, 0.75), Vector4(1056, 150, 0.7, 0.75),
+			Vector4(1117, 448, 1.12, -0.45), Vector4(250, 106, 0.7, 0.75), Vector4(1056, 150, 0.7, 0.75),
 			Vector4(727, 86, 0.5, 0.7), Vector4(1024, 112, 0.45, 0.55), Vector4(451, 60, 0.35, 0.6),
 		],
 	}},
@@ -248,6 +248,8 @@ func _paint_map() -> void:
 	mat.shader = LifeShader
 	for map_name: String in LIFE[_world_id]["maps"]:
 		mat.set_shader_parameter(map_name, load(LIFE_PATH % [_world_id, map_name]))
+	## Every world smokes with the billow cut from the human painting, the crispest one.
+	mat.set_shader_parameter("puff", load(LIFE_PATH % ["human", "puff"]))
 	var extra: Dictionary = LIFE[_world_id]["set"]
 	for key: String in extra:
 		mat.set_shader_parameter(key, extra[key])
