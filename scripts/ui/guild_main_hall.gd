@@ -523,9 +523,12 @@ func _bubble_spot(actor: Control, node: Control) -> Vector2:
 			)
 			var cost: float = absf(slide - 0.5) * 0.5 + (0.4 if step < 0 else 1.6 * step)
 			var rect := Rect2(at, sz).grow(3.0)
-			## Never over another bubble if avoidable.
+			## Never over another bubble, nor its tail, if avoidable.
+			var tail := _tail_rect(at, sz, _tip(actor, at.y > actor.position.y))
 			for b in _bubbles:
-				if rect.intersects(Rect2(b.node.position, b.node.size)):
+				var body := Rect2(b.node.position, b.node.size)
+				var its_tail := _tail_rect(body.position, body.size, body.position + b.node.get_meta("tip"))
+				if rect.intersects(body) or tail.intersects(body) or rect.intersects(its_tail):
 					cost += 100.0
 			for g in _groups:
 				if g.tag != null and rect.intersects(Rect2(g.tag.position, g.tag.size)):
@@ -537,10 +540,19 @@ func _bubble_spot(actor: Control, node: Control) -> Vector2:
 				best_cost = cost
 				best = at
 	## The tail reaches the speaker even when the bubble had to move away.
-	var below := best.y > actor.position.y
 	node.set_meta("cost", best_cost)
-	node.set_meta("tip", (feet - Vector2(0, 8.0) if below else head + Vector2(0, 8.0)) - best)
+	node.set_meta("tip", _tip(actor, best.y > actor.position.y) - best)
 	return best
+
+
+## Where a tail touches the speaker: under the feet or just over the head.
+func _tip(actor: Control, below: bool) -> Vector2:
+	return actor.position + Vector2(0, 4.0 if below else float(actor.get_meta("head")) - 1.0)
+
+
+func _tail_rect(at: Vector2, sz: Vector2, tip: Vector2) -> Rect2:
+	var root := Vector2(clampf(tip.x, at.x + 12.0, at.x + sz.x - 12.0), at.y if tip.y < at.y else at.y + sz.y)
+	return Rect2(root, Vector2.ZERO).expand(tip).grow_individual(6.0, 0.0, 6.0, 0.0)
 
 
 func _body_rect(actor: Control) -> Rect2:

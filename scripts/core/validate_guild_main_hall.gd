@@ -131,8 +131,21 @@ func _run() -> void:
 		await _wait(6)
 		_check(stage.call("member_ids").size() == 50, tag + " fifty members")
 		_check_layout(stage, gs, tag + " fifty")
-		await create_timer(5.0).timeout
-		await _shot("fifty_" + tag)
+		var crossed := 0
+		t0 = Time.get_ticks_msec()
+		var fifty_shot := false
+		while Time.get_ticks_msec() - t0 < 12000:
+			await process_frame
+			var live: Array = stage.get("_bubbles")
+			for x in live:
+				for y in live:
+					if x.node != y.node and (stage.call("_tail_rect", x.node.position, x.node.size, x.node.position + x.node.get_meta("tip")) as Rect2).intersects(Rect2(y.node.position, y.node.size)):
+						crossed += 1
+			if live.size() == 4 and not fifty_shot and Time.get_ticks_msec() - t0 > 6000:
+				fifty_shot = true
+				await create_timer(0.3).timeout
+				await _shot("fifty_" + tag)
+		_check(crossed == 0, "%s tails cross no bubble (%d)" % [tag, crossed])
 	print("=== validate_guild_main_hall fails=%d ===" % _failed)
 	quit(0 if _failed == 0 else 1)
 
