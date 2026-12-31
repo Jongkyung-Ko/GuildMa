@@ -17,14 +17,17 @@ Cursor cannot auto-spawn a second cloud agent from Godot or capture scripts. Coo
 4. Fix only listed defects without regressing prior PASS items; recapture; repeat.
 5. Automated validates (`validate_*.gd`, regression captures) are **not** eye PASS.
 
-## Guild Hall sizes
+## Visual check sizes
 
-- **844×390** and **1366×768** only (landscape). Portrait out of scope.
+- **1920×1080**, one capture (landscape). Add **1280×800** (Steam Deck) only when the layout changes substantially.
+- Do not verify phone sizes such as 844×390. Portrait out of scope.
 
 ## Key scripts
 
+The three capture scripts below still output the old 844×390 and 1366×768 sizes; they are not updated to the sizes above yet.
+
 ```bash
-# Full-screen hall audit (844 + 1366, distinct selection states)
+# Full-screen hall audit (distinct selection states)
 DISPLAY=:1 godot4 --path . --display-driver x11 -s res://scripts/core/capture_guild_hall_audit.gd
 
 # Autonomous-review cycle (set REVIEW_PHASE=before|after; writes artifacts + optional STORE_DIR)

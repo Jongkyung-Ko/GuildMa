@@ -36,7 +36,7 @@ REVIEW_PHASE=before DISPLAY=:1 godot4 --path . --display-driver x11 \
 ## Independent QA steps
 
 1. Open every required PNG with the vision/Read tool (not thumbnails alone).
-2. Judge only the scoped sizes (Guild Hall: **844×390**, **1366×768**).
+2. Judge only the scoped sizes (**1920×1080**; also **1280×800** when the layout changes substantially; no phone sizes).
 3. Write PASS/FAIL with numbered defects into the store (e.g. `docs/independent-guild-hall-qa.md`).
 4. Developer self-PASS and automated suite PASS are **not** visual truth.
 
