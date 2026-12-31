@@ -29,7 +29,8 @@ Animation: frames 0–3 idle/walk, 4–7 attack.
 
 ## Menu frames
 Every menu frame uses the settings window outline: `UIStyle.outline()` — 1 unit (2 on phone-sized screens), `GOLD` at 50%, corner radius 4.
-Buttons, rarity borders and chosen items keep their own heavier line.
+The entries of the left facility menu use it too (bright gold for the open one) and share the rail height, so nothing scrolls.
+Other buttons, rarity borders and chosen items keep their own heavier line.
 
 ## Do not
 - Ship ColorRect / primitive shapes as final characters or buildings
