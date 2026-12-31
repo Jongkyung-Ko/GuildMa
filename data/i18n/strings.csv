@@ -719,7 +719,6 @@ FACILITY_GATE,%s 성문,%s Gate,%s 城门
 FACILITY_ONLY_THIS_TOWNS_HUNTING_GROUND_AND,"이 마을에 연결된 사냥터와 던전만 입장할 수 있습니다. 사냥터는 미로(동서남북), 던전은 위/아래 층으로 더 깊이 들어갑니다. 다른 마을은 세계 지도로 이동 후 성문을 이용하세요.","Only this town's hunting ground and dungeon open here. Hunting grounds are mazes (N, E, S, W); dungeons go deeper floor by floor. For other towns, travel on the world map and use their gate.",只能进入与本村相连的狩猎场和地下城。狩猎场是迷宫(东南西北)，地下城则逐层深入。其他村庄请通过世界地图前往后使用其城门。
 FACILITY_NO_HUNTING_GROUND_OR_DUNGEON_DATA,이 마을의 사냥터·던전 데이터가 없습니다.,No hunting ground or dungeon data for this town.,没有本村的狩猎场和地下城数据。
 FACILITY_DESIGN_TOWN,%s  ·  설계 마을 %d,%s  ·  design town %d,%s  ·  设计村庄 %d
-FACILITY_HUNTING_GROUND_LV,사냥터  %s  Lv.%d–%d,Hunting Ground  %s  Lv.%d–%d,狩猎场  %s  Lv.%d–%d
 FACILITY_CLEARED_TIMES, (+%d · %d회 클리어), (+%d · cleared %d times), (+%d · 通关%d次)
 FACILITY_ENTER,입장,Enter,进入
 FACILITY_DUNGEON_BOSS_LV,던전  %s  보스 Lv.%d,Dungeon  %s  Boss Lv.%d,地下城  %s  首领 Lv.%d
@@ -1273,5 +1272,5 @@ CREDITS_SKIP_HINT,Click or press Esc to skip to the end,Click or press Esc to sk
 CREDITS_BACK_TO_TITLE,Back to Title,Back to Title,返回标题
 CREDITS_GUILD_MEMBERS,Guild Members,Guild Members,公会成员
 GAME_FLOOR_N,%d/%d층,Floor %d/%d,%d/%d层
-FACILITY_DUNGEON_FLOORS_BOSS_LV,던전  %s (지하 %d층)  보스 Lv.%d,Dungeon  %s (B%d)  Boss Lv.%d,地下城  %s (地下%d层)  首领 Lv.%d
+FACILITY_DUNGEON_DEPTH_BOSS_LV,지하 %d층  ·  보스 Lv.%d,B%d  ·  Boss Lv.%d,地下%d层  ·  首领 Lv.%d
 COMBAT_DUNGEON_BATTLE_F_OF,던전 전투 — %d/%d층,Dungeon battle — F%d/%d,地下城战斗 — %d/%d层

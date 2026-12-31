@@ -34,6 +34,11 @@ const INTERIOR := {
 	"mine": "res://assets/backgrounds/mine_interior.png",
 }
 
+## Backdrop of each column on the gate screen.
+const GATE_HUNT_BG := "res://assets/backgrounds/hunt_select.png"
+const GATE_DUNGEON_BG := "res://assets/backgrounds/dungeon_bg.png"
+const GATE_DUNGEON_CROP := Rect2i(360, 0, 560, 490) ## The torch-lit doorway. The rest is bare floor.
+
 const WorkshopPanelScript := preload("res://scripts/ui/workshop_panel.gd")
 const WarehousePanelScript := preload("res://scripts/ui/warehouse_panel.gd")
 
@@ -205,7 +210,7 @@ func _build_shell() -> void:
 
 	# Shop/blacksmith trade UIs remount `_main_box` immediately — skip loading an
 	# interior texture that would be freed the same frame (BGM hitch on web).
-	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn" and facility_id != "mine" and facility_id != "workshop" and facility_id != "warehouse":
+	if facility_id != "shop" and facility_id != "blacksmith" and facility_id != "inn" and facility_id != "mine" and facility_id != "workshop" and facility_id != "warehouse" and facility_id != "gate":
 		_left_visual = VBoxContainer.new()
 		var short_facility := facility_id == "accounting"
 		var left_w := 340.0
@@ -228,8 +233,10 @@ func _build_shell() -> void:
 
 		_mount_content_scroll()
 
-	if facility_id == "mine":
+	if facility_id == "mine" or facility_id == "gate":
 		_mount_content_scroll()
+	if facility_id == "gate":
+		_content.size_flags_vertical = Control.SIZE_EXPAND_FILL ## Columns fill the height.
 
 	_toast = UIStyle.label("", 14, UIStyle.TEXT)
 	_toast.set_anchors_preset(PRESET_BOTTOM_WIDE)
@@ -983,14 +990,23 @@ func _build_gate() -> void:
 	var here := GameState.current_village_town_id() if GameState else "elderwood"
 	var summary: Dictionary = GameState.village_content_summary(here) if GameState else {}
 	var village_name := str(summary.get("village_name_ko", here))
-	_content.add_child(UIStyle.label(tr("FACILITY_GATE") % I18n.a(village_name), 20, UIStyle.GOLD_BRIGHT))
-	var hint := UIStyle.label(
-		tr("FACILITY_ONLY_THIS_TOWNS_HUNTING_GROUND_AND"),
-		13, UIStyle.TEXT_DIM
-	)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.add_child(hint)
+	var ok := bool(summary.get("ok", false))
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	_content.add_child(head)
+	head.add_child(UIStyle.label(tr("FACILITY_GATE") % I18n.a(village_name), 22, UIStyle.GOLD_BRIGHT))
+	var place := ""
+	if ok:
+		place = tr("FACILITY_DESIGN_TOWN") % I18n.a([village_name, int(summary.get("design_village", 0))])
+		var castle_name := str(summary.get("castle_name_ko", ""))
+		if castle_name != "":
+			place = "%s  ·  %s" % I18n.a([castle_name, place])
+	var place_lbl := UIStyle.label(place, 14, UIStyle.TEXT_DIM)
+	place_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	place_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	place_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(place_lbl)
 	var expedition := Button.new()
 	expedition.text = GameState.expedition_party_caption()
 	expedition.custom_minimum_size = Vector2(0, 36)
@@ -999,72 +1015,98 @@ func _build_gate() -> void:
 		GameState.cycle_expedition_party()
 		_rebuild_content()
 	)
-	_content.add_child(expedition)
+	head.add_child(expedition)
 
-	if bool(summary.get("ok", false)):
-		var castle_name := str(summary.get("castle_name_ko", ""))
-		if castle_name != "":
-			_content.add_child(UIStyle.label(castle_name, 16, UIStyle.GOLD_BRIGHT))
-		_add_village_gate_row(here)
+	var hint := UIStyle.label(tr("FACILITY_ONLY_THIS_TOWNS_HUNTING_GROUND_AND"), 13, UIStyle.TEXT_DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_child(hint)
+
+	if ok:
+		_add_gate_columns(here, summary)
 	else:
 		_content.add_child(UIStyle.label(tr("FACILITY_NO_HUNTING_GROUND_OR_DUNGEON_DATA"), 14, UIStyle.TEXT_DIM))
-
 	_add_gate_back_row()
 
 
-func _add_village_gate_row(village_id: String) -> void:
-	var summary: Dictionary = GameState.village_content_summary(village_id)
-	if not bool(summary.get("ok", false)):
-		return
-	var card := UIStyle.make_panel(false)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	card.add_child(vb)
-	vb.add_child(UIStyle.label(
-		tr("FACILITY_DESIGN_TOWN") % I18n.a([str(summary.get("village_name_ko", village_id)), int(summary.get("design_village", 0))]),
-		15, UIStyle.GOLD_BRIGHT
-	))
-	var hunt_row := HBoxContainer.new()
-	hunt_row.add_theme_constant_override("separation", 8)
-	var hunt_bonus := int(summary.get("hunt_level_bonus", 0))
-	var hunt_text := tr("FACILITY_HUNTING_GROUND_LV") % I18n.a([
-		str(summary.get("hunt_name", "")),
-		int(summary.get("hunt_level_min", 0)),
-		int(summary.get("hunt_level_max", 0)),
-	])
-	if hunt_bonus > 0:
-		hunt_text += tr("FACILITY_CLEARED_TIMES") % [hunt_bonus, int(summary.get("hunt_clear_count", 0))]
-	var hunt_lbl := UIStyle.label(hunt_text, 14)
-	hunt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hunt_row.add_child(hunt_lbl)
-	var hunt_btn := Button.new()
-	hunt_btn.text = tr("FACILITY_ENTER")
-	hunt_btn.custom_minimum_size = Vector2(72, 0)
-	UIStyle.apply_button(hunt_btn)
-	var vid_hunt := village_id
-	hunt_btn.pressed.connect(func(): SceneRouter.go_village_hunt(vid_hunt, true))
-	hunt_row.add_child(hunt_btn)
-	vb.add_child(hunt_row)
+## Hunting ground on the left, dungeon on the right.
+func _add_gate_columns(village_id: String, summary: Dictionary) -> void:
+	var columns := HBoxContainer.new()
+	columns.name = "GateColumns"
+	columns.add_theme_constant_override("separation", 12)
+	var inset := MarginContainer.new() ## The scroll box cuts a border that touches its edge.
+	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inset.add_theme_constant_override("margin_left", 2)
+	inset.add_theme_constant_override("margin_right", 2)
+	inset.add_child(columns)
+	_content.add_child(inset)
 
-	var dun_row := HBoxContainer.new()
-	dun_row.add_theme_constant_override("separation", 8)
-	var dun_bonus := int(summary.get("dungeon_level_bonus", 0))
-	var dun_floors := int(summary.get("dungeon_max_floor", 7))
-	var dun_text := tr("FACILITY_DUNGEON_FLOORS_BOSS_LV") % I18n.a([str(summary.get("dungeon_name", "")), dun_floors, int(summary.get("dungeon_level", 0))])
-	if dun_bonus > 0:
-		dun_text += tr("FACILITY_CLEARED_TIMES") % [dun_bonus, int(summary.get("dungeon_clear_count", 0))]
-	var dun_lbl := UIStyle.label(dun_text, 14)
-	dun_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dun_row.add_child(dun_lbl)
-	var dun_btn := Button.new()
-	dun_btn.text = tr("FACILITY_ENTER")
-	dun_btn.custom_minimum_size = Vector2(72, 0)
-	UIStyle.apply_button(dun_btn)
-	var vid_dun := village_id
-	dun_btn.pressed.connect(func(): SceneRouter.go_village_dungeon(vid_dun))
-	dun_row.add_child(dun_btn)
-	vb.add_child(dun_row)
-	_content.add_child(card)
+	var hunt_level := "Lv.%d–%d" % [int(summary.get("hunt_level_min", 0)), int(summary.get("hunt_level_max", 0))]
+	var hunt := _gate_column(
+		UIStyle.blurred(GATE_HUNT_BG), tr("COMMON_HUNTING_GROUND"), str(summary.get("hunt_name", "")), hunt_level,
+		int(summary.get("hunt_level_bonus", 0)), int(summary.get("hunt_clear_count", 0)),
+		func(): SceneRouter.go_village_hunt(village_id, true)
+	)
+	hunt.name = "HuntColumn"
+	columns.add_child(hunt)
+
+	var dungeon_level := tr("FACILITY_DUNGEON_DEPTH_BOSS_LV") % [int(summary.get("dungeon_max_floor", 7)), int(summary.get("dungeon_level", 0))]
+	var dungeon := _gate_column(
+		UIStyle.blurred(GATE_DUNGEON_BG, GATE_DUNGEON_CROP), tr("COMMON_DUNGEON"), str(summary.get("dungeon_name", "")), dungeon_level,
+		int(summary.get("dungeon_level_bonus", 0)), int(summary.get("dungeon_clear_count", 0)),
+		func(): SceneRouter.go_village_dungeon(village_id)
+	)
+	dungeon.name = "DungeonColumn"
+	columns.add_child(dungeon)
+
+
+func _gate_column(backdrop: Texture2D, kind: String, place: String, level: String, bonus: int, clears: int, enter: Callable) -> PanelContainer:
+	var column := PanelContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_stretch_ratio = 1.0
+	column.custom_minimum_size = Vector2(0, 300)
+	column.clip_contents = true
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = UIStyle.SHADE
+	frame.border_color = Color(UIStyle.GOLD, 0.5)
+	frame.set_border_width_all(1)
+	frame.set_content_margin_all(1)
+	column.add_theme_stylebox_override("panel", frame)
+
+	var bg := TextureRect.new()
+	bg.name = "Backdrop"
+	UIStyle.apply_cover_texture(bg, backdrop)
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(bg)
+	column.add_child(UIStyle.shade(Vector2(0, 1), [0.0, 0.45, 1.0], [0.6, 0.25, 0.7]))
+
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 20)
+	column.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	margin.add_child(box)
+	box.add_child(UIStyle.label(kind, 16, UIStyle.TEXT))
+	var title := UIStyle.label(I18n.t(place), 26, UIStyle.GOLD_BRIGHT)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(title)
+	box.add_child(UIStyle.label(level, 18))
+	if bonus > 0:
+		box.add_child(UIStyle.label((tr("FACILITY_CLEARED_TIMES") % [bonus, clears]).strip_edges(), 14, UIStyle.TEXT))
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(gap)
+	var btn := Button.new()
+	btn.name = "Enter"
+	btn.text = tr("FACILITY_ENTER")
+	btn.custom_minimum_size = Vector2(0, 48)
+	UIStyle.apply_button(btn)
+	btn.pressed.connect(enter, CONNECT_DEFERRED) ## Entering rebuilds this screen, which frees the button.
+	box.add_child(btn)
+	return column
 
 
 func _add_gate_back_row() -> void:
