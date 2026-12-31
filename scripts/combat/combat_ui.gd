@@ -216,7 +216,7 @@ func _build() -> void:
 	right_scroll.add_child(right_col)
 	right_col.add_child(_heading(tr("COMMON_PARTY"), UIStyle.GOLD_BRIGHT))
 	_party_box = VBoxContainer.new()
-	_party_box.add_theme_constant_override("separation", 2)
+	_party_box.add_theme_constant_override("separation", 4)
 	_party_box.custom_minimum_size.x = 220
 	right_col.add_child(_party_box)
 	var list_gap := Control.new()
@@ -762,7 +762,7 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 			pick.focus_mode = Control.FOCUS_NONE
 			pick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			pick.tooltip_text = tr("COMBAT_SET_AS_FOCUS_TARGET") if can_focus else tr("COMBAT_SET_PERSONAL_STANCE")
-			pick.custom_minimum_size = Vector2(220, 24)
+			pick.custom_minimum_size = Vector2(220, 22)
 			pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			if can_focus:
 				pick.pressed.connect(_on_enemy_row_pressed.bind(u))
@@ -812,7 +812,7 @@ func _make_member_card(u: Node, dead: bool, is_selected: bool, can_pick: bool) -
 	var face := 41.0 if _big else 34.0
 	var card := Button.new()
 	card.focus_mode = Control.FOCUS_NONE
-	card.custom_minimum_size = Vector2(0, 61.0 if _big else 56.0) ## Three text lines, taller than the portrait.
+	card.custom_minimum_size = Vector2(0, 51.0 if _big else 38.0) ## Just the three text lines.
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for state in ["normal", "hover", "pressed"]:
 		var style := StyleBoxFlat.new()
@@ -874,9 +874,9 @@ func _make_member_card(u: Node, dead: bool, is_selected: bool, can_pick: bool) -
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_theme_constant_override("separation", 4)
-	col.add_child(_fixed_line(head, 20 if _big else 18))
+	col.add_child(_fixed_line(head, 17 if _big else 14))
 	var name_color := UIStyle.TEXT_DIM if dead else (Color(0.55, 0.88, 1.0) if is_selected else UIStyle.TEXT)
-	var name_l := UIStyle.label(_unit_caption(u, true, dead, false, is_selected), 16 if _big else 13, name_color)
+	var name_l := UIStyle.label(_unit_caption(u, true, dead, false, is_selected), 15 if _big else 12, name_color)
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -884,7 +884,7 @@ func _make_member_card(u: Node, dead: bool, is_selected: bool, can_pick: bool) -
 	head.add_child(name_l)
 	var level := _level_of(u)
 	if level > 0:
-		var level_l := UIStyle.number_label("Lv.%d" % level, 17 if _big else 13, UIStyle.TEXT_DIM if dead else UIStyle.GOLD_BRIGHT)
+		var level_l := UIStyle.number_label("Lv.%d" % level, 15 if _big else 11, UIStyle.TEXT_DIM if dead else UIStyle.GOLD_BRIGHT)
 		level_l.name = "LevelLabel"
 		level_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head.add_child(level_l)
@@ -906,19 +906,19 @@ func _vital_row(kind: String, value: float, most: float, bar_color: Color, text_
 	bar.max_value = maxf(1.0, most)
 	bar.value = value
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 7 if _big else 6)
+	bar.custom_minimum_size = Vector2(0, 6 if _big else 5)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIStyle.style_bar(bar, bar_color)
 	row.add_child(bar)
-	var number := UIStyle.number_label("%d" % int(value), 17 if _big else 14, text_color)
+	var number := UIStyle.number_label("%d" % int(value), 15 if _big else 11, text_color)
 	number.name = kind + "Label"
-	number.custom_minimum_size.x = 50 if _big else 38
+	number.custom_minimum_size.x = 44 if _big else 32
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(number)
-	return _fixed_line(row, 20 if _big else 17)
+	return _fixed_line(row, 17 if _big else 12)
 
 
 ## The font reserves more height than its glyphs use, so three lines would not fit beside the portrait.
@@ -937,7 +937,7 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.custom_minimum_size = Vector2(0, 22)
+	row.custom_minimum_size = Vector2(0, 20)
 
 	var dname := _unit_caption(u, is_ally, dead, is_focus, is_selected)
 
@@ -968,7 +968,7 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 	UIStyle.style_bar(hp_bar, UIStyle.OK if is_ally else UIStyle.DANGER)
 	row.add_child(hp_bar)
 
-	var hp_l := UIStyle.number_label("%d" % int(u.hp), 15 if _big else 13, UIStyle.TEXT_DIM if dead else UIStyle.TEXT)
+	var hp_l := UIStyle.number_label("%d" % int(u.hp), 15 if _big else 11, UIStyle.TEXT_DIM if dead else UIStyle.TEXT)
 	hp_l.name = "HpLabel"
 	hp_l.custom_minimum_size.x = 40
 	hp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -988,7 +988,7 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 		mp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		UIStyle.style_bar(mp_bar, Color(0.4, 0.65, 0.95))
 		row.add_child(mp_bar)
-		var mp_l := UIStyle.number_label("%d" % int(mp_cur), 15 if _big else 13, Color(0.75, 0.87, 1.0))
+		var mp_l := UIStyle.number_label("%d" % int(mp_cur), 15 if _big else 11, Color(0.75, 0.87, 1.0))
 		mp_l.name = "MpLabel"
 		mp_l.custom_minimum_size.x = 24
 		mp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
