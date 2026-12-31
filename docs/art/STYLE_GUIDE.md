@@ -9,7 +9,10 @@ Cohesive world: guild town (warm daylight, blue roofs) vs hunt/combat (cooler fo
 - Texture filter: Nearest
 - Village backgrounds are the exception: 2560×1440 clean illustrations (`assets/backgrounds/villages/<id>.webp`), shown with linear filtering and mipmaps. Coordinates stay on the 1280×720 plate.
   - The 1280×720 `<id>.png` files are their source and are also used by the homepage. The game build leaves them out.
-  - After editing a source PNG, run `tools/town_hd/upscale_villages.py`.
+  - After editing a source PNG, run `tools/town_hd/upscale_villages.py`, then `tools/town_life/build_life_masks.py`.
+- Villages are alive: trees and flags sway, the fountain runs, birds pass at random (1–7 birds, any direction, 18–75 s apart), chimneys smoke.
+  - North: gentle snow. South: ore and lava glint, embers rise. Centre: petals, fireflies or drifting fog.
+  - Motion stays calm and never covers a nameplate. Code: `scripts/ui/town_ambience.gd`, `shaders/town_life.gdshaderinc`.
 - Combat actor height ≈ 56px; buildings ≈ 130–160px
 - Korean UI: embedded Noto Sans KR (Regular/Bold OTF)
 - Battle fighters (hunt, dungeon, mission) are drawn with `shaders/smooth_sprite.gdshader`: smooth shrinking, soft edges and a dark rim about one screen pixel wide. Do not paint that rim into the PNGs.
