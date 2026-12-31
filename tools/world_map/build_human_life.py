@@ -30,7 +30,6 @@ PATHS = [
     ("fall", 1.0, 13, [(331, 437), (331, 455)]),
     ("water", .35, 16, [(330, 455), (328, 470)]),
     # Below Eldria castle.
-    ("fall", 1.0, 5, [(664, 344), (664, 360)]),
     ("fall", 1.0, 11, [(675, 368), (675, 388)]),
     ("fall", 1.0, 13, [(680, 388), (680, 409)]),
     ("water", .3, 14, [(682, 412), (690, 419), (712, 426)]),
@@ -128,7 +127,8 @@ def main():
 
     # The snow line runs from the western cliff to the ice floes.
     line = np.interp(xx, [0, 60, 230, 420, 620, 800, 1000, 1120, 1280], [165, 190, 205, 235, 215, 190, 200, 225, 225])
-    snow = np.clip((line + 12 - yy) / 45, 0, 1)
+    # Snow falls over the upper half of the north, the mountains, and thins out below them.
+    snow = np.clip((line * 0.5 + 20 - yy) / 40, 0, 1)
     fog = np.zeros((H, W))
     for cx, cy, rx, ry in FOG:
         fog = np.maximum(fog, np.clip(1.35 - np.hypot((xx - cx) / rx, (yy - cy) / ry), 0, 1))

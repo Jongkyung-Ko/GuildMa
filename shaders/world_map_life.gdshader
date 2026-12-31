@@ -48,7 +48,10 @@ vec3 carried(sampler2D art, vec3 base, vec2 p, vec3 map, float beat, float reach
 		float inside = texture(flow, from / PLATE).b;
 		sum += mix(base, textureLod(art, from / PLATE, 0.0).rgb, inside) * share;
 		// Falling water draws long threads, the rest rounder patches.
-		foam += noise((p - dir * 26.0 * phase) * mix(vec2(0.34), vec2(0.55, 0.15), drop) + float(i) * 31.0) * share;
+		// Blend the results, not the scales: a changing scale breaks into specks at the edge.
+		vec2 q = p - dir * 26.0 * phase;
+		float seed = float(i) * 31.0;
+		foam += mix(noise(q * 0.34 + seed), noise(q * vec2(0.55, 0.15) + seed), drop) * share;
 	}
 	return mix(base, sum, map.b);
 }
