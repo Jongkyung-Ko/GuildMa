@@ -26,6 +26,27 @@ const BG_ARENA := Rect2(250, 195, 780, 395)  # x 250–1030, y 195–590
 ## Crypt chamber open floor (circular stone clearing inside torch-lit walls).
 const DUNGEON_BG_ARENA := Rect2(300, 220, 680, 360)  # x 300–980, y 220–580
 
+## Open ground of each outdoor background, traced around its trees, rocks, logs and crates.
+## Rows are [y, left x, right x] from top to bottom; the sides run straight between rows.
+## Feet stay inside, and each side is moved in by the actor's half width.
+const GROUND_ROWS := {
+	"res://assets/backgrounds/combat_bg.png": [
+		[230, 290, 985], [300, 275, 1020], [440, 290, 1010], [475, 292, 972], [515, 298, 925], [545, 312, 905], [580, 322, 905],
+	],
+	"res://assets/backgrounds/missions/mission_wolf.png": [
+		[330, 330, 930], [365, 292, 1020], [445, 300, 1020], [485, 305, 966], [530, 335, 966], [555, 338, 930], [578, 340, 858],
+	],
+	"res://assets/backgrounds/missions/mission_herb.png": [
+		[278, 405, 905], [302, 345, 945], [335, 340, 1010], [365, 295, 1025], [480, 298, 1020], [505, 332, 1000], [530, 335, 942], [560, 352, 938], [578, 388, 938],
+	],
+	"res://assets/backgrounds/missions/mission_escort.png": [
+		[255, 420, 885], [302, 415, 890], [318, 300, 1000], [360, 293, 1010], [440, 262, 1000], [525, 285, 995], [545, 295, 932], [580, 302, 928],
+	],
+	"res://assets/backgrounds/missions/mission_ruins.png": [
+		[250, 525, 765], [305, 430, 845], [340, 350, 945], [362, 290, 1010], [440, 272, 1015], [475, 306, 972], [580, 322, 958],
+	],
+}
+
 ## Global render scale for combatants (visual only; not source PNGs).
 const COMBAT_RENDER_SCALE := 0.8
 
@@ -36,6 +57,8 @@ static var debug_force_vp_size: Vector2 = Vector2.ZERO
 static var debug_arena_override: Rect2 = Rect2()
 ## Set by CombatManager when dungeon combat uses dungeon_bg.png.
 static var use_dungeon_arena: bool = false
+## Rows of GROUND_ROWS for the background on screen. Empty = the plain rectangle.
+static var ground_rows: Array = []
 
 
 static func background_arena_world() -> Rect2:
@@ -43,7 +66,28 @@ static func background_arena_world() -> Rect2:
 		return debug_arena_override
 	if use_dungeon_arena:
 		return DUNGEON_BG_ARENA
+	if not ground_rows.is_empty():
+		var box := Rect2(ground_rows[0][1], ground_rows[0][0], 0, 0)
+		for row in ground_rows:
+			box = box.expand(Vector2(row[1], row[0])).expand(Vector2(row[2], row[0]))
+		return box
 	return BG_ARENA
+
+
+## Call when a battle draws its background. Pass "" when the battle ends.
+static func use_background(path: String) -> void:
+	ground_rows = GROUND_ROWS.get(path, [])
+
+
+## Left and right end of the open ground at this height.
+static func ground_span(y: float) -> Vector2:
+	var above: Array = ground_rows[0]
+	for row in ground_rows:
+		if y <= row[0]:
+			var t := clampf(inverse_lerp(above[0], row[0], y), 0.0, 1.0) if row[0] > above[0] else 0.0
+			return Vector2(lerpf(above[1], row[1], t), lerpf(above[2], row[2], t))
+		above = row
+	return Vector2(above[1], above[2])
 
 
 static func safe_rect(actor: Node2D = null, sprite_headroom: float = -1.0) -> Rect2:
@@ -122,13 +166,18 @@ static func clamp_point(pos: Vector2, actor: Node2D = null, sprite_headroom: flo
 	var x1 := r.end.x - half_w
 	var y0 := r.position.y
 	var y1 := r.end.y - foot_pad
+	if y1 < y0:
+		y1 = y0
+	var y := clampf(pos.y, y0, y1)
+	if not ground_rows.is_empty() and not use_dungeon_arena and debug_arena_override.size.x < 32.0:
+		var span := ground_span(y)
+		x0 = maxf(x0, span.x + half_w)
+		x1 = minf(x1, span.y - half_w)
 	if x1 < x0:
 		var mid := (r.position.x + r.end.x) * 0.5
 		x0 = mid
 		x1 = mid
-	if y1 < y0:
-		y1 = y0
-	return Vector2(clampf(pos.x, x0, x1), clampf(pos.y, y0, y1))
+	return Vector2(clampf(pos.x, x0, x1), y)
 
 
 static func top_y(actor: Node2D = null, sprite_headroom: float = -1.0) -> float:
