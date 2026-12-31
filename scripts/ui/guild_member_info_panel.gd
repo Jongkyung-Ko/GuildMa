@@ -71,6 +71,13 @@ func _style(bg: Color = CARD_BG, border: Color = CARD_BORDER, width: int = 1, px
 	return sb
 
 
+## The list and detail frames, with the outline every menu shares.
+func _frame_style(px: float, py: float) -> StyleBoxFlat:
+	var sb := _style(Color("121729"), GOLD, 1, px, py)
+	UIStyle.outline(sb)
+	return sb
+
+
 func _panel(bg: Color = CARD_BG, border: Color = CARD_BORDER, width: int = 1, px: float = 6.0, py: float = 3.0) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _style(bg, border, width, px, py))
@@ -306,7 +313,7 @@ func _rebuild() -> void:
 	_list_host.size_flags_stretch_ratio = 0.53 if _dense else 0.585
 	_root.add_child(_list_host)
 	var list_panel := _framed_panel(false)
-	list_panel.add_theme_stylebox_override("panel", _style(Color("121729"), GOLD, 2, _v(11, 11), _v(10, 9)))
+	list_panel.add_theme_stylebox_override("panel", _frame_style(_v(11, 11), _v(10, 9)))
 	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_host.add_child(list_panel)
 	var list_vb := _box(true, int(_v(8, 8)))
@@ -382,7 +389,7 @@ func _rebuild() -> void:
 	_detail_host.size_flags_stretch_ratio = 0.47 if _dense else 0.415
 	_root.add_child(_detail_host)
 	_detail_panel = _framed_panel(true)
-	_detail_panel.add_theme_stylebox_override("panel", _style(Color("121729"), GOLD, 2, _v(11, 11), _v(10, 6)))
+	_detail_panel.add_theme_stylebox_override("panel", _frame_style(_v(11, 11), _v(10, 6)))
 	_detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_host.add_child(_detail_panel)
 

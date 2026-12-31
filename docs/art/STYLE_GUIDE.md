@@ -24,6 +24,10 @@ Animation: frames 0–3 idle/walk, 4–7 attack.
 ## Monsters
 `wolf` / `slime` / `goblin` under `assets/sprites/monsters/` — 6 frames each.
 
+## Menu frames
+Every menu frame uses the settings window outline: `UIStyle.outline()` — 1 unit (2 on phone-sized screens), `GOLD` at 50%, corner radius 4.
+Buttons, rarity borders and chosen items keep their own heavier line.
+
 ## Do not
 - Ship ColorRect / primitive shapes as final characters or buildings
 - Mix unrelated art styles in one scene

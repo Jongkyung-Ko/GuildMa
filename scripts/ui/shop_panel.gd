@@ -227,7 +227,7 @@ class ShopPanelRoot extends Control:
 
 	func _build_detail() -> Control:
 		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(true))
+		panel.add_theme_stylebox_override("panel", ItemUI.detail_panel_style())
 		panel.custom_minimum_size = Vector2(260 if not _compact else 0, 0)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _compact else Control.SIZE_FILL
 		panel.size_flags_stretch_ratio = 1.05

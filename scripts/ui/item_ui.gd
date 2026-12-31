@@ -88,15 +88,25 @@ static func load_icon(item: Dictionary) -> Texture2D:
 static func deep_panel_style(active: bool = false, border: Color = UIStyle.GOLD) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = CARD_BG if not active else Color(0.14, 0.11, 0.07, 0.97)
-	s.border_color = UIStyle.GOLD_BRIGHT if active else border
-	s.set_border_width_all(3 if active else 2)
-	s.set_corner_radius_all(8)
+	if border == UIStyle.GOLD and not active:
+		UIStyle.outline(s)
+	else: ## Chosen cells and rarity colours keep a heavier line.
+		s.border_color = UIStyle.GOLD_BRIGHT if active else border
+		s.set_border_width_all(3 if active else 2)
+		s.set_corner_radius_all(8)
 	s.content_margin_left = 10
 	s.content_margin_right = 10
 	s.content_margin_top = 8
 	s.content_margin_bottom = 8
 	s.shadow_color = Color(0, 0, 0, 0.5)
 	s.shadow_size = 5
+	return s
+
+
+## Detail column: the warm fill of an active panel inside the shared menu outline.
+static func detail_panel_style() -> StyleBoxFlat:
+	var s := deep_panel_style(true)
+	UIStyle.outline(s)
 	return s
 
 

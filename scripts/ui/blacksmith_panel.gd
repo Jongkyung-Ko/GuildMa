@@ -198,7 +198,7 @@ class BlacksmithPanelRoot extends Control:
 
 	func _build_inventory() -> Control:
 		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(true))
+		panel.add_theme_stylebox_override("panel", ItemUI.detail_panel_style())
 		panel.custom_minimum_size = Vector2(240 if not _compact else 0, 0)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _compact else Control.SIZE_FILL
 		var vb := VBoxContainer.new()
@@ -357,7 +357,7 @@ class BlacksmithPanelRoot extends Control:
 		var gold_cost := GameState.enhance_gold_cost(cur)
 		var rate := GameState.enhance_success_rate(cur)
 		var cost_panel := PanelContainer.new()
-		cost_panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(false, Color(0.55, 0.4, 0.18)))
+		cost_panel.add_theme_stylebox_override("panel", ItemUI.deep_panel_style(false))
 		var cost_vb := VBoxContainer.new()
 		cost_vb.add_theme_constant_override("separation", 6)
 		cost_panel.add_child(cost_vb)

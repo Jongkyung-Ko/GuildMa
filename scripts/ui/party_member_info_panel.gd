@@ -389,9 +389,7 @@ func _framed_panel(use_kit: bool) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = NAVY if not use_kit else Color(0.06, 0.07, 0.12, 0.98)
-	sb.border_color = GOLD
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
+	UIStyle.outline(sb)
 	if use_kit:
 		sb.content_margin_left = 14
 		sb.content_margin_right = 14
@@ -879,9 +877,7 @@ func _open_equip_picker(slot: String) -> void:
 	panel.position = Vector2((vp.x - panel_w) * 0.5, (vp.y - panel_h) * 0.5)
 	var psb := StyleBoxFlat.new()
 	psb.bg_color = Color(0.08, 0.09, 0.14, 0.98)
-	psb.border_color = GOLD
-	psb.set_border_width_all(2)
-	psb.set_corner_radius_all(8)
+	UIStyle.outline(psb)
 	psb.content_margin_left = 14
 	psb.content_margin_right = 14
 	psb.content_margin_top = 12

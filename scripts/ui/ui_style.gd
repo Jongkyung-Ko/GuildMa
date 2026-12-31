@@ -209,9 +209,7 @@ static func panel_style(active: bool = false) -> StyleBoxFlat:
 	# Painted collage crops are unreliable as 9-slice sources; keep coherent flat panels.
 	var s := StyleBoxFlat.new()
 	s.bg_color = PANEL_BG if not active else Color(0.18, 0.16, 0.1, 0.95)
-	s.border_color = GOLD_BRIGHT if active else GOLD
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(6)
+	outline(s, active)
 	s.content_margin_left = 12
 	s.content_margin_right = 12
 	s.content_margin_top = 10
@@ -495,18 +493,29 @@ static func mark_chosen(b: Button, chosen: bool) -> void:
 		b.add_child(line)
 	line.visible = chosen
 	var fonts := _ui_style_autoload()
-	line.offset_top = -2 if fonts.is_mobile_like() or fonts.get_window().size.y < 500 else -1 ## One unit can vanish on a phone.
+	line.offset_top = -outline_width()
 	b.add_theme_font_override("font", fonts.ui_font_bold if chosen else fonts.ui_font)
 	b.add_theme_color_override("font_color", GOLD_BRIGHT if chosen else TEXT)
+
+
+## Frame outline shared by the settings window and every menu frame: a hairline in soft gold.
+## A chosen frame keeps the same line in bright gold.
+static func outline(s: StyleBoxFlat, active: bool = false) -> void:
+	s.border_color = GOLD_BRIGHT if active else Color(GOLD, 0.5)
+	s.set_border_width_all(outline_width())
+	s.set_corner_radius_all(4)
+
+
+## One unit can vanish on a phone, where the whole screen is scaled down.
+static func outline_width() -> int:
+	return 2 if is_big_text() else 1
 
 
 ## Floating window with a hairline border.
 static func window_style() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(SHADE, 0.98)
-	s.border_color = Color(GOLD, 0.5)
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(4)
+	outline(s)
 	s.shadow_color = Color(0, 0, 0, 0.5)
 	s.shadow_size = 24
 	return s

@@ -91,7 +91,7 @@ func _rebuild() -> void:
 	var root := PanelContainer.new()
 	root.name = "DutyRoot"
 	root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	root.add_theme_stylebox_override("panel", _panel_style(NAVY, GOLD, 6 if _dense else 12))
+	root.add_theme_stylebox_override("panel", _frame_style(NAVY, 6 if _dense else 12))
 	add_child(root)
 
 	var col := VBoxContainer.new()
@@ -140,7 +140,7 @@ func _party_card(pid: String) -> Control:
 	var status := str(party.get("duty_status", "idle"))
 	var card := PanelContainer.new()
 	card.name = "DutyCard_%s" % pid
-	card.add_theme_stylebox_override("panel", _panel_style(NAVY_SOFT, GOLD, 4 if _dense else 8))
+	card.add_theme_stylebox_override("panel", _frame_style(NAVY_SOFT, 4 if _dense else 8))
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 2 if _dense else 4)
 	card.add_child(vb)
@@ -359,6 +359,13 @@ func _panel_style(fill: Color, border: Color, pad: float) -> StyleBoxFlat:
 	s.content_margin_right = pad
 	s.content_margin_top = pad
 	s.content_margin_bottom = pad
+	return s
+
+
+## Outer frame of a panel, with the outline every menu shares.
+func _frame_style(fill: Color, pad: float) -> StyleBoxFlat:
+	var s := _panel_style(fill, GOLD, pad)
+	UIStyle.outline(s)
 	return s
 
 
