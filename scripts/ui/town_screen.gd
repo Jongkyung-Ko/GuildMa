@@ -1,27 +1,40 @@
 extends Control
 
 ## Town hub: premium environment art + facility hotspots.
-## Building sprites are used as hover markers; the painted town_bg carries the world detail.
+## The painted town_bg carries every building. Hovering lights up the painted building.
+## hit = pointer areas, label = nameplate center, glow = [center, radius], all on the 1280×720 plate.
+## tools/town_warehouse paints the warehouse into the plates.
 ## Facility nameplates stay visible and open the facility. Party duty status sits in a bottom bar.
 
 const I18n = preload("res://scripts/core/i18n.gd")
 const BUILDINGS := [
-	{"id": "blacksmith", "tex": "res://assets/sprites/buildings/blacksmith.png", "pos": Vector2(150, 210), "hit": Vector2(120, 130), "label": Vector2(160, 285)},
-	{"id": "shop", "tex": "res://assets/sprites/buildings/shop.png", "pos": Vector2(110, 400), "hit": Vector2(120, 120), "label": Vector2(220, 455)},
-	{"id": "inn", "tex": "res://assets/sprites/buildings/inn.png", "pos": Vector2(200, 520), "hit": Vector2(120, 120), "label": Vector2(135, 545)},
-	{"id": "guild", "tex": "res://assets/sprites/buildings/guild_hq.png", "pos": Vector2(520, 150), "hit": Vector2(170, 170), "label": Vector2(578, 270)},
-	{"id": "training", "tex": "res://assets/sprites/buildings/training.png", "pos": Vector2(900, 170), "hit": Vector2(140, 130), "label": Vector2(915, 265)},
-	{"id": "warehouse", "tex": "res://assets/sprites/buildings/warehouse.png", "pos": Vector2(980, 380), "hit": Vector2(130, 130), "label": Vector2(1110, 385)},
-	{"id": "quest", "tex": "res://assets/sprites/buildings/quest_board.png", "pos": Vector2(700, 430), "hit": Vector2(110, 110), "label": Vector2(878, 480)},
-	{"id": "infirmary", "tex": "res://assets/sprites/buildings/infirmary.png", "pos": Vector2(697, 268), "hit": Vector2(124, 124), "label": Vector2(758, 397)},
-	{"id": "gate", "tex": "res://assets/sprites/buildings/gate.png", "pos": Vector2(1020, 520), "hit": Vector2(150, 140), "label": Vector2(1115, 575)},
+	{"id": "blacksmith", "hit": [Rect2(60, 150, 225, 180)], "label": Vector2(160, 285), "glow": [Vector2(165, 235), Vector2(150, 140)]},
+	{"id": "shop", "hit": [Rect2(125, 332, 210, 165)], "label": Vector2(220, 455), "glow": [Vector2(225, 410), Vector2(135, 115)]},
+	{"id": "inn", "hit": [Rect2(0, 370, 122, 130), Rect2(0, 500, 268, 138)], "label": Vector2(135, 545), "glow": [Vector2(115, 515), Vector2(165, 135)]},
+	{"id": "guild", "hit": [Rect2(440, 75, 250, 60), Rect2(335, 135, 410, 190)], "label": Vector2(578, 270), "glow": [Vector2(545, 190), Vector2(250, 185)]},
+	{"id": "warehouse", "hit": [Rect2(268, 228, 92, 104)], "label": Vector2(314, 313), "glow": [Vector2(313, 282), Vector2(90, 85)]},
+	{"id": "training", "hit": [Rect2(775, 180, 285, 125)], "label": Vector2(915, 265), "glow": [Vector2(915, 235), Vector2(185, 105)]},
+	{"id": "infirmary", "hit": [Rect2(1015, 215, 200, 205)], "label": Vector2(1110, 385), "glow": [Vector2(1125, 320), Vector2(145, 135)]},
+	{"id": "quest", "hit": [Rect2(820, 365, 115, 125)], "label": Vector2(878, 480), "glow": [Vector2(877, 428), Vector2(95, 90)]},
+	{"id": "gate", "hit": [Rect2(1015, 495, 230, 145)], "label": Vector2(1115, 575), "glow": [Vector2(1115, 560), Vector2(150, 125)]},
 ]
 
+## These villages paint the town at another height or size. The other plates match Elderwood.
+const ART_FIT := {
+	"abyssgate": {"scale": Vector2(0.956, 0.951), "offset": Vector2(30, 58)},
+	"moonshadow": {"scale": Vector2(0.975, 0.931), "offset": Vector2(9, 75)},
+	"stoneguard": {"scale": Vector2(0.838, 0.867), "offset": Vector2(112, 64)},
+}
+
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
+const NameplateScript = preload("res://scripts/ui/town_nameplate.gd")
+const GlowShader = preload("res://shaders/town_glow.gdshader")
 const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
 ## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
 const COMPACT_PARTY_MIN := 7
 const COMPACT_COLS := 6
+## How long a tapped nameplate stays lit before the facility opens.
+const TAP_LIGHT_TIME := 0.1
 const MARQUEE_SPEED := 30.0
 const MARQUEE_HOLD := 1.0
 
@@ -40,6 +53,7 @@ var _hud_time: Label
 var _hud_members: Label
 var _hud_guild: Label
 var _nameplates: Dictionary = {}
+var _entering := false
 
 
 func _ready() -> void:
@@ -102,8 +116,16 @@ func _build_world() -> void:
 	world.add_child(bg)
 	world.set_meta("village_name_ko", str(plate.get("name_ko", "엘더우드")))
 
+	# All lights sit right on the plate, below every building and nameplate.
+	var fit: Dictionary = ART_FIT.get(str(plate.get("id")), {"scale": Vector2.ONE, "offset": Vector2.ZERO})
 	for b in BUILDINGS:
-		_add_building(world, b)
+		_add_glow(world, b, bg.texture, fit)
+	_warm_glow_shader(world.get_node("Glow_guild"))
+	for b in BUILDINGS:
+		_add_building(world, b, fit)
+	# Nameplates come last, so a neighbour's building never takes their pointer.
+	for b in BUILDINGS:
+		_add_nameplate(world, b, fit)
 
 	# Wider EXPAND viewports (landscape phones): center the design plate horizontally.
 	resized.connect(_center_town_world)
@@ -134,137 +156,106 @@ func _dense() -> bool:
 	return false
 
 
-func _add_building(host: Node, b: Dictionary) -> void:
-	var hit: Vector2 = b.get("hit", Vector2(120, 120))
+func _add_glow(host: Node, b: Dictionary, town_bg: Texture2D, fit: Dictionary) -> void:
+	var glow := TextureRect.new()
+	glow.name = "Glow_%s" % str(b["id"])
+	glow.size = Vector2(1280, 720)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIStyle.apply_cover_texture(glow, town_bg)
+	var mat := ShaderMaterial.new()
+	mat.shader = GlowShader
+	mat.set_shader_parameter("center", b["glow"][0] * fit["scale"] + fit["offset"])
+	mat.set_shader_parameter("radius", b["glow"][1] * fit["scale"])
+	mat.set_shader_parameter("strength", 0.0)
+	glow.material = mat
+	glow.visible = false
+	host.add_child(glow)
+
+
+## Draws one unlit glow while the town opens, so the first hover does not wait for the shader.
+func _warm_glow_shader(glow: TextureRect) -> void:
+	glow.visible = true
+	await get_tree().create_timer(0.1).timeout
+	if is_instance_valid(glow) and _nameplates["guild"].glow <= 0.0:
+		glow.visible = false
+
+
+func _add_building(host: Node, b: Dictionary, fit: Dictionary) -> void:
+	var facility_id := str(b["id"])
+	var areas: Array[Rect2] = []
+	for r: Rect2 in b["hit"]:
+		areas.append(Rect2(r.position * fit["scale"] + fit["offset"], r.size * fit["scale"]))
+	var bounds := areas[0]
+	for r in areas:
+		bounds = bounds.merge(r)
 	var root := Control.new()
-	root.name = "Hotspot_%s" % str(b["id"])
-	root.position = b["pos"]
-	root.custom_minimum_size = hit
-	root.size = hit
-	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.name = "Hotspot_%s" % facility_id
+	root.position = bounds.position
+	root.size = bounds.size
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(root)
 
-	# Soft ground plate so clickable facilities remain readable on busy art.
-	var plate := ColorRect.new()
-	plate.color = Color(0.05, 0.07, 0.12, 0.0)
-	plate.size = hit
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(plate)
+	for r in areas:
+		var btn := Button.new()
+		btn.flat = true
+		btn.position = r.position - bounds.position
+		btn.size = r.size
+		btn.modulate = Color(1, 1, 1, 0)
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		root.add_child(btn)
+		_connect_area(btn, facility_id)
 
-	var tex: Texture2D = load(b["tex"])
-	var sprite := TextureRect.new()
-	sprite.texture = tex
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	sprite.size = hit
-	# Painted town art already shows the buildings; the sprite only lights up on hover.
-	sprite.modulate = Color(1, 1, 1, 0.15)
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(sprite)
 
-	var btn := Button.new()
-	btn.flat = true
-	btn.size = hit
-	btn.modulate = Color(1, 1, 1, 0)
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.tooltip_text = ""
-	root.add_child(btn)
-
+func _add_nameplate(host: Node, b: Dictionary, fit: Dictionary) -> void:
 	var facility_id := str(b["id"])
-	btn.mouse_entered.connect(func():
-		_set_facility_hover(facility_id, true)
-	)
-	btn.mouse_exited.connect(func():
-		_set_facility_hover(facility_id, false)
-	)
-	btn.pressed.connect(func():
-		_enter_facility(facility_id)
-	)
-
-	var tag := Button.new()
+	var tag := NameplateScript.new()
 	tag.name = "Nameplate_%s" % facility_id
 	tag.text = UIStyle.facility_name(facility_id)
-	tag.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tag.focus_mode = Control.FOCUS_NONE
 	tag.z_index = 8
-	_apply_nameplate_style(tag, false)
 	host.add_child(tag)
 	tag.set_meta("facility_id", facility_id)
-	tag.set_meta("label_center", b.get("label", Vector2.ZERO))
+	tag.set_meta("label_center", b["label"] * fit["scale"] + fit["offset"])
 	_nameplates[facility_id] = tag
-	tag.mouse_entered.connect(func():
-		_set_facility_hover(facility_id, true)
-	)
-	tag.mouse_exited.connect(func():
-		_set_facility_hover(facility_id, false)
-	)
-	tag.pressed.connect(func():
-		_enter_facility(facility_id)
-	)
+	tag.glow_changed.connect(_light_building.bind(facility_id))
+	_connect_area(tag, facility_id)
 
 
-func _nameplate_style(active: bool) -> StyleBoxFlat:
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.98, 0.82, 0.38, 0.98) if active else Color(0.06, 0.07, 0.12, 0.92)
-	st.border_color = Color(1, 0.96, 0.75) if active else UIStyle.GOLD
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(4)
-	st.content_margin_left = 12
-	st.content_margin_right = 12
-	st.content_margin_top = 2
-	st.content_margin_bottom = 2
-	st.shadow_color = Color(0, 0, 0, 0.45)
-	st.shadow_size = 3
-	st.shadow_offset = Vector2(0, 2)
-	return st
-
-
-func _apply_nameplate_style(tag: Button, active: bool) -> void:
-	var st := _nameplate_style(active)
-	tag.add_theme_stylebox_override("normal", st)
-	tag.add_theme_stylebox_override("hover", _nameplate_style(true))
-	tag.add_theme_stylebox_override("pressed", _nameplate_style(true))
-	tag.add_theme_stylebox_override("focus", st)
-	tag.add_theme_color_override("font_color", Color(0.12, 0.10, 0.07) if active else UIStyle.GOLD_BRIGHT)
-	tag.add_theme_color_override("font_hover_color", Color(0.12, 0.10, 0.07))
-	tag.add_theme_color_override("font_pressed_color", Color(0.12, 0.10, 0.07))
-	tag.add_theme_font_size_override("font_size", 19)
-	if UIStyle.ui_font_bold:
-		tag.add_theme_font_override("font", UIStyle.ui_font_bold)
-	tag.custom_minimum_size = Vector2(88, 38)
+func _connect_area(area: Button, facility_id: String) -> void:
+	area.mouse_entered.connect(_set_facility_hover.bind(facility_id, true))
+	area.mouse_exited.connect(_set_facility_hover.bind(facility_id, false))
+	area.pressed.connect(_enter_facility.bind(facility_id))
 
 
 func _layout_nameplates() -> void:
-	for facility_id in _nameplates.keys():
-		var tag := _nameplates[facility_id] as Button
-		if tag == null:
-			continue
-		_apply_nameplate_style(tag, false)
-		tag.reset_size()
-		var center: Vector2 = tag.get_meta("label_center", Vector2.ZERO)
-		tag.position = center - tag.size * 0.5
+	for tag in _nameplates.values():
+		tag.place(tag.get_meta("label_center", Vector2.ZERO))
 
 
 func _set_facility_hover(facility_id: String, hovered: bool) -> void:
-	var world := get_node_or_null("TownWorld")
-	if world == null:
-		return
-	var root := world.get_node_or_null("Hotspot_%s" % facility_id)
-	if root:
-		for nested in root.get_children():
-			if nested is ColorRect:
-				(nested as ColorRect).color = Color(0.95, 0.82, 0.35, 0.18) if hovered else Color(0.05, 0.07, 0.12, 0.0)
-			elif nested is TextureRect:
-				(nested as TextureRect).modulate = Color(1.1, 1.05, 0.95, 0.92) if hovered else Color(1, 1, 1, 0.15)
-	var tag := _nameplates.get(facility_id) as Button
+	var tag: NameplateScript = _nameplates.get(facility_id)
 	if tag:
-		_apply_nameplate_style(tag, hovered)
+		tag.set_hovered(hovered)
+
+
+## Follows the nameplate, so the plate and its building brighten together.
+func _light_building(amount: float, facility_id: String) -> void:
+	var glow := get_node("TownWorld/Glow_%s" % facility_id) as TextureRect
+	glow.visible = amount > 0.0
+	(glow.material as ShaderMaterial).set_shader_parameter("strength", amount)
 
 
 func _enter_facility(facility_id: String) -> void:
+	if _entering:
+		return
+	_entering = true
 	if AudioManager:
 		AudioManager.play_ui_click()
+	var tag: NameplateScript = _nameplates.get(facility_id)
+	if tag and tag.glow < 0.9:
+		tag.light_now()
+		await get_tree().create_timer(TAP_LIGHT_TIME).timeout
+		if not is_inside_tree():
+			return
 	SceneRouter.go_facility(facility_id)
 
 
