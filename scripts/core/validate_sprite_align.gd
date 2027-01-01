@@ -14,6 +14,14 @@ const LOOK_KIT_ROOT := "res://assets/sprites/characters/look_kits"
 const MAX_MEMBER_FOOT_ERR := 2.0
 ## Tallest ally over shortest once the bench scale is applied. Dwarves stay shorter.
 const MAX_HEIGHT_RATIO := 1.15
+## A straight vertical edge this tall on the outermost column means the art was sliced
+## through a neighbouring frame (tools/repair_combat_frames.py puts the pieces back).
+const MAX_STRAIGHT_EDGE := 23
+## Feet of every frame stay over the feet of frame 0, so the body never slides sideways.
+const MAX_FOOT_SLIDE := 2.0
+## A weapon or shield resting on the ground is read as a foot here; placed by hand instead.
+const GROUND_WEAPON := ["tank", "lord", "dps", "healer", "tank_orin", "elf_tank_heavy", "orc_tank_heavy",
+	"elf_lord_crown", "elf_lord_fur", "orc_lord_crown", "orc_lord_fur"]
 
 
 func _init() -> void:
@@ -112,12 +120,69 @@ func _run() -> void:
 
 	failed += _check_opaque_leads()
 
+	failed += _check_sliced_frames()
+
 	if failed == 0:
 		print("=== SPRITE ALIGN RESULT: PASS ===")
 		quit(0)
 	else:
 		print("=== SPRITE ALIGN RESULT: FAIL (%d) ===" % failed)
 		quit(1)
+
+
+func _check_sliced_frames() -> int:
+	## No frame may be cut by, or slide because of, a neighbouring frame on the source strip.
+	var failed := 0
+	var packs: Array = []
+	for job in JOBS:
+		packs.append("res://assets/sprites/characters/%s" % job)
+	for root in [MEMBER_ROOT, LOOK_KIT_ROOT]:
+		var dir := DirAccess.open(root)
+		if dir == null:
+			continue
+		for who in dir.get_directories():
+			packs.append("%s/%s" % [root, who])
+	for pack in packs:
+		var who := str(pack).get_file()
+		var job := "dps"
+		for j in JOBS:
+			if who.contains(j):
+				job = j
+		var sheets: Array = [0]
+		sheets.append_array(SpriteFactory.attack_sheet_indices(job))
+		var home := 0.0
+		var worst_edge := 0
+		var worst_slide := 0.0
+		for i in sheets:
+			var img := Image.new()
+			if img.load(ProjectSettings.globalize_path("%s/combat_%02d.png" % [pack, i])) != OK:
+				break
+			var used := img.get_used_rect()
+			var edge := maxi(_edge_run(img, used.position.x), _edge_run(img, used.end.x - 1))
+			worst_edge = maxi(worst_edge, edge)
+			if edge > MAX_STRAIGHT_EDGE:
+				print("FAIL: sliced art %s frame %d (straight edge %d px)" % [who, i, edge])
+				failed += 1
+			if who in GROUND_WEAPON:
+				continue
+			var foot := _foot_of_main(img).x
+			if i == 0:
+				home = foot
+			worst_slide = maxf(worst_slide, absf(foot - home))
+			if absf(foot - home) > MAX_FOOT_SLIDE:
+				print("FAIL: body slides %s frame %d (%.1f px)" % [who, i, foot - home])
+				failed += 1
+		print("  %s straight edge %d, foot slide %.1f" % [who, worst_edge, worst_slide])
+	return failed
+
+
+func _edge_run(img: Image, x: int) -> int:
+	var run := 0
+	var best := 0
+	for y in range(img.get_height()):
+		run = run + 1 if img.get_pixel(x, y).a > A_THRESH else 0
+		best = maxi(best, run)
+	return best
 
 
 func _check_opaque_leads() -> int:

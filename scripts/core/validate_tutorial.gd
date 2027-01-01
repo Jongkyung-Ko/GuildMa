@@ -101,6 +101,16 @@ func _run() -> void:
 	_gs.new_game(1)
 	await _town()
 	await _wait_step("enter")
+	_check(_guide().find_child("TutorialSkip", true, false) == null, "no skip button to press by mistake")
+	_guide()._blink = _guide().BLINK_SEC * 0.5
+	_guide()._place()
+	_check(_guide()._flash.modulate.a > 0.4, "the lit control blinks when a step starts")
+	_guide().set_process(false)
+	await _shot("1_enter_blink")
+	_guide()._blink = 100.0
+	_guide()._place()
+	_guide().set_process(true)
+	_check(_guide()._flash.modulate.a == 0.0, "the blinking stops")
 	await _shot("1_enter")
 	await _click(Vector2(1110, 385)) ## Another building
 	await _wait(0.4)
@@ -117,6 +127,13 @@ func _run() -> void:
 	_check(_step() == "party" and current_scene.scene_file_path == _guide_script.HALL, "Esc does not leave")
 	await _click_lit()
 	await _wait_step("fill")
+	_guide()._blink = _guide().BLINK_SEC * 0.5
+	_guide()._place()
+	_guide().set_process(false)
+	await _shot("3_fill_blink")
+	_guide()._blink = 100.0
+	_guide().set_process(true)
+	await _wait(0.1)
 	await _shot("3_fill")
 	_check(_gs.list_unassigned_members().size() == 2, "a new game leaves two members without a party")
 	await _click_lit()
@@ -133,6 +150,14 @@ func _run() -> void:
 	await _shot("6_even")
 	await _click_lit()
 	await _wait_step("shared")
+	_guide()._blink = _guide().BLINK_SEC * 0.5
+	_guide()._place()
+	_check(_guide()._flash.modulate.a == 0.0, "a page-sized area blinks with its frame only")
+	_guide().set_process(false)
+	await _shot("7_shared_blink")
+	_guide()._blink = 100.0
+	_guide().set_process(true)
+	await _wait(0.1)
 	await _shot("7_shared")
 	var running := 0
 	for party in _gs.guild_party_list:
@@ -143,6 +168,14 @@ func _run() -> void:
 	await _shot("8_town")
 	await _click_lit()
 	await _wait_step("status")
+	_guide()._blink = _guide().BLINK_SEC * 0.5
+	_guide()._place()
+	_check(root.get_visible_rect().encloses(_guide()._frame.get_global_rect()), "the blinking frame stays on the screen")
+	_guide().set_process(false)
+	await _shot("9_status_blink")
+	_guide()._blink = 100.0
+	_guide().set_process(true)
+	await _wait(0.1)
 	await _shot("9_status")
 	if OS.get_environment("TUTORIAL_OUT") != "": ## The pointer on a party also shows its popup.
 		var cell := current_scene.find_child("PartyStatus_p2", true, false) as Control
@@ -177,9 +210,13 @@ func _run() -> void:
 	await _click_button("TutorialNext")
 	await _wait_step("shared")
 	_check(parties == JSON.stringify(_gs.guild_party_list.map(func(p): return [p["id"], p["member_ids"], p["duty"]])), "a second run leaves the parties as they were")
-	await _click_button("TutorialSkip")
+	await _click_button("TutorialNext")
+	await _wait_step("town")
+	await _click_lit()
+	await _wait_step("status")
+	await _click_button("TutorialNext")
 	await _wait_step("")
-	_check(not _guide_script.is_enabled(), "skipping turns it off")
+	_check(not _guide_script.is_enabled(), "finishing the second run turns it off")
 
 	if had:
 		FileAccess.open(CONFIG, FileAccess.WRITE).store_buffer(before)
