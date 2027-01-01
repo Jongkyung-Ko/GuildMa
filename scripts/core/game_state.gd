@@ -2031,9 +2031,14 @@ func mission_replay_mob_tier(level_bonus: int, tile: int, slot: int, pack_size: 
 	return "normal"
 
 
-## Mission boss tables are fixed. Replay clears raise HP/ATK/DEF with the same per-level curve as trash.
+## Mission boss tables are fixed. A village can make its mission boss hit harder than the same boss elsewhere.
+## Replay clears raise HP/ATK/DEF with the same per-level curve as trash.
 func scale_mission_boss_def(bdef: Dictionary, level_bonus: int) -> Dictionary:
 	var out := bdef.duplicate(true)
+	var hit := _band_table_value("mission_boss_damage_mult", _village_design_band(), 1.0)
+	for key in ["atk", "matk"]:
+		if out.has(key):
+			out[key] = float(out[key]) * hit
 	var bonus := maxi(0, level_bonus)
 	if bonus <= 0 or out.is_empty():
 		return out

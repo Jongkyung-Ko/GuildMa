@@ -338,6 +338,13 @@ func _run() -> void:
 	else:
 		_pass("replay tiers: first normal, later enhanced/elite")
 	var fenrir: Dictionary = gs.get_boss_def("fenrir")
+	var first_boss: Dictionary = gs.scale_mission_boss_def(fenrir, 0)
+	if not is_equal_approx(float(first_boss.get("atk", 0)), float(fenrir.get("atk", 0)) * 1.5) \
+			or not is_equal_approx(float(first_boss.get("matk", 0)), float(fenrir.get("matk", 0)) * 1.5) \
+			or float(first_boss.get("hp", 0)) != float(fenrir.get("hp", 0)):
+		_fail("Elderwood mission boss should hit 1.5x with the same HP")
+	else:
+		_pass("Elderwood mission boss hits 1.5x")
 	var scaled_boss: Dictionary = gs.scale_mission_boss_def(fenrir, 1)
 	if float(scaled_boss.get("hp", 0)) <= float(fenrir.get("hp", 0)):
 		_fail("replay boss HP should rise")
