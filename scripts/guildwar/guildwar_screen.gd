@@ -8,7 +8,11 @@ const SpeechScript := preload("res://scripts/guildwar/guildwar_speech.gd")
 const HudLayerScript := preload("res://scripts/guildwar/guildwar_hud_layer.gd")
 const WarmupScript := preload("res://scripts/guildwar/guildwar_warmup.gd")
 const MEADOW := preload("res://assets/backgrounds/guildwar/meadow.jpg")
+const LordBarScript := preload("res://scripts/combat/lord_skill_bar.gd")
 const HudScript := preload("res://scripts/guildwar/guildwar_hud.gd")
+
+## The field ends above the lord skill bar.
+const LORD_BAR_ROOM := 64.0
 
 var village_id := ""
 var level := 0
@@ -16,6 +20,7 @@ var field = null
 var speech = null
 var hud = null
 var warmup = null
+var lord_bar: Control = null
 var ground: TextureRect = null
 var picked: Array = []
 
@@ -175,6 +180,7 @@ func start_battle() -> void:
 		_start_btn.text = tr("GUILDWAR_PREPARING") % int(warmup.progress() * 70.0)
 		await get_tree().process_frame
 	field = FieldScript.new()
+	field.castle_id = GuildwarSetup.castle_of(GameState, village_id)
 	field.visible = false
 	add_child(field)
 	var steps: Array = field.setup_steps(parties, GuildwarSetup.opponent_parties(GameState, village_id), _field_rect())
@@ -209,6 +215,23 @@ func start_battle() -> void:
 	field.finished.connect(_on_finished)
 	AudioManager.on_enter_siege()
 	field.begin()
+	if field.lord_commands.has("atk"):
+		lord_bar = LordBarScript.new()
+		lord_bar.setup(field.lord_commands.atk, _aim_point, func(text): hud.notice(text))
+		lord_bar.z_index = 101
+		add_child(lord_bar)
+		_place_lord_bar()
+
+
+func _aim_point():
+	var at: Vector2 = field.get_local_mouse_position()
+	return at if field.rect.grow(60.0).has_point(at) else null
+
+
+func _place_lord_bar() -> void:
+	if lord_bar != null:
+		var view := get_viewport_rect().size
+		lord_bar.position = Vector2(view.x - LordBarScript.bar_size().x - 16.0, view.y - HudScript.BOTTOM_H - LordBarScript.SLOT.y - 9.0)
 
 
 # --- Commands ---
@@ -240,7 +263,7 @@ func _cycle_speed() -> void:
 func _field_rect() -> Rect2:
 	var view := get_viewport_rect().size
 	var left: float = HudScript.left_width(view)
-	return Rect2(left + 34, HudScript.TOP_H + 100, view.x - left - 68, view.y - HudScript.TOP_H - HudScript.BOTTOM_H - 124)
+	return Rect2(left + 34, HudScript.TOP_H + 100, view.x - left - 68, view.y - HudScript.TOP_H - HudScript.BOTTOM_H - 124 - LORD_BAR_ROOM)
 
 
 ## Fill the view from the left edge, where the side panel hides the empty part of the picture.
@@ -271,6 +294,7 @@ func _notification(what: int) -> void:
 		_retranslate.call_deferred()
 	if what == NOTIFICATION_RESIZED and speech != null:
 		_fit_ground()
+		_place_lord_bar()
 		field.rect = _field_rect()
 		speech.left_edge = HudScript.left_width(get_viewport_rect().size) + 8.0
 

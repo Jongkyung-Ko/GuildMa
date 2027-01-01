@@ -65,6 +65,7 @@ func _physics_process(delta: float) -> void:
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
 	_tick_skill_state(delta)
+	_tick_move_slow(delta)
 	_atk_timer = maxf(0.0, _atk_timer - delta)
 	if _hit_lock_t > 0.0:
 		_hit_lock_t -= delta
@@ -144,7 +145,7 @@ func _walk(goal: Vector2, delta: float) -> void:
 	if to.length() <= 6.0:
 		_idle()
 		return
-	var step := to.normalized() * minf(move_speed * _move_slow_mult * delta, to.length())
+	var step := to.normalized() * minf(move_speed * delta, to.length())
 	position = field.clamp_point(position + step)
 	if absf(step.x) > 0.05 and _visual_root:
 		_face_right = step.x > 0.0
@@ -163,6 +164,14 @@ func receive_heal(amount: float, healer: CombatCharacter = null) -> void:
 ## Potions restore the listed amount, without the half-heal rule.
 func drink(amount: float) -> void:
 	super.receive_heal(amount, null)
+
+
+func revive(frac: float) -> void:
+	super.revive(frac)
+	if _sprite:
+		_sprite.modulate = _tint
+	if died_ring != null:
+		died_ring.visible = true
 
 
 func _idle() -> void:
@@ -189,7 +198,9 @@ func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
 func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictionary = {}) -> void:
 	if is_dead or _item_invulnerable or (field != null and not field.is_combat_active()):
 		return
-	amount *= _damage_taken_mult * (field.damage_mult() if field != null else 1.0)
+	amount *= field.damage_mult() if field != null else 1.0
+	if not bool(opts.get("fixed", false)):
+		amount *= _damage_taken_mult
 	if _barrier > 0.0:
 		var absorb := minf(_barrier, amount)
 		_barrier -= absorb

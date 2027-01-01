@@ -136,9 +136,9 @@ static func description(key: String) -> String:
 		"SK_LRD_001":
 			return I18n.t("SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK") % I18n.a([duration, _percent(s, "atk_bonus"), _percent(s, "matk_bonus")])
 		"SK_LRD_002":
-			return I18n.t("SKILL_FOR_S_ALL_ALLIES_GAIN_DEFENSE") % I18n.a([duration, _percent(s, "def_bonus"), _percent(s, "mdef_bonus")])
+			return I18n.t("SKILL_LORD_GUARD") % I18n.a([duration, _percent(s, "def_bonus"), "5%"])
 		"SK_LRD_003":
-			return I18n.t("SKILL_CHARGE_ONE_ENEMY_DEALING_DAMAGE_EQUAL") % I18n.a([_percent(s, "atk_coeff"), _percent(s, "matk_coeff")])
+			return I18n.t("SKILL_LORD_CHARGE") % "10%"
 		"SK_TNK_001":
 			return I18n.t("SKILL_FOR_S_DAMAGE_YOU_TAKE_IS") % I18n.a([duration, _percent(s, "dr")])
 		"SK_TNK_002":

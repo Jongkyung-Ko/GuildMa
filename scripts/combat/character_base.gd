@@ -78,6 +78,11 @@ var _skill_ids: Array = []
 var _core_cds: Dictionary = {}
 var _buffs: Array = []
 var _damage_taken_mult: float = 1.0
+## Always-on lord aura reaching this fighter: {atk, def, guard, weaken} as fractions. Empty without one.
+var lord_aura: Dictionary = {}
+## Member data this fighter was built from.
+var source_member: Dictionary = {}
+var _speed_sums := Vector2.ZERO ## Move and attack speed bonus now in use.
 var _barrier: float = 0.0
 var _barrier_t: float = 0.0
 var _taunt_target: CombatCharacter = null
@@ -211,6 +216,7 @@ func assign_formation(slot: int) -> void:
 
 func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	_balance = balance
+	source_member = member
 	team = Team.ALLY
 	member_id = str(member.get("id", ""))
 	display_name = str(member.get("name", tr("COMMON_MEMBER")))
@@ -364,10 +370,32 @@ func _uses_ally_sheet() -> bool:
 
 
 func apply_move_slow(mult: float, duration: float) -> void:
+	for b in _buffs:
+		if bool(b.get("slow_immune", false)):
+			return
 	_move_slow_mult = clampf(mult, 0.2, 1.0)
 	_move_slow_t = maxf(_move_slow_t, duration)
-	move_speed = maxf(40.0, _base_move_speed * _move_slow_mult)
+	_refresh_move_speed()
 	note_effect("slow", -int(round((1.0 - _move_slow_mult) * 100.0)), _move_slow_t)
+
+
+func _refresh_move_speed() -> void:
+	move_speed = _base_move_speed * (1.0 + _speed_sums.x)
+	if _move_slow_t > 0.0:
+		move_speed = maxf(40.0, move_speed * _move_slow_mult)
+
+
+func _tick_move_slow(delta: float) -> void:
+	if _move_slow_t > 0.0:
+		_move_slow_t -= delta
+		if _move_slow_t <= 0.0:
+			clear_move_slow()
+
+
+func clear_move_slow() -> void:
+	_move_slow_t = 0.0
+	_move_slow_mult = 1.0
+	_refresh_move_speed()
 
 
 func apply_aspd_slow(mult: float, duration: float) -> void:
@@ -380,7 +408,7 @@ func apply_aspd_slow(mult: float, duration: float) -> void:
 func apply_atk_debuff(frac: float, duration: float) -> void:
 	_atk_debuff_frac = clampf(frac, 0.0, 0.5)
 	_atk_debuff_t = maxf(_atk_debuff_t, duration)
-	atk = maxf(1.0, _base_atk * (1.0 - _atk_debuff_frac))
+	_recompute_buffs()
 
 
 func apply_socket_dot(tick_damage: float, duration: float, _kind: String = "") -> void:
@@ -405,7 +433,7 @@ func socket_cooldown_ready(key: String, cd: float) -> bool:
 
 func _refresh_aspd_from_slow() -> void:
 	var base_iv := _base_attack_interval if _base_attack_interval > 0.05 else attack_interval
-	attack_interval = base_iv / maxf(0.4, _aspd_slow_mult)
+	attack_interval = base_iv / (maxf(0.4, _aspd_slow_mult) * (1.0 + _speed_sums.y))
 
 
 func _job_interval(j: String, balance: Dictionary) -> float:
@@ -1016,11 +1044,7 @@ func _physics_process(delta: float) -> void:
 		if _sprite and _flash_t <= 0.0 and _anim_state != AnimState.HIT:
 			_restore_sprite_tint()
 	_tick_bomb_flicker(delta)
-	if _move_slow_t > 0.0:
-		_move_slow_t -= delta
-		if _move_slow_t <= 0.0:
-			_move_slow_mult = 1.0
-			move_speed = _base_move_speed
+	_tick_move_slow(delta)
 	if _aspd_slow_t > 0.0:
 		_aspd_slow_t -= delta
 		if _aspd_slow_t <= 0.0:
@@ -1030,7 +1054,7 @@ func _physics_process(delta: float) -> void:
 		_atk_debuff_t -= delta
 		if _atk_debuff_t <= 0.0:
 			_atk_debuff_frac = 0.0
-			atk = _base_atk
+			_recompute_buffs()
 	if _socket_dot_t > 0.0:
 		_socket_dot_t -= delta
 		_socket_dot_acc += _socket_dot_dps * delta
@@ -1908,7 +1932,8 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		return
 	if _item_invulnerable:
 		return
-	amount *= _damage_taken_mult
+	if not bool(opts.get("fixed", false)): ## A share of max HP ignores every reduction.
+		amount *= _damage_taken_mult
 	# Tactical withdrawal softens incoming hits so the retreat timer can finish.
 	if team == Team.ALLY and _party_stance() == "retreat":
 		amount *= float(_tactics_cfg().get("retreat_damage_taken_mult", 0.35))
@@ -1975,6 +2000,57 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		_begin_hit_reaction()
 
 
+## Lord charge and lightning: a share of this fighter's max HP, whatever its defense.
+func take_percent_damage(frac: float, attacker: CombatCharacter, magic: bool) -> void:
+	var before := hp
+	take_damage(hp_max * frac, attacker, {"heavy": true, "magic": magic, "fixed": true})
+	_note_hp(before)
+
+
+## Lord stats and level help are added on top of what setup gave.
+func raise_stats(add: Dictionary) -> void:
+	var full_hp := hp >= hp_max - 0.5
+	var was_mp := mp_max
+	hp_max += float(add.get("hp", 0.0))
+	hp = hp_max if full_hp else hp
+	mp_max += float(add.get("mp", 0.0))
+	if job == "lord":
+		mp_max = maxf(mp_max, hp_max)
+	if mp >= was_mp - 0.5:
+		## Saved MP was cut to the smaller bar during setup, so read it again.
+		var saved := float(source_member.get("mp", was_mp))
+		mp = mp_max if is_equal_approx(saved, was_mp) else clampf(saved, 0.0, mp_max)
+	atk += float(add.get("atk", 0.0))
+	matk += float(add.get("matk", 0.0))
+	defense += float(add.get("def", 0.0))
+	mdef += float(add.get("mdef", 0.0))
+	commit_base_stats()
+	if _hp_bar:
+		_hp_bar.max_value = hp_max
+		_hp_bar.value = hp
+	hp_changed.emit(hp, hp_max)
+
+
+func set_lord_aura(aura: Dictionary) -> void:
+	if aura == lord_aura:
+		return
+	lord_aura = aura
+	_recompute_buffs()
+
+
+## Back on its feet in the middle of a battle.
+func revive(frac: float) -> void:
+	reset_for_next_encounter()
+	_stun_t = 0.0
+	_barrier = 0.0
+	hp = maxf(1.0, hp_max * frac)
+	mp = maxf(mp, mp_max * frac)
+	if _hp_bar:
+		_hp_bar.value = hp
+	hp_changed.emit(hp, hp_max)
+	_recompute_buffs()
+
+
 func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:
 	if is_dead:
 		return
@@ -2005,6 +2081,7 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	set_meta("fell_at", Time.get_ticks_usec())
 	_bomb_flicker_t = 0.0
 	if _sprite:
 		_sprite.visible = true
@@ -2060,7 +2137,7 @@ func _arm_death_timeout(sec: float) -> void:
 
 
 func _finalize_death_emit() -> void:
-	if _died_emitted:
+	if _died_emitted or not is_dead: ## Revived before the fall was over.
 		return
 	_died_emitted = true
 	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("death"):
@@ -2291,28 +2368,53 @@ func _tick_skill_state(delta: float) -> void:
 			_taunt_t = 0.0
 
 
-func _recompute_buffs() -> void:
-	var atk_b := 0.0
-	var matk_b := 0.0
-	var def_b := 0.0
-	var mdef_b := 0.0
-	var dr := 0.0
-	_item_invulnerable = false
+const LORD_COMMANDS := ["SK_LRD_001", "SK_LRD_002"]
+
+
+## All bonuses in use. A lord command and the lord aura never add up: the higher one counts.
+func _buff_sums() -> Dictionary:
+	var out := {"atk": 0.0, "matk": 0.0, "def": 0.0, "mdef": 0.0, "dr": 0.0, "move": 0.0, "aspd": 0.0, "invuln": false}
+	var order := {"atk": 0.0, "def": 0.0, "dr": 0.0}
 	for b in _buffs:
 		if typeof(b) != TYPE_DICTIONARY:
 			continue
-		atk_b += float(b.get("atk_bonus", 0.0))
-		matk_b += float(b.get("matk_bonus", 0.0))
-		def_b += float(b.get("def_bonus", 0.0))
-		mdef_b += float(b.get("mdef_bonus", 0.0))
-		dr = maxf(dr, float(b.get("dr", 0.0)))
-		if bool(b.get("invuln", false)):
-			_item_invulnerable = true
-	atk = _base_atk * (1.0 + atk_b)
-	matk = _base_matk * (1.0 + matk_b)
-	defense = _base_def * (1.0 + def_b)
-	mdef = _base_mdef * (1.0 + mdef_b)
-	_damage_taken_mult = maxf(0.05, 1.0 - dr)
+		if LORD_COMMANDS.has(str(b.get("id", ""))):
+			order.atk = maxf(order.atk, float(b.get("atk_bonus", 0.0)))
+			order.def = maxf(order.def, float(b.get("def_bonus", 0.0)))
+			order.dr = maxf(order.dr, float(b.get("dr", 0.0)))
+		else:
+			out.atk += float(b.get("atk_bonus", 0.0))
+			out.matk += float(b.get("matk_bonus", 0.0))
+			out.def += float(b.get("def_bonus", 0.0))
+			out.mdef += float(b.get("mdef_bonus", 0.0))
+			out.dr = maxf(out.dr, float(b.get("dr", 0.0)))
+		out.move += float(b.get("move_bonus", 0.0))
+		out.aspd += float(b.get("aspd_bonus", 0.0))
+		out.invuln = out.invuln or bool(b.get("invuln", false))
+	var lord_atk := maxf(order.atk, float(lord_aura.get("atk", 0.0)))
+	var lord_def := maxf(order.def, float(lord_aura.get("def", 0.0)))
+	out.atk += lord_atk
+	out.matk += lord_atk
+	out.def += lord_def
+	out.mdef += lord_def
+	out["lord_dr"] = maxf(order.dr, float(lord_aura.get("guard", 0.0)))
+	out["weak"] = 1.0 - float(lord_aura.get("weaken", 0.0))
+	return out
+
+
+func _recompute_buffs() -> void:
+	var sums := _buff_sums()
+	_item_invulnerable = bool(sums.invuln)
+	atk = maxf(1.0, _base_atk * (1.0 + sums.atk) * sums.weak * (1.0 - _atk_debuff_frac))
+	matk = _base_matk * (1.0 + sums.matk) * sums.weak
+	defense = _base_def * (1.0 + sums.def)
+	mdef = _base_mdef * (1.0 + sums.mdef)
+	_damage_taken_mult = maxf(0.05, (1.0 - sums.dr) * (1.0 - sums.lord_dr))
+	var speeds := Vector2(sums.move, sums.aspd)
+	if speeds != _speed_sums:
+		_speed_sums = speeds
+		_refresh_move_speed()
+		_refresh_aspd_from_slow()
 	if job == "healer":
 		var mult := 1.35
 		if not _balance.is_empty():
@@ -2330,7 +2432,7 @@ func _has_party_item_buff() -> bool:
 		if typeof(b) != TYPE_DICTIONARY:
 			continue
 		var bid := str(b.get("id", ""))
-		if bid == "item_invuln" or bid == "item_atk_x2" or bid == "item_def_x2":
+		if bid == "item_invuln" or bid == "item_atk_x2" or bid == "item_def_x2" or bid == "lord_invuln":
 			if float(b.get("t", 0.0)) > 0.0:
 				return true
 	return false
@@ -2414,6 +2516,9 @@ func _upsert_buff(skill_id: String, skill: Dictionary) -> void:
 		"mdef_bonus": float(skill.get("mdef_bonus", 0.0)),
 		"dr": float(skill.get("dr", 0.0)),
 		"invuln": bool(skill.get("invuln", false)),
+		"move_bonus": float(skill.get("move_bonus", 0.0)),
+		"aspd_bonus": float(skill.get("aspd_bonus", 0.0)),
+		"slow_immune": bool(skill.get("slow_immune", false)),
 	})
 	_buffs = kept
 	_recompute_buffs()
@@ -2421,7 +2526,8 @@ func _upsert_buff(skill_id: String, skill: Dictionary) -> void:
 
 
 func _try_cast_ready_skill(target: CombatCharacter) -> bool:
-	if team != Team.ALLY or _skill_ids.is_empty():
+	## The player (or the opponent lord's command) fires every lord skill. See lord_command.gd.
+	if team != Team.ALLY or _skill_ids.is_empty() or job == "lord":
 		return false
 	if not _can_start_attack():
 		return false

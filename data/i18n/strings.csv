@@ -196,8 +196,6 @@ SKILL_STRIKE,타격,Strike,打击
 COMMON_HEAL,회복,Heal,恢复
 SKILL_AREA,광역,Area,范围
 SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK,"%s초 동안 아군 전체의 공격력이 %s, 마법 공격력이 %s 증가합니다.","For %ss, all allies gain %s Attack and %s Magic Attack.",%s秒内，全体友军攻击力提升%s，魔法攻击力提升%s。
-SKILL_FOR_S_ALL_ALLIES_GAIN_DEFENSE,"%s초 동안 아군 전체의 방어력이 %s, 마법 방어력이 %s 증가합니다.","For %ss, all allies gain %s Defense and %s Magic Defense.",%s秒内，全体友军防御力提升%s，魔法防御力提升%s。
-SKILL_CHARGE_ONE_ENEMY_DEALING_DAMAGE_EQUAL,적 1명에게 돌진하여 공격력의 %s와 마법 공격력의 %s를 합한 피해를 줍니다.,"Charge one enemy, dealing damage equal to %s of Attack plus %s of Magic Attack.",向1名敌人冲锋，造成攻击力%s加魔法攻击力%s的伤害。
 SKILL_FOR_S_DAMAGE_YOU_TAKE_IS,%s초 동안 자신이 받는 피해가 %s 감소합니다.,"For %ss, damage you take is reduced by %s.",%s秒内，自身受到的伤害降低%s。
 SKILL_DEAL_OF_ATTACK_TO_NEARBY_ENEMIES,"주변의 적에게 공격력의 %s만큼 피해를 주고, %s초 동안 자신을 공격하게 합니다.",Deal %s of Attack to nearby enemies and make them attack you for %ss.,对周围敌人造成攻击力%s的伤害，并使其在%s秒内攻击自己。
 SKILL_FOR_S_GAIN_DEFENSE_AND_A,"%s초 동안 방어력이 %s 증가하고, 최대 HP의 %s만큼 보호막을 얻습니다.","For %ss, gain %s Defense and a shield worth %s of max HP.",%s秒内，防御力提升%s，并获得最大HP %s的护盾。
@@ -1369,8 +1367,32 @@ LORD_TREE_ONE_SPEC,오라 특화는 하나만 고를 수 있습니다.,You can c
 LORD_TREE_NEED_LEVEL,군주 레벨 %d 필요,Requires lord level %d,需要领主等级 %d
 LORD_TREE_NEED_RANK,%s %d단계 필요,Requires %s at rank %d,需要 %s %d级
 LORD_TREE_OTHERS_NEED_IT,다른 스킬의 조건이라 먼저 그 스킬을 내려야 합니다.,Another skill needs this one. Lower that skill first.,其他技能需要此技能，请先降低该技能。
-LORD_TREE_NOT_IN_BATTLE_YET,스킬 효과는 아직 전투에 적용되지 않습니다.,Skill effects do not apply in battle yet.,技能效果尚未在战斗中生效。
 LORD_TREE_RESET_FREE,투자한 포인트를 모두 돌려받습니다. 첫 성을 점령하기 전까지는 무료입니다.,You get all spent points back. This is free until you take your first castle.,返还所有已投入的点数。占领第一座城之前免费。
 LORD_TREE_RESET_COST,투자한 포인트를 모두 돌려받습니다. 마석 %d개가 듭니다. (보유 %d),You get all spent points back for %d mana stones. (You have %d),返还所有已投入的点数。需要 %d 个魔石。(持有 %d)
 LORD_TREE_SAVED,군주 스킬을 확정했습니다.,Lord skills confirmed.,领主技能已确定。
 LORD_TREE_RESET_DONE,군주 스킬을 초기화했습니다.,Lord skills reset.,领主技能已重置。
+SKILL_LORD_GUARD,%s초 동안 모든 아군의 방어와 마법 방어가 %s 오르고 받는 피해가 %s 줄어듭니다. 군주 스킬 트리에서 강화합니다.,For %ss all allies gain %s DEF and MDEF and take %s less damage. Improve it in the lord skill tree.,%s秒内全体队友的防御和魔防提升%s，受到的伤害减少%s。可在领主技能树中强化。
+SKILL_LORD_CHARGE,적 한 명에게 돌진해 그 적 최대 HP의 %s만큼 피해를 줍니다. 보스에게는 통하지 않습니다. 군주 스킬 트리에서 강화합니다.,Charges one enemy for %s of its max HP. No effect on bosses. Improve it in the lord skill tree.,冲向一名敌人，造成其最大HP %s的伤害。对首领无效。可在领主技能树中强化。
+LORD_BAR_NOT_LEARNED,아직 배우지 않은 스킬입니다.,Not learned yet.,尚未学会的技能。
+LORD_BAR_NO_BATTLE,전투 중에만 쓸 수 있습니다.,Only usable in battle.,只能在战斗中使用。
+LORD_BAR_REVIVAL_SPENT,이번 전투의 부활을 이미 썼습니다.,The revival of this battle is already used.,本场战斗的复活已用完。
+LORD_BAR_LORD_STANDS,군주가 쓰러졌을 때 쓸 수 있습니다.,Usable when the lord falls.,领主倒下时才能使用。
+LORD_BAR_LORD_DOWN,군주가 쓰러져 쓸 수 없습니다.,The lord is down.,领主已倒下，无法使用。
+LORD_BAR_STUNNED,군주가 움직일 수 없습니다.,The lord cannot move.,领主无法行动。
+LORD_BAR_COOLDOWN,아직 대기 시간입니다.,Still on cooldown.,仍在冷却中。
+LORD_BAR_NO_MP,MP가 부족합니다.,Not enough MP.,MP不足。
+LORD_BAR_NOBODY_DOWN,쓰러진 길드원이 없습니다.,No member is down.,没有倒下的成员。
+LORD_BAR_NO_TARGET,쓸 수 있는 적이 없습니다.,No enemy it can reach.,没有可作用的敌人。
+LORD_BAR_TOO_FAR,적이 너무 멉니다.,The enemy is too far away.,敌人太远。
+LORD_BAR_NO_FOE_THERE,그 자리에 적이 없습니다.,No enemy there.,该位置没有敌人。
+LORD_BAR_SPENT,사용함,Used,已用
+LORD_BAR_PICK_FOE,돌격할 적을 누르세요 (한 번 더 누르면 자동),Click an enemy to charge (press again to auto-aim),请点击要突击的敌人（再按一次自动瞄准）
+LORD_BAR_PICK_SPOT,낙뢰를 떨어뜨릴 곳을 누르세요 (한 번 더 누르면 자동),Click where the lightning falls (press again to auto-aim),请点击落雷的位置（再按一次自动瞄准）
+LORD_BAR_NAME_1,지휘,Command,指挥
+LORD_BAR_NAME_2,수비,Guard,守备
+LORD_BAR_NAME_3,돌격,Charge,突击
+LORD_BAR_NAME_4,낙뢰,Lightning,落雷
+LORD_BAR_NAME_5,함성,Shout,战吼
+LORD_BAR_NAME_6,노래,Song,战歌
+LORD_BAR_NAME_7,귀환,Return,归来
+LORD_BAR_NAME_8,최후,Last,最后

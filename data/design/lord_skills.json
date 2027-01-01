@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Lord skill tree. Rules: Design_Documents/GuildMaster_Lord_Skill_Design.md. Effects are not applied in battle yet.",
+ "note": "Lord skill tree. Rules: Design_Documents/GuildMaster_Lord_Skill_Design.md.",
  "points_per_level": 1,
  "reset_mana_stones": 10,
  "spec_skill": "SK_LRD_008",
@@ -606,5 +606,85 @@
    "basic": false,
    "note": "보스에게는 통하지 않습니다."
   }
- ]
+ ],
+ "battle": {
+  "command_sec": 6,
+  "shout_sec": 8,
+  "charge_reach": 360,
+  "bolt_radius": 120,
+  "bolt_radius_max": 160,
+  "slow_mult": 0.7,
+  "bolt_slow_sec": 3,
+  "charge_slow_sec": 2,
+  "shock_sec": 1,
+  "guard_shield": 0.1,
+  "song_regen": 0.01,
+  "song_regen_sec": 5,
+  "revive_invuln_sec": 3,
+  "last_window_sec": 5,
+  "last_radius": 160
+ },
+ "ai": {
+  "think_sec": 0.5,
+  "gap_sec": 1.0,
+  "guard_hp": 0.75,
+  "shout_hp": 0.5,
+  "song_hp": 0.6,
+  "bolt_foes": 2,
+  "return_fallen": 2,
+  "contact_range": 160
+ },
+ "presets": {
+  "assault": {
+   "spec": "attack",
+   "ranks": {
+    "SK_LRD_001": 20,
+    "SK_LRD_003": 20,
+    "SK_LRD_011": 20,
+    "SK_LRD_012": 15,
+    "SK_LRD_010": 10,
+    "SK_LRD_013": 8,
+    "SK_LRD_008": 5,
+    "SK_LRD_004": 1
+   }
+  },
+  "march": {
+   "spec": "balanced",
+   "ranks": {
+    "SK_LRD_004": 20,
+    "SK_LRD_005": 20,
+    "SK_LRD_008": 10,
+    "SK_LRD_006": 10,
+    "SK_LRD_007": 10,
+    "SK_LRD_009": 10,
+    "SK_LRD_013": 15,
+    "SK_LRD_014": 4
+   }
+  },
+  "guardian": {
+   "spec": "defense",
+   "ranks": {
+    "SK_LRD_002": 20,
+    "SK_LRD_013": 15,
+    "SK_LRD_012": 14,
+    "SK_LRD_008": 10,
+    "SK_LRD_009": 10,
+    "SK_LRD_010": 10,
+    "SK_LRD_014": 10,
+    "SK_LRD_005": 5,
+    "SK_LRD_015": 5
+   }
+  }
+ },
+ "castle_presets": {
+  "eldria": "guardian",
+  "lunasil": "guardian",
+  "gromgar": "guardian",
+  "icecrown": "march",
+  "arcadia": "march",
+  "kargash": "march",
+  "abysscal": "assault",
+  "sylphid": "assault",
+  "mordum": "assault"
+ }
 }

@@ -634,7 +634,7 @@ func _is_mining(source_id: String) -> bool:
 
 
 func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
-	## HP 0 this siege → 빈사 until the siege ends. No revive / redeploy.
+	## HP 0 this siege → 빈사 until the siege ends. Only a lord skill brings one back, see revive().
 	if source_id == "" or source_id == "lord":
 		return
 	var src := _find_roster(source_id)
@@ -679,6 +679,22 @@ func mark_incapacitated(source_id: String, info: Dictionary = {}) -> void:
 		"state": "빈사",
 	}
 	log_line = tr("SIEGE_IS_DOWN_CANT_REJOIN_THIS_SIEGE") % I18n.a(name)
+
+
+## A lord skill brings one fallen member back to the same gate. Returns the new unit id, or "".
+func revive(source_id: String) -> String:
+	if not is_incapacitated(source_id):
+		return ""
+	var snap: Dictionary = incapacitated[source_id]
+	var gate := str(snap.get("gate", ""))
+	var src := _find_roster(source_id)
+	_remove_attacker(source_id)
+	if src.is_empty() or not attackers.has(gate) or attackers[gate].size() >= MAX_PER_GATE:
+		return ""
+	incapacitated.erase(source_id)
+	var uid := "atk_%s_%s_back" % [gate, source_id]
+	attackers[gate].append(_make_unit(src, uid, "atk"))
+	return uid
 
 
 func _remove_attacker(source_id: String) -> void:

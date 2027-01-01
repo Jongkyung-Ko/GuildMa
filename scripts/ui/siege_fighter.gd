@@ -137,6 +137,7 @@ func _physics_process(delta: float) -> void:
 			update_offscreen_visuals()
 	## A siege always runs at 1x (get_combat_speed), so there is no speed to apply here.
 	_tick_skill_state(delta)
+	_tick_move_slow(delta)
 	_atk_timer = maxf(0.0, _atk_timer - delta)
 	if _hit_lock_t > 0.0:
 		_hit_lock_t -= delta
@@ -457,18 +458,10 @@ func _apply_lane_buffs() -> void:
 	field.apply_lane_multipliers(self)
 	var mul := _lane_attack
 	var taken := _lane_taken
-	var atk_b := 0.0
-	var matk_b := 0.0
-	var def_b := 0.0
-	for b in _buffs:
-		if typeof(b) != TYPE_DICTIONARY:
-			continue
-		atk_b += float(b.get("atk_bonus", 0.0))
-		matk_b += float(b.get("matk_bonus", 0.0))
-		def_b += float(b.get("def_bonus", 0.0))
-	atk = _base_atk * mul * (1.0 + atk_b)
-	matk = _base_matk * mul * (1.0 + matk_b)
-	_damage_taken_mult = taken / (1.0 + def_b)
+	var sums := _buff_sums()
+	atk = _base_atk * mul * (1.0 + sums.atk) * sums.weak
+	matk = _base_matk * mul * (1.0 + sums.matk) * sums.weak
+	_damage_taken_mult = taken / (1.0 + sums.def) * (1.0 - sums.lord_dr)
 
 
 func _is_ranged_unit() -> bool:
@@ -1267,8 +1260,9 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	if _blocked_by_closed_gate(attacker, opts):
 		return
 	# Siege exchanges run long: every incoming hit is halved.
-	amount *= 0.5
-	amount *= _damage_taken_mult
+	if not bool(opts.get("fixed", false)): ## A share of max HP ignores every reduction.
+		amount *= 0.5
+		amount *= _damage_taken_mult
 	if _barrier > 0.0 and amount > 0.0:
 		var absorb := minf(_barrier, amount)
 		_barrier -= absorb
@@ -1334,6 +1328,7 @@ func _die() -> void:
 	is_dead = true
 	if field != null and is_instance_valid(field):
 		field.death_revision += 1
+		field.note_fallen(self)
 		if field.speech != null:
 			field.speech.notify_death(self)
 	_death_fx_playing = true
