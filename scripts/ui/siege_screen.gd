@@ -833,6 +833,8 @@ func _process(delta: float) -> void:
 			_field.tick_tower_support(delta)
 	var outcome_before := _outcome_shown
 	_check_battle_outcome()
+	if _field:
+		_side_panels.tick_effect_notes(delta, _field.fighters)
 	_panel_elapsed += delta
 	var control_state := _panel_control_state()
 	if (

@@ -246,9 +246,13 @@ func use_item(item_id: String, target = null) -> Dictionary:
 		gs.remove_item(item_id, 1)
 		for f in picked:
 			if heal > 0.0:
+				var before: float = f.hp
 				f.drink(heal)
+				f._note_hp(before)
 			if heal_mp > 0.0:
+				var before_mp: float = f.mp
 				f.receive_mp(heal_mp)
+				f.note_effect("mana", int(round(f.mp - before_mp)))
 		if heal > 0.0:
 			_lord_says("heal_potion", {"party": party_name(maxi(0, picked[0].party))})
 		var who := tr("COMMON_MEMBERS") % picked.size() if picked.size() > 1 else str(picked[0].display_name)
@@ -270,6 +274,7 @@ func use_item(item_id: String, target = null) -> Dictionary:
 		if spec.is_empty():
 			f._base_atk += flat
 			f._recompute_buffs()
+			f.note_effect("attack_flat", int(flat))
 		else:
 			f.apply_item_buff("item_%s" % kind, float(item.get("buff_sec", 10)), spec)
 	if kind == "invuln" or kind == "def_x2":
@@ -348,6 +353,11 @@ func get_enemies() -> Array:
 
 func get_opponents(_team) -> Array:
 	return get_enemies()
+
+
+## Thirty fighters share the field, so the sounds are quieter and further apart than in a hunt.
+func skill_target_rules() -> Dictionary:
+	return {"z": 90, "sound_gap": 350, "volume": 0.5, "crowded": true} ## Under the HUD and the bubbles.
 
 
 func get_bark_director():
