@@ -191,3 +191,74 @@ body.lord .lang-switch, body.lord .lang-switch button, body.lord .lang-switch sp
 .sk-req.unmet b { color:#e0a070; }
 .sk-debuff { margin-top:4px !important; color:#cbb8ff !important; }
 @media (max-width:1000px) { .lord-lineage .sk-grid { grid-template-columns:72px repeat(4, minmax(0, 1fr)); } }
+
+/* Narrow screens: stack the summary below the tree and keep each lineage readable. */
+@media (max-width:1100px) {
+  body.lord .lord-layout { grid-template-columns:minmax(0,1fr); }
+  body.lord .lord-tree { min-width:0; }
+  body.lord .lord-summary { position:static; }
+  body.lord .lord-bar { position:static; }
+  body.lord .lord-bar-inner { gap:12px 20px; }
+  body.lord .lord-branch-head { flex-wrap:wrap; gap:6px 12px; }
+  body.lord .lord-branch-head p:last-child { margin:0; text-align:left; }
+}
+@media (max-width:800px) {
+  body.lord .wrap { width:calc(100% - 32px); }
+  body.lord .lord-hero { padding:20px 0; }
+  body.lord .lord-hero-inner { flex-wrap:wrap; gap:12px; }
+  body.lord .lord-portrait { width:64px; height:64px; }
+  body.lord .lord-hero-inner > div { flex:1 1 100%; min-width:0; }
+  body.lord .lord-hero h1 { font-size:30px; }
+  body.lord .lord-hero .draft { display:inline-block; vertical-align:middle; }
+  body.lord .lord-hero-inner, body.lord .lord-help { word-break:keep-all; overflow-wrap:break-word; }
+  body.lord .lord-bar-inner { gap:12px 16px; padding:14px 0; }
+  body.lord .lord-layout { padding-top:20px; }
+  body.lord .lord-branch { padding:12px 8px; }
+  body.lord .lord-branch-head h2 { font-size:21px; }
+  body.lord .lord-branch-head p:last-child { flex-basis:100%; }
+  body.lord .lord-lineage .sk-grid {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-rows:none;
+    grid-auto-rows:auto;
+  }
+  body.lord .lord-lineage .sk-corner { display:none; }
+  body.lord .lord-lineage .sk-col { padding:2px 4px; font-size:13px; margin-bottom:6px; white-space:nowrap; }
+  body.lord .lord-lineage .sk-lineage {
+    grid-column:1 / -1 !important;
+    margin:12px 4px 0;
+    padding:10px 0 0;
+    border-top:1px solid var(--line);
+  }
+  body.lord .lord-lineage .sk { width:100%; }
+  body.lord .lord-lineage .sk-orb { width:58px; height:58px; }
+  body.lord .lord-lineage .sk.spec .sk-orb { width:46px; height:46px; margin:6px 0; }
+  body.lord .lord-lineage .sk-cell { padding:6px 0 12px; }
+  body.lord .lord-lineage .sk-name { width:100%; font-size:13px; padding:1px; margin-top:10px; overflow-wrap:break-word; }
+  body.lord .lord-lineage .sk-badge { top:40px; right:auto; left:50%; transform:translateX(0); min-width:30px; font-size:13px; padding:0 3px; }
+  body.lord .lord-lineage .sk-emblem { width:32px; height:32px; }
+  body.lord .sk-panel { width:calc(100vw - 24px); max-height:calc(100vh - 24px); overflow-y:auto; }
+  body.lord .lord-lineage .sk-col:nth-of-type(2) { grid-column:1 !important; }
+  body.lord .lord-lineage .sk-col:nth-of-type(3) { grid-column:2 !important; }
+  body.lord .lord-lineage .sk-col:nth-of-type(4) { grid-column:3 !important; }
+  body.lord .lord-lineage .sk-col:nth-of-type(5) { grid-column:4 !important; }
+  body.lord .lord-lineage .sk-lineage:nth-of-type(6) { grid-row:2 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(7) { grid-column:1 !important; grid-row:3 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(8) { grid-column:2 !important; grid-row:3 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(9) { grid-column:3 !important; grid-row:3 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(10) { grid-column:4 !important; grid-row:3 !important; }
+  body.lord .lord-lineage .sk-lineage:nth-of-type(11) { grid-row:4 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(12) { grid-column:1 !important; grid-row:5 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(13) { grid-column:2 !important; grid-row:5 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(14) { grid-column:3 !important; grid-row:5 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(15) { grid-column:4 !important; grid-row:5 !important; }
+  body.lord .lord-lineage .sk-lineage:nth-of-type(16) { grid-row:6 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(17) { grid-column:1 !important; grid-row:7 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(18) { grid-column:2 !important; grid-row:7 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(19) { grid-column:3 !important; grid-row:7 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(20) { grid-column:4 !important; grid-row:7 !important; }
+  body.lord .lord-lineage .sk-lineage:nth-of-type(21) { grid-row:8 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(22) { grid-column:1 !important; grid-row:9 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(23) { grid-column:2 !important; grid-row:9 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(24) { grid-column:3 !important; grid-row:9 !important; }
+  body.lord .lord-lineage .sk-cell:nth-of-type(25) { grid-column:4 !important; grid-row:9 !important; }
+}
