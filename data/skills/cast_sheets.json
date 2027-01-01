@@ -976,7 +976,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    204,
+    206,
     118
    ],
    "size": [
@@ -995,7 +995,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    204,
+    206,
     120
    ],
    "size": [
@@ -1014,7 +1014,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    214,
+    212,
     116
    ],
    "size": [
@@ -1033,7 +1033,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    204,
+    206,
     118
    ],
    "size": [
@@ -1052,7 +1052,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    204,
+    206,
     120
    ],
    "size": [
@@ -1071,7 +1071,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    214,
+    212,
     116
    ],
    "size": [
@@ -1128,7 +1128,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    150,
+    146,
     114
    ],
    "size": [
@@ -1147,7 +1147,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    160,
+    158,
     106
    ],
    "size": [
@@ -1155,7 +1155,7 @@
     164
    ],
    "offset": [
-    82,
+    84,
     42
    ],
    "shrink": 1
@@ -1201,10 +1201,10 @@
   "res://assets/sprites/skills/frames/members/elf_dps_blade/SK_DPS_001": {
    "sheet": "res://assets/sprites/skills/cast_sheets/elf_dps_blade__SK_DPS_001.png",
    "count": 12,
-   "cols": 11,
+   "cols": 12,
    "pad": 1,
    "cell": [
-    176,
+    162,
     118
    ],
    "size": [
@@ -1212,7 +1212,7 @@
     164
    ],
    "offset": [
-    72,
+    86,
     38
    ],
    "shrink": 1
@@ -1239,10 +1239,10 @@
   "res://assets/sprites/skills/frames/members/elf_dps_blade/SK_DPS_003": {
    "sheet": "res://assets/sprites/skills/cast_sheets/elf_dps_blade__SK_DPS_003.png",
    "count": 12,
-   "cols": 10,
+   "cols": 11,
    "pad": 1,
    "cell": [
-    192,
+    178,
     124
    ],
    "size": [
@@ -1250,7 +1250,7 @@
     164
    ],
    "offset": [
-    72,
+    86,
     32
    ],
    "shrink": 1
@@ -1489,7 +1489,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    204,
+    206,
     118
    ],
    "size": [
@@ -1508,7 +1508,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    204,
+    206,
     120
    ],
    "size": [
@@ -1527,7 +1527,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    214,
+    212,
     116
    ],
    "size": [
@@ -1546,7 +1546,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    204,
+    206,
     118
    ],
    "size": [
@@ -1565,7 +1565,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    204,
+    206,
     120
    ],
    "size": [
@@ -1584,7 +1584,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    214,
+    212,
     116
    ],
    "size": [
@@ -1641,7 +1641,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    150,
+    146,
     114
    ],
    "size": [
@@ -1660,7 +1660,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    160,
+    158,
     106
    ],
    "size": [
@@ -1668,7 +1668,7 @@
     164
    ],
    "offset": [
-    82,
+    84,
     42
    ],
    "shrink": 1
@@ -1717,7 +1717,7 @@
    "cols": 11,
    "pad": 1,
    "cell": [
-    174,
+    172,
     116
    ],
    "size": [
@@ -1725,7 +1725,7 @@
     164
    ],
    "offset": [
-    74,
+    76,
     40
    ],
    "shrink": 1
@@ -1755,7 +1755,7 @@
    "cols": 10,
    "pad": 1,
    "cell": [
-    190,
+    188,
     124
    ],
    "size": [
@@ -1763,7 +1763,7 @@
     164
    ],
    "offset": [
-    74,
+    76,
     34
    ],
    "shrink": 1
