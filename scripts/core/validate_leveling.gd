@@ -51,24 +51,24 @@ func _run() -> void:
 		_pass("curve 100 + 20*(L-1), cap 1000")
 
 	var lord := _member(gs, "m_lord")
-	gs.call("_apply_member_exp", lord, 220)
-	if int(lord.get("level", 0)) != 3 or int(lord.get("exp", -1)) != 0:
-		_fail("220 EXP from Lv1 should reach Lv3, got Lv%s exp %s" % [lord.get("level"), lord.get("exp")])
+	gs.call("_apply_member_exp", lord, 550)
+	if int(lord.get("level", 0)) != 5 or int(lord.get("exp", -1)) != 30:
+		_fail("550 EXP from Lv1 should reach Lv5 with 30, got Lv%s exp %s" % [lord.get("level"), lord.get("exp")])
 	else:
-		_pass("village 1 minimum mission budget reaches Lv3")
+		_pass("village 1 minimum mission budget reaches Lv5")
 
-	gs.call("_apply_member_exp", lord, 480)
-	if int(lord.get("level", 0)) != 6 or int(lord.get("exp", -1)) != 0:
-		_fail("mission+hunt budget should reach Lv6, got Lv%s exp %s" % [lord.get("level"), lord.get("exp")])
+	gs.call("_apply_member_exp", lord, 1200)
+	if int(lord.get("level", 0)) != 10 or int(lord.get("exp", -1)) != 130:
+		_fail("mission+hunt budget should reach Lv10 with 130, got Lv%s exp %s" % [lord.get("level"), lord.get("exp")])
 	else:
-		_pass("village 1 mission and hunt budget reaches Lv6")
+		_pass("village 1 mission and hunt budget reaches Lv10")
 
 	var row1: Dictionary = gs.call("leveling_village", 1)
 	var min_total := 39 * int(row1.get("kill_exp", 0)) + int(row1.get("mission_boss_exp", 0)) + int(row1.get("mission_complete", {}).get("1", 0))
-	if min_total != 220:
+	if min_total != 550:
 		_fail("village 1 minimum mission total %d" % min_total)
 	else:
-		_pass("village 1 minimum mission EXP 220")
+		_pass("village 1 minimum mission EXP 550")
 
 	var row9: Dictionary = gs.call("leveling_village", 9)
 	if int(row9.get("hunt_kill_exp", 0)) != 6 or int(row9.get("kill_exp", 0)) != 12:
@@ -121,8 +121,11 @@ func _run() -> void:
 
 	gs.call("new_game")
 	var capped := _member(gs, "m_lord")
-	capped["level"] = 12
+	capped["level"] = 16
 	capped["exp"] = 0
+	if int(gs.call("_member_content_exp", capped, 100, 1, false)) != 100:
+		_fail("Lv16 should still get full EXP in village 1")
+	capped["level"] = 17
 	var pay: int = int(gs.call("_member_content_exp", capped, 100, 1, false))
 	if pay != 20:
 		_fail("band-max payout %d, expected 20" % pay)
@@ -141,7 +144,7 @@ func _run() -> void:
 	var granted := 0
 	for _i in range(20):
 		granted += int(gs.call("_clamp_hunt_run_exp", "beginner_forest", 100))
-	var cap := int(round(480.0 * 1.4))
+	var cap := int(round(1200.0 * 1.4))
 	if granted != cap:
 		_fail("hunt expedition EXP %d, cap %d" % [granted, cap])
 	else:
@@ -187,6 +190,15 @@ func _run() -> void:
 	for w in JSON.parse_string(world_text).get("worlds", []):
 		world_bands[str(w.get("id", ""))] = [int(w.get("level_min", 0)), int(w.get("level_max", 0))]
 	var bands_ok: bool = world_bands == {"human": [1, 100], "elf": [100, 200], "orc": [200, 300]}
+	## Villages 1 and 2 pay full EXP a little past their band, so the next guild war (Lv15, Lv27) is within reach.
+	var long_bands := {1: 17, 2: 27}
+	for next_id in ["moonshadow", "mistfall"]:
+		var next_link: Dictionary = gs.call("get_village_boss_link", next_id)
+		var next_hunt: Dictionary = gs.call("get_hunt_def", str(next_link.get("hunt_id", "")))
+		var reach := int(long_bands[int(next_link.get("design_village", 0)) - 1])
+		if reach < int(next_hunt.get("rec_level", 0)) or reach >= int(next_hunt.get("rec_level_max", 0)):
+			bands_ok = false
+			_fail("EXP band %d is outside the %s band" % [reach, next_id])
 	for link in gs.call("list_village_boss_links"):
 		var dv := int(link.get("design_village", 0))
 		var world: String = "human" if dv <= 9 else ("elf" if dv <= 18 else "orc")
@@ -198,7 +210,7 @@ func _run() -> void:
 		var budget: Dictionary = gs.call("leveling_village", dv)
 		if lo < int(world_bands[world][0]) or hi > int(world_bands[world][1]) \
 				or int(dungeon.get("rec_level", 0)) != lo or int(dungeon.get("boss_level", 0)) != hi \
-				or int(boss.get("level", 0)) != hi or int(budget.get("band_max", 0)) != hi:
+				or int(boss.get("level", 0)) != hi or int(budget.get("band_max", 0)) != int(long_bands.get(dv, hi)):
 			bands_ok = false
 			_fail("village %d band %d-%d does not match its world, dungeon, boss or EXP band" % [dv, lo, hi])
 	if bands_ok:
@@ -224,12 +236,12 @@ func _run() -> void:
 	gs.call("_write_active_quest", aq)
 	var done: Dictionary = gs.call("complete_mission_if_ready")
 	var sim_lord := _member(gs, "m_lord")
-	if not bool(done.get("ok", false)) or int(done.get("completion_exp", -1)) != 24:
+	if not bool(done.get("ok", false)) or int(done.get("completion_exp", -1)) != 60:
 		_fail("minimum mission completion %s" % str(done))
-	elif int(sim_lord.get("level", 0)) != 3 or int(sim_lord.get("exp", -1)) != 0:
+	elif int(sim_lord.get("level", 0)) != 5 or int(sim_lord.get("exp", -1)) != 30:
 		_fail("minimum mission left lord at Lv%s exp %s" % [sim_lord.get("level"), sim_lord.get("exp")])
 	else:
-		_pass("live minimum mission payout reaches Lv3")
+		_pass("live minimum mission payout reaches Lv5")
 
 	if _failed > 0:
 		print("FAILED %d" % _failed)

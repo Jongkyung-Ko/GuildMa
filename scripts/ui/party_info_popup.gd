@@ -1,7 +1,7 @@
 extends PanelContainer
 
-## Small window over the town's party bar: what a busy party does, when it ends,
-## how likely it succeeds, and how its members are.
+## Small window over the town's party bar: what a party does, when it ends,
+## how likely it succeeds, and how its members are. A party on standby shows its members.
 
 const I18n = preload("res://scripts/core/i18n.gd")
 const ResultPanel = preload("res://scripts/ui/party_duty_result_panel.gd")

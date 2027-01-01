@@ -12,23 +12,24 @@
   "hunt_extra_exp_frac": 0.4,
   "villages": {
     "1": {
-      "kill_exp": 4,
-      "elite_exp": 6,
-      "hunt_kill_exp": 4,
-      "hunt_elite_exp": 6,
-      "mission_boss_exp": 40,
-      "hunt_boss_exp": 86,
-      "dungeon_boss_exp": 40,
+      "kill_exp": 10,
+      "elite_exp": 15,
+      "hunt_kill_exp": 10,
+      "hunt_elite_exp": 15,
+      "mission_boss_exp": 100,
+      "hunt_boss_exp": 215,
+      "dungeon_boss_exp": 100,
       "mission_complete": {
-        "1": 24,
-        "2": 179,
-        "3": 179,
-        "4": 179
+        "1": 60,
+        "2": 448,
+        "3": 448,
+        "4": 448
       },
-      "hunt_complete": 302,
-      "dungeon_complete": 315,
-      "hunt_path_target": 480,
-      "band_max": 12
+      "duty_mission_extra_exp": 200,
+      "hunt_complete": 755,
+      "dungeon_complete": 788,
+      "hunt_path_target": 1200,
+      "band_max": 17
     },
     "2": {
       "kill_exp": 5,
@@ -47,7 +48,7 @@
       "hunt_complete": 847,
       "dungeon_complete": 585,
       "hunt_path_target": 1200,
-      "band_max": 24
+      "band_max": 27
     },
     "3": {
       "kill_exp": 6,

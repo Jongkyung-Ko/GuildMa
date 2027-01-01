@@ -1,7 +1,8 @@
 extends ColorRect
 class_name PartyDutyResultPanel
 
-## Duty-result popup: one portrait card per member with an EXP bar, then the rewards.
+## Duty-result popup: one portrait card per member with an EXP bar, the rewards,
+## then what the party does next.
 ## Laid out on the 1280×720 plate and scaled down when the window is smaller.
 
 const I18n = preload("res://scripts/core/i18n.gd")
@@ -95,6 +96,9 @@ func _rebuild() -> void:
 	root.add_child(_padded(body, PAD, 17, 18))
 	body.add_child(_members())
 	body.add_child(_rewards())
+	var next := _next_duty()
+	if next:
+		body.add_child(next)
 
 	var close_b := Button.new()
 	close_b.name = "DutyResultClose"
@@ -381,6 +385,85 @@ func _rewards() -> Control:
 	if not found:
 		row.add_child(_slot(null, "", tr("DUTY_NO_ITEMS")))
 	return box
+
+
+# --- Next duty ---
+
+## Repeat this duty, or give the party another one. Only for a party whose result waits.
+func _next_duty() -> Control:
+	var pid := str(_report.get("party_id", ""))
+	var party: Dictionary = GameState._party_by_id(pid)
+	if party.is_empty() or pid == GameState.expedition_party_id or str(party.get("duty_status", "")) != "done":
+		return null
+	var box := VBoxContainer.new()
+	box.name = "DutyResultNext"
+	box.add_theme_constant_override("separation", 6)
+	box.add_child(_text(tr("DUTY_NEXT"), 14, SOFT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+
+	var repeat_b := _next_button(tr("DUTY_REPEAT_THIS"), "DutyResultRepeat", 150)
+	var repeat_block: String = GameState.party_duty_block_reason(pid, str(party.get("duty", "")), str(party.get("duty_village", "")))
+	repeat_b.disabled = repeat_block != ""
+	repeat_b.pressed.connect(func():
+		if GameState.set_party_duty_repeat(pid, true):
+			_on_close())
+	row.add_child(repeat_b)
+
+	var pick := OptionButton.new()
+	pick.name = "DutyResultChoice"
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick.clip_text = true
+	UIStyle.apply_slim_button(pick)
+	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	pick.custom_minimum_size = Vector2(0, 39)
+	pick.get_popup().add_theme_font_size_override("font_size", 16)
+	var choices: Array = GameState.party_duty_choices(pid)
+	for choice in choices:
+		pick.add_item(str(choice.label))
+	row.add_child(pick)
+	var assign_b := _next_button(tr("DUTY_ASSIGN_OTHER"), "DutyResultAssign", 150)
+	row.add_child(assign_b)
+	var why := _text("", 13, UIStyle.DANGER)
+	why.name = "DutyResultBlock"
+	box.add_child(why)
+
+	## Starts on the first other duty that can begin now.
+	var first := 0
+	for i in choices.size():
+		if str(choices[i].block) == "" and str(choices[i].duty) != str(party.get("duty", "")):
+			first = i
+			break
+	var show_choice := func(i: int) -> void:
+		var block := str(choices[i].block)
+		assign_b.disabled = block != ""
+		why.text = block if block != "" else repeat_block
+		## An empty line keeps the height, so the window does not jump.
+		if why.text == "":
+			why.text = " "
+	if choices.is_empty():
+		pick.disabled = true
+		assign_b.disabled = true
+		why.text = repeat_block
+	else:
+		pick.select(first)
+		show_choice.call(first)
+		pick.item_selected.connect(show_choice)
+	assign_b.pressed.connect(func():
+		var choice: Dictionary = choices[pick.selected]
+		if GameState.set_party_duty(pid, str(choice.duty), str(choice.target)) and GameState.start_party_duty(pid):
+			_on_close())
+	return box
+
+
+func _next_button(text: String, id: String, width: float) -> Button:
+	var b := Button.new()
+	b.name = id
+	b.text = text
+	UIStyle.apply_slim_button(b)
+	b.custom_minimum_size = Vector2(width, 39)
+	return b
 
 
 func _slot(icon: Texture2D, amount: String, caption: String, tint := Color.WHITE) -> Control:

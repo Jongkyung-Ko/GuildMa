@@ -615,7 +615,7 @@ func _party_train_block_reason(pid: String) -> String:
 	for mid in ids:
 		if bool(GameState.get_member_by_id(str(mid)).get("injured", false)):
 			return tr("FACILITY_HAS_INJURED_MEMBERS")
-	return ""
+	return GameState.training_block_reason(pid)
 
 
 func _build_training() -> void:
@@ -625,6 +625,7 @@ func _build_training() -> void:
 		tr("FACILITY_CHOOSE_A_PARTY_TO_TRAIN_G") % I18n.a([
 			GameState.training_gold_cost_per_member(),
 			GameState._format_game_minutes(GameState.training_duration_min()),
+			GameState.training_level_cap(),
 		]),
 		13,
 		UIStyle.TEXT_DIM

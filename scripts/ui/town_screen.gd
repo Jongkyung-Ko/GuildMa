@@ -55,7 +55,7 @@ var _party_marquees: Dictionary = {}
 var _duty_result: ColorRect
 var _party_info: PartyInfoPopupScript
 ## Cells that open the info popup, and backgrounds that blink until the result is read.
-var _busy_cells: Array[Control] = []
+var _party_cells: Array[Control] = []
 var _cells_rebuilt := false
 var _pointed_party := ""
 var _unread_styles: Array[StyleBoxFlat] = []
@@ -115,14 +115,14 @@ func _process(delta: float) -> void:
 
 ## Outlines the cell that the info popup belongs to.
 func _mark_pointed_cell() -> void:
-	for cell: Control in _busy_cells:
-		var style := cell.get_theme_stylebox("panel") as StyleBoxFlat
+	for cell: Control in _party_cells:
+		var style: StyleBoxFlat = cell.get_meta("style")
 		var on := str(cell.get_meta("party_id")) == _pointed_party
 		style.border_color = UIStyle.SLIM_CHOSEN[1] if on else cell.get_meta("border")[0]
 		style.set_border_width_all(1 if on else cell.get_meta("border")[1])
 
 
-## Cell of a party that is busy, when the pointer rests on it. Read from the pointer each
+## Party cell, when the pointer rests on it. Read from the pointer each
 ## frame, because the cells are rebuilt every game minute.
 func _party_under_pointer() -> Control:
 	if _party_status_folded or _duty_result.visible:
@@ -130,7 +130,7 @@ func _party_under_pointer() -> Control:
 	if has_node("SaveSlotPanel"):
 		return null ## The save window lies on top.
 	var pointer := get_global_mouse_position()
-	for cell: Control in _busy_cells:
+	for cell: Control in _party_cells:
 		if cell.get_global_rect().has_point(pointer):
 			return cell
 	return null
@@ -560,7 +560,7 @@ func _refresh_party_status() -> void:
 		return
 	_party_status_sig = sig
 	_party_marquees.clear()
-	_busy_cells.clear()
+	_party_cells.clear()
 	_cells_rebuilt = true
 	_unread_styles.clear()
 	for child in _party_status_body.get_children():
@@ -712,7 +712,6 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 		btn.text = ""
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.tooltip_text = tr("TOWN_TAP_TO_SEE_THE_DUTY_RESULT")
 		btn.custom_minimum_size = Vector2(0, 40 if compact and dense else (26 if compact else (56 if dense else 44)))
 		var st := _party_cell_style(compact, true)
 		if _party_unread(row):
@@ -727,6 +726,7 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 		if compact:
 			labels.offset_left = st.content_margin_left
 			labels.offset_right = -st.content_margin_right
+		_link_party_info(btn, row, st)
 		return btn
 
 	var cell := PanelContainer.new()
@@ -738,15 +738,20 @@ func _party_status_cell(row: Dictionary, dense: bool, compact: bool) -> Control:
 	cell.add_child(labels)
 	if party_id != "":
 		cell.name = "PartyStatus_%s" % party_id
-		var state := str(_party_state(row)[2])
-		if state in ["duty", "training", "mining", "away"]:
-			cell.set_meta("party_id", party_id)
-			cell.set_meta("state", state)
-			cell.set_meta("title", str(row.get("label", "")))
-			cell.set_meta("detail", _party_info_line(row, state))
-			cell.set_meta("border", [cell_style.border_color, cell_style.border_width_left])
-			_busy_cells.append(cell)
+		_link_party_info(cell, row, cell_style)
 	return cell
+
+
+## Gives a cell what the info popup shows, and the style that outlines it.
+func _link_party_info(cell: Control, row: Dictionary, style: StyleBoxFlat) -> void:
+	var state := str(_party_state(row)[2])
+	cell.set_meta("party_id", str(row.get("party_id", "")))
+	cell.set_meta("state", state)
+	cell.set_meta("title", str(row.get("label", "")))
+	cell.set_meta("detail", _party_info_line(row, state))
+	cell.set_meta("style", style)
+	cell.set_meta("border", [style.border_color, style.border_width_left])
+	_party_cells.append(cell)
 
 
 ## What the party is doing and where, for the info popup.
@@ -759,6 +764,11 @@ func _party_info_line(row: Dictionary, state: String) -> String:
 			return "%s · %s" % I18n.a([str(row.get("target", "")), str(row.get("progress", ""))])
 		"training":
 			return "%s · %s" % I18n.a([GameState.duty_label("train"), tr("COMMON_TRAINING_GROUND")])
+		"done":
+			return I18n.join(" · ", PackedStringArray([str(row.get("duty_label", "")), str(row.get("target", "")), tr("COMMON_DONE_SEE_RESULT")]))
+		"standby":
+			if str(row.get("status", "")) != "expedition":
+				return "%s · %s" % [tr("COMMON_STANDBY"), tr("DUTY_NONE")]
 	return "%s · %s" % I18n.a([str(row.get("duty_label", "")), str(row.get("target", ""))])
 
 

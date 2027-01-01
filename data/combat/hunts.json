@@ -46,7 +46,7 @@
       "reward_table": {
         "gold_per_kill_min": 3,
         "gold_per_kill_max": 8,
-        "exp_per_kill": 4,
+        "exp_per_kill": 10,
         "material_chance": 0.18,
         "materials": [
           "leather_scrap",

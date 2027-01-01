@@ -190,6 +190,10 @@ func _run() -> void:
 				counts[duty] = int(counts[duty]) + 1
 			if bool(entry.get("duty_repeat", false)) and str(entry.get("duty_status", "")) == "running":
 				repeating += 1
+		## The training ground holds one party. The other duties share the rest.
+		if int(counts["train"]) != 1:
+			_fail("parties in training: %d" % int(counts["train"]))
+		counts.erase("train")
 		var vals: Array = counts.values()
 		var lo := 99
 		var hi := 0

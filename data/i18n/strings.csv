@@ -259,7 +259,7 @@ GAME_IS_AT_THE_MINE_AND_CANT,%s는 광산 배치 중이라 훈련할 수 없습�
 GAME_AN_EMPTY_PARTY_CANT_TRAIN,인원이 없는 파티는 훈련할 수 없습니다.,An empty party can't train.,没有成员的队伍无法训练。
 GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT,부상자가 있는 파티는 훈련할 수 없습니다.,A party with injured members can't train.,有负伤者的队伍无法训练。
 GAME_STARTED_TRAINING_COST_G_TIME,%s이(가) 훈련을 시작했습니다. 비용 %d G · 소요시간 %s,%s started training. Cost %d G · Time %s,%s 开始训练。费用 %d G · 所需时间 %s
-GAME_FINISHED_TRAINING_MEMBERS_LEVELED_UP,%s 훈련 완료. %d명이 레벨업했습니다.,%s finished training. %d members leveled up.,%s 训练完成。%d人升级。
+GAME_FINISHED_TRAINING_MEMBERS_LEVELED_UP,%s 훈련 완료. %d명이 경험치를 얻고 %d명이 레벨업했습니다.,%s finished training. Members who gained EXP: %d · Leveled up: %d,%s 训练完成。%d人获得经验，%d人升级。
 GAME_WAS_INJURED,%s 가 부상 상태가 되었습니다.,%s was injured.,%s 负伤了。
 GAME_INJURED_TREAT_THEM_AT_THE_INFIRMARY,%s 부상 — 의무실에서 치료하세요,%s injured — treat them at the infirmary,%s 负伤 — 请到医务室治疗
 GAME_NO_TREATMENT_NEEDED,회복이 필요한 상태가 아닙니다.,No treatment needed.,不需要恢复。
@@ -343,10 +343,10 @@ GAME_STOPPED_REPEATING_2,%s 반복 업무를 멈췄습니다. %s,%s stopped repe
 GAME_INJURED_MEMBERS_NEED_TREATMENT_AT_THE,부상자는 병원에서 치료해야 합니다.,Injured members need treatment at the hospital.,负伤者需在医院治疗。
 GAME_THE_NEXT_DUTY_CANT_START,다음 업무를 시작할 수 없습니다.,The next duty can't start.,无法开始下一项业务。
 GAME_NO_DUTY_TO_SHARE_OUT_CHECK,배분할 업무가 없습니다. 사냥터·던전·수락한 의뢰를 확인하세요.,"No duty to share out. Check hunts, dungeons and accepted quests.",没有可分配的业务。请确认狩猎场、地下城和已接受的委托。
-GAME_NO_ACCEPTED_QUEST_SO_ONLY_TRAINING,수락한 의뢰가 없어 미션은 빼고 훈련·사냥·던전을 나눕니다.,"No accepted quest, so only training, hunts and dungeons are shared out.",没有已接受的委托，仅分配训练、狩猎和地下城。
+GAME_NO_ACCEPTED_QUEST_SO_ONLY_TRAINING,수락한 의뢰가 없어 미션은 빼고 나눕니다.,"No accepted quest, so missions are left out.",没有已接受的委托，分配时不含任务。
 GAME_NO_DELEGATED_PARTY_TO_SHARE_DUTIES,균등 배분할 위임 파티가 없습니다. 4명 이상이고 부상자가 없어야 합니다.,No delegated party to share duties with. It needs 4+ members and no injuries.,没有可均分的委任队伍。需4人以上且无负伤者。
 GAME_COULDNT_START_SHARING_DUTIES,균등 배분을 시작하지 못했습니다.,Couldn't start sharing duties.,无法开始均分。
-GAME_TRAINING_HUNTS_MISSIONS_AND_DUNGEONS_ARE,훈련·사냥·미션·던전을 균등 배분해 무한 반복합니다. (%d개 파티),"Training, hunts, missions and dungeons are shared out and repeat forever. (parties: %d)",已均分训练、狩猎、任务、地下城并无限重复。(%d支队伍)
+GAME_TRAINING_HUNTS_MISSIONS_AND_DUNGEONS_ARE,업무를 균등 배분해 무한 반복합니다. (%d개 파티),Duties are shared out and repeat forever. (parties: %d),已均分业务并无限重复。(%d支队伍)
 GAME_ONLY_DELEGATED_PARTIES_CAN_START_DUTIES,위임 파티만 업무를 시작할 수 있습니다.,Only delegated parties can start duties.,只有委任队伍可以开始业务。
 GAME_ALREADY_ON_DUTY,이미 업무 중입니다.,Already on duty.,已在执行业务。
 GAME_A_PARTY_AT_THE_MINE_CANT,광산에 배치된 파티는 다른 업무를 시작할 수 없습니다.,A party at the mine can't start another duty.,在矿山的队伍无法开始其他业务。
@@ -414,6 +414,8 @@ GAME_LEVELED_UP_LV,%s 레벨 업! (Lv.%d),%s leveled up! (Lv.%d),%s 升级！(Lv
 COMMON_PARTY_2,%d파티,Party %d,%d队
 GAME_EMPTY_PARTY,빈 파티,Empty party,空队伍
 COMMON_TRAINING_2,훈련 중,Training,训练中
+COMMON_TRAINING_BUSY,훈련장 사용 중(%s),Training ground in use (%s),训练场使用中（%s）
+COMMON_TRAINING_CAPPED,훈련 효과 없음(상한 도달),No training effect (level cap reached),训练无效果（已达上限）
 COMMON_ON_DUTY,업무 중,On duty,业务中
 GAME_MINING_2,채굴 중,Mining,采掘中
 GAME_EXPEDITION_PARTY_MEMBERS,출정 파티: %s (%d명),Expedition: %s (%d),出征队伍: %s (%d人)
@@ -624,7 +626,7 @@ FACILITY_MANAGE_YOUR_GUILD_MEMBERS_AND_PARTIES,길드 정보와 길드원·파�
 FACILITY_MEET_VISITING_ADVENTURERS_AND_RECRUIT_T,방문 모험가를 확인하고 영입합니다.,Meet visiting adventurers and recruit them.,查看来访冒险者并进行招募。
 FACILITY_BUY_AND_SELL_WEAPONS_ARMOR_CONSUMABLES,무기·방어구·소모품·재료를 사고팝니다.,"Buy and sell weapons, armor, consumables and materials.",买卖武器、防具、消耗品和材料。
 FACILITY_ENHANCE_GEAR_FROM_0_TO_10,장비를 +0~+10까지 강화하고 장착합니다.,Enhance gear from +0 to +10 and equip it.,将装备从+0强化至+10并装备。
-FACILITY_PAY_GOLD_TO_TRAIN_A_WHOLE,파티 단위로 골드를 내고 일정 시간 훈련합니다. 완료하면 파티원이 레벨업합니다.,Pay gold to train a whole party for a set time. Members level up when it's done.,以队伍为单位支付金币训练一定时间。完成后队员升级。
+FACILITY_PAY_GOLD_TO_TRAIN_A_WHOLE,파티 단위로 골드를 내고 일정 시간 훈련합니다. 완료하면 파티원이 경험치를 얻습니다.,Pay gold to train a whole party for a set time. Members gain EXP when it's done.,以队伍为单位支付金币训练一定时间。完成后队员获得经验。
 FACILITY_SEE_YOUR_ITEMS_AS_ICONS_EQUIP,보유 아이템을 아이콘으로 보고 장착·해제·사용합니다.,"See your items as icons. Equip, unequip or use them.",以图标查看持有道具，并装备、卸下或使用。
 FACILITY_HEAL_INJURED_MEMBERS,부상 길드원을 회복합니다.,Heal injured members.,恢复负伤的公会成员。
 FACILITY_SETTLE_AND_COLLECT_TAX_FROM_THE,점령한 성 아래 마을 세금을 정리하고 수령합니다.,Settle and collect tax from the towns under your castles.,整理并领取已占领城堡下属村庄的税金。
@@ -659,7 +661,7 @@ FACILITY_RECRUIT_FOR_G,%s 을(를) %d G에 영입할까요?,Recruit %s for %d G?
 FACILITY_NO_MEMBERS,인원 없음,No members,没有成员
 FACILITY_SEND_TO_MINE,광산 배치,Send to Mine,派往矿山
 FACILITY_HAS_INJURED_MEMBERS,부상자 있음,Has injured members,有负伤者
-FACILITY_CHOOSE_A_PARTY_TO_TRAIN_G,"파티를 골라 훈련합니다. 1인당 %d G, 소요시간 %s. 훈련이 끝나면 파티원이 1레벨 오릅니다. 파티에 없는 길드원은 훈련할 수 없습니다.","Choose a party to train. %d G per member, takes %s. Each member gains 1 level at the end. Members without a party can't train.",选择队伍进行训练。每人 %d G，所需时间 %s。训练结束后队员提升1级。未加入队伍的成员无法训练。
+FACILITY_CHOOSE_A_PARTY_TO_TRAIN_G,"파티를 골라 훈련합니다. 훈련장은 한 번에 한 파티만 쓸 수 있습니다. 1인당 %d G, 소요시간 %s. 훈련이 끝나면 파티원이 경험치를 얻습니다. 이 마을에서는 Lv.%d까지 훈련할 수 있습니다. 파티에 없는 길드원은 훈련할 수 없습니다.","Choose a party to train. The ground holds one party at a time. %d G per member, takes %s. Each member gains EXP at the end. Training here works up to Lv.%d. Members without a party can't train.",选择队伍进行训练。训练场一次只能供一支队伍使用。每人 %d G，所需时间 %s。训练结束后队员获得经验。在本村最多可训练至 Lv.%d。未加入队伍的成员无法训练。
 FACILITY_WITHOUT_A_PARTY_PUT_THEM_IN,미편성 %d명 · 파티에 넣어야 훈련할 수 있습니다.,%d without a party · Put them in one to train.,未编队 %d人 · 加入队伍后才能训练。
 FACILITY_MEMBERS_G,%s  %d명  ·  %d G,%s  ·  Members %d  ·  %d G,%s  %d人  ·  %d G
 FACILITY_READY_TO_TRAIN,훈련 가능,Ready to train,可训练
@@ -854,6 +856,9 @@ DUTY_SEE_EACH_PARTYS_DUTY_AND_ASSIGN,"파티별로 진행 중인 업무를 보�
 DUTY_MEMBERS,%s · %d명,%s · Members %d,%s · %d人
 DUTY_THE_LORD_LEADS_THIS_PARTY_GIVE,군주가 직접 이끄는 파티입니다. 위임 업무는 다른 파티에 할당합니다.,The lord leads this party. Give delegated duties to other parties.,由领主亲自率领的队伍。委任业务请分配给其他队伍。
 DUTY_ASSIGN,업무 할당,Assign,分配业务
+DUTY_NEXT,다음 업무,Next duty,下一项业务
+DUTY_REPEAT_THIS,현재 업무 반복,Repeat this duty,重复当前业务
+DUTY_ASSIGN_OTHER,이 업무 할당,Assign this duty,分配此业务
 DUTY_STOP,중단,Stop,中止
 DUTY_REPEAT,무한 반복,Repeat,无限重复
 DUTY_SEE_RESULT,결과 보기,See Result,查看结果
@@ -1189,7 +1194,6 @@ TOWN_DONE,완료,Done,完成
 TOWN_DUTY,업무,Duty,业务
 TOWN_AWAY,원정,Away,远征
 TOWN_MINING,채굴,Mining,采掘
-TOWN_TAP_TO_SEE_THE_DUTY_RESULT,클릭해서 업무 결과 보기,Tap to see the duty result,点击查看业务结果
 TOWN_DEPLETED,고갈,Depleted,枯竭
 UI_GUILD_HQ,길드 본부,Guild HQ,公会总部
 UI_QUEST_BOARD,의뢰 게시판,Quest Board,委托公告板
