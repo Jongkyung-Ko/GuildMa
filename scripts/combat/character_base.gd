@@ -132,6 +132,12 @@ var _skill_cast: AnimatedSprite2D = null
 var _skill_cast_active: bool = false
 var _skill_cast_skip_fx: bool = false
 var _skill_cast_id: String = ""
+## Hunt: hits of the running skill, landed on the drawn strike frames. Empty when none wait.
+## {skill, kind, target, point, foes, crit, skip_fx, frames, next}
+var _skill_hits: Dictionary = {}
+const ALL_SKILL_HITS := 1 << 30
+var _shake_tween: Tween = null
+var _cast_foe = null ## Target of the running melee cast, kept after its last hit landed.
 
 var _anim_state: AnimState = AnimState.IDLE
 var _pending_target: CombatCharacter = null
@@ -793,6 +799,12 @@ func _on_frame_changed() -> void:
 	if _sprite.animation != "attack":
 		return
 	var fr := _sprite.frame
+	if not _skill_hits.is_empty():
+		## Stay in the swing until the last hit lands, so a flinch cannot drop the rest.
+		_land_skill_hits(fr)
+		if not is_dead:
+			_set_anim_state(AnimState.ATTACK_RECOVERY if _skill_hits.is_empty() else AnimState.ATTACK_WINDUP)
+		return
 	if fr < _attack_active_idx:
 		_set_anim_state(AnimState.ATTACK_WINDUP)
 		return
@@ -820,6 +832,9 @@ func _on_anim_finished() -> void:
 
 func _finish_attack_cycle() -> void:
 	## Always leave attack states so the next swing can start (missed signals OK).
+	_land_skill_hits(ALL_SKILL_HITS)
+	if is_dead:
+		return
 	_end_skill_cast()
 	_apply_pending_damage()
 	_pending_target = null
@@ -905,6 +920,7 @@ func _launch_fireball(target: CombatCharacter, dmg: float) -> void:
 	if not _balance.is_empty():
 		travel = float(_balance.get("projectile_travel", 0.35))
 	bolt.setup(origin, target, dmg, self, _manager, travel, "magic")
+	bolt.crit = _pending_crit
 
 
 func _launch_arrow(target: CombatCharacter, dmg: float) -> void:
@@ -922,6 +938,7 @@ func _launch_arrow(target: CombatCharacter, dmg: float) -> void:
 	if not _balance.is_empty():
 		travel = float(_balance.get("arrow_travel", _balance.get("projectile_travel", 0.28)))
 	bolt.setup(origin, target, dmg, self, _manager, travel, "arrow")
+	bolt.crit = _pending_crit
 
 
 func _combat_delta(delta: float) -> float:
@@ -935,6 +952,9 @@ func _sync_anim_speed() -> void:
 	var spd := 1.0
 	if _manager != null and _manager.has_method("get_combat_speed"):
 		spd = float(_manager.get_combat_speed())
+	## A paused hunt must not go on landing the hits of a running skill.
+	if not _skill_hits.is_empty() and _manager.get_phase_name() == "paused":
+		spd = 0.0
 	if _sprite != null:
 		_sprite.speed_scale = spd
 	if _skill_cast != null and is_instance_valid(_skill_cast):
@@ -947,6 +967,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
+	_lift_cast_over_target()
 	_tick_skill_state(delta)
 	_sync_party_buff_fx()
 	_tick_party_buff_fx(delta)
@@ -1401,6 +1422,7 @@ func _begin_hit_reaction() -> void:
 		return
 	if _sprite == null:
 		return
+	_skill_hits = {}
 	_end_skill_cast()
 	_set_anim_state(AnimState.HIT)
 	var lock := 0.15
@@ -1415,6 +1437,7 @@ func _begin_hit_reaction() -> void:
 
 
 func _perform_attack(target: CombatCharacter) -> void:
+	_land_skill_hits(ALL_SKILL_HITS)
 	if target == null or target.is_dead:
 		return
 	if not _can_start_attack():
@@ -1445,6 +1468,7 @@ func _perform_attack(target: CombatCharacter) -> void:
 
 
 func _perform_heal(ally: CombatCharacter) -> void:
+	_land_skill_hits(ALL_SKILL_HITS)
 	if ally == null or ally.is_dead:
 		return
 	if not _can_start_attack():
@@ -1516,6 +1540,7 @@ func reset_for_next_encounter() -> void:
 	_pending_target = null
 	_pending_damage = 0.0
 	_pending_heal = false
+	_skill_hits = {}
 	_damage_applied = false
 	_attack_elapsed = 0.0
 	_atk_timer = 0.15
@@ -1548,6 +1573,68 @@ func _siege_fx():
 	return null
 
 
+func _uses_hunt_feel() -> bool:
+	## Hunts, dungeons and missions. Sieges and guild wars keep their own hit effects.
+	return _manager != null and is_instance_valid(_manager) and _manager.has_method("uses_hunt_hit_feel")
+
+
+func _fx_z(base: int) -> int:
+	## Hunt actors sort by their y position, so an effect has to sit above all of them.
+	return base + (CombatFx.HUNT_FX_Z if _uses_hunt_feel() else 0)
+
+
+func _number_anchor() -> Vector2:
+	## Just above the health bar and the name, so a number never covers them.
+	var top := -52.0
+	if _hp_bar != null and _hp_bar.visible:
+		top = minf(top, _hp_bar.position.y)
+	if _name_label != null and _name_label.visible and _name_label.text != "" and _name_label.position.y < 0.0:
+		top = minf(top, _name_label.position.y)
+	return global_position + Vector2(0.0, top - 2.0)
+
+
+func _label_rects() -> Array[Rect2]:
+	## Name (its drawn width) and health bar, in field space.
+	var out: Array[Rect2] = []
+	if _hp_bar != null and _hp_bar.visible:
+		out.append(Rect2(global_position + _hp_bar.position, _hp_bar.size))
+	if _name_label != null and _name_label.visible and _name_label.text != "":
+		var width := minf(_name_label.get_minimum_size().x, _name_label.size.x) if not _name_label.clip_text else _name_label.size.x
+		out.append(Rect2(global_position + _name_label.position + Vector2((_name_label.size.x - width) * 0.5, 0.0), Vector2(width, _name_label.size.y)))
+	return out
+
+
+func _lift_cast_over_target() -> void:
+	## The slash is part of the cast picture, so a foe standing lower on the field used to hide it.
+	if not _skill_hits.is_empty():
+		_cast_foe = null if _skill_is_magic(_skill_hits.skill) or _skill_hits.kind == "taunt" else _skill_hits.target
+	if _skill_cast != null and is_instance_valid(_cast_foe):
+		_skill_cast.z_index = maxi(2, _cast_foe.z_index - z_index + 3)
+
+
+func _show_number(amount: int, kind: String) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		parent_node = self
+	if _uses_hunt_feel():
+		var others: Array = []
+		for who in _manager.get_allies() + _manager.get_enemies():
+			if who != null and is_instance_valid(who) and not who.is_dead:
+				others.append(who)
+		CombatFx.pop_number(parent_node, self, _number_anchor(), amount, kind, others)
+	else:
+		CombatFx.spawn_number(parent_node, global_position, amount, kind)
+
+
+func _shake_hit(strength: float) -> void:
+	## Every shake starts from and returns to the rest position. A second hit used to take the
+	## shaken position as its base and leave the sprite off its spot.
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+		_sprite.position = _shake_base
+	_shake_tween = CombatFx.shake_sprite(_sprite, strength, 3)
+
+
 func _spawn_melee_vfx(target: CombatCharacter) -> void:
 	var kind := "slash"
 	var scale := 1.0
@@ -1576,7 +1663,7 @@ func _spawn_melee_vfx(target: CombatCharacter) -> void:
 	var vfx := AnimatedSprite2D.new()
 	vfx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	vfx.sprite_frames = SpriteFactory.vfx_frames(kind)
-	vfx.z_index = 40
+	vfx.z_index = _fx_z(40)
 	vfx.centered = true
 	vfx.scale = Vector2(scale, scale)
 	var mid := global_position.lerp(target.global_position, 0.65) + lift
@@ -1611,7 +1698,7 @@ func _spawn_heal_vfx(ally: CombatCharacter) -> void:
 	var spark := AnimatedSprite2D.new()
 	spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spark.sprite_frames = SpriteFactory.vfx_frames("heal")
-	spark.z_index = 42
+	spark.z_index = _fx_z(42)
 	spark.centered = true
 	spark.scale = Vector2(0.85, 0.85)
 	parent_node.add_child(spark)
@@ -1623,7 +1710,7 @@ func _spawn_heal_vfx(ally: CombatCharacter) -> void:
 	var mote := Node2D.new()
 	parent_node.add_child(mote)
 	mote.global_position = origin
-	mote.z_index = 43
+	mote.z_index = _fx_z(43)
 	var mote_spr := AnimatedSprite2D.new()
 	mote_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mote_spr.sprite_frames = SpriteFactory.vfx_frames("heal")
@@ -1631,13 +1718,14 @@ func _spawn_heal_vfx(ally: CombatCharacter) -> void:
 	mote_spr.scale = Vector2(0.7, 0.7)
 	mote.add_child(mote_spr)
 	mote_spr.play("play")
+	var land_z := _fx_z(42)
 	var tw := mote.create_tween()
 	tw.tween_property(mote, "global_position", dest, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
 		var land := AnimatedSprite2D.new()
 		land.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		land.sprite_frames = SpriteFactory.vfx_frames("heal")
-		land.z_index = 42
+		land.z_index = land_z
 		land.centered = true
 		land.scale = Vector2(1.25, 1.25)
 		parent_node.add_child(land)
@@ -1682,20 +1770,19 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	var heavy: bool = bool(opts.get("heavy", false))
 	var magic: bool = bool(opts.get("magic", false))
 	var kind := "heavy" if heavy or magic else "damage"
-	if amount >= atk * 1.4:
+	if bool(opts.get("crit", false)):
 		kind = "crit"
 
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio and audio.has_method("play_hit"):
 		audio.play_hit()
 
-	var parent_node: Node = get_parent()
-	CombatFx.spawn_number(parent_node if parent_node else self, global_position, int(round(amount)), kind)
+	_show_number(int(round(amount)), kind)
 	# White flash for readable hit feedback
 	_flash_t = 0.12
 	if _sprite:
 		CombatFx.white_flash(_sprite, 0.12)
-		CombatFx.shake_sprite(_sprite, 5.0 if heavy else 3.2, 3)
+		_shake_hit(5.0 if heavy else 3.2)
 
 	if attacker != null and is_instance_valid(attacker):
 		var away := global_position - attacker.global_position
@@ -1731,12 +1818,11 @@ func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:
 		_hp_bar.value = hp
 	hp_changed.emit(hp, hp_max)
 	if gained > 0.0:
-		var parent_node: Node = get_parent()
 		var siege_fx = _siege_fx()
 		if siege_fx != null and is_instance_valid(siege_fx):
 			siege_fx.show_number(self, global_position, int(round(gained)), "heal", job == "lord")
 		else:
-			CombatFx.spawn_number(parent_node if parent_node else self, global_position, int(round(gained)), "heal")
+			_show_number(int(round(gained)), "heal")
 		if _sprite:
 			_sprite.modulate = Color(0.75, 1.25, 0.85, 1)
 			_flash_t = 0.14
@@ -1760,6 +1846,7 @@ func _die() -> void:
 	_pending_damage = 0.0
 	_pending_heal = false
 	_damage_applied = true
+	_skill_hits = {}
 	_end_skill_cast()
 	_set_anim_state(AnimState.DEATH)
 	var death_frames := 1
@@ -2287,6 +2374,8 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 					ally._barrier = amount
 					ally._barrier_t = float(skill.get("duration", 6.0))
 				_spawn_skill_fx(ally, str(skill.get("fx", "heal")))
+		_ when _uses_hunt_feel():
+			_queue_skill_hits(skill, kind, target)
 		"taunt":
 			_cast_taunt(skill)
 		"aoe":
@@ -2353,10 +2442,7 @@ func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
 	if target == null or not is_instance_valid(target) or target.is_dead:
 		return
 	if str(skill.get("kind", "")) == "dash":
-		var toward := target.global_position - global_position
-		if toward.length() > attack_range * 0.45:
-			var dest := global_position + toward.normalized() * minf(140.0, toward.length() * 0.65)
-			global_position = CombatFieldBounds.clamp_point(dest, self)
+		_dash_toward(target)
 	var amounts := _strike_amounts(skill, target)
 	_deal_skill_hits(target, skill, amounts)
 	_spawn_skill_fx(target, str(skill.get("fx", "slash")))
@@ -2372,11 +2458,23 @@ func _strike_amounts(skill: Dictionary, target: CombatCharacter) -> Array:
 func _deal_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array) -> void:
 	if target == null or not is_instance_valid(target):
 		return
-	var magic := str(skill.get("stat", "atk")) == "matk" and float(skill.get("atk_coeff", 0.0)) <= 0.0
+	_apply_skill_hits(target, skill, amounts, _roll_skill_crit(skill))
+	_apply_skill_slow(target, skill)
+
+
+func _skill_is_magic(skill: Dictionary) -> bool:
+	return str(skill.get("stat", "atk")) == "matk" and float(skill.get("atk_coeff", 0.0)) <= 0.0
+
+
+func _roll_skill_crit(skill: Dictionary) -> bool:
 	var bonus := float(skill.get("crit_bonus", 0.0))
-	var crit := bonus > 0.0 and randf() < clampf(crit_chance + bonus, 0.0, 0.95)
-	if not crit and gear_bonus_crit > 0.0 and randf() < gear_bonus_crit:
-		crit = true
+	if bonus > 0.0 and randf() < clampf(crit_chance + bonus, 0.0, 0.95):
+		return true
+	return gear_bonus_crit > 0.0 and randf() < gear_bonus_crit
+
+
+func _apply_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array, crit: bool) -> void:
+	var magic := _skill_is_magic(skill)
 	var mult := SkillCatalog.crit_mult() if crit else 1.0
 	for raw in amounts:
 		if target.is_dead:
@@ -2386,10 +2484,119 @@ func _deal_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array
 		_after_gear_hit(target, dealt)
 		damage_hits += 1
 		attacks_landed += 1
+
+
+func _apply_skill_slow(target: CombatCharacter, skill: Dictionary) -> void:
 	var slow := float(skill.get("slow_mult", 1.0))
 	var dur := float(skill.get("duration", 0.0))
 	if slow < 1.0 and dur > 0.0 and not target.is_dead:
 		target.apply_move_slow(slow, dur * target.cc_duration_mult)
+
+
+func _queue_skill_hits(skill: Dictionary, kind: String, target: CombatCharacter) -> void:
+	## Hunt: the dash and the taunt start with the cast. Damage waits for the drawn strike.
+	_land_skill_hits(ALL_SKILL_HITS)
+	var foes: Array = []
+	if kind == "taunt":
+		foes = _enemies_in_radius(global_position, float(skill.get("radius", 160.0)))
+		for foe in foes:
+			foe.apply_taunt(self, float(skill.get("duration", 5.0)))
+	elif target == null or not is_instance_valid(target) or target.is_dead:
+		return
+	elif kind == "dash":
+		_dash_toward(target)
+	_skill_hits = {
+		"skill": skill, "kind": kind, "target": target, "foes": foes,
+		"point": target.global_position if target != null and is_instance_valid(target) else global_position,
+		"crit": _roll_skill_crit(skill), "skip_fx": _skill_cast_skip_fx, "frames": [], "next": 0,
+	}
+
+
+func _dash_toward(target: CombatCharacter) -> void:
+	var toward := target.global_position - global_position
+	if toward.length() > attack_range * 0.45:
+		var dest := global_position + toward.normalized() * minf(140.0, toward.length() * 0.65)
+		global_position = CombatFieldBounds.clamp_point(dest, self)
+
+
+func _schedule_skill_hits(drawn: Array, first: int, last: int) -> void:
+	## One animation frame per hit: the drawn ones when they match, else from `first` onward.
+	if _skill_hits.is_empty():
+		return
+	var hits := maxi(1, int(_skill_hits.skill.get("hits", 1)))
+	var frames: Array = []
+	for i in hits:
+		frames.append(clampi(int(drawn[i]) if drawn.size() == hits else first + i, 0, last))
+	_skill_hits.frames = frames
+
+
+func _land_skill_hits(frame: int) -> void:
+	## Lands every hit due by this frame. A reflected hit can kill the caster and empty the queue.
+	while not _skill_hits.is_empty() and not is_dead:
+		var frames: Array = _skill_hits.frames
+		var i := int(_skill_hits.next)
+		if i >= maxi(1, int(_skill_hits.skill.get("hits", 1))):
+			_skill_hits = {}
+			return
+		if frame != ALL_SKILL_HITS and (i >= frames.size() or int(frames[i]) > frame):
+			return
+		_skill_hits.next = i + 1
+		_land_skill_hit(_skill_hits, i)
+
+
+func _land_skill_hit(queued: Dictionary, index: int) -> void:
+	var skill: Dictionary = queued.skill
+	var foes := _skill_hit_foes(queued)
+	if foes.is_empty():
+		return
+	var single: bool = not (str(queued.kind) in ["aoe", "taunt"])
+	var last := index == maxi(1, int(skill.get("hits", 1))) - 1
+	for foe in foes:
+		var amounts := _strike_amounts(skill, foe)
+		_apply_skill_hits(foe, skill, [amounts[index]], bool(queued.crit) if single else _roll_skill_crit(skill))
+		if last:
+			_apply_skill_slow(foe, skill)
+		_skill_cast_skip_fx = bool(queued.skip_fx)
+		_spawn_skill_fx(foe, str(skill.get("fx", "slash")))
+		_skill_cast_skip_fx = false
+	## Same strengths as the basic attacks: spell bolt, tank slam, lord swing, arrow.
+	var feel := [2.4, 0.04]
+	if _skill_is_magic(skill):
+		feel = [3.5, 0.05]
+	elif job == "tank":
+		feel = [2.8, 0.045]
+	elif job == "lord":
+		feel = [1.8, 0.03]
+	_manager.shake_camera(feel[0], 0.1)
+	CombatFx.hit_stop(_manager, feel[1])
+
+
+func _skill_hit_foes(queued: Dictionary) -> Array:
+	## Living foes this hit reaches. When the target fell first, the nearest foe in reach takes it.
+	var kind := str(queued.kind)
+	if kind == "taunt":
+		return queued.foes.filter(func(f): return is_instance_valid(f) and not f.is_dead)
+	var raw: Variant = queued.target
+	var alive: bool = is_instance_valid(raw) and not raw.is_dead
+	if alive:
+		queued.point = raw.global_position
+	var radius := float(queued.skill.get("radius", 120.0))
+	if kind == "aoe":
+		var caught := _enemies_in_radius(queued.point, radius)
+		if not caught.is_empty():
+			return caught
+	elif alive:
+		return [raw]
+	var next: CombatCharacter = null
+	for foe in _enemies_in_radius(global_position, attack_range):
+		if next == null or global_position.distance_to(foe.global_position) < global_position.distance_to(next.global_position):
+			next = foe
+	if next == null:
+		return []
+	queued.target = next
+	queued.point = next.global_position
+	_face_toward(next)
+	return _enemies_in_radius(queued.point, radius) if kind == "aoe" else [next]
 
 
 func _begin_skill_swing() -> void:
@@ -2400,6 +2607,8 @@ func _begin_skill_swing() -> void:
 	_damage_applied = true
 	_attack_elapsed = 0.0
 	_attack_timeout = maxf(1.2, attack_interval * 1.25)
+	if _sprite != null and _sprite.sprite_frames != null:
+		_schedule_skill_hits([], _attack_active_idx, _sprite.sprite_frames.get_frame_count("attack") - 1)
 	_set_anim_state(AnimState.ATTACK_START)
 	_play_anim("attack", true)
 	_set_anim_state(AnimState.ATTACK_WINDUP)
@@ -2468,10 +2677,21 @@ func _begin_skill_cast(skill_id: String) -> bool:
 	else:
 		add_child(_skill_cast)
 	_skill_cast.animation_finished.connect(_on_skill_cast_finished)
+	## Frame numbers count from the full cast; the hunt may skip its intro.
+	var skipped := int(meta.get("combat_from", 0))
+	var drawn: Array = meta.get("hit_frames", []).map(func(f): return int(f) - skipped)
+	_schedule_skill_hits(drawn, int(meta.get("impact_frame", 7)) - skipped, count - 1)
+	_skill_cast.frame_changed.connect(_on_skill_cast_frame)
+	_lift_cast_over_target()
 	_sync_anim_speed()
 	_skill_cast.play()
 	_set_anim_state(AnimState.ATTACK_WINDUP)
 	return true
+
+
+func _on_skill_cast_frame() -> void:
+	if _skill_cast_active and _skill_cast != null:
+		_land_skill_hits(_skill_cast.frame)
 
 
 func _on_skill_cast_finished() -> void:
@@ -2482,6 +2702,7 @@ func _on_skill_cast_finished() -> void:
 
 func _end_skill_cast() -> void:
 	_skill_cast_active = false
+	_cast_foe = null
 	_skill_cast_id = ""
 	if _skill_cast != null and is_instance_valid(_skill_cast):
 		if _skill_cast.animation_finished.is_connected(_on_skill_cast_finished):
@@ -2580,7 +2801,7 @@ func _spawn_skill_fx(target: CombatCharacter, kind: String) -> void:
 	fx.animation = &"play"
 	fx.centered = true
 	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	fx.z_index = 40
+	fx.z_index = _fx_z(40)
 	parent_node.add_child(fx)
 	fx.global_position = target.global_position + Vector2(0, -16)
 	fx.play()

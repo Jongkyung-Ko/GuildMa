@@ -29,6 +29,7 @@ SCALE = 3
 FRAME_COUNT = 12
 FPS = 12
 IMPACT = 7
+HIT_FRAMES = {"SK_DPS_001": [2, 6, 10]}  # One drawn slash per hit.
 
 MEMBERS = [
     ("tank_bram", "tank", "브람"),
@@ -704,6 +705,7 @@ def build(only: set[str] | None = None) -> None:
                 "dir": rel,
                 "frames": names,
                 "impact_frame": IMPACT,
+                **({"hit_frames": HIT_FRAMES[skill_id]} if skill_id in HIT_FRAMES else {}),
                 "anchor": [round(feet_x / width, 4), round((height - 22) / height, 4)],
                 "scale": round(1.0 / SCALE, 4),
             }

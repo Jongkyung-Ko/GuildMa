@@ -25,6 +25,7 @@ PIVOTS = ROOT / "data/combat/sprite_pivots.json"
 FRAME_COUNT = 12
 FPS = 12
 IMPACT_FRAME = 7
+HIT_FRAMES = {"SK_DPS_001": [2, 6, 10]}  # One drawn slash per hit.
 MAX_H = 360
 CANVAS_PAD = 96
 
@@ -1418,6 +1419,7 @@ def save_skill(skill_id: str, frames: list[Image.Image]) -> dict:
 		"dir": f"res://assets/sprites/skills/frames/{skill_id}",
 		"frames": names,
 		"impact_frame": IMPACT_FRAME,
+		**({"hit_frames": HIT_FRAMES[skill_id]} if skill_id in HIT_FRAMES else {}),
 		**cast_fit(skill_id, frames[0].size),
 	}
 
