@@ -1129,13 +1129,27 @@ func add_gold(amount: int) -> void:
 	state_changed.emit()
 
 
+## Fame the tutorial lends for recruiting. Never saved, and gone when the tutorial ends.
+var tutorial_fame: int = 0
+
+
+func fame_now() -> int:
+	return reputation + tutorial_fame
+
+
+func set_tutorial_fame(amount: int) -> void:
+	if tutorial_fame != amount:
+		tutorial_fame = amount
+		state_changed.emit()
+
+
 func can_recruit(adv_id: String) -> bool:
 	if recruited_ids.has(adv_id) or not get_member_by_id(adv_id).is_empty():
 		return false
 	var adv := get_adventurer_by_id(adv_id)
 	if adv.is_empty():
 		return false
-	return reputation >= adventurer_req_reputation(adv)
+	return fame_now() >= adventurer_req_reputation(adv)
 
 
 func get_adventurer_by_id(adv_id: String) -> Dictionary:
@@ -1214,8 +1228,8 @@ func recruit_adventurer(adv: Dictionary) -> bool:
 		emit_message(tr("GAME_COULDNT_FIND_THAT_ADVENTURER_TO_REHIRE"), true)
 		return false
 	var need_rep := adventurer_req_reputation(adv)
-	if reputation < need_rep:
-		emit_message(tr("GAME_NOT_ENOUGH_FAME_NEED_HAVE") % [need_rep, reputation], true)
+	if fame_now() < need_rep:
+		emit_message(tr("GAME_NOT_ENOUGH_FAME_NEED_HAVE") % [need_rep, fame_now()], true)
 		return false
 	if dismissed_members.has(adv_id):
 		var restored: Dictionary = (dismissed_members[adv_id] as Dictionary).duplicate(true)
@@ -2384,6 +2398,24 @@ func complete_mission_if_ready() -> Dictionary:
 		"enemy_level": int(run.get("enemy_level", 1)),
 		"completion_exp": completion_exp,
 	}
+
+
+## Tutorial only: finishes an accepted mission without the battles and pays its clear rewards.
+## Kill and boss rewards are left out, because nothing was fought.
+func skip_mission_battles(quest_id: String) -> Dictionary:
+	var vid := current_village_town_id()
+	var aq := get_active_quest(quest_id, vid)
+	if aq.is_empty() or str(aq.get("status", "")) == "completed":
+		return {"ok": false}
+	var run := ensure_mission_run(quest_id, vid)
+	for tile in run.get("tiles", []):
+		tile["cleared"] = true
+	run["current_tile"] = int(run.get("tile_count", mission_tile_count()))
+	aq["mission_run"] = run
+	_write_active_quest(aq)
+	active_mission_quest_id = quest_id
+	active_mission_village_id = vid
+	return complete_mission_if_ready()
 
 
 func leave_mission_session() -> void:

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Plays the first tutorial with real clicks: new game → guild home → auto setup → even duties → town.
+## Plays the first tutorial with real clicks: parties and duties, one quest, recruiting.
 ## Set TUTORIAL_OUT=<dir> to also write captures (needs a display).
 ## godot4 --headless --path . -s res://scripts/core/validate_tutorial.gd
 
@@ -56,7 +56,7 @@ func _click(at: Vector2) -> void:
 
 
 func _click_lit() -> void:
-	await _click(_guide()._hole().get_center())
+	await _click(_guide()._mark().get_center())
 
 
 func _click_button(node_name: String) -> void:
@@ -68,6 +68,8 @@ func _shot(tag: String) -> void:
 	if guide != null:
 		var box: Rect2 = guide._bubble.get_global_rect()
 		_check(root.get_visible_rect().encloses(box), "%s bubble inside the screen" % tag)
+		if guide._step_index("tank") <= guide._index and not guide._read:
+			_check(not guide._bubble.visible or not box.intersects(guide._hole()), "%s the adventurer's card stays in sight" % tag)
 	var dir := OS.get_environment("TUTORIAL_OUT")
 	if dir == "":
 		return
@@ -185,6 +187,60 @@ func _run() -> void:
 		await _shot("9_status_popup")
 		var popup: Rect2 = current_scene._party_info.get_global_rect()
 		_check(not popup.intersects(_guide()._bubble.get_global_rect()), "the party popup is not covered %s" % popup)
+	current_scene.set_process(true)
+	await _click_button("TutorialNext")
+
+	## Chapter 2, without the battle.
+	await _wait_step("quest")
+	await _shot("10_quest")
+	await _click_lit()
+	await _wait_step("accept")
+	await _shot("11_accept")
+	_check(_guide()._quest == "q_exterminate", "the easiest quest is chosen")
+	await _click_lit()
+	await _wait_step("choice")
+	await _shot("12_choice")
+	await _click_lit()
+	_check(_step() == "choice" and not _guide()._next.visible, "only fight or skip goes on")
+	var gold: int = _gs.gold
+	var fame: int = _gs.reputation
+	await _click_button("TutorialSkipFight")
+	await _wait_step("reward")
+	await _shot("13_reward")
+	_check(_gs.gold - gold == 750 and _gs.reputation - fame == 12, "the skipped mission pays its rewards (%d G, %d fame)" % [_gs.gold - gold, _gs.reputation - fame])
+	_check(_gs.mission_clear_count("q_exterminate") == 1, "the mission counts as cleared once")
+	await _click_button("TutorialNext")
+
+	## Chapter 3. Leaving the game here comes back to this chapter.
+	await _wait_step("leave")
+	await _shot("14_leave")
+	_guide().queue_free()
+	await _wait(0.2)
+	await _town()
+	await _wait_step("inn")
+	await _shot("15_inn")
+	await _click_lit()
+	await _wait_step("fame")
+	await _shot("16_fame")
+	_check(_gs.reputation == 22 and _gs.fame_now() == 72, "50 fame is lent and not saved")
+	await _click_button("TutorialNext")
+	var members: int = _gs.members.size()
+	for job in ["tank", "dps", "healer", "mage"]:
+		await _wait_step(job)
+		await _shot("17_recruit_%s" % job)
+		var who: String = _guide()._subject
+		await _click_lit()
+		await _wait(0.3)
+		_check(current_scene._confirm.visible and not _guide()._bubble.visible, "%s: the game asks before it pays" % job)
+		if job == "tank":
+			await _shot("17_recruit_confirm")
+		current_scene._confirm.get_ok_button().pressed.emit()
+		await process_frame
+		_check(str(_gs.get_member_by_id(who).get("job", "")) == job, "%s joined the guild (%s)" % [job, who])
+	await _wait_step("hired")
+	await _shot("18_hired")
+	_check(_gs.members.size() == members + 4, "four members joined")
+	_check(_gs.fame_now() == _gs.reputation and _gs.reputation == 22, "the lent fame is gone")
 	_check(_guide_script.is_enabled(), "still on until the last step is read")
 	await _click_button("TutorialNext")
 	await _wait_step("")
@@ -192,8 +248,7 @@ func _run() -> void:
 	await _town()
 	_check(_guide() == null, "it does not come back")
 
-	## Turned on again with everyone placed and on duty: those steps only explain.
-	var parties := JSON.stringify(_gs.guild_party_list.map(func(p): return [p["id"], p["member_ids"], p["duty"]]))
+	## Turned on again: steps whose result is there only explain or are left out.
 	_guide_script.set_enabled(true)
 	await _town()
 	await _wait_step("enter")
@@ -201,19 +256,50 @@ func _run() -> void:
 	await _wait_step("party")
 	await _click_lit()
 	await _wait_step("fill")
-	await _click_button("TutorialNext")
+	await _click_lit() ## The four new members.
 	await _wait_step("filled")
 	await _click_button("TutorialNext")
 	await _wait_step("duty")
 	await _click_lit()
 	await _wait_step("even")
-	await _click_button("TutorialNext")
+	if _guide()._read:
+		await _click_button("TutorialNext")
+	else:
+		await _click_lit()
 	await _wait_step("shared")
-	_check(parties == JSON.stringify(_gs.guild_party_list.map(func(p): return [p["id"], p["member_ids"], p["duty"]])), "a second run leaves the parties as they were")
 	await _click_button("TutorialNext")
 	await _wait_step("town")
 	await _click_lit()
 	await _wait_step("status")
+	await _click_button("TutorialNext")
+
+	## With the battle: leave it once, then clear it.
+	for round_won in [false, true]:
+		await _wait_step("quest")
+		if round_won:
+			await _shot("19_unfinished")
+		await _click_lit()
+		if not round_won:
+			await _wait_step("accept")
+			await _click_lit()
+		await _wait_step("choice")
+		await _click_button("TutorialFight")
+		await _wait(1.5)
+		_check(current_scene.scene_file_path == _guide_script.COMBAT and not _guide().visible, "the battle runs without the guide on it")
+		await _shot("20_battle")
+		if round_won:
+			_gs.skip_mission_battles("q_exterminate")
+		var fight: Node = current_scene.find_child("CombatManager", true, false)
+		(fight if fight != null else current_scene).return_to_town()
+		await _wait(0.5)
+	await _wait_step("reward")
+	await _shot("21_reward_town")
+	await _click_button("TutorialNext")
+	await _wait_step("inn") ## Already in town.
+	await _click_lit()
+	await _wait_step("fame")
+	await _click_button("TutorialNext")
+	await _wait_step("hired") ## Every job was recruited in the first run.
 	await _click_button("TutorialNext")
 	await _wait_step("")
 	_check(not _guide_script.is_enabled(), "finishing the second run turns it off")

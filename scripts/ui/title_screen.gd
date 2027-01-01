@@ -194,6 +194,7 @@ func _on_new_game() -> void:
 
 func _start_new_game(slot: int) -> void:
 	GameState.new_game(slot)
+	TutorialGuide.restart()
 	SceneRouter.go_town()
 
 
