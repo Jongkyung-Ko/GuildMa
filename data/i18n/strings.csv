@@ -1315,3 +1315,13 @@ TUTORIAL_SHARE_EVENLY_DONE,파티마다 맡은 업무와 남은 시간이 보입
 TUTORIAL_TRAINING_COST,훈련비로 %s 골드를 썼습니다.,Training cost %s gold.,训练花费了 %s 金币。
 TUTORIAL_BACK_TO_TOWN,'마을로'를 눌러 마을로 돌아가세요.,Press To Town to go back.,点击“回村庄”，返回村庄。
 TUTORIAL_PARTY_STATUS,'파티 현황'에 파티마다 하는 일과 남은 시간이 나옵니다. 업무가 끝난 파티를 누르면 결과가 나옵니다.,Parties shows what each party is doing and the time left. Press a party that is done to see its result.,在“队伍状况”中可以查看各队伍的业务和剩余时间。点击已完成的队伍可查看结果。
+EFFECT_HP,HP %+d,HP %+d,HP %+d
+EFFECT_MP,MP %+d,MP %+d,MP %+d
+EFFECT_ATTACK,%s초간 공격력 %+d%%,%ss ATK %+d%%,%s秒 攻击力 %+d%%
+EFFECT_ATTACK_FLAT,공격력 %+d,ATK %+d,攻击力 %+d
+EFFECT_DEFENSE,%s초간 방어력 %+d%%,%ss DEF %+d%%,%s秒 防御力 %+d%%
+EFFECT_GUARD,%s초간 받는 피해 %+d%%,%ss damage taken %+d%%,%s秒 受到伤害 %+d%%
+EFFECT_INVULNERABLE,%s초간 무적,%ss invincible,%s秒 无敌
+EFFECT_SHIELD,%s초간 보호막 %+d,%ss barrier %+d,%s秒 护盾 %+d
+EFFECT_TAUNT,%s초간 도발당함,%ss taunted,%s秒 被嘲讽
+EFFECT_SLOW,%s초간 이동 속도 %+d%%,%ss speed %+d%%,%s秒 移动速度 %+d%%

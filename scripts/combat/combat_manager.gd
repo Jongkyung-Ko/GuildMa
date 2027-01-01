@@ -691,7 +691,9 @@ func use_combat_item(item_id: String) -> Dictionary:
 	if not heal_targets.is_empty():
 		for tgt in heal_targets:
 			if tgt != null and is_instance_valid(tgt) and tgt.has_method("receive_heal"):
+				var before: float = tgt.hp
 				tgt.receive_heal(heal_amt)
+				tgt._note_hp(before)
 		if party:
 			log_combat(tr("COMBAT_USED_ALL_ALLIES_HP") % I18n.a([name, int(heal_amt)]))
 		else:
@@ -699,7 +701,9 @@ func use_combat_item(item_id: String) -> Dictionary:
 	if not mp_targets.is_empty():
 		for tgt in mp_targets:
 			if tgt != null and is_instance_valid(tgt) and tgt.has_method("receive_mp"):
+				var before: float = tgt.mp
 				tgt.receive_mp(mp_amt)
+				tgt.note_effect("mana", int(round(tgt.mp - before)))
 		if party:
 			log_combat(tr("COMBAT_USED_ALL_ALLIES_MP") % I18n.a([name, int(mp_amt)]))
 		else:
@@ -708,6 +712,7 @@ func use_combat_item(item_id: String) -> Dictionary:
 		for a in _allies:
 			if a != null and is_instance_valid(a) and not bool(a.is_dead):
 				a.atk += buff
+				a.note_effect("attack_flat", int(buff))
 		log_combat(tr("COMBAT_USED_ATTACK") % I18n.a([name, int(buff)]))
 	if party_buff != "":
 		_apply_party_item_buff(item)

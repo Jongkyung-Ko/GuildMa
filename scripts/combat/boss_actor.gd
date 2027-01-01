@@ -428,7 +428,9 @@ func _rally_escorts(skill: Dictionary) -> void:
 		if global_position.distance_to(e.global_position) > radius:
 			continue
 		if e.has_method("receive_heal"):
+			var before: float = e.hp
 			e.receive_heal(heal_amt, self)
+			e._note_hp(before)
 			if e.has_method("show_skill_target"):
 				e.show_skill_target("heal")
 
@@ -444,7 +446,9 @@ func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void
 
 
 func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> void:
+	var before := target.hp
 	target.take_damage(dmg, self, {"heavy": true})
+	target._note_hp(before)
 	damage_hits += 1
 	attacks_landed += 1
 	var slow_mult := float(skill.get("slow_mult", 1.0))

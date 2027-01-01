@@ -137,6 +137,7 @@ var _skill_cast_id: String = ""
 var _skill_hits: Dictionary = {}
 const ALL_SKILL_HITS := 1 << 30
 var _shake_tween: Tween = null
+var effect_notes := EffectNotes.new()
 var _feel: HitFeel = null ## Hunt only: body motion and health bar trail.
 var _cast_foe = null ## Target of the running melee cast, kept after its last hit landed.
 
@@ -361,6 +362,7 @@ func apply_move_slow(mult: float, duration: float) -> void:
 	_move_slow_mult = clampf(mult, 0.2, 1.0)
 	_move_slow_t = maxf(_move_slow_t, duration)
 	move_speed = maxf(40.0, _base_move_speed * _move_slow_mult)
+	note_effect("slow", -int(round((1.0 - _move_slow_mult) * 100.0)), _move_slow_t)
 
 
 func apply_aspd_slow(mult: float, duration: float) -> void:
@@ -906,7 +908,9 @@ func _apply_pending_damage() -> void:
 
 func _apply_heal(ally: CombatCharacter) -> void:
 	var amount := maxf(8.0, heal_power)
+	var before := ally.hp
 	ally.receive_heal(amount, self)
+	ally._note_hp(before)
 	heals_landed += 1
 	_spawn_heal_vfx(ally)
 	ally.show_skill_target("heal")
@@ -1554,6 +1558,7 @@ func _try_debug_revive() -> bool:
 func reset_for_next_encounter() -> void:
 	## Used after hunt room travel — revive + clear attack soft-locks.
 	is_dead = false
+	effect_notes.clear()
 	_died_emitted = false
 	_death_timeout_armed = false
 	_pending_target = null
@@ -1606,6 +1611,27 @@ func show_skill_target(kind: String) -> void:
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio != null and audio.has_method("play_skill_target"):
 		audio.play_skill_target(kind)
+
+
+func note_effect(kind: String, amount: int, sec: float = 0.0) -> void:
+	## Shown for a moment beside this fighter's name in the right-hand list.
+	if not is_dead and _uses_hunt_feel():
+		effect_notes.add(kind, amount, sec)
+
+
+func _note_hp(before: float) -> void:
+	var change := int(round(hp - before))
+	if change != 0:
+		note_effect("heal" if change > 0 else "damage", change)
+
+
+func _note_buff(spec: Dictionary, sec: float) -> void:
+	if bool(spec.get("invuln", false)):
+		note_effect("invuln", 0, sec)
+	for row in [["attack", "atk_bonus", 100.0], ["defense", "def_bonus", 100.0], ["guard", "dr", -100.0]]:
+		var amount := int(round(float(spec.get(row[1], 0.0)) * float(row[2])))
+		if amount != 0:
+			note_effect(row[0], amount, sec)
 
 
 func _fx_z(base: int) -> int:
@@ -2099,6 +2125,7 @@ func apply_item_buff(buff_id: String, duration: float, spec: Dictionary) -> void
 	})
 	_buffs = kept
 	_recompute_buffs()
+	_note_buff(spec, duration)
 	_sync_party_buff_fx()
 
 
@@ -2107,6 +2134,7 @@ func apply_taunt(source: CombatCharacter, duration: float) -> void:
 		return
 	_taunt_target = source
 	_taunt_t = maxf(_taunt_t, duration * cc_duration_mult)
+	note_effect("taunt", 0, _taunt_t)
 
 
 func cast_skill_now(skill_id: String, target: CombatCharacter = null) -> bool:
@@ -2299,6 +2327,7 @@ func _upsert_buff(skill_id: String, skill: Dictionary) -> void:
 	})
 	_buffs = kept
 	_recompute_buffs()
+	_note_buff(skill, float(skill.get("duration", 4.0)))
 
 
 func _try_cast_ready_skill(target: CombatCharacter) -> bool:
@@ -2419,6 +2448,7 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 			if frac > 0.0:
 				_barrier = maxf(_barrier, hp_max * frac)
 				_barrier_t = maxf(_barrier_t, float(skill.get("duration", 4.0)))
+				note_effect("shield", int(round(_barrier)), _barrier_t)
 		"heal":
 			_cast_heal(skill)
 		"shield":
@@ -2428,6 +2458,7 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 				if ally._barrier < amount:
 					ally._barrier = amount
 					ally._barrier_t = float(skill.get("duration", 6.0))
+					ally.note_effect("shield", int(round(amount)), ally._barrier_t)
 				_spawn_skill_fx(ally, str(skill.get("fx", "heal")))
 				ally.show_skill_target(str(skill.get("target_fx", "")))
 		_ when _uses_hunt_feel():
@@ -2469,7 +2500,9 @@ func _cast_heal(skill: Dictionary) -> void:
 		var who := ally as CombatCharacter
 		if who == null:
 			continue
+		var before := who.hp
 		who.receive_heal(amount, self)
+		who._note_hp(before)
 		heals_landed += 1
 		_spawn_skill_fx(who, str(skill.get("fx", "heal")))
 		who.show_skill_target(str(skill.get("target_fx", "")))
@@ -2533,6 +2566,7 @@ func _roll_skill_crit(skill: Dictionary) -> bool:
 func _apply_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array, crit: bool) -> void:
 	var magic := _skill_is_magic(skill)
 	var mult := SkillCatalog.crit_mult() if crit else 1.0
+	var before := target.hp
 	for raw in amounts:
 		if target.is_dead:
 			break
@@ -2541,6 +2575,7 @@ func _apply_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Arra
 		_after_gear_hit(target, dealt)
 		damage_hits += 1
 		attacks_landed += 1
+	target._note_hp(before)
 
 
 func _apply_skill_slow(target: CombatCharacter, skill: Dictionary) -> void:
