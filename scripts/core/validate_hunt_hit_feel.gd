@@ -272,6 +272,9 @@ func _fall() -> void:
 	var s := _stage("dps")
 	await _wait(60)
 	var foe = s[2]
+	foe.enemy_tier = "elite"
+	foe._restore_sprite_tint()
+	var painted = foe._sprite.material
 	foe.hp = 1.0
 	foe.global_position = s[0].global_position + Vector2(30, 0)
 	foe.take_damage(50.0, s[0], {})
@@ -280,6 +283,7 @@ func _fall() -> void:
 	_expect(foe._sprite.modulate.r >= 1.0, "a slain foe keeps the hit flash in the air")
 	await _wait(60)
 	_expect(foe._sprite.modulate.r < 0.7, "and dims on the ground")
+	_expect(foe._sprite.material == painted and painted != foe._smooth_material(), "a slain elite keeps its grade color")
 	_expect(foe._feel.position.x > 20.0 and absf(foe._feel.position.y) < 1.0 and foe.global_position == at, "a slain foe is thrown back and lands")
 	var ally = s[0]
 	ally._die()

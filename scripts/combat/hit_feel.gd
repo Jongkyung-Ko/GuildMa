@@ -9,7 +9,8 @@ const DOT := preload("res://assets/effects/town/soft_dot.png")
 const TRAIL_COLOR := Color(1.0, 0.93, 0.72, 0.95)
 const CORPSE_TINT := Color(0.55, 0.55, 0.6, 0.7)
 const LYING_HALF := 24.0 ## Half a body height: it turns around its feet, so this centres it where it lands.
-const LYING_LIFT := 12.0 ## Half a body width, so a laid-down picture rests on the ground line.
+const LYING_LIFT := 22.0 ## About half a body width, so a laid-down picture rests on the ground line.
+const LYING_DUST := Vector2(0.0, 10.0)
 ## How fast each motion settles, per second.
 const SWING_RATE := 16.0
 const SLIDE_RATE := 16.0
@@ -154,7 +155,7 @@ func _tick_fall(dt: float) -> void:
 		_landed = true
 		if actor._sprite != null:
 			actor._sprite.modulate = CORPSE_TINT
-		_puff(ground)
+		_puff(ground + (LYING_DUST if not painted and actor._uses_ally_sheet() else Vector2.ZERO))
 
 
 func _stand_up() -> void:

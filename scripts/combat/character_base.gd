@@ -1894,10 +1894,10 @@ func _die() -> void:
 		death_frames = _sprite.sprite_frames.get_frame_count("death")
 	_sync_party_buff_fx()
 	if _sprite:
-		if _grade_tint_mat != null and _sprite.material == _grade_tint_mat:
-			_sprite.material = _smooth_material()
-		## On a hunt the body keeps its hit flash in the air and dims when it lands.
+		## On a hunt the body keeps its grade color and hit flash in the air, and dims when it lands.
 		if _feel == null:
+			if _grade_tint_mat != null and _sprite.material == _grade_tint_mat:
+				_sprite.material = _smooth_material()
 			_sprite.modulate = Color(0.55, 0.55, 0.6, 0.7)
 		_play_anim("death", true)
 		# Single-frame death (legacy): freeze pose. Multi-frame packs play out fully.
