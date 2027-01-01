@@ -104,7 +104,6 @@
 
 .sk-side.below { top:100%; bottom:auto; left:50%; transform:translateX(-50%); width:250px; text-align:center; margin-top:2px; }
 
-.sk.spec { padding-bottom:58px; }
 .sk-board { overflow:visible; }
 
 /* Compact nodes: icon + name only, rank badge on the icon corner; details in an overlay panel. */
@@ -140,3 +139,36 @@
 .sk-panel-actions .sk-panel-plus { background:rgba(40,80,56,.7); border-color:#4fbf7a; color:#d9fbe6; }
 .sk-panel-msg { min-height:1.2em; margin:8px 0 0; color:#e0a070; font-size:12.5px; line-height:1.4; }
 .sk-panel-msg:empty { display:none; }
+
+/* Keep every node, label and rank badge above the connector lines. */
+.sk-board { isolation:isolate; }
+.sk-links { z-index:0; }
+.sk { position:absolute; z-index:2; }
+.sk-tier { z-index:2; background:#11131d; padding:1px 5px; border-radius:2px; color:#e0bd68; opacity:1; font-size:13px; letter-spacing:.04em; }
+.sk-name, .sk.active .sk-name, .sk.locked .sk-name { position:relative; z-index:3; background:#11131d; padding:1px 6px; border-radius:3px; font-size:15px; font-weight:500; line-height:1.4; }
+.sk-name { margin-top:10px; }
+.sk.active .sk-name { font-weight:700; }
+.sk.locked .sk-name { color:#b7bac3; }
+.sk-badge { top:60px; right:2px; bottom:auto; left:auto; transform:none; background:#0c0e15; color:#d5d7de; font-size:13px; min-width:36px; padding:0 5px; line-height:1.35; z-index:4; }
+.sk.spec .sk-badge { top:56px; right:-2px; bottom:auto; transform:none; }
+
+/* Web fonts loaded only by lord.html. */
+body.lord, body.lord button { font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif; }
+body.lord :is(.lord-hero h1, h2, h3, .sk-panel-name) { font-family:"Gowun Batang","NanumMyeongjo","Noto Serif CJK KR",serif; }
+html[lang="zh-CN"] body.lord,
+html[lang="zh-CN"] body.lord button,
+html[lang="zh-CN"] body.lord .draft,
+html[lang="zh-CN"] body.lord .lang-switch,
+body.lord .lang-switch button[data-lang="zh"] { font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+html[lang="zh-CN"] body.lord :is(.lord-hero h1, h2, h3, .sk-panel-name) { font-family:"Noto Serif SC","Songti SC","Noto Serif CJK SC",serif; }
+
+/* Small text: at least 13px, with stronger contrast. */
+body.lord .eyebrow { font-size:13px; color:#e0bd68; }
+body.lord .lord-help { color:#d0cbbd; font-size:14px; }
+body.lord .lord-draft-note, body.lord .lord-stat-label { color:#d0cbbd; }
+.sk-ratio, .sk-lock, .sk-side, .sk-line b, .sk-panel-lock, .sk-panel-msg { font-size:13px; }
+body.lord .sk-panel-values .sk-line b { font-size:13px; color:#b3cdee; }
+.sk-line b { color:#c8cad0; }
+body.lord .lord-summary dd.off { color:#aaa596; }
+
+body.lord .lang-switch, body.lord .lang-switch button, body.lord .lang-switch span { font-size:13px; }

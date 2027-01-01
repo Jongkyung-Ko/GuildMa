@@ -246,7 +246,8 @@
     n.dataset.node = id;
     n.innerHTML =
       '<div class="sk-orb"><span class="sk-emblem">' + emblem(s.icon) + "</span>" +
-      '<span class="sk-badge">' + r + "/" + s.max + "</span></div>" +
+      "</div>" +
+      '<span class="sk-badge">' + r + "/" + s.max + "</span>" +
       '<div class="sk-name"></div>';
     n.querySelector(".sk-name").textContent = t(s.name);
     n.setAttribute("aria-disabled", lock ? "true" : "false");
@@ -267,7 +268,8 @@
     n.dataset.node = "spec-" + key;
     n.innerHTML =
       '<div class="sk-orb"><span class="sk-emblem">' + emblem(sp.icon) + "</span>" +
-      '<span class="sk-badge">' + r + "/" + SPEC_MAX + "</span></div>" +
+      "</div>" +
+      '<span class="sk-badge">' + r + "/" + SPEC_MAX + "</span>" +
       '<div class="sk-name"></div>';
     n.querySelector(".sk-name").textContent = t(sp.name);
     n.setAttribute("aria-disabled", lock ? "true" : "false");
@@ -415,7 +417,7 @@
       } else {
         // one parent splits into several children
         const a = froms[0];
-        const my = (a.y + a.rad + Math.min(...tos.map(c => c.y - c.rad))) / 2;
+        const my = (a.bottom + Math.min(...tos.map(c => c.y - c.rad))) / 2;
         d = "M" + a.x + " " + (a.bottom) + " L" + a.x + " " + my + " ";
         d += "M" + Math.min(...tos.map(c => c.x)) + " " + my + " L" + Math.max(...tos.map(c => c.x)) + " " + my + " ";
         tos.forEach(c => { d += "M" + c.x + " " + my + " L" + c.x + " " + (c.y - c.rad) + " "; });
@@ -550,6 +552,11 @@
   window.addEventListener("resize", () => { boards.forEach(drawLinks); placePanel(); });
   window.addEventListener("scroll", () => placePanel(), { passive: true });
   window.addEventListener("load", () => boards.forEach(drawLinks));
+  if (document.fonts) {
+    const redraw = () => { boards.forEach(drawLinks); placePanel(); };
+    document.fonts.ready.then(redraw);
+    document.fonts.addEventListener("loadingdone", redraw);
+  }
 
   render();
 })();
