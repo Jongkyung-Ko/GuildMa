@@ -54,7 +54,7 @@ func pop_to(owner_actor: Node2D, anchor: Vector2, kind: String, others: Array) -
 	_pop_rest = _best_spot(owner_actor, anchor, box, kind == "heal", others)
 	_pop_rect = _box_at(_pop_rest, box)
 	_pop_owner = owner_actor
-	_pop_owner_at = owner_actor.global_position
+	_pop_owner_at = owner_actor.body_position()
 	add_to_group(POP_GROUP)
 	_tick_pop()
 
@@ -112,11 +112,11 @@ func _best_spot(owner_actor: Node2D, anchor: Vector2, box: Vector2, heal: bool, 
 func _tick_pop() -> void:
 	## Travel with the actor, unless that would push this number onto another one.
 	if is_instance_valid(_pop_owner):
-		var step: Vector2 = _pop_owner.global_position - _pop_owner_at
+		var step: Vector2 = _pop_owner.body_position() - _pop_owner_at
 		if step != Vector2.ZERO and not _hits_number(Rect2(_pop_rect.position + step, _pop_rect.size)):
 			_pop_rest += step
 			_pop_rect.position += step
-			_pop_owner_at = _pop_owner.global_position
+			_pop_owner_at = _pop_owner.body_position()
 	var rise := clampf(_life / POP_RISE_SEC, 0.0, 1.0)
 	global_position = _pop_rest + Vector2(0.0, 10.0 * pow(1.0 - rise, 2.0))
 	scale = Vector2.ONE * lerpf(_pop_scale, 1.0, clampf(_life / POP_SETTLE_SEC, 0.0, 1.0))

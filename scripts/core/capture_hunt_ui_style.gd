@@ -122,6 +122,8 @@ func _win(combat: Node) -> void:
 			if is_instance_valid(e) and not bool(e.is_dead):
 				e.take_damage(999999.0, null, {"heavy": true})
 		await process_frame
+	while combat.is_last_blow_playing(): ## The result card opens after the last fall.
+		await process_frame
 	await _settle()
 
 

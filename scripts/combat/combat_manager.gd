@@ -80,6 +80,9 @@ var _auto_move_t: float = -1.0
 const AUTO_MOVE_DELAY_SEC := 3.0
 ## Combat playback speed (1 → 2 → 4 → 1). Default 1x. Independent of Engine.time_scale (hit-stop).
 var combat_speed: float = 1.0
+const HIT_FEEL_PATH := "res://data/combat/hit_feel.json"
+var _since_end: float = 0.0 ## Seconds since the fight ended.
+var hit_feel: Dictionary = {} ## Strength of every hit reaction, shared by all actors.
 const HIT_STOP_MAX_FRAME_SEC := 0.04 ## Under 25 fps hits no longer pause the battle.
 var _last_frame_sec: float = 0.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
@@ -104,6 +107,7 @@ var _barks: Node = null
 
 func _ready() -> void:
 	balance = _read_json(BALANCE_PATH)
+	hit_feel = _read_json(HIT_FEEL_PATH)
 	enemy_catalog = _read_json(ENEMIES_PATH)
 	dungeon_id = str(get_tree().root.get_meta("dungeon_id", ""))
 	dungeon_floor = int(get_tree().root.get_meta("dungeon_floor", 0))
@@ -251,6 +255,7 @@ func _process(delta: float) -> void:
 		_tick_retreat(cd)
 		_tick_summons(cd)
 		_check_end_conditions()
+	_since_end = _since_end + real_dt if phase == Phase.VICTORY or phase == Phase.DEFEAT else 0.0
 	_tick_barks(real_dt)
 	_tick_auto_move(real_dt)
 	_ui.refresh()
@@ -1305,6 +1310,11 @@ func get_battle_result() -> Dictionary:
 	return _battle_result
 
 
+func is_last_blow_playing() -> bool:
+	## The result card waits for this, so it does not cover the last fall.
+	return _since_end < float(hit_feel.get("result_delay_sec", 0.0))
+
+
 func is_battle_result_open() -> bool:
 	return (
 		(is_hunt_combat() or is_mission_combat() or is_dungeon_combat())
@@ -2121,9 +2131,7 @@ func _check_end_conditions() -> void:
 		# Waves remaining — keep fighting.
 		return
 	else:
-		phase = Phase.VICTORY
-		Engine.time_scale = 1.0
-		_hit_stop_t = 0.0
+		phase = Phase.VICTORY ## The pause of the last blow runs out in _process.
 		log_combat(tr("COMBAT_VICTORY_ALL_ENEMIES_DEFEATED"))
 		if _barks != null and _barks.has_method("notify_victory"):
 			_barks.notify_victory()
