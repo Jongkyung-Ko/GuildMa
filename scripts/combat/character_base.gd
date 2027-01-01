@@ -136,6 +136,11 @@ var _skill_cast_id: String = ""
 ## {skill, kind, target, point, foes, crit, skip_fx, frames, next}
 var _skill_hits: Dictionary = {}
 const ALL_SKILL_HITS := 1 << 30
+## Sound family of each impact look (AudioManager.HIT_SFX_TAKES).
+const HIT_SOUNDS := {
+	"stab": "slash", "blade": "slash", "smash": "blunt", "claw": "claw", "pierce": "arrow",
+	"fire": "magic", "arcane": "magic", "ice": "magic",
+}
 var _shake_tween: Tween = null
 var _feel: HitFeel = null ## Hunt only: body motion and health bar trail.
 var _cast_foe = null ## Target of the running melee cast, kept after its last hit landed.
@@ -941,7 +946,9 @@ func _launch_arrow(target: CombatCharacter, dmg: float) -> void:
 	if _feel != null:
 		_feel.recoil(target.global_position - global_position)
 	var audio_m := get_node_or_null("/root/AudioManager")
-	if audio_m and audio_m.has_method("play_ui_click"):
+	if audio_m and _feel != null:
+		audio_m.play_hunt_shot()
+	elif audio_m and audio_m.has_method("play_ui_click"):
 		audio_m.play_ui_click()
 	var bolt := CombatProjectile.new()
 	var parent_node: Node = get_parent()
@@ -1650,10 +1657,71 @@ func body_position() -> Vector2:
 	return global_position + (_feel.carried() if _feel != null else Vector2.ZERO)
 
 
-func _hunt_impact(attacker: CombatCharacter, heavy: bool, crit: bool) -> void:
+func _hit_look(attacker: CombatCharacter, opts: Dictionary) -> String:
+	## Effect drawn on the struck body (assets/sprites/vfx/hunt_*), by what hit it.
+	var given := str(opts.get("impact", ""))
+	if given != "":
+		return given
+	if bool(opts.get("magic", false)):
+		return "fire"
+	if bool(opts.get("ranged", false)) or attacker.sub_job == "archer":
+		return "pierce"
+	if not attacker._uses_ally_sheet():
+		return "claw"
+	match attacker.job:
+		"tank":
+			return "smash"
+		"lord":
+			return "blade"
+	return "stab"
+
+
+func _spawn_impact(attacker: CombatCharacter, look: String, key: String, crit: bool, drawn: bool) -> void:
+	## drawn: the cast picture already shows the blow, so only a critical glint is added.
+	var big := _body_size()
+	var size: float = {"light": 0.42, "heavy": 0.5, "crit": 0.56, "kill": 0.58}[key] * big
+	if attacker.enemy_tier.begins_with("boss"):
+		size *= 1.4
+	var toward := global_position - attacker.global_position
+	var at := global_position + Vector2(0.0, -24.0 * big) - toward.normalized() * 6.0
+	if not drawn:
+		_add_impact("hunt_" + look, at, size, toward)
+	if crit:
+		_add_impact("hunt_crit", at, size, Vector2.RIGHT)
+
+
+func _body_size() -> float:
+	return 1.6 if enemy_tier.begins_with("boss") or (summon_monster and _is_large_summon()) else 1.0
+
+
+func _add_impact(kind: String, at: Vector2, size: float, toward: Vector2) -> void:
+	var host: Node = get_parent()
+	if host == null:
+		return
+	var fx := AnimatedSprite2D.new()
+	fx.sprite_frames = SpriteFactory.vfx_frames(kind)
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	fx.z_index = _fx_z(40)
+	fx.rotation = toward.angle()
+	## Pointing left the picture would stand on its head.
+	fx.scale = Vector2(size, -size if toward.x < 0.0 else size)
+	fx.speed_scale = _manager.get_combat_speed()
+	host.add_child(fx)
+	fx.global_position = at
+	fx.animation_finished.connect(fx.queue_free)
+	fx.play("play")
+
+
+func _hunt_impact(attacker: CombatCharacter, heavy: bool, opts: Dictionary) -> void:
 	## One scale for every hit: light, heavy, critical, kill. Light hits on the party stay off the camera.
+	var crit := bool(opts.get("crit", false))
 	var key := "kill" if hp <= 0.0 else ("crit" if crit else ("heavy" if heavy else "light"))
 	_feel.struck(global_position - attacker.global_position, key)
+	var look := _hit_look(attacker, opts)
+	_spawn_impact(attacker, look, key, crit, bool(opts.get("drawn", false)))
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.play_hunt_hit(HIT_SOUNDS[look], key)
 	if key == "light" and attacker.team != Team.ALLY:
 		return
 	var row := _feel.level(key)
@@ -1671,6 +1739,8 @@ func _shake_hit(strength: float) -> void:
 
 
 func _spawn_melee_vfx(target: CombatCharacter) -> void:
+	if _feel != null:
+		return ## The struck body shows the hit, see _spawn_impact.
 	var kind := "slash"
 	var scale := 1.0
 	var lift := Vector2(0, -14)
@@ -1809,7 +1879,8 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		kind = "crit"
 
 	var audio := get_node_or_null("/root/AudioManager")
-	if audio and audio.has_method("play_hit"):
+	## On a hunt a struck body sounds by what hit it, see _hunt_impact.
+	if audio and audio.has_method("play_hit") and (_feel == null or attacker == null or not is_instance_valid(attacker)):
 		audio.play_hit()
 
 	_show_number(int(round(amount)), kind)
@@ -1835,7 +1906,7 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 
 	if attacker != null and is_instance_valid(attacker):
 		if _feel != null:
-			_hunt_impact(attacker, heavy or magic, bool(opts.get("crit", false)))
+			_hunt_impact(attacker, heavy or magic, opts)
 		_on_gear_struck(attacker)
 	if hp <= 0.0:
 		if _try_debug_revive():
@@ -2516,14 +2587,14 @@ func _roll_skill_crit(skill: Dictionary) -> bool:
 	return gear_bonus_crit > 0.0 and randf() < gear_bonus_crit
 
 
-func _apply_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array, crit: bool) -> void:
+func _apply_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array, crit: bool, look: Dictionary = {}) -> void:
 	var magic := _skill_is_magic(skill)
 	var mult := SkillCatalog.crit_mult() if crit else 1.0
 	for raw in amounts:
 		if target.is_dead:
 			break
 		var dealt := float(raw) * mult
-		target.take_damage(dealt, self, {"heavy": true, "magic": magic, "crit": crit})
+		target.take_damage(dealt, self, {"heavy": true, "magic": magic, "crit": crit}.merged(look))
 		_after_gear_hit(target, dealt)
 		damage_hits += 1
 		attacks_landed += 1
@@ -2597,14 +2668,14 @@ func _land_skill_hit(queued: Dictionary, index: int) -> void:
 		return
 	var single: bool = not (str(queued.kind) in ["aoe", "taunt"])
 	var last := index == maxi(1, int(skill.get("hits", 1))) - 1
+	## Cast pictures draw the blade at the caster. Spells and arrows strike far from it, so they show on the foe.
+	var near := not _skill_is_magic(skill) and sub_job != "archer"
+	var look := {"impact": str(skill.get("impact", "")), "drawn": bool(queued.skip_fx) and near}
 	for foe in foes:
 		var amounts := _strike_amounts(skill, foe)
-		_apply_skill_hits(foe, skill, [amounts[index]], bool(queued.crit) if single else _roll_skill_crit(skill))
+		_apply_skill_hits(foe, skill, [amounts[index]], bool(queued.crit) if single else _roll_skill_crit(skill), look)
 		if last:
 			_apply_skill_slow(foe, skill)
-		_skill_cast_skip_fx = bool(queued.skip_fx)
-		_spawn_skill_fx(foe, str(skill.get("fx", "slash")))
-		_skill_cast_skip_fx = false
 	if _feel != null and is_instance_valid(queued.target):
 		var toward: Vector2 = queued.target.global_position - global_position
 		if _skill_is_magic(skill):

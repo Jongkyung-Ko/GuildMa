@@ -37,6 +37,7 @@ func _run() -> void:
 	await _body_motion()
 	await _fall()
 	await _trail()
+	await _looks_and_sounds()
 	_other_modes()
 	await _last_blow()
 	print("=== HUNT HIT FEEL RESULT: %s ===" % ("PASS" if _failed == 0 else "FAIL"))
@@ -307,6 +308,58 @@ func _trail() -> void:
 	_expect(foe._feel._trail.visible and absf(foe._feel._trail.size.x / foe._hp_bar.size.x - 0.5) < 0.02, "the lost health stays on the bar for a moment")
 	await _wait(90)
 	_expect(not foe._feel._trail.visible, "then it drains away")
+
+
+func _impacts() -> Array:
+	## Impact pictures on the field right now, by folder name.
+	var out: Array = []
+	for root_node in [_combat._ally_root, _combat._enemy_root]:
+		for n in root_node.get_children():
+			if n is AnimatedSprite2D and not n.is_queued_for_deletion() and n.sprite_frames.has_animation("play"):
+				var path: String = n.sprite_frames.get_frame_texture("play", 0).resource_path
+				if path.contains("/hunt_"):
+					out.append(path.get_base_dir().get_file().trim_prefix("hunt_"))
+	return out
+
+
+func _hit_by(who, foe, opts: Dictionary) -> Array:
+	## [pictures, sounds] of one hit. The wait clears earlier pictures and the sound gap.
+	await _wait(30)
+	OS.delay_msec(130)
+	foe.hp = foe.hp_max
+	foe.take_damage(5.0, who, opts)
+	return [_impacts(), root.get_node("/root/AudioManager").last_hunt_hit_ids.duplicate()]
+
+
+func _looks_and_sounds() -> void:
+	var s := _stage("dps")
+	var foe = s[1]
+	for row in [["dps", {}, "stab", "slash"], ["lord", {}, "blade", "slash"], ["tank", {}, "smash", "blunt"],
+			["mage", {"magic": true}, "fire", "magic"], ["dps", {"ranged": true}, "pierce", "arrow"]]:
+		var got: Array = await _hit_by(_ally(row[0]), foe, row[1])
+		_expect(got[0] == [row[2]] and got[1].size() == 1 and got[1][0].begins_with("hit_" + row[3]), "%s %s shows %s and sounds %s" % [row[0], row[1], row[2], row[3]])
+	var bite: Array = await _hit_by(foe, s[0], {})
+	_expect(bite[0] == ["claw"] and bite[1][0].begins_with("hit_claw"), "a monster rakes")
+	s[0].hp = s[0].hp_max
+	var crit: Array = await _hit_by(s[0], foe, {"crit": true})
+	_expect(crit[0] == ["stab", "crit"] and crit[1].size() == 2 and crit[1][1].begins_with("hit_crit"), "a critical adds its glint and accent")
+	var drawn: Array = await _hit_by(s[0], foe, {"heavy": true, "drawn": true})
+	_expect(drawn[0].is_empty() and drawn[1].size() == 1, "a blow drawn by the cast sounds, but is not drawn twice")
+	s = _stage("mage")
+	await _wait(30)
+	s[0].cast_skill_now("SK_MAG_003", s[1])
+	var seen := false
+	for i in 90:
+		await process_frame
+		seen = seen or _impacts().has("ice")
+	_expect(seen, "the ice bolt breaks on its target")
+	var audio = root.get_node("/root/AudioManager")
+	var missing := 0
+	for family in audio.HIT_SFX_TAKES:
+		for take in int(audio.HIT_SFX_TAKES[family]):
+			if not ResourceLoader.exists("res://assets/audio/sfx/hit/%s%d.wav" % [family, take + 1]):
+				missing += 1
+	_expect(missing == 0, "every take is on disk")
 
 
 func _last_blow() -> void:

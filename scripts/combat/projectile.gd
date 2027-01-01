@@ -184,9 +184,11 @@ func _impact() -> void:
 	var siege_fx = null
 	if _manager != null and is_instance_valid(_manager):
 		siege_fx = _manager.get("effects")
+	## On a hunt the struck body shows the hit itself.
+	var body_shows := _hunt_feel() and target != null and is_instance_valid(target) and not target.is_dead
 	if siege_fx != null and is_instance_valid(siege_fx):
 		siege_fx.show_effect("hit", global_position, 1.35 if kind == "arrow" else 1.6, 55, 0.45)
-	else:
+	elif not body_shows:
 		var boom := AnimatedSprite2D.new()
 		boom.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		boom.centered = true

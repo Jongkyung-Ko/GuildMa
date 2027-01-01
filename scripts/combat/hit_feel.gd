@@ -157,6 +157,9 @@ func _tick_fall(dt: float) -> void:
 		if actor._sprite != null:
 			actor._sprite.modulate = CORPSE_TINT
 		if not painted:
+			var audio := get_node_or_null("/root/AudioManager")
+			if audio != null:
+				audio.play_hunt_fall()
 			_puff(ground + (LYING_DUST if actor._uses_ally_sheet() else Vector2.ZERO))
 
 

@@ -303,6 +303,15 @@ static func has_boss_idle(kind: String) -> bool:
 	return boss_idle_path(kind) != ""
 
 
+## Impact pictures of a hunt, loaded with the battle so the first hit does not wait.
+const HUNT_IMPACTS := ["stab", "blade", "smash", "claw", "pierce", "fire", "arcane", "ice", "crit"]
+
+
+static func warm_hunt_impacts() -> void:
+	for look in HUNT_IMPACTS:
+		vfx_frames("hunt_" + look)
+
+
 static func vfx_frames(kind: String) -> SpriteFrames:
 	if _vfx_cache.has(kind):
 		return _vfx_cache[kind]
@@ -321,6 +330,8 @@ static func _build_vfx_frames(kind: String) -> SpriteFrames:
 	if idxs.is_empty():
 		idxs = [0]
 	var fps := 12.0 if kind == "bomb" else 16.0
+	if kind.begins_with("hunt_"):
+		fps = 24.0 ## Six frames, a quarter second.
 	_add_seq(sf, "play", base, "frame_%02d.png", idxs, fps, false)
 	return sf
 
