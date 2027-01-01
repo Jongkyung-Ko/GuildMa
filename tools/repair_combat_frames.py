@@ -45,7 +45,7 @@ SEAMS = {
 }
 # Cuts with no surviving other half: frame -> [(side, columns to grow, top row, bottom row)].
 CAPS = {
-    "mage_nia": {1: [("right", 4, 20, 50)], 2: [("right", 8, 2, 38)], 3: [("right", 8, 2, 38)],
+    "mage_nia": {1: [("right", 4, 20, 50)], 2: [("right", 11, 2, 38)], 3: [("right", 11, 2, 38)],
                  4: [("right", 9, 38, 95)], 5: [("right", 9, 38, 95)], 6: [("right", 5, 34, 66)], 7: [("right", 3, 28, 66)]},
     "dps_nera": {6: [("right", 8, 40, 86)]},
     "healer_theo": {6: [("right", 5, 50, 74), ("right", 3, 12, 24)]},
@@ -55,10 +55,22 @@ CAPS = {
 BORROW = {
     "dps_voss": {1: ("left", 3, 52, 104), 2: ("left", 3, 52, 104), 4: ("left", 6, 50, 92), 5: ("left", 6, 50, 92)},
     "dps_nera": {7: ("right", 0, 50, 80)},
+    "tank_bram": {3: ("left", 2, 40, 90), 4: ("left", 2, 40, 90)},
     "dps_soren": {2: ("left", 3, 62, 102), 4: ("left", 5, 62, 104)},
 }
 # Race lords were recoloured after the slicing, so the cut-off hair tips kept the human colour.
 RECOLOUR = {"lord"}
+# Frame 1 was drawn with other hair, or without the staff, shield, hammer or with a new scarf. It is the second idle
+# frame, so it becomes frame 0 breathing out: everything above this row sinks one pixel.
+BREATH = {"dps_soren": 66, "mage_quill": 70, "mage_ysolde": 70,
+          "tank_bram": 66, "tank_hilda": 66, "tank_orin": 70, "dps_voss": 66}
+# A hole in the hood, filled from the same spot of the previous frame: frame -> (x0, x1, y0, y1).
+HOLES = {"healer": {5: (100, 118, 14, 36)}}
+# Magenta backdrop left under the feet.
+FLOOR_LINE = {"healer_theo"}
+# Ear and tusks painted on the raised arm instead of the face: frame -> (x0, x1, y0, y1).
+MISPAINT = {"elf_tank_heavy": {5: [(44, 66, 56, 74), (62, 76, 58, 74)]},
+            "orc_tank_heavy": {5: [(44, 66, 56, 74), (62, 76, 58, 74)]}}
 # Slivers of a neighbour that sit too close to the body for drop_specks().
 SLIVERS = {"tank_orin": {6}}
 # Horizontal shifts set by hand where a weapon or shield on the ground would be read as a foot.
@@ -153,7 +165,7 @@ def cap(frame, side, grow, y0, y1):
     ys = np.where(solid[:, edge])[0] + y0
     mid, half = (ys[0] + ys[-1]) / 2.0, (ys[-1] - ys[0] + 1) / 2.0
     for c in range(1, grow + 1):
-        keep = half * np.sqrt(1.0 - (c / (grow + 0.35)) ** 2)
+        keep = half * np.sqrt(1.0 - (c / (grow + 0.1)) ** 2)
         for y in range(ys[0], ys[-1] + 1):
             if abs(y - mid) <= keep and edge + c < img.shape[1] and img[y, edge + c, 3] <= SOLID:
                 img[y, edge + c] = img[y, edge + 1 - c]
@@ -196,20 +208,78 @@ def borrow(frame, source, side, y0, y1):
                 view[y, x] = b[y + dy, x + dx]
 
 
+def luma(rgb):
+    return rgb[..., :3].astype(int) @ np.array([3, 6, 1]) / 10.0
+
+
 def match_colours(kit_frame, human_frame, added):
-    """Give pieces joined to a recoloured body the colours that body uses nearby."""
-    own = (human_frame[..., 3] > SOLID) & ~added
-    near = own & (ndimage.distance_transform_edt(~added) <= 14)
+    """Give hair joined to a recoloured lord the shades its own hair uses nearby.
+
+    The cape below row 74 was never recoloured, so joined cape pieces already match."""
+    added = added.copy()
+    added[74:] = False
+    changed = np.abs(kit_frame[..., :3].astype(int) - human_frame[..., :3].astype(int)).sum(-1) > 40
+    near = (human_frame[..., 3] > SOLID) & ~added & changed & (ndimage.distance_transform_edt(~added) <= 16)
+    spread = kit_frame[..., :3].max(-1).astype(int) - kit_frame[..., :3].min(-1)
+    near &= spread < 40
     if not added.any() or not near.any():
         return
-    keys = human_frame[near][:, :3].astype(int)
-    values = kit_frame[near]
+    keys, values = luma(human_frame[near]), kit_frame[near]
     for y, x in zip(*np.where(added)):
+        kit_frame[y, x, :3] = values[int(np.argmin(np.abs(keys - luma(human_frame[y, x])))), :3]
+
+
+def breathe(frame, waist):
+    out = frame.copy()
+    out[1:waist + 1] = frame[:waist]
+    out[0] = 0
+    return out
+
+
+def fill_hole(frame, other, box):
+    """Copy only the missing pixels inside box from the best aligned spot of another frame."""
+    x0, x1, y0, y1 = box
+    want = frame[y0 - 2:y1 + 6, x0 - 8:x1 + 8].astype(int)
+    solid = want[..., 3:] > SOLID
+    best = None
+    for dy in range(-6, 7):
+        for dx in range(-10, 11):
+            got = other[y0 - 2 + dy:y1 + 6 + dy, x0 - 8 + dx:x1 + 8 + dx].astype(int)
+            err = (np.abs(got - want) * solid).sum()
+            if best is None or err < best[0]:
+                best = (err, dx, dy)
+    _, dx, dy = best
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if frame[y, x, 3] <= SOLID and other[y + dy, x + dx, 3] > SOLID:
+                frame[y, x] = other[y + dy, x + dx]
+
+
+def drop_floor_line(frame):
+    ys = np.where((frame[..., 3] > SOLID).any(1))[0]
+    for y in range(ys[-1] - 3, ys[-1] + 1):
+        r, g, b = (frame[y, :, c].astype(int) for c in range(3))
+        frame[y, (r - g > 60) & (b - g > 30)] = 0
+
+
+def unpaint(kit_frame, human_frame, boxes):
+    """Recolour boxes from the human art with the kit's own colours around them."""
+    inside = np.zeros(kit_frame.shape[:2], bool)
+    for x0, x1, y0, y1 in boxes:
+        inside[y0:y1, x0:x1] = True
+    solid = human_frame[..., 3] > SOLID
+    ring = solid & ~inside
+    # Skin only: the white beard is too close to lit skin in the human art.
+    tint = kit_frame[..., :3].max(-1).astype(int) - kit_frame[..., :3].min(-1)
+    ring &= tint > 45
+    keys, values = human_frame[ring][:, :3].astype(int), kit_frame[ring]
+    for y, x in zip(*np.where(inside & solid)):
         gap = np.abs(keys - human_frame[y, x, :3].astype(int)).sum(1)
-        kit_frame[y, x, :3] = values[int(np.argmin(gap)), :3]
+        order = np.argsort(gap)[:9]
+        kit_frame[y, x, :3] = np.median(values[order][:, :3], axis=0)
 
 
-def repair(frames, recipe, human=None):
+def repair(frames, recipe, human=None, pack=""):
     seams = SEAMS.get(recipe, {})
     parts = [split(f) for f in frames]
     edges = []
@@ -257,7 +327,21 @@ def repair(frames, recipe, human=None):
         out.append(new)
     for i, (side, src, y0, y1) in BORROW.get(recipe, {}).items():
         borrow(out[i], out[src], side, y0, y1)
+    for i, box in HOLES.get(recipe, {}).items():
+        fill_hole(out[i], out[i - 1], box)
+    if human is not None:
+        for i, boxes in MISPAINT.get(pack, {}).items():
+            unpaint(out[i], human[i], boxes)
+        if recipe == "healer_theo":
+            # The skin recolour also tinted a sparkle.
+            loose = ~split(out[6])[0] & (human[6][..., 3] > SOLID)
+            out[6][loose] = human[6][loose]
+    if recipe in BREATH:
+        out[1] = breathe(out[0], BREATH[recipe])
     joined = [f.copy() for f in out]
+    if recipe in FLOOR_LINE:
+        for f in out:
+            drop_floor_line(f)
     anchor = foot_x(split(out[0])[0])
     moved = []
     for i, f in enumerate(out):
@@ -273,7 +357,7 @@ def main():
     human = {}
     for folder, recipe in packs():
         frames = [load(f"{folder}/combat_{i:02d}.png") for i in range(8)]
-        fixed, moved, lost, joined = repair(frames, recipe, human.get(recipe))
+        fixed, moved, lost, joined = repair(frames, recipe, human.get(recipe), folder.split("/")[-1])
         human.setdefault(recipe, joined)
         for i, f in enumerate(fixed):
             path = f"{folder}/combat_{i:02d}.png"

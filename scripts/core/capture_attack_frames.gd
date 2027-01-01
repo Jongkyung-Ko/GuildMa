@@ -3,6 +3,7 @@ extends SceneTree
 ## Attack frames of every ally pack side by side, drawn with the combat pivot, scale and shader.
 ## The thin line is the actor's foot position: the body should stay over it.
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot4 --path . -s res://scripts/core/capture_attack_frames.gd
+## CAPTURE_IDLE=1 draws idle and walk instead of the attack.
 ## OUT_DIR sets the folder, CAPTURE_TAG the file prefix.
 
 const CHARS := "res://assets/sprites/characters"
@@ -70,7 +71,9 @@ func _page(packs: Array, path: String) -> void:
 		var pivot := SpriteFactory.ally_pivot(job, dir)
 		var size := DRAW_SCALE * SpriteFactory.ally_scale(dir)
 		var shots: Array = [["idle", 0]]
-		for i in range(sf.get_frame_count("attack")):
+		if OS.get_environment("CAPTURE_IDLE") == "1":
+			shots = [["idle", 0], ["idle", 1], ["walk", 0], ["walk", 1], ["walk", 2], ["walk", 3]]
+		for i in range(0 if shots.size() > 1 else sf.get_frame_count("attack")):
 			shots.append(["attack", i])
 		for i in range(shots.size()):
 			var foot := origin + Vector2(84.0 + float(i) * 156.0, cell.y - 8.0)
