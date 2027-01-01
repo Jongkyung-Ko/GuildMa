@@ -615,9 +615,7 @@ func _party_train_block_reason(pid: String) -> String:
 	for mid in ids:
 		if bool(GameState.get_member_by_id(str(mid)).get("injured", false)):
 			return tr("FACILITY_HAS_INJURED_MEMBERS")
-	if GameState.is_party_training_capped(pid):
-		return tr("COMMON_TRAINING_CAPPED")
-	return ""
+	return GameState.training_block_reason(pid)
 
 
 func _build_training() -> void:

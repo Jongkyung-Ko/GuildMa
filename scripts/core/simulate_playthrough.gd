@@ -355,9 +355,7 @@ func _delegate() -> void:
 		return
 	for pid in idle:
 		await _tap(3)
-		if _avg(_party(pid)) < train_goal:
-			gs.set_party_duty(pid, "train", "training")
-		else:
+		if _avg(_party(pid)) >= train_goal or not gs.set_party_duty(pid, "train", "training"):
 			gs.set_party_duty(pid, "mission", "q_ruins")
 		gs.set_party_duty_repeat(pid, true)
 

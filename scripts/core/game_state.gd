@@ -128,7 +128,7 @@ const PARTY_DUTIES := ["hunt", "mission", "dungeon", "train"]
 ## Guild-wide even split. Defend stays a manual assignment.
 const EVEN_DUTY_CYCLE := ["train", "hunt", "mission", "dungeon"]
 const HALL_PARTY_STRIP_MAX := 4
-const DUTY_MINUTES := {"hunt": 360, "mission": 480, "dungeon": 480, "train": 240, "defend": 480}
+const DUTY_MINUTES := {"hunt": 360, "mission": 480, "dungeon": 480, "train": 480, "defend": 480}
 var duty_force_success: int = -1 ## test hook: 1 success, 0 fail, -1 roll
 var _combat_balance: Dictionary = {}
 var has_save: bool = false
@@ -1411,20 +1411,25 @@ func train_member(_member_id: String) -> bool:
 
 
 func training_gold_cost_per_member() -> int:
-	return maxi(1, int(balance.get("train_gold_cost", 150)))
+	return maxi(1, int(balance.get("train_gold_cost", 300)))
 
 
 func training_duration_min() -> int:
-	return maxi(1, int(balance.get("train_duration_min", DUTY_MINUTES.get("train", 240))))
+	return maxi(1, int(balance.get("train_duration_min", DUTY_MINUTES.get("train", 480))))
 
 
 func party_training_cost(party_id: String) -> int:
 	return training_gold_cost_per_member() * get_guild_party(party_id).size()
 
 
-## Highest level training can reach in a village: the average opponent level of the next fight there,
-## which is the next village's guild war, or the castle siege after a region's last village.
+## Highest level training can reach in a village: a share of the next opponents' average level.
 func training_level_cap(village_id: String = "") -> int:
+	var foe := _next_fight_level(village_id)
+	return maxi(1, int(round(float(foe * int(balance.get("train_cap_percent", 70))) / 100.0)))
+
+
+## Average opponent level of the next village's guild war, or of the castle siege after a region's last village.
+func _next_fight_level(village_id: String) -> int:
 	var vid := village_id if village_id != "" else current_village_town_id()
 	var link := get_village_boss_link(vid)
 	var castle := str(link.get("castle_id", ""))
@@ -1452,8 +1457,31 @@ func is_party_training_capped(party_id: String, village_id: String = "") -> bool
 	return not ids.is_empty()
 
 
-func _emit_training_capped(party_id: String) -> void:
-	emit_message("%s: %s" % I18n.a([guild_party_label(party_id), tr("COMMON_TRAINING_CAPPED")]), true)
+## The training ground holds one party at a time. "" when it is free.
+func party_in_training() -> String:
+	_ensure_guild_parties()
+	for party in guild_party_list:
+		if typeof(party) == TYPE_DICTIONARY and is_party_training(str(party.get("id", ""))):
+			return str(party.get("id", ""))
+	return ""
+
+
+## Why the training ground cannot take this party now. "" when it can.
+func training_block_reason(party_id: String, village_id: String = "") -> String:
+	var pid := resolve_party_id(party_id)
+	if is_party_training_capped(pid, village_id):
+		return tr("COMMON_TRAINING_CAPPED")
+	var user := party_in_training()
+	if user != "" and user != pid:
+		return tr("COMMON_TRAINING_BUSY") % I18n.a(guild_party_label(user))
+	return ""
+
+
+func _refuse_training(party_id: String, village_id: String = "") -> bool:
+	var reason := training_block_reason(party_id, village_id)
+	if reason != "":
+		emit_message("%s: %s" % I18n.a([guild_party_label(party_id), reason]), true)
+	return reason != ""
 
 
 func is_party_training(party_id: String) -> bool:
@@ -1525,8 +1553,7 @@ func start_party_training(party_id: String) -> bool:
 	if _party_has_injured(ids):
 		emit_message(tr("GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT"), true)
 		return false
-	if is_party_training_capped(pid):
-		_emit_training_capped(pid)
+	if _refuse_training(pid):
 		return false
 	var cost := party_training_cost(pid)
 	if not spend_gold(cost):
@@ -3814,8 +3841,7 @@ func set_party_duty(party_id: String, duty: String, target: String = "", village
 		emit_message(tr("GAME_UNKNOWN_DUTY"), true)
 		return false
 	var vid := village_id if village_id != "" else current_village_town_id()
-	if duty == "train" and is_party_training_capped(pid, vid):
-		_emit_training_capped(pid)
+	if duty == "train" and _refuse_training(pid, vid):
 		return false
 	if duty == "mission":
 		if target == "" or get_active_quest(target, vid).is_empty():
@@ -3895,10 +3921,12 @@ func _continue_party_duty_if_repeating(party: Dictionary) -> void:
 		_stop_party_duty_repeat(party, tr("GAME_INJURED_MEMBERS_NEED_TREATMENT_AT_THE"))
 		save_game()
 		return
-	if str(party.get("duty", "")) == "train" and is_party_training_capped(str(party.get("id", "")), str(party.get("duty_village", ""))):
-		_stop_party_duty_repeat(party, tr("COMMON_TRAINING_CAPPED"))
-		save_game()
-		return
+	if str(party.get("duty", "")) == "train":
+		var blocked := training_block_reason(str(party.get("id", "")), str(party.get("duty_village", "")))
+		if blocked != "":
+			_stop_party_duty_repeat(party, blocked)
+			save_game()
+			return
 	party["duty_status"] = "idle"
 	party["duty_left_min"] = 0
 	if start_party_duty(str(party.get("id", ""))):
@@ -3953,19 +3981,23 @@ func distribute_party_duties_evenly() -> bool:
 	if eligible.is_empty():
 		emit_message(tr("GAME_NO_DELEGATED_PARTY_TO_SHARE_DUTIES"), true)
 		return false
+	## The weakest party chooses first, so it gets the training ground if that is free and still helps.
+	eligible.sort_custom(func(a, b):
+		var gap := _party_avg_level(get_guild_party(a)) - _party_avg_level(get_guild_party(b))
+		return gap < 0.0 if gap != 0.0 else str(a).naturalnocasecmp_to(str(b)) < 0)
+	var weakest := str(eligible[0])
+	var trains := party_in_training() == "" and gold >= party_training_cost(weakest) \
+		and _party_avg_level(get_guild_party(weakest)) < float(training_level_cap(vid))
+	duties.erase("train")
 	var started := 0
-	var turn := 0
 	_duty_batch = true
 	for i in eligible.size():
 		var pid := str(eligible[i])
-		var duty := str(duties[turn % duties.size()])
-		turn += 1
-		if duty == "train" and is_party_training_capped(pid, vid):
-			## Nothing left to train here: take the next duty in the cycle.
-			if duties.size() == 1:
+		var duty := "train"
+		if i > 0 or not trains:
+			if duties.is_empty():
 				continue
-			duty = str(duties[turn % duties.size()])
-			turn += 1
+			duty = str(duties[(i - int(trains)) % duties.size()])
 		var target := ""
 		match duty:
 			"hunt":
@@ -4011,6 +4043,47 @@ func party_duty_gold(party_id: String, duty: String) -> int:
 	return party_training_cost(party_id) if duty == "train" else 0
 
 
+## Everything a delegated party could do next in this village:
+## [{duty, target, label, block}], where block says why it cannot start now.
+func party_duty_choices(party_id: String) -> Array:
+	var vid := current_village_town_id()
+	var link := get_village_boss_link(vid)
+	var rows: Array = []
+	for duty in PARTY_DUTIES:
+		if duty == "mission":
+			for quest in mission_duty_choices(vid):
+				rows.append({"duty": duty, "target": str(quest.get("id", ""))})
+			continue
+		var target := "training" if duty == "train" else str(link.get("%s_id" % duty, ""))
+		if target != "":
+			rows.append({"duty": duty, "target": target})
+	for row in rows:
+		var bits: Array = [duty_label(row.duty), duty_target_label({"duty": row.duty, "duty_target": row.target, "duty_village": vid}),
+			_format_game_minutes(party_duty_minutes(row.duty))]
+		var cost := party_duty_gold(party_id, row.duty)
+		if cost > 0:
+			bits.append(tr("DUTY_GOLD") % str(cost))
+		row["label"] = I18n.join(" · ", PackedStringArray(bits))
+		row["block"] = party_duty_block_reason(party_id, row.duty, vid)
+	return rows
+
+
+## Why a delegated party cannot start this duty now. "" when it can.
+func party_duty_block_reason(party_id: String, duty: String, village_id: String = "") -> String:
+	var ids := get_guild_party(party_id)
+	if ids.size() < PARTY_DUTY_MIN:
+		return tr("GAME_A_DELEGATED_DUTY_NEEDS_AT_LEAST") % PARTY_DUTY_MIN
+	if _party_has_injured(ids):
+		return tr("GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT_2")
+	if is_mine_party(party_id):
+		return tr("GAME_A_PARTY_AT_THE_MINE_CANT")
+	if duty != "train":
+		return ""
+	if gold < party_duty_gold(party_id, duty):
+		return tr("GAME_NOT_ENOUGH_GOLD")
+	return training_block_reason(party_id, village_id)
+
+
 func start_party_duty(party_id: String) -> bool:
 	_ensure_guild_parties()
 	var pid := resolve_party_id(party_id)
@@ -4041,8 +4114,7 @@ func start_party_duty(party_id: String) -> bool:
 			emit_message(tr("GAME_A_PARTY_WITH_INJURED_MEMBERS_CANT_2"), true)
 			return false
 	if duty == "train":
-		if is_party_training_capped(pid, str(party.get("duty_village", ""))):
-			_emit_training_capped(pid)
+		if _refuse_training(pid, str(party.get("duty_village", ""))):
 			return false
 		var cost := party_duty_gold(pid, duty)
 		if not spend_gold(cost):

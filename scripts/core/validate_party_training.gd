@@ -51,7 +51,7 @@ func _set_levels(gs: Node, ids: Array, level: int) -> void:
 
 
 func _check_caps(gs: Node) -> void:
-	for row in [["elderwood", 15], ["moonshadow", 27], ["mistfall", 35], ["frostheim", 54], ["gravehall", 71], ["abyssgate", 99]]:
+	for row in [["elderwood", 11], ["moonshadow", 19], ["mistfall", 25], ["frostheim", 38], ["gravehall", 50], ["abyssgate", 69]]:
 		var cap := int(gs.call("training_level_cap", row[0]))
 		_check(cap == row[1], "%s training cap Lv.%d (got %d)" % [row[0], row[1], cap])
 
@@ -67,22 +67,32 @@ func _check_capped_parties(gs: Node) -> void:
 		_fail("need two delegated parties")
 		return
 	var a: Array = gs.call("get_guild_party", pids[0])
-	_set_levels(gs, a, 15)
+	_set_levels(gs, a, 11)
 	var gold: int = int(gs.get("gold"))
 	_check(not gs.call("start_party_training", pids[0]) and not gs.call("set_party_duty", pids[0], "train", "training")
 		and int(gs.get("gold")) == gold, "a party at the cap cannot train and is not charged")
 	_check(gs.call("start_party_training", pids[1]), "another party still trains")
+	_check(gs.call("training_duration_min") == 480, "training takes 8 hours")
+
+	## The training ground holds one party at a time.
+	_set_levels(gs, a, 1)
+	gold = int(gs.get("gold"))
+	_check(not gs.call("start_party_training", pids[0]) and not gs.call("set_party_duty", pids[0], "train", "training")
+		and int(gs.get("gold")) == gold, "a second party waits for the training ground and is not charged")
+	gs.call("advance_game_minutes", 480)
+	_check(gs.call("party_in_training") == "", "the training ground is free again")
+	_set_levels(gs, a, 11)
 
 	## One member below the cap: the party trains, only that member gains, and stops at the cap.
 	var low: Dictionary = gs.call("get_member_by_id", str(a[0]))
-	low["level"] = 14
-	low["exp"] = 300
+	low["level"] = 10
+	low["exp"] = 200
 	_check(gs.call("set_party_duty", pids[0], "train", "training") and gs.call("set_party_duty_repeat", pids[0], true), "a mixed party still trains")
 	gs.call("advance_game_minutes", int(gs.call("training_duration_min")))
-	var done := int(low.get("level", 0)) == 15 and int(low.get("exp", -1)) == 0
+	var done := int(low.get("level", 0)) == 11 and int(low.get("exp", -1)) == 0
 	for id in a.slice(1):
 		var m: Dictionary = gs.call("get_member_by_id", str(id))
-		done = done and int(m.get("level", 0)) == 15 and int(m.get("exp", -1)) == 0
+		done = done and int(m.get("level", 0)) == 11 and int(m.get("exp", -1)) == 0
 	_check(done, "training stops exactly at the cap and capped members gain nothing")
 	var party: Dictionary = gs.call("_party_by_id", pids[0])
 	_check(not bool(party.get("duty_repeat", true)) and str(party.get("duty_status", "")) == "done", "repeat ends once everyone is at the cap")
@@ -90,6 +100,37 @@ func _check_capped_parties(gs: Node) -> void:
 	gs.call("distribute_party_duties_evenly")
 	_check(str(party.get("duty", "")) in ["hunt", "mission", "dungeon"] and str(party.get("duty_status", "")) == "running",
 		"even sharing gives a capped party another duty")
+	_check_even_sharing(gs)
+
+
+## The weakest party gets the training ground. Parties at the cap never do.
+func _check_even_sharing(gs: Node) -> void:
+	for case in [[[9, 4, 7], 1], [[11, 12, 10], 2], [[11, 12, 13], -1]]:
+		gs.call("new_game")
+		gs.set("gold", 99999)
+		var pool: Array = []
+		for i in 30:
+			var copy: Dictionary = (gs.call("get_member_by_id", "m_tank") as Dictionary).duplicate(true)
+			copy["id"] = "x%d" % i
+			pool.append(copy)
+		gs.get("members").append_array(pool)
+		gs.call("auto_form_all_parties", false)
+		var pids: Array = []
+		for p in gs.call("list_guild_party_ids"):
+			if str(p) == str(gs.get("expedition_party_id")) or (gs.call("get_guild_party", str(p)) as Array).size() < 4:
+				continue
+			_set_levels(gs, gs.call("get_guild_party", str(p)), case[0][pids.size()] if pids.size() < 3 else 30)
+			pids.append(str(p))
+		gs.call("distribute_party_duties_evenly")
+		var training: Array = []
+		var idle := 0
+		for p in pids:
+			var party: Dictionary = gs.call("_party_by_id", p)
+			if str(party.get("duty", "")) == "train":
+				training.append(p)
+			idle += int(str(party.get("duty_status", "")) != "running")
+		var want: Array = [] if case[1] < 0 else [pids[case[1]]]
+		_check(pids.size() >= 3 and training == want and idle == 0, "levels %s: training %s, %d idle" % [case[0], training, idle])
 
 
 func _run() -> void:
@@ -116,7 +157,7 @@ func _run() -> void:
 	var ids: Array = gs.call("get_guild_party", pid)
 	var cost: int = int(gs.call("party_training_cost", pid))
 	var expect_cost: int = int(gs.call("training_gold_cost_per_member")) * ids.size()
-	if cost != expect_cost or cost != 150 * ids.size() or int(gs.call("party_duty_gold", pid, "train")) != cost or ids.is_empty():
+	if cost != expect_cost or cost != 300 * ids.size() or int(gs.call("party_duty_gold", pid, "train")) != cost or ids.is_empty():
 		_fail("party cost %d expected %d for %d members" % [cost, expect_cost, ids.size()])
 	else:
 		_pass("party training cost is %d G" % cost)
