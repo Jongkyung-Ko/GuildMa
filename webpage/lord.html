@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guild Master — 군주 스킬 트리</title>
-  <meta name="description" content="Guild Master 군주 스킬 트리 설계 초안. 패시브 오라, 순간 폭발 액티브, 궁극기, 공격기를 스킬 포인트로 직접 찍어 보세요.">
+  <meta name="description" content="Guild Master 군주 스킬 트리 설계 초안. 공격·방어·지휘·회복 계보를 따라 스킬 포인트로 직접 찍어 보세요.">
   <meta name="theme-color" content="#10121b">
   <script src="js/fallback.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,7 +43,7 @@
     <div>
       <p class="eyebrow">GUILD MASTER</p>
       <h1>군주 스킬 트리 <span class="draft">설계 초안</span></h1>
-      <p class="pitch">군주는 혼자 강한 캐릭터가 아니라 판을 뒤집는 지휘관입니다. 패시브 오라, 순간 폭발 액티브, 궁극기, 공격기 네 갈래로 파티를 이끕니다.</p>
+      <p class="pitch">군주는 혼자 강한 캐릭터가 아니라 판을 뒤집는 지휘관입니다. 스킬은 공격·방어·지휘·회복 네 계보로 이어지며, 같은 계보의 앞 스킬을 배우고 필요한 군주 레벨(Lv20 · Lv50 · Lv70 · Lv100)에 도달하면 다음 스킬을 배울 수 있습니다.</p>
       <p class="lord-draft-note">이 페이지는 설계 초안입니다. 스킬 구성은 논의된 내용이고, 단계별 수치 일부는 임시로 정한 값입니다.</p>
     </div>
   </div>
@@ -69,7 +69,7 @@
     </div>
     <label class="lord-command"><input type="checkbox" id="cmd-toggle"> <span>커맨드 사용 중</span></label>
     <button type="button" class="lord-reset" id="reset">초기화 · 마석 10</button>
-    <p class="lord-help">스킬 아이콘을 클릭하면 옆에 설명 창이 열립니다. 창의 + 버튼으로 1단계를 투자하고 − 버튼으로 되돌립니다. 투자한 스킬은 초록 고리로 활성화되고, 이어진 다음 스킬로 가는 선이 빛납니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.</p>
+    <p class="lord-help">스킬 아이콘을 클릭하면 옆에 설명 창이 열립니다. 창의 + 버튼으로 1단계를 투자하고 − 버튼으로 되돌립니다. 각 줄은 하나의 계보이고, 왼쪽에서 오른쪽으로 이어집니다. 앞 스킬을 1단계 이상 배우고 그 칸의 최소 군주 레벨에 도달해야 다음 스킬을 배울 수 있으며, 아직 열리지 않은 스킬은 흐리게 표시됩니다. 투자한 스킬은 초록 고리로 활성화되고, 이어진 다음 스킬로 가는 선이 빛납니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.</p>
   </div>
 </div>
 

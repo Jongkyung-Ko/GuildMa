@@ -1,32 +1,41 @@
-/* Lord skill tree design draft: classic RPG icon-node tree with SVG connectors. */
+/* Lord skill tree design draft: lineage lines (계보) laid out left to right, columns are minimum lord levels. */
 (() => {
   "use strict";
 
-  const MAX_LEVEL = 60;
-  const SPEC_LEVEL = 20;
+  const MAX_LEVEL = 100;
   const SPEC_MAX = 5;
   const RESET_STONES = 10; // draft placeholder cost
+  const COLS = [20, 50, 70, 100]; // minimum lord level of each column
 
+  // parent: previous node in the same lineage ("spec-<key>" for a specialization). min: minimum lord level.
   const SKILLS = {
-    banner:  { branch: "aura", max: 3, icon: "flag", name: "용기의 깃발", desc: "파티 공격력을 올리는 공격 오라" },
-    bond:    { branch: "aura", max: 3, icon: "bond", name: "결속", desc: "파티가 받는 피해를 줄이는 방어 오라" },
-    veteran: { branch: "aura", max: 3, icon: "star", name: "노련한 지휘", desc: "레벨이 낮은 길드원의 능력치를 보정", parent: "banner" },
-    iron:    { branch: "aura", max: 3, icon: "shield", name: "철벽 오라", desc: "파티 방어력을 올리는 방어 오라", parent: "bond" },
-    majesty: { branch: "aura", max: 3, icon: "crown", name: "왕의 위엄", desc: "적의 공격력을 낮춤", needSpec: true },
-    command: { branch: "aura", max: 3, icon: "hourglass", name: "전장 장악", desc: "커맨드 재사용 대기 시간을 줄임", needSpec: true },
-    shout:   { branch: "burst", max: 3, icon: "horn", name: "승리의 함성", desc: "잠깐 무적이 되고 공격력이 오름", needAura: true },
-    song:    { branch: "burst", max: 3, icon: "harp", name: "격려의 노래", desc: "아군 전원의 HP를 회복", needAura: true },
-    hero:    { branch: "ult", max: 4, icon: "phoenix", name: "용사의 귀환", desc: "전쟁 중 쓰러진 길드원을 부활", needBurst: true },
-    last:    { branch: "ult", max: 1, icon: "seal", name: "최후의 명령", desc: "군주가 쓰러지면 한 번 반드시 부활하고, 주변의 쓰러진 동료도 함께 부활", parent: "hero" },
-    thunder: { branch: "attack", max: 5, icon: "lightning", name: "멸망의 낙뢰", desc: "칼을 휘두른 방향으로 낙뢰가 떨어져 범위 피해와 상태 이상을 줌. 군주는 위험 지역에 들어가지 않아도 됨" }
+    banner:  { max: 3, icon: "flag", name: "용기의 깃발", desc: "파티 공격력을 올리는 공격 오라", min: 20 },
+    bond:    { max: 3, icon: "bond", name: "결속", desc: "파티가 받는 피해를 줄이는 방어 오라", min: 20 },
+    veteran: { max: 3, icon: "star", name: "노련한 지휘", desc: "레벨이 낮은 길드원의 능력치를 보정", min: 20 },
+    iron:    { max: 3, icon: "shield", name: "철벽 오라", desc: "파티 방어력을 올리는 방어 오라", min: 50, parent: "bond" },
+    shout:   { max: 3, icon: "horn", name: "승리의 함성", desc: "잠깐 무적이 되고 공격력이 오름", min: 70, parent: "spec-attack" },
+    command: { max: 3, icon: "hourglass", name: "전장 장악", desc: "커맨드 재사용 대기 시간을 줄임", min: 70, parent: "spec-balanced" },
+    majesty: { max: 3, icon: "crown", name: "왕의 위엄", desc: "적의 공격력을 낮춤", min: 100, parent: "spec-defense" },
+    song:    { max: 3, icon: "harp", name: "격려의 노래", desc: "아군 전원의 HP를 회복", min: 50 },
+    thunder: { max: 5, icon: "lightning", name: "멸망의 낙뢰", desc: "칼을 휘두른 방향의 범위에 낙뢰가 떨어져, 군주 공격력의 60%에 해당하는 범위 피해를 줍니다(단계마다 +20%, 커맨드 사용 중 2배).", min: 100, parent: "shout" },
+    last:    { max: 1, icon: "seal", name: "최후의 명령", desc: "군주가 쓰러지면 한 번 반드시 부활하고, 주변의 쓰러진 동료도 함께 부활", min: 100, parent: "command" },
+    hero:    { max: 4, icon: "phoenix", name: "용사의 귀환", desc: "전쟁 중 쓰러진 길드원을 부활", min: 100, parent: "song" }
   };
   const SPECS = {
-    balanced: { name: "균형 오라", atk: 50, def: 50, icon: "scales" },
-    attack:   { name: "공격 특화", atk: 70, def: 30, icon: "swords" },
-    defense:  { name: "방어 특화", atk: 30, def: 70, icon: "tower" }
+    attack:   { name: "공격 특화", atk: 70, def: 30, icon: "swords", min: 50, parent: "banner" },
+    balanced: { name: "균형 오라", atk: 50, def: 50, icon: "scales", min: 50, parent: "veteran" },
+    defense:  { name: "방어 특화", atk: 30, def: 70, icon: "tower", min: 70, parent: "iron" }
   };
+  const THUNDER_DEBUFF = "디버프: 맞은 적과 주변 적에게 적용 · 종류 미정 (임시: 둔화, 3단계부터 감전)";
+  // Rows = lineages, columns = minimum-level tiers (null = empty cell).
+  const LINES = [
+    { name: "공격 계보", cells: ["banner", "spec-attack", "shout", "thunder"] },
+    { name: "방어 계보", cells: ["bond", "iron", "spec-defense", "majesty"] },
+    { name: "지휘 계보", cells: ["veteran", "spec-balanced", "command", "last"] },
+    { name: "회복 계보", cells: [null, "song", null, "hero"] }
+  ];
   const IDS = Object.keys(SKILLS);
-  const auraIds = IDS.filter(id => SKILLS[id].branch === "aura");
+  const auraIds = ["banner", "bond", "veteran", "iron", "majesty", "command"];
 
   // Drawn emblems (24x24 viewBox), no emoji.
   const EMBLEMS = {
@@ -51,20 +60,27 @@
   let st = fresh();
 
   const t = s => (window.GuildI18n ? window.GuildI18n.translate(s) : s);
+  const isSpec = key => key.startsWith("spec-");
+  const info = key => (isSpec(key) ? SPECS[key.slice(5)] : SKILLS[key]);
+  const rankOf = key => (isSpec(key) ? (st.spec === key.slice(5) ? st.specRank : 0) : st.ranks[key]);
+  const nameOf = key => t(info(key).name);
   const auraRanks = () => auraIds.reduce((n, id) => n + st.ranks[id], 0);
   const auraLevel = () => auraRanks() + st.specRank;
   const spent = () => IDS.reduce((n, id) => n + st.ranks[id], 0) + st.specRank;
   const total = () => st.level - 1; // one point per level-up
   const left = () => total() - spent();
+  const lvText = n => t("Lv{n}").replace("{n}", n);
 
-  function lockReason(id) {
-    const s = SKILLS[id];
-    if (s.parent && st.ranks[s.parent] < 1) return t("{skill} 1단계 필요").replace("{skill}", t(SKILLS[s.parent].name));
-    if (s.needAura && auraRanks() < 1) return t("패시브 오라 1단계 필요");
-    if (s.needBurst && st.ranks.shout + st.ranks.song < 1) return t("순간 폭발 액티브 1단계 필요");
-    if (s.needSpec && st.specRank < 1) return t("오라 특화 1단계 필요");
-    return "";
+  // Unmet requirements: minimum lord level, previous skill in the lineage, exclusive specialization.
+  function lockReasons(key) {
+    const s = info(key), out = [];
+    if (st.level < s.min) out.push(t("군주 레벨 {lv} 필요").replace("{lv}", s.min));
+    if (s.parent && rankOf(s.parent) < 1) out.push(t("선행 스킬 {skill} 1단계 필요").replace("{skill}", nameOf(s.parent)));
+    if (isSpec(key) && st.spec && st.spec !== key.slice(5) && st.specRank > 0)
+      out.push(t("특화는 하나만 선택할 수 있습니다. 바꾸려면 먼저 {skill} 단계를 모두 되돌리세요.").replace("{skill}", t(SPECS[st.spec].name)));
+    return out;
   }
+  const lockReason = key => lockReasons(key).join(" · ");
 
   function invest(id) {
     const lock = lockReason(id);
@@ -76,20 +92,14 @@
     render();
   }
 
-  const children = id => IDS.filter(d => SKILLS[d].parent === id);
+  const children = key => [...IDS, ...Object.keys(SPECS).map(k => "spec-" + k)].filter(d => info(d).parent === key);
 
-  function refundBlock(id) {
-    if (st.ranks[id] < 1) return t("되돌릴 단계가 없습니다.");
-    if (st.ranks[id] === 1) {
-      for (const d of children(id)) {
-        if (st.ranks[d] > 0) return t("{skill}의 선행 스킬이라 먼저 되돌려야 합니다.").replace("{skill}", t(SKILLS[d].name));
+  function refundBlock(key) {
+    if (rankOf(key) < 1) return t("되돌릴 단계가 없습니다.");
+    if (rankOf(key) === 1) {
+      for (const d of children(key)) {
+        if (rankOf(d) > 0) return t("{skill}의 선행 스킬이라 먼저 되돌려야 합니다.").replace("{skill}", nameOf(d));
       }
-      if (SKILLS[id].branch === "aura" && auraRanks() === 1) {
-        if (st.ranks.shout + st.ranks.song > 0) return t("순간 폭발 액티브가 오라를 필요로 해서 먼저 되돌려야 합니다.");
-        if (st.specRank > 0) return t("오라 특화가 오라를 필요로 해서 먼저 되돌려야 합니다.");
-      }
-      if (SKILLS[id].branch === "burst" && st.ranks.shout + st.ranks.song === 1 && st.ranks.hero > 0)
-        return t("{skill}의 선행 스킬이라 먼저 되돌려야 합니다.").replace("{skill}", t(SKILLS.hero.name));
     }
     return "";
   }
@@ -102,14 +112,8 @@
     render();
   }
 
-  function specLock() {
-    if (st.level < SPEC_LEVEL) return t("군주 레벨 20부터 선택 가능");
-    if (auraRanks() < 1) return t("패시브 오라 1단계 필요");
-    return "";
-  }
-
   function chooseSpec(key) {
-    const why = specLock();
+    const why = lockReason("spec-" + key);
     if (why) return msg(why);
     if (st.spec && st.spec !== key && st.specRank > 0) return msg(t("특화를 바꾸려면 먼저 특화 단계를 모두 되돌리세요."));
     if (st.spec === key) {
@@ -124,8 +128,8 @@
   }
 
   function refundSpec(key) {
-    if (st.spec !== key || st.specRank < 1) return msg(t("되돌릴 단계가 없습니다."));
-    if (st.specRank === 1 && st.ranks.majesty + st.ranks.command > 0) return msg(t("후반 오라가 특화를 필요로 해서 먼저 되돌려야 합니다."));
+    const why = refundBlock("spec-" + key);
+    if (why) return msg(why);
     st.specRank--;
     if (st.specRank === 0) st.spec = null;
     msg("");
@@ -134,10 +138,11 @@
 
   function setLevel(lv) {
     lv = Math.max(1, Math.min(MAX_LEVEL, lv));
-    if (lv < SPEC_LEVEL && st.specRank > 0) return msg(t("레벨 20 아래로 내리려면 먼저 오라 특화를 되돌리세요."));
     if (lv - 1 < spent()) return msg(t("레벨을 내리려면 먼저 스킬 단계를 되돌리세요."));
+    const all = [...IDS, ...Object.keys(SPECS).map(k => "spec-" + k)];
+    const blocked = all.find(k => rankOf(k) > 0 && info(k).min > lv);
+    if (blocked) return msg(t("레벨을 내리려면 먼저 {skill} 단계를 되돌리세요.").replace("{skill}", nameOf(blocked)));
     st.level = lv;
-    if (lv < SPEC_LEVEL) st.spec = null;
     msg("");
     render();
   }
@@ -174,8 +179,7 @@
       case "thunder": {
         let dmg = 60 + 20 * (n - 1);
         if (st.cmd) dmg *= 2;
-        const status = n >= 3 ? t("감전") : t("둔화");
-        return t("범위 피해 공격력의 {v}% · {s}").replace("{v}", dmg).replace("{s}", status) + (st.cmd ? " · " + t("커맨드 2배") : "");
+        return t("범위 피해 군주 공격력의 {v}%").replace("{v}", dmg) + (st.cmd ? " · " + t("커맨드 2배") : "");
       }
     }
     return "";
@@ -225,56 +229,24 @@
     node.addEventListener("contextmenu", ev => { ev.preventDefault(); onRefund(); });
   }
 
-  function sideHtml(lines, side) {
-    return '<div class="sk-side ' + side + '">' + lines.map(l =>
-      '<span class="sk-line' + (l.next ? " next" : "") + (l.max ? " max" : "") + '">' +
-      (l.label ? '<b>' + l.label + "</b> " : "") + "<span></span></span>").join("") + "</div>";
-  }
-  function fillSide(node, lines) {
-    node.querySelectorAll(".sk-line > span").forEach((s, i) => { s.textContent = lines[i].text; });
-  }
-
-  function skillNode(id, x, y) {
-    const s = SKILLS[id];
-    const r = st.ranks[id];
-    const lock = lockReason(id);
+  function nodeEl(key) {
+    const spec = isSpec(key);
+    const s = info(key);
+    const r = rankOf(key);
+    const max = spec ? SPEC_MAX : s.max;
+    const lock = lockReason(key);
     const n = document.createElement("div");
-    n.className = "sk" + (lock ? " locked" : "") + (r ? " active" : "") + (r >= s.max ? " maxed" : "") + (panelKey === id ? " selected" : "");
-    n.style.left = x + "%";
-    n.style.top = y + "px";
-    n.dataset.id = id;
-    n.dataset.node = id;
+    n.className = "sk" + (spec ? " spec" : "") + (lock ? " locked" : "") + (r ? " active" : "") + (r >= max ? " maxed" : "") + (panelKey === key ? " selected" : "");
+    n.dataset.node = key;
+    if (spec) n.dataset.spec = key.slice(5); else n.dataset.id = key;
     n.innerHTML =
-      '<div class="sk-orb"><span class="sk-emblem">' + emblem(s.icon) + "</span>" +
-      "</div>" +
-      '<span class="sk-badge">' + r + "/" + s.max + "</span>" +
+      '<div class="sk-orb"><span class="sk-emblem">' + emblem(s.icon) + "</span></div>" +
+      '<span class="sk-badge">' + r + "/" + max + "</span>" +
       '<div class="sk-name"></div>';
     n.querySelector(".sk-name").textContent = t(s.name);
     n.setAttribute("aria-disabled", lock ? "true" : "false");
-    n.setAttribute("aria-label", t(s.name) + " " + r + "/" + s.max);
-    bindActivate(n, id, () => refund(id));
-    return n;
-  }
-
-  function specNode(key, x, y) {
-    const sp = SPECS[key];
-    const lock = specLock();
-    const r = st.spec === key ? st.specRank : 0;
-    const n = document.createElement("div");
-    n.className = "sk spec" + (lock ? " locked" : "") + (r ? " active" : "") + (r >= SPEC_MAX ? " maxed" : "") + (panelKey === "spec-" + key ? " selected" : "");
-    n.style.left = x + "%";
-    n.style.top = y + "px";
-    n.dataset.spec = key;
-    n.dataset.node = "spec-" + key;
-    n.innerHTML =
-      '<div class="sk-orb"><span class="sk-emblem">' + emblem(sp.icon) + "</span>" +
-      "</div>" +
-      '<span class="sk-badge">' + r + "/" + SPEC_MAX + "</span>" +
-      '<div class="sk-name"></div>';
-    n.querySelector(".sk-name").textContent = t(sp.name);
-    n.setAttribute("aria-disabled", lock ? "true" : "false");
-    n.setAttribute("aria-label", t(sp.name) + " " + r + "/" + SPEC_MAX);
-    bindActivate(n, "spec-" + key, () => refundSpec(key));
+    n.setAttribute("aria-label", t(s.name) + " " + r + "/" + max);
+    bindActivate(n, key, spec ? () => refundSpec(key.slice(5)) : () => refund(key));
     return n;
   }
 
@@ -286,10 +258,7 @@
   panel.hidden = true;
   document.body.appendChild(panel);
 
-  function openPanel(key) {
-    panelKey = key;
-    render();
-  }
+  function openPanel(key) { panelKey = key; render(); }
   function closePanel() {
     if (!panelKey) return;
     panelKey = null;
@@ -298,42 +267,49 @@
   }
 
   function panelContent() {
-    const isSpec = panelKey.startsWith("spec-");
-    let name, icon, desc, rank, max, lines, lock, plus, minus, ratio = "";
-    if (isSpec) {
+    const spec = isSpec(panelKey);
+    const s = info(panelKey);
+    let name, icon, desc, rank, max, lines, plus, minus, ratio = "";
+    if (spec) {
       const key = panelKey.slice(5);
-      const sp = SPECS[key];
-      name = t(sp.name); icon = sp.icon;
-      ratio = t("공격 {a} : 방어 {d}").replace("{a}", sp.atk).replace("{d}", sp.def);
+      name = t(s.name); icon = s.icon;
+      ratio = t("공격 {a} : 방어 {d}").replace("{a}", s.atk).replace("{d}", s.def);
       desc = t("특화를 고른 뒤 단계를 올리면 그 비율의 최대치에 가까워집니다.");
-      rank = st.spec === key ? st.specRank : 0; max = SPEC_MAX;
-      lines = specLines(key); lock = specLock();
+      rank = rankOf(panelKey); max = SPEC_MAX;
+      lines = specLines(key);
       plus = () => chooseSpec(key); minus = () => refundSpec(key);
     } else {
-      const id = panelKey, s = SKILLS[id];
+      const id = panelKey;
       name = t(s.name); icon = s.icon; desc = t(s.desc);
       rank = st.ranks[id]; max = s.max;
-      lines = sideLines(id); lock = lockReason(id);
+      lines = sideLines(id);
       plus = () => invest(id); minus = () => refund(id);
     }
+    const locks = lockReasons(panelKey);
+    // Requirements are always listed: minimum lord level and the previous skill in the lineage.
+    const reqs = ['<span class="sk-req' + (st.level < s.min ? " unmet" : "") + '"><b>' + t("필요 레벨") + "</b> " + lvText(s.min) + "</span>"];
+    if (s.parent) reqs.push('<span class="sk-req' + (rankOf(s.parent) < 1 ? " unmet" : "") + '"><b>' + t("선행 스킬") + "</b> " + nameOf(s.parent) + " · " + t("1단계") + "</span>");
     panel.innerHTML =
       '<button type="button" class="sk-panel-close" aria-label="' + t("닫기") + '">✕</button>' +
       '<div class="sk-panel-head"><span class="sk-panel-icon">' + emblem(icon) + '</span><div><div class="sk-panel-name"></div>' +
       (ratio ? '<div class="sk-panel-ratio"></div>' : "") + '<div class="sk-panel-rank">' + t("단계") + " " + rank + "/" + max + "</div></div></div>" +
       '<p class="sk-panel-desc"></p>' +
+      (panelKey === "thunder" ? '<p class="sk-panel-debuff"></p>' : "") +
       '<div class="sk-panel-values">' + lines.map(l => '<span class="sk-line' + (l.next ? " next" : "") + (l.max ? " max" : "") + '">' + (l.label ? "<b>" + l.label + "</b> " : "") + "<span></span></span>").join("") + "</div>" +
-      (lock ? '<p class="sk-panel-lock"></p>' : "") +
+      '<div class="sk-panel-reqs">' + reqs.join("") + "</div>" +
+      (locks.length ? '<p class="sk-panel-lock"></p>' : "") +
       '<div class="sk-panel-actions"><button type="button" class="sk-panel-minus" aria-label="' + t("한 단계 되돌리기") + '">−</button><button type="button" class="sk-panel-plus" aria-label="' + t("한 단계 투자") + '">+</button></div>' +
       '<p class="sk-panel-msg" role="status"></p>';
     panel.querySelector(".sk-panel-name").textContent = name;
     if (ratio) panel.querySelector(".sk-panel-ratio").textContent = ratio;
     panel.querySelector(".sk-panel-desc").textContent = desc;
+    if (panelKey === "thunder") panel.querySelector(".sk-panel-debuff").textContent = t(THUNDER_DEBUFF);
     panel.querySelectorAll(".sk-line > span").forEach((el, i) => { el.textContent = lines[i].text; });
-    if (lock) panel.querySelector(".sk-panel-lock").textContent = lock;
+    if (locks.length) panel.querySelector(".sk-panel-lock").textContent = locks.join(" · ");
     panel.querySelector(".sk-panel-close").addEventListener("click", closePanel);
     panel.querySelector(".sk-panel-plus").addEventListener("click", () => { msg(""); plus(); panelMsg(); });
     panel.querySelector(".sk-panel-minus").addEventListener("click", () => { msg(""); minus(); panelMsg(); });
-    panel.querySelector(".sk-panel-plus").disabled = !!lock || rank >= max || left() < 1;
+    panel.querySelector(".sk-panel-plus").disabled = locks.length > 0 || rank >= max || left() < 1;
     panel.querySelector(".sk-panel-minus").disabled = rank < 1;
   }
 
@@ -349,7 +325,7 @@
     panel.hidden = false;
     const r = node.getBoundingClientRect();
     const pw = panel.offsetWidth, ph = panel.offsetHeight;
-    // Prefer the outer side of the tree so the panel does not cover sibling nodes.
+    // Prefer the side away from the lineage so the panel covers fewer nodes of the same row.
     const board = node.closest(".sk-board").getBoundingClientRect();
     const outerLeft = r.left + r.width / 2 < board.left + board.width / 2 - 4;
     let left = outerLeft ? r.left - 18 - pw : r.right + 18;
@@ -368,23 +344,56 @@
   });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape") closePanel(); });
 
-  function branch(no, title, noteText, height) {
+  const boards = [];
+  function renderTree() {
+    tree.innerHTML = "";
+    boards.length = 0;
     const b = document.createElement("section");
-    b.className = "lord-branch";
-    b.innerHTML = '<div class="lord-branch-head"><p class="eyebrow"></p><h2></h2><p></p></div><div class="sk-board"></div>';
-    b.querySelector(".eyebrow").textContent = no;
-    b.querySelector("h2").textContent = t(title);
-    b.querySelector(".lord-branch-head p:last-child").textContent = t(noteText);
+    b.className = "lord-branch lord-lineage";
+    b.innerHTML = '<div class="lord-branch-head"><p class="eyebrow">01</p><h2></h2><p></p></div><div class="sk-board sk-grid"></div>';
+    b.querySelector("h2").textContent = t("계보별 스킬");
+    b.querySelector(".lord-branch-head p:last-child").textContent = t("같은 계보의 앞 스킬을 배우고 필요한 군주 레벨에 도달하면 다음 스킬이 열립니다.");
     const board = b.querySelector(".sk-board");
-    board.style.height = height + "px";
     const svg = document.createElementNS(SVGNS, "svg");
     svg.setAttribute("class", "sk-links");
     svg.setAttribute("aria-hidden", "true");
     board.appendChild(svg);
-    return { b, board, svg, links: [] };
+    const links = [];
+
+    const corner = document.createElement("div");
+    corner.className = "sk-corner";
+    corner.style.gridColumn = "1"; corner.style.gridRow = "1";
+    board.appendChild(corner);
+    COLS.forEach((lv, c) => {
+      const h = document.createElement("div");
+      h.className = "sk-col" + (st.level >= lv ? " reached" : "");
+      h.style.gridColumn = String(c + 2); h.style.gridRow = "1";
+      h.textContent = lvText(lv);
+      board.appendChild(h);
+    });
+    LINES.forEach((line, row) => {
+      const lab = document.createElement("div");
+      lab.className = "sk-lineage";
+      lab.style.gridColumn = "1"; lab.style.gridRow = String(row + 2);
+      lab.textContent = t(line.name);
+      board.appendChild(lab);
+      let prev = null;
+      line.cells.forEach((key, c) => {
+        const cell = document.createElement("div");
+        cell.className = "sk-cell";
+        cell.style.gridColumn = String(c + 2); cell.style.gridRow = String(row + 2);
+        if (key) cell.appendChild(nodeEl(key));
+        board.appendChild(cell);
+        if (key && prev) links.push({ from: prev, to: key, on: rankOf(prev) > 0 });
+        if (key) prev = key;
+      });
+    });
+    tree.appendChild(b);
+    boards.push({ b, board, svg, links });
+    boards.forEach(drawLinks);
   }
 
-  // links: { from:[names], to:name, on:boolean } drawn after layout, center orb to center orb
+  // Horizontal connectors from the right edge of the parent orb to the left edge of the child orb.
   function drawLinks(br) {
     const svg = br.svg;
     const bb = br.board.getBoundingClientRect();
@@ -393,106 +402,15 @@
     const center = name => {
       const orb = br.board.querySelector('[data-node="' + name + '"] .sk-orb');
       const r = orb.getBoundingClientRect();
-      const node = orb.parentElement.getBoundingClientRect();
-      return { x: r.left + r.width / 2 - bb.left, y: r.top + r.height / 2 - bb.top, rad: r.width / 2, bottom: node.bottom - bb.top + 4 };
+      return { x: r.left + r.width / 2 - bb.left, y: r.top + r.height / 2 - bb.top, rad: r.width / 2 };
     };
     br.links.forEach(l => {
-      const tos = l.to.map(center);
-      const froms = l.from.map(center);
+      const a = center(l.from), c = center(l.to);
       const path = document.createElementNS(SVGNS, "path");
-      let d = "";
-      if (froms.length === 1 && tos.length === 1) {
-        const a = froms[0], c = tos[0];
-        if (Math.abs(a.x - c.x) < 2) d = "M" + a.x + " " + (a.bottom) + " L" + c.x + " " + (c.y - c.rad);
-        else {
-          const my = (a.y + a.rad + c.y - c.rad) / 2;
-          d = "M" + a.x + " " + (a.bottom) + " L" + a.x + " " + my + " L" + c.x + " " + my + " L" + c.x + " " + (c.y - c.rad);
-        }
-      } else if (froms.length > 1) {
-        // several parents merge into one child
-        const c = tos[0];
-        const my = (Math.max(...froms.map(f => f.bottom)) + c.y - c.rad) / 2;
-        froms.forEach(f => { d += "M" + f.x + " " + (f.bottom) + " L" + f.x + " " + my + " L" + c.x + " " + my + " "; });
-        d += "M" + c.x + " " + my + " L" + c.x + " " + (c.y - c.rad);
-      } else {
-        // one parent splits into several children
-        const a = froms[0];
-        const my = (a.bottom + Math.min(...tos.map(c => c.y - c.rad))) / 2;
-        d = "M" + a.x + " " + (a.bottom) + " L" + a.x + " " + my + " ";
-        d += "M" + Math.min(...tos.map(c => c.x)) + " " + my + " L" + Math.max(...tos.map(c => c.x)) + " " + my + " ";
-        tos.forEach(c => { d += "M" + c.x + " " + my + " L" + c.x + " " + (c.y - c.rad) + " "; });
-      }
-      path.setAttribute("d", d);
+      path.setAttribute("d", "M" + (a.x + a.rad + 3) + " " + a.y + " L" + (c.x - c.rad - 3) + " " + c.y);
       path.setAttribute("class", "sk-link" + (l.on ? " on" : ""));
+      path.dataset.from = l.from; path.dataset.to = l.to;
       svg.appendChild(path);
-    });
-  }
-
-  const boards = [];
-  function renderTree() {
-    tree.innerHTML = "";
-    boards.length = 0;
-    const r = st.ranks;
-
-    // 01 Passive auras
-    const aura = branch("01", "패시브 오라", "항상 적용되는 효과. 공격 오라와 방어 오라에 자유롭게 함께 투자할 수 있습니다.", 670);
-    aura.board.append(
-      skillNode("banner", 30, 26),
-      skillNode("bond", 70, 26),
-      skillNode("veteran", 30, 186),
-      skillNode("iron", 70, 186),
-      specNode("balanced", 17, 346),
-      specNode("attack", 50, 346),
-      specNode("defense", 83, 346),
-      skillNode("majesty", 30, 520),
-      skillNode("command", 70, 520)
-    );
-    const tier = (text, y) => { const p = document.createElement("p"); p.className = "sk-tier"; p.style.top = y + "px"; p.textContent = t(text); aura.board.appendChild(p); };
-    tier("초반", 26); tier("중반", 186); tier("군주 레벨 20 · 특화 선택", 346); tier("후반", 520);
-    aura.links = [
-      { from: ["banner"], to: ["veteran"], on: r.banner > 0 },
-      { from: ["bond"], to: ["iron"], on: r.bond > 0 },
-      { from: ["veteran", "iron"], to: ["spec-attack"], on: r.veteran + r.iron > 0 },
-      { from: ["spec-attack"], to: ["majesty", "command"], on: st.specRank > 0 }
-    ];
-    tree.appendChild(aura.b);
-    boards.push(aura);
-
-    // 02 Burst actives
-    const burst = branch("02", "순간 폭발 액티브", "오라가 있어야 쓸 수 있습니다. 오라 레벨이 높을수록 강해집니다.", 160);
-    burst.board.append(skillNode("shout", 30, 26), skillNode("song", 70, 26));
-    tree.appendChild(burst.b);
-    boards.push(burst);
-
-    // 03 Ultimates
-    const ult = branch("03", "궁극기", "전세를 뒤집는 부활 스킬입니다.", 320);
-    ult.board.append(skillNode("hero", 50, 26), skillNode("last", 50, 186));
-    ult.links = [{ from: ["hero"], to: ["last"], on: r.hero > 0 }];
-    tree.appendChild(ult.b);
-    boards.push(ult);
-
-    // 04 Attack skill
-    const atk = branch("04", "공격기", "평소에는 약하지만 커맨드 사용 중에는 2배가 됩니다.", 160);
-    atk.board.append(skillNode("thunder", 50, 26));
-    tree.appendChild(atk.b);
-    boards.push(atk);
-
-    boards.forEach(drawLinks);
-    // horizontal links between the three specialization diamonds
-    boards.forEach(br => {
-      if (br !== aura) return;
-      const bb = br.board.getBoundingClientRect();
-      const c = name => { const o = br.board.querySelector('[data-node="' + name + '"] .sk-orb').getBoundingClientRect(); return { x: o.left + o.width / 2 - bb.left, y: o.top + o.height / 2 - bb.top, rad: o.width / 2 }; };
-      [["spec-balanced", "spec-attack"], ["spec-attack", "spec-defense"]].forEach(([p, q]) => {
-        const a = c(p), b = c(q);
-        const path = document.createElementNS(SVGNS, "path");
-        path.setAttribute("d", "M" + (a.x + a.rad) + " " + a.y + " L" + (b.x - b.rad) + " " + b.y);
-        const lit = st.specRank > 0 && ((st.spec === p.slice(5)) || (st.spec === q.slice(5)));
-        path.setAttribute("class", "sk-link" + (lit ? " on" : ""));
-        br.svg.appendChild(path);
-      });
-      // remove the accidental vertical self link added above
-      br.svg.querySelectorAll(".sk-link").forEach(pth => { if (/^M([\d.]+) [\d.]+ L\1 /.test(pth.getAttribute("d")) && pth.getAttribute("d").split("L").length === 2) pth.remove(); });
     });
   }
 
@@ -520,6 +438,7 @@
     if (!act.length) html += '<p class="lord-none">' + t("아직 찍은 액티브 스킬이 없습니다.") + "</p>";
     act.forEach(id => {
       html += "<h3>" + t(SKILLS[id].name) + " " + r[id] + "/" + SKILLS[id].max + "</h3><p class=\"lord-none\">" + nodeValue(id) + "</p>";
+      if (id === "thunder") html += '<p class="lord-none sk-debuff">' + t(THUNDER_DEBUFF) + "</p>";
     });
     box.innerHTML = html;
   }

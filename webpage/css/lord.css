@@ -172,3 +172,22 @@ body.lord .sk-panel-values .sk-line b { font-size:13px; color:#b3cdee; }
 body.lord .lord-summary dd.off { color:#aaa596; }
 
 body.lord .lang-switch, body.lord .lang-switch button, body.lord .lang-switch span { font-size:13px; }
+
+/* Lineage layout: rows = lineages, columns = minimum lord level tiers, connected left to right. */
+.lord-lineage .sk-grid { display:grid; grid-template-columns:minmax(84px, 120px) repeat(4, minmax(0, 1fr)); grid-template-rows:auto repeat(4, 150px); position:relative; }
+.lord-lineage .sk { position:relative; left:auto; top:auto; margin-left:0; width:120px; max-width:100%; }
+.lord-lineage .sk-name { width:max-content; }
+.sk-corner { grid-column:1; }
+.sk-col { align-self:end; justify-self:center; margin-bottom:10px; padding:2px 14px; border:1px solid #4a4d58; border-radius:12px; background:#0c0e15; color:#b7bac3; font-size:15px; font-weight:700; letter-spacing:.04em; position:relative; z-index:2; }
+.sk-col.reached { border-color:var(--gold); color:var(--gold-bright); }
+.sk-lineage { align-self:start; margin-top:30px; padding-right:10px; color:#e0bd68; font-size:15px; font-weight:700; line-height:1.35; position:relative; z-index:2; word-break:keep-all; }
+.sk-cell { display:flex; justify-content:center; align-items:flex-start; padding-top:8px; position:relative; z-index:2; min-width:0; }
+.lord-lineage .sk-name, .lord-lineage .sk.active .sk-name, .lord-lineage .sk.locked .sk-name { white-space:normal; max-width:none; word-break:keep-all; overflow-wrap:normal; text-align:center; }
+.sk-panel-debuff { margin:-2px 0 8px; padding:6px 8px; border-left:3px solid #b58cff; background:rgba(120,90,190,.14); color:#e2d6ff; font-size:13px; line-height:1.5; }
+.sk-panel-reqs { margin-top:8px; border-top:1px solid var(--line); padding-top:6px; font-size:13px; line-height:1.6; color:#c9ccd3; }
+.sk-req { display:block; }
+.sk-req b { color:#b3cdee; font-weight:700; margin-right:4px; }
+.sk-req.unmet { color:#e0a070; }
+.sk-req.unmet b { color:#e0a070; }
+.sk-debuff { margin-top:4px !important; color:#cbb8ff !important; }
+@media (max-width:1000px) { .lord-lineage .sk-grid { grid-template-columns:72px repeat(4, minmax(0, 1fr)); } }
