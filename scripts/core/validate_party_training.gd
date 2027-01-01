@@ -51,7 +51,7 @@ func _set_levels(gs: Node, ids: Array, level: int) -> void:
 
 
 func _check_caps(gs: Node) -> void:
-	for row in [["elderwood", 11], ["moonshadow", 19], ["mistfall", 25], ["frostheim", 38], ["gravehall", 50], ["abyssgate", 69]]:
+	for row in [["elderwood", 11], ["moonshadow", 19], ["mistfall", 32], ["frostheim", 38], ["gravehall", 55], ["abyssgate", 76]]:
 		var cap := int(gs.call("training_level_cap", row[0]))
 		_check(cap == row[1], "%s training cap Lv.%d (got %d)" % [row[0], row[1], cap])
 

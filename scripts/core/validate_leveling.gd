@@ -190,12 +190,15 @@ func _run() -> void:
 	for w in JSON.parse_string(world_text).get("worlds", []):
 		world_bands[str(w.get("id", ""))] = [int(w.get("level_min", 0)), int(w.get("level_max", 0))]
 	var bands_ok: bool = world_bands == {"human": [1, 100], "elf": [100, 200], "orc": [200, 300]}
-	## Village 1 pays full EXP up to Lv17, inside the Moonshadow band, so the first guild war (Lv15) is within reach.
-	var moon_hunt: Dictionary = gs.call("get_hunt_def", str(gs.call("get_village_boss_link", "moonshadow").get("hunt_id", "")))
-	var first_band := 17
-	if first_band < int(moon_hunt.get("rec_level", 0)) or first_band >= int(moon_hunt.get("rec_level_max", 0)):
-		bands_ok = false
-		_fail("village 1 EXP band %d is outside the Moonshadow band" % first_band)
+	## Villages 1 and 2 pay full EXP a little past their band, so the next guild war (Lv15, Lv27) is within reach.
+	var long_bands := {1: 17, 2: 27}
+	for next_id in ["moonshadow", "mistfall"]:
+		var next_link: Dictionary = gs.call("get_village_boss_link", next_id)
+		var next_hunt: Dictionary = gs.call("get_hunt_def", str(next_link.get("hunt_id", "")))
+		var reach := int(long_bands[int(next_link.get("design_village", 0)) - 1])
+		if reach < int(next_hunt.get("rec_level", 0)) or reach >= int(next_hunt.get("rec_level_max", 0)):
+			bands_ok = false
+			_fail("EXP band %d is outside the %s band" % [reach, next_id])
 	for link in gs.call("list_village_boss_links"):
 		var dv := int(link.get("design_village", 0))
 		var world: String = "human" if dv <= 9 else ("elf" if dv <= 18 else "orc")
@@ -207,7 +210,7 @@ func _run() -> void:
 		var budget: Dictionary = gs.call("leveling_village", dv)
 		if lo < int(world_bands[world][0]) or hi > int(world_bands[world][1]) \
 				or int(dungeon.get("rec_level", 0)) != lo or int(dungeon.get("boss_level", 0)) != hi \
-				or int(boss.get("level", 0)) != hi or int(budget.get("band_max", 0)) != (first_band if dv == 1 else hi):
+				or int(boss.get("level", 0)) != hi or int(budget.get("band_max", 0)) != int(long_bands.get(dv, hi)):
 			bands_ok = false
 			_fail("village %d band %d-%d does not match its world, dungeon, boss or EXP band" % [dv, lo, hi])
 	if bands_ok:

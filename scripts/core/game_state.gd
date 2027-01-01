@@ -1428,7 +1428,7 @@ func training_level_cap(village_id: String = "") -> int:
 	return maxi(1, int(round(float(foe * int(balance.get("train_cap_percent", 70))) / 100.0)))
 
 
-## Average opponent level of the next village's guild war, or of the castle siege after a region's last village.
+## Average opponent level of the next village's guild war, or of the last castle siege after the last village.
 func _next_fight_level(village_id: String) -> int:
 	var vid := village_id if village_id != "" else current_village_town_id()
 	var link := get_village_boss_link(vid)
@@ -1437,7 +1437,7 @@ func _next_fight_level(village_id: String) -> int:
 		return max_member_level()
 	var design := int(link.get("design_village", 0))
 	for other in list_village_boss_links():
-		if int(other.get("design_village", 0)) == design + 1 and str(other.get("castle_id", "")) == castle:
+		if int(other.get("design_village", 0)) == design + 1:
 			return GuildwarSetupScript.opponent_level(self, str(other.get("village_id", "")))
 	var foes: Array = get_occupying_members(castle)
 	foes.append(get_occupying_lord(castle))
