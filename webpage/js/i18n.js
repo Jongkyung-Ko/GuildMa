@@ -917,6 +917,14 @@
       "회색 타일을 클릭하면 1단계를 투자해 초록 테두리로 활성화되고, 아래의 다음 스킬이 펼쳐집니다. 다시 클릭하면 단계가 오르고, 오른쪽 클릭이나 − 버튼으로 되돌립니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.": "Click a grey tile to invest one rank: it activates with a green border and the next skills unfold below. Click again to raise the rank; right-click or the − button refunds. Each lord level-up grants 1 skill point. Resetting and reinvesting costs magic stones obtained from castles.",
       "항상 적용되는 효과. 공격 오라와 방어 오라에 자유롭게 함께 투자할 수 있습니다.": "Always-on effects. Points can be freely invested in both attack and defense auras.",
       "초기화했습니다. 마석 {n}개를 사용합니다.": "Reset complete. Costs {n} magic stones.",
+      "스킬 아이콘을 클릭하면 1단계를 투자해 초록 고리로 활성화되고, 이어진 다음 스킬로 가는 선이 빛납니다. 다시 클릭하면 단계가 오르고, 오른쪽 클릭이나 − 버튼으로 되돌립니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.": "Click a skill icon to invest one rank: it activates with a green ring and the line to the next skill lights up. Click again to raise the rank; right-click or the − button refunds. Each lord level-up grants 1 skill point. Resetting and reinvesting costs magic stones obtained from castles.",
+      "현재": "Now",
+      "다음": "Next",
+      "최대 단계": "Max rank",
+      "스킬 아이콘을 클릭하면 옆에 설명 창이 열립니다. 창의 + 버튼으로 1단계를 투자하고 − 버튼으로 되돌립니다. 투자한 스킬은 초록 고리로 활성화되고, 이어진 다음 스킬로 가는 선이 빛납니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.": "Click a skill icon to open its details beside it. Use + in the panel to invest one rank and − to refund. Invested skills activate with a green ring, and the line to the next skill lights up. Each lord level-up grants 1 skill point. Resetting and reinvesting costs magic stones obtained from castles.",
+      "닫기": "Close",
+      "단계": "Rank",
+      "한 단계 투자": "Invest one rank",
     },
     zh: {
       "Guild Master — 판타지 길드 운영 RPG": "公会大师 Guild Master — 奇幻公会经营RPG",
@@ -1833,6 +1841,14 @@
       "회색 타일을 클릭하면 1단계를 투자해 초록 테두리로 활성화되고, 아래의 다음 스킬이 펼쳐집니다. 다시 클릭하면 단계가 오르고, 오른쪽 클릭이나 − 버튼으로 되돌립니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.": "点击灰色方块投入1阶，方块会以绿色边框激活，下方展开后续技能。再次点击提升阶段；右键或−按钮返还。领主每升一级获得1个技能点。重置和重新分配需要消耗从城堡获得的魔石。",
       "항상 적용되는 효과. 공격 오라와 방어 오라에 자유롭게 함께 투자할 수 있습니다.": "始终生效的效果。可以自由地同时投入攻击光环和防御光环。",
       "초기화했습니다. 마석 {n}개를 사용합니다.": "已重置。消耗魔石{n}个。",
+      "스킬 아이콘을 클릭하면 1단계를 투자해 초록 고리로 활성화되고, 이어진 다음 스킬로 가는 선이 빛납니다. 다시 클릭하면 단계가 오르고, 오른쪽 클릭이나 − 버튼으로 되돌립니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.": "点击技能图标投入1阶，图标会以绿色光环激活，通往后续技能的连线会亮起。再次点击提升阶段；右键或−按钮返还。领主每升一级获得1个技能点。重置和重新分配需要消耗从城堡获得的魔石。",
+      "현재": "当前",
+      "다음": "下一级",
+      "최대 단계": "最高阶段",
+      "스킬 아이콘을 클릭하면 옆에 설명 창이 열립니다. 창의 + 버튼으로 1단계를 투자하고 − 버튼으로 되돌립니다. 투자한 스킬은 초록 고리로 활성화되고, 이어진 다음 스킬로 가는 선이 빛납니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.": "点击技能图标会在旁边打开说明窗口。用窗口中的+按钮投入1阶，用−按钮返还。已投入的技能会以绿色光环激活，通往后续技能的连线会亮起。领主每升一级获得1个技能点。重置和重新分配需要消耗从城堡获得的魔石。",
+      "닫기": "关闭",
+      "단계": "阶段",
+      "한 단계 투자": "投入1阶",
     }
   };
 
