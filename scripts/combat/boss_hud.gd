@@ -8,6 +8,7 @@ var _name_l: Label
 var _phase_l: Label
 var _skill_l: Label
 var _hp_l: Label
+var _panel: PanelContainer
 
 
 func bind_boss(boss: Node) -> void:
@@ -28,7 +29,9 @@ func _ready() -> void:
 	offset_left = 180
 	offset_right = -280
 
+	add_to_group(&"boss_hud")
 	var panel := PanelContainer.new()
+	_panel = panel
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := UIStyle.hud_style()
@@ -85,6 +88,11 @@ func _ready() -> void:
 		_name_l.add_theme_font_override("font", ui.ui_font_bold)
 		ui.apply_font(_phase_l, 13)
 		ui.apply_font(_skill_l, 12)
+
+
+func bottom_px() -> float:
+	## Lower edge in screen pixels; damage numbers stay below it.
+	return _panel.get_global_rect().end.y if is_visible_in_tree() else 0.0
 
 
 func _process(_delta: float) -> void:

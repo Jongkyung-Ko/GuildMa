@@ -35,6 +35,7 @@ var _pop_owner_at: Vector2 = Vector2.ZERO
 var _pop_rest: Vector2 = Vector2.ZERO
 var _pop_scale: float = 1.3
 var _pop_rect: Rect2 = Rect2()
+var _pop_top: float = -INF ## Highest line a number may sit on, below the top bars.
 
 
 func setup(text: String, color: Color, font_size: int = 16) -> void:
@@ -73,7 +74,11 @@ func _hits_number(rect: Rect2) -> bool:
 func _best_spot(owner_actor: Node2D, anchor: Vector2, box: Vector2, heal: bool, others: Array) -> Vector2:
 	## Never on another number. Then, in order: nearer to its own actor than to a neighbour,
 	## off the names and bars of others, off its own name and bar, close to the usual spot.
-	var top := (get_viewport().get_canvas_transform().affine_inverse() * Vector2(0.0, POP_TOP_PX)).y + box.y
+	var top_px := POP_TOP_PX
+	for hud in get_tree().get_nodes_in_group(&"boss_hud"):
+		top_px = maxf(top_px, hud.bottom_px() + 2.0)
+	var top := (get_viewport().get_canvas_transform().affine_inverse() * Vector2(0.0, top_px)).y + box.y
+	_pop_top = top
 	var best := Vector2(anchor.x, maxf(anchor.y, top))
 	var best_cost := INF
 	var spots: Array[Vector2] = []
@@ -113,6 +118,7 @@ func _tick_pop() -> void:
 	## Travel with the actor, unless that would push this number onto another one.
 	if is_instance_valid(_pop_owner):
 		var step: Vector2 = _pop_owner.body_position() - _pop_owner_at
+		step.y = maxf(step.y, _pop_top - _pop_rest.y)
 		if step != Vector2.ZERO and not _hits_number(Rect2(_pop_rect.position + step, _pop_rect.size)):
 			_pop_rest += step
 			_pop_rect.position += step

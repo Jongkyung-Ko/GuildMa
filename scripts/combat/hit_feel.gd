@@ -151,11 +151,13 @@ func _tick_fall(dt: float) -> void:
 		position -= Vector2(LYING_HALF * side, LYING_LIFT) * t * t
 	else:
 		rotation = sin(t * PI) * 0.35 * side
-	if t >= 1.0:
+	## A painted death ends with its own last picture, and already sits on the ground: no dust.
+	if t >= 1.0 and not (painted and actor._sprite.is_playing()):
 		_landed = true
 		if actor._sprite != null:
 			actor._sprite.modulate = CORPSE_TINT
-		_puff(ground + (LYING_DUST if not painted and actor._uses_ally_sheet() else Vector2.ZERO))
+		if not painted:
+			_puff(ground + (LYING_DUST if actor._uses_ally_sheet() else Vector2.ZERO))
 
 
 func _stand_up() -> void:
