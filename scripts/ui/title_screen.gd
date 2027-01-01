@@ -3,6 +3,7 @@ extends Control
 const I18n = preload("res://scripts/core/i18n.gd")
 
 const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
+const TutorialGuide = preload("res://scripts/ui/tutorial_guide.gd")
 const GAME_INTRO_URL := "https://jongkyung-ko.github.io/GuildMa/home/"
 
 const TITLE_FONT := "res://assets/fonts/NotoSerifKR-Bold-latin.otf"
@@ -19,6 +20,7 @@ var _lang := ""
 
 
 func _ready() -> void:
+	TutorialGuide.init_choice(GameState.has_save)
 	_build()
 	GameState.message_emitted.connect(_on_message)
 

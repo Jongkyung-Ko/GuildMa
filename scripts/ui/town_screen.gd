@@ -33,6 +33,7 @@ const PlateShader = preload("res://shaders/town_plate.gdshader")
 const GlowShader = preload("res://shaders/town_glow.gdshader")
 const PartyInfoPopupScript = preload("res://scripts/ui/party_info_popup.gd")
 const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
+const TutorialGuide = preload("res://scripts/ui/tutorial_guide.gd")
 ## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
 const COMPACT_PARTY_MIN := 7
 const COMPACT_COLS := 6
@@ -76,6 +77,7 @@ func _ready() -> void:
 	GameState.state_changed.connect(_refresh_hud)
 	GameState.message_emitted.connect(_on_message)
 	_refresh_hud()
+	TutorialGuide.start_if_enabled(get_tree())
 
 
 func _notification(what: int) -> void:
