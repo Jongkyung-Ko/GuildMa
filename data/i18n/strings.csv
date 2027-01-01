@@ -1301,7 +1301,6 @@ CREDITS_GUILD_MEMBERS,Guild Members,Guild Members,公会成员
 GAME_FLOOR_N,%d/%d층,Floor %d/%d,%d/%d层
 COMBAT_DUNGEON_BATTLE_F_OF,던전 전투 — %d/%d층,Dungeon battle — F%d/%d,地下城战斗 — %d/%d层
 TUTORIAL_TITLE,튜토리얼,Tutorial,教程
-TUTORIAL_SKIP,건너뛰기,Skip,跳过
 TUTORIAL_NEXT,다음,Next,下一步
 TUTORIAL_DONE,완료,Done,完成
 TUTORIAL_ENTER_GUILD,'길드 본부'를 눌러 길드홈으로 들어가세요.,Press Guild HQ to enter the guild home.,点击“公会总部”，进入公会主页。
