@@ -82,6 +82,17 @@ const SKILL_SFX_PATHS := {
 	"fx_release1": "res://assets/audio/sfx/skill/fx_release1.wav",
 	"fx_release2": "res://assets/audio/sfx/skill/fx_release2.wav",
 	"fx_release3": "res://assets/audio/sfx/skill/fx_release3.wav",
+	## Heard when a skill reaches its target (tools/build_skill_target_fx.py).
+	"target_heal": "res://assets/audio/sfx/skill/target_heal.wav",
+	"target_shield": "res://assets/audio/sfx/skill/target_shield.wav",
+	"target_attack_up": "res://assets/audio/sfx/skill/target_attack_up.wav",
+	"target_defense_up": "res://assets/audio/sfx/skill/target_defense_up.wav",
+	"target_taunt": "res://assets/audio/sfx/skill/target_taunt.wav",
+	"target_strike": "res://assets/audio/sfx/skill/target_strike.wav",
+	"target_arcane": "res://assets/audio/sfx/skill/target_arcane.wav",
+	"target_fire": "res://assets/audio/sfx/skill/target_fire.wav",
+	"target_ice": "res://assets/audio/sfx/skill/target_ice.wav",
+	"target_curse": "res://assets/audio/sfx/skill/target_curse.wav",
 }
 
 ## Known guild members. Recruits without a portrait fall back by job.
@@ -103,6 +114,8 @@ const FEMALE_VOICE_BANK := {
 ## Combat bed sits loud. Skill and basic-attack shouts stay above the hit SFX so BGM does not bury them.
 const SKILL_VOICE_VOLUME := 0.96
 const SKILL_FX_VOLUME := 0.74
+## Under the cast shout, over the plain hit.
+const SKILL_TARGET_VOLUME := 0.7
 const HIT_SFX_VOLUME := 0.6
 const MAGIC_SFX_VOLUME := 0.7
 const BOMB_BURST_VOLUME := 1.08
@@ -197,6 +210,8 @@ var _last_skill_sfx_msec: int = 0
 ## Last skill-cast ids, for validation. Empty until a skill sound plays.
 var last_skill_voice_id: String = ""
 var last_skill_fx_id: String = ""
+var last_skill_target_id: String = ""
+var _last_skill_target_msec: Dictionary = {}
 
 
 func _is_web() -> bool:
@@ -662,11 +677,12 @@ func _play_hit_take(family: String, volume_scale: float) -> void:
 func play_hunt_hit(family: String, level: String) -> void:
 	## One hit voice per 90 ms, like the siege. A harder hit may cut in sooner, so it is never lost
 	## behind a light one. Criticals and kills add their own accent on top.
+	## An empty family plays the accent alone: the skill already sounded on its target.
 	var now := Time.get_ticks_msec()
 	var rank := maxi(0, HIT_LEVELS.find(level))
 	var gap := now - _last_combat_sfx_msec
 	last_hunt_hit_ids.clear()
-	if gap >= 90 or (rank > _last_hit_rank and gap >= 30):
+	if family != "" and (gap >= 90 or (rank > _last_hit_rank and gap >= 30)):
 		_last_combat_sfx_msec = now
 		_last_hit_rank = rank
 		_play_hit_take(family, HIT_LEVEL_VOLUME[rank])
@@ -802,6 +818,19 @@ func play_skill_cast(member_id: String, job: String, skill_id: String) -> void:
 		return
 	last_skill_voice_id = voice_ids[randi() % voice_ids.size()]
 	_play_sfx_voice(last_skill_voice_id, SKILL_VOICE_VOLUME)
+
+
+func play_skill_target(kind: String) -> void:
+	## One sound per skill, however many targets it reached in the same moment.
+	var id := "target_%s" % kind
+	if not SKILL_SFX_PATHS.has(id):
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_last_skill_target_msec.get(id, -1000)) < 80:
+		return
+	_last_skill_target_msec[id] = now
+	last_skill_target_id = id
+	_play_sfx_voice(id, SKILL_TARGET_VOLUME)
 
 
 func _play_combat_sfx(id: String, volume_scale: float) -> void:

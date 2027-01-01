@@ -90,6 +90,7 @@
         },
         "fenrir_frost_fang": {
           "name": "서리 송곳니",
+          "target_fx": "ice",
           "cooldown": 7.5,
           "damage_mult": 1.2,
           "kind": "melee",
@@ -1132,6 +1133,7 @@
         },
         "fenrir_frost_fang": {
           "name": "서리 송곳니",
+          "target_fx": "ice",
           "cooldown": 7.5,
           "damage_mult": 1.2,
           "kind": "melee",
@@ -2178,6 +2180,7 @@
         },
         "fenrir_frost_fang": {
           "name": "서리 송곳니",
+          "target_fx": "ice",
           "cooldown": 7.5,
           "damage_mult": 1.2,
           "kind": "melee",

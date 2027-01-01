@@ -914,6 +914,7 @@ func _apply_heal(ally: CombatCharacter) -> void:
 	ally.receive_heal(amount, self)
 	heals_landed += 1
 	_spawn_heal_vfx(ally)
+	ally.show_skill_target("heal")
 	var audio_h := get_node_or_null("/root/AudioManager")
 	if audio_h and audio_h.has_method("play_magic"):
 		audio_h.play_magic()
@@ -1604,6 +1605,16 @@ func _uses_hunt_feel() -> bool:
 	return _manager != null and is_instance_valid(_manager) and _manager.has_method("uses_hunt_hit_feel")
 
 
+func show_skill_target(kind: String) -> void:
+	## A skill reached this fighter: mark and sound on the fighter itself (`target_fx` in the skill data).
+	if kind == "" or not _uses_hunt_feel():
+		return
+	SkillTargetFx.show_on(self, kind)
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null and audio.has_method("play_skill_target"):
+		audio.play_skill_target(kind)
+
+
 func _fx_z(base: int) -> int:
 	## Hunt actors sort by their y position, so an effect has to sit above all of them.
 	return base + (CombatFx.HUNT_FX_Z if _uses_hunt_feel() else 0)
@@ -1723,7 +1734,7 @@ func _hunt_impact(attacker: CombatCharacter, heavy: bool, opts: Dictionary) -> v
 	_spawn_impact(attacker, look, key, crit, bool(opts.get("drawn", false)))
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio != null:
-		audio.play_hunt_hit(HIT_SOUNDS[look], key)
+		audio.play_hunt_hit("" if bool(opts.get("voiced", false)) else HIT_SOUNDS[look], key)
 	if key == "light" and attacker.team != Team.ALLY:
 		return
 	var row := _feel.level(key)
@@ -2474,6 +2485,7 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 		"buff_party":
 			for ally in _living_allies():
 				ally._upsert_buff(skill_id, skill)
+				ally.show_skill_target(str(skill.get("target_fx", "")))
 		"guard":
 			_upsert_buff(skill_id, skill)
 			var frac := float(skill.get("shield_frac", 0.0))
@@ -2490,6 +2502,7 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 					ally._barrier = amount
 					ally._barrier_t = float(skill.get("duration", 6.0))
 				_spawn_skill_fx(ally, str(skill.get("fx", "heal")))
+				ally.show_skill_target(str(skill.get("target_fx", "")))
 		_ when _uses_hunt_feel():
 			_queue_skill_hits(skill, kind, target)
 		"taunt":
@@ -2532,6 +2545,7 @@ func _cast_heal(skill: Dictionary) -> void:
 		who.receive_heal(amount, self)
 		heals_landed += 1
 		_spawn_skill_fx(who, str(skill.get("fx", "heal")))
+		who.show_skill_target(str(skill.get("target_fx", "")))
 
 
 func _cast_taunt(skill: Dictionary) -> void:
@@ -2617,6 +2631,7 @@ func _queue_skill_hits(skill: Dictionary, kind: String, target: CombatCharacter)
 		foes = _enemies_in_radius(global_position, float(skill.get("radius", 160.0)))
 		for foe in foes:
 			foe.apply_taunt(self, float(skill.get("duration", 5.0)))
+			foe.show_skill_target(str(skill.get("target_fx", "")))
 	elif target == null or not is_instance_valid(target) or target.is_dead:
 		return
 	elif kind == "dash":
@@ -2672,12 +2687,17 @@ func _land_skill_hit(queued: Dictionary, index: int) -> void:
 	var last := index == maxi(1, int(skill.get("hits", 1))) - 1
 	## The combo cast already draws every cut across the foe. Any other skill shows its blow on the body.
 	var combo: bool = int(skill.get("hits", 1)) > 1 and sub_job != "archer"
-	var look := {"impact": str(skill.get("impact", "")), "drawn": bool(queued.skip_fx) and combo}
+	## A spell mark names its element, and brings its own sound (SkillTargetFx).
+	var mark := str(skill.get("target_fx", ""))
+	var spell := mark in ["arcane", "fire", "ice"]
+	var look := {"impact": mark if spell else "", "drawn": bool(queued.skip_fx) and combo, "voiced": spell}
 	for foe in foes:
 		var amounts := _strike_amounts(skill, foe)
 		_apply_skill_hits(foe, skill, [amounts[index]], bool(queued.crit) if single else _roll_skill_crit(skill), look)
 		if last:
 			_apply_skill_slow(foe, skill)
+		## The taunt already showed its stars with the cast; this is its shield slam.
+		foe.show_skill_target("strike" if str(queued.kind) == "taunt" else mark)
 	if _feel != null and is_instance_valid(queued.target):
 		var toward: Vector2 = queued.target.global_position - global_position
 		if _skill_is_magic(skill):
