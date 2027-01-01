@@ -313,8 +313,8 @@ func _trail() -> void:
 func _impacts() -> Array:
 	## Impact pictures on the field right now, by folder name.
 	var out: Array = []
-	for root_node in [_combat._ally_root, _combat._enemy_root]:
-		for n in root_node.get_children():
+	for who in _combat.get_allies() + _combat.get_enemies():
+		for n in who._feel._overhead.get_children():
 			if n is AnimatedSprite2D and not n.is_queued_for_deletion() and n.sprite_frames.has_animation("play"):
 				var path: String = n.sprite_frames.get_frame_texture("play", 0).resource_path
 				if path.contains("/hunt_"):
@@ -335,7 +335,7 @@ func _looks_and_sounds() -> void:
 	var s := _stage("dps")
 	var foe = s[1]
 	for row in [["dps", {}, "stab", "slash"], ["lord", {}, "blade", "slash"], ["tank", {}, "smash", "blunt"],
-			["mage", {"magic": true}, "fire", "magic"], ["dps", {"ranged": true}, "pierce", "arrow"]]:
+			["mage", {"magic": true}, "fire", "magic"], ["healer", {}, "light", "magic"], ["dps", {"ranged": true}, "pierce", "arrow"]]:
 		var got: Array = await _hit_by(_ally(row[0]), foe, row[1])
 		_expect(got[0] == [row[2]] and got[1].size() == 1 and got[1][0].begins_with("hit_" + row[3]), "%s %s shows %s and sounds %s" % [row[0], row[1], row[2], row[3]])
 	var bite: Array = await _hit_by(foe, s[0], {})
@@ -353,6 +353,18 @@ func _looks_and_sounds() -> void:
 		await process_frame
 		seen = seen or _impacts().has("ice")
 	_expect(seen, "the ice bolt breaks on its target")
+	var unset: Array = []
+	var gs = root.get_node("/root/GameState")
+	var boss_script = load("res://scripts/combat/boss_actor.gd")
+	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/combat/bosses.json")).bosses:
+		var skills: Dictionary = gs.get_boss_def(row.id).get("skills", {})
+		for id in skills:
+			var kind := str(skills[id].get("kind", ""))
+			if not kind in ["self_buff", "rally"] and boss_script.impact_look(id, kind, {}) == "arcane" \
+					and not _combat.hit_feel.boss_skills.has(id.trim_prefix("SK_BOS_").trim_prefix("ELF_").trim_prefix("ORC_")):
+				unset.append(id)
+	_expect(unset.is_empty(), "every far-reaching boss skill has its own look %s" % str(unset))
+	_expect(boss_script.impact_look("SK_BOS_ORC_V01_03", "aoe_near", _combat.hit_feel.boss_skills) == "ice", "the frost roar looks like frost")
 	var audio = root.get_node("/root/AudioManager")
 	var missing := 0
 	for family in audio.HIT_SFX_TAKES:

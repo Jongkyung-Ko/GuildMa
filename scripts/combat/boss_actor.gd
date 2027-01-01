@@ -18,6 +18,7 @@ var _shield: float = 0.0
 var _slow_t: float = 0.0
 var _base_move: float = 100.0
 var _telegraph_t: float = 0.0
+var _skill_in_use: String = "" ## Picks the impact picture, see data/combat/hit_feel.json.
 var _pending_skill_id: String = ""
 var _pending_skill: Dictionary = {}
 var sprite_scale_mult: float = 1.0
@@ -340,6 +341,7 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 		cd *= 0.85
 	_skill_cds[skill_id] = cd
 	skill_used.emit(skill_id, str(skill.get("name", skill_id)))
+	_skill_in_use = skill_id
 	var kind := str(skill.get("kind", "melee"))
 	var mult := float(skill.get("damage_mult", 1.0))
 	var power := atk
@@ -441,8 +443,17 @@ func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void
 			_apply_boss_hit(a, dmg, skill)
 
 
+static func impact_look(skill_id: String, kind: String, table: Dictionary) -> String:
+	## SK_BOS_V01_03, SK_BOS_ELF_V01_03 and SK_BOS_ORC_V01_03 are one skill in three worlds.
+	var key := skill_id.trim_prefix("SK_BOS_").trim_prefix("ELF_").trim_prefix("ORC_")
+	return str(table.get(key, "claw" if kind in ["melee", "dash"] else "arcane"))
+
+
 func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> void:
-	target.take_damage(dmg, self, {"heavy": true})
+	var opts := {"heavy": true}
+	if _feel != null:
+		opts["impact"] = impact_look(_skill_in_use, str(skill.get("kind", "melee")), _feel.cfg.boss_skills)
+	target.take_damage(dmg, self, opts)
 	damage_hits += 1
 	attacks_landed += 1
 	var slow_mult := float(skill.get("slow_mult", 1.0))

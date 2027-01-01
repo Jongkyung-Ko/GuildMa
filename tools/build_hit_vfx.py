@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 
 OUT = Path("assets/sprites/vfx")
 SIZE, SS, FRAMES = 192, 3, 6
@@ -24,7 +25,8 @@ EARTH = [(62, 28, 8), (226, 104, 22), (255, 190, 60), (255, 248, 214)]
 FIRE = [(74, 14, 4), (230, 74, 14), (255, 174, 44), (255, 250, 206)]
 ARCANE = [(38, 10, 74), (142, 62, 226), (210, 148, 255), (255, 244, 255)]
 ICE = [(10, 40, 84), (54, 148, 226), (150, 226, 255), (248, 255, 255)]
-WOOD = [(44, 34, 24), (160, 142, 112), (236, 224, 190), (255, 255, 246)]
+WOOD = [(40, 28, 18), (186, 150, 84), (250, 236, 186), (255, 255, 250)]
+HOLY = [(120, 92, 30), (236, 200, 96), (255, 244, 190), (255, 255, 250)]
 
 
 def paint(height, palette, alpha=1.0):
@@ -42,12 +44,12 @@ def over(a, b):
     return np.where(mask, b, a)
 
 
-def crescent(t, radius, width, start, sweep, centre=(0.0, 0.0), squash=1.0):
-    """Blade trail. It sweeps in, then thins out from its tail."""
+def crescent(t, radius, width, start, sweep, centre=(0.0, 0.0), squash=1.0, slide=0.9):
+    """Blade trail. It sweeps in, then thins out from its tail. slide: how far the tail catches up."""
     x, y = X - centre[0], (Y - centre[1]) / squash
     r, a = np.hypot(x, y), np.arctan2(y, x)
     head = start + sweep * min(1.0, 0.45 + t * 1.5)
-    tail = start + sweep * max(0.0, (t - 0.25) / 0.75) * 0.9
+    tail = start + sweep * max(0.0, (t - 0.25) / 0.75) * slide
     along = ((a - tail) * np.sign(sweep)) % (2 * np.pi) / max(abs(head - tail), 1e-3)
     body = np.where((along > 0) & (along < 1), np.sin(np.pi * np.clip(along, 0, 1) ** 1.6), 0)
     w = width * body * (1.0 - 0.55 * t)
@@ -83,26 +85,56 @@ def ring(t, rng, r0, r1, width, squash=1.0):
     return np.where(w > 0.5, np.clip(1 - np.abs(r - radius) / np.maximum(w, 1e-3), 0, 1), 0)
 
 
-def puffs(t, rng, count, reach, size, lumps=(3, 4)):
-    """A flash in the middle, then ragged tongues that fly out and burn away."""
+def cloud(rng, scale):
+    """Soft noise in 0..1 with lumps of about `scale` px and finer grain on top."""
     out = np.zeros((N, N))
-    parts = [(0.0, 0.0, size * 1.75, 0.0)]
-    for i in range(count):
-        ang = 2 * np.pi * (i + rng.uniform(0.1, 0.9)) / count
-        parts.append((np.cos(ang), np.sin(ang), size * rng.uniform(0.7, 1.15), rng.uniform(0.6, 1.0) * reach))
-    for n, (ux, uy, big, far) in enumerate(parts):
-        d = far * (1 - (1 - min(1, t * 1.25 + 0.12)) ** 2)
-        life = (1 - min(1, t / 0.5)) ** 0.6 if n == 0 else min(1, 0.6 + t * 2) * (1 - t) ** 0.75
-        x, y = X - ux * d, Y - uy * d + 14 * t * t
-        a = np.arctan2(y, x)
-        phase = rng.uniform(0, 6.28, len(lumps))
-        wob = 1 + 0.16 * sum(np.sin(k * a + f) for k, f in zip(lumps, phase))
-        # Stretched along its way out, like a tongue of flame.
-        along, side = x * ux + y * uy, -x * uy + y * ux
-        r = np.hypot(along / 1.45, side) if n else np.hypot(x, y)
-        rad = big * life * wob
-        out = np.maximum(out, np.where(rad > 1.2, np.clip(1.15 * (1 - r / np.maximum(rad, 1e-3)), 0, 1), 0))
-    return out
+    for k, w in ((1, 1.0), (0.5, 0.55), (0.25, 0.3)):
+        g = gaussian_filter(rng.standard_normal((N, N)), scale * k * SS / 2.5, mode="wrap")
+        out += w * g / g.std()
+    lo, hi = np.percentile(out, [2, 98])
+    return np.clip((out - lo) / (hi - lo), 0, 1)
+
+
+def blend(field, palette, alpha):
+    """Smooth tones from rim to white core, for fire and light. alpha: 0..1 per pixel."""
+    stops = np.array([0.0, 0.34, 0.66, 1.0])
+    f = np.clip(field, 0, 1)
+    img = np.zeros((N, N, 4))
+    for c in range(3):
+        img[..., c] = np.interp(f, stops, [p[c] for p in palette])
+    img[..., 3] = 255 * np.clip(alpha, 0, 1)
+    return img
+
+
+def lay(a, b):
+    """b over a with soft edges."""
+    k, m = b[..., 3:] / 255, a[..., 3:] / 255
+    alpha = k + m * (1 - k)
+    rgb = (b[..., :3] * k + a[..., :3] * m * (1 - k)) / np.maximum(alpha, 1e-6)
+    return np.concatenate([rgb, alpha * 255], axis=2)
+
+
+def flames(t, rng, radius, palette):
+    """Burning burst: licks of flame open outward while the middle burns out first."""
+    grain = cloud(rng, 15)
+    licks = cloud(rng, 26)
+    # Sampling the noise further in as time goes on makes the lumps travel outward.
+    k = 1 / (1 + 0.9 * t)
+    ix = np.clip(((X * k + SIZE / 2) * SS).astype(int), 0, N - 1)
+    iy = np.clip(((Y * k + SIZE / 2) * SS).astype(int), 0, N - 1)
+    grain, licks = grain[iy, ix], licks[iy, ix]
+    edge = radius * (0.5 + 0.5 * (1 - (1 - min(1, t * 1.5)) ** 2)) * (0.62 + 0.62 * licks)
+    fall = 1 - R / np.maximum(edge, 1)
+    hollow = np.clip((t - 0.22) * 2.1, 0, 1.3) * np.exp(-(R / (radius * 0.62)) ** 2)
+    heat = fall * 1.35 + (grain - 0.5) * (0.5 + 1.1 * t) - hollow - 0.55 * max(0, t - 0.35)
+    return blend(heat * (1.25 - 0.45 * t), palette, np.clip(heat * 5, 0, 1) * np.clip((94 - R) / 14, 0, 1) * (1 - t) ** 0.35 * 0.95)
+
+
+def flash(t, radius, palette):
+    """First light: a soft white core that is gone after two pictures."""
+    k = max(0.0, 1 - t / 0.34)
+    glow = np.exp(-(R / (radius * (0.55 + 0.6 * t))) ** 2)
+    return blend(0.35 + glow, palette, glow * k * 0.95)
 
 
 def chips(t, rng, count, reach, size):
@@ -149,7 +181,7 @@ def claw(t, rng):  # Monsters: three rakes.
     img = np.zeros((N, N, 4))
     for i, off in enumerate((-22, 0, 22)):
         late = max(0.0, t - 0.06 * i) / (1 - 0.06 * i)
-        img = over(img, paint(crescent(late, 92, 17, -0.95, 1.8, (-84 + abs(off) * -0.2 + off * 0.9, off * 0.5), 0.85), BLOOD))
+        img = over(img, paint(crescent(late, 92, 17 * (1 - late) ** 0.6, -0.95, 1.8, (-84 + abs(off) * -0.2 + off * 0.9, off * 0.5), 0.85, 0.45), BLOOD))
     return img
 
 
@@ -160,10 +192,21 @@ def pierce(t, rng):  # Arrow: a narrow burst along the flight.
 
 def burst(palette):
     def draw(t, rng):
-        img = paint(ring(t, rng, 26, 86, 12), palette)
-        img = over(img, paint(puffs(t, rng, 8, 62, 27), palette))
-        return over(img, paint(chips(t, rng, 10, 86, 8), palette))
+        img = np.zeros((N, N, 4))
+        if t > 0.05:
+            img = paint(ring(t, rng, 26, 84, 7), palette, 0.8)
+            img = lay(img, flames(t, rng, 78, palette))
+        img = lay(img, flash(t, 34, palette))
+        if t < 0.3:
+            img = over(img, paint(spikes(t, rng, 10, 3, 66, 8, 0.1), palette))
+        return over(img, paint(chips(t, rng, 9, 84, 5), palette)) if t > 0.15 else img
     return draw
+
+
+def light(t, rng):  # Healer: a small bloom of holy light.
+    img = lay(np.zeros((N, N, 4)), flash(t * 0.6, 30, HOLY))
+    img = over(img, paint(spikes(t, rng, 8, 5, 62, 5.5, 0.0), HOLY))
+    return over(img, paint(chips(t, rng, 7, 60, 6), HOLY))
 
 
 def frost(t, rng):  # Ice: shards instead of flame.
@@ -176,7 +219,7 @@ def glint(t, rng):  # Laid over any hit that is critical.
 
 
 KINDS = {"stab": stab, "blade": blade, "smash": smash, "claw": claw, "pierce": pierce,
-         "fire": burst(FIRE), "arcane": burst(ARCANE), "ice": frost, "crit": glint}
+         "fire": burst(FIRE), "arcane": burst(ARCANE), "ice": frost, "light": light, "crit": glint}
 
 
 def main():

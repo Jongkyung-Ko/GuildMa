@@ -76,6 +76,12 @@ func carried() -> Vector2:
 	return _overhead.position
 
 
+func ride(picture: Node2D, at: Vector2) -> void:
+	## Carries a picture along with the body.
+	_overhead.add_child(picture)
+	picture.position = at - _overhead.position
+
+
 func strike(toward: Vector2) -> void:
 	_swing = toward.normalized() * float(cfg.attack.lunge_px) * _body()
 

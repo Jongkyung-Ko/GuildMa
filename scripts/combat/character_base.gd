@@ -139,7 +139,7 @@ const ALL_SKILL_HITS := 1 << 30
 ## Sound family of each impact look (AudioManager.HIT_SFX_TAKES).
 const HIT_SOUNDS := {
 	"stab": "slash", "blade": "slash", "smash": "blunt", "claw": "claw", "pierce": "arrow",
-	"fire": "magic", "arcane": "magic", "ice": "magic",
+	"fire": "magic", "arcane": "magic", "ice": "magic", "light": "magic",
 }
 var _shake_tween: Tween = null
 var _feel: HitFeel = null ## Hunt only: body motion and health bar trail.
@@ -1673,17 +1673,22 @@ func _hit_look(attacker: CombatCharacter, opts: Dictionary) -> String:
 			return "smash"
 		"lord":
 			return "blade"
+		"healer":
+			return "light"
+		"mage":
+			return "fire"
 	return "stab"
 
 
 func _spawn_impact(attacker: CombatCharacter, look: String, key: String, crit: bool, drawn: bool) -> void:
 	## drawn: the cast picture already shows the blow, so only a critical glint is added.
+	## The picture rides on the body, so it follows a knockback or the throw of a kill.
 	var big := _body_size()
 	var size: float = {"light": 0.42, "heavy": 0.5, "crit": 0.56, "kill": 0.58}[key] * big
 	if attacker.enemy_tier.begins_with("boss"):
 		size *= 1.4
 	var toward := global_position - attacker.global_position
-	var at := global_position + Vector2(0.0, -24.0 * big) - toward.normalized() * 6.0
+	var at := Vector2(0.0, -24.0 * big) - toward.normalized() * 6.0
 	if not drawn:
 		_add_impact("hunt_" + look, at, size, toward)
 	if crit:
@@ -1695,19 +1700,16 @@ func _body_size() -> float:
 
 
 func _add_impact(kind: String, at: Vector2, size: float, toward: Vector2) -> void:
-	var host: Node = get_parent()
-	if host == null:
-		return
 	var fx := AnimatedSprite2D.new()
 	fx.sprite_frames = SpriteFactory.vfx_frames(kind)
 	fx.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	fx.z_as_relative = false
 	fx.z_index = _fx_z(40)
 	fx.rotation = toward.angle()
 	## Pointing left the picture would stand on its head.
 	fx.scale = Vector2(size, -size if toward.x < 0.0 else size)
 	fx.speed_scale = _manager.get_combat_speed()
-	host.add_child(fx)
-	fx.global_position = at
+	_feel.ride(fx, at)
 	fx.animation_finished.connect(fx.queue_free)
 	fx.play("play")
 
@@ -2668,9 +2670,9 @@ func _land_skill_hit(queued: Dictionary, index: int) -> void:
 		return
 	var single: bool = not (str(queued.kind) in ["aoe", "taunt"])
 	var last := index == maxi(1, int(skill.get("hits", 1))) - 1
-	## Cast pictures draw the blade at the caster. Spells and arrows strike far from it, so they show on the foe.
-	var near := not _skill_is_magic(skill) and sub_job != "archer"
-	var look := {"impact": str(skill.get("impact", "")), "drawn": bool(queued.skip_fx) and near}
+	## The combo cast already draws every cut across the foe. Any other skill shows its blow on the body.
+	var combo: bool = int(skill.get("hits", 1)) > 1 and sub_job != "archer"
+	var look := {"impact": str(skill.get("impact", "")), "drawn": bool(queued.skip_fx) and combo}
 	for foe in foes:
 		var amounts := _strike_amounts(skill, foe)
 		_apply_skill_hits(foe, skill, [amounts[index]], bool(queued.crit) if single else _roll_skill_crit(skill), look)

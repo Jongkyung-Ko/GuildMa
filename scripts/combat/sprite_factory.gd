@@ -304,7 +304,7 @@ static func has_boss_idle(kind: String) -> bool:
 
 
 ## Impact pictures of a hunt, loaded with the battle so the first hit does not wait.
-const HUNT_IMPACTS := ["stab", "blade", "smash", "claw", "pierce", "fire", "arcane", "ice", "crit"]
+const HUNT_IMPACTS := ["stab", "blade", "smash", "claw", "pierce", "fire", "arcane", "ice", "light", "crit"]
 
 
 static func warm_hunt_impacts() -> void:
