@@ -429,6 +429,8 @@ func _rally_escorts(skill: Dictionary) -> void:
 			continue
 		if e.has_method("receive_heal"):
 			e.receive_heal(heal_amt, self)
+			if e.has_method("show_skill_target"):
+				e.show_skill_target("heal")
 
 
 func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void:
@@ -449,6 +451,7 @@ func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> 
 	var slow_dur := float(skill.get("slow_duration", 0.0))
 	if slow_dur > 0.0 and slow_mult < 1.0 and target.has_method("apply_move_slow"):
 		target.apply_move_slow(slow_mult, slow_dur)
+	target.show_skill_target(_target_fx(skill))
 	var steal := float(skill.get("lifesteal", 0.0))
 	if steal > 0.0:
 		var heal_amt := dmg * steal
@@ -456,3 +459,13 @@ func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> 
 		hp_changed.emit(hp, hp_max)
 	if _manager != null and _manager.has_method("shake_camera"):
 		_manager.shake_camera(3.2, 0.12)
+
+
+func _target_fx(skill: Dictionary) -> String:
+	## A boss skill may name its own mark. Otherwise a slow shows as a curse, a shot as magic.
+	var named := str(skill.get("target_fx", ""))
+	if named != "":
+		return named
+	if float(skill.get("slow_duration", 0.0)) > 0.0 and float(skill.get("slow_mult", 1.0)) < 1.0:
+		return "curse"
+	return "arcane" if str(skill.get("kind", "")) == "ranged" else "strike"

@@ -909,6 +909,7 @@ func _apply_heal(ally: CombatCharacter) -> void:
 	ally.receive_heal(amount, self)
 	heals_landed += 1
 	_spawn_heal_vfx(ally)
+	ally.show_skill_target("heal")
 	var audio_h := get_node_or_null("/root/AudioManager")
 	if audio_h and audio_h.has_method("play_magic"):
 		audio_h.play_magic()
@@ -1595,6 +1596,16 @@ func _siege_fx():
 func _uses_hunt_feel() -> bool:
 	## Hunts, dungeons and missions. Sieges and guild wars keep their own hit effects.
 	return _manager != null and is_instance_valid(_manager) and _manager.has_method("uses_hunt_hit_feel")
+
+
+func show_skill_target(kind: String) -> void:
+	## A skill reached this fighter: mark and sound on the fighter itself (`target_fx` in the skill data).
+	if kind == "" or not _uses_hunt_feel():
+		return
+	SkillTargetFx.show_on(self, kind)
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null and audio.has_method("play_skill_target"):
+		audio.play_skill_target(kind)
 
 
 func _fx_z(base: int) -> int:
@@ -2401,6 +2412,7 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 		"buff_party":
 			for ally in _living_allies():
 				ally._upsert_buff(skill_id, skill)
+				ally.show_skill_target(str(skill.get("target_fx", "")))
 		"guard":
 			_upsert_buff(skill_id, skill)
 			var frac := float(skill.get("shield_frac", 0.0))
@@ -2417,6 +2429,7 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 					ally._barrier = amount
 					ally._barrier_t = float(skill.get("duration", 6.0))
 				_spawn_skill_fx(ally, str(skill.get("fx", "heal")))
+				ally.show_skill_target(str(skill.get("target_fx", "")))
 		_ when _uses_hunt_feel():
 			_queue_skill_hits(skill, kind, target)
 		"taunt":
@@ -2459,6 +2472,7 @@ func _cast_heal(skill: Dictionary) -> void:
 		who.receive_heal(amount, self)
 		heals_landed += 1
 		_spawn_skill_fx(who, str(skill.get("fx", "heal")))
+		who.show_skill_target(str(skill.get("target_fx", "")))
 
 
 func _cast_taunt(skill: Dictionary) -> void:
@@ -2544,6 +2558,7 @@ func _queue_skill_hits(skill: Dictionary, kind: String, target: CombatCharacter)
 		foes = _enemies_in_radius(global_position, float(skill.get("radius", 160.0)))
 		for foe in foes:
 			foe.apply_taunt(self, float(skill.get("duration", 5.0)))
+			foe.show_skill_target(str(skill.get("target_fx", "")))
 	elif target == null or not is_instance_valid(target) or target.is_dead:
 		return
 	elif kind == "dash":
@@ -2605,6 +2620,8 @@ func _land_skill_hit(queued: Dictionary, index: int) -> void:
 		_skill_cast_skip_fx = bool(queued.skip_fx)
 		_spawn_skill_fx(foe, str(skill.get("fx", "slash")))
 		_skill_cast_skip_fx = false
+		## The taunt already showed its stars with the cast; this is its shield slam.
+		foe.show_skill_target("strike" if str(queued.kind) == "taunt" else str(skill.get("target_fx", "")))
 	if _feel != null and is_instance_valid(queued.target):
 		var toward: Vector2 = queued.target.global_position - global_position
 		if _skill_is_magic(skill):
