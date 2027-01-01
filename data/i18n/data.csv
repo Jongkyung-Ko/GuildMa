@@ -2778,3 +2778,69 @@ MP를 꽤 회복한다.,MP를 꽤 회복한다.,Restores a good amount of MP.,�
 "네, 든든합니다.","네, 든든합니다.",Yes. That is reassuring.,是，很安心。
 몸이 근질거려. 일거리 없나?,몸이 근질거려. 일거리 없나?,I am restless. Any work?,待不住了。有工作吗？
 곧 부르실 거야. 쉬어 둬.,곧 부르실 거야. 쉬어 둬.,We will be called soon. Rest.,很快会叫我们的。先休息。
+패시브 오라,패시브 오라,Passive Auras,被动光环
+커맨드·폭발기,커맨드·폭발기,Commands & Bursts,指令·爆发
+궁극기,궁극기,Ultimates,终极技
+공격기,공격기,Attacks,攻击技
+용기의 깃발,용기의 깃발,Banner of Courage,勇气之旗
+결속,결속,Bond,团结
+노련한 지휘,노련한 지휘,Veteran Command,老练指挥
+철벽 오라,철벽 오라,Iron Wall Aura,铁壁光环
+오라 특화,오라 특화,Aura Specialization,光环专精
+왕의 위엄,왕의 위엄,Royal Majesty,王者威严
+전장 장악,전장 장악,Battlefield Control,掌控战场
+승리의 함성,승리의 함성,Victory Shout,胜利战吼
+격려의 노래,격려의 노래,Song of Encouragement,鼓舞之歌
+용사의 귀환,용사의 귀환,Hero's Return,勇者归来
+최후의 명령,최후의 명령,Last Command,最后的命令
+멸망의 낙뢰,멸망의 낙뢰,Lightning of Ruin,灭亡落雷
+균형 오라,균형 오라,Balanced Aura,均衡光环
+공격 특화,공격 특화,Attack Focus,攻击专精
+방어 특화,방어 특화,Defense Focus,防御专精
+공격·마법공격,공격·마법공격,ATK & MATK,攻击·魔攻
+방어·마법방어,방어·마법방어,DEF & MDEF,防御·魔防
+받는 피해,받는 피해,Damage taken,受到伤害
+레벨 차이 보정,레벨 차이 보정,Level gap covered,等级差补正
+적 공격력,적 공격력,Enemy attack,敌人攻击力
+지휘·수비 재사용 대기,지휘·수비 재사용 대기,Command & Guard cooldown,指挥·守备冷却
+무적,무적,Invincible,无敌
+최대 HP 회복,최대 HP 회복,Max HP healed,恢复最大HP
+부활 시 HP·MP,부활 시 HP·MP,HP & MP on revival,复活时HP·MP
+부활 인원,부활 인원,Members revived,复活人数
+대상 최대 HP 피해,대상 최대 HP 피해,Target max HP damage,目标最大HP伤害
+커맨드 중 피해,커맨드 중 피해,During a command,指令期间伤害
+초,초,s,秒
+명,명,x,名
+파티의 공격력을 올리는 오라입니다.,파티의 공격력을 올리는 오라입니다.,An aura that raises the party's attack.,提升队伍攻击力的光环。
+파티가 받는 피해를 줄이는 오라입니다.,파티가 받는 피해를 줄이는 오라입니다.,An aura that lowers the damage the party takes.,减少队伍所受伤害的光环。
+군주보다 레벨이 낮은 길드원을 이끌어 레벨 차이를 메웁니다.,군주보다 레벨이 낮은 길드원을 이끌어 레벨 차이를 메웁니다.,Leads members below the lord's level and covers part of the gap.,带领等级低于领主的成员，弥补等级差。
+파티의 방어력을 올리는 오라입니다.,파티의 방어력을 올리는 오라입니다.,An aura that raises the party's defense.,提升队伍防御力的光环。
+"균형, 공격, 방어 중 하나를 골라 오라를 강화합니다.","균형, 공격, 방어 중 하나를 골라 오라를 강화합니다.","Choose balance, attack or defense to strengthen your auras.",从均衡、攻击、防御中选择一项来强化光环。
+군주의 위엄으로 적의 공격력을 낮춥니다.,군주의 위엄으로 적의 공격력을 낮춥니다.,The lord's majesty lowers enemy attack.,以领主的威严降低敌人的攻击力。
+지휘와 수비를 더 자주 쓸 수 있습니다.,지휘와 수비를 더 자주 쓸 수 있습니다.,Lets you use Command and Guard more often.,缩短指挥和守备的冷却时间。
+6초 동안 파티의 공격력을 올리는 커맨드입니다.,6초 동안 파티의 공격력을 올리는 커맨드입니다.,A command that raises the party's attack for 6 seconds.,在6秒内提升队伍攻击力的指令。
+6초 동안 파티의 방어를 굳히는 커맨드입니다.,6초 동안 파티의 방어를 굳히는 커맨드입니다.,A command that hardens the party's defense for 6 seconds.,在6秒内强化队伍防御的指令。
+짧은 무적과 함께 8초 동안 파티의 공격력을 크게 올립니다.,짧은 무적과 함께 8초 동안 파티의 공격력을 크게 올립니다.,"Brief invincibility, and a large attack boost for 8 seconds.",短暂无敌，并在8秒内大幅提升队伍攻击力。
+아군 전원의 HP를 회복합니다.,아군 전원의 HP를 회복합니다.,Restores HP to all allies.,恢复全体队友的HP。
+쓰러진 길드원을 부활시킵니다.,쓰러진 길드원을 부활시킵니다.,Revives fallen members.,复活倒下的成员。
+쓰러진 군주와 주변 동료가 함께 일어섭니다.,쓰러진 군주와 주변 동료가 함께 일어섭니다.,The fallen lord and nearby allies rise together.,倒下的领主与周围的队友一同站起。
+적 한 명에게 돌진해 최대 HP에 비례한 피해를 줍니다.,적 한 명에게 돌진해 최대 HP에 비례한 피해를 줍니다.,Charges one enemy for damage based on its max HP.,冲向一名敌人，造成与其最大HP成比例的伤害。
+고른 위치에 낙뢰를 떨어뜨려 범위 안의 적에게 최대 HP에 비례한 피해를 줍니다.,고른 위치에 낙뢰를 떨어뜨려 범위 안의 적에게 최대 HP에 비례한 피해를 줍니다.,Calls lightning on a chosen spot for damage based on each enemy's max HP.,在选定位置降下落雷，对范围内敌人造成与最大HP成比例的伤害。
+지속 중 이동 속도 +10%,지속 중 이동 속도 +10%,Move speed +10% while active,持续期间移动速度 +10%
+지속 중 공격 속도 +10%,지속 중 공격 속도 +10%,Attack speed +10% while active,持续期间攻击速度 +10%
+지속 중 둔화 면역,지속 중 둔화 면역,Immune to slow while active,持续期间免疫减速
+사용 시 최대 HP 10% 보호막,사용 시 최대 HP 10% 보호막,Shield worth 10% of max HP on use,使用时获得最大HP 10%的护盾
+사용 시 둔화 해제,사용 시 둔화 해제,Removes slow on use,使用时解除减速
+지속 8초도 커맨드 중으로 인정,지속 8초도 커맨드 중으로 인정,Its 8 seconds also count as a command,其8秒持续时间也视为指令期间
+해로운 효과 해제,해로운 효과 해제,Removes harmful effects,解除有害效果
+5초 동안 초당 최대 HP 1% 추가 회복,5초 동안 초당 최대 HP 1% 추가 회복,Also heals 1% of max HP per second for 5 seconds,5秒内每秒额外恢复最大HP的1%
+부활한 길드원 3초 무적,부활한 길드원 3초 무적,Revived members are invincible for 3 seconds,复活的成员无敌3秒
+부활한 군주 3초 무적,부활한 군주 3초 무적,The revived lord is invincible for 3 seconds,复活的领主无敌3秒
+2초 동안 둔화 30%,2초 동안 둔화 30%,30% slow for 2 seconds,减速30%，持续2秒
+쓰러뜨리면 남은 대기 시간 절반,쓰러뜨리면 남은 대기 시간 절반,Halves the remaining cooldown on a kill,击倒敌人时剩余冷却减半
+감전(1초 멈춤) 추가,감전(1초 멈춤) 추가,Adds a 1-second shock stun,附加感电（停止1秒）
+범위 반경 120 → 160,범위 반경 120 → 160,Radius 120 → 160,范围半径 120 → 160
+오라와 중첩되지 않고 높은 쪽만 적용됩니다.,오라와 중첩되지 않고 높은 쪽만 적용됩니다.,Does not stack with auras; only the higher value applies.,不与光环重复生效，仅应用较高的数值。
+부활은 최후의 명령과 합쳐 전투당 1회입니다.,부활은 최후의 명령과 합쳐 전투당 1회입니다.,Shares one revival per battle with Last Command.,与最后的命令共用每场战斗1次的复活机会。
+부활은 용사의 귀환과 합쳐 전투당 1회입니다.,부활은 용사의 귀환과 합쳐 전투당 1회입니다.,Shares one revival per battle with Hero's Return.,与勇者归来共用每场战斗1次的复活机会。
+보스에게는 통하지 않습니다.,보스에게는 통하지 않습니다.,Has no effect on bosses.,对首领无效。

@@ -6,6 +6,8 @@ extends Control
 const I18n = preload("res://scripts/core/i18n.gd")
 const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_panel.gd")
 const PartyDutyPanelScript = preload("res://scripts/ui/party_duty_panel.gd")
+const LordSkillsScript = preload("res://scripts/core/lord_skills.gd")
+const LordSkillPanelScript = preload("res://scripts/ui/lord_skill_panel.gd")
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 
@@ -28,14 +30,16 @@ const MENU_MEMBERS := "members"
 const MENU_PARTY := "party"
 const MENU_DUTY := "duty"
 const MENU_STATS := "stats"
+const MENU_LORD := "lord_skills"
 const MENU_FACILITY := "facility"
-const MENU_IDS := [MENU_MEMBERS, MENU_PARTY, MENU_DUTY, MENU_STATS, MENU_FACILITY]
+const MENU_IDS := [MENU_MEMBERS, MENU_PARTY, MENU_DUTY, MENU_STATS, MENU_LORD, MENU_FACILITY]
 ## Left guild menu — Side Menu Icons v1.0 (assets/ui/guild/menu).
 const NAV_TEX := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/menu_member_off.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/menu_party_off.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/menu_ability_off.png",
 	MENU_STATS: "res://assets/ui/guild/menu/menu_ability_off.png",
+	MENU_LORD: "res://assets/ui/guild/menu/menu_ability_off.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/menu_facility_off.png",
 }
 const NAV_TEX_SELECTED := {
@@ -43,6 +47,7 @@ const NAV_TEX_SELECTED := {
 	MENU_PARTY: "res://assets/ui/guild/menu/menu_party_on.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/menu_ability_on.png",
 	MENU_STATS: "res://assets/ui/guild/menu/menu_ability_on.png",
+	MENU_LORD: "res://assets/ui/guild/menu/menu_ability_off.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/menu_facility_on.png",
 }
 const ICON_RES_GOLD := "res://assets/ui/party/guild_members/icons/res_gold.png"
@@ -67,6 +72,7 @@ const MI_NAV_LABEL := {
 	MENU_PARTY: "GUILD_NAV_PARTY",
 	MENU_DUTY: "GUILD_NAV_DUTY",
 	MENU_STATS: "GUILD_NAV_MEMBERS",
+	MENU_LORD: "GUILD_NAV_LORD",
 	MENU_FACILITY: "GUILD_NAV_TOWN",
 }
 const MI_NAV_GLYPH := {
@@ -75,6 +81,7 @@ const MI_NAV_GLYPH := {
 	MENU_DUTY: "res://assets/ui/guild/menu/glyphs/glyph_ability_%s.png",
 	## 시안 uses the people glyph for the selected third item as well.
 	MENU_STATS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
+	MENU_LORD: "res://assets/ui/guild/menu/glyphs/glyph_ability_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/glyphs/glyph_facility_%s.png",
 }
 ## Full bar art from the member-info menu sheet (off / glowing on). Native ~3.6:1.
@@ -83,6 +90,7 @@ const MI_NAV_BAR := {
 	MENU_PARTY: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
 	MENU_STATS: "res://assets/ui/guild/menu/bars/bar_roster_%s.png",
+	MENU_LORD: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/bars/bar_town_%s.png",
 }
 const MI_NAV_BAR_ASPECT := 3.55
@@ -92,6 +100,7 @@ const FORMATION_MENU_ICON := {
 	MENU_PARTY: "res://assets/ui/guild/menu/icons/icon_party_%s.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/icons/icon_duty_%s.png",
 	MENU_STATS: "res://assets/ui/guild/menu/icons/icon_member_%s.png",
+	MENU_LORD: "res://assets/ui/guild/menu/icons/icon_duty_%s.png",
 	MENU_FACILITY: "res://assets/ui/guild/menu/icons/icon_town_%s.png",
 }
 
@@ -99,6 +108,7 @@ const FORMATION_MENU_ICON := {
 const PC_MENU_ICON := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/icons/icon_home.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/icons/icon_duty_board.png",
+	MENU_LORD: "res://assets/ui/guild/menu/icons/icon_lord_skill.svg",
 }
 
 var _mode: String = MENU_MEMBERS
@@ -140,6 +150,7 @@ var _formation_menu_buttons: Dictionary = {}
 var _layout_built: bool = false
 var _formation: Control = null
 var _duty_panel: Control = null
+var _lord_panel: Control = null
 var _duty_result: ColorRect = null
 var _formation_state: Dictionary = {}
 var _member_info: Control = null
@@ -224,6 +235,7 @@ func _rebuild() -> void:
 		c.queue_free()
 	_formation = null
 	_duty_panel = null
+	_lord_panel = null
 	_duty_result = null
 	_member_info = null
 	_formation_menu = null
@@ -235,7 +247,7 @@ func _rebuild() -> void:
 	_first_layout()
 	if kind != "":
 		_open_formation(kind)
-	elif _mode == MENU_DUTY or _mode == MENU_STATS:
+	elif _mode in [MENU_DUTY, MENU_STATS, MENU_LORD]:
 		_set_mode(_mode)
 
 
@@ -639,7 +651,7 @@ func _is_side_panel_open() -> bool:
 	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
 	var info_open := _member_info != null and is_instance_valid(_member_info) and _member_info.visible
 	var duty_open := _duty_panel != null and is_instance_valid(_duty_panel) and _duty_panel.visible
-	return formation_open or info_open or duty_open
+	return formation_open or info_open or duty_open or _lord_panel_open()
 
 
 func _fit_party_strip() -> void:
@@ -899,6 +911,7 @@ func _set_mode(mode: String) -> void:
 		return
 	_mode = mode
 	_close_overlay()
+	_hide_lord_panel()
 	if mode == MENU_FACILITY:
 		_hide_duty_panel()
 		_hide_formation()
@@ -916,6 +929,8 @@ func _set_mode(mode: String) -> void:
 		_hide_duty_panel()
 		_hide_formation()
 		_open_member_info()
+	elif mode == MENU_LORD:
+		_open_lord_panel()
 	else:
 		_hide_duty_panel()
 		_hide_formation()
@@ -1022,6 +1037,10 @@ func _refresh_all() -> void:
 		_fit_duty_panel()
 		if _duty_panel.has_method("refresh"):
 			_duty_panel.call("refresh")
+		return
+	if _lord_panel_open():
+		_fit_page(_lord_panel)
+		_lord_panel.call("refresh")
 		return
 	if _member_info and _member_info.visible:
 		_fit_member_info()
@@ -1242,6 +1261,8 @@ func _active_menu_id() -> String:
 		return MENU_DUTY
 	if _member_info != null and is_instance_valid(_member_info) and _member_info.visible:
 		return MENU_STATS
+	if _lord_panel_open():
+		return MENU_LORD
 	return _mode
 
 
@@ -1314,6 +1335,8 @@ func _menu_status_text(mid: String) -> String:
 			return tr("GUILD_NAV_STAT_HOME") % int(GameState.guild_level)
 		MENU_STATS:
 			return tr("GUILD_NAV_STAT_MEMBERS") % GameState.member_count_text()
+		MENU_LORD:
+			return tr("GUILD_NAV_STAT_LORD") % (LordSkillsScript.points_total(GameState.lord_level()) - LordSkillsScript.spent(GameState.lord_build()))
 		MENU_PARTY, MENU_DUTY:
 			var ids: Array = GameState.list_guild_party_ids()
 			var formed := 0
@@ -2507,7 +2530,12 @@ func _open_duty_panel() -> void:
 
 
 func _fit_duty_panel() -> void:
-	if _duty_panel == null or not is_instance_valid(_duty_panel):
+	_fit_page(_duty_panel)
+
+
+## Places a full page (duties, lord skills) beside the menu.
+func _fit_page(page: Control) -> void:
+	if page == null or not is_instance_valid(page):
 		return
 	var area := _body_host.size
 	if area.x < 8.0 or area.y < 8.0:
@@ -2529,10 +2557,42 @@ func _fit_duty_panel() -> void:
 		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		nav_scroll.clip_contents = false
 	_fit_nav_rail(nav_w, area.y)
-	_pin_panel_beside_nav(_duty_panel, Vector2(nav_w + gap, 0), Vector2(panel_w, maxf(200.0, area.y)))
-	_duty_panel.clip_contents = true
-	if _duty_panel.has_method("_apply_shell_size"):
-		_duty_panel.call("_apply_shell_size", Vector2(panel_w, maxf(200.0, area.y)))
+	_pin_panel_beside_nav(page, Vector2(nav_w + gap, 0), Vector2(panel_w, maxf(200.0, area.y)))
+	page.clip_contents = true
+	if page.has_method("_apply_shell_size"):
+		page.call("_apply_shell_size", Vector2(panel_w, maxf(200.0, area.y)))
+
+
+func _lord_panel_open() -> bool:
+	return _lord_panel != null and is_instance_valid(_lord_panel) and _lord_panel.visible
+
+
+func _open_lord_panel() -> void:
+	_mode = MENU_LORD
+	_hide_duty_panel()
+	_hide_formation()
+	_hide_member_info()
+	for part in [_hall_wrap, _detail_wrap, _party_wrap, _footer]:
+		part.visible = false
+	if _lord_panel == null:
+		_lord_panel = LordSkillPanelScript.new()
+		_lord_panel.name = "LordSkillPanel"
+		_body_host.add_child(_lord_panel)
+		_lord_panel.closed.connect(_set_mode.bind(MENU_MEMBERS))
+	_lord_panel.visible = true
+	_refresh_nav()
+	_apply_responsive_layout()
+	_fit_page(_lord_panel)
+	_lord_panel.call("setup")
+
+
+func _hide_lord_panel() -> void:
+	if not _lord_panel_open():
+		return
+	_lord_panel.visible = false
+	for part in [_hall_wrap, _detail_wrap, _party_wrap, _footer]:
+		part.visible = true
+	_apply_responsive_layout()
 
 
 func _hide_duty_panel() -> void:

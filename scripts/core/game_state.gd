@@ -24,6 +24,7 @@ const MonsterStatCalculatorScript = preload("res://scripts/combat/monster_stat_c
 const ItemRegistryScript = preload("res://scripts/combat/item_registry.gd")
 const LookCatalogScript = preload("res://scripts/combat/look_catalog.gd")
 const GuildwarSetupScript = preload("res://scripts/guildwar/guildwar_setup.gd")
+const LordSkillsScript = preload("res://scripts/core/lord_skills.gd")
 
 var balance: Dictionary = {}
 var catalog_items: Array = []
@@ -54,6 +55,8 @@ var special_encounters_cleared: Dictionary = {}
 var castle_owners: Dictionary = {}
 ## Mana stones mined at an owned castle. Shown beside gold in the guild menu.
 var mana_stones: int = 0
+## Confirmed lord skill tree: {"ranks": {skill_id: rank}, "spec": id}. Rules in lord_skills.gd.
+var lord_skills: Dictionary = {}
 ## Flattened member ids currently mining (any owned castle). Kept in sync with castle_mine parties.
 var mine_workers: Array = []
 ## Per-castle mine ledger: castle_id → { remaining, parties }. Cap is CASTLE_MINE_MAX.
@@ -319,6 +322,7 @@ func new_game(slot: int = 1) -> void:
 	guildwar_wins = {}
 	castle_tax = {}
 	mana_stones = 0
+	lord_skills = {}
 	mine_workers = []
 	castle_mine = {}
 	active_hunt_id = ""
@@ -2482,6 +2486,7 @@ func save_to_slot(slot: int) -> bool:
 		"guildwar_wins": guildwar_wins,
 		"castle_tax": castle_tax,
 		"mana_stones": mana_stones,
+		"lord_skills": lord_skills,
 		"mine_workers": mine_workers,
 		"castle_mine": castle_mine,
 		"active_hunt_id": active_hunt_id,
@@ -2690,6 +2695,7 @@ func load_game(slot: int = 0) -> bool:
 	if typeof(castle_tax) != TYPE_DICTIONARY:
 		castle_tax = {}
 	mana_stones = int(data.get("mana_stones", 0))
+	lord_skills = LordSkillsScript.cleaned(data.get("lord_skills", {}), lord_level())
 	var workers = data.get("mine_workers", [])
 	mine_workers = workers if typeof(workers) == TYPE_ARRAY else []
 	castle_mine = data.get("castle_mine", {})
@@ -2800,6 +2806,51 @@ func get_member_by_id(member_id: String) -> Dictionary:
 		if str(m.get("id", "")) == member_id:
 			return m
 	return {}
+
+
+func lord_level() -> int:
+	return maxi(1, int(get_member_by_id("m_lord").get("level", 1)))
+
+
+func lord_build() -> Dictionary:
+	return LordSkillsScript.cleaned(lord_skills, lord_level())
+
+
+## Keeps a tree the player confirmed. Ranks already confirmed only go down through a reset.
+func set_lord_build(build: Dictionary) -> bool:
+	if not LordSkillsScript.is_valid(build, lord_level()):
+		return false
+	var now := lord_build()
+	for id in now.ranks:
+		if LordSkillsScript.rank(build, id) < int(now.ranks[id]):
+			return false
+	if now.spec != "" and str(build.get("spec", "")) != now.spec:
+		return false
+	lord_skills = build.duplicate(true)
+	save_game()
+	emit_message(tr("LORD_TREE_SAVED"))
+	state_changed.emit()
+	return true
+
+
+## Mana stones only come from a castle, so the reset is free until the guild has taken one.
+func lord_reset_cost() -> int:
+	return int(LordSkillsScript.data().get("reset_mana_stones", 10)) if _player_owns_any_castle() else 0
+
+
+func reset_lord_build() -> bool:
+	var cost := lord_reset_cost()
+	if LordSkillsScript.spent(lord_build()) == 0:
+		return false
+	if mana_stones < cost:
+		emit_message(tr("GAME_NOT_ENOUGH_MANA_STONES_NEED_HAVE") % [cost, mana_stones], true)
+		return false
+	mana_stones -= cost
+	lord_skills = LordSkillsScript.empty_build()
+	save_game()
+	emit_message(tr("LORD_TREE_RESET_DONE"))
+	state_changed.emit()
+	return true
 
 
 func get_guild_party(kind: String) -> Array:

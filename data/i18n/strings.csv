@@ -1352,3 +1352,25 @@ EFFECT_S_INVULNERABLE,무적,Immune,无敌
 EFFECT_S_SHIELD,보호막,Barrier,护盾
 EFFECT_S_TAUNT,도발,Taunted,嘲讽
 EFFECT_S_SLOW,이동,Speed,移速
+GUILD_NAV_LORD,군주 스킬,Lord Skills,领主技能树
+GUILD_NAV_STAT_LORD,남은 포인트 %d,Points left %d,剩余点数 %d
+LORD_TREE_TITLE,군주 스킬 트리,Lord Skill Tree,领主技能树
+LORD_TREE_POINTS,군주 Lv.%d   남은 포인트 %d   투자 %d / %d,Lord Lv.%d   Points left %d   Spent %d / %d,领主 Lv.%d   剩余点数 %d   已投入 %d / %d
+LORD_TREE_RESET,초기화,Reset,重置
+LORD_TREE_UNDO,되돌리기,Undo,还原
+LORD_TREE_CONFIRM,확정,Confirm,确定
+LORD_TREE_RANK,단계 %d / %d,Rank %d / %d,等级 %d / %d
+LORD_TREE_NOW,현재,Now,当前
+LORD_TREE_BASIC,기본 위력,Basic power,基本威力
+LORD_TREE_NEXT,다음 단계,Next rank,下一级
+LORD_TREE_COST,최대 MP의 %d%% 소모 · 대기 %d초,Costs %d%% of max MP · Cooldown %ds,消耗最大MP的%d%% · 冷却 %d秒
+LORD_TREE_MARK,%d단계: %s,Rank %d: %s,%d级: %s
+LORD_TREE_ONE_SPEC,오라 특화는 하나만 고를 수 있습니다.,You can choose only one aura specialization.,光环专精只能选择一个。
+LORD_TREE_NEED_LEVEL,군주 레벨 %d 필요,Requires lord level %d,需要领主等级 %d
+LORD_TREE_NEED_RANK,%s %d단계 필요,Requires %s at rank %d,需要 %s %d级
+LORD_TREE_OTHERS_NEED_IT,다른 스킬의 조건이라 먼저 그 스킬을 내려야 합니다.,Another skill needs this one. Lower that skill first.,其他技能需要此技能，请先降低该技能。
+LORD_TREE_NOT_IN_BATTLE_YET,스킬 효과는 아직 전투에 적용되지 않습니다.,Skill effects do not apply in battle yet.,技能效果尚未在战斗中生效。
+LORD_TREE_RESET_FREE,투자한 포인트를 모두 돌려받습니다. 첫 성을 점령하기 전까지는 무료입니다.,You get all spent points back. This is free until you take your first castle.,返还所有已投入的点数。占领第一座城之前免费。
+LORD_TREE_RESET_COST,투자한 포인트를 모두 돌려받습니다. 마석 %d개가 듭니다. (보유 %d),You get all spent points back for %d mana stones. (You have %d),返还所有已投入的点数。需要 %d 个魔石。(持有 %d)
+LORD_TREE_SAVED,군주 스킬을 확정했습니다.,Lord skills confirmed.,领主技能已确定。
+LORD_TREE_RESET_DONE,군주 스킬을 초기화했습니다.,Lord skills reset.,领主技能已重置。
