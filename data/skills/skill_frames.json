@@ -94,6 +94,11 @@
         "frame_11.png"
       ],
       "impact_frame": 7,
+      "hit_frames": [
+        2,
+        6,
+        10
+      ],
       "anchor": [
         0.4737,
         0.8472
@@ -459,6 +464,11 @@
           "frame_11.png"
         ],
         "impact_frame": 7,
+        "hit_frames": [
+          2,
+          6,
+          10
+        ],
         "anchor": [
           0.4655,
           0.9577
@@ -829,6 +839,11 @@
           "frame_11.png"
         ],
         "impact_frame": 7,
+        "hit_frames": [
+          2,
+          6,
+          10
+        ],
         "anchor": [
           0.4655,
           0.9577
@@ -903,6 +918,11 @@
           "frame_11.png"
         ],
         "impact_frame": 7,
+        "hit_frames": [
+          2,
+          6,
+          10
+        ],
         "anchor": [
           0.4655,
           0.9577
@@ -1641,6 +1661,11 @@
           "frame_11.png"
         ],
         "impact_frame": 7,
+        "hit_frames": [
+          4,
+          6,
+          8
+        ],
         "anchor": [
           0.3625,
           0.9024390243902439
@@ -2469,6 +2494,11 @@
           "frame_11.png"
         ],
         "impact_frame": 7,
+        "hit_frames": [
+          4,
+          6,
+          8
+        ],
         "anchor": [
           0.3625,
           0.9024390243902439

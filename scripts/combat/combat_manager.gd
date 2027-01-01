@@ -201,7 +201,14 @@ func _setup_camera() -> void:
 	_camera.make_current()
 
 
+func uses_hunt_hit_feel() -> bool:
+	## Actors look for this: skill damage lands on the drawn strike, effects draw above actors.
+	return true
+
+
 func shake_camera(amplitude: float = 3.0, duration: float = 0.12) -> void:
+	## Hits come faster at 2x and 4x, so each shake and pause is that much shorter.
+	duration /= get_combat_speed()
 	_shake_amp = maxf(_shake_amp, amplitude)
 	_shake_t = maxf(_shake_t, duration)
 
@@ -212,7 +219,7 @@ func request_hit_stop(duration: float = 0.05) -> void:
 	# so every hit would hold the battle back instead of adding punch.
 	if _last_frame_sec > HIT_STOP_MAX_FRAME_SEC:
 		return
-	_hit_stop_t = maxf(_hit_stop_t, clampf(duration, 0.02, 0.08))
+	_hit_stop_t = maxf(_hit_stop_t, clampf(duration, 0.02, 0.08) / get_combat_speed())
 	Engine.time_scale = 0.15
 
 
@@ -846,7 +853,7 @@ func _spawn_bomb_burst(pos: Vector2) -> void:
 	vfx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	vfx.sprite_frames = SpriteFactory.vfx_frames("bomb")
 	vfx.centered = true
-	vfx.z_index = 60
+	vfx.z_index = 60 + CombatFx.HUNT_FX_Z
 	vfx.scale = Vector2(1.85, 1.85)
 	field.add_child(vfx)
 	vfx.global_position = pos

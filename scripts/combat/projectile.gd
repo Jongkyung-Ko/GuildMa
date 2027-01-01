@@ -7,6 +7,7 @@ const I18n = preload("res://scripts/core/i18n.gd")
 
 var target: CombatCharacter = null
 var damage: float = 0.0
+var crit: bool = false ## Shown on the damage number; the damage already includes it.
 var travel_time: float = 0.35
 var kind: String = "magic"
 var _elapsed: float = 0.0
@@ -41,6 +42,8 @@ func setup(
 	_manager = manager
 	kind = p_kind if p_kind != "" else "magic"
 	travel_time = clampf(duration, 0.22, 0.45)
+	if _hunt_feel():
+		z_index = CombatFx.HUNT_FX_Z
 	_build_visual()
 
 
@@ -77,6 +80,10 @@ func setup_point(
 		_sprite.z_as_relative = false
 		_sprite.z_index = 56
 		_sprite.scale *= _visual_scale
+
+
+func _hunt_feel() -> bool:
+	return _manager != null and is_instance_valid(_manager) and _manager.has_method("uses_hunt_hit_feel")
 
 
 func _siege_fx():
@@ -183,7 +190,7 @@ func _impact() -> void:
 		var boom := AnimatedSprite2D.new()
 		boom.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		boom.centered = true
-		boom.z_index = 55
+		boom.z_index = 55 + (CombatFx.HUNT_FX_Z if _hunt_feel() else 0)
 		boom.scale = Vector2(1.35, 1.35) if kind == "arrow" else Vector2(1.6, 1.6)
 		boom.sprite_frames = SpriteFactory.vfx_frames("hit")
 		var parent_node := get_parent()
@@ -215,7 +222,7 @@ func _impact() -> void:
 
 	if target != null and is_instance_valid(target) and not target.is_dead and damage > 0.0:
 		var is_magic := kind != "arrow"
-		target.take_damage(damage, _attacker, {"heavy": is_magic, "magic": is_magic, "ranged": true})
+		target.take_damage(damage, _attacker, {"heavy": is_magic, "magic": is_magic, "ranged": true, "crit": crit})
 		if _attacker != null and is_instance_valid(_attacker) and _attacker.has_method("_after_gear_hit"):
 			_attacker._after_gear_hit(target, damage)
 		if _attacker != null and is_instance_valid(_attacker):

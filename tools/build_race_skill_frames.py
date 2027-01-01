@@ -414,6 +414,8 @@ def main():
                 "dir": "res://"+folder,
                 "frames": names,
                 "impact_frame": 7,
+                # One drawn slash per hit.
+                **({"hit_frames": [4, 6, 8]} if sid == "SK_DPS_001" else {}),
                 "anchor": [FX/W, FY/H],
                 # The combat visual root already applies this kit's sprite scale.
                 "scale": 1.0,
