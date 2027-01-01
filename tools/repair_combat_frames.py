@@ -18,7 +18,7 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,6 +64,28 @@ RECOLOUR = {"lord"}
 # frame, so it becomes frame 0 breathing out: everything above this row sinks one pixel.
 BREATH = {"dps_soren": 66, "mage_quill": 70, "mage_ysolde": 70,
           "tank_bram": 66, "tank_hilda": 66, "tank_orin": 70, "dps_voss": 66}
+# Standing pose taken from frame 1: frame 0 was the only picture without the red scarf.
+STAND_FROM = {"dps_voss": 1}
+# Gear carried in idle but missing from walk, hit and recovery frames. Positions are those of the
+# finished (pinned) frames: target -> [(source, dx, dy, outline of the gear, box cleared first)].
+SHIELD_BRAM = [(101, 56), (122, 56), (122, 97), (101, 97)]
+SHIELD_HILDA = [(98, 57), (109, 51), (120, 57), (120, 75), (110, 92), (106, 91), (98, 76)]
+SWORD_HILDA = [(66, 84), (75, 73), (81, 74), (108, 98), (105, 103), (100, 101), (77, 89), (69, 94)]
+HAMMER_ORIN = [(97, 62), (122, 62), (122, 95), (100, 95), (100, 84), (97, 84)]
+EDGE_ORIN = [(94, 72), (122, 72), (122, 90), (94, 90)]
+GEAR = {
+    "tank_bram": {2: [(0, 2, 0, SHIELD_BRAM, (102, 56, 122, 86))], 3: [(0, 2, -1, SHIELD_BRAM, (102, 56, 122, 86))],
+                  6: [(0, 2, 2, SHIELD_BRAM, (102, 56, 122, 86))]},
+    "tank_hilda": {2: [(0, 0, 0, SHIELD_HILDA, None)], 3: [(2, -1, 1, SWORD_HILDA, None), (0, 1, 0, SHIELD_HILDA, None)],
+                   7: [(0, 0, 3, SHIELD_HILDA, None)]},
+    "tank_orin": {2: [(0, 0, 0, HAMMER_ORIN, (97, 58, 122, 90))], 3: [(0, 1, 0, EDGE_ORIN, (94, 72, 122, 90)), (0, 1, 0, HAMMER_ORIN, (97, 58, 122, 90))],
+                  7: [(0, 0, 1, HAMMER_ORIN, (97, 58, 122, 90))]},
+}
+# Single pixels tidied last: frame -> [(x, y, colour or None to erase)].
+TOUCH_UP = {
+    "tank_orin": {2: [(97, 90, None), (98, 90, None)], 3: [(98, 90, None), (99, 90, None), (100, 90, None)]},
+    "tank_bram": {2: [(104, 87, (45, 28, 20)), (104, 88, (45, 28, 20)), (105, 90, (45, 28, 20))]},
+}
 # A hole in the hood, filled from the same spot of the previous frame: frame -> (x0, x1, y0, y1).
 HOLES = {"healer": {5: (100, 118, 14, 36)}}
 # Magenta backdrop left under the feet.
@@ -255,6 +277,22 @@ def fill_hole(frame, other, box):
                 frame[y, x] = other[y + dy, x + dx]
 
 
+def add_gear(frame, source_frame, dx, dy, outline, clear):
+    """Put a piece of gear from another frame on top, after removing the empty hand it replaces."""
+    h, w = frame.shape[:2]
+    area = Image.new("1", (w, h))
+    ImageDraw.Draw(area).polygon(outline, fill=1)
+    piece = np.array(area) & (source_frame[..., 3] > SOLID)
+    moved, _ = shifted(source_frame, piece, dx, dy)
+    if clear:
+        x0, y0, x1, y1 = clear
+        frame[y0 + dy:y1 + dy, x0 + dx:x1 + dx] = 0
+        over(frame, moved)
+    else:
+        take = moved[..., 3] > SOLID
+        frame[take] = moved[take]
+
+
 def drop_floor_line(frame):
     ys = np.where((frame[..., 3] > SOLID).any(1))[0]
     for y in range(ys[-1] - 3, ys[-1] + 1):
@@ -336,13 +374,18 @@ def repair(frames, recipe, human=None, pack=""):
             # The skin recolour also tinted a sparkle.
             loose = ~split(out[6])[0] & (human[6][..., 3] > SOLID)
             out[6][loose] = human[6][loose]
+    stand = out[0].copy()
+    if recipe in FLOOR_LINE:
+        drop_floor_line(stand)
+    anchor = foot_x(split(stand)[0])
+    if recipe in STAND_FROM:
+        out[0] = out[STAND_FROM[recipe]].copy()
     if recipe in BREATH:
         out[1] = breathe(out[0], BREATH[recipe])
     joined = [f.copy() for f in out]
     if recipe in FLOOR_LINE:
         for f in out:
             drop_floor_line(f)
-    anchor = foot_x(split(out[0])[0])
     moved = []
     for i, f in enumerate(out):
         dx = PINS.get(recipe, {}).get(i, int(round(anchor - foot_x(split(f)[0]))))
@@ -350,6 +393,13 @@ def repair(frames, recipe, human=None, pack=""):
         lost += bad
         out[i] = pinned
         moved.append(dx)
+    bare = [f.copy() for f in out]
+    for i, pieces in GEAR.get(recipe, {}).items():
+        for src, dx, dy, outline, clear in pieces:
+            add_gear(out[i], bare[src], dx, dy, outline, clear)
+    for i, pixels in TOUCH_UP.get(recipe, {}).items():
+        for x, y, colour in pixels:
+            out[i][y, x] = (0, 0, 0, 0) if colour is None else (*colour, 255)
     return out, moved, lost, joined
 
 
