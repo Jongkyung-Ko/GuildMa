@@ -2,7 +2,7 @@ extends CanvasLayer
 
 ## First tutorial: town → guild home → auto setup → even duties → party status in town.
 ## Lives on the root window, so it stays while the scenes change. Only the lit control can be used.
-## The on/off choice belongs to the device, not to a save slot. Finishing or skipping turns it off.
+## The on/off choice belongs to the device, not to a save slot. Finishing turns it off.
 
 const I18n = preload("res://scripts/core/i18n.gd")
 const CONFIG := "user://display.cfg" ## Shared with the language and the window mode.
@@ -12,6 +12,10 @@ const HALL := "res://scenes/facilities/guild_hall.tscn"
 ## Leaves without turning itself off when the control to light never shows up.
 const LOST_SEC := 5.0
 const GAP := 16.0
+## Each step starts with the lit control blinking, to draw the eye. Under three flashes a second.
+const BLINK_COUNT := 4
+const BLINK_SEC := 0.6
+const BLINK_GROW := 10.0
 const POPUP_GAP := 410.0 ## Room for the party popup that the town shows above its status bar.
 const DIM := Color(0.0, 0.0, 0.02, 0.66)
 
@@ -38,11 +42,12 @@ var _gold_before := 0
 var _shades: Array[ColorRect] = []
 var _cover: Control
 var _frame: Panel
+var _flash: ColorRect
+var _blink := 0.0 ## Seconds since the control of this step was first lit.
 var _bubble: PanelContainer
 var _count: Label
 var _text: Label
 var _next: Button
-var _skip: Button
 
 
 static func is_enabled() -> bool:
@@ -88,6 +93,10 @@ func _build() -> void:
 		_shades.append(shade)
 	_cover = Control.new() ## Keeps the pointer off the lit control while a step only explains.
 	add_child(_cover)
+	_flash = ColorRect.new()
+	_flash.color = UIStyle.GOLD_BRIGHT
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flash)
 	_frame = Panel.new()
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var line := StyleBoxFlat.new()
@@ -117,12 +126,7 @@ func _build() -> void:
 	box.add_child(_text)
 	var row := HBoxContainer.new()
 	box.add_child(row)
-	_skip = _button(tr("TUTORIAL_SKIP"), "TutorialSkip", big)
-	_skip.pressed.connect(finish)
-	row.add_child(_skip)
-	var space := Control.new()
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(space)
+	row.alignment = BoxContainer.ALIGNMENT_END
 	_next = _button("", "TutorialNext", big)
 	_next.pressed.connect(_advance)
 	row.add_child(_next)
@@ -156,6 +160,7 @@ func _go(index: int) -> void:
 	_target = null
 	_pressed = false
 	_lost = 0.0
+	_blink = 0.0
 	var step: Dictionary = STEPS[index]
 	_read = bool(step.get("read", false))
 	var text := tr(str(step["text"]))
@@ -176,7 +181,6 @@ func _go(index: int) -> void:
 				text += "\n" + tr("TUTORIAL_TRAINING_COST") % _with_commas(cost)
 	_count.text = "%s  %d / %d" % [tr("TUTORIAL_TITLE"), index + 1, STEPS.size()]
 	_text.text = _by_sentence(text)
-	_skip.visible = index + 1 < STEPS.size()
 	_next.visible = _read
 	_next.text = tr("TUTORIAL_DONE") if index + 1 == STEPS.size() else tr("TUTORIAL_NEXT")
 	_place()
@@ -216,6 +220,8 @@ func _process(delta: float) -> void:
 		_advance()
 		return
 	_place()
+	if _target != null:
+		_blink += delta
 	_lost = 0.0 if _target != null else _lost + delta
 	if _lost > LOST_SEC:
 		queue_free()
@@ -271,7 +277,7 @@ func _place() -> void:
 		if found is BaseButton:
 			found.pressed.connect(func(): _pressed = true, CONNECT_ONE_SHOT)
 	var shown := _target != null
-	for node: Control in _shades + [_cover, _frame, _bubble]:
+	for node: Control in _shades + [_cover, _flash, _frame, _bubble]:
 		node.visible = shown
 	if not shown:
 		return
@@ -283,10 +289,25 @@ func _place() -> void:
 	_put(_shades[3], Rect2(hole.end.x, hole.position.y, view.x - hole.end.x, hole.size.y))
 	_put(_cover, hole)
 	_cover.visible = _read
-	_put(_frame, hole)
-	_frame.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() / 250.0)
+	var wave := _blink_wave()
+	_put(_flash, hole)
+	## A lit area as large as a page would flash the whole screen, so only its frame blinks.
+	_flash.modulate.a = 0.5 * wave if hole.get_area() < view.x * view.y * 0.25 else 0.0
+	_put(_frame, hole.grow(BLINK_GROW * wave).intersection(Rect2(Vector2.ZERO, view)))
+	_frame.modulate.a = 1.0 if _blink_done() else 0.25 + 0.75 * wave
 	_bubble.reset_size()
 	_bubble.position = _bubble_spot(hole, _bubble.size, view)
+
+
+func _blink_done() -> bool:
+	return _blink >= BLINK_COUNT * BLINK_SEC
+
+
+## 0 to 1 and back for each blink, then 0.
+func _blink_wave() -> float:
+	if _blink_done():
+		return 0.0
+	return 0.5 - 0.5 * cos(TAU * _blink / BLINK_SEC)
 
 
 func _put(node: Control, rect: Rect2) -> void:
