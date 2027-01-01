@@ -108,6 +108,7 @@ var _barks: Node = null
 func _ready() -> void:
 	balance = _read_json(BALANCE_PATH)
 	hit_feel = _read_json(HIT_FEEL_PATH)
+	SpriteFactory.warm_hunt_impacts()
 	enemy_catalog = _read_json(ENEMIES_PATH)
 	dungeon_id = str(get_tree().root.get_meta("dungeon_id", ""))
 	dungeon_floor = int(get_tree().root.get_meta("dungeon_floor", 0))

@@ -11,5 +11,18 @@
   "boss_body": 0.35,
   "attack": {"pull_px": 6.0, "lunge_px": 14.0, "recoil_px": 5.0},
   "fall": {"distance_px": 34.0, "height_px": 16.0, "sec": 0.32, "lie_deg": 82.0},
-  "hp_trail": {"hold_sec": 0.25, "drop_per_sec": 0.9}
+  "hp_trail": {"hold_sec": 0.25, "drop_per_sec": 0.9},
+  "boss_skills": {
+    "V01_01": "ice", "V01_02": "claw", "V01_03": "ice",
+    "V02_01": "fire", "V02_02": "fire", "V02_03": "fire",
+    "V03_01": "arcane", "V03_03": "arcane",
+    "V04_01": "smash", "V04_02": "smash", "V04_03": "arcane",
+    "V05_01": "arcane", "V05_02": "arcane", "V05_03": "blade",
+    "V06_01": "smash", "V06_02": "pierce",
+    "V07_01": "smash", "V07_02": "smash",
+    "V08_01": "blade", "V08_03": "arcane",
+    "V09_01": "ice", "V09_02": "ice",
+    "VOL_01": "fire", "VOL_02": "fire", "VOL_03": "fire",
+    "DK_01": "blade", "DK_02": "fire", "DK_03": "fire", "DK_04": "arcane", "DK_05": "claw", "DK_08": "fire"
+  }
 }

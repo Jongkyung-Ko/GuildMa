@@ -18,6 +18,7 @@ var _shield: float = 0.0
 var _slow_t: float = 0.0
 var _base_move: float = 100.0
 var _telegraph_t: float = 0.0
+var _skill_in_use: String = "" ## Picks the impact picture, see data/combat/hit_feel.json.
 var _pending_skill_id: String = ""
 var _pending_skill: Dictionary = {}
 var sprite_scale_mult: float = 1.0
@@ -340,6 +341,7 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 		cd *= 0.85
 	_skill_cds[skill_id] = cd
 	skill_used.emit(skill_id, str(skill.get("name", skill_id)))
+	_skill_in_use = skill_id
 	var kind := str(skill.get("kind", "melee"))
 	var mult := float(skill.get("damage_mult", 1.0))
 	var power := atk
@@ -445,9 +447,24 @@ func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void
 			_apply_boss_hit(a, dmg, skill)
 
 
+static func impact_look(skill_id: String, kind: String, table: Dictionary) -> String:
+	## SK_BOS_V01_03, SK_BOS_ELF_V01_03 and SK_BOS_ORC_V01_03 are one skill in three worlds.
+	var key := skill_id.trim_prefix("SK_BOS_").trim_prefix("ELF_").trim_prefix("ORC_")
+	return str(table.get(key, "claw" if kind in ["melee", "dash"] else "arcane"))
+
+
 func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> void:
+	var opts := {"heavy": true}
+	var mark := _target_fx(skill)
+	if _feel != null:
+		var look := impact_look(_skill_in_use, str(skill.get("kind", "melee")), _feel.cfg.boss_skills)
+		## A frost skill slows as frost, not as a curse; a fire skill burns.
+		if not skill.has("target_fx") and (look == "ice" or (look == "fire" and mark != "curse")):
+			mark = look
+		opts["impact"] = look
+		opts["voiced"] = mark in ["arcane", "fire", "ice", "curse"]
 	var before := target.hp
-	target.take_damage(dmg, self, {"heavy": true})
+	target.take_damage(dmg, self, opts)
 	target._note_hp(before)
 	damage_hits += 1
 	attacks_landed += 1
@@ -455,7 +472,7 @@ func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> 
 	var slow_dur := float(skill.get("slow_duration", 0.0))
 	if slow_dur > 0.0 and slow_mult < 1.0 and target.has_method("apply_move_slow"):
 		target.apply_move_slow(slow_mult, slow_dur)
-	target.show_skill_target(_target_fx(skill))
+	target.show_skill_target(mark)
 	var steal := float(skill.get("lifesteal", 0.0))
 	if steal > 0.0:
 		var heal_amt := dmg * steal

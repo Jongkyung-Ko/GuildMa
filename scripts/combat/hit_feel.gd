@@ -76,6 +76,12 @@ func carried() -> Vector2:
 	return _overhead.position
 
 
+func ride(picture: Node2D, at: Vector2) -> void:
+	## Carries a picture along with the body.
+	_overhead.add_child(picture)
+	picture.position = at - _overhead.position
+
+
 func strike(toward: Vector2) -> void:
 	_swing = toward.normalized() * float(cfg.attack.lunge_px) * _body()
 
@@ -157,6 +163,9 @@ func _tick_fall(dt: float) -> void:
 		if actor._sprite != null:
 			actor._sprite.modulate = CORPSE_TINT
 		if not painted:
+			var audio := get_node_or_null("/root/AudioManager")
+			if audio != null:
+				audio.play_hunt_fall()
 			_puff(ground + (LYING_DUST if actor._uses_ally_sheet() else Vector2.ZERO))
 
 

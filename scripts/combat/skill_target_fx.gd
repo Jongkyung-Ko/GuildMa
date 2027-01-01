@@ -426,6 +426,21 @@ func _draw_guard(body: Rect2, p: float) -> void:
 
 
 func _draw_strike(body: Rect2, p: float) -> void:
+	if not _who._uses_hunt_feel():
+		_draw_strike_star(body, p)
+		return
+	## A round flash and short streaks. No star: in the hunt that shape belongs to criticals (hunt_crit).
+	var at := _middle(body)
+	var size := minf(_reach(body), 34.0) * 2.0
+	var out := ease(p, 0.25)
+	_stamp(_front, "glow", at, Vector2(size, size) * (0.9 + 0.3 * out), Color(1.0, 0.9, 0.62, 0.85 * (1.0 - p)))
+	for i in 8:
+		var dir := Vector2.from_angle(TAU * i / 8.0 + 0.3 + _noise(i) * 0.5)
+		_front.draw_line(at + dir * size * (0.2 + 0.4 * out), at + dir * size * (0.34 + 0.42 * out), Color(1.0, 0.95, 0.78, 1.0 - p), 2.6 * (1.0 - p) + 0.4, true)
+
+
+func _draw_strike_star(body: Rect2, p: float) -> void:
+	## Sieges and guild wars have no critical glint to confuse this with.
 	var at := _middle(body)
 	var size := _reach(body) * 2.0
 	var out := ease(p, 0.25)
