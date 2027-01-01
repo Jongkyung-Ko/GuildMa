@@ -25,7 +25,7 @@ const POP_RISE_SEC := 0.12
 const POP_SETTLE_SEC := 0.18
 const POP_TOP_PX := 68.0 ## Lower edge of the hunt top bar, in screen pixels.
 ## [side, lane] in the order they are tried: near the actor first.
-const POP_SPOTS := [[0, 0], [0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2], [2, 0], [-2, 0], [1, 2], [-1, 2], [0, 3]]
+const POP_SPOTS := [[0, 0], [0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2], [2, 0], [-2, 0], [1, 2], [-1, 2]]
 var _pop: bool = false
 var _pop_from: Vector2 = Vector2.ZERO
 var _pop_rest: Vector2 = Vector2.ZERO
@@ -42,14 +42,14 @@ func setup(text: String, color: Color, font_size: int = 16) -> void:
 	queue_redraw()
 
 
-func pop_to(anchor: Vector2, big: bool) -> void:
+func pop_to(anchor: Vector2, big: bool, labels: Array[Rect2] = []) -> void:
 	_pop = true
 	_pop_scale = 1.7 if big else 1.3
 	var font := _ui_font()
 	var box := Vector2(font.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x + 4.0, _font_size + 2.0)
-	_pop_rest = _free_spot(anchor, box)
+	_pop_rest = _free_spot(anchor, box, labels)
 	_pop_rect = _box_at(_pop_rest, box)
-	_pop_from = _pop_rest + Vector2(0.0, 22.0)
+	_pop_from = _pop_rest + Vector2(0.0, 10.0)
 	add_to_group(POP_GROUP)
 	_tick_pop()
 
@@ -58,20 +58,27 @@ static func _box_at(rest: Vector2, box: Vector2) -> Rect2:
 	return Rect2(rest - Vector2(box.x * 0.5, box.y - 2.0), box)
 
 
-func _free_spot(anchor: Vector2, box: Vector2) -> Vector2:
-	## Numbers of neighbouring actors count too.
+func _free_spot(anchor: Vector2, box: Vector2, labels: Array[Rect2]) -> Vector2:
+	## Numbers of neighbouring actors count too. In a crowd a label may be covered, a number may not.
 	var taken: Array[Rect2] = []
 	for other in get_tree().get_nodes_in_group(POP_GROUP):
 		if other != self and not other.is_queued_for_deletion():
 			taken.append(other._pop_rect)
 	var top := (get_viewport().get_canvas_transform().affine_inverse() * Vector2(0.0, POP_TOP_PX)).y + box.y
+	var fallback := Vector2(anchor.x, maxf(anchor.y, top))
+	var crowded := false
 	for at in POP_SPOTS:
 		var spot := anchor + Vector2(at[0] * (box.x + 2.0), -at[1] * (box.y + 1.0))
 		spot.y = maxf(spot.y, top)
 		var rect := _box_at(spot, box)
-		if not taken.any(func(r: Rect2): return r.intersects(rect)):
+		if taken.any(func(r: Rect2): return r.intersects(rect)):
+			continue
+		if not labels.any(func(r: Rect2): return r.intersects(rect)):
 			return spot
-	return Vector2(anchor.x, maxf(anchor.y, top))
+		if not crowded:
+			crowded = true
+			fallback = spot
+	return fallback
 
 
 func _tick_pop() -> void:

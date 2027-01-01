@@ -4,9 +4,10 @@ extends RefCounted
 ## Floating numbers, white-flash helpers, camera shake, brief hit-stop.
 
 
-## Above every hunt actor (they sort by y, up to the field height), below speech bubbles (2000).
+## Effects draw above every hunt actor (they sort by y, up to the field height).
+## Numbers also draw above speech bubbles (2000).
 const HUNT_FX_Z := 1000
-const HUNT_NUMBER_Z := 1100
+const HUNT_NUMBER_Z := 2100
 
 
 static func spawn_number(parent: Node, world_pos: Vector2, amount: int, kind: String = "damage") -> void:
@@ -19,8 +20,9 @@ static func spawn_number(parent: Node, world_pos: Vector2, amount: int, kind: St
 	ft.setup(look.text, look.color, look.size)
 
 
-static func pop_number(parent: Node, anchor: Vector2, amount: int, kind: String = "damage") -> void:
+static func pop_number(parent: Node, anchor: Vector2, amount: int, kind: String = "damage", labels: Array[Rect2] = []) -> void:
 	## Hunt number: jumps to a free spot above the actor and stays there, so hits stay readable.
+	## labels: names and health bars on the field, left uncovered when there is room nearby.
 	if parent == null or not parent.is_inside_tree():
 		return
 	var look := _number_look(amount, kind)
@@ -28,7 +30,7 @@ static func pop_number(parent: Node, anchor: Vector2, amount: int, kind: String 
 	parent.add_child(ft)
 	ft.setup(look.text, look.color, look.size)
 	ft.z_index = HUNT_NUMBER_Z
-	ft.pop_to(anchor, kind == "crit")
+	ft.pop_to(anchor, kind == "crit", labels)
 
 
 static func _number_look(amount: int, kind: String) -> Dictionary:

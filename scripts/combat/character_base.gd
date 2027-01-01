@@ -1591,12 +1591,36 @@ func _number_anchor() -> Vector2:
 	return global_position + Vector2(0.0, top - 2.0)
 
 
+func _label_rects() -> Array[Rect2]:
+	## Name (its drawn width) and health bar, in field space.
+	var out: Array[Rect2] = []
+	if _hp_bar != null and _hp_bar.visible:
+		out.append(Rect2(global_position + _hp_bar.position, _hp_bar.size))
+	if _name_label != null and _name_label.visible and _name_label.text != "":
+		var width := minf(_name_label.get_minimum_size().x, _name_label.size.x) if not _name_label.clip_text else _name_label.size.x
+		out.append(Rect2(global_position + _name_label.position + Vector2((_name_label.size.x - width) * 0.5, 0.0), Vector2(width, _name_label.size.y)))
+	return out
+
+
+func _lift_cast_over_target() -> void:
+	## The slash is part of the cast picture, so a foe standing lower on the field used to hide it.
+	if _skill_cast == null or _skill_hits.is_empty() or _skill_is_magic(_skill_hits.skill):
+		return
+	var foe: Variant = _skill_hits.target
+	if is_instance_valid(foe):
+		_skill_cast.z_index = maxi(2, foe.z_index - z_index + 3)
+
+
 func _show_number(amount: int, kind: String) -> void:
 	var parent_node: Node = get_parent()
 	if parent_node == null:
 		parent_node = self
 	if _uses_hunt_feel():
-		CombatFx.pop_number(parent_node, _number_anchor(), amount, kind)
+		var labels: Array[Rect2] = []
+		for who in _manager.get_allies() + _manager.get_enemies():
+			if who != null and is_instance_valid(who) and not who.is_dead:
+				labels.append_array(who._label_rects())
+		CombatFx.pop_number(parent_node, _number_anchor(), amount, kind, labels)
 	else:
 		CombatFx.spawn_number(parent_node, global_position, amount, kind)
 
@@ -2657,6 +2681,7 @@ func _begin_skill_cast(skill_id: String) -> bool:
 	var drawn: Array = meta.get("hit_frames", []).map(func(f): return int(f) - skipped)
 	_schedule_skill_hits(drawn, int(meta.get("impact_frame", 7)) - skipped, count - 1)
 	_skill_cast.frame_changed.connect(_on_skill_cast_frame)
+	_lift_cast_over_target()
 	_sync_anim_speed()
 	_skill_cast.play()
 	_set_anim_state(AnimState.ATTACK_WINDUP)
@@ -2665,6 +2690,7 @@ func _begin_skill_cast(skill_id: String) -> bool:
 
 func _on_skill_cast_frame() -> void:
 	if _skill_cast_active and _skill_cast != null:
+		_lift_cast_over_target()
 		_land_skill_hits(_skill_cast.frame)
 
 
