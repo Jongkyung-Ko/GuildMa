@@ -53,6 +53,7 @@ var _ally_grid: GridContainer = null
 var _party_list_sig: String = ""
 var _enemy_list_sig: String = ""
 var _big := false
+var _notes_at := 0 ## Clock of the effect notes, in milliseconds.
 var _all_label: Label = null
 
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
@@ -526,6 +527,7 @@ func refresh() -> void:
 
 	# Rebuild only when membership/selection/stance chrome changes — every-frame
 	# rebuild was destroying row Buttons mid-click so personal stance never opened.
+	_tick_notes(pname)
 	_sync_unit_list(_party_box, _manager.get_allies(), true)
 	_sync_unit_list(_enemy_box, _manager.get_enemies(), false)
 	if _log:
@@ -677,6 +679,43 @@ func _stance_short_for(unit: Node) -> String:
 	return str(STANCE_SHORT.get(sid, tr("COMBAT_A")))
 
 
+func _tick_notes(pname: String) -> void:
+	## Real time, so a note stays readable at 4x. A pause holds it.
+	var now := Time.get_ticks_msec()
+	var dt := clampf((now - _notes_at) / 1000.0, 0.0, 0.1)
+	_notes_at = now
+	if pname == "paused":
+		return
+	for u in _manager.get_allies() + _manager.get_enemies():
+		if u != null and is_instance_valid(u):
+			u.effect_notes.tick(dt)
+
+
+func _note_label(font_size: int) -> Label:
+	var l := UIStyle.label("", font_size, Color.WHITE)
+	l.name = "EffectNote"
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false
+	return l
+
+
+func _show_note(row: Node, u: Node) -> void:
+	var l := row.find_child("EffectNote", true, false) as Label
+	if l == null:
+		return
+	var text: String = "" if u.is_dead else u.effect_notes.text()
+	l.visible = text != ""
+	if l.get_parent() is ProgressBar: ## One-line row.
+		var clear := 0.0 if l.visible else 1.0
+		(l.get_parent() as ProgressBar).self_modulate.a = clear
+		if u.get("is_summon"):
+			(row.find_child("NameLabel", true, false) as Label).self_modulate.a = clear
+	if text != "":
+		l.text = text
+		l.self_modulate = u.effect_notes.color()
+
+
 func _list_structure_sig(units: Array, is_ally: bool) -> String:
 	## Identity + selection/focus/stance/dead — NOT hp/mp (those update in place).
 	var focus = null
@@ -735,6 +774,7 @@ func _update_list_vitals(box: VBoxContainer, units: Array, is_ally: bool) -> voi
 		if hp_bar:
 			hp_bar.max_value = maxf(1.0, float(u.hp_max))
 			hp_bar.value = float(u.hp)
+		_show_note(child, u)
 		if hp_l:
 			hp_l.text = "%d" % int(u.hp)
 		if is_ally:
@@ -798,6 +838,9 @@ func _fill_list(box: VBoxContainer, units: Array, is_ally: bool) -> void:
 			pick.add_theme_stylebox_override("hover", normal)
 			pick.add_theme_stylebox_override("pressed", normal)
 			pick.add_child(row)
+			row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT) ## The bar fills the panel, as it does after the fight.
+			row.offset_left = 2
+			row.offset_right = -2
 			box.add_child(pick)
 		else:
 			box.add_child(row)
@@ -899,6 +942,7 @@ func _make_member_card(u: Node, dead: bool, is_selected: bool, can_pick: bool) -
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(name_l)
+	head.add_child(_note_label(14 if _big else 11))
 	var level := _level_of(u)
 	if level > 0:
 		var level_l := UIStyle.number_label("Lv.%d" % level, 15 if _big else 11, UIStyle.TEXT_DIM if dead else UIStyle.GOLD_BRIGHT)
@@ -984,6 +1028,18 @@ func _make_compact_row(u: Node, is_ally: bool, dead: bool, is_focus: bool, is_se
 	hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	UIStyle.style_bar(hp_bar, UIStyle.OK if is_ally else UIStyle.DANGER)
 	row.add_child(hp_bar)
+	## No free room in one line: while a note shows, it takes the place of the bar (and a summon's name).
+	## The HP number stays.
+	name_l.name = "NameLabel"
+	var note := _note_label(12 if _big else 11)
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hp_bar.add_child(note)
+	note.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	note.anchor_top = 0.5
+	note.anchor_bottom = 0.5
+	note.offset_top = -12
+	note.offset_bottom = 12
+	note.offset_left = -name_l.custom_minimum_size.x - 4.0 if is_ally else 0.0
 
 	var hp_l := UIStyle.number_label("%d" % int(u.hp), 15 if _big else 11, UIStyle.TEXT_DIM if dead else UIStyle.TEXT)
 	hp_l.name = "HpLabel"
