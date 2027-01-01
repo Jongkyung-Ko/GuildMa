@@ -483,7 +483,7 @@ GuildMaster/
 
 | 직업 | 핵심 3종 | 이후 ID |
 |---|---|---|
-| 군주 | `SK_LRD_001`~`003` | `SK_LRD_004`~ 미정 |
+| 군주 | `SK_LRD_001`~`003` | `SK_LRD_004`~`015` (`GuildMaster_Lord_Skill_Design.md`) |
 | 탱커 | `SK_TNK_001`~`003` | `SK_TNK_004`~ 미정 |
 | DPS | `SK_DPS_001`~`003` | `SK_DPS_004`~ 미정 |
 | 힐러 | `SK_HLR_001`~`003` | `SK_HLR_004`~ 미정 |

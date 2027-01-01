@@ -1,0 +1,163 @@
+extends RefCounted
+
+## Lord skill tree rules: points, unlocks, refunds and the value shown for each rank.
+## Data: data/design/lord_skills.json. Design: Design_Documents/GuildMaster_Lord_Skill_Design.md.
+## A build is {"ranks": {skill_id: rank}, "spec": "balanced" | "attack" | "defense" | ""}.
+
+const DATA_PATH := "res://data/design/lord_skills.json"
+
+static var _cache: Dictionary = {}
+
+
+static func data() -> Dictionary:
+	if _cache.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+		if typeof(parsed) == TYPE_DICTIONARY:
+			_cache = parsed
+	return _cache
+
+
+static func skills() -> Array:
+	return data().get("skills", [])
+
+
+static func specs() -> Array:
+	return data().get("specs", [])
+
+
+static func spec_skill() -> String:
+	return str(data().get("spec_skill", ""))
+
+
+static func skill(id: String) -> Dictionary:
+	for s in skills():
+		if str(s.id) == id:
+			return s
+	return {}
+
+
+static func spec_row(id: String) -> Dictionary:
+	for s in specs():
+		if str(s.id) == id:
+			return s
+	return {}
+
+
+static func empty_build() -> Dictionary:
+	return {"ranks": {}, "spec": ""}
+
+
+static func rank(build: Dictionary, id: String) -> int:
+	return int(build.get("ranks", {}).get(id, 0))
+
+
+static func spent(build: Dictionary) -> int:
+	var total := 0
+	for s in skills():
+		total += rank(build, str(s.id))
+	return total
+
+
+static func points_total(level: int) -> int:
+	return maxi(level - 1, 0) * int(data().get("points_per_level", 1))
+
+
+static func tree_cost() -> int:
+	var total := 0
+	for s in skills():
+		total += int(s.max)
+	return total
+
+
+## First unmet condition: {} when open, else {"level": n} or {"any": [ids], "rank": n}.
+static func lock_of(build: Dictionary, id: String, level: int) -> Dictionary:
+	var s := skill(id)
+	if level < int(s.get("level", 1)):
+		return {"level": int(s.level)}
+	for need in s.get("requires", []):
+		var met := false
+		for other in need.any:
+			met = met or rank(build, str(other)) >= int(need.rank)
+		if not met:
+			return need
+	return {}
+
+
+static func can_add(build: Dictionary, id: String, level: int) -> bool:
+	return not skill(id).is_empty() and lock_of(build, id, level).is_empty() \
+		and rank(build, id) < int(skill(id).max) and spent(build) < points_total(level)
+
+
+## Returns a changed copy, or the same build when the step is not allowed.
+static func with_rank(build: Dictionary, id: String, delta: int, level: int, spec: String = "") -> Dictionary:
+	var next := build.duplicate(true)
+	var is_spec := id == spec_skill()
+	if delta > 0:
+		if not can_add(build, id, level):
+			return build
+		if is_spec:
+			var chosen := str(build.get("spec", ""))
+			if spec_row(spec).is_empty() or (rank(build, id) > 0 and chosen != spec):
+				return build
+			next["spec"] = spec
+		next.ranks[id] = rank(build, id) + 1
+		return next
+	if rank(build, id) < 1:
+		return build
+	next.ranks[id] = rank(build, id) - 1
+	if int(next.ranks[id]) == 0:
+		next.ranks.erase(id)
+		if is_spec:
+			next["spec"] = ""
+	return next if is_valid(next, level) else build
+
+
+static func is_valid(build: Dictionary, level: int) -> bool:
+	if spent(build) > points_total(level):
+		return false
+	for id in build.get("ranks", {}):
+		var s := skill(str(id))
+		var r := rank(build, str(id))
+		if s.is_empty() or r < 0 or r > int(s.max):
+			return false
+		if r > 0 and not lock_of(build, str(id), level).is_empty():
+			return false
+	return (rank(build, spec_skill()) > 0) == (not spec_row(str(build.get("spec", ""))).is_empty())
+
+
+## Saved data of any shape becomes a usable build. A broken one gives its points back.
+static func cleaned(raw: Variant, level: int) -> Dictionary:
+	if typeof(raw) != TYPE_DICTIONARY or typeof(raw.get("ranks")) != TYPE_DICTIONARY:
+		return empty_build()
+	var build := empty_build()
+	for id in raw.ranks:
+		var r := int(raw.ranks[id])
+		if r != 0:
+			build.ranks[str(id)] = r
+	build["spec"] = str(raw.get("spec", ""))
+	return build if is_valid(build, level) else empty_build()
+
+
+## Value of one effect at a rank. Skills the lord starts with have a value at rank 0.
+static func value_at(effect: Dictionary, r: int, max_rank: int) -> float:
+	if r <= 0:
+		return float(effect.get("zero", 0.0))
+	if effect.has("at"):
+		var found := 0.0
+		for row in effect.at:
+			if r >= int(row[0]):
+				found = float(row[1])
+		return found
+	if r >= max_rank and effect.has("last"):
+		return float(effect.last)
+	return float(effect.first) + float(effect.step) * float(r - 1)
+
+
+## Aura specialization shares: full value at the last rank, in equal steps.
+static func spec_effects(spec: String) -> Array:
+	var row := spec_row(spec)
+	var steps := float(skill(spec_skill()).get("max", 10))
+	return [
+		{"label": "공격·마법공격", "sign": "+", "unit": "%", "first": float(row.get("atk", 0)) / steps, "step": float(row.get("atk", 0)) / steps},
+		{"label": "받는 피해", "sign": "-", "unit": "%", "first": float(row.get("guard", 0)) / steps, "step": float(row.get("guard", 0)) / steps},
+	]
