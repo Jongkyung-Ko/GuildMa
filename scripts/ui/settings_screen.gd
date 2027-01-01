@@ -1,12 +1,15 @@
 extends Control
 
 const I18n = preload("res://scripts/core/i18n.gd")
+const TutorialGuide = preload("res://scripts/ui/tutorial_guide.gd")
 
 var _from_title: bool = true
 var _window_buttons: Array[Button] = []
 var _bgm_volume: HSlider
 var _sfx_volume: HSlider
 var _debug_check: CheckBox
+var _tutorial_check: CheckBox
+var _tutorial_row: Control
 var _debug_hint: Label
 var _debug_title: Label
 var _debug_hold: Timer
@@ -143,17 +146,16 @@ func _build() -> void:
 	_bgm_volume = _add_volume_row(tr("SETTINGS_MUSIC_VOLUME"), bgm_v, _on_bgm_volume)
 	_sfx_volume = _add_volume_row(tr("SETTINGS_SOUND_VOLUME"), sfx_v, _on_sfx_volume)
 
+	## Hidden together with the debug row: both open with the same hold and password.
+	_tutorial_check = _make_check(text_size)
+	_tutorial_check.name = "TutorialCheck"
+	_tutorial_check.toggled.connect(_on_tutorial_toggled)
+	_sync_tutorial_check()
+	_tutorial_row = _add_row(tr("TUTORIAL_TITLE"), _tutorial_check).get_parent().get_parent()
+
 	var debug_box := VBoxContainer.new()
 	debug_box.add_theme_constant_override("separation", 2)
-	_debug_check = CheckBox.new()
-	_debug_check.add_theme_font_size_override("font_size", text_size)
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		_debug_check.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	_debug_check.add_theme_constant_override("h_separation", 16 if _big else 10)
-	_debug_check.add_theme_icon_override("unchecked", _check_box(false))
-	_debug_check.add_theme_icon_override("checked", _check_box(true))
-	_debug_check.add_theme_color_override("font_pressed_color", UIStyle.GOLD_BRIGHT)
-	_debug_check.add_theme_color_override("font_focus_color", UIStyle.GOLD_BRIGHT)
+	_debug_check = _make_check(text_size)
 	_debug_check.toggled.connect(_on_debug_toggled)
 	debug_box.add_child(_debug_check)
 	_sync_debug_check()
@@ -279,6 +281,19 @@ func _knob(tint: Color) -> GradientTexture2D:
 	return texture
 
 
+func _make_check(text_size: int) -> CheckBox:
+	var check := CheckBox.new()
+	check.add_theme_font_size_override("font_size", text_size)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		check.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	check.add_theme_constant_override("h_separation", 16 if _big else 10)
+	check.add_theme_icon_override("unchecked", _check_box(false))
+	check.add_theme_icon_override("checked", _check_box(true))
+	check.add_theme_color_override("font_pressed_color", UIStyle.GOLD_BRIGHT)
+	check.add_theme_color_override("font_focus_color", UIStyle.GOLD_BRIGHT)
+	return check
+
+
 ## The stock empty box is too dark for this window.
 func _check_box(on: bool) -> ImageTexture:
 	var side := 26 if _big else 16
@@ -307,6 +322,7 @@ func _fit_panel_center() -> void:
 func _apply_debug_visible() -> void:
 	if _debug_row != null:
 		_debug_row.visible = _debug_open
+		_tutorial_row.visible = _debug_open
 
 
 func _wire_debug_hold(title: Label) -> void:
@@ -531,6 +547,20 @@ func _sync_debug_check() -> void:
 	var on := GameState != null and GameState.is_debug_mode()
 	_debug_check.set_pressed_no_signal(on)
 	_debug_check.text = tr("SETTINGS_DEBUG_MODE_ON") if on else tr("SETTINGS_DEBUG_MODE_OFF")
+
+
+func _sync_tutorial_check() -> void:
+	var on := TutorialGuide.is_enabled()
+	_tutorial_check.set_pressed_no_signal(on)
+	_tutorial_check.text = tr("SETTINGS_TUTORIAL_ON") if on else tr("SETTINGS_TUTORIAL_OFF")
+
+
+func _on_tutorial_toggled(on: bool) -> void:
+	TutorialGuide.set_enabled(on)
+	_sync_tutorial_check()
+	_info.text = tr("SETTINGS_TUTORIAL_STARTS_IN_TOWN") if on else tr("SETTINGS_TUTORIAL_IS_OFF")
+	if AudioManager:
+		AudioManager.play_ui_click()
 
 
 func _on_debug_toggled(on: bool) -> void:
