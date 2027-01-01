@@ -246,6 +246,10 @@ func notice(text: String) -> void:
 
 func _process(delta: float) -> void:
 	_notice_t = maxf(0.0, _notice_t - delta)
+	for party in _roster:
+		for f in party:
+			if is_instance_valid(f):
+				f.effect_notes.tick(delta) ## Real time, so 2x and 4x leave it readable.
 	_check_t += delta
 	if _check_t < CHECK_SEC or field == null:
 		return
@@ -279,7 +283,7 @@ func _state_hash() -> int:
 		row.append_array([alive, int(now / maxf(1.0, full) * 200.0)])
 	for party in _roster:
 		for f in party:
-			row.append_array([f.is_dead, int(f.hp_ratio() * 40.0), int(f.mp / maxf(1.0, f.mp_max) * 40.0), status_icons(f)])
+			row.append_array([f.is_dead, int(f.hp_ratio() * 40.0), int(f.mp / maxf(1.0, f.mp_max) * 40.0), status_icons(f), f.effect_notes.short()])
 	for slot in _slots:
 		if str(slot.id) != "":
 			row.append(GameState.inventory_qty(str(slot.id)))
@@ -535,6 +539,8 @@ func _draw_member(f, r: Rect2) -> void:
 	_pic("job_%s" % f.job, Rect2(face.position + Vector2(1, 1), Vector2(17, 17)), Color(0.5, 0.5, 0.5) if f.is_dead else Color.WHITE)
 	if f.is_dead:
 		_text(tr("GUILDWAR_DOWN"), face, 14, Color(1.0, 0.6, 0.54), HORIZONTAL_ALIGNMENT_CENTER, 4)
+	elif not f.effect_notes.is_empty():
+		_draw_note(f.effect_notes, inner)
 	else:
 		var x := face.end.x - 1.0
 		for key in status_icons(f):
@@ -542,6 +548,30 @@ func _draw_member(f, r: Rect2) -> void:
 			_pic(key, Rect2(x, face.end.y - 21.0, 20, 20))
 	_bar(Rect2(r.position.x + 1, face.end.y + 3, r.size.x - 2, 6), hp, LOW_TONE if low else HP_TONE)
 	_bar(Rect2(r.position.x + 1, face.end.y + 11, r.size.x - 2, 4), 0.0 if f.is_dead or f.mp_max <= 0.0 else f.mp / f.mp_max, MP_TONE)
+
+
+## What a skill or an item just changed, over the lower part of the portrait.
+func _draw_note(notes: EffectNotes, r: Rect2) -> void:
+	var n: Dictionary = notes.short()
+	var tone := Color(notes.color(), 1.0)
+	var one_line: bool = n.value == "" or n.label in ["HP", "MP"]
+	var lines: Array = [n.label + " " + n.value if n.label in ["HP", "MP"] else n.label] if one_line else [n.label, n.value]
+	var line_h := 13.0
+	var back := Rect2(r.position.x, r.end.y - line_h * lines.size() - 2.0, r.size.x, line_h * lines.size() + 2.0)
+	draw_rect(back, Color(0.03, 0.03, 0.06, 0.78))
+	for i in lines.size():
+		_fit_text(lines[i], Rect2(back.position + Vector2(0, 1.0 + line_h * i), Vector2(r.size.x, line_h)), 12, tone)
+	if n.sec != "":
+		var tag := Rect2(r.end.x - 23.0, r.position.y, 23.0, 14.0)
+		draw_rect(tag, Color(0.03, 0.03, 0.06, 0.78))
+		_fit_text(n.sec, tag, 11, INK)
+
+
+func _fit_text(text: String, r: Rect2, px: int, tone: Color) -> void:
+	var font: Font = UIStyle.ui_font_bold if UIStyle.ui_font_bold != null else UIStyle.draw_font()
+	while px > 8 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > r.size.x - 1.0:
+		px -= 1
+	_text(text, r, px, tone)
 
 
 ## The two most pressing effects, trouble first.

@@ -149,6 +149,15 @@ func get_def_mitigation() -> float:
 	return float(_balance.get("def_mitigation", 0.5))
 
 
+## Dozens of fighters at four places: only the ones on screen are heard, quieter and further apart.
+func skill_target_rules() -> Dictionary:
+	return {"z": 41, "sound_gap": 500, "volume": 0.45, "crowded": true, "light": reduced_effects} ## Above names, below the side panels' pop-ups.
+
+
+func sees_fighter(f) -> bool:
+	return not has_view or view_rect.grow(60.0).has_point(f.position)
+
+
 func get_party_stance() -> String:
 	return "aggressive"
 
@@ -812,6 +821,7 @@ func use_bag_item(item_id: String) -> Dictionary:
 		for a0 in allies:
 			a0.atk = float(a0.atk) + buff_atk
 			a0._base_atk = float(a0.get("_base_atk", a0.atk - buff_atk)) + buff_atk
+			a0.note_effect("attack_flat", int(buff_atk))
 		return {
 			"ok": true,
 			"message": tr("SIEGE_USED_ALLIES_ATTACK_LEFT") % I18n.a([
@@ -857,7 +867,9 @@ func use_bag_item(item_id: String) -> Dictionary:
 	if not mp_targets.is_empty():
 		for tgt2 in mp_targets:
 			if tgt2.has_method("receive_mp"):
+				var before_mp: float = tgt2.mp
 				tgt2.receive_mp(mp_amt)
+				tgt2.note_effect("mana", int(round(tgt2.mp - before_mp)))
 		if party:
 			bits.append(tr("SIEGE_ALL_ALLIES_MP") % int(mp_amt))
 		else:
@@ -1408,6 +1420,7 @@ func _apply_full_heal(fighter, amount: float) -> void:
 	var before := float(fighter.hp)
 	fighter.hp = minf(float(fighter.hp_max), before + amount)
 	var gained := float(fighter.hp) - before
+	fighter._note_hp(before)
 	if fighter.get("_hp_bar") != null:
 		fighter._hp_bar.value = fighter.hp
 	if fighter.has_signal("hp_changed"):

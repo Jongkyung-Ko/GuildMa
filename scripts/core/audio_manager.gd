@@ -822,17 +822,21 @@ func play_skill_cast(member_id: String, job: String, skill_id: String) -> void:
 	_play_sfx_voice(last_skill_voice_id, SKILL_VOICE_VOLUME)
 
 
-func play_skill_target(kind: String) -> void:
+func play_skill_target(kind: String, gap_msec: int = 80, volume: float = SKILL_TARGET_VOLUME) -> void:
 	## One sound per skill, however many targets it reached in the same moment.
+	## Crowded battles ask for a longer gap, which also keeps different sounds apart.
 	var id := "target_%s" % kind
 	if not SKILL_SFX_PATHS.has(id):
 		return
 	var now := Time.get_ticks_msec()
-	if now - int(_last_skill_target_msec.get(id, -1000)) < 80:
+	if now - int(_last_skill_target_msec.get(id, -1000)) < gap_msec:
 		return
+	if gap_msec > 80 and now - int(_last_skill_target_msec.get("any", -1000)) < 150:
+		return
+	_last_skill_target_msec["any"] = now
 	_last_skill_target_msec[id] = now
 	last_skill_target_id = id
-	_play_sfx_voice(id, SKILL_TARGET_VOLUME)
+	_play_sfx_voice(id, volume)
 
 
 func _play_combat_sfx(id: String, volume_scale: float) -> void:

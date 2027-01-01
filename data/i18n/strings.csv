@@ -1344,3 +1344,11 @@ TUTORIAL_RECRUIT_HEALER,힐러 '%s'입니다. 다친 아군을 치유합니다.,
 TUTORIAL_RECRUIT_MAGE,마법사 '%s'입니다. 뒤에서 마법으로 공격합니다.,%s is a mage. Mages attack with magic from the back.,法师“%s”。在后方用魔法攻击。
 TUTORIAL_RECRUIT_COST,버튼을 누르고 확인을 누르면 %s 골드에 영입합니다.,Press the button and then OK to recruit for %s gold.,点击按钮并确认，花费 %s 金币招募。
 TUTORIAL_RECRUIT_DONE,모험가를 영입하면 길드원이 됩니다. 빌려 드린 명성 %d은 돌려받았습니다. 새 길드원은 '파티 편성'의 '전원자동편성'으로 파티에 넣으세요.,Recruited adventurers are now guild members. The %d fame you were lent is taken back. Put new members into parties with Auto Setup under Parties.,招募的冒险者会成为公会成员。增加的声望 %d 已收回。请用“队伍编组”的“全员自动编组”把新成员编入队伍。
+EFFECT_SEC,%s초,%ss,%s秒
+EFFECT_S_ATTACK,공격력,ATK,攻击力
+EFFECT_S_DEFENSE,방어력,DEF,防御力
+EFFECT_S_GUARD,받는 피해,Dmg taken,受伤
+EFFECT_S_INVULNERABLE,무적,Immune,无敌
+EFFECT_S_SHIELD,보호막,Barrier,护盾
+EFFECT_S_TAUNT,도발,Taunted,嘲讽
+EFFECT_S_SLOW,이동,Speed,移速

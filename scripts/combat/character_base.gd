@@ -1612,17 +1612,32 @@ func _uses_hunt_feel() -> bool:
 
 func show_skill_target(kind: String) -> void:
 	## A skill reached this fighter: mark and sound on the fighter itself (`target_fx` in the skill data).
-	if kind == "" or not _uses_hunt_feel():
+	var rules := _skill_target_rules()
+	if kind == "" or rules.is_empty():
 		return
 	SkillTargetFx.show_on(self, kind)
+	if _manager.has_method("sees_fighter") and not _manager.sees_fighter(self):
+		return
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio != null and audio.has_method("play_skill_target"):
-		audio.play_skill_target(kind)
+		audio.play_skill_target(kind, int(rules.sound_gap), float(rules.volume))
+
+
+func _skill_target_rules() -> Dictionary:
+	if _manager != null and is_instance_valid(_manager) and _manager.has_method("skill_target_rules"):
+		return _manager.skill_target_rules()
+	return {}
+
+
+func _show_skill_hit(foe: CombatCharacter, skill: Dictionary, before: float, before_barrier: float) -> void:
+	## Sieges and guild wars deal the damage with the cast. A blocked hit leaves no mark.
+	if foe.hp < before or foe._barrier < before_barrier:
+		foe.show_skill_target(str(skill.get("target_fx", "")))
 
 
 func note_effect(kind: String, amount: int, sec: float = 0.0) -> void:
-	## Shown for a moment beside this fighter's name in the right-hand list.
-	if not is_dead and _uses_hunt_feel():
+	## Shown for a moment on this fighter's entry in the member list.
+	if not is_dead and not _skill_target_rules().is_empty():
 		effect_notes.add(kind, amount, sec)
 
 
@@ -2591,6 +2606,7 @@ func _cast_taunt(skill: Dictionary) -> void:
 		_deal_skill_hits(foe, skill, amounts)
 		foe.apply_taunt(self, duration)
 		_spawn_skill_fx(foe, str(skill.get("fx", "hit")))
+		foe.show_skill_target("strike" if foe.is_dead else str(skill.get("target_fx", "")))
 
 
 func _cast_aoe(skill: Dictionary, target: CombatCharacter) -> void:
@@ -2599,8 +2615,11 @@ func _cast_aoe(skill: Dictionary, target: CombatCharacter) -> void:
 	var radius := float(skill.get("radius", 120.0))
 	for foe in _enemies_in_radius(target.global_position, radius):
 		var amounts := _strike_amounts(skill, foe)
+		var before: float = foe.hp
+		var before_barrier: float = foe._barrier
 		_deal_skill_hits(foe, skill, amounts)
 		_spawn_skill_fx(foe, str(skill.get("fx", "magic")))
+		_show_skill_hit(foe, skill, before, before_barrier)
 
 
 func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
@@ -2609,8 +2628,11 @@ func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
 	if str(skill.get("kind", "")) == "dash":
 		_dash_toward(target)
 	var amounts := _strike_amounts(skill, target)
+	var before := target.hp
+	var before_barrier := target._barrier
 	_deal_skill_hits(target, skill, amounts)
 	_spawn_skill_fx(target, str(skill.get("fx", "slash")))
+	_show_skill_hit(target, skill, before, before_barrier)
 
 
 func _strike_amounts(skill: Dictionary, target: CombatCharacter) -> Array:
