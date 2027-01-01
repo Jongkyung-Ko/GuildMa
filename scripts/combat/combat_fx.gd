@@ -20,9 +20,9 @@ static func spawn_number(parent: Node, world_pos: Vector2, amount: int, kind: St
 	ft.setup(look.text, look.color, look.size)
 
 
-static func pop_number(parent: Node, anchor: Vector2, amount: int, kind: String = "damage", labels: Array[Rect2] = []) -> void:
-	## Hunt number: jumps to a free spot above the actor and stays there, so hits stay readable.
-	## labels: names and health bars on the field, left uncovered when there is room nearby.
+static func pop_number(parent: Node, actor: Node2D, anchor: Vector2, amount: int, kind: String, others: Array) -> void:
+	## Hunt number: jumps to a free spot at its actor and travels with it.
+	## others: living actors whose bodies, names and bars it should keep off.
 	if parent == null or not parent.is_inside_tree():
 		return
 	var look := _number_look(amount, kind)
@@ -30,7 +30,7 @@ static func pop_number(parent: Node, anchor: Vector2, amount: int, kind: String 
 	parent.add_child(ft)
 	ft.setup(look.text, look.color, look.size)
 	ft.z_index = HUNT_NUMBER_Z
-	ft.pop_to(anchor, kind == "crit", labels)
+	ft.pop_to(actor, anchor, kind, others)
 
 
 static func _number_look(amount: int, kind: String) -> Dictionary:

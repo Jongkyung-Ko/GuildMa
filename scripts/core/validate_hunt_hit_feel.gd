@@ -180,6 +180,19 @@ func _numbers() -> void:
 	for i in 60:
 		await process_frame
 	_expect(get_nodes_in_group("hunt_numbers").is_empty(), "numbers go away")
+	## An ally stands right where the number of a lower foe would go.
+	foe.global_position = Vector2(700, 420)
+	s[2].global_position = Vector2(200, 300)
+	s[0].global_position = Vector2(700, 365)
+	foe.take_damage(20.0, null, {})
+	var num = get_nodes_in_group("hunt_numbers")[0]
+	var at: Vector2 = num._pop_rect.get_center()
+	_expect(at.distance_to(foe.global_position + num.POP_BODY) <= at.distance_to(s[0].global_position + num.POP_BODY), "a number stays nearer to its own actor")
+	foe.global_position += Vector2(60, 0)
+	await process_frame
+	_expect(num._pop_rect.get_center().is_equal_approx(at + Vector2(60, 0)), "a number travels with its actor")
+	for i in 60:
+		await process_frame
 
 
 func _shake_returns() -> void:

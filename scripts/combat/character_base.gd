@@ -137,6 +137,7 @@ var _skill_cast_id: String = ""
 var _skill_hits: Dictionary = {}
 const ALL_SKILL_HITS := 1 << 30
 var _shake_tween: Tween = null
+var _cast_foe = null ## Target of the running melee cast, kept after its last hit landed.
 
 var _anim_state: AnimState = AnimState.IDLE
 var _pending_target: CombatCharacter = null
@@ -966,6 +967,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	delta = _combat_delta(delta)
 	_sync_anim_speed()
+	_lift_cast_over_target()
 	_tick_skill_state(delta)
 	_sync_party_buff_fx()
 	_tick_party_buff_fx(delta)
@@ -1604,11 +1606,10 @@ func _label_rects() -> Array[Rect2]:
 
 func _lift_cast_over_target() -> void:
 	## The slash is part of the cast picture, so a foe standing lower on the field used to hide it.
-	if _skill_cast == null or _skill_hits.is_empty() or _skill_is_magic(_skill_hits.skill):
-		return
-	var foe: Variant = _skill_hits.target
-	if is_instance_valid(foe):
-		_skill_cast.z_index = maxi(2, foe.z_index - z_index + 3)
+	if not _skill_hits.is_empty():
+		_cast_foe = null if _skill_is_magic(_skill_hits.skill) or _skill_hits.kind == "taunt" else _skill_hits.target
+	if _skill_cast != null and is_instance_valid(_cast_foe):
+		_skill_cast.z_index = maxi(2, _cast_foe.z_index - z_index + 3)
 
 
 func _show_number(amount: int, kind: String) -> void:
@@ -1616,11 +1617,11 @@ func _show_number(amount: int, kind: String) -> void:
 	if parent_node == null:
 		parent_node = self
 	if _uses_hunt_feel():
-		var labels: Array[Rect2] = []
+		var others: Array = []
 		for who in _manager.get_allies() + _manager.get_enemies():
 			if who != null and is_instance_valid(who) and not who.is_dead:
-				labels.append_array(who._label_rects())
-		CombatFx.pop_number(parent_node, _number_anchor(), amount, kind, labels)
+				others.append(who)
+		CombatFx.pop_number(parent_node, self, _number_anchor(), amount, kind, others)
 	else:
 		CombatFx.spawn_number(parent_node, global_position, amount, kind)
 
@@ -2690,7 +2691,6 @@ func _begin_skill_cast(skill_id: String) -> bool:
 
 func _on_skill_cast_frame() -> void:
 	if _skill_cast_active and _skill_cast != null:
-		_lift_cast_over_target()
 		_land_skill_hits(_skill_cast.frame)
 
 
@@ -2702,6 +2702,7 @@ func _on_skill_cast_finished() -> void:
 
 func _end_skill_cast() -> void:
 	_skill_cast_active = false
+	_cast_foe = null
 	_skill_cast_id = ""
 	if _skill_cast != null and is_instance_valid(_skill_cast):
 		if _skill_cast.animation_finished.is_connected(_on_skill_cast_finished):

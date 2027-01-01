@@ -24,10 +24,14 @@ const POP_GROUP := &"hunt_numbers"
 const POP_RISE_SEC := 0.12
 const POP_SETTLE_SEC := 0.18
 const POP_TOP_PX := 68.0 ## Lower edge of the hunt top bar, in screen pixels.
-## [side, lane] in the order they are tried: near the actor first.
-const POP_SPOTS := [[0, 0], [0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2], [2, 0], [-2, 0], [1, 2], [-1, 2]]
+const POP_BODY := Vector2(0.0, -24.0) ## Middle of an actor, from its feet.
+const POP_BODY_BOX := Vector2(36.0, 44.0)
+## [side, lane] around the spot above the name, then around the middle of the actor's own body.
+const POP_SPOTS := [[0, 0], [0, 1], [0, -1], [0, -2], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, 2], [1, 1], [-1, 1]]
+const POP_BODY_SPOTS := [[0, 0], [1, 0], [-1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]
 var _pop: bool = false
-var _pop_from: Vector2 = Vector2.ZERO
+var _pop_owner = null
+var _pop_owner_at: Vector2 = Vector2.ZERO
 var _pop_rest: Vector2 = Vector2.ZERO
 var _pop_scale: float = 1.3
 var _pop_rect: Rect2 = Rect2()
@@ -42,14 +46,15 @@ func setup(text: String, color: Color, font_size: int = 16) -> void:
 	queue_redraw()
 
 
-func pop_to(anchor: Vector2, big: bool, labels: Array[Rect2] = []) -> void:
+func pop_to(owner_actor: Node2D, anchor: Vector2, kind: String, others: Array) -> void:
 	_pop = true
-	_pop_scale = 1.7 if big else 1.3
+	_pop_scale = 1.7 if kind == "crit" else 1.3
 	var font := _ui_font()
 	var box := Vector2(font.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x + 4.0, _font_size + 2.0)
-	_pop_rest = _free_spot(anchor, box, labels)
+	_pop_rest = _best_spot(owner_actor, anchor, box, kind == "heal", others)
 	_pop_rect = _box_at(_pop_rest, box)
-	_pop_from = _pop_rest + Vector2(0.0, 10.0)
+	_pop_owner = owner_actor
+	_pop_owner_at = owner_actor.global_position
 	add_to_group(POP_GROUP)
 	_tick_pop()
 
@@ -58,32 +63,62 @@ static func _box_at(rest: Vector2, box: Vector2) -> Rect2:
 	return Rect2(rest - Vector2(box.x * 0.5, box.y - 2.0), box)
 
 
-func _free_spot(anchor: Vector2, box: Vector2, labels: Array[Rect2]) -> Vector2:
-	## Numbers of neighbouring actors count too. In a crowd a label may be covered, a number may not.
-	var taken: Array[Rect2] = []
+func _hits_number(rect: Rect2) -> bool:
 	for other in get_tree().get_nodes_in_group(POP_GROUP):
-		if other != self and not other.is_queued_for_deletion():
-			taken.append(other._pop_rect)
+		if other != self and not other.is_queued_for_deletion() and other._pop_rect.intersects(rect):
+			return true
+	return false
+
+
+func _best_spot(owner_actor: Node2D, anchor: Vector2, box: Vector2, heal: bool, others: Array) -> Vector2:
+	## Never on another number. Then, in order: nearer to its own actor than to a neighbour,
+	## off the names and bars of others, off its own name and bar, close to the usual spot.
 	var top := (get_viewport().get_canvas_transform().affine_inverse() * Vector2(0.0, POP_TOP_PX)).y + box.y
-	var fallback := Vector2(anchor.x, maxf(anchor.y, top))
-	var crowded := false
+	var best := Vector2(anchor.x, maxf(anchor.y, top))
+	var best_cost := INF
+	var spots: Array[Vector2] = []
 	for at in POP_SPOTS:
-		var spot := anchor + Vector2(at[0] * (box.x + 2.0), -at[1] * (box.y + 1.0))
+		spots.append(anchor + Vector2(at[0] * (box.x + 2.0), -at[1] * (box.y + 1.0)))
+	var body := owner_actor.global_position + POP_BODY + Vector2(0.0, box.y * 0.5)
+	for at in POP_BODY_SPOTS:
+		spots.append(body + Vector2(at[0] * (box.x + 2.0), -at[1] * (box.y + 1.0)))
+	for spot in spots:
 		spot.y = maxf(spot.y, top)
 		var rect := _box_at(spot, box)
-		if taken.any(func(r: Rect2): return r.intersects(rect)):
+		if _hits_number(rect):
 			continue
-		if not labels.any(func(r: Rect2): return r.intersects(rect)):
-			return spot
-		if not crowded:
-			crowded = true
-			fallback = spot
-	return fallback
+		var cost := spot.distance_to(anchor) * 0.1
+		var middle := rect.get_center()
+		var own := middle.distance_to(owner_actor.global_position + POP_BODY)
+		for r in owner_actor._label_rects():
+			if r.intersects(rect):
+				cost += 5.0
+		for other in others:
+			if other == owner_actor:
+				continue
+			if middle.distance_to(other.global_position + POP_BODY) < own:
+				cost += 100.0
+			if Rect2(other.global_position + POP_BODY - POP_BODY_BOX * 0.5, POP_BODY_BOX).intersects(rect):
+				cost += 30.0
+			for r in other._label_rects():
+				if r.intersects(rect):
+					cost += 200.0 if heal and other.team != owner_actor.team else 20.0
+		if cost < best_cost:
+			best_cost = cost
+			best = spot
+	return best
 
 
 func _tick_pop() -> void:
+	## Travel with the actor, unless that would push this number onto another one.
+	if is_instance_valid(_pop_owner):
+		var step: Vector2 = _pop_owner.global_position - _pop_owner_at
+		if step != Vector2.ZERO and not _hits_number(Rect2(_pop_rect.position + step, _pop_rect.size)):
+			_pop_rest += step
+			_pop_rect.position += step
+			_pop_owner_at = _pop_owner.global_position
 	var rise := clampf(_life / POP_RISE_SEC, 0.0, 1.0)
-	global_position = _pop_from.lerp(_pop_rest, 1.0 - pow(1.0 - rise, 2.0))
+	global_position = _pop_rest + Vector2(0.0, 10.0 * pow(1.0 - rise, 2.0))
 	scale = Vector2.ONE * lerpf(_pop_scale, 1.0, clampf(_life / POP_SETTLE_SEC, 0.0, 1.0))
 
 
