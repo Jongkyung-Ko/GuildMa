@@ -1746,6 +1746,8 @@ func _add_impact(kind: String, at: Vector2, size: float, toward: Vector2) -> voi
 	## Pointing left the picture would stand on its head.
 	fx.scale = Vector2(size, -size if toward.x < 0.0 else size)
 	fx.speed_scale = _manager.get_combat_speed()
+	if size > 0.7 and kind in ["hunt_fire", "hunt_arcane"]:
+		fx.modulate.a = 0.72 ## Blown up on a boss, a solid burst would hide it.
 	_feel.ride(fx, at)
 	fx.animation_finished.connect(fx.queue_free)
 	fx.play("play")

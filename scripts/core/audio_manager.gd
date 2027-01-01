@@ -27,7 +27,9 @@ const HIT_SFX_TAKES := {
 	"slash": 3, "blunt": 3, "claw": 3, "arrow": 3, "magic": 3, "shot": 2, "crit": 2, "kill": 2, "fall": 2,
 }
 const HIT_LEVELS := ["light", "heavy", "crit", "kill"]
-const HIT_LEVEL_VOLUME := [0.62, 0.8, 0.8, 0.8]
+const HIT_LEVEL_VOLUME := [0.58, 0.7, 0.66, 0.64]
+## Accents stack on the hit, the skill and the music, so they leave headroom.
+const HIT_ACCENT_VOLUME := 0.52
 const HIT_PITCH_SPREAD := 0.07
 
 ## Skill-cast clips. Voices stay quieter than the base hit/magic one-shots.
@@ -688,7 +690,7 @@ func play_hunt_hit(family: String, level: String) -> void:
 		_play_hit_take(family, HIT_LEVEL_VOLUME[rank])
 	if rank >= 2 and now - _last_accent_msec >= 120:
 		_last_accent_msec = now
-		_play_hit_take(level, 0.7)
+		_play_hit_take(level, HIT_ACCENT_VOLUME)
 
 
 func play_hunt_shot() -> void:
