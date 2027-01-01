@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guild Master — 군주 스킬 트리</title>
+  <meta name="description" content="Guild Master 군주 스킬 트리 설계 초안. 패시브 오라, 순간 폭발 액티브, 궁극기, 공격기를 스킬 포인트로 직접 찍어 보세요.">
+  <meta name="theme-color" content="#10121b">
+  <script src="js/fallback.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/promo.css">
+  <link rel="stylesheet" href="css/howto.css">
+  <link rel="stylesheet" href="css/lord.css">
+  <script src="js/i18n.js" defer></script>
+  <script src="js/lord.js" defer></script>
+</head>
+<body class="promo lord">
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../index.html">Guild Master</a>
+    <nav aria-label="주요 메뉴">
+      <a href="../index.html">홈페이지로</a>
+      <a href="promo.html">홍보 영상</a>
+      <a href="howto.html">게임 방법</a>
+      <a href="#top" aria-current="page">군주</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="언어 선택" data-lang-switch>
+        <button type="button" data-lang="ko" lang="ko" aria-pressed="true">KR</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button><span aria-hidden="true">|</span><button type="button" data-lang="zh" lang="zh-CN" title="简体中文" aria-pressed="false">中文</button>
+      </div>
+      <a class="nav-play" href="https://jongkyung-ko.github.io/GuildMa/">Play Now</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<section class="lord-hero">
+  <div class="wrap lord-hero-inner">
+    <img class="lord-portrait" crossorigin="anonymous" src="https://cdn.jsdelivr.net/gh/Jongkyung-Ko/GuildMa@main/assets/sprites/characters/portrait_lord.png" alt="군주" width="96" height="96">
+    <div>
+      <p class="eyebrow">GUILD MASTER</p>
+      <h1>군주 스킬 트리 <span class="draft">설계 초안</span></h1>
+      <p class="pitch">군주는 혼자 강한 캐릭터가 아니라 판을 뒤집는 지휘관입니다. 패시브 오라, 순간 폭발 액티브, 궁극기, 공격기 네 갈래로 파티를 이끕니다.</p>
+      <p class="lord-draft-note">이 페이지는 설계 초안입니다. 스킬 구성은 논의된 내용이고, 단계별 수치 일부는 임시로 정한 값입니다.</p>
+    </div>
+  </div>
+</section>
+
+<div class="lord-bar" id="lord-bar">
+  <div class="wrap lord-bar-inner">
+    <div class="lord-stat">
+      <span class="lord-stat-label">군주 레벨</span>
+      <span class="lord-level">
+        <button type="button" id="lv-minus" aria-label="군주 레벨 내리기">−</button>
+        <output id="lv-value">1</output>
+        <button type="button" id="lv-plus" aria-label="군주 레벨 올리기">+</button>
+      </span>
+    </div>
+    <div class="lord-stat">
+      <span class="lord-stat-label">남은 스킬 포인트</span>
+      <strong class="lord-points"><span id="pts-left">0</span><span class="lord-points-total"> / <span id="pts-total">0</span></span></strong>
+    </div>
+    <div class="lord-stat lord-stat-spec">
+      <span class="lord-stat-label">오라 특화</span>
+      <strong id="spec-now">없음</strong>
+    </div>
+    <label class="lord-command"><input type="checkbox" id="cmd-toggle"> <span>커맨드 사용 중</span></label>
+    <button type="button" class="lord-reset" id="reset">초기화 · 마석 10</button>
+    <p class="lord-help">회색 타일을 클릭하면 1단계를 투자해 초록 테두리로 활성화되고, 아래의 다음 스킬이 펼쳐집니다. 다시 클릭하면 단계가 오르고, 오른쪽 클릭이나 − 버튼으로 되돌립니다. 군주가 레벨업할 때마다 스킬 포인트 1개를 받습니다. 초기화와 재분배에는 성에서 얻는 마석이 듭니다.</p>
+  </div>
+</div>
+
+<div class="wrap lord-layout">
+  <div class="lord-tree" id="tree"></div>
+  <aside class="lord-summary" aria-labelledby="summary-title">
+    <h2 id="summary-title">현재 효과</h2>
+    <div id="summary"></div>
+    <p class="lord-msg" id="lord-msg" role="status" aria-live="polite"></p>
+  </aside>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="copyright"><p>© 2026 Jongkyung Ko</p><a href="#top">맨 위로 ↑</a></div>
+  </div>
+</footer>
+</body>
+</html>
