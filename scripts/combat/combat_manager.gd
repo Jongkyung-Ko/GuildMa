@@ -205,6 +205,11 @@ func _setup_camera() -> void:
 	_camera.make_current()
 
 
+func skill_target_rules() -> Dictionary:
+	## Any battle with this shows marks, sounds and notes on skill targets (SkillTargetFx, EffectNotes).
+	return {"z": CombatFx.HUNT_FX_Z + 30, "sound_gap": 80, "volume": 0.7}
+
+
 func uses_hunt_hit_feel() -> bool:
 	## Actors look for this: skill damage lands on the drawn strike, effects draw above actors.
 	return true

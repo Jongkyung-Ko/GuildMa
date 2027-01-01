@@ -2,7 +2,7 @@ class_name SkillTargetFx
 extends Node2D
 
 ## Shows on a fighter that a skill reached it: a healed ally glows blue, a taunted foe sees stars.
-## Hunts, dungeons and missions only. CombatCharacter.show_skill_target() is the way in.
+## Battles whose manager has skill_target_rules(). CombatCharacter.show_skill_target() is the way in.
 ## Pictures come from tools/build_skill_target_fx.py.
 ##
 ## A burst plays once. A state mark stays for as long as the fighter really is in that state,
@@ -22,12 +22,18 @@ const AURA := {
 const SHIELD_COLOR := Color(0.55, 0.88, 1.0)
 const STATE_FADE_SEC := 0.5
 const AURA_STEPS := 10
+const HELP := ["heal", "shield", "attack_up", "defense_up"]
 const MAX_BURSTS := 6
+## With more marked fighters than this, auras turn into a plain glow.
+const CROWD := 12
 
 static var _art_cache: Dictionary = {}
 static var _body_cache: Dictionary = {}
 
+static var _shown := 0
+
 var _who: CombatCharacter
+var _light := false
 ## [{kind, t}]
 var _bursts: Array = []
 var _clock: float = 0.0
@@ -57,10 +63,18 @@ func _ready() -> void:
 	process_priority = 1 ## After HitFeel has moved the body.
 	_behind = _layer(-1, true, true)
 	_tint = _layer(4, true, true)
-	_front = _layer(CombatFx.HUNT_FX_Z + 30, false, false)
+	_front = _layer(int(_who._skill_target_rules().get("z", CombatFx.HUNT_FX_Z + 30)), false, false)
 	_behind.draw.connect(_draw_behind)
 	_tint.draw.connect(_draw_tint)
 	_front.draw.connect(_draw_front)
+
+
+func _enter_tree() -> void:
+	_shown += 1
+
+
+func _exit_tree() -> void:
+	_shown -= 1
 
 
 func _layer(z: int, relative: bool, flat: bool) -> Node2D:
@@ -121,13 +135,14 @@ func _slow_left() -> float:
 func _process(delta: float) -> void:
 	## Same clock as the fight: stops in a pause, runs faster at 2x and 4x.
 	if _who._manager != null and is_instance_valid(_who._manager):
-		if _who._manager.get_phase_name() == "paused":
+		if _who._manager.has_method("get_phase_name") and _who._manager.get_phase_name() == "paused":
 			return
 		delta = _who._combat_delta(delta)
 	_clock += delta
 	for b in _bursts:
 		b.t += delta
-	_bursts = _bursts.filter(func(b): return b.t < BURST_SEC[b.kind])
+	## A fallen fighter keeps only the hit that felled it.
+	_bursts = _bursts.filter(func(b): return b.t < BURST_SEC[b.kind] and not (_who.is_dead and b.kind in HELP))
 	if _shield_left() <= 0.0:
 		_bubble = false
 	if _slow_left() <= 0.0:
@@ -135,10 +150,14 @@ func _process(delta: float) -> void:
 	if _bursts.is_empty() and not _bubble and _slow_kind == "" and _taunt_left() <= 0.0:
 		queue_free()
 		return
-	_redraw()
+	var field = _who._manager
+	visible = field == null or not is_instance_valid(field) or not field.has_method("sees_fighter") or field.sees_fighter(_who)
+	if visible:
+		_redraw()
 
 
 func _redraw() -> void:
+	_light = _shown > CROWD or bool(_who._skill_target_rules().get("light", false))
 	if _who._feel != null:
 		position = _who._feel.carried()
 	for layer in [_behind, _tint, _front]:
@@ -156,14 +175,24 @@ func _body() -> Rect2:
 	var tex: Texture2D = frames.get_frame_texture(anim, 0) if frames != null and frames.has_animation(anim) else null
 	if tex == null:
 		return Rect2(-18, -46, 36, 48)
-	if not _body_cache.has(tex):
-		_body_cache[tex] = Rect2(tex.get_image().get_used_rect())
-	var used: Rect2 = _body_cache[tex]
+	var used := _used(tex)
 	var at := _who._shake_base
 	if sprite.centered:
 		at -= tex.get_size() * 0.5
 	var k := _who._visual_root.scale.abs()
 	return Rect2(_who._visual_root.position + (at + used.position) * k, used.size * k)
+
+
+static func _used(tex: Texture2D) -> Rect2:
+	if not _body_cache.has(tex):
+		_body_cache[tex] = Rect2(tex.get_image().get_used_rect())
+	return _body_cache[tex]
+
+
+static func warm(frames: SpriteFrames) -> void:
+	## Reading a picture back takes a moment; the guild war does it before the fight.
+	if frames != null and frames.has_animation("idle") and frames.get_frame_count("idle") > 0:
+		_used(frames.get_frame_texture("idle", 0))
 
 
 func _middle(body: Rect2) -> Vector2:
@@ -183,7 +212,7 @@ func _head(body: Rect2, size: float) -> Vector2:
 	## Top of the head, kept under the health bar.
 	var y := body.position.y + size * 0.15
 	var bar := _who._hp_bar
-	if bar != null and bar.visible and bar.position.y > body.position.y - 40.0:
+	if bar != null and bar.visible and bar.position.y > body.position.y - 40.0 and bar.position.y < body.get_center().y:
 		y = maxf(y, bar.position.y + bar.size.y + size * 0.3)
 	return Vector2(0.0, y)
 
@@ -241,7 +270,7 @@ func _silhouette(layer: Node2D, spread: float, tint: Color) -> void:
 
 func _aura(color: Color, strength: float) -> void:
 	var beat := 0.5 + 0.5 * sin(_clock * 9.0)
-	if is_instance_valid(_who._skill_cast):
+	if _light or is_instance_valid(_who._skill_cast):
 		## Cast pictures hold sparks and cut edges, so an outline would trace those. Glow instead.
 		var body := _body()
 		var size := Vector2(_reach(body) * 3.4, body.size.y * 2.1) * (1.0 + 0.05 * beat)
@@ -357,6 +386,10 @@ func _draw_stars(body: Rect2, fade: float) -> void:
 func _draw_taunt_start(body: Rect2, p: float) -> void:
 	var head := _head(body, _icon_size(body))
 	var w := _reach(body) * (0.8 + 1.8 * ease(p, 0.3))
+	if _who._skill_target_rules().get("crowded", false):
+		w *= 0.6
+		_stamp(_front, "ring", head, Vector2(w, w), Color(1.0, 0.72, 0.2, 0.5 * (1.0 - p)))
+		return
 	_stamp(_front, "ring", head, Vector2(w, w), Color(1.0, 0.72, 0.2, 0.9 * (1.0 - p)))
 	for i in 5:
 		var away := Vector2.from_angle(-PI * (0.1 + 0.2 * i)) * w * 0.55

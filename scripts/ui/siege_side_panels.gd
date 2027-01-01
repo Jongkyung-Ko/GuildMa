@@ -1294,6 +1294,51 @@ func _set_bar_value(host_cell: Node, bar_name: String, cur: float, mx: float) ->
 		bar.value = value
 
 
+## Every frame: what a skill or an item just changed on the members of the shown gate.
+func tick_effect_notes(delta: float, fighters: Dictionary) -> void:
+	for f in fighters.values():
+		if f != null and is_instance_valid(f):
+			f.effect_notes.tick(delta)
+	if _member_grid == null:
+		return
+	for i in mini(_member_grid.get_child_count(), members.size()):
+		var cell := _member_grid.get_child(i)
+		var f = fighters.get(members[i].get("uid", ""))
+		var notes: EffectNotes = f.effect_notes if f != null and is_instance_valid(f) and not f.is_dead else null
+		var shown := notes != null and not notes.is_empty()
+		if not shown and not cell.has_meta("note"):
+			continue
+		var note := cell.find_child("EffectNote", true, false) as Label
+		var names := cell.find_child("NameRow", true, false) as Control
+		if note == null or names == null:
+			continue
+		var text := notes.text() if shown else ""
+		if text != str(cell.get_meta("note", "")):
+			if shown:
+				note.custom_minimum_size.y = names.size.y if names.visible else note.custom_minimum_size.y
+				_fit_note(note, notes)
+				cell.set_meta("note", text)
+			else:
+				cell.remove_meta("note")
+			names.visible = not shown
+			note.visible = shown
+		if shown:
+			note.self_modulate = notes.color()
+
+
+func _fit_note(note: Label, notes: EffectNotes) -> void:
+	## The narrow card of a crowded gate drops the time before the text gets too small.
+	var s := notes.short()
+	var font := note.get_theme_font("font")
+	var room := _member_cell_size.x - 36.0 - 3.0 - 14.0
+	for text in [notes.text(), ("%s %s" % [s.label, s.value]).strip_edges()]:
+		for px in [14, 13, 12, 11]:
+			note.text = text
+			note.add_theme_font_size_override("font_size", px)
+			if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= room:
+				return
+
+
 func _make_member_cell(idx: int) -> Control:
 	## Portrait on the left. Name line, then an MP bar, then an HP bar.
 	var m: Dictionary = members[idx]
@@ -1359,6 +1404,17 @@ func _make_member_cell(idx: int) -> Control:
 	job_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	job_icon.texture = _load_tex(str(JOB_ICON.get(str(m.get("job", "dps")), JOB_ICON["dps"])))
 	name_row.add_child(job_icon)
+
+	## Takes the place of the name line while it shows; the portrait still says who it is.
+	name_row.name = "NameRow"
+	var note := UIStyle.label("", 13, Color.WHITE)
+	note.name = "EffectNote"
+	note.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	note.clip_text = true
+	note.visible = false
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(note)
 
 	var mp := _mini_resource_bar("MpBar", float(m.get("mp", 0)), float(m.get("max_mp", 1)), COL_MP, "")
 	mp.custom_minimum_size = Vector2(0, 6)

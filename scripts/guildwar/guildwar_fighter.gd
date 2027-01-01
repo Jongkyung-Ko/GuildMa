@@ -179,8 +179,11 @@ func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
 		var toward := target.position - position
 		if toward.length() > attack_range * 0.45:
 			position = field.clamp_point(position + toward.normalized() * minf(140.0, toward.length() * 0.65))
+	var before := target.hp
+	var before_barrier := target._barrier
 	_deal_skill_hits(target, skill, _strike_amounts(skill, target))
 	_spawn_skill_fx(target, str(skill.get("fx", "slash")))
+	_show_skill_hit(target, skill, before, before_barrier)
 
 
 func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictionary = {}) -> void:
