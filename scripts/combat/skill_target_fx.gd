@@ -54,6 +54,7 @@ static func show_on(who: CombatCharacter, kind: String) -> void:
 
 
 func _ready() -> void:
+	process_priority = 1 ## After HitFeel has moved the body.
 	_behind = _layer(-1, true, true)
 	_tint = _layer(4, true, true)
 	_front = _layer(CombatFx.HUNT_FX_Z + 30, false, false)
@@ -138,6 +139,8 @@ func _process(delta: float) -> void:
 
 
 func _redraw() -> void:
+	if _who._feel != null:
+		position = _who._feel.carried()
 	for layer in [_behind, _tint, _front]:
 		if layer != null:
 			layer.queue_redraw()
@@ -224,7 +227,8 @@ func _silhouette(layer: Node2D, spread: float, tint: Color) -> void:
 	var box := Rect2(-size * 0.5 if pic.centered else Vector2.ZERO, size)
 	if pic.flip_h:
 		box.size.x = -box.size.x
-	var place := _who._visual_root.transform * pic.transform
+	## Includes the squash, slide and lunge of the hit feel, so the outline stays on the body.
+	var place := global_transform.affine_inverse() * pic.global_transform
 	if spread <= 0.0:
 		layer.draw_set_transform_matrix(place)
 		layer.draw_texture_rect(tex, box, false, tint)

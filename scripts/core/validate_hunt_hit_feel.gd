@@ -33,7 +33,12 @@ func _run() -> void:
 	await _numbers()
 	_shake_returns()
 	_layers()
+	await _levels()
+	await _body_motion()
+	await _fall()
+	await _trail()
 	_other_modes()
+	await _last_blow()
 	print("=== HUNT HIT FEEL RESULT: %s ===" % ("PASS" if _failed == 0 else "FAIL"))
 	quit(mini(_failed, 1))
 
@@ -211,6 +216,114 @@ func _layers() -> void:
 		highest = maxi(highest, int(who.global_position.y))
 	var s := _stage("dps")
 	_expect(s[0]._fx_z(40) > maxi(highest, 1000) and CombatFx.HUNT_NUMBER_Z > s[0]._fx_z(60), "effects draw above actors, numbers above effects")
+
+
+func _wait(frames: int) -> void:
+	for i in frames:
+		await process_frame
+
+
+func _levels() -> void:
+	var s := _stage("dps")
+	var seen: Array = []
+	for hit in [{}, {"heavy": true}, {"crit": true}]:
+		await _wait(60)
+		_combat._shake_amp = 0.0
+		_combat._hit_stop_t = 0.0
+		s[1].take_damage(10.0, s[0], hit)
+		seen.append([s[1]._feel._squash, _combat._shake_amp, _combat._hit_stop_t])
+	_expect(seen[0][0] < seen[1][0] and seen[1][0] < seen[2][0], "the body gives way more to harder hits")
+	_expect(seen[0][1] < seen[1][1] and seen[1][1] < seen[2][1], "the camera shakes more for harder hits")
+	_expect(seen[0][2] == 0.0 and seen[1][2] < seen[2][2], "only hard hits stop the fight, criticals longer")
+	await _wait(60)
+	_combat._shake_amp = 0.0
+	s[0].take_damage(1.0, s[1], {})
+	_expect(_combat._shake_amp == 0.0, "light hits on the party leave the camera alone")
+	_combat._shake_amp = 0.0
+	s[1].take_damage(1.0, null, {"socket_dot": true})
+	_expect(_combat._shake_amp == 0.0, "damage over time leaves the camera alone")
+
+
+func _body_motion() -> void:
+	var s := _stage("dps")
+	await _wait(60)
+	var foe = s[1]
+	var body: Vector2 = foe._feel.global_position
+	foe.take_damage(10.0, s[0], {"heavy": true})
+	_expect(foe._feel.to_global(Vector2.ZERO).distance_to(body) < 1.0 or foe._feel._slide.length() > 5.0, "a knocked foe glides instead of jumping")
+	await _wait(90)
+	_expect(foe._feel.position.length() < 0.1 and foe._feel.scale.is_equal_approx(Vector2.ONE) and absf(foe._feel.rotation) < 0.001, "the body settles back on its feet")
+	s = _stage("lord")
+	await _wait(60)
+	s[0]._atk_timer = 0.0
+	s[0]._perform_attack(s[1])
+	var back := 0.0
+	var ahead := 0.0
+	var at: Vector2 = s[0].global_position
+	for i in 60:
+		await process_frame
+		back = minf(back, s[0]._feel._swing.x)
+		ahead = maxf(ahead, s[0]._feel._swing.x)
+	_expect(back < -2.0 and ahead > 6.0, "a swing pulls back, then lunges")
+	_expect(s[0].global_position.distance_to(at) <= 5.5, "the lunge moves the picture, not the fighter")
+
+
+func _fall() -> void:
+	var s := _stage("dps")
+	await _wait(60)
+	var foe = s[2]
+	foe.enemy_tier = "elite"
+	foe._restore_sprite_tint()
+	var painted = foe._sprite.material
+	foe.hp = 1.0
+	foe.global_position = s[0].global_position + Vector2(30, 0)
+	foe.take_damage(50.0, s[0], {})
+	var at: Vector2 = foe.global_position
+	await _wait(5)
+	_expect(foe._sprite.modulate.r >= 1.0, "a slain foe keeps the hit flash in the air")
+	await _wait(60)
+	_expect(foe._sprite.modulate.r < 0.7, "and dims on the ground")
+	_expect(foe._sprite.material == painted and painted != foe._smooth_material(), "a slain elite keeps its grade color")
+	_expect(foe._feel.position.x > 20.0 and absf(foe._feel.position.y) < 1.0 and foe.global_position == at, "a slain foe is thrown back and lands")
+	var ally = s[0]
+	ally._die()
+	await _wait(60)
+	_expect(absf(ally._feel.rotation) > 1.0, "a fallen ally lies down")
+	ally.reset_for_next_encounter()
+	ally.hp = ally.hp_max
+	ally.set_physics_process(false)
+	await _wait(3)
+	_expect(ally._feel.position.length() < 0.1 and absf(ally._feel.rotation) < 0.001, "a revived ally stands again")
+
+
+func _trail() -> void:
+	var foe = _stage("dps")[1]
+	await _wait(200)
+	foe.hp_max = 100.0
+	foe.hp = 100.0
+	await _wait(2)
+	foe.hp = 50.0
+	await _wait(3)
+	_expect(foe._feel._trail.visible and absf(foe._feel._trail.size.x / foe._hp_bar.size.x - 0.5) < 0.02, "the lost health stays on the bar for a moment")
+	await _wait(90)
+	_expect(not foe._feel._trail.visible, "then it drains away")
+
+
+func _last_blow() -> void:
+	var s := _stage("dps")
+	await _wait(60)
+	_combat._spawn_queue.clear()
+	for foe in _combat.get_enemies():
+		if not foe.is_dead:
+			foe.hp = 1.0
+			foe.take_damage(50.0, s[0], {"heavy": true})
+	_expect(_combat.get_phase_name() == "victory" and Engine.time_scale < 1.0, "the last blow keeps its pause")
+	await _wait(12)
+	_expect(is_equal_approx(Engine.time_scale, 1.0), "the pause ends after the victory")
+	var ui = _combat._ui
+	_expect(_combat.is_battle_result_open() and (ui._result_card == null or not ui._result_card.visible), "the result card waits for the last fall")
+	await _wait(60)
+	_expect(ui._result_card != null and ui._result_card.visible, "then the result card opens")
 
 
 func _other_modes() -> void:

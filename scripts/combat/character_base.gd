@@ -137,6 +137,7 @@ var _skill_cast_id: String = ""
 var _skill_hits: Dictionary = {}
 const ALL_SKILL_HITS := 1 << 30
 var _shake_tween: Tween = null
+var _feel: HitFeel = null ## Hunt only: body motion and health bar trail.
 var _cast_foe = null ## Target of the running melee cast, kept after its last hit landed.
 
 var _anim_state: AnimState = AnimState.IDLE
@@ -183,10 +184,17 @@ var enemy_tier: String = "normal"
 
 func _ready() -> void:
 	_build_visuals()
+	_attach_feel()
 
 
 func bind_manager(manager: Node) -> void:
 	_manager = manager
+	_attach_feel()
+
+
+func _attach_feel() -> void:
+	if _feel == null and _visual_root != null and _uses_hunt_feel():
+		_feel = HitFeel.attach(self, _manager.hit_feel)
 
 
 func assign_formation(slot: int) -> void:
@@ -877,7 +885,11 @@ func _apply_pending_damage() -> void:
 	_spawn_melee_vfx(target)
 	var toward := target.global_position - global_position
 	if toward.length() > 1.0:
-		global_position += toward.normalized() * (8.0 if job == "tank" else 5.0)
+		var nudge := toward.normalized() * (8.0 if job == "tank" else 5.0)
+		global_position += nudge
+		if _feel != null:
+			_feel.slid(nudge)
+			_feel.strike(toward)
 	var heavy := job in ["tank", "lord"]
 	target.take_damage(_pending_damage, self, {"heavy": heavy or _pending_crit, "crit": _pending_crit})
 	attacks_landed += 1
@@ -885,7 +897,7 @@ func _apply_pending_damage() -> void:
 	_after_gear_hit(target, _pending_damage)
 	if team == Team.ALLY and not target.is_dead:
 		SocketEffects.apply_on_hit(self, target, _pending_damage)
-	if heavy and _manager != null and _manager.has_method("shake_camera"):
+	if heavy and _feel == null and _manager != null and _manager.has_method("shake_camera"):
 		_manager.shake_camera(2.8 if job == "tank" else 1.8, 0.1)
 		CombatFx.hit_stop(_manager, 0.045 if job == "tank" else 0.03)
 	if _manager != null and _manager.has_method("log_combat"):
@@ -906,6 +918,8 @@ func _apply_heal(ally: CombatCharacter) -> void:
 
 
 func _launch_fireball(target: CombatCharacter, dmg: float) -> void:
+	if _feel != null:
+		_feel.recoil(target.global_position - global_position)
 	var audio_m := get_node_or_null("/root/AudioManager")
 	if audio_m and audio_m.has_method("play_magic"):
 		audio_m.play_magic()
@@ -925,6 +939,8 @@ func _launch_fireball(target: CombatCharacter, dmg: float) -> void:
 
 
 func _launch_arrow(target: CombatCharacter, dmg: float) -> void:
+	if _feel != null:
+		_feel.recoil(target.global_position - global_position)
 	var audio_m := get_node_or_null("/root/AudioManager")
 	if audio_m and audio_m.has_method("play_ui_click"):
 		audio_m.play_ui_click()
@@ -1282,6 +1298,8 @@ func _clamp_to_field() -> void:
 
 
 func _draw() -> void:
+	if is_dead and _feel != null:
+		return ## The body lies elsewhere, so no ring is left on the ground.
 	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
 	## Focus-fire chrome (gold ring under the marked enemy).
 	if _manager != null and _manager.has_method("is_focus_target") and _manager.is_focus_target(self):
@@ -1557,6 +1575,7 @@ func reset_for_next_encounter() -> void:
 	if cs:
 		cs.disabled = false
 	set_physics_process(true)
+	queue_redraw()
 	visible = true
 
 
@@ -1635,6 +1654,22 @@ func _show_number(amount: int, kind: String) -> void:
 		CombatFx.pop_number(parent_node, self, _number_anchor(), amount, kind, others)
 	else:
 		CombatFx.spawn_number(parent_node, global_position, amount, kind)
+
+
+func body_position() -> Vector2:
+	## Where the body is drawn: it can lag behind the actor or lie where it was thrown.
+	return global_position + (_feel.carried() if _feel != null else Vector2.ZERO)
+
+
+func _hunt_impact(attacker: CombatCharacter, heavy: bool, crit: bool) -> void:
+	## One scale for every hit: light, heavy, critical, kill. Light hits on the party stay off the camera.
+	var key := "kill" if hp <= 0.0 else ("crit" if crit else ("heavy" if heavy else "light"))
+	_feel.struck(global_position - attacker.global_position, key)
+	if key == "light" and attacker.team != Team.ALLY:
+		return
+	var row := _feel.level(key)
+	_manager.shake_camera(float(row.shake) * _feel.strength(), float(_feel.cfg.shake_sec))
+	CombatFx.hit_stop(_manager, float(row.stop) * _feel.strength())
 
 
 func _shake_hit(strength: float) -> void:
@@ -1802,11 +1837,16 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 			if magic:
 				kb = 7.0
 			# Clamp knockback *target* into safe rect so heads stay under HUD.
+			var stood := global_position
 			global_position = CombatFieldBounds.clamp_point(
 				global_position + away.normalized() * kb, self
 			)
+			if _feel != null:
+				_feel.slid(global_position - stood)
 
 	if attacker != null and is_instance_valid(attacker):
+		if _feel != null:
+			_hunt_impact(attacker, heavy or magic, bool(opts.get("crit", false)))
 		_on_gear_struck(attacker)
 	if hp <= 0.0:
 		if _try_debug_revive():
@@ -1865,9 +1905,11 @@ func _die() -> void:
 		death_frames = _sprite.sprite_frames.get_frame_count("death")
 	_sync_party_buff_fx()
 	if _sprite:
-		if _grade_tint_mat != null and _sprite.material == _grade_tint_mat:
-			_sprite.material = _smooth_material()
-		_sprite.modulate = Color(0.55, 0.55, 0.6, 0.7)
+		## On a hunt the body keeps its grade color and hit flash in the air, and dims when it lands.
+		if _feel == null:
+			if _grade_tint_mat != null and _sprite.material == _grade_tint_mat:
+				_sprite.material = _smooth_material()
+			_sprite.modulate = Color(0.55, 0.55, 0.6, 0.7)
 		_play_anim("death", true)
 		# Single-frame death (legacy): freeze pose. Multi-frame packs play out fully.
 		if death_frames <= 1:
@@ -1882,6 +1924,7 @@ func _die() -> void:
 	if cs:
 		cs.disabled = true
 	set_physics_process(false)
+	queue_redraw()
 	if death_frames <= 1:
 		_finalize_death_emit()
 	else:
@@ -2531,7 +2574,10 @@ func _dash_toward(target: CombatCharacter) -> void:
 	var toward := target.global_position - global_position
 	if toward.length() > attack_range * 0.45:
 		var dest := global_position + toward.normalized() * minf(140.0, toward.length() * 0.65)
+		var stood := global_position
 		global_position = CombatFieldBounds.clamp_point(dest, self)
+		if _feel != null:
+			_feel.slid(global_position - stood)
 
 
 func _schedule_skill_hits(drawn: Array, first: int, last: int) -> void:
@@ -2576,16 +2622,12 @@ func _land_skill_hit(queued: Dictionary, index: int) -> void:
 		_skill_cast_skip_fx = false
 		## The taunt already showed its stars with the cast; this is its shield slam.
 		foe.show_skill_target("strike" if str(queued.kind) == "taunt" else str(skill.get("target_fx", "")))
-	## Same strengths as the basic attacks: spell bolt, tank slam, lord swing, arrow.
-	var feel := [2.4, 0.04]
-	if _skill_is_magic(skill):
-		feel = [3.5, 0.05]
-	elif job == "tank":
-		feel = [2.8, 0.045]
-	elif job == "lord":
-		feel = [1.8, 0.03]
-	_manager.shake_camera(feel[0], 0.1)
-	CombatFx.hit_stop(_manager, feel[1])
+	if _feel != null and is_instance_valid(queued.target):
+		var toward: Vector2 = queued.target.global_position - global_position
+		if _skill_is_magic(skill):
+			_feel.recoil(toward)
+		else:
+			_feel.strike(toward)
 
 
 func _skill_hit_foes(queued: Dictionary) -> Array:

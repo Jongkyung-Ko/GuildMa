@@ -95,6 +95,10 @@ func _run() -> void:
 
 	if not bool(combat.is_battle_result_open()):
 		_fail("result card flag closed")
+	## The card opens once the last foe has fallen.
+	while combat.is_last_blow_playing():
+		await process_frame
+	await process_frame
 	var ui := combat.get_node_or_null("UILayer")
 	var card := ui.get_node_or_null("HuntBattleResult") if ui != null else null
 	if card == null or not card.visible:

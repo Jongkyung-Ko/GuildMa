@@ -4,6 +4,7 @@
   "mission_enemy_count_start": 3,
   "mission_enemy_count_max": 10,
   "mission_boss_minions": 3,
+  "mission_boss_damage_mult": {"1": 1.7},
   "tile_count": 7,
   "max_clears_per_village": 5,
   "village_band_mult": {

@@ -51,24 +51,24 @@ func _run() -> void:
 		_pass("curve 100 + 20*(L-1), cap 1000")
 
 	var lord := _member(gs, "m_lord")
-	gs.call("_apply_member_exp", lord, 550)
-	if int(lord.get("level", 0)) != 5 or int(lord.get("exp", -1)) != 30:
-		_fail("550 EXP from Lv1 should reach Lv5 with 30, got Lv%s exp %s" % [lord.get("level"), lord.get("exp")])
+	gs.call("_apply_member_exp", lord, 380)
+	if int(lord.get("level", 0)) != 4 or int(lord.get("exp", -1)) != 20:
+		_fail("380 EXP from Lv1 should reach Lv4 with 20, got Lv%s exp %s" % [lord.get("level"), lord.get("exp")])
 	else:
-		_pass("village 1 minimum mission budget reaches Lv5")
+		_pass("village 1 minimum mission budget reaches Lv4")
 
-	gs.call("_apply_member_exp", lord, 1200)
-	if int(lord.get("level", 0)) != 10 or int(lord.get("exp", -1)) != 130:
-		_fail("mission+hunt budget should reach Lv10 with 130, got Lv%s exp %s" % [lord.get("level"), lord.get("exp")])
+	gs.call("_apply_member_exp", lord, 800)
+	if int(lord.get("level", 0)) != 8 or int(lord.get("exp", -1)) != 60:
+		_fail("mission+hunt budget should reach Lv8 with 60, got Lv%s exp %s" % [lord.get("level"), lord.get("exp")])
 	else:
-		_pass("village 1 mission and hunt budget reaches Lv10")
+		_pass("village 1 mission and hunt budget reaches Lv8")
 
 	var row1: Dictionary = gs.call("leveling_village", 1)
 	var min_total := 39 * int(row1.get("kill_exp", 0)) + int(row1.get("mission_boss_exp", 0)) + int(row1.get("mission_complete", {}).get("1", 0))
-	if min_total != 550:
+	if min_total != 380:
 		_fail("village 1 minimum mission total %d" % min_total)
 	else:
-		_pass("village 1 minimum mission EXP 550")
+		_pass("village 1 minimum mission EXP 380")
 
 	var row9: Dictionary = gs.call("leveling_village", 9)
 	if int(row9.get("hunt_kill_exp", 0)) != 6 or int(row9.get("kill_exp", 0)) != 12:
@@ -144,7 +144,7 @@ func _run() -> void:
 	var granted := 0
 	for _i in range(20):
 		granted += int(gs.call("_clamp_hunt_run_exp", "beginner_forest", 100))
-	var cap := int(round(1200.0 * 1.4))
+	var cap := int(round(800.0 * 1.4))
 	if granted != cap:
 		_fail("hunt expedition EXP %d, cap %d" % [granted, cap])
 	else:
@@ -236,12 +236,12 @@ func _run() -> void:
 	gs.call("_write_active_quest", aq)
 	var done: Dictionary = gs.call("complete_mission_if_ready")
 	var sim_lord := _member(gs, "m_lord")
-	if not bool(done.get("ok", false)) or int(done.get("completion_exp", -1)) != 60:
+	if not bool(done.get("ok", false)) or int(done.get("completion_exp", -1)) != 40:
 		_fail("minimum mission completion %s" % str(done))
-	elif int(sim_lord.get("level", 0)) != 5 or int(sim_lord.get("exp", -1)) != 30:
+	elif int(sim_lord.get("level", 0)) != 4 or int(sim_lord.get("exp", -1)) != 20:
 		_fail("minimum mission left lord at Lv%s exp %s" % [sim_lord.get("level"), sim_lord.get("exp")])
 	else:
-		_pass("live minimum mission payout reaches Lv5")
+		_pass("live minimum mission payout reaches Lv4")
 
 	if _failed > 0:
 		print("FAILED %d" % _failed)
