@@ -46,7 +46,7 @@
   - HP바는 깎인 만큼 잠시 밝게 남았다가 줄어든다.
   - 전투 결과 창은 마지막 적이 쓰러지는 모습이 끝난 뒤(0.7초) 뜬다.
   - 수치는 모두 `data/combat/hit_feel.json`에 있다. `strength` 하나로 전체 세기를 조절한다.
-- 3단계(예정): 타격음 분리, 기본 타격 이펙트와 아군 피격·사망 그림 보강. 잘린 공격 그림(`assets/sprites/characters/mage/combat_05~07.png`, `assets/sprites/characters/lord/combat_05~07.png`)도 함께 고친다.
+- 3단계(예정): 타격음 분리, 기본 타격 이펙트와 아군 피격·사망 그림 보강.
 
 ## 튜토리얼 (2027-01-01 결정)
 
