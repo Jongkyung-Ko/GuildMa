@@ -345,8 +345,10 @@ func _build_hud() -> void:
 	_hud_guild = UIStyle.label("", 18, UIStyle.GOLD_BRIGHT)
 	row.add_child(_hud_guild)
 	_hud_rep = UIStyle.label("", 16, UIStyle.TEXT)
+	_hud_rep.name = "TownFame"
 	row.add_child(_hud_rep)
 	_hud_gold = UIStyle.label("", 16, UIStyle.GOLD_BRIGHT)
+	_hud_gold.name = "TownGold"
 	row.add_child(_hud_gold)
 	_hud_members = UIStyle.label("", 16, UIStyle.TEXT)
 	row.add_child(_hud_members)
@@ -418,7 +420,7 @@ func _refresh_hud() -> void:
 	if world != null:
 		vname = str(world.get_meta("village_name_ko", vname))
 	_hud_guild.text = tr("TOWN_GUILD_LV") % I18n.a([vname, GameState.guild_name, GameState.guild_level])
-	_hud_rep.text = tr("TOWN_FAME") % GameState.reputation
+	_hud_rep.text = tr("TOWN_FAME") % GameState.fame_now()
 	_hud_gold.text = tr("TOWN_GOLD_G") % I18n.a(_format_num(GameState.gold))
 	_hud_members.text = tr("TOWN_MEMBERS") % I18n.a(GameState.member_count_text())
 	_hud_time.text = GameState.time_text()

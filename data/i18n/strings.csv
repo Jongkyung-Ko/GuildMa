@@ -1325,3 +1325,22 @@ EFFECT_INVULNERABLE,%s초간 무적,%ss invincible,%s秒 无敌
 EFFECT_SHIELD,%s초간 보호막 %+d,%ss barrier %+d,%s秒 护盾 %+d
 EFFECT_TAUNT,%s초간 도발당함,%ss taunted,%s秒 被嘲讽
 EFFECT_SLOW,%s초간 이동 속도 %+d%%,%ss speed %+d%%,%s秒 移动速度 %+d%%
+TUTORIAL_CHAPTER_PARTY,파티,Parties,队伍
+TUTORIAL_CHAPTER_QUEST,의뢰,Quests,委托
+TUTORIAL_CHAPTER_RECRUIT,영입,Recruiting,招募
+TUTORIAL_OPEN_QUESTS,'의뢰 게시판'을 누르세요. 미션을 받아 골드와 명성을 얻는 곳입니다.,Press Quest Board. Missions from here give gold and fame.,点击“委托公告板”。在这里接受任务，获得金币和声望。
+TUTORIAL_MISSION_UNFINISHED,아직 미션을 끝내지 못했습니다. '의뢰 게시판'에서 다시 싸우거나 전투를 건너뛸 수 있습니다.,The mission is not finished yet. At the Quest Board you can fight again or skip the battle.,任务还没有完成。可以在“委托公告板”再次战斗，或跳过战斗。
+TUTORIAL_ACCEPT_QUEST,가장 쉬운 의뢰는 '%s'입니다. 버튼을 눌러 의뢰를 받으세요.,The easiest quest is %s. Press the button to take it.,最容易的委托是“%s”。点击按钮接受委托。
+TUTORIAL_FIGHT_OR_SKIP,미션은 %d칸을 나아가며 싸우고 마지막 칸에서 보스를 만납니다. 직접 싸울까요? 전투를 건너뛰고 튜토리얼을 이어 갈까요?,A mission is %d areas of fighting with a boss in the last one. Do you want to fight? Or skip the battle and go on with the tutorial?,任务需要前进 %d格并战斗，最后一格会遇到首领。要亲自战斗吗？还是跳过战斗，继续教程？
+TUTORIAL_FIGHT,전투하기,Fight,战斗
+TUTORIAL_SKIP_FIGHT,전투 건너뛰기,Skip Battle,跳过战斗
+TUTORIAL_MISSION_REWARD,미션 완료! %s 골드와 명성 %d 획득. 골드는 훈련과 영입에 씁니다. 명성이 높을수록 강한 모험가를 영입할 수 있습니다.,Mission complete: you earned %s gold and %d fame. Gold pays for training and recruiting. The higher your fame the stronger the adventurers you can recruit.,任务完成，获得 %s 金币和 %d 声望。金币用于训练和招募。声望越高，越能招募强大的冒险者。
+TUTORIAL_LEAVE_QUESTS,이제 길드원을 늘릴 차례입니다. 마을로 돌아가세요.,Now let's get more members. Go back to town.,接下来增加成员。请返回村庄。
+TUTORIAL_OPEN_INN,'여관'을 누르세요. 마을에 온 모험가를 길드원으로 영입하는 곳입니다.,Press Inn. Here you recruit adventurers visiting the town.,点击“旅馆”。在这里招募来访村庄的冒险者。
+TUTORIAL_LENT_FAME,모험가마다 필요한 명성과 골드가 다릅니다. 튜토리얼 동안만 명성을 %d 더해 드립니다. 직업별로 한 명씩 영입해 보세요.,Each adventurer needs a different amount of fame and gold. Only during the tutorial you get %d extra fame. Recruit one of each job.,每位冒险者需要的声望和金币不同。仅在教程期间，声望增加 %d。请每个职业招募一人。
+TUTORIAL_RECRUIT_TANK,탱커 '%s'입니다. 앞에서 적의 공격을 막습니다.,%s is a tank. Tanks stand in front and take the hits.,坦克“%s”。在前方抵挡敌人的攻击。
+TUTORIAL_RECRUIT_DPS,딜러 '%s'입니다. 적에게 큰 피해를 줍니다.,%s is a DPS. They do heavy damage.,输出“%s”。对敌人造成大量伤害。
+TUTORIAL_RECRUIT_HEALER,힐러 '%s'입니다. 다친 아군을 치유합니다.,%s is a healer. Healers heal hurt allies.,治疗“%s”。治疗受伤的友军。
+TUTORIAL_RECRUIT_MAGE,마법사 '%s'입니다. 뒤에서 마법으로 공격합니다.,%s is a mage. Mages attack with magic from the back.,法师“%s”。在后方用魔法攻击。
+TUTORIAL_RECRUIT_COST,버튼을 누르고 확인을 누르면 %s 골드에 영입합니다.,Press the button and then OK to recruit for %s gold.,点击按钮并确认，花费 %s 金币招募。
+TUTORIAL_RECRUIT_DONE,모험가를 영입하면 길드원이 됩니다. 빌려 드린 명성 %d은 돌려받았습니다. 새 길드원은 '파티 편성'의 '전원자동편성'으로 파티에 넣으세요.,Recruited adventurers are now guild members. The %d fame you were lent is taken back. Put new members into parties with Auto Setup under Parties.,招募的冒险者会成为公会成员。增加的声望 %d 已收回。请用“队伍编组”的“全员自动编组”把新成员编入队伍。

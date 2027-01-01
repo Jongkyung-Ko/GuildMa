@@ -34,6 +34,7 @@ static func mount(parent: Control, host: Node) -> void:
 
 class InnPanelRoot extends Control:
 	var host: Node
+	var _shown := ""
 
 	func build() -> void:
 		set_anchors_preset(PRESET_FULL_RECT)
@@ -44,6 +45,12 @@ class InnPanelRoot extends Control:
 		_rebuild()
 
 	func _rebuild() -> void:
+		## The clock reports a change twice a second. Keep the cards unless something on them changed,
+		## so a click is not lost.
+		var now := str([I18n.current(), GameState.fame_now(), GameState.recruited_ids, GameState.inn_adventurers_for_current_village()])
+		if now == _shown and get_child_count() > 0:
+			return
+		_shown = now
 		var keep_scroll := 0
 		var previous := get_node_or_null("InnScroll") as ScrollContainer
 		if previous:
@@ -149,6 +156,7 @@ class InnPanelRoot extends Control:
 	func _card(adv: Dictionary, row_h: float) -> Control:
 		var already: bool = GameState.recruited_ids.has(adv.get("id"))
 		var panel := PanelContainer.new()
+		panel.name = "InnCard_%s" % str(adv.get("id", ""))
 		_fill(panel, row_h)
 		panel.clip_contents = true
 		var tight := ItemUI.deep_panel_style(false)
@@ -216,8 +224,9 @@ class InnPanelRoot extends Control:
 			chip_row.add_child(_skill_chip(str(sk)))
 			shown += 1
 		var btn := Button.new()
+		btn.name = "RecruitButton"
 		var price := int(adv.get("contract", 0))
-		var low_rep := GameState.reputation < need_rep
+		var low_rep := GameState.fame_now() < need_rep
 		if already:
 			btn.text = tr("COMMON_RECRUITED")
 			btn.disabled = true
