@@ -1014,6 +1014,10 @@ SETTINGS_DEBUG_MODE_ON,디버그 모드 켜짐,Debug mode on,调试模式 开启
 SETTINGS_DEBUG_MODE_OFF,디버그 모드 꺼짐,Debug mode off,调试模式 关闭
 SETTINGS_DEBUG_MODE_ALL_PLACES_OPEN_TOWNS,"디버그 모드: 마을·성 등 장소 제한 해제, 아군 부활, 금화·명성 최대, 아이템 50개 이상.","Debug mode: all places open (towns and castles included), allies revive, max gold and fame, 50+ of each item.",调试模式: 解除地点限制(含村庄和城堡)、友军复活、金币·声望最大、各道具至少50个。
 SETTINGS_DEBUG_MODE_IS_OFF_GOLD_AND,디버그 모드를 껐습니다. 금화·명성은 그대로입니다.,Debug mode is off. Gold and fame stay as they are.,已关闭调试模式。金币·声望保持不变。
+SETTINGS_TUTORIAL_ON,튜토리얼 켜짐,Tutorial on,教程 开启
+SETTINGS_TUTORIAL_OFF,튜토리얼 꺼짐,Tutorial off,教程 关闭
+SETTINGS_TUTORIAL_STARTS_IN_TOWN,다음에 마을에 들어갈 때 튜토리얼이 시작됩니다.,The tutorial starts the next time you enter a town.,下次进入村庄时开始教程。
+SETTINGS_TUTORIAL_IS_OFF,튜토리얼을 껐습니다.,The tutorial is off.,已关闭教程。
 SHOP_WELCOME_LOOKING_FOR_SOMETHING,어서 오세요! 필요한 물건이 있나요?,Welcome! Looking for something?,欢迎光临！有需要的东西吗？
 SHOP_A_GOOD_CHOICE_MAKES_A_STRONG,좋은 선택은 길드를 강하게 만듭니다.,A good choice makes a strong guild.,好的选择能让公会更强大。
 SHOP_IF_YOU_HAVE_SOMETHING_TO_SELL,팔고 싶은 물건이 있으면 언제든 말씀하세요.,"If you have something to sell, just say so.",如有想出售的物品，请随时告诉我。
@@ -1296,3 +1300,19 @@ CREDITS_BACK_TO_TITLE,Back to Title,Back to Title,返回标题
 CREDITS_GUILD_MEMBERS,Guild Members,Guild Members,公会成员
 GAME_FLOOR_N,%d/%d층,Floor %d/%d,%d/%d层
 COMBAT_DUNGEON_BATTLE_F_OF,던전 전투 — %d/%d층,Dungeon battle — F%d/%d,地下城战斗 — %d/%d层
+TUTORIAL_TITLE,튜토리얼,Tutorial,教程
+TUTORIAL_SKIP,건너뛰기,Skip,跳过
+TUTORIAL_NEXT,다음,Next,下一步
+TUTORIAL_DONE,완료,Done,完成
+TUTORIAL_ENTER_GUILD,'길드 본부'를 눌러 길드홈으로 들어가세요.,Press Guild HQ to enter the guild home.,点击“公会总部”，进入公会主页。
+TUTORIAL_OPEN_PARTY,'파티 편성'을 누르세요. 길드원을 파티로 묶는 곳입니다.,Press Parties. This is where members are put into parties.,点击“队伍编组”。在这里把成员编成队伍。
+TUTORIAL_AUTO_SETUP,'전원자동편성'을 누르세요. 파티에 없는 길드원 %d명을 자동으로 파티에 넣습니다.,Press Auto Setup. It puts the %d members without a party into parties.,点击“全员自动编组”。没有队伍的 %d名成员会自动编入队伍。
+TUTORIAL_AUTO_SETUP_NOT_NEEDED,'전원자동편성'은 파티에 없는 길드원을 자동으로 파티에 넣는 버튼입니다. 지금은 모두 파티에 있습니다.,Auto Setup puts members without a party into parties. Everyone is in a party now.,“全员自动编组”会把没有队伍的成员自动编入队伍。现在所有成员都已在队伍中。
+TUTORIAL_AUTO_SETUP_DONE,파티가 자동으로 편성되었습니다. 여기서 파티를 골라 파티원을 볼 수 있습니다.,The parties are set up. Choose a party here to see its members.,队伍已自动编组。可以在这里选择队伍，查看队员。
+TUTORIAL_OPEN_DUTY,'파티 업무'를 누르세요. 파티에 일을 맡기는 곳입니다.,Press Duties. This is where parties get their work.,点击“队伍业务”。在这里给队伍分配业务。
+TUTORIAL_SHARE_EVENLY,'균등 배분'을 누르세요. 쉬고 있는 파티에 업무를 골고루 나눠 맡깁니다.,Press Share Evenly. It shares duties among the parties on standby.,点击“均等分配”。业务会平均分配给待机中的队伍。
+TUTORIAL_SHARE_EVENLY_NOT_NEEDED,'균등 배분'은 쉬고 있는 파티에 업무를 골고루 맡기는 버튼입니다. 지금은 업무를 새로 맡을 파티가 없습니다.,Share Evenly shares duties among the parties on standby. No party can take a new duty now.,“均等分配”会把业务平均分配给待机中的队伍。现在没有可以接受新业务的队伍。
+TUTORIAL_SHARE_EVENLY_DONE,파티마다 맡은 업무와 남은 시간이 보입니다. 군주파티와 %d명보다 적은 파티는 업무를 맡지 않습니다.,Each party shows its duty and the time left. The lord's party and parties with fewer than %d members take no duty.,每个队伍会显示业务和剩余时间。领主队伍和少于 %d人的队伍不接受业务。
+TUTORIAL_TRAINING_COST,훈련비로 %s 골드를 썼습니다.,Training cost %s gold.,训练花费了 %s 金币。
+TUTORIAL_BACK_TO_TOWN,'마을로'를 눌러 마을로 돌아가세요.,Press To Town to go back.,点击“回村庄”，返回村庄。
+TUTORIAL_PARTY_STATUS,'파티 현황'에 파티마다 하는 일과 남은 시간이 나옵니다. 업무가 끝난 파티를 누르면 결과가 나옵니다.,Parties shows what each party is doing and the time left. Press a party that is done to see its result.,在“队伍状况”中可以查看各队伍的业务和剩余时间。点击已完成的队伍可查看结果。

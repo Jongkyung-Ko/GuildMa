@@ -136,6 +136,7 @@ func _run() -> void:
 		root.size = sz
 		screen = await _open()
 		_check(not _shown(screen), "%s release starts hidden" % tag)
+		_check(not screen._tutorial_check.is_visible_in_tree(), "%s tutorial row starts hidden" % tag)
 		await _shot("settings_hidden_%s" % tag)
 		await _hold(screen, touch, 1.5)
 		await create_timer(2.0).timeout
@@ -159,6 +160,7 @@ func _run() -> void:
 		_check(not _shown(screen) and _toast(screen) == tr("SETTINGS_DEBUG_PW_WRONG"), "%s wrong password: %s" % [tag, _toast(screen)])
 		await _enter(screen, touch, GOOD)
 		_check(_shown(screen) and _dialog(screen) == null, "%s right password reveals" % tag)
+		_check(screen._tutorial_check.is_visible_in_tree(), "%s the same password reveals the tutorial row" % tag)
 		_check(_toast(screen) == tr("SETTINGS_DEBUG_MENU_OPEN"), "%s toast shown" % tag)
 		_check(not _gs.is_debug_mode(), "%s reveal alone does not enable debug" % tag)
 		var pr: Rect2 = screen._panel.get_global_rect()
