@@ -631,6 +631,8 @@ func _refresh_mission_pad(pname: String) -> void:
 
 func _refresh_result_card() -> void:
 	var open := _manager != null and _manager.has_method("is_battle_result_open") and bool(_manager.is_battle_result_open())
+	if open and _manager.has_method("is_last_blow_playing") and bool(_manager.is_last_blow_playing()):
+		open = false
 	if not open:
 		if _result_card != null and is_instance_valid(_result_card):
 			_result_card.visible = false

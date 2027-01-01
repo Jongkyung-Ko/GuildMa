@@ -1,0 +1,15 @@
+{
+  "strength": 1.0,
+  "levels": {
+    "light": {"squash": 0.08, "tilt_deg": 4.0, "shake": 1.0, "stop": 0.0},
+    "heavy": {"squash": 0.16, "tilt_deg": 8.0, "shake": 2.8, "stop": 0.045},
+    "crit": {"squash": 0.24, "tilt_deg": 12.0, "shake": 4.5, "stop": 0.065},
+    "kill": {"squash": 0.24, "tilt_deg": 12.0, "shake": 4.5, "stop": 0.08}
+  },
+  "shake_sec": 0.12,
+  "result_delay_sec": 0.7,
+  "boss_body": 0.35,
+  "attack": {"pull_px": 6.0, "lunge_px": 14.0, "recoil_px": 5.0},
+  "fall": {"distance_px": 34.0, "height_px": 16.0, "sec": 0.32, "lie_deg": 82.0},
+  "hp_trail": {"hold_sec": 0.25, "drop_per_sec": 0.9}
+}

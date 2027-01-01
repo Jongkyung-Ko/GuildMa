@@ -60,6 +60,8 @@ func _run() -> void:
 			if living == 0:
 				for _f in 6:
 					await process_frame
+		while combat != null and combat.is_last_blow_playing(): ## The card opens after the last fall.
+			await process_frame
 		await _settle(6)
 		await _shot("result_%s.png" % spec["tag"])
 		var ui := combat.get_node_or_null("UILayer") if combat != null else null
