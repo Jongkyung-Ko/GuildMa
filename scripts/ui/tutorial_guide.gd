@@ -6,6 +6,7 @@ extends CanvasLayer
 ## A player who quits comes back to the start of the chapter.
 
 const I18n = preload("res://scripts/core/i18n.gd")
+const DimShader = preload("res://shaders/tutorial_dim.gdshader")
 const CONFIG := "user://display.cfg" ## Shared with the language and the window mode.
 const NODE_NAME := "TutorialGuide"
 const TOWN := "res://scenes/town/town.tscn"
@@ -25,6 +26,7 @@ const BLINK_COUNT := 4
 const BLINK_SEC := 0.6
 const BLINK_GROW := 10.0
 const POPUP_GAP := 410.0 ## Room for the party popup that the town shows above its status bar.
+const DIM_EDGE := 8.0 ## The dark sheet reaches past the screen on every side.
 const DIM := Color(0.0, 0.0, 0.02, 0.66)
 
 ## scene: where the step happens. find: names of the control to light, first visible one wins.
@@ -69,7 +71,8 @@ var _target: Control
 var _pressed := false
 var _lost := 0.0
 var _gold_before := 0
-var _shades: Array[ColorRect] = []
+var _dim: ColorRect
+var _shades: Array[Control] = [] ## Unseen. They take the pointer around the lit control.
 var _cover: Control
 var _frame: Panel
 var _flash: ColorRect
@@ -158,9 +161,15 @@ func _step_index(id: String) -> int:
 
 
 func _build() -> void:
+	_dim = ColorRect.new()
+	_dim.color = DIM
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sheet := ShaderMaterial.new()
+	sheet.shader = DimShader
+	_dim.material = sheet
+	add_child(_dim)
 	for i in 4:
-		var shade := ColorRect.new()
-		shade.color = DIM
+		var shade := Control.new()
 		add_child(shade)
 		_shades.append(shade)
 	_cover = Control.new() ## Keeps the pointer off the lit control while a step only explains.
@@ -498,20 +507,13 @@ func _mark() -> Rect2:
 		rect = rect.grow_side(side, -float(crop[1]) * (rect.size.x if side == SIDE_LEFT else rect.size.y))
 	elif _target.name == "TownFame":
 		rect = rect.merge((_target.get_node("../TownGold") as Control).get_global_rect())
-	return _on_pixels(rect.grow(4.0))
+	return rect.grow(4.0).intersection(get_viewport().get_visible_rect())
 
 
 ## What stays undimmed: the mark, and the whole card of an adventurer.
 func _hole() -> Rect2:
-	return _mark().merge(_on_pixels(_card_of(_target).get_global_rect())) if _card_of(_target) != _target else _mark()
-
-
-## Whole pixels of the window, so the four shades meet without a seam.
-func _on_pixels(rect: Rect2) -> Rect2:
-	var scale := get_viewport().get_final_transform().get_scale()
-	var from := (rect.position * scale).round() / scale
-	var to := (rect.end * scale).round() / scale
-	return Rect2(from, to - from).intersection(get_viewport().get_visible_rect())
+	var card := _card_of(_target)
+	return _mark() if card == _target else _mark().merge(card.get_global_rect())
 
 
 func _place() -> void:
@@ -523,7 +525,7 @@ func _place() -> void:
 	if _target != null:
 		_scroll_to(_target)
 	var shown := _target != null
-	for node: Control in _shades + [_cover, _flash, _frame, _bubble]:
+	for node: Control in _shades + [_dim, _cover, _flash, _frame, _bubble]:
 		node.visible = shown
 	if not shown:
 		return
@@ -534,6 +536,9 @@ func _place() -> void:
 		_blink = BLINK_COUNT * BLINK_SEC
 	var view := get_viewport().get_visible_rect().size
 	var hole := _hole()
+	_put(_dim, Rect2(Vector2.ZERO, view).grow(DIM_EDGE))
+	(_dim.material as ShaderMaterial).set_shader_parameter("hole",
+		Vector4(hole.position.x, hole.position.y, hole.end.x, hole.end.y) + Vector4.ONE * DIM_EDGE)
 	_put(_shades[0], Rect2(0, 0, view.x, hole.position.y))
 	_put(_shades[1], Rect2(0, hole.end.y, view.x, view.y - hole.end.y))
 	_put(_shades[2], Rect2(0, hole.position.y, hole.position.x, hole.size.y))
