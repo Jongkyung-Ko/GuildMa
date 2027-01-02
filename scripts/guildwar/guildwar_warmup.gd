@@ -16,7 +16,7 @@ var _done := 0
 func add_member(m: Dictionary) -> void:
 	var job := str(m.get("job", "dps"))
 	var dir := str(m.get("sprite_dir", ""))
-	_add("body:%s:%s" % [job, dir], func(): SpriteFactory.ally_frames(job, dir))
+	_add("body:%s:%s" % [job, dir], func(): SkillTargetFx.warm(SpriteFactory.ally_frames(job, dir)))
 	for raw in m.get("skills", []):
 		var sid := str(raw)
 		_add("cast:%s:%s" % [sid, dir], func(): SkillCatalogScript.combat_cast(sid, dir))

@@ -31,7 +31,7 @@ func _run() -> void:
 		var dense: bool = not hall.call("_use_pc_menu")
 		_check("%s compact menu only on the short window" % sz, dense == (sz.y == 390))
 		var frame := Rect2()
-		for mode in ["members", "party", "duty", "stats"]:
+		for mode in ["members", "party", "duty", "stats", "lord_skills"]:
 			hall.call("_set_mode", mode)
 			await _frames(14)
 			if out != "" and DisplayServer.get_name() != "headless":
@@ -40,7 +40,7 @@ func _run() -> void:
 			var rect := menu.get_global_rect()
 			var buttons: Dictionary = hall.get("_formation_menu_buttons")
 			var town: Rect2 = buttons["facility"].get_global_rect()
-			var last: Rect2 = buttons["stats"].get_global_rect()
+			var last: Rect2 = buttons["lord_skills"].get_global_rect()
 			_check("%s %s menu inside window" % [sz, mode], root.get_visible_rect().encloses(rect) and rect.encloses(town))
 			if dense:
 				_check("%s %s town follows the tabs, no status" % [sz, mode], town.position.y - last.end.y < 12.0 and not _status(buttons, "members").visible)

@@ -195,9 +195,7 @@ SKILL_TAUNT,도발,Taunt,嘲讽
 SKILL_STRIKE,타격,Strike,打击
 COMMON_HEAL,회복,Heal,恢复
 SKILL_AREA,광역,Area,范围
-SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK,"%s초 동안 아군 전체의 공격력이 %s, 마법 공격력이 %s 증가합니다.","For %ss, all allies gain %s Attack and %s Magic Attack.",%s秒内，全体友军攻击力提升%s，魔法攻击力提升%s。
-SKILL_FOR_S_ALL_ALLIES_GAIN_DEFENSE,"%s초 동안 아군 전체의 방어력이 %s, 마법 방어력이 %s 증가합니다.","For %ss, all allies gain %s Defense and %s Magic Defense.",%s秒内，全体友军防御力提升%s，魔法防御力提升%s。
-SKILL_CHARGE_ONE_ENEMY_DEALING_DAMAGE_EQUAL,적 1명에게 돌진하여 공격력의 %s와 마법 공격력의 %s를 합한 피해를 줍니다.,"Charge one enemy, dealing damage equal to %s of Attack plus %s of Magic Attack.",向1名敌人冲锋，造成攻击力%s加魔法攻击力%s的伤害。
+SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK,"%s초 동안 모든 아군의 공격력이 %s, 마법 공격력이 %s 오릅니다.","For %ss, all allies gain %s Attack and %s Magic Attack.",%s秒内，全体队友攻击力提升%s，魔法攻击力提升%s。
 SKILL_FOR_S_DAMAGE_YOU_TAKE_IS,%s초 동안 자신이 받는 피해가 %s 감소합니다.,"For %ss, damage you take is reduced by %s.",%s秒内，自身受到的伤害降低%s。
 SKILL_DEAL_OF_ATTACK_TO_NEARBY_ENEMIES,"주변의 적에게 공격력의 %s만큼 피해를 주고, %s초 동안 자신을 공격하게 합니다.",Deal %s of Attack to nearby enemies and make them attack you for %ss.,对周围敌人造成攻击力%s的伤害，并使其在%s秒内攻击自己。
 SKILL_FOR_S_GAIN_DEFENSE_AND_A,"%s초 동안 방어력이 %s 증가하고, 최대 HP의 %s만큼 보호막을 얻습니다.","For %ss, gain %s Defense and a shield worth %s of max HP.",%s秒内，防御力提升%s，并获得最大HP %s的护盾。
@@ -587,6 +585,7 @@ SMITH_PREVIEW,미리보기: %s,Preview: %s,预览: %s
 SMITH_COST_G_THE_OLD_GEM_IS,함입 비용 %d G · 기존 석은 파괴됩니다.,Cost %d G · the old gem is destroyed.,镶嵌费用 %d G · 原有特殊石将被摧毁。
 COMMON_SIEGE_2,공성전,Siege,攻城战
 COMMON_CASTLE,성,Castle,城
+COMMON_TOWN,마을,Town,村庄
 SIEGE_OWNER,소유,Owner,所有者
 SIEGE_DEFENDING_BOSSES_BEAT_THEM_IN_ORDER,수비 보스 (순서대로 돌파),Defending bosses (beat them in order),守城首领 (按顺序突破)
 SIEGE_START_SIEGE,공성전 개시,Start Siege,开始攻城战
@@ -774,8 +773,6 @@ GUILD_ALL_MEMBERS,전체 길드원,All Members,全部成员
 GUILD_CP,전투력↓,CP↓,战斗力↓
 GUILD_SELECT,%s 선택,Select %s,选择 %s
 COMMON_PARTY_CP,파티 CP %s,Party CP %s,队伍 CP %s
-GUILD_GO_TO_FACILITY,시설 이동,Go to Facility,前往设施
-GUILD_OPENS_THE_TOWN_FACILITY_SCREEN,기존 마을 시설 화면으로 이동합니다.,Opens the town facility screen.,前往原有的村庄设施画面。
 COMMON_MEMBER_LIST,길드원 목록,Member List,成员列表
 MEMBER_TEXT,%d / %d명,%d / %d,%d / %d人
 COMMON_SORT,정렬,Sort,排序
@@ -1186,6 +1183,7 @@ TITLE_CREDITS,크레딧,Credits,制作人员
 TITLE_QUIT,게임 종료,Quit,退出游戏
 TITLE_TOWN_GUILD_WARS_WERE_ADDED_SO,마을 길드전이 추가되어 새 게임으로 시작합니다.,"Town guild wars were added, so a new game will start.",新增了村庄公会战，将以新游戏开始。
 TOWN_TITLE,타이틀,Title,标题画面
+TITLE_SAVE_AND_LEAVE,슬롯 %d에 저장하고 타이틀로 나갈까요?,Save to slot %d and go to the title screen?,要保存到存档 %d 并返回标题画面吗？
 TOWN_GUILD_LV,%s · 길드: %s  Lv.%d,%s · Guild: %s  Lv.%d,%s · 公会: %s  Lv.%d
 TOWN_FAME,명성 %d,Fame %d,声望 %d
 TOWN_GOLD_G,골드 %s G,Gold %s G,金币 %s G
@@ -1233,14 +1231,12 @@ WORKSHOP_CRAFTED,%s 제작 완료,%s crafted,%s 制作完成
 WORKSHOP_COULDNT_CRAFT_IT,제작하지 못했습니다.,Couldn't craft it.,制作失败。
 WORLD_HUMAN_WORLD,인간의 세계,Human World,人类世界
 WORLD_CHOOSE_A_TOWN_TO_ENTER_SWORDS,마을 선택 후 입장 · 칼 표시는 길드전,Choose a town to enter · Swords mark guild wars,选择村庄后进入 · 剑标记为公会战
-WORLD_TO_HOME_TOWN,출발 마을로,To Home Town,前往出发村庄
 WORLD_SELECTION,선택 정보,Selection,选择信息
 WORLD_CHOOSE_A_TOWN_THEN_PRESS_ENTER,마을을 고른 뒤 마을 입장을 누르세요.,"Choose a town, then press Enter Town.",选择村庄后请点击进入村庄。
 WORLD_EXPEDITION_PARTY,출정 파티,Expedition Party,出征队伍
 WORLD_ENTER_DUNGEON,던전 입장,Enter Dungeon,进入地下城
 WORLD_JOIN_SIEGE,공성전 입장,Join Siege,进入攻城战
 WORLD_CHALLENGE_TO_GUILD_WAR,길드전 도전,Challenge to Guild War,挑战公会战
-WORLD_BACK_TO_HOME_TOWN,출발 마을로 돌아가기,Back to Home Town,返回出发村庄
 WORLD_V,화,V,火
 WORLD_H,홈,H,家
 WORLD_T,촌,T,村
@@ -1285,7 +1281,6 @@ GUILD_NAV_HOME,길드홈,Home,主页
 GUILD_NAV_PARTY,파티 편성,Parties,队伍编组
 GUILD_NAV_DUTY,파티 업무,Duties,队伍业务
 GUILD_NAV_MEMBERS,길드원,Members,公会成员
-GUILD_NAV_TOWN,마을로,To Town,回村庄
 GUILD_NAV_STAT_HOME,길드 Lv.%d,Guild Lv.%d,公会 Lv.%d
 GUILD_NAV_STAT_PARTY,편성 %d / %d,Formed %d / %d,编组 %d / %d
 GUILD_NAV_STAT_DUTY,진행 %d / %d,Active %d / %d,进行 %d / %d
@@ -1313,5 +1308,88 @@ TUTORIAL_SHARE_EVENLY,'균등 배분'을 누르세요. 쉬고 있는 파티에 �
 TUTORIAL_SHARE_EVENLY_NOT_NEEDED,'균등 배분'은 쉬고 있는 파티에 업무를 골고루 맡기는 버튼입니다. 지금은 업무를 새로 맡을 파티가 없습니다.,Share Evenly shares duties among the parties on standby. No party can take a new duty now.,“均等分配”会把业务平均分配给待机中的队伍。现在没有可以接受新业务的队伍。
 TUTORIAL_SHARE_EVENLY_DONE,파티마다 맡은 업무와 남은 시간이 보입니다. 군주파티와 %d명보다 적은 파티는 업무를 맡지 않습니다.,Each party shows its duty and the time left. The lord's party and parties with fewer than %d members take no duty.,每个队伍会显示业务和剩余时间。领主队伍和少于 %d人的队伍不接受业务。
 TUTORIAL_TRAINING_COST,훈련비로 %s 골드를 썼습니다.,Training cost %s gold.,训练花费了 %s 金币。
-TUTORIAL_BACK_TO_TOWN,'마을로'를 눌러 마을로 돌아가세요.,Press To Town to go back.,点击“回村庄”，返回村庄。
+TUTORIAL_BACK_TO_TOWN,위쪽의 '마을'을 눌러 마을로 돌아가세요.,Press Town at the top to go back.,点击上方的“村庄”，返回村庄。
 TUTORIAL_PARTY_STATUS,'파티 현황'에 파티마다 하는 일과 남은 시간이 나옵니다. 업무가 끝난 파티를 누르면 결과가 나옵니다.,Parties shows what each party is doing and the time left. Press a party that is done to see its result.,在“队伍状况”中可以查看各队伍的业务和剩余时间。点击已完成的队伍可查看结果。
+EFFECT_HP,HP %+d,HP %+d,HP %+d
+EFFECT_MP,MP %+d,MP %+d,MP %+d
+EFFECT_ATTACK,%s초간 공격력 %+d%%,%ss ATK %+d%%,%s秒 攻击力 %+d%%
+EFFECT_ATTACK_FLAT,공격력 %+d,ATK %+d,攻击力 %+d
+EFFECT_DEFENSE,%s초간 방어력 %+d%%,%ss DEF %+d%%,%s秒 防御力 %+d%%
+EFFECT_GUARD,%s초간 받는 피해 %+d%%,%ss damage taken %+d%%,%s秒 受到伤害 %+d%%
+EFFECT_INVULNERABLE,%s초간 무적,%ss invincible,%s秒 无敌
+EFFECT_SHIELD,%s초간 보호막 %+d,%ss barrier %+d,%s秒 护盾 %+d
+EFFECT_TAUNT,%s초간 도발당함,%ss taunted,%s秒 被嘲讽
+EFFECT_SLOW,%s초간 이동 속도 %+d%%,%ss speed %+d%%,%s秒 移动速度 %+d%%
+TUTORIAL_CHAPTER_PARTY,파티,Parties,队伍
+TUTORIAL_CHAPTER_QUEST,의뢰,Quests,委托
+TUTORIAL_CHAPTER_RECRUIT,영입,Recruiting,招募
+TUTORIAL_OPEN_QUESTS,'의뢰 게시판'을 누르세요. 미션을 받아 골드와 명성을 얻는 곳입니다.,Press Quest Board. Missions from here give gold and fame.,点击“委托公告板”。在这里接受任务，获得金币和声望。
+TUTORIAL_MISSION_UNFINISHED,아직 미션을 끝내지 못했습니다. '의뢰 게시판'에서 다시 싸우거나 전투를 건너뛸 수 있습니다.,The mission is not finished yet. At the Quest Board you can fight again or skip the battle.,任务还没有完成。可以在“委托公告板”再次战斗，或跳过战斗。
+TUTORIAL_ACCEPT_QUEST,가장 쉬운 의뢰는 '%s'입니다. 버튼을 눌러 의뢰를 받으세요.,The easiest quest is %s. Press the button to take it.,最容易的委托是“%s”。点击按钮接受委托。
+TUTORIAL_FIGHT_OR_SKIP,미션은 %d칸을 나아가며 싸우고 마지막 칸에서 보스를 만납니다. 직접 싸울까요? 전투를 건너뛰고 튜토리얼을 이어 갈까요?,A mission is %d areas of fighting with a boss in the last one. Do you want to fight? Or skip the battle and go on with the tutorial?,任务需要前进 %d格并战斗，最后一格会遇到首领。要亲自战斗吗？还是跳过战斗，继续教程？
+TUTORIAL_FIGHT,전투하기,Fight,战斗
+TUTORIAL_SKIP_FIGHT,전투 건너뛰기,Skip Battle,跳过战斗
+TUTORIAL_MISSION_REWARD,미션 완료! %s 골드와 명성 %d 획득. 골드는 훈련과 영입에 씁니다. 명성이 높을수록 강한 모험가를 영입할 수 있습니다.,Mission complete: you earned %s gold and %d fame. Gold pays for training and recruiting. The higher your fame the stronger the adventurers you can recruit.,任务完成，获得 %s 金币和 %d 声望。金币用于训练和招募。声望越高，越能招募强大的冒险者。
+TUTORIAL_LEAVE_QUESTS,이제 길드원을 늘릴 차례입니다. 마을로 돌아가세요.,Now let's get more members. Go back to town.,接下来增加成员。请返回村庄。
+TUTORIAL_OPEN_INN,'여관'을 누르세요. 마을에 온 모험가를 길드원으로 영입하는 곳입니다.,Press Inn. Here you recruit adventurers visiting the town.,点击“旅馆”。在这里招募来访村庄的冒险者。
+TUTORIAL_LENT_FAME,모험가마다 필요한 명성과 골드가 다릅니다. 튜토리얼 동안만 명성을 %d 더해 드립니다. 직업별로 한 명씩 영입해 보세요.,Each adventurer needs a different amount of fame and gold. Only during the tutorial you get %d extra fame. Recruit one of each job.,每位冒险者需要的声望和金币不同。仅在教程期间，声望增加 %d。请每个职业招募一人。
+TUTORIAL_RECRUIT_TANK,탱커 '%s'입니다. 앞에서 적의 공격을 막습니다.,%s is a tank. Tanks stand in front and take the hits.,坦克“%s”。在前方抵挡敌人的攻击。
+TUTORIAL_RECRUIT_DPS,딜러 '%s'입니다. 적에게 큰 피해를 줍니다.,%s is a DPS. They do heavy damage.,输出“%s”。对敌人造成大量伤害。
+TUTORIAL_RECRUIT_HEALER,힐러 '%s'입니다. 다친 아군을 치유합니다.,%s is a healer. Healers heal hurt allies.,治疗“%s”。治疗受伤的友军。
+TUTORIAL_RECRUIT_MAGE,마법사 '%s'입니다. 뒤에서 마법으로 공격합니다.,%s is a mage. Mages attack with magic from the back.,法师“%s”。在后方用魔法攻击。
+TUTORIAL_RECRUIT_COST,버튼을 누르고 확인을 누르면 %s 골드에 영입합니다.,Press the button and then OK to recruit for %s gold.,点击按钮并确认，花费 %s 金币招募。
+TUTORIAL_RECRUIT_DONE,모험가를 영입하면 길드원이 됩니다. 빌려 드린 명성 %d은 돌려받았습니다. 새 길드원은 '파티 편성'의 '전원자동편성'으로 파티에 넣으세요.,Recruited adventurers are now guild members. The %d fame you were lent is taken back. Put new members into parties with Auto Setup under Parties.,招募的冒险者会成为公会成员。增加的声望 %d 已收回。请用“队伍编组”的“全员自动编组”把新成员编入队伍。
+EFFECT_SEC,%s초,%ss,%s秒
+EFFECT_S_ATTACK,공격력,ATK,攻击力
+EFFECT_S_DEFENSE,방어력,DEF,防御力
+EFFECT_S_GUARD,받는 피해,Dmg taken,受伤
+EFFECT_S_INVULNERABLE,무적,Immune,无敌
+EFFECT_S_SHIELD,보호막,Barrier,护盾
+EFFECT_S_TAUNT,도발,Taunted,嘲讽
+EFFECT_S_SLOW,이동,Speed,移速
+GUILD_NAV_LORD,군주 스킬,Lord Skills,领主技能树
+GUILD_NAV_STAT_LORD,남은 포인트 %d,Points left %d,剩余点数 %d
+LORD_TREE_TITLE,군주 스킬 트리,Lord Skill Tree,领主技能树
+LORD_TREE_POINTS,군주 Lv.%d   남은 포인트 %d   투자 %d / %d,Lord Lv.%d   Points left %d   Spent %d / %d,领主 Lv.%d   剩余点数 %d   已投入 %d / %d
+LORD_TREE_RESET,초기화,Reset,重置
+LORD_TREE_UNDO,되돌리기,Undo,还原
+LORD_TREE_CONFIRM,확정,Confirm,确定
+LORD_TREE_RANK,단계 %d / %d,Rank %d / %d,等级 %d / %d
+LORD_TREE_NOW,현재,Now,当前
+LORD_TREE_BASIC,기본 위력,Basic power,基本威力
+LORD_TREE_NEXT,다음 단계,Next rank,下一级
+LORD_TREE_COST,최대 MP의 %d%% 소모 · 대기 %d초,Costs %d%% of max MP · Cooldown %ds,消耗最大MP的%d%% · 冷却 %d秒
+LORD_TREE_MARK,%d단계: %s,Rank %d: %s,%d级: %s
+LORD_TREE_ONE_SPEC,오라 특화는 하나만 고를 수 있습니다.,You can choose only one aura specialization.,光环专精只能选择一个。
+LORD_TREE_NEED_LEVEL,군주 레벨 %d 필요,Requires lord level %d,需要领主等级 %d
+LORD_TREE_NEED_RANK,%s %d단계 필요,Requires %s at rank %d,需要 %s %d级
+LORD_TREE_OTHERS_NEED_IT,다른 스킬의 조건이라 먼저 그 스킬을 내려야 합니다.,Another skill needs this one. Lower that skill first.,其他技能需要此技能，请先降低该技能。
+LORD_TREE_RESET_FREE,투자한 포인트를 모두 돌려받습니다. 첫 성을 점령하기 전까지는 무료입니다.,You get all spent points back. This is free until you take your first castle.,返还所有已投入的点数。占领第一座城之前免费。
+LORD_TREE_RESET_COST,투자한 포인트를 모두 돌려받습니다. 마석 %d개가 듭니다. (보유 %d),You get all spent points back for %d mana stones. (You have %d),返还所有已投入的点数。需要 %d 个魔石。(持有 %d)
+LORD_TREE_SAVED,군주 스킬을 확정했습니다.,Lord skills confirmed.,领主技能已确定。
+LORD_TREE_RESET_DONE,군주 스킬을 초기화했습니다.,Lord skills reset.,领主技能已重置。
+SKILL_LORD_GUARD,%s초 동안 모든 아군의 방어와 마법 방어가 %s 오르고 받는 피해가 %s 줄어듭니다. 군주 스킬 트리에서 강화합니다.,For %ss all allies gain %s DEF and MDEF and take %s less damage. Improve it in the lord skill tree.,%s秒内全体队友的防御和魔防提升%s，受到的伤害减少%s。可在领主技能树中强化。
+SKILL_LORD_CHARGE,적 한 명에게 돌진해 그 적 최대 HP의 %s만큼 피해를 줍니다. 보스에게는 통하지 않습니다. 군주 스킬 트리에서 강화합니다.,Charges one enemy for %s of its max HP. No effect on bosses. Improve it in the lord skill tree.,冲向一名敌人，造成其最大HP %s的伤害。对首领无效。可在领主技能树中强化。
+LORD_BAR_NOT_LEARNED,아직 배우지 않은 스킬입니다.,Not learned yet.,尚未学会的技能。
+LORD_BAR_NO_BATTLE,전투 중에만 쓸 수 있습니다.,Only usable in battle.,只能在战斗中使用。
+LORD_BAR_REVIVAL_SPENT,이번 전투의 부활을 이미 썼습니다.,The revival of this battle is already used.,本场战斗的复活已用完。
+LORD_BAR_LORD_STANDS,군주가 쓰러졌을 때 쓸 수 있습니다.,Usable when the lord falls.,领主倒下时才能使用。
+LORD_BAR_LORD_DOWN,군주가 쓰러져 쓸 수 없습니다.,The lord is down.,领主已倒下，无法使用。
+LORD_BAR_STUNNED,군주가 움직일 수 없습니다.,The lord cannot move.,领主无法行动。
+LORD_BAR_COOLDOWN,아직 대기 시간입니다.,Still on cooldown.,仍在冷却中。
+LORD_BAR_NO_MP,MP가 부족합니다.,Not enough MP.,MP不足。
+LORD_BAR_NOBODY_DOWN,쓰러진 길드원이 없습니다.,No member is down.,没有倒下的成员。
+LORD_BAR_NO_TARGET,쓸 수 있는 적이 없습니다.,No enemy it can reach.,没有可作用的敌人。
+LORD_BAR_TOO_FAR,적이 너무 멉니다.,The enemy is too far away.,敌人太远。
+LORD_BAR_NO_FOE_THERE,그 자리에 적이 없습니다.,No enemy there.,该位置没有敌人。
+LORD_BAR_SPENT,사용함,Used,已用
+LORD_BAR_PICK_FOE,돌격할 적을 누르세요 (한 번 더 누르면 자동),Click an enemy to charge (press again to auto-aim),请点击要突击的敌人（再按一次自动瞄准）
+LORD_BAR_PICK_SPOT,낙뢰를 떨어뜨릴 곳을 누르세요 (한 번 더 누르면 자동),Click where the lightning falls (press again to auto-aim),请点击落雷的位置（再按一次自动瞄准）
+LORD_BAR_NAME_1,지휘,Command,指挥
+LORD_BAR_NAME_2,수비,Guard,守备
+LORD_BAR_NAME_3,돌격,Charge,突击
+LORD_BAR_NAME_4,낙뢰,Lightning,落雷
+LORD_BAR_NAME_5,함성,Shout,战吼
+LORD_BAR_NAME_6,노래,Song,战歌
+LORD_BAR_NAME_7,귀환,Return,归来
+LORD_BAR_NAME_8,최후,Last,最后

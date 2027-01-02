@@ -27,7 +27,7 @@ func _run() -> void:
 			_check("%s has no letter" % castle, not _texts(pin).has("성"))
 			_check("%s banner only when selected" % castle, pin.get_node("GuildBanner").visible == (castle == spec[1]))
 		var banner: Control = _pin(map, spec[1]).get_node("GuildBanner")
-		var total: int = _gs.get_member_combat_power_value(_gs.get_occupying_lord(spec[1]))
+		var total: int = int(_gs.compute_combat_power_detail(_gs.get_occupying_lord(spec[1]), {}, _gs.get_occupying_members(spec[1])).cp) ## Its guild's mean stats.
 		for m in _gs.get_occupying_members(spec[1]):
 			total += _gs.get_member_combat_power_value(m)
 		var texts := _texts(banner)

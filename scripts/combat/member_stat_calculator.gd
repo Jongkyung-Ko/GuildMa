@@ -89,6 +89,27 @@ static func compute_member(member: Dictionary) -> Dictionary:
 	return out
 
 
+## Mean stats without gear. Empty when nobody else fights.
+static func average_of(mates: Array) -> Dictionary:
+	var out := {"hp": 0.0, "atk": 0.0, "matk": 0.0, "def": 0.0, "mdef": 0.0}
+	if mates.is_empty():
+		return {}
+	for m in mates:
+		var row: Dictionary = compute_member(m)
+		for key in out:
+			out[key] += float(row.get(key, 0.0)) / float(mates.size())
+	return out
+
+
+## What a lord gains to reach the party mean. Battles and the menus both use this. Design: lord skills 7.
+static func lord_gain(member: Dictionary, average: Dictionary) -> Dictionary:
+	var own: Dictionary = compute_member(member)
+	var add := {}
+	for key in average:
+		add[key] = maxf(0.0, float(average[key]) - float(own.get(key, 0.0)))
+	return add
+
+
 static func compute_lord(member: Dictionary) -> Dictionary:
 	var design := _design()
 	var lord: Dictionary = design.get("lord", {})

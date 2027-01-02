@@ -1,6 +1,7 @@
 extends Control
 
 const I18n = preload("res://scripts/core/i18n.gd")
+const TopMenu = preload("res://scripts/ui/top_menu.gd")
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
 const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "warehouse", "accounting", "workshop", "mine"]
 
@@ -123,11 +124,7 @@ func _build_shell() -> void:
 
 	# Top HUD
 	var top := UIStyle.make_panel()
-	top.set_anchors_preset(PRESET_TOP_WIDE)
-	top.offset_left = 8
-	top.offset_right = -8
-	top.offset_top = 6
-	top.offset_bottom = 64
+	TopMenu.place_bar(top)
 	add_child(top)
 	var top_row := HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 16)
@@ -135,15 +132,12 @@ func _build_shell() -> void:
 	top_row.add_child(UIStyle.label("GuildMaster", 20, UIStyle.GOLD_BRIGHT))
 	top_row.add_child(UIStyle.label(tr("FACILITY_GUILD") % I18n.a(GameState.guild_name), 16))
 	_gold_label = UIStyle.label("", 16, UIStyle.GOLD_BRIGHT)
+	_gold_label.name = "FacilityMoney"
 	top_row.add_child(_gold_label)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
-	var town_btn := Button.new()
-	town_btn.text = tr("FACILITY_BACK_TO_CASTLE") if SceneRouter.hub_kind() == "castle" else tr("COMMON_BACK_TO_TOWN")
-	UIStyle.apply_button(town_btn)
-	town_btn.pressed.connect(func(): SceneRouter.go_hub())
-	top_row.add_child(town_btn)
+	TopMenu.add_with_hub(top_row, self, "facility")
 
 	# Left nav — every facility shares the rail height, so nothing scrolls at 844×390 / 1280 / 1366.
 	var nav := UIStyle.make_panel()
@@ -228,6 +222,7 @@ func _build_shell() -> void:
 
 	_confirm = AcceptDialog.new()
 	_confirm.title = tr("COMMON_OK")
+	_confirm.ok_button_text = tr("COMMON_OK")
 	add_child(_confirm)
 
 	_refresh_gold()
@@ -322,7 +317,7 @@ func _mount_content_scroll() -> void:
 
 
 func _refresh_gold() -> void:
-	_gold_label.text = tr("FACILITY_GOLD_G_MANA_STONES_FAME") % I18n.a([GameState.gold, GameState.mana_stones, GameState.reputation, GameState.time_text()])
+	_gold_label.text = tr("FACILITY_GOLD_G_MANA_STONES_FAME") % I18n.a([GameState.gold, GameState.mana_stones, GameState.fame_now(), GameState.time_text()])
 
 
 func _ensure_default_layout() -> void:
@@ -524,7 +519,7 @@ func _build_inn() -> void:
 		var need_rep := GameState.adventurer_req_reputation(adv)
 		vb.add_child(UIStyle.label(tr("FACILITY_SIGNING_FEE_G_UPKEEP_G_FAME") % [adv.get("contract"), adv.get("upkeep"), need_rep], 13))
 		var btn := Button.new()
-		var low_rep := GameState.reputation < need_rep
+		var low_rep := GameState.fame_now() < need_rep
 		if already:
 			btn.text = tr("COMMON_RECRUITED")
 			btn.disabled = true

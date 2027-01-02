@@ -4,8 +4,11 @@ extends Control
 ## Portrait stacked-scroll layout is disabled (game is landscape-only).
 
 const I18n = preload("res://scripts/core/i18n.gd")
+const TopMenu = preload("res://scripts/ui/top_menu.gd")
 const PartyFormationPanelScript = preload("res://scripts/ui/party_formation_panel.gd")
 const PartyDutyPanelScript = preload("res://scripts/ui/party_duty_panel.gd")
+const LordSkillsScript = preload("res://scripts/core/lord_skills.gd")
+const LordSkillPanelScript = preload("res://scripts/ui/lord_skill_panel.gd")
 const PartyDutyResultPanelScript = preload("res://scripts/ui/party_duty_result_panel.gd")
 const PartyMemberInfoPanelScript = preload("res://scripts/ui/party_member_info_panel.gd")
 
@@ -28,22 +31,22 @@ const MENU_MEMBERS := "members"
 const MENU_PARTY := "party"
 const MENU_DUTY := "duty"
 const MENU_STATS := "stats"
-const MENU_FACILITY := "facility"
-const MENU_IDS := [MENU_MEMBERS, MENU_PARTY, MENU_DUTY, MENU_STATS, MENU_FACILITY]
+const MENU_LORD := "lord_skills"
+const MENU_IDS := [MENU_MEMBERS, MENU_PARTY, MENU_DUTY, MENU_STATS, MENU_LORD]
 ## Left guild menu — Side Menu Icons v1.0 (assets/ui/guild/menu).
 const NAV_TEX := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/menu_member_off.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/menu_party_off.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/menu_ability_off.png",
 	MENU_STATS: "res://assets/ui/guild/menu/menu_ability_off.png",
-	MENU_FACILITY: "res://assets/ui/guild/menu/menu_facility_off.png",
+	MENU_LORD: "res://assets/ui/guild/menu/menu_ability_off.png",
 }
 const NAV_TEX_SELECTED := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/menu_member_on.png",
 	MENU_PARTY: "res://assets/ui/guild/menu/menu_party_on.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/menu_ability_on.png",
 	MENU_STATS: "res://assets/ui/guild/menu/menu_ability_on.png",
-	MENU_FACILITY: "res://assets/ui/guild/menu/menu_facility_on.png",
+	MENU_LORD: "res://assets/ui/guild/menu/menu_ability_off.png",
 }
 const ICON_RES_GOLD := "res://assets/ui/party/guild_members/icons/res_gold.png"
 const ICON_RES_GEM := "res://assets/ui/party/guild_members/icons/res_gem.png"
@@ -67,7 +70,7 @@ const MI_NAV_LABEL := {
 	MENU_PARTY: "GUILD_NAV_PARTY",
 	MENU_DUTY: "GUILD_NAV_DUTY",
 	MENU_STATS: "GUILD_NAV_MEMBERS",
-	MENU_FACILITY: "GUILD_NAV_TOWN",
+	MENU_LORD: "GUILD_NAV_LORD",
 }
 const MI_NAV_GLYPH := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
@@ -75,7 +78,7 @@ const MI_NAV_GLYPH := {
 	MENU_DUTY: "res://assets/ui/guild/menu/glyphs/glyph_ability_%s.png",
 	## 시안 uses the people glyph for the selected third item as well.
 	MENU_STATS: "res://assets/ui/guild/menu/glyphs/glyph_member_%s.png",
-	MENU_FACILITY: "res://assets/ui/guild/menu/glyphs/glyph_facility_%s.png",
+	MENU_LORD: "res://assets/ui/guild/menu/glyphs/glyph_ability_%s.png",
 }
 ## Full bar art from the member-info menu sheet (off / glowing on). Native ~3.6:1.
 const MI_NAV_BAR := {
@@ -83,7 +86,7 @@ const MI_NAV_BAR := {
 	MENU_PARTY: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
 	MENU_STATS: "res://assets/ui/guild/menu/bars/bar_roster_%s.png",
-	MENU_FACILITY: "res://assets/ui/guild/menu/bars/bar_town_%s.png",
+	MENU_LORD: "res://assets/ui/guild/menu/bars/bar_party_%s.png",
 }
 const MI_NAV_BAR_ASPECT := 3.55
 ## Clean icon crops for the formation menu. Source glyphs bake the label into the art.
@@ -92,13 +95,14 @@ const FORMATION_MENU_ICON := {
 	MENU_PARTY: "res://assets/ui/guild/menu/icons/icon_party_%s.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/icons/icon_duty_%s.png",
 	MENU_STATS: "res://assets/ui/guild/menu/icons/icon_member_%s.png",
-	MENU_FACILITY: "res://assets/ui/guild/menu/icons/icon_town_%s.png",
+	MENU_LORD: "res://assets/ui/guild/menu/icons/icon_duty_%s.png",
 }
 
 ## PC menu only: the shared set repeats one picture for two entries.
 const PC_MENU_ICON := {
 	MENU_MEMBERS: "res://assets/ui/guild/menu/icons/icon_home.png",
 	MENU_DUTY: "res://assets/ui/guild/menu/icons/icon_duty_board.png",
+	MENU_LORD: "res://assets/ui/guild/menu/icons/icon_lord_skill.svg",
 }
 
 var _mode: String = MENU_MEMBERS
@@ -112,7 +116,6 @@ var _top_bar: PanelContainer
 var _top_info: Label
 var _top_gold: Label
 var _top_gem: Label
-var _town_btn: Button
 var _body_scroll: ScrollContainer
 var _body_host: Control
 var _nav_box: Container
@@ -140,6 +143,7 @@ var _formation_menu_buttons: Dictionary = {}
 var _layout_built: bool = false
 var _formation: Control = null
 var _duty_panel: Control = null
+var _lord_panel: Control = null
 var _duty_result: ColorRect = null
 var _formation_state: Dictionary = {}
 var _member_info: Control = null
@@ -224,6 +228,7 @@ func _rebuild() -> void:
 		c.queue_free()
 	_formation = null
 	_duty_panel = null
+	_lord_panel = null
 	_duty_result = null
 	_member_info = null
 	_formation_menu = null
@@ -235,7 +240,7 @@ func _rebuild() -> void:
 	_first_layout()
 	if kind != "":
 		_open_formation(kind)
-	elif _mode == MENU_DUTY or _mode == MENU_STATS:
+	elif _mode in [MENU_DUTY, MENU_STATS, MENU_LORD]:
 		_set_mode(_mode)
 
 
@@ -250,7 +255,7 @@ func _build_shell() -> void:
 	_top_bar = UIStyle.make_panel()
 	add_child(_top_bar)
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 8)
+	top_row.add_theme_constant_override("separation", 14)
 	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_top_bar.add_child(top_row)
 	_top_info = UIStyle.label("", 12)
@@ -262,22 +267,7 @@ func _build_shell() -> void:
 	_top_gem = _make_resource_chip(ICON_RES_GEM, "0")
 	top_row.add_child(_top_gold.get_meta("chip_wrap") as Control)
 	top_row.add_child(_top_gem.get_meta("chip_wrap") as Control)
-	var settings_b := Button.new()
-	settings_b.name = "SettingsButton"
-	settings_b.text = tr("COMMON_SETTINGS")
-	settings_b.custom_minimum_size = Vector2(72, 34)
-	settings_b.focus_mode = Control.FOCUS_NONE
-	UIStyle.apply_button(settings_b)
-	## false: "back" must return to the running game, not to the title screen.
-	settings_b.pressed.connect(func(): SceneRouter.go_settings(false, "guild"))
-	top_row.add_child(settings_b)
-	_town_btn = Button.new()
-	_town_btn.text = SceneRouter.hub_back_label()
-	_town_btn.custom_minimum_size = Vector2(72, 28)
-	UIStyle.apply_button(_town_btn)
-	_town_btn.pressed.connect(func(): SceneRouter.go_hub())
-	_town_btn.visible = false
-	top_row.add_child(_town_btn)
+	TopMenu.add_with_hub(top_row, self, "guild")
 
 	_body_scroll = ScrollContainer.new()
 	_body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -495,29 +485,17 @@ func _apply_responsive_layout() -> void:
 	var h := size.y
 	if w < 8.0 or h < 8.0:
 		return
-	# Top HUD compact — guild info + town only (formation toolbar is separate).
-	# Member-info 시안: top bar ≈ 8.3% of screen height.
-	var top_h: float
-	if _member_info != null and is_instance_valid(_member_info) and _member_info.visible:
-		top_h = clampf(h * 0.083, 48.0, 72.0)
-	else:
-		top_h = clampf(h * 0.07, 42.0, 52.0)
-		if _dense:
-			top_h = mini(top_h, 42.0)
+	# Top HUD — same bar as the town (formation toolbar is separate).
+	var top_h := 42.0 if _dense else TopMenu.BAR_BOTTOM - TopMenu.BAR_TOP
 	# Match the real button minimum. A dense 36px slot let 파티 저장 / 닫기 hang past the window.
 	var foot_h := _footer_bar_height()
 	var toast_h := 14.0 if _dense else 18.0
 
-	_top_bar.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	_top_bar.offset_left = pad
-	_top_bar.offset_right = -pad
-	_top_bar.offset_top = pad
-	_top_bar.offset_bottom = pad + top_h
+	TopMenu.place_bar(_top_bar)
+	_top_bar.offset_bottom = TopMenu.BAR_TOP + top_h
 	_top_bar.clip_contents = true
 	_top_bar.custom_minimum_size = Vector2(0, top_h)
-	_top_bar.size = Vector2(maxf(w - pad * 2.0, 8.0), top_h)
-	_town_btn.text = SceneRouter.hub_back_label()
-	_town_btn.custom_minimum_size = Vector2(64, maxf(24.0, top_h - 12.0))
+	_top_bar.size = Vector2(maxf(w - TopMenu.BAR_SIDE * 2.0, 8.0), top_h)
 	if _top_info:
 		_top_info.add_theme_font_size_override("font_size", 11 if _dense else 12)
 
@@ -555,7 +533,7 @@ func _apply_responsive_layout() -> void:
 	_body_scroll.clip_contents = not members_full
 	# Clear the top bar fully (content can grow past top_h without clip alone).
 	var top_clear := maxf(top_h, _top_bar.size.y if _top_bar.size.y > 0.0 else top_h)
-	_body_scroll.offset_top = pad + top_clear + 4.0
+	_body_scroll.offset_top = TopMenu.BAR_TOP + top_clear + 4.0
 	_body_scroll.offset_bottom = -(pad + bottom_reserve)
 	var body_h := _body_scroll.size.y if _body_scroll.size.y > 8.0 else h - top_h - foot_h - toast_h - 24.0
 	_layout_wide(w - body_left - pad, body_h)
@@ -639,7 +617,7 @@ func _is_side_panel_open() -> bool:
 	var formation_open := _formation != null and is_instance_valid(_formation) and _formation.visible
 	var info_open := _member_info != null and is_instance_valid(_member_info) and _member_info.visible
 	var duty_open := _duty_panel != null and is_instance_valid(_duty_panel) and _duty_panel.visible
-	return formation_open or info_open or duty_open
+	return formation_open or info_open or duty_open or _lord_panel_open()
 
 
 func _fit_party_strip() -> void:
@@ -883,8 +861,6 @@ func _make_resource_chip(icon_path: String, value: String) -> Label:
 
 
 func _nav_caption(mid: String) -> String:
-	if mid == MENU_FACILITY:
-		return SceneRouter.hub_back_label()
 	return tr(str(MI_NAV_LABEL.get(mid, "")))
 
 
@@ -893,18 +869,10 @@ func _make_mode_cb(mode: String) -> Callable:
 
 
 func _set_mode(mode: String) -> void:
-	## The guild menu labels the 4th item 마을로 on every guild page.
-	if mode == MENU_FACILITY:
-		SceneRouter.go_hub()
-		return
 	_mode = mode
 	_close_overlay()
-	if mode == MENU_FACILITY:
-		_hide_duty_panel()
-		_hide_formation()
-		_hide_member_info()
-		_open_facility_panel()
-	elif mode == MENU_PARTY:
+	_hide_lord_panel()
+	if mode == MENU_PARTY:
 		_hide_duty_panel()
 		_hide_member_info()
 		_open_formation(GameState.expedition_party_id)
@@ -916,6 +884,8 @@ func _set_mode(mode: String) -> void:
 		_hide_duty_panel()
 		_hide_formation()
 		_open_member_info()
+	elif mode == MENU_LORD:
+		_open_lord_panel()
 	else:
 		_hide_duty_panel()
 		_hide_formation()
@@ -1023,6 +993,10 @@ func _refresh_all() -> void:
 		if _duty_panel.has_method("refresh"):
 			_duty_panel.call("refresh")
 		return
+	if _lord_panel_open():
+		_fit_page(_lord_panel)
+		_lord_panel.call("refresh")
+		return
 	if _member_info and _member_info.visible:
 		_fit_member_info()
 		return
@@ -1074,19 +1048,6 @@ func _ensure_formation_menu() -> void:
 	title.name = "FormationMenuTitle"
 	box.add_child(title)
 	for mid in MENU_IDS:
-		if mid == MENU_FACILITY:
-			## PC only: pushes 마을로 to the bottom, away from the page tabs.
-			var spacer := Control.new()
-			spacer.name = "MenuSpacer"
-			spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			box.add_child(spacer)
-			var line := ColorRect.new()
-			line.name = "MenuDivider"
-			line.color = Color(UIStyle.GOLD, 0.4)
-			line.custom_minimum_size = Vector2(0, 1)
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			box.add_child(line)
 		var b := Button.new()
 		b.name = "FormationMenuBtn_%s" % mid
 		b.focus_mode = Control.FOCUS_NONE
@@ -1161,10 +1122,6 @@ func _fit_formation_menu_nav(nav_w: float, rail_h: float) -> void:
 	_formation_menu.position = Vector2(inset, 0)
 	_formation_menu.size = menu_size
 	_formation_menu.custom_minimum_size = menu_size
-	for extra in ["MenuSpacer", "MenuDivider"]:
-		var node := _formation_menu.find_child(extra, true, false) as Control
-		if node:
-			node.visible = _use_pc_menu()
 	if _use_pc_menu():
 		_fit_pc_menu(panel_sb, rail_h)
 		return
@@ -1242,6 +1199,8 @@ func _active_menu_id() -> String:
 		return MENU_DUTY
 	if _member_info != null and is_instance_valid(_member_info) and _member_info.visible:
 		return MENU_STATS
+	if _lord_panel_open():
+		return MENU_LORD
 	return _mode
 
 
@@ -1258,7 +1217,7 @@ func _fit_pc_menu(panel_sb: StyleBoxFlat, rail_h: float) -> void:
 	var title := _formation_menu.find_child("FormationMenuTitle", true, false) as Label
 	if title and ui:
 		ui.call("apply_font", title, 14)
-	var tabs := MENU_IDS.size() - 1
+	var tabs := MENU_IDS.size()
 	var row_h := clampf((rail_h - 130.0) / float(maxi(tabs, 1)), 44.0, 64.0)
 	var active := _active_menu_id()
 	for mid in MENU_IDS:
@@ -1266,7 +1225,7 @@ func _fit_pc_menu(panel_sb: StyleBoxFlat, rail_h: float) -> void:
 		if b == null or not is_instance_valid(b):
 			continue
 		var selected := str(mid) == active
-		b.custom_minimum_size = Vector2(0, minf(row_h, 52.0) if mid == MENU_FACILITY else row_h)
+		b.custom_minimum_size = Vector2(0, row_h)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var normal := _formation_menu_button_style(selected, false)
 		var hover := normal
@@ -1314,6 +1273,8 @@ func _menu_status_text(mid: String) -> String:
 			return tr("GUILD_NAV_STAT_HOME") % int(GameState.guild_level)
 		MENU_STATS:
 			return tr("GUILD_NAV_STAT_MEMBERS") % GameState.member_count_text()
+		MENU_LORD:
+			return tr("GUILD_NAV_STAT_LORD") % (LordSkillsScript.points_total(GameState.lord_level()) - LordSkillsScript.spent(GameState.lord_build()))
 		MENU_PARTY, MENU_DUTY:
 			var ids: Array = GameState.list_guild_party_ids()
 			var formed := 0
@@ -2507,7 +2468,12 @@ func _open_duty_panel() -> void:
 
 
 func _fit_duty_panel() -> void:
-	if _duty_panel == null or not is_instance_valid(_duty_panel):
+	_fit_page(_duty_panel)
+
+
+## Places a full page (duties, lord skills) beside the menu.
+func _fit_page(page: Control) -> void:
+	if page == null or not is_instance_valid(page):
 		return
 	var area := _body_host.size
 	if area.x < 8.0 or area.y < 8.0:
@@ -2529,10 +2495,42 @@ func _fit_duty_panel() -> void:
 		nav_scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		nav_scroll.clip_contents = false
 	_fit_nav_rail(nav_w, area.y)
-	_pin_panel_beside_nav(_duty_panel, Vector2(nav_w + gap, 0), Vector2(panel_w, maxf(200.0, area.y)))
-	_duty_panel.clip_contents = true
-	if _duty_panel.has_method("_apply_shell_size"):
-		_duty_panel.call("_apply_shell_size", Vector2(panel_w, maxf(200.0, area.y)))
+	_pin_panel_beside_nav(page, Vector2(nav_w + gap, 0), Vector2(panel_w, maxf(200.0, area.y)))
+	page.clip_contents = true
+	if page.has_method("_apply_shell_size"):
+		page.call("_apply_shell_size", Vector2(panel_w, maxf(200.0, area.y)))
+
+
+func _lord_panel_open() -> bool:
+	return _lord_panel != null and is_instance_valid(_lord_panel) and _lord_panel.visible
+
+
+func _open_lord_panel() -> void:
+	_mode = MENU_LORD
+	_hide_duty_panel()
+	_hide_formation()
+	_hide_member_info()
+	for part in [_hall_wrap, _detail_wrap, _party_wrap, _footer]:
+		part.visible = false
+	if _lord_panel == null:
+		_lord_panel = LordSkillPanelScript.new()
+		_lord_panel.name = "LordSkillPanel"
+		_body_host.add_child(_lord_panel)
+		_lord_panel.closed.connect(_set_mode.bind(MENU_MEMBERS))
+	_lord_panel.visible = true
+	_refresh_nav()
+	_apply_responsive_layout()
+	_fit_page(_lord_panel)
+	_lord_panel.call("setup")
+
+
+func _hide_lord_panel() -> void:
+	if not _lord_panel_open():
+		return
+	_lord_panel.visible = false
+	for part in [_hall_wrap, _detail_wrap, _party_wrap, _footer]:
+		part.visible = true
+	_apply_responsive_layout()
 
 
 func _hide_duty_panel() -> void:
@@ -2576,44 +2574,6 @@ func _on_member_info_closed() -> void:
 	_hide_member_info()
 	_mode = MENU_MEMBERS
 	_refresh_all()
-
-
-func _open_facility_panel() -> void:
-	_clear_overlay_body()
-	_fit_overlay()
-	if _hall_layer:
-		_hall_layer.visible = false
-	_overlay.visible = true
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
-	_overlay_panel.add_child(root)
-	root.add_child(UIStyle.label(tr("GUILD_GO_TO_FACILITY"), 18, UIStyle.GOLD_BRIGHT))
-	root.add_child(UIStyle.label(tr("GUILD_OPENS_THE_TOWN_FACILITY_SCREEN"), 12, UIStyle.TEXT_DIM))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 240)
-	root.add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(box)
-	for fid in ["inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]:
-		var b := Button.new()
-		b.text = UIStyle.facility_name(fid)
-		b.custom_minimum_size = Vector2(0, 44)
-		UIStyle.apply_button(b)
-		var id_copy: String = str(fid)
-		b.pressed.connect(func(): SceneRouter.go_facility(id_copy))
-		box.add_child(b)
-	var cancel := Button.new()
-	cancel.text = tr("COMMON_CLOSE")
-	cancel.custom_minimum_size = Vector2(0, 44)
-	UIStyle.apply_button(cancel)
-	cancel.pressed.connect(func():
-		_close_overlay()
-		_mode = MENU_MEMBERS
-		_refresh_all()
-	)
-	root.add_child(cancel)
 
 
 func _clear_overlay_body() -> void:

@@ -9,6 +9,8 @@ signal finished(outcome: String, reason: String)
 signal orders_changed
 
 const FighterScript := preload("res://scripts/guildwar/guildwar_fighter.gd")
+const LordCommandScript := preload("res://scripts/combat/lord_command.gd")
+const LordSkillsScript := preload("res://scripts/core/lord_skills.gd")
 const ORDERS := ["front", "support", "rear"]
 const PARTY_COLORS := [Color(1.0, 0.82, 0.3), Color(0.4, 0.75, 1.0), Color(0.6, 0.95, 0.5)]
 
@@ -22,6 +24,8 @@ var outcome_reason := ""
 var speed := 1.0
 var elapsed := 0.0
 var speech = null
+var castle_id := "" ## Castle the opponent guild belongs to. Decides its lord's skills.
+var lord_commands: Dictionary = {} ## side → lord_command.gd
 
 var _rules: Dictionary = {}
 var _balance: Dictionary = {}
@@ -246,9 +250,13 @@ func use_item(item_id: String, target = null) -> Dictionary:
 		gs.remove_item(item_id, 1)
 		for f in picked:
 			if heal > 0.0:
+				var before: float = f.hp
 				f.drink(heal)
+				f._note_hp(before)
 			if heal_mp > 0.0:
+				var before_mp: float = f.mp
 				f.receive_mp(heal_mp)
+				f.note_effect("mana", int(round(f.mp - before_mp)))
 		if heal > 0.0:
 			_lord_says("heal_potion", {"party": party_name(maxi(0, picked[0].party))})
 		var who := tr("COMMON_MEMBERS") % picked.size() if picked.size() > 1 else str(picked[0].display_name)
@@ -270,6 +278,7 @@ func use_item(item_id: String, target = null) -> Dictionary:
 		if spec.is_empty():
 			f._base_atk += flat
 			f._recompute_buffs()
+			f.note_effect("attack_flat", int(flat))
 		else:
 			f.apply_item_buff("item_%s" % kind, float(item.get("buff_sec", 10)), spec)
 	if kind == "invuln" or kind == "def_x2":
@@ -311,9 +320,83 @@ func _apply_gear(f, src: Dictionary) -> void:
 
 
 func begin() -> void:
+	_start_lord_commands()
 	fighting = true
 	if speech != null:
 		speech.say_common("encounter_start")
+
+
+# --- Lord skills (lord_command.gd) ---
+
+func _start_lord_commands() -> void:
+	for side in ["atk", "def"]:
+		var who = lord_of(side)
+		if who == null or lord_commands.has(side):
+			continue
+		var level := int(who.get_meta("level", 1))
+		var build: Dictionary = GameState.lord_build() if side == "atk" else LordSkillsScript.opponent_build(castle_id, level)
+		var command = LordCommandScript.new()
+		command.setup(self, side, build, level, side == "atk")
+		add_child(command)
+		lord_commands[side] = command
+	for command in lord_commands.values():
+		command.begin()
+
+
+func lord_actor(side: String):
+	return lord_of(side)
+
+
+func lord_troop(side: String) -> Array:
+	return living(side)
+
+
+func lord_reach(side: String) -> Array:
+	return living(side)
+
+
+## Foes the lord's skills reach.
+func lord_foes(side: String) -> Array:
+	return lord_troop("def" if side == "atk" else "atk")
+
+
+## The average counts the lord's own party.
+func lord_mates(side: String) -> Array:
+	var who = lord_of(side)
+	return members_of(side, who.party).filter(func(f): return f != who).map(func(f): return f.source_member)
+
+
+func lord_fallen(side: String, radius: float = INF) -> Array:
+	var who = lord_of(side)
+	var out := members_of(side).filter(func(f): return f.is_dead and f != who and f.position.distance_to(who.position) <= radius)
+	out.sort_custom(func(a, b): return int(a.get_meta("fell_at", 0)) < int(b.get_meta("fell_at", 0)))
+	return out
+
+
+func lord_revive(side: String, entry, frac: float):
+	var who = lord_of(side) if entry is String else entry
+	if who != null:
+		who.revive(frac)
+	return who
+
+
+func lord_lost(side: String) -> void:
+	if side == "atk":
+		_finish("defeat", tr("GUILDWAR_YOUR_LORD_WAS_KNOCKED_OUT"))
+	else:
+		_finish("victory", tr("GUILDWAR_YOU_TOOK_DOWN_THE_ENEMY_LORD"))
+
+
+func lord_is_boss(_foe) -> bool:
+	return false
+
+
+func lord_can_strike(_lord, _foe, _from_afar: bool) -> bool:
+	return true
+
+
+func lord_step(lord, point: Vector2) -> void:
+	lord.position = clamp_point(point)
 
 
 # --- Manager interface used by CombatCharacter ---
@@ -348,6 +431,11 @@ func get_enemies() -> Array:
 
 func get_opponents(_team) -> Array:
 	return get_enemies()
+
+
+## Thirty fighters share the field, so the sounds are quieter and further apart than in a hunt.
+func skill_target_rules() -> Dictionary:
+	return {"z": 90, "sound_gap": 350, "volume": 0.5, "crowded": true} ## Under the HUD and the bubbles.
 
 
 func get_bark_director():
@@ -564,11 +652,12 @@ func on_fallen(f) -> void:
 		return
 	if f.is_summon:
 		return
+	## While the last command can still be given, the war is not lost.
+	var command = lord_commands.get(f.siege_side)
+	if command != null and command.holds_defeat():
+		return
 	if f.is_lord():
-		if f.siege_side == "atk":
-			_finish("defeat", tr("GUILDWAR_YOUR_LORD_WAS_KNOCKED_OUT"))
-		else:
-			_finish("victory", tr("GUILDWAR_YOU_TOOK_DOWN_THE_ENEMY_LORD"))
+		lord_lost(f.siege_side)
 		return
 	if living(f.siege_side).is_empty():
 		if f.siege_side == "atk":

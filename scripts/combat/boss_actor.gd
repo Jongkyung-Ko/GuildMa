@@ -18,6 +18,7 @@ var _shield: float = 0.0
 var _slow_t: float = 0.0
 var _base_move: float = 100.0
 var _telegraph_t: float = 0.0
+var _skill_in_use: String = "" ## Picks the impact picture, see data/combat/hit_feel.json.
 var _pending_skill_id: String = ""
 var _pending_skill: Dictionary = {}
 var sprite_scale_mult: float = 1.0
@@ -202,7 +203,8 @@ func _enter_phase(idx: int, silent: bool = false) -> void:
 	phase_label = str(ph.get("label", "phase_%d" % phase_index))
 	## Design v1.2 phase 3 (HP ≤40%): ATK +20%. Applied once when entering final phase.
 	if phase_index == phases.size() - 1 and prev != phase_index and phases.size() >= 3:
-		atk *= 1.2
+		_base_atk *= 1.2
+		_recompute_buffs()
 	if not silent:
 		phase_changed.emit(str(ph.get("id", "p%d" % phase_index)), phase_label)
 		if _manager != null and _manager.has_method("log_combat"):
@@ -340,6 +342,7 @@ func _resolve_skill(skill_id: String, skill: Dictionary) -> void:
 		cd *= 0.85
 	_skill_cds[skill_id] = cd
 	skill_used.emit(skill_id, str(skill.get("name", skill_id)))
+	_skill_in_use = skill_id
 	var kind := str(skill.get("kind", "melee"))
 	var mult := float(skill.get("damage_mult", 1.0))
 	var power := atk
@@ -428,7 +431,11 @@ func _rally_escorts(skill: Dictionary) -> void:
 		if global_position.distance_to(e.global_position) > radius:
 			continue
 		if e.has_method("receive_heal"):
+			var before: float = e.hp
 			e.receive_heal(heal_amt, self)
+			e._note_hp(before)
+			if e.has_method("show_skill_target"):
+				e.show_skill_target("heal")
 
 
 func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void:
@@ -441,14 +448,32 @@ func _hit_allies_in_radius(dmg: float, radius: float, skill: Dictionary) -> void
 			_apply_boss_hit(a, dmg, skill)
 
 
+static func impact_look(skill_id: String, kind: String, table: Dictionary) -> String:
+	## SK_BOS_V01_03, SK_BOS_ELF_V01_03 and SK_BOS_ORC_V01_03 are one skill in three worlds.
+	var key := skill_id.trim_prefix("SK_BOS_").trim_prefix("ELF_").trim_prefix("ORC_")
+	return str(table.get(key, "claw" if kind in ["melee", "dash"] else "arcane"))
+
+
 func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> void:
-	target.take_damage(dmg, self, {"heavy": true})
+	var opts := {"heavy": true}
+	var mark := _target_fx(skill)
+	if _feel != null:
+		var look := impact_look(_skill_in_use, str(skill.get("kind", "melee")), _feel.cfg.boss_skills)
+		## A frost skill slows as frost, not as a curse; a fire skill burns.
+		if not skill.has("target_fx") and (look == "ice" or (look == "fire" and mark != "curse")):
+			mark = look
+		opts["impact"] = look
+		opts["voiced"] = mark in ["arcane", "fire", "ice", "curse"]
+	var before := target.hp
+	target.take_damage(dmg, self, opts)
+	target._note_hp(before)
 	damage_hits += 1
 	attacks_landed += 1
 	var slow_mult := float(skill.get("slow_mult", 1.0))
 	var slow_dur := float(skill.get("slow_duration", 0.0))
 	if slow_dur > 0.0 and slow_mult < 1.0 and target.has_method("apply_move_slow"):
 		target.apply_move_slow(slow_mult, slow_dur)
+	target.show_skill_target(mark)
 	var steal := float(skill.get("lifesteal", 0.0))
 	if steal > 0.0:
 		var heal_amt := dmg * steal
@@ -456,3 +481,13 @@ func _apply_boss_hit(target: CombatCharacter, dmg: float, skill: Dictionary) -> 
 		hp_changed.emit(hp, hp_max)
 	if _manager != null and _manager.has_method("shake_camera"):
 		_manager.shake_camera(3.2, 0.12)
+
+
+func _target_fx(skill: Dictionary) -> String:
+	## A boss skill may name its own mark. Otherwise a slow shows as a curse, a shot as magic.
+	var named := str(skill.get("target_fx", ""))
+	if named != "":
+		return named
+	if float(skill.get("slow_duration", 0.0)) > 0.0 and float(skill.get("slow_mult", 1.0)) < 1.0:
+		return "curse"
+	return "arcane" if str(skill.get("kind", "")) == "ranged" else "strike"

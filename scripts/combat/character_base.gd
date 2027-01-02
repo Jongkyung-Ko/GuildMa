@@ -78,6 +78,11 @@ var _skill_ids: Array = []
 var _core_cds: Dictionary = {}
 var _buffs: Array = []
 var _damage_taken_mult: float = 1.0
+## Always-on lord aura reaching this fighter: {atk, def, guard, weaken} as fractions. Empty without one.
+var lord_aura: Dictionary = {}
+## Member data this fighter was built from.
+var source_member: Dictionary = {}
+var _speed_sums := Vector2.ZERO ## Move and attack speed bonus now in use.
 var _barrier: float = 0.0
 var _barrier_t: float = 0.0
 var _taunt_target: CombatCharacter = null
@@ -136,7 +141,13 @@ var _skill_cast_id: String = ""
 ## {skill, kind, target, point, foes, crit, skip_fx, frames, next}
 var _skill_hits: Dictionary = {}
 const ALL_SKILL_HITS := 1 << 30
+## Sound family of each impact look (AudioManager.HIT_SFX_TAKES).
+const HIT_SOUNDS := {
+	"stab": "slash", "blade": "slash", "smash": "blunt", "claw": "claw", "pierce": "arrow",
+	"fire": "magic", "arcane": "magic", "ice": "magic", "light": "magic",
+}
 var _shake_tween: Tween = null
+var effect_notes := EffectNotes.new()
 var _feel: HitFeel = null ## Hunt only: body motion and health bar trail.
 var _cast_foe = null ## Target of the running melee cast, kept after its last hit landed.
 
@@ -205,6 +216,7 @@ func assign_formation(slot: int) -> void:
 
 func setup_from_member(member: Dictionary, balance: Dictionary) -> void:
 	_balance = balance
+	source_member = member
 	team = Team.ALLY
 	member_id = str(member.get("id", ""))
 	display_name = str(member.get("name", tr("COMMON_MEMBER")))
@@ -358,9 +370,32 @@ func _uses_ally_sheet() -> bool:
 
 
 func apply_move_slow(mult: float, duration: float) -> void:
+	for b in _buffs:
+		if bool(b.get("slow_immune", false)):
+			return
 	_move_slow_mult = clampf(mult, 0.2, 1.0)
 	_move_slow_t = maxf(_move_slow_t, duration)
-	move_speed = maxf(40.0, _base_move_speed * _move_slow_mult)
+	_refresh_move_speed()
+	note_effect("slow", -int(round((1.0 - _move_slow_mult) * 100.0)), _move_slow_t)
+
+
+func _refresh_move_speed() -> void:
+	move_speed = _base_move_speed * (1.0 + _speed_sums.x)
+	if _move_slow_t > 0.0:
+		move_speed = maxf(40.0, move_speed * _move_slow_mult)
+
+
+func _tick_move_slow(delta: float) -> void:
+	if _move_slow_t > 0.0:
+		_move_slow_t -= delta
+		if _move_slow_t <= 0.0:
+			clear_move_slow()
+
+
+func clear_move_slow() -> void:
+	_move_slow_t = 0.0
+	_move_slow_mult = 1.0
+	_refresh_move_speed()
 
 
 func apply_aspd_slow(mult: float, duration: float) -> void:
@@ -373,7 +408,7 @@ func apply_aspd_slow(mult: float, duration: float) -> void:
 func apply_atk_debuff(frac: float, duration: float) -> void:
 	_atk_debuff_frac = clampf(frac, 0.0, 0.5)
 	_atk_debuff_t = maxf(_atk_debuff_t, duration)
-	atk = maxf(1.0, _base_atk * (1.0 - _atk_debuff_frac))
+	_recompute_buffs()
 
 
 func apply_socket_dot(tick_damage: float, duration: float, _kind: String = "") -> void:
@@ -398,7 +433,7 @@ func socket_cooldown_ready(key: String, cd: float) -> bool:
 
 func _refresh_aspd_from_slow() -> void:
 	var base_iv := _base_attack_interval if _base_attack_interval > 0.05 else attack_interval
-	attack_interval = base_iv / maxf(0.4, _aspd_slow_mult)
+	attack_interval = base_iv / (maxf(0.4, _aspd_slow_mult) * (1.0 + _speed_sums.y))
 
 
 func _job_interval(j: String, balance: Dictionary) -> float:
@@ -906,9 +941,12 @@ func _apply_pending_damage() -> void:
 
 func _apply_heal(ally: CombatCharacter) -> void:
 	var amount := maxf(8.0, heal_power)
+	var before := ally.hp
 	ally.receive_heal(amount, self)
+	ally._note_hp(before)
 	heals_landed += 1
 	_spawn_heal_vfx(ally)
+	ally.show_skill_target("heal")
 	var audio_h := get_node_or_null("/root/AudioManager")
 	if audio_h and audio_h.has_method("play_magic"):
 		audio_h.play_magic()
@@ -941,7 +979,9 @@ func _launch_arrow(target: CombatCharacter, dmg: float) -> void:
 	if _feel != null:
 		_feel.recoil(target.global_position - global_position)
 	var audio_m := get_node_or_null("/root/AudioManager")
-	if audio_m and audio_m.has_method("play_ui_click"):
+	if audio_m and _feel != null:
+		audio_m.play_hunt_shot()
+	elif audio_m and audio_m.has_method("play_ui_click"):
 		audio_m.play_ui_click()
 	var bolt := CombatProjectile.new()
 	var parent_node: Node = get_parent()
@@ -1004,11 +1044,7 @@ func _physics_process(delta: float) -> void:
 		if _sprite and _flash_t <= 0.0 and _anim_state != AnimState.HIT:
 			_restore_sprite_tint()
 	_tick_bomb_flicker(delta)
-	if _move_slow_t > 0.0:
-		_move_slow_t -= delta
-		if _move_slow_t <= 0.0:
-			_move_slow_mult = 1.0
-			move_speed = _base_move_speed
+	_tick_move_slow(delta)
 	if _aspd_slow_t > 0.0:
 		_aspd_slow_t -= delta
 		if _aspd_slow_t <= 0.0:
@@ -1018,7 +1054,7 @@ func _physics_process(delta: float) -> void:
 		_atk_debuff_t -= delta
 		if _atk_debuff_t <= 0.0:
 			_atk_debuff_frac = 0.0
-			atk = _base_atk
+			_recompute_buffs()
 	if _socket_dot_t > 0.0:
 		_socket_dot_t -= delta
 		_socket_dot_acc += _socket_dot_dps * delta
@@ -1553,6 +1589,7 @@ func _try_debug_revive() -> bool:
 func reset_for_next_encounter() -> void:
 	## Used after hunt room travel — revive + clear attack soft-locks.
 	is_dead = false
+	effect_notes.clear()
 	_died_emitted = false
 	_death_timeout_armed = false
 	_pending_target = null
@@ -1595,6 +1632,52 @@ func _siege_fx():
 func _uses_hunt_feel() -> bool:
 	## Hunts, dungeons and missions. Sieges and guild wars keep their own hit effects.
 	return _manager != null and is_instance_valid(_manager) and _manager.has_method("uses_hunt_hit_feel")
+
+
+func show_skill_target(kind: String) -> void:
+	## A skill reached this fighter: mark and sound on the fighter itself (`target_fx` in the skill data).
+	var rules := _skill_target_rules()
+	if kind == "" or rules.is_empty():
+		return
+	SkillTargetFx.show_on(self, kind)
+	if _manager.has_method("sees_fighter") and not _manager.sees_fighter(self):
+		return
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null and audio.has_method("play_skill_target"):
+		audio.play_skill_target(kind, int(rules.sound_gap), float(rules.volume))
+
+
+func _skill_target_rules() -> Dictionary:
+	if _manager != null and is_instance_valid(_manager) and _manager.has_method("skill_target_rules"):
+		return _manager.skill_target_rules()
+	return {}
+
+
+func _show_skill_hit(foe: CombatCharacter, skill: Dictionary, before: float, before_barrier: float) -> void:
+	## Sieges and guild wars deal the damage with the cast. A blocked hit leaves no mark.
+	if foe.hp < before or foe._barrier < before_barrier:
+		foe.show_skill_target(str(skill.get("target_fx", "")))
+
+
+func note_effect(kind: String, amount: int, sec: float = 0.0) -> void:
+	## Shown for a moment on this fighter's entry in the member list.
+	if not is_dead and not _skill_target_rules().is_empty():
+		effect_notes.add(kind, amount, sec)
+
+
+func _note_hp(before: float) -> void:
+	var change := int(round(hp - before))
+	if change != 0:
+		note_effect("heal" if change > 0 else "damage", change)
+
+
+func _note_buff(spec: Dictionary, sec: float) -> void:
+	if bool(spec.get("invuln", false)):
+		note_effect("invuln", 0, sec)
+	for row in [["attack", "atk_bonus", 100.0], ["defense", "def_bonus", 100.0], ["guard", "dr", -100.0]]:
+		var amount := int(round(float(spec.get(row[1], 0.0)) * float(row[2])))
+		if amount != 0:
+			note_effect(row[0], amount, sec)
 
 
 func _fx_z(base: int) -> int:
@@ -1650,10 +1733,75 @@ func body_position() -> Vector2:
 	return global_position + (_feel.carried() if _feel != null else Vector2.ZERO)
 
 
-func _hunt_impact(attacker: CombatCharacter, heavy: bool, crit: bool) -> void:
+func _hit_look(attacker: CombatCharacter, opts: Dictionary) -> String:
+	## Effect drawn on the struck body (assets/sprites/vfx/hunt_*), by what hit it.
+	var given := str(opts.get("impact", ""))
+	if given != "":
+		return given
+	if bool(opts.get("magic", false)):
+		return "fire"
+	if bool(opts.get("ranged", false)) or attacker.sub_job == "archer":
+		return "pierce"
+	if not attacker._uses_ally_sheet():
+		return "claw"
+	match attacker.job:
+		"tank":
+			return "smash"
+		"lord":
+			return "blade"
+		"healer":
+			return "light"
+		"mage":
+			return "fire"
+	return "stab"
+
+
+func _spawn_impact(attacker: CombatCharacter, look: String, key: String, crit: bool, drawn: bool) -> void:
+	## drawn: the cast picture already shows the blow, so only a critical glint is added.
+	## The picture rides on the body, so it follows a knockback or the throw of a kill.
+	var big := _body_size()
+	var size: float = {"light": 0.42, "heavy": 0.5, "crit": 0.56, "kill": 0.58}[key] * big
+	if attacker.enemy_tier.begins_with("boss"):
+		size *= 1.4
+	var toward := global_position - attacker.global_position
+	var at := Vector2(0.0, -24.0 * big) - toward.normalized() * 6.0
+	if not drawn:
+		_add_impact("hunt_" + look, at, size, toward)
+	if crit:
+		_add_impact("hunt_crit", at, size, Vector2.RIGHT)
+
+
+func _body_size() -> float:
+	return 1.6 if enemy_tier.begins_with("boss") or (summon_monster and _is_large_summon()) else 1.0
+
+
+func _add_impact(kind: String, at: Vector2, size: float, toward: Vector2) -> void:
+	var fx := AnimatedSprite2D.new()
+	fx.sprite_frames = SpriteFactory.vfx_frames(kind)
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	fx.z_as_relative = false
+	fx.z_index = _fx_z(40)
+	fx.rotation = toward.angle()
+	## Pointing left the picture would stand on its head.
+	fx.scale = Vector2(size, -size if toward.x < 0.0 else size)
+	fx.speed_scale = _manager.get_combat_speed()
+	if size > 0.7 and kind in ["hunt_fire", "hunt_arcane"]:
+		fx.modulate.a = 0.72 ## Blown up on a boss, a solid burst would hide it.
+	_feel.ride(fx, at)
+	fx.animation_finished.connect(fx.queue_free)
+	fx.play("play")
+
+
+func _hunt_impact(attacker: CombatCharacter, heavy: bool, opts: Dictionary) -> void:
 	## One scale for every hit: light, heavy, critical, kill. Light hits on the party stay off the camera.
+	var crit := bool(opts.get("crit", false))
 	var key := "kill" if hp <= 0.0 else ("crit" if crit else ("heavy" if heavy else "light"))
 	_feel.struck(global_position - attacker.global_position, key)
+	var look := _hit_look(attacker, opts)
+	_spawn_impact(attacker, look, key, crit, bool(opts.get("drawn", false)))
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.play_hunt_hit("" if bool(opts.get("voiced", false)) else HIT_SOUNDS[look], key)
 	if key == "light" and attacker.team != Team.ALLY:
 		return
 	var row := _feel.level(key)
@@ -1671,6 +1819,8 @@ func _shake_hit(strength: float) -> void:
 
 
 func _spawn_melee_vfx(target: CombatCharacter) -> void:
+	if _feel != null:
+		return ## The struck body shows the hit, see _spawn_impact.
 	var kind := "slash"
 	var scale := 1.0
 	var lift := Vector2(0, -14)
@@ -1782,7 +1932,8 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		return
 	if _item_invulnerable:
 		return
-	amount *= _damage_taken_mult
+	if not bool(opts.get("fixed", false)): ## A share of max HP ignores every reduction.
+		amount *= _damage_taken_mult
 	# Tactical withdrawal softens incoming hits so the retreat timer can finish.
 	if team == Team.ALLY and _party_stance() == "retreat":
 		amount *= float(_tactics_cfg().get("retreat_damage_taken_mult", 0.35))
@@ -1809,7 +1960,8 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 		kind = "crit"
 
 	var audio := get_node_or_null("/root/AudioManager")
-	if audio and audio.has_method("play_hit"):
+	## On a hunt a struck body sounds by what hit it, see _hunt_impact.
+	if audio and audio.has_method("play_hit") and (_feel == null or attacker == null or not is_instance_valid(attacker)):
 		audio.play_hit()
 
 	_show_number(int(round(amount)), kind)
@@ -1835,7 +1987,7 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 
 	if attacker != null and is_instance_valid(attacker):
 		if _feel != null:
-			_hunt_impact(attacker, heavy or magic, bool(opts.get("crit", false)))
+			_hunt_impact(attacker, heavy or magic, opts)
 		_on_gear_struck(attacker)
 	if hp <= 0.0:
 		if _try_debug_revive():
@@ -1846,6 +1998,57 @@ func take_damage(amount: float, attacker: CombatCharacter = null, opts: Dictiona
 	# Refresh HIT on multi-hit so a new attack cannot override the reaction.
 	if not _attack_blocks_hit_reaction():
 		_begin_hit_reaction()
+
+
+## Lord charge and lightning: a share of this fighter's max HP, whatever its defense.
+func take_percent_damage(frac: float, attacker: CombatCharacter, magic: bool) -> void:
+	var before := hp
+	take_damage(hp_max * frac, attacker, {"heavy": true, "magic": magic, "fixed": true})
+	_note_hp(before)
+
+
+## Lord stats and level help are added on top of what setup gave.
+func raise_stats(add: Dictionary) -> void:
+	var full_hp := hp >= hp_max - 0.5
+	var was_mp := mp_max
+	hp_max += float(add.get("hp", 0.0))
+	hp = hp_max if full_hp else hp
+	mp_max += float(add.get("mp", 0.0))
+	if job == "lord":
+		mp_max = maxf(mp_max, hp_max)
+	if mp >= was_mp - 0.5:
+		## Saved MP was cut to the smaller bar during setup, so read it again.
+		var saved := float(source_member.get("mp", was_mp))
+		mp = mp_max if is_equal_approx(saved, was_mp) else clampf(saved, 0.0, mp_max)
+	_base_atk += float(add.get("atk", 0.0))
+	_base_matk += float(add.get("matk", 0.0))
+	_base_def += float(add.get("def", 0.0))
+	_base_mdef += float(add.get("mdef", 0.0))
+	_recompute_buffs() ## Buffs already running stay.
+	if _hp_bar:
+		_hp_bar.max_value = hp_max
+		_hp_bar.value = hp
+	hp_changed.emit(hp, hp_max)
+
+
+func set_lord_aura(aura: Dictionary) -> void:
+	if aura == lord_aura:
+		return
+	lord_aura = aura
+	_recompute_buffs()
+
+
+## Back on its feet in the middle of a battle.
+func revive(frac: float) -> void:
+	reset_for_next_encounter()
+	_stun_t = 0.0
+	_barrier = 0.0
+	hp = maxf(1.0, hp_max * frac)
+	mp = maxf(mp, mp_max * frac)
+	if _hp_bar:
+		_hp_bar.value = hp
+	hp_changed.emit(hp, hp_max)
+	_recompute_buffs()
 
 
 func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:
@@ -1878,6 +2081,7 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	set_meta("fell_at", Time.get_ticks_usec())
 	_bomb_flicker_t = 0.0
 	if _sprite:
 		_sprite.visible = true
@@ -1933,7 +2137,7 @@ func _arm_death_timeout(sec: float) -> void:
 
 
 func _finalize_death_emit() -> void:
-	if _died_emitted:
+	if _died_emitted or not is_dead: ## Revived before the fall was over.
 		return
 	_died_emitted = true
 	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("death"):
@@ -2088,6 +2292,7 @@ func apply_item_buff(buff_id: String, duration: float, spec: Dictionary) -> void
 	})
 	_buffs = kept
 	_recompute_buffs()
+	_note_buff(spec, duration)
 	_sync_party_buff_fx()
 
 
@@ -2096,6 +2301,7 @@ func apply_taunt(source: CombatCharacter, duration: float) -> void:
 		return
 	_taunt_target = source
 	_taunt_t = maxf(_taunt_t, duration * cc_duration_mult)
+	note_effect("taunt", 0, _taunt_t)
 
 
 func cast_skill_now(skill_id: String, target: CombatCharacter = null) -> bool:
@@ -2162,28 +2368,53 @@ func _tick_skill_state(delta: float) -> void:
 			_taunt_t = 0.0
 
 
-func _recompute_buffs() -> void:
-	var atk_b := 0.0
-	var matk_b := 0.0
-	var def_b := 0.0
-	var mdef_b := 0.0
-	var dr := 0.0
-	_item_invulnerable = false
+const LORD_COMMANDS := ["SK_LRD_001", "SK_LRD_002"]
+
+
+## All bonuses in use. A lord command and the lord aura never add up: the higher one counts.
+func _buff_sums() -> Dictionary:
+	var out := {"atk": 0.0, "matk": 0.0, "def": 0.0, "mdef": 0.0, "dr": 0.0, "move": 0.0, "aspd": 0.0, "invuln": false}
+	var order := {"atk": 0.0, "def": 0.0, "dr": 0.0}
 	for b in _buffs:
 		if typeof(b) != TYPE_DICTIONARY:
 			continue
-		atk_b += float(b.get("atk_bonus", 0.0))
-		matk_b += float(b.get("matk_bonus", 0.0))
-		def_b += float(b.get("def_bonus", 0.0))
-		mdef_b += float(b.get("mdef_bonus", 0.0))
-		dr = maxf(dr, float(b.get("dr", 0.0)))
-		if bool(b.get("invuln", false)):
-			_item_invulnerable = true
-	atk = _base_atk * (1.0 + atk_b)
-	matk = _base_matk * (1.0 + matk_b)
-	defense = _base_def * (1.0 + def_b)
-	mdef = _base_mdef * (1.0 + mdef_b)
-	_damage_taken_mult = maxf(0.05, 1.0 - dr)
+		if LORD_COMMANDS.has(str(b.get("id", ""))):
+			order.atk = maxf(order.atk, float(b.get("atk_bonus", 0.0)))
+			order.def = maxf(order.def, float(b.get("def_bonus", 0.0)))
+			order.dr = maxf(order.dr, float(b.get("dr", 0.0)))
+		else:
+			out.atk += float(b.get("atk_bonus", 0.0))
+			out.matk += float(b.get("matk_bonus", 0.0))
+			out.def += float(b.get("def_bonus", 0.0))
+			out.mdef += float(b.get("mdef_bonus", 0.0))
+			out.dr = maxf(out.dr, float(b.get("dr", 0.0)))
+		out.move += float(b.get("move_bonus", 0.0))
+		out.aspd += float(b.get("aspd_bonus", 0.0))
+		out.invuln = out.invuln or bool(b.get("invuln", false))
+	var lord_atk := maxf(order.atk, float(lord_aura.get("atk", 0.0)))
+	var lord_def := maxf(order.def, float(lord_aura.get("def", 0.0)))
+	out.atk += lord_atk
+	out.matk += lord_atk
+	out.def += lord_def
+	out.mdef += lord_def
+	out["lord_dr"] = maxf(order.dr, float(lord_aura.get("guard", 0.0)))
+	out["weak"] = 1.0 - float(lord_aura.get("weaken", 0.0))
+	return out
+
+
+func _recompute_buffs() -> void:
+	var sums := _buff_sums()
+	_item_invulnerable = bool(sums.invuln)
+	atk = maxf(1.0, _base_atk * (1.0 + sums.atk) * sums.weak * (1.0 - _atk_debuff_frac))
+	matk = _base_matk * (1.0 + sums.matk) * sums.weak
+	defense = _base_def * (1.0 + sums.def)
+	mdef = _base_mdef * (1.0 + sums.mdef)
+	_damage_taken_mult = maxf(0.05, (1.0 - sums.dr) * (1.0 - sums.lord_dr))
+	var speeds := Vector2(sums.move, sums.aspd)
+	if speeds != _speed_sums:
+		_speed_sums = speeds
+		_refresh_move_speed()
+		_refresh_aspd_from_slow()
 	if job == "healer":
 		var mult := 1.35
 		if not _balance.is_empty():
@@ -2201,7 +2432,7 @@ func _has_party_item_buff() -> bool:
 		if typeof(b) != TYPE_DICTIONARY:
 			continue
 		var bid := str(b.get("id", ""))
-		if bid == "item_invuln" or bid == "item_atk_x2" or bid == "item_def_x2":
+		if bid == "item_invuln" or bid == "item_atk_x2" or bid == "item_def_x2" or bid == "lord_invuln":
 			if float(b.get("t", 0.0)) > 0.0:
 				return true
 	return false
@@ -2285,13 +2516,18 @@ func _upsert_buff(skill_id: String, skill: Dictionary) -> void:
 		"mdef_bonus": float(skill.get("mdef_bonus", 0.0)),
 		"dr": float(skill.get("dr", 0.0)),
 		"invuln": bool(skill.get("invuln", false)),
+		"move_bonus": float(skill.get("move_bonus", 0.0)),
+		"aspd_bonus": float(skill.get("aspd_bonus", 0.0)),
+		"slow_immune": bool(skill.get("slow_immune", false)),
 	})
 	_buffs = kept
 	_recompute_buffs()
+	_note_buff(skill, float(skill.get("duration", 4.0)))
 
 
 func _try_cast_ready_skill(target: CombatCharacter) -> bool:
-	if team != Team.ALLY or _skill_ids.is_empty():
+	## The player (or the opponent lord's command) fires every lord skill. See lord_command.gd.
+	if team != Team.ALLY or _skill_ids.is_empty() or job == "lord":
 		return false
 	if not _can_start_attack():
 		return false
@@ -2401,12 +2637,14 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 		"buff_party":
 			for ally in _living_allies():
 				ally._upsert_buff(skill_id, skill)
+				ally.show_skill_target(str(skill.get("target_fx", "")))
 		"guard":
 			_upsert_buff(skill_id, skill)
 			var frac := float(skill.get("shield_frac", 0.0))
 			if frac > 0.0:
 				_barrier = maxf(_barrier, hp_max * frac)
 				_barrier_t = maxf(_barrier_t, float(skill.get("duration", 4.0)))
+				note_effect("shield", int(round(_barrier)), _barrier_t)
 		"heal":
 			_cast_heal(skill)
 		"shield":
@@ -2416,7 +2654,9 @@ func _resolve_core_skill(skill_id: String, skill: Dictionary, target: CombatChar
 				if ally._barrier < amount:
 					ally._barrier = amount
 					ally._barrier_t = float(skill.get("duration", 6.0))
+					ally.note_effect("shield", int(round(amount)), ally._barrier_t)
 				_spawn_skill_fx(ally, str(skill.get("fx", "heal")))
+				ally.show_skill_target(str(skill.get("target_fx", "")))
 		_ when _uses_hunt_feel():
 			_queue_skill_hits(skill, kind, target)
 		"taunt":
@@ -2456,9 +2696,12 @@ func _cast_heal(skill: Dictionary) -> void:
 		var who := ally as CombatCharacter
 		if who == null:
 			continue
+		var before := who.hp
 		who.receive_heal(amount, self)
+		who._note_hp(before)
 		heals_landed += 1
 		_spawn_skill_fx(who, str(skill.get("fx", "heal")))
+		who.show_skill_target(str(skill.get("target_fx", "")))
 
 
 func _cast_taunt(skill: Dictionary) -> void:
@@ -2469,6 +2712,7 @@ func _cast_taunt(skill: Dictionary) -> void:
 		_deal_skill_hits(foe, skill, amounts)
 		foe.apply_taunt(self, duration)
 		_spawn_skill_fx(foe, str(skill.get("fx", "hit")))
+		foe.show_skill_target("strike" if foe.is_dead else str(skill.get("target_fx", "")))
 
 
 func _cast_aoe(skill: Dictionary, target: CombatCharacter) -> void:
@@ -2477,8 +2721,11 @@ func _cast_aoe(skill: Dictionary, target: CombatCharacter) -> void:
 	var radius := float(skill.get("radius", 120.0))
 	for foe in _enemies_in_radius(target.global_position, radius):
 		var amounts := _strike_amounts(skill, foe)
+		var before: float = foe.hp
+		var before_barrier: float = foe._barrier
 		_deal_skill_hits(foe, skill, amounts)
 		_spawn_skill_fx(foe, str(skill.get("fx", "magic")))
+		_show_skill_hit(foe, skill, before, before_barrier)
 
 
 func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
@@ -2487,8 +2734,11 @@ func _cast_strike(skill: Dictionary, target: CombatCharacter) -> void:
 	if str(skill.get("kind", "")) == "dash":
 		_dash_toward(target)
 	var amounts := _strike_amounts(skill, target)
+	var before := target.hp
+	var before_barrier := target._barrier
 	_deal_skill_hits(target, skill, amounts)
 	_spawn_skill_fx(target, str(skill.get("fx", "slash")))
+	_show_skill_hit(target, skill, before, before_barrier)
 
 
 func _strike_amounts(skill: Dictionary, target: CombatCharacter) -> Array:
@@ -2516,17 +2766,19 @@ func _roll_skill_crit(skill: Dictionary) -> bool:
 	return gear_bonus_crit > 0.0 and randf() < gear_bonus_crit
 
 
-func _apply_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array, crit: bool) -> void:
+func _apply_skill_hits(target: CombatCharacter, skill: Dictionary, amounts: Array, crit: bool, look: Dictionary = {}) -> void:
 	var magic := _skill_is_magic(skill)
 	var mult := SkillCatalog.crit_mult() if crit else 1.0
+	var before := target.hp
 	for raw in amounts:
 		if target.is_dead:
 			break
 		var dealt := float(raw) * mult
-		target.take_damage(dealt, self, {"heavy": true, "magic": magic, "crit": crit})
+		target.take_damage(dealt, self, {"heavy": true, "magic": magic, "crit": crit}.merged(look))
 		_after_gear_hit(target, dealt)
 		damage_hits += 1
 		attacks_landed += 1
+	target._note_hp(before)
 
 
 func _apply_skill_slow(target: CombatCharacter, skill: Dictionary) -> void:
@@ -2544,6 +2796,7 @@ func _queue_skill_hits(skill: Dictionary, kind: String, target: CombatCharacter)
 		foes = _enemies_in_radius(global_position, float(skill.get("radius", 160.0)))
 		for foe in foes:
 			foe.apply_taunt(self, float(skill.get("duration", 5.0)))
+			foe.show_skill_target(str(skill.get("target_fx", "")))
 	elif target == null or not is_instance_valid(target) or target.is_dead:
 		return
 	elif kind == "dash":
@@ -2597,14 +2850,19 @@ func _land_skill_hit(queued: Dictionary, index: int) -> void:
 		return
 	var single: bool = not (str(queued.kind) in ["aoe", "taunt"])
 	var last := index == maxi(1, int(skill.get("hits", 1))) - 1
+	## The combo cast already draws every cut across the foe. Any other skill shows its blow on the body.
+	var combo: bool = int(skill.get("hits", 1)) > 1 and sub_job != "archer"
+	## A spell mark names its element, and brings its own sound (SkillTargetFx).
+	var mark := str(skill.get("target_fx", ""))
+	var spell := mark in ["arcane", "fire", "ice"]
+	var look := {"impact": mark if spell else "", "drawn": bool(queued.skip_fx) and combo, "voiced": spell}
 	for foe in foes:
 		var amounts := _strike_amounts(skill, foe)
-		_apply_skill_hits(foe, skill, [amounts[index]], bool(queued.crit) if single else _roll_skill_crit(skill))
+		_apply_skill_hits(foe, skill, [amounts[index]], bool(queued.crit) if single else _roll_skill_crit(skill), look)
 		if last:
 			_apply_skill_slow(foe, skill)
-		_skill_cast_skip_fx = bool(queued.skip_fx)
-		_spawn_skill_fx(foe, str(skill.get("fx", "slash")))
-		_skill_cast_skip_fx = false
+		## The taunt already showed its stars with the cast; this is its shield slam.
+		foe.show_skill_target("strike" if str(queued.kind) == "taunt" else mark)
 	if _feel != null and is_instance_valid(queued.target):
 		var toward: Vector2 = queued.target.global_position - global_position
 		if _skill_is_magic(skill):

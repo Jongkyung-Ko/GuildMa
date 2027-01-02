@@ -21,6 +21,17 @@ const SFX_PATHS := {
 	"bomb_burst_c": "res://assets/audio/sfx/07_bomb_burst_c.wav",
 }
 
+## Hunt hits, by what struck. A few takes each; built by tools/build_hit_sfx.py.
+const HIT_SFX_DIR := "res://assets/audio/sfx/hit/"
+const HIT_SFX_TAKES := {
+	"slash": 3, "blunt": 3, "claw": 3, "arrow": 3, "magic": 3, "shot": 2, "crit": 2, "kill": 2, "fall": 2,
+}
+const HIT_LEVELS := ["light", "heavy", "crit", "kill"]
+const HIT_LEVEL_VOLUME := [0.58, 0.7, 0.66, 0.64]
+## Accents stack on the hit, the skill and the music, so they leave headroom.
+const HIT_ACCENT_VOLUME := 0.52
+const HIT_PITCH_SPREAD := 0.07
+
 ## Skill-cast clips. Voices stay quieter than the base hit/magic one-shots.
 const SKILL_SFX_PATHS := {
 	"f1_attack1": "res://assets/audio/sfx/skill/f1_attack1.wav",
@@ -73,6 +84,17 @@ const SKILL_SFX_PATHS := {
 	"fx_release1": "res://assets/audio/sfx/skill/fx_release1.wav",
 	"fx_release2": "res://assets/audio/sfx/skill/fx_release2.wav",
 	"fx_release3": "res://assets/audio/sfx/skill/fx_release3.wav",
+	## Heard when a skill reaches its target (tools/build_skill_target_fx.py).
+	"target_heal": "res://assets/audio/sfx/skill/target_heal.wav",
+	"target_shield": "res://assets/audio/sfx/skill/target_shield.wav",
+	"target_attack_up": "res://assets/audio/sfx/skill/target_attack_up.wav",
+	"target_defense_up": "res://assets/audio/sfx/skill/target_defense_up.wav",
+	"target_taunt": "res://assets/audio/sfx/skill/target_taunt.wav",
+	"target_strike": "res://assets/audio/sfx/skill/target_strike.wav",
+	"target_arcane": "res://assets/audio/sfx/skill/target_arcane.wav",
+	"target_fire": "res://assets/audio/sfx/skill/target_fire.wav",
+	"target_ice": "res://assets/audio/sfx/skill/target_ice.wav",
+	"target_curse": "res://assets/audio/sfx/skill/target_curse.wav",
 }
 
 ## Known guild members. Recruits without a portrait fall back by job.
@@ -94,6 +116,8 @@ const FEMALE_VOICE_BANK := {
 ## Combat bed sits loud. Skill and basic-attack shouts stay above the hit SFX so BGM does not bury them.
 const SKILL_VOICE_VOLUME := 0.96
 const SKILL_FX_VOLUME := 0.74
+## Under the cast shout, over the plain hit.
+const SKILL_TARGET_VOLUME := 0.7
 const HIT_SFX_VOLUME := 0.6
 const MAGIC_SFX_VOLUME := 0.7
 const BOMB_BURST_VOLUME := 1.08
@@ -177,6 +201,9 @@ var _last_bgm_kick_msec: int = 0
 var _bgm_hold_pos: float = 0.0
 var _last_bgm_resume_msec: int = 0
 var _last_combat_sfx_msec: int = 0
+var _last_hit_rank: int = 0
+var _last_accent_msec: int = 0
+var last_hunt_hit_ids: Array[String] = [] ## For validation: sounds of the newest hunt hit.
 var _last_effort_msec: int = 0
 var _last_effort_by_member: Dictionary = {}
 var last_bomb_burst_id: String = ""
@@ -185,6 +212,8 @@ var _last_skill_sfx_msec: int = 0
 ## Last skill-cast ids, for validation. Empty until a skill sound plays.
 var last_skill_voice_id: String = ""
 var last_skill_fx_id: String = ""
+var last_skill_target_id: String = ""
+var _last_skill_target_msec: Dictionary = {}
 
 
 func _is_web() -> bool:
@@ -238,6 +267,9 @@ func _preload_sfx_cache() -> void:
 		_cache_sfx_stream(str(id), str(SFX_PATHS[id]))
 	for id in SKILL_SFX_PATHS.keys():
 		_cache_sfx_stream(str(id), str(SKILL_SFX_PATHS[id]))
+	for family in HIT_SFX_TAKES:
+		for take in int(HIT_SFX_TAKES[family]):
+			_cache_sfx_stream("hit_%s%d" % [family, take + 1], _hit_sfx_path("%s%d" % [family, take + 1]))
 
 
 func _cache_sfx_stream(id: String, path: String) -> void:
@@ -557,10 +589,16 @@ func _sfx_path(id: String) -> String:
 		return str(SFX_PATHS[id])
 	if SKILL_SFX_PATHS.has(id):
 		return str(SKILL_SFX_PATHS[id])
+	if id.begins_with("hit_"):
+		return _hit_sfx_path(id.trim_prefix("hit_"))
 	return ""
 
 
-func _play_sfx_voice(id: String, volume_scale: float) -> void:
+func _hit_sfx_path(take: String) -> String:
+	return HIT_SFX_DIR + take + ".wav"
+
+
+func _play_sfx_voice(id: String, volume_scale: float, pitch: float = 1.0) -> void:
 	if _sfx_path(id) == "":
 		return
 	# Soft unlock on first SFX from a button (user already interacted).
@@ -572,6 +610,7 @@ func _play_sfx_voice(id: String, volume_scale: float) -> void:
 	if stream == null:
 		return
 	p.stream = stream
+	p.pitch_scale = pitch
 	p.volume_db = _linear_to_db(clampf(volume_scale, 0.0, 1.2))
 	p.play()
 
@@ -579,6 +618,9 @@ func _play_sfx_voice(id: String, volume_scale: float) -> void:
 func _stream_for_player(p: AudioStreamPlayer, id: String) -> AudioStream:
 	## One duplicate per voice. Reusing it avoids allocating a WAV on every hit,
 	## which stalls the web audio thread and chops the music.
+	## Hunt hits have many takes: every voice shares the one registered at boot.
+	if id.begins_with("hit_"):
+		return _sfx_stream_for(id)
 	var key := "sfx_%s" % id
 	if p.has_meta(key):
 		return p.get_meta(key) as AudioStream
@@ -626,6 +668,37 @@ func play_ui_click() -> void:
 
 func play_hit() -> void:
 	_play_combat_sfx("hit", HIT_SFX_VOLUME)
+
+
+func _play_hit_take(family: String, volume_scale: float) -> void:
+	var id := "hit_%s%d" % [family, randi() % int(HIT_SFX_TAKES[family]) + 1]
+	last_hunt_hit_ids.append(id)
+	_play_sfx_voice(id, volume_scale, randf_range(1.0 - HIT_PITCH_SPREAD, 1.0 + HIT_PITCH_SPREAD))
+
+
+func play_hunt_hit(family: String, level: String) -> void:
+	## One hit voice per 90 ms, like the siege. A harder hit may cut in sooner, so it is never lost
+	## behind a light one. Criticals and kills add their own accent on top.
+	## An empty family plays the accent alone: the skill already sounded on its target.
+	var now := Time.get_ticks_msec()
+	var rank := maxi(0, HIT_LEVELS.find(level))
+	var gap := now - _last_combat_sfx_msec
+	last_hunt_hit_ids.clear()
+	if family != "" and (gap >= 90 or (rank > _last_hit_rank and gap >= 30)):
+		_last_combat_sfx_msec = now
+		_last_hit_rank = rank
+		_play_hit_take(family, HIT_LEVEL_VOLUME[rank])
+	if rank >= 2 and now - _last_accent_msec >= 120:
+		_last_accent_msec = now
+		_play_hit_take(level, HIT_ACCENT_VOLUME)
+
+
+func play_hunt_shot() -> void:
+	_play_hit_take("shot", 0.55)
+
+
+func play_hunt_fall() -> void:
+	_play_hit_take("fall", 0.6)
 
 
 func play_magic() -> void:
@@ -747,6 +820,23 @@ func play_skill_cast(member_id: String, job: String, skill_id: String) -> void:
 		return
 	last_skill_voice_id = voice_ids[randi() % voice_ids.size()]
 	_play_sfx_voice(last_skill_voice_id, SKILL_VOICE_VOLUME)
+
+
+func play_skill_target(kind: String, gap_msec: int = 80, volume: float = SKILL_TARGET_VOLUME) -> void:
+	## One sound per skill, however many targets it reached in the same moment.
+	## Crowded battles ask for a longer gap, which also keeps different sounds apart.
+	var id := "target_%s" % kind
+	if not SKILL_SFX_PATHS.has(id):
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_last_skill_target_msec.get(id, -1000)) < gap_msec:
+		return
+	if gap_msec > 80 and now - int(_last_skill_target_msec.get("any", -1000)) < 150:
+		return
+	_last_skill_target_msec["any"] = now
+	_last_skill_target_msec[id] = now
+	last_skill_target_id = id
+	_play_sfx_voice(id, volume)
 
 
 func _play_combat_sfx(id: String, volume_scale: float) -> void:
