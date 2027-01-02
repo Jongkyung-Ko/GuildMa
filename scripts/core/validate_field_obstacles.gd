@@ -22,6 +22,18 @@ func _run() -> void:
 	await _fight("hunt", false)
 	router.go_village_hunt("elderwood", true)
 	await _fight("hunt_boss", true)
+	## Every hunting ground has its own painting, and its walkable ground is traced.
+	var played := {"res://assets/backgrounds/combat_bg.png": true}
+	for hunt in gs.list_hunts():
+		var bg := str(hunt.get("background", ""))
+		_expect(ResourceLoader.exists(bg) and CombatFieldBounds.GROUND_ROWS.has(bg), "%s background %s" % [hunt.id, bg])
+		if played.has(bg):
+			continue
+		played[bg] = true
+		router.go_hunt(str(hunt.id), true)
+		await _fight("hunt_" + str(hunt.id), false)
+		_expect(current_scene.get_node("Battlefield/Ground").texture.resource_path == bg, "%s shows its background" % hunt.id)
+	_expect(played.size() == 9, "nine hunting-ground backgrounds (%d)" % played.size())
 	for quest in gs.quest_catalog:
 		gs.accept_quest(quest.id)
 		var gate: Dictionary = router.go_mission(quest.id)

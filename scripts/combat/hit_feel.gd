@@ -108,6 +108,8 @@ func _process(delta: float) -> void:
 		if _fall_t >= 0.0:
 			_stand_up()
 		_tick_body(dt)
+		if actor._ring_kind() != "":
+			actor.queue_redraw() ## The ring turns and slides with the body.
 	_tick_trail(dt)
 
 

@@ -1332,21 +1332,28 @@ func _clamp_to_field() -> void:
 	global_position = CombatFieldBounds.clamp_point(global_position, self)
 
 
+func _ring_kind() -> String:
+	if _manager == null or not is_instance_valid(_manager):
+		return ""
+	if _manager.has_method("is_focus_target") and _manager.is_focus_target(self):
+		return "focus"
+	if team == Team.ALLY and _manager.has_method("is_selected_ally") and _manager.is_selected_ally(self):
+		return "selected"
+	if team == Team.ALLY and _manager.has_method("has_ally_stance_override") and _manager.has_ally_stance_override(self):
+		return "override"
+	return ""
+
+
 func _draw() -> void:
 	if is_dead and _feel != null:
 		return ## The body lies elsewhere, so no ring is left on the ground.
-	var rs := CombatFieldBounds.COMBAT_RENDER_SCALE * HUNT_ACTOR_SCALE
-	## Focus-fire chrome (gold ring under the marked enemy).
-	if _manager != null and _manager.has_method("is_focus_target") and _manager.is_focus_target(self):
-		draw_arc(Vector2(0, 8.0 * rs), 28.0 * rs, 0.0, TAU, 28, Color(1.0, 0.88, 0.45, 0.92), 2.5, true)
-		draw_arc(Vector2(0, 8.0 * rs), 22.0 * rs, 0.0, TAU, 24, Color(1.0, 0.75, 0.25, 0.35), 6.0, true)
-	## Selected ally chrome (cyan/teal ring for personal stance editing).
-	if team == Team.ALLY and _manager != null and _manager.has_method("is_selected_ally") and _manager.is_selected_ally(self):
-		draw_arc(Vector2(0, 8.0 * rs), 30.0 * rs, 0.0, TAU, 28, Color(0.45, 0.85, 1.0, 0.95), 2.4, true)
-		draw_arc(Vector2(0, 8.0 * rs), 24.0 * rs, 0.0, TAU, 24, Color(0.35, 0.7, 0.95, 0.28), 5.0, true)
-	## Soft marker when this ally has a personal stance override.
-	elif team == Team.ALLY and _manager != null and _manager.has_method("has_ally_stance_override") and _manager.has_ally_stance_override(self):
-		draw_arc(Vector2(0, 8.0 * rs), 26.0 * rs, 0.0, TAU, 20, Color(0.55, 0.8, 1.0, 0.45), 1.6, true)
+	match _ring_kind():
+		"focus": ## Gold: the enemy everyone attacks.
+			GroundRing.draw(self, Color(1.0, 0.84, 0.36, 0.95), 2.4)
+		"selected": ## Cyan: the ally whose orders are being edited.
+			GroundRing.draw(self, Color(0.45, 0.85, 1.0, 0.95), 2.4)
+		"override": ## Faint: an ally with orders of its own.
+			GroundRing.draw(self, Color(0.55, 0.8, 1.0, 0.45), 1.6)
 	## Dev-only top safe-zone line (off in shipping unless CombatFieldBounds.debug_draw_enabled).
 	if not CombatFieldBounds.debug_draw_enabled:
 		return

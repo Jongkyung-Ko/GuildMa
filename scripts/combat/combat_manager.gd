@@ -1612,6 +1612,10 @@ func _build_ground() -> void:
 	var mission_bg := ""
 	if is_mission_combat():
 		mission_bg = str(GameState.get_mission_run(mission_quest_id).get("background", ""))
+	if is_hunt_combat():
+		var own_bg := str(GameState.get_hunt_def(hunt_id).get("background", ""))
+		if own_bg != "" and ResourceLoader.exists(own_bg):
+			hunt_bg = own_bg
 	if mission_bg != "" and ResourceLoader.exists(mission_bg):
 		ground.texture = load(mission_bg)
 	elif use_dungeon and ResourceLoader.exists(dungeon_bg):
