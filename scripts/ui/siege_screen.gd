@@ -964,8 +964,10 @@ func _start_lord_bar() -> void:
 	_lord_bar.scale = Vector2(1.2, 1.2) ## The siege page is laid out on a larger canvas, so text shrinks more.
 	var room := LordBarScript.bar_size() * 1.2
 	_lord_bar.position = Vector2(LEFT_W + (CENTER_W - room.x) * 0.5, TOP_H + MAIN_H - MAP_MESSAGE_H - room.y - 12.0)
-	_lord_bar.z_index = 30
+	_lord_bar.z_index = 100 ## Above speech bubbles (95), below the menus (110).
 	_design.add_child(_lord_bar)
+	if _speech:
+		_speech.bottom_pad = room.y + 22.0
 
 
 func _aim_point():

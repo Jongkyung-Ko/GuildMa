@@ -12,9 +12,6 @@ const SLOT := Vector2(58, 72)
 const GAP := 4.0
 const AIMED := [LordCommand.CHARGE, LordCommand.BOLT]
 const GROUP_GAP := 8.0 ## Between commands, attacks, bursts and revivals.
-const TINT := {
-	"command": Color(0.50, 0.33, 0.08), "attack": Color(0.58, 0.17, 0.15), "ultimate": Color(0.42, 0.18, 0.52),
-}
 
 var command = null
 ## Returns the battlefield point under the mouse, or null when the mouse is not on the field.
@@ -47,7 +44,7 @@ func setup(p_command, p_aim: Callable, p_tell: Callable) -> void:
 	back.position = Vector2(-7, -5)
 	back.size = bar_size() + Vector2(14, 10)
 	var plate := StyleBoxFlat.new()
-	plate.bg_color = Color(0.04, 0.05, 0.09, 0.72)
+	plate.bg_color = Color(0.04, 0.05, 0.09, 0.9)
 	plate.border_color = Color(UIStyle.GOLD, 0.45)
 	plate.set_border_width_all(1)
 	plate.set_corner_radius_all(10)
@@ -65,6 +62,7 @@ func setup(p_command, p_aim: Callable, p_tell: Callable) -> void:
 		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		b.pressed.connect(press.bind(id))
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		b.draw.connect(_paint.bind(b, id, i))
 		b.tooltip_text = _tooltip(id)
 		add_child(b)
@@ -168,26 +166,29 @@ func _process(_delta: float) -> void:
 
 
 func _paint(b: Button, id: String, index: int) -> void:
-	var s := LordSkills.skill(id)
 	var why: String = command.blocked(id)
 	var ready := why == ""
 	var known: bool = why != "LORD_BAR_NOT_LEARNED"
 	var face := Rect2(3, 2, SLOT.x - 6, SLOT.x - 6)
 	var glow: bool = armed == id or (ready and (id == LordCommand.LAST or (id == LordCommand.BOLT and command.in_command())))
-	var box := StyleBoxFlat.new()
-	box.bg_color = TINT[str(s.branch)] if known else Color(0.09, 0.10, 0.15)
-	if not ready and known:
-		box.bg_color = box.bg_color.darkened(0.4)
-	box.border_color = UIStyle.GOLD_BRIGHT if glow else (UIStyle.GOLD if ready else Color(0.34, 0.36, 0.44))
-	box.set_border_width_all(3 if glow else 2)
-	box.set_corner_radius_all(9)
+	## The picture has its own colour and thin frame. A lit one gets a bright edge around it.
+	b.draw_texture_rect(_icons[id], face, false, Color.WHITE if ready else (Color(0.5, 0.5, 0.56) if known and command.cooldown_left(id) > 0.0 else (Color(0.36, 0.36, 0.42) if known else Color(0.22, 0.23, 0.30))))
 	if glow:
-		box.shadow_color = Color(1.0, 0.82, 0.3, 0.6)
-		box.shadow_size = 6
-	b.draw_style_box(box, face)
-	b.draw_texture_rect(_icons[id], face.grow(-10.0), false, Color.WHITE if ready else Color(1, 1, 1, 0.6 if known else 0.22))
+		var box := StyleBoxFlat.new()
+		box.draw_center = false
+		box.border_color = UIStyle.GOLD_BRIGHT
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(7)
+		box.set_expand_margin_all(1)
+		b.draw_style_box(box, face)
 	var font: Font = UIStyle.ui_font_bold
-	_word(b, font, str(index + 1), Vector2(face.position.x + 6, face.position.y + 15), 12, Color.WHITE, false)
+	## The key number keeps its own dark corner, clear of the picture.
+	var tab := StyleBoxFlat.new()
+	tab.bg_color = Color(0.04, 0.05, 0.09, 0.82)
+	tab.corner_radius_top_left = 4
+	tab.corner_radius_bottom_right = 5
+	b.draw_style_box(tab, Rect2(face.position + Vector2(2, 2), Vector2(14, 16)))
+	_word(b, font, str(index + 1), Vector2(face.position.x + 5.5, face.position.y + 14.5), 12, Color.WHITE, false)
 	var left: float = command.last_left if id == LordCommand.LAST and command.last_left > 0.0 else command.cooldown_left(id)
 	if left > 0.0:
 		if id != LordCommand.LAST:
@@ -202,7 +203,7 @@ func _paint(b: Button, id: String, index: int) -> void:
 		_word(b, font, "MP", face.get_center() + Vector2(0, 7), 17, Color(0.5, 0.75, 1.0), true)
 	elif why == "LORD_BAR_REVIVAL_SPENT":
 		_word(b, font, tr("LORD_BAR_SPENT"), face.get_center() + Vector2(0, 6), 14, UIStyle.TEXT_DIM, true)
-	_word(b, font, tr(NAMES[index]), Vector2(SLOT.x * 0.5, SLOT.y - 5), 12, UIStyle.TEXT if known else UIStyle.TEXT_DIM, true)
+	_word(b, font, tr(NAMES[index]), Vector2(SLOT.x * 0.5, SLOT.y - 5), 12, UIStyle.TEXT if ready or left > 0.0 else UIStyle.TEXT_DIM, true)
 
 
 func _word(b: Button, font: Font, text: String, at: Vector2, px: int, color: Color, centered: bool) -> void:
