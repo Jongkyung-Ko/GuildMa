@@ -214,17 +214,17 @@ func _run() -> void:
 		break
 
 	# Revive policy: kill one ally, travel to next uncleared room, check 35% HP.
-	await _test_revive_on_travel(combat)
+	await _test_downed_on_travel(combat)
 
 	_finish()
 
 
-func _test_revive_on_travel(combat: Node) -> void:
+func _test_downed_on_travel(combat: Node) -> void:
 	## Requires hunt map — rebind combat into a hunt run if needed.
 	gs.new_game()
 	var run: Dictionary = gs.start_hunt_run("beginner_forest", true)
 	if run.is_empty():
-		_fail("revive test: hunt run empty")
+		_fail("downed test: hunt run empty")
 		return
 	root.set_meta("dungeon_id", "")
 	root.set_meta("dungeon_floor", 0)
@@ -250,10 +250,9 @@ func _test_revive_on_travel(combat: Node) -> void:
 				victim = a
 				break
 	if victim == null:
-		_fail("revive test: no ally")
+		_fail("downed test: no ally")
 		return
 
-	var hp_max: float = float(victim.hp_max)
 	victim.hp = 0
 	victim.is_dead = true
 	# Use real death path so collision disable matches production.
@@ -291,37 +290,22 @@ func _test_revive_on_travel(combat: Node) -> void:
 				travel_dir = str(d)
 				break
 	if travel_dir == "":
-		_fail("revive test: no connected room")
+		_fail("downed test: no connected room")
 		return
 
 	combat.travel_hunt_direction(travel_dir)
 	await process_frame
 	await process_frame
 
-	var expected_dead_hp := maxf(1.0, hp_max * 0.35)
-	if victim.is_dead:
-		_fail("revive test: victim still is_dead after travel")
-	elif absf(float(victim.hp) - expected_dead_hp) > 1.0:
-		_fail("revive test: dead ally hp=%.1f expected ~%.1f (35%%)" % [victim.hp, expected_dead_hp])
+	if victim.is_dead and float(victim.hp) <= 0.0:
+		_pass("a fallen ally stays down after travel")
 	else:
-		_pass("revive dead ally hp=%.1f (~35%% of %.1f)" % [victim.hp, hp_max])
-
-	var cs2: CollisionShape2D = null
-	if victim.has_method("_collision_shape"):
-		cs2 = victim.call("_collision_shape") as CollisionShape2D
-	else:
-		cs2 = victim.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if cs2 == null:
-		_fail("revive test: CollisionShape2D missing")
-	elif cs2.disabled:
-		_fail("revive test: CollisionShape2D still disabled")
-	else:
-		_pass("revive CollisionShape2D re-enabled")
+		_fail("downed test: ally is back after travel, hp=%.1f" % victim.hp)
 
 	if survivor != null and is_instance_valid(survivor):
 		var expected_live := minf(float(survivor.hp_max), surv_hp_before + float(survivor.hp_max) * 0.15)
 		if absf(float(survivor.hp) - expected_live) > 1.5:
-			_fail("revive test: living ally hp=%.1f expected ~%.1f (+15%%)" % [survivor.hp, expected_live])
+			_fail("downed test: living ally hp=%.1f expected ~%.1f (+15%%)" % [survivor.hp, expected_live])
 		else:
 			_pass("living ally healed +15%% → hp=%.1f" % survivor.hp)
 

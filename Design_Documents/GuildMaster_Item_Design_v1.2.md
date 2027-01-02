@@ -339,7 +339,10 @@ GuildMaster/
 | `potion_mp_m` | 마나 물약(중) | 단일 MP +55 | `assets/items/mana_potion_mid.png` |
 | `potion_hp_party` | 단체 체력 물약 | 전원 HP +40 (`heal_party`) | `assets/items/party_health_potion.png` |
 | `potion_mp_party` | 단체 마나 물약 | 전원 MP +25 (`heal_party`) | `assets/items/party_mana_potion.png` |
+| `potion_revive` | 소생 물약 | 빈사 1명 회복, HP 30% (`revive_hp_percent`), 600 G | `assets/items/potion_revive.png` |
 | `elixir_str` | 힘의 영약 | 전원 공격 +10 | `assets/items/strength_elixir.png` |
+
+소생 물약(2027-01-02 결정)은 사냥·던전·미션에서 먼저 쓰러진 길드원 한 명을 일으킨다. 창고에서 쓰면 고른 길드원의 빈사를 푼다. 길드전과 공성전에서는 쓸 수 없다.
 
 위 수치는 길드원·몬스터 능력치 설계서의 레벨 1 기준값과 비교해 잡은 **인간 세계 초반 밸런스 제안값**이다. 엘프·오크 세계 레벨에서는 이 회복량이 최대 HP/MP의 일부만 채우므로, 지역 티어 물약은 §7.4에 따로 둔다. 확정 밸런스가 아니며, 장착 슬롯 중복·직업별 제한·가격·드롭률은 후속 밸런스 작업에서 검증한다. 기존 v1.0의 28개 예시 목록은 실제 기준 이미지에 없는 아이템을 포함하므로 공식 레지스트리에서 제외했다. 이후 새 아이템 아트가 승인되면 별도 항목으로 추가하고 ID를 부여한다.
 

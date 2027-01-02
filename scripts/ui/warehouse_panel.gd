@@ -859,6 +859,8 @@ class WarehousePanelRoot extends Control:
 		elif str(item.get("category", "")) == "consumable":
 			if bool(item.get("grade_up", false)):
 				_use_btn.disabled = member_id == "" or owned <= 0
+			elif item.has("revive_hp_percent"):
+				_use_btn.disabled = owned <= 0 or not bool(GameState.get_member_by_id(member_id).get("injured", false))
 			else:
 				_detail_body.add_child(_detail_label(tr("STORAGE_THIS_CONSUMABLE_IS_USED_IN_BATTLE"), maxi(10, _body_fs - 1), UIStyle.TEXT_DIM, true))
 				_use_btn.disabled = false

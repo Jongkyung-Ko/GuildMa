@@ -40,6 +40,8 @@ var expedition_party_kind: String = "p1"
 var expedition_party_id: String = "p1"
 ## Active fight payout context: kind, design_village, replay.
 var combat_exp_context: Dictionary = {}
+## Members of the expedition party who were injured before it set out.
+var expedition_absent: Array = []
 var dungeon_catalog: Dictionary = {}
 var hunt_catalog: Dictionary = {}
 var boss_catalog: Dictionary = {}
@@ -331,6 +333,7 @@ func new_game(slot: int = 1) -> void:
 	expedition_party_kind = "p1"
 	expedition_party_id = "p1"
 	combat_exp_context = {}
+	expedition_absent.clear()
 	duty_reports = []
 	duty_force_success = -1
 	## Keep auto_move_enabled as a player preference across new games.
@@ -1128,6 +1131,12 @@ func spend_gold(amount: int) -> bool:
 	return true
 
 
+## Treatment is never refused: short of gold, the guild goes into debt. spend_gold() refuses everything else until then.
+func _pay_infirmary(amount: int) -> void:
+	gold -= amount
+	_notify_duty_state_changed()
+
+
 func add_gold(amount: int) -> void:
 	gold += amount
 	state_changed.emit()
@@ -1688,6 +1697,13 @@ func mark_member_injured(member_id: String, quiet: bool = false) -> bool:
 	return false
 
 
+## Back on its feet in the middle of an expedition (lord skill). The battle saves later.
+func clear_member_injured(member_id: String) -> void:
+	var m := get_member_by_id(member_id)
+	if not m.is_empty():
+		m["injured"] = false
+
+
 ## Batch-mark injured (combat/siege defeat). One save + summary message.
 func mark_members_injured(member_ids: Array, reason: String = "") -> int:
 	var marked: Array[String] = []
@@ -1700,6 +1716,18 @@ func mark_members_injured(member_ids: Array, reason: String = "") -> int:
 		if mark_member_injured(mid, true):
 			var m := get_member_by_id(mid)
 			marked.append(str(m.get("name", mid)))
+	return _report_injured(marked, reason)
+
+
+## Same message for members already marked while the battle ran.
+func report_members_injured(member_ids: Array, reason: String = "") -> int:
+	var names: Array[String] = []
+	for mid in member_ids:
+		names.append(str(get_member_by_id(str(mid)).get("name", mid)))
+	return _report_injured(names, reason)
+
+
+func _report_injured(marked: Array[String], reason: String) -> int:
 	if marked.is_empty():
 		return 0
 	var msg := tr("GAME_INJURED_TREAT_THEM_AT_THE_INFIRMARY") % [I18n.join(", ", marked)]
@@ -1718,8 +1746,7 @@ func heal_member(member_id: String) -> bool:
 			if not m.get("injured", false):
 				emit_message(tr("GAME_NO_TREATMENT_NEEDED"), true)
 				return false
-			if not spend_gold(cost):
-				return false
+			_pay_infirmary(cost)
 			m["injured"] = false
 			emit_message(tr("GAME_RECOVERED_G") % I18n.a([m["name"], cost]))
 			save_game()
@@ -1735,11 +1762,7 @@ func heal_all_injured() -> bool:
 		emit_message(tr("GAME_NO_INJURED_MEMBERS_TO_TREAT"), true)
 		return false
 	var cost := injured.size() * heal_gold_cost()
-	if gold < cost:
-		emit_message(tr("GAME_NOT_ENOUGH_GOLD_NEED_G") % cost, true)
-		return false
-	if not spend_gold(cost):
-		return false
+	_pay_infirmary(cost)
 	var names: Array[String] = []
 	for m in injured:
 		m["injured"] = false
@@ -2251,8 +2274,9 @@ func start_mission_combat(quest_id: String, village_id: String = "") -> Dictiona
 		return {"ok": false, "reason": tr("GAME_NO_MISSION_MAP")}
 	if bool(run.get("completed", false)):
 		return {"ok": false, "reason": tr("GAME_MISSION_ALREADY_COMPLETED")}
-	if is_party_training(expedition_party_id):
-		return {"ok": false, "reason": tr("COMMON_THE_LORDS_PARTY_IS_TRAINING")}
+	var blocked := expedition_gate_reason()
+	if blocked != "":
+		return {"ok": false, "reason": blocked}
 	active_mission_quest_id = quest_id
 	active_mission_village_id = vid
 	save_game()
@@ -5356,8 +5380,9 @@ func plan_village_entry(village_id: String, kind: String) -> Dictionary:
 		return {"ok": false, "reason": tr("COMMON_NO_LINKED_TOWN_DATA")}
 	if not debug_mode and not bool(summary.get("open", false)):
 		return {"ok": false, "reason": tr("COMMON_THIS_PLACE_ISNT_OPEN_YET")}
-	if is_party_training(expedition_party_id):
-		return {"ok": false, "reason": tr("COMMON_THE_LORDS_PARTY_IS_TRAINING")}
+	var blocked := expedition_gate_reason()
+	if blocked != "":
+		return {"ok": false, "reason": blocked}
 	if kind == "hunt":
 		if str(summary.get("hunt_id", "")) == "":
 			return {"ok": false, "reason": tr("GAME_NO_HUNTING_GROUND")}
@@ -5935,10 +5960,34 @@ func expedition_members() -> Array:
 	return out
 
 
+## Called when an expedition's battle scene opens. Injured members stay behind and earn nothing.
+func begin_expedition_roster() -> void:
+	expedition_absent.clear()
+	for m in expedition_members():
+		if bool(m.get("injured", false)):
+			expedition_absent.append(str(m.get("id", "")))
+
+
+## Why the lord's expedition party cannot enter a hunt, mission or dungeon now. "" when it can.
+func expedition_gate_reason() -> String:
+	if is_party_training(expedition_party_id):
+		return tr("COMMON_THE_LORDS_PARTY_IS_TRAINING")
+	if _all_injured(expedition_member_ids()):
+		return tr("GAME_EVERYONE_IS_INJURED")
+	return ""
+
+
+func _all_injured(ids: Array) -> bool:
+	for mid in ids:
+		if not bool(get_member_by_id(str(mid)).get("injured", false)):
+			return false
+	return not ids.is_empty()
+
+
 func combat_party_members() -> Array:
 	var kind := str(combat_exp_context.get("kind", ""))
 	if kind == "mission" or kind == "hunt" or kind == "dungeon":
-		var party := expedition_members()
+		var party := expedition_members().filter(func(m): return not expedition_absent.has(str(m.get("id", ""))))
 		if not party.is_empty():
 			return party
 	var fallback: Array = []
@@ -5963,6 +6012,8 @@ func expedition_block_reason(party_id: String) -> String:
 		return tr("COMMON_ON_DUTY")
 	if is_mine_party(party_id):
 		return tr("GAME_MINING_2")
+	if _all_injured(get_guild_party(party_id)):
+		return tr("GUILDWAR_ALL_INJURED")
 	return ""
 
 
@@ -6089,7 +6140,7 @@ func _grant_content_exp(amount: int, catchup_source: bool) -> int:
 	for mid in expedition_member_ids():
 		idset[str(mid)] = true
 	for m in members:
-		if not idset.has(str(m.get("id", ""))):
+		if not idset.has(str(m.get("id", ""))) or expedition_absent.has(str(m.get("id", ""))):
 			continue
 		_apply_member_exp(m, _member_content_exp(m, base, design, replay))
 	return base
@@ -6624,11 +6675,28 @@ func use_warehouse_item(member_id: String, item_id: String) -> bool:
 		return false
 	if bool(item.get("grade_up", false)) or item_id == "potion_grade_up":
 		return drink_grade_potion(member_id)
+	if int(item.get("revive_hp_percent", 0)) > 0:
+		return _use_revive_potion(member_id, item)
 	if str(item.get("category", "")) == "consumable":
 		emit_message(tr("GAME_IS_FOR_HUNTS_DUNGEONS_MISSIONS_AND") % I18n.a(str(item.get("name", item_id))), true)
 		return false
 	emit_message(tr("GAME_THAT_ITEM_CANT_BE_USED"), true)
 	return false
+
+
+## Outside battle it clears the injury, like the infirmary.
+func _use_revive_potion(member_id: String, item: Dictionary) -> bool:
+	var m := get_member_by_id(member_id)
+	if not bool(m.get("injured", false)):
+		emit_message(tr("GAME_NO_TREATMENT_NEEDED"), true)
+		return false
+	if not remove_item(str(item.id), 1):
+		return false
+	m["injured"] = false
+	emit_message(tr("GAME_USED_ON_RECOVERED") % I18n.a([str(item.name), str(m.get("name", member_id))]))
+	save_game()
+	state_changed.emit()
+	return true
 
 
 func drink_grade_potion(member_id: String) -> bool:
