@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DRAFTS = ROOT / "assets" / "sprites" / "characters" / "motion_drafts"
 OUT = ROOT / "assets" / "sprites" / "skills" / "frames" / "members"
 MANIFEST = ROOT / "data" / "skills" / "skill_frames.json"
+PIVOTS = ROOT / "data" / "combat" / "sprite_pivots.json"
 
 SCALE = 3
 FRAME_COUNT = 12
@@ -76,13 +77,25 @@ POSES = {
     "SK_DPS_001": [3, 4, 5, 6, 4, 5, 6, 7, 5, 6, 7, 4],
     "SK_DPS_002": [4, 5, 6, 7, 7, 6, 5, 4, 4, 5, 4, 4],
     "SK_DPS_003": [4, 5, 6, 7, 6, 5, 4, 4, 3, 3, 2, 2],
-    "SK_HLR_001": [2, 3, 4, 4, 5, 4, 3, 2, 2, 3, 4, 2],
+    "SK_HLR_001": [2, 3, 4, 4, 5, 4, 3, 2, 2, 3, 3, 2],
     "SK_HLR_002": [2, 3, 4, 4, 5, 4, 4, 3, 2, 2, 3, 2],
     "SK_HLR_003": [0, 1, 2, 3, 4, 4, 3, 2, 1, 0, 0, 0],
-    "SK_MAG_001": [0, 1, 2, 2, 3, 2, 1, 0, 0, 1, 2, 0],
+    "SK_MAG_001": [0, 1, 2, 2, 3, 2, 1, 0, 0, 1, 1, 0],
     "SK_MAG_002": [0, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 0],
     "SK_MAG_003": [1, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 0],
 }
+
+# Combat poses that break a cast: a slash painted into the art, the relaxed stance after an
+# attack, or a shield put away. The nearest other pose is used.
+SKIP = {
+    "dps_nera": {6, 7},
+    "dps_voss": {6, 7},
+    "dps_soren": {7},
+    "tank_hilda": {6},
+    "healer_theo": {5},  # His wand turns into an orb staff for this one pose.
+}
+# Third walk step with the staff lowered between two raised ones.
+SWAP = {"mage_quill": {3: 2}, "mage_ysolde": {3: 2}}
 
 GOLD = (255, 208, 64)
 GOLD_HOT = (255, 246, 210)
@@ -132,6 +145,8 @@ def clean_indices(folder: Path) -> list[int]:
     """Combat frames whose extra blobs are small enough to be the body."""
     good: list[int] = []
     for i in range(8):
+        if i in SKIP.get(folder.name, ()):
+            continue
         arr = np.array(Image.open(folder / f"combat_{i:02d}.png").convert("RGBA"))
         sizes = _components(arr[:, :, 3] > 16)
         extra = sizes[1] if len(sizes) > 1 else 0
@@ -144,122 +159,20 @@ def clean_indices(folder: Path) -> list[int]:
     return good
 
 
-def _row_runs(xs: np.ndarray) -> list[tuple[int, int]]:
-    if len(xs) == 0:
-        return []
-    runs: list[tuple[int, int]] = []
-    start = int(xs[0])
-    prev = int(xs[0])
-    for x in xs[1:]:
-        x = int(x)
-        if x - prev > 2:
-            runs.append((start, prev))
-            start = x
-        prev = x
-    runs.append((start, prev))
-    return runs
+def load_sprite(folder: Path, index: int, pivot: tuple[int, int]) -> tuple[np.ndarray, int, int]:
+    """Cropped, enlarged body, and where its foot pivot falls inside the crop.
 
-
-def _is_character_ink(rgb: np.ndarray) -> bool:
-    r, g, b = int(rgb[0]), int(rgb[1]), int(rgb[2])
-    mx = max(r, g, b)
-    if r > 170 and g > 90 and r > b + 35 and g > b + 10:
-        return False
-    if mx > 220 and abs(r - g) < 40 and abs(g - b) < 40:
-        return False
-    if b > 55 and r < 160 and g < 100 and b + 5 > g:
-        return True
-    if r > 70 and g < 75 and b < 75 and r > g + 25:
-        return True
-    if r > 100 and g > 60 and b < 70 and r > g and mx < 200:
-        return True
-    if mx < 90:
-        return True
-    return False
-
-
-def clean_right_rim_ghost(rgba: np.ndarray) -> np.ndarray:
-    """Drop thin far-right afterimages only (past 92nd %ile of opaque X)."""
-    out = rgba.copy()
-    op0 = out[:, :, 3] > 40
-    if not op0.any():
-        return out
-    far = float(np.percentile(np.nonzero(op0)[1], 92))
-    h, _w = out.shape[:2]
-    for _pass in range(2):
-        a = out[:, :, 3]
-        for y in range(h):
-            xs = np.nonzero(a[y] > 40)[0]
-            runs = _row_runs(xs)
-            if len(runs) < 2:
-                continue
-            while len(runs) >= 2:
-                lw = runs[-1][1] - runs[-1][0] + 1
-                gap = runs[-1][0] - runs[-2][1] - 1
-                x0, x1 = runs[-1]
-                if not (lw <= 24 and 3 <= gap <= 70 and x0 >= far):
-                    break
-                seg = out[y, x0 : x1 + 1]
-                opaque = seg[:, 3] > 40
-                if not opaque.any():
-                    break
-                ink = seg[opaque, :3]
-                charish = sum(1 for px in ink if _is_character_ink(px))
-                if charish < max(1, int(0.55 * len(ink))):
-                    break
-                out[y, x0 : x1 + 1, 3] = 0
-                xs = np.nonzero(out[y, :, 3] > 40)[0]
-                runs = _row_runs(xs)
-    return out
-
-
-def drop_small_islands(rgba: np.ndarray, min_a: int = 40, max_drop: int = 400) -> np.ndarray:
-    """Drop tiny floating crumbs only — never discard a large second body piece."""
-    out = rgba.copy()
-    mask = out[:, :, 3] >= min_a
-    if not mask.any():
-        return out
-    h, w = mask.shape
-    seen = np.zeros_like(mask, dtype=bool)
-    comps: list[list[tuple[int, int]]] = []
-    ys, xs = np.nonzero(mask)
-    for y, x in zip(ys.tolist(), xs.tolist()):
-        if seen[y, x]:
-            continue
-        q: deque[tuple[int, int]] = deque([(y, x)])
-        seen[y, x] = True
-        cells: list[tuple[int, int]] = []
-        while q:
-            cy, cx = q.pop()
-            cells.append((cy, cx))
-            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                ny, nx = cy + dy, cx + dx
-                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
-                    seen[ny, nx] = True
-                    q.append((ny, nx))
-        comps.append(cells)
-    comps.sort(key=len, reverse=True)
-    keep = np.zeros_like(mask, dtype=bool)
-    for i, cells in enumerate(comps):
-        # Always keep the largest; keep other pieces unless they are tiny crumbs.
-        if i == 0 or len(cells) > max_drop:
-            for y, x in cells:
-                keep[y, x] = True
-    out[~keep, 3] = 0
-    return out
-
-
-def load_sprite(folder: Path, index: int) -> np.ndarray:
-    im = Image.open(folder / f"combat_{index:02d}.png").convert("RGBA")
-    arr = np.array(im)
+    The combat sheets are already repaired (tools/repair_combat_frames.py), so nothing is
+    scrubbed here: the old clean-up shaved off staff heads, cape tips and tails."""
+    arr = np.array(Image.open(folder / f"combat_{index:02d}.png").convert("RGBA"))
     # Cast body must be fully opaque — soft draft alpha reads as translucency in hunt.
     arr[:, :, 3] = np.where(arr[:, :, 3] >= 40, 255, 0).astype(np.uint8)
-    # Far-right ghost slivers only; do not keep_largest (can drop legs if rim splits).
-    arr = drop_small_islands(clean_right_rim_ghost(arr))
     ys, xs = np.nonzero(arr[:, :, 3] > 16)
-    crop = Image.fromarray(arr).crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    x0, y0 = int(xs.min()), int(ys.min())
+    crop = Image.fromarray(arr).crop((x0, y0, int(xs.max()) + 1, int(ys.max()) + 1))
     w, h = crop.size
-    return np.array(crop.resize((w * SCALE, h * SCALE), Image.Resampling.NEAREST))
+    big = np.array(crop.resize((w * SCALE, h * SCALE), Image.Resampling.NEAREST))
+    return big, (pivot[0] - x0) * SCALE, (pivot[1] - y0) * SCALE
 
 
 def _pick(clean: list[int], want: int) -> int:
@@ -628,7 +541,7 @@ def _stage(skill_id: str) -> tuple[int, int, int]:
 
 def _shift(skill_id: str, i: int) -> tuple[int, int]:
     if skill_id == "SK_DPS_002":
-        dx = [-10, 20, 70, 130, 200, 270, 250, 180, 120, 80, 50, 30][i]
+        dx = [-10, 20, 70, 130, 200, 270, 250, 180, 120, 70, 30, 0][i]
         dy = [0, -8, -18, -10, 0, 6, 0, 4, 0, 0, 0, 0][i]
         return dx, dy
     if skill_id == "SK_TNK_002":
@@ -640,7 +553,7 @@ def _shift(skill_id: str, i: int) -> tuple[int, int]:
     return 0, [0, -2, 0, 2, 0, -2, 0, 2, 0, -1, 0, 0][i]
 
 
-def render_skill(sprites: dict[int, np.ndarray], clean: list[int], skill_id: str) -> list[np.ndarray]:
+def render_skill(sprites: dict[int, tuple[np.ndarray, int, int]], clean: list[int], skill_id: str, swap: dict[int, int]) -> list[np.ndarray]:
     width, height, feet_x = _stage(skill_id)
     feet_y = height - 22
     fx = FX[skill_id]
@@ -648,13 +561,24 @@ def render_skill(sprites: dict[int, np.ndarray], clean: list[int], skill_id: str
     placed: list[tuple[int, int, int]] = []
     for i in range(FRAME_COUNT):
         arr = np.zeros((height, width, 4), dtype=np.uint8)
-        pose = _pick(clean, POSES[skill_id][i])
-        sprite = sprites[pose]
+        want = POSES[skill_id][i]
+        pose = _pick(clean, swap.get(want, want))
+        sprite, foot_x, foot_y = sprites[pose]
         dx, dy = _shift(skill_id, i)
         sh, sw = sprite.shape[:2]
-        left = int(feet_x + dx - sw / 2)
-        top = int(feet_y + dy - sh)
+        # Stand on the combat foot pivot. Centring the picture slid the body whenever a staff,
+        # shield or tail made it wider.
+        left = feet_x + dx - foot_x
+        top = feet_y + dy - foot_y
         box = (left, top, left + sw, top + sh)
+        if skill_id.startswith(("SK_MAG", "SK_TNK")):
+            # A bolt in flight must not bob with the staff, nor a guard light jump with a raised
+            # hammer, so these effects are placed from the idle pose.
+            rest, rest_x, rest_y = sprites[0]
+            x, y = feet_x - rest_x, feet_y - rest_y
+            if skill_id.startswith("SK_TNK"):
+                x, y = x + dx, y + dy
+            box = (x, y, x + rest.shape[1], y + rest.shape[0])
         if skill_id == "SK_DPS_002":
             # Dash trail is FX-only — never paste a translucent body afterimage.
             stop = placed[i - 2][0] if i >= 2 else None
@@ -686,15 +610,16 @@ def _motion_score(frames: list[np.ndarray]) -> float:
 def build(only: set[str] | None = None) -> None:
     doc = json.loads(MANIFEST.read_text())
     members = doc.get("members", {})
+    pivots = json.loads(PIVOTS.read_text())["members"]
     for key, job, _name in MEMBERS:
         if only and key not in only:
             continue
         folder = DRAFTS / key
         clean = clean_indices(folder)
-        sprites = {i: load_sprite(folder, i) for i in range(8)}
+        sprites = {i: load_sprite(folder, i, pivots[key]["pivot"]) for i in range(8)}
         block = {}
         for skill_id in JOB_SKILLS[job]:
-            frames = render_skill(sprites, clean, skill_id)
+            frames = render_skill(sprites, clean, skill_id, SWAP.get(key, {}))
             score = _motion_score(frames)
             dest = OUT / key / skill_id
             names = _save(frames, dest)
