@@ -2,6 +2,7 @@ extends Control
 
 const I18n = preload("res://scripts/core/i18n.gd")
 const TopMenu = preload("res://scripts/ui/top_menu.gd")
+const PATIENT_CARD := preload("res://scripts/ui/patient_card.gd")
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
 const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "warehouse", "accounting", "workshop", "mine"]
 
@@ -704,17 +705,17 @@ func _build_infirmary() -> void:
 	)
 	_content.add_child(all_btn)
 	_content.add_child(UIStyle.label(tr("FACILITY_ONE_BY_ONE"), 14, UIStyle.GOLD_BRIGHT))
+	var patients := HFlowContainer.new()
+	patients.name = "InfirmaryPatients"
+	patients.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	patients.add_theme_constant_override("h_separation", 8)
+	patients.add_theme_constant_override("v_separation", 8)
+	_content.add_child(patients)
 	for m in injured:
-		var mid := str(m.get("id", ""))
-		var job := UIStyle.job_name(str(m.get("job", "")))
-		var btn := Button.new()
-		btn.text = "%s  (%s)  ·  %d G" % I18n.a([str(m.get("name", mid)), job, unit_cost])
-		btn.focus_mode = Control.FOCUS_NONE
-		UIStyle.apply_button(btn)
-		btn.pressed.connect(func():
-			GameState.heal_member(mid)
-		)
-		_content.add_child(btn)
+		var card := PATIENT_CARD.new()
+		card.setup(m, unit_cost)
+		card.pressed.connect(GameState.heal_member.bind(str(m.get("id", ""))))
+		patients.add_child(card)
 
 
 func _build_accounting() -> void:

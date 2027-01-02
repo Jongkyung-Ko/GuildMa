@@ -114,6 +114,7 @@
 
 - 사냥터·던전·미션에서 쓰러진 길드원은 치료 전까지 다음 방에서도, 다음 출정에서도 나오지 않는다. 회복은 의무실, 군주 부활 스킬, 소생 물약(`potion_revive`)으로만 한다.
 - 의무실 치료는 골드가 모자라도 된다. 골드가 마이너스가 되고, 그동안 다른 지출은 `spend_gold()`가 막는다.
+- 의무실 환자는 초상화 카드로 보여 준다(이름, 레벨·직업, 치료비). 카드를 누르면 그 길드원을 치료한다 (`scripts/ui/patient_card.gd`).
 - 규칙 전문: `01_Documents/GuildMaster_GDD_v0.1.md` §12. 검사: `validate_downed_members.gd`, `validate_infirmary.gd`
 
 ## 파티 업무 화면 (2026-12-31 결정)
