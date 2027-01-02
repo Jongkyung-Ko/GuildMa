@@ -355,6 +355,11 @@ func lord_reach(side: String) -> Array:
 	return living(side)
 
 
+## Foes the lord's skills reach.
+func lord_foes(side: String) -> Array:
+	return lord_troop("def" if side == "atk" else "atk")
+
+
 ## The average counts the lord's own party.
 func lord_mates(side: String) -> Array:
 	var who = lord_of(side)

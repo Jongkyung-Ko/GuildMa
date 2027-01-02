@@ -4,6 +4,7 @@ class_name SkillCatalog
 ## Core guild skills from GuildMaster_Skill_Design.md.
 ## Physical hits use DEF. Magic hits use MDEF. Same mitigation: raw - resist * mit.
 
+const LordSkillsScript = preload("res://scripts/core/lord_skills.gd")
 const I18n = preload("res://scripts/core/i18n.gd")
 const DATA_PATH := "res://data/skills/core_skills.json"
 const FRAME_PATH := "res://data/skills/skill_frames.json"
@@ -125,8 +126,13 @@ static func _percent(skill: Dictionary, field: String) -> String:
 	return _number(float(skill.get(field, 0.0)) * 100.0) + "%"
 
 
+static func _lord_percent(id: String, build: Dictionary, index: int = 0) -> String:
+	return _number(LordSkillsScript.effect(build, id, index)) + "%"
+
+
 ## Descriptions use the same combat values as the skill execution.
-static func description(key: String) -> String:
+## lord_build: the lord's skill tree, so lord skills show the rank in use.
+static func description(key: String, lord_build: Dictionary = {}) -> String:
 	var s := get_skill(key)
 	if s.is_empty():
 		return ""
@@ -134,11 +140,11 @@ static func description(key: String) -> String:
 	var amount := _percent(s, "coeff")
 	match str(s.get("id", "")):
 		"SK_LRD_001":
-			return I18n.t("SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK") % I18n.a([duration, _percent(s, "atk_bonus"), _percent(s, "matk_bonus")])
+			return I18n.t("SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK") % I18n.a([duration, _lord_percent("SK_LRD_001", lord_build), _lord_percent("SK_LRD_001", lord_build)])
 		"SK_LRD_002":
-			return I18n.t("SKILL_LORD_GUARD") % I18n.a([duration, _percent(s, "def_bonus"), "5%"])
+			return I18n.t("SKILL_LORD_GUARD") % I18n.a([duration, _lord_percent("SK_LRD_002", lord_build), _lord_percent("SK_LRD_002", lord_build, 1)])
 		"SK_LRD_003":
-			return I18n.t("SKILL_LORD_CHARGE") % "10%"
+			return I18n.t("SKILL_LORD_CHARGE") % _lord_percent("SK_LRD_003", lord_build)
 		"SK_TNK_001":
 			return I18n.t("SKILL_FOR_S_DAMAGE_YOU_TAKE_IS") % I18n.a([duration, _percent(s, "dr")])
 		"SK_TNK_002":

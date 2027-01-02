@@ -4,7 +4,8 @@ extends Node
 ## Used by hunts, dungeons, missions, guild wars and sieges. Rules: GuildMaster_Lord_Skill_Design.md.
 ##
 ## The battle ("host") answers: is_combat_active, get_combat_speed, lord_actor(side), lord_troop(side) for
-## everyone alive on that side, lord_reach(side) for those the lord's fired skills reach, lord_mates(side)
+## everyone alive on that side, lord_reach(side) and lord_foes(side) for the allies and foes the lord's skills
+## reach (a siege: those at its gate), lord_mates(side)
 ## for the member data behind the average, lord_fallen(side), lord_revive(side, entry, frac),
 ## lord_lost(side), lord_is_boss(foe), lord_can_strike(lord, foe, from_afar)
 ## and lord_step(lord, point).
@@ -17,7 +18,6 @@ const COMMAND := "SK_LRD_001"
 const GUARD := "SK_LRD_002"
 const CHARGE := "SK_LRD_003"
 const VETERAN := "SK_LRD_006"
-const CONTROL := "SK_LRD_010"
 const BOLT := "SK_LRD_011"
 const SHOUT := "SK_LRD_012"
 const SONG := "SK_LRD_013"
@@ -70,7 +70,7 @@ func setup(p_host, p_side: String, p_build: Dictionary, p_level: int, p_player: 
 ## Call once everyone who fights from the start stands on the field.
 func begin() -> void:
 	_started = true
-	_average = average_of(host.lord_mates(side))
+	_average = Calc.average_of(host.lord_mates(side))
 	new_battle()
 	_watch_troop()
 
@@ -88,27 +88,13 @@ func new_battle() -> void:
 
 # --- Stats ---
 
-## Mean stats without gear. Empty when nobody else fights.
-static func average_of(mates: Array) -> Dictionary:
-	var out := {"hp": 0.0, "atk": 0.0, "matk": 0.0, "def": 0.0, "mdef": 0.0}
-	if mates.is_empty():
-		return {}
-	for m in mates:
-		var row: Dictionary = Calc.compute_member(m)
-		for key in out:
-			out[key] += float(row.get(key, 0.0)) / float(mates.size())
-	return out
-
-
 func _raise(who) -> void:
 	if who.has_meta("lord_raised") or bool(who.is_summon):
 		return
 	who.set_meta("lord_raised", true)
 	var add := {}
 	if who.job == "lord":
-		var own: Dictionary = Calc.compute_member(who.source_member)
-		for key in _average:
-			add[key] = maxf(0.0, float(_average[key]) - float(own.get(key, 0.0)))
+		add = Calc.lord_gain(who.source_member, _average)
 	else:
 		var src: Dictionary = who.source_member
 		var gap := level - int(src.get("level", level))
@@ -129,12 +115,16 @@ func _raise(who) -> void:
 ## Newcomers get the help and the aura too. A fallen lord's aura stops.
 func _watch_troop() -> void:
 	var on := lord_up()
+	var near: Array = host.lord_reach(side)
 	for who in host.lord_troop(side):
-		_raise(who)
-		_share_aura(who, _aura if on else {}, ["atk", "def", "guard"])
+		var covered: bool = near.has(who)
+		if covered or str(who.job) == "lord":
+			_raise(who)
+		_share_aura(who, _aura if on and covered else {}, ["atk", "def", "guard"])
 	if not _weaken.is_empty():
+		var foes: Array = host.lord_foes(side)
 		for foe in host.lord_troop("def" if side == "atk" else "atk"):
-			_share_aura(foe, _weaken if on else {}, ["weaken"])
+			_share_aura(foe, _weaken if on and foes.has(foe) else {}, ["weaken"])
 
 
 ## Both lords may touch the same fighter, each with its own keys.
@@ -165,10 +155,7 @@ func in_command() -> bool:
 
 
 func cooldown_of(id: String) -> float:
-	var full := float(LordSkills.skill(id).get("cooldown", 0.0))
-	if id == COMMAND or id == GUARD:
-		full *= 1.0 - LordSkills.effect(build, CONTROL) / 100.0
-	return full
+	return LordSkills.cooldown(build, id)
 
 
 func cooldown_left(id: String) -> float:
@@ -213,7 +200,7 @@ func blocked(id: String) -> String:
 func strikable() -> Array:
 	var out: Array = []
 	var who = lord()
-	for foe in host.lord_troop("def" if side == "atk" else "atk"):
+	for foe in host.lord_foes(side):
 		if host.lord_is_boss(foe):
 			continue
 		if who != null and not host.lord_can_strike(who, foe, true):
@@ -562,7 +549,7 @@ func decide() -> bool:
 
 func _in_contact(reach: Array) -> bool:
 	var far := LordSkills.ai_rule("contact_range")
-	for foe in host.lord_troop("def" if side == "atk" else "atk"):
+	for foe in host.lord_foes(side):
 		for ally in reach:
 			if ally.position.distance_to(foe.position) <= far:
 				return true

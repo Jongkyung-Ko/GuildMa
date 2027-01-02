@@ -1538,6 +1538,11 @@ func lord_reach(side: String) -> Array:
 	return lord_troop(side)
 
 
+## Foes the lord's skills reach.
+func lord_foes(side: String) -> Array:
+	return lord_troop("def" if side == "atk" else "atk")
+
+
 func lord_mates(_side: String) -> Array:
 	return _allies.filter(func(a): return str(a.job) != "lord" and not a.is_summon).map(func(a): return a.source_member)
 

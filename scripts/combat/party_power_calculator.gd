@@ -23,7 +23,7 @@ static func compute(members: Array, combat_balance: Dictionary = {}, config: Com
 		var bonus: Dictionary = {}
 		if i < equipment_bonuses.size() and typeof(equipment_bonuses[i]) == TYPE_DICTIONARY:
 			bonus = equipment_bonuses[i]
-		var detail: Dictionary = CombatPowerCalculatorScript.compute(m, combat_balance, bonus, cfg)
+		var detail: Dictionary = CombatPowerCalculatorScript.compute(m, combat_balance, bonus, cfg, members.filter(func(o): return typeof(o) == TYPE_DICTIONARY and not o.is_empty() and str(o.get("job", "")) != "lord"))
 		var cp: int = int(detail.get("cp", 0))
 		sum_cp += cp
 		var role := str(detail.get("role", CharacterRoleResolverScript.resolve(m)))

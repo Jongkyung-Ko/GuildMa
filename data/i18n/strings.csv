@@ -195,7 +195,7 @@ SKILL_TAUNT,도발,Taunt,嘲讽
 SKILL_STRIKE,타격,Strike,打击
 COMMON_HEAL,회복,Heal,恢复
 SKILL_AREA,광역,Area,范围
-SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK,"%s초 동안 아군 전체의 공격력이 %s, 마법 공격력이 %s 증가합니다.","For %ss, all allies gain %s Attack and %s Magic Attack.",%s秒内，全体友军攻击力提升%s，魔法攻击力提升%s。
+SKILL_FOR_S_ALL_ALLIES_GAIN_ATTACK,"%s초 동안 모든 아군의 공격력이 %s, 마법 공격력이 %s 오릅니다.","For %ss, all allies gain %s Attack and %s Magic Attack.",%s秒内，全体队友攻击力提升%s，魔法攻击力提升%s。
 SKILL_FOR_S_DAMAGE_YOU_TAKE_IS,%s초 동안 자신이 받는 피해가 %s 감소합니다.,"For %ss, damage you take is reduced by %s.",%s秒内，自身受到的伤害降低%s。
 SKILL_DEAL_OF_ATTACK_TO_NEARBY_ENEMIES,"주변의 적에게 공격력의 %s만큼 피해를 주고, %s초 동안 자신을 공격하게 합니다.",Deal %s of Attack to nearby enemies and make them attack you for %ss.,对周围敌人造成攻击力%s的伤害，并使其在%s秒内攻击自己。
 SKILL_FOR_S_GAIN_DEFENSE_AND_A,"%s초 동안 방어력이 %s 증가하고, 최대 HP의 %s만큼 보호막을 얻습니다.","For %ss, gain %s Defense and a shield worth %s of max HP.",%s秒内，防御力提升%s，并获得最大HP %s的护盾。

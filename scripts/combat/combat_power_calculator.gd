@@ -9,7 +9,8 @@ const CharacterRoleResolverScript = preload("res://scripts/combat/character_role
 const MemberStatCalculatorScript = preload("res://scripts/combat/member_stat_calculator.gd")
 
 
-static func compute(member: Dictionary, combat_balance: Dictionary = {}, equipment_bonus: Dictionary = {}, config: CombatPowerConfig = null) -> Dictionary:
+static func compute(member: Dictionary, combat_balance: Dictionary = {}, equipment_bonus: Dictionary = {}, config: CombatPowerConfig = null, mates: Array = []) -> Dictionary:
+	## mates: the others in the lord's party. A lord fights with their mean stats.
 	if member.is_empty():
 		return {}
 	var cfg: CombatPowerConfig = config if config != null else CombatPowerConfigScript.get_config()
@@ -41,6 +42,16 @@ static func compute(member: Dictionary, combat_balance: Dictionary = {}, equipme
 	var matk: float = float(base_stats.get("matk", 0)) + eq_matk
 	var defense: float = float(base_stats.get("def", 0)) + eq_def
 	var mdef: float = float(base_stats.get("mdef", 0)) + eq_mdef
+	var mp_own := mp_max
+	if job == "lord" and not mates.is_empty():
+		## Added after gear, in the order CombatCharacter.raise_stats does it.
+		var gain: Dictionary = MemberStatCalculatorScript.lord_gain(member, MemberStatCalculatorScript.average_of(mates))
+		hp_max += float(gain.hp)
+		mp_max = maxf(mp_max, hp_max)
+		atk += float(gain.atk)
+		matk += float(gain.matk)
+		defense += float(gain.def)
+		mdef += float(gain.mdef)
 	var aspd: float = float(base_stats.get("aspd", 1.0))
 	var move_speed: float = float(units.get("move_px", 120))
 	var attack_interval: float = float(units.get("attack_interval", 1.0))
@@ -105,6 +116,7 @@ static func compute(member: Dictionary, combat_balance: Dictionary = {}, equipme
 		"damage_reduction": damage_reduction,
 		"hp": int(round(hp_max)),
 		"mp": int(round(mp_max)),
+		"mp_own": mp_own, ## Before the party mean.
 		"atk": int(round(atk)),
 		"matk": int(round(matk)),
 		"def": int(round(defense)),
