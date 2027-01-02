@@ -241,14 +241,8 @@ func _service() -> void:
 	var t := now()
 	_read_reports()
 	if gs.injured_count() > 0:
-		if gs.gold >= gs.heal_all_gold_cost():
-			await _tap(3)
-			gs.heal_all_injured()
-		else:
-			for m in gs.list_injured_members():
-				if gs.gold >= gs.heal_gold_cost():
-					await _tap(2)
-					gs.heal_member(str(m.id))
+		await _tap(3)
+		gs.heal_all_injured()
 	await _recruit()
 	await _shop()
 	await _delegate()
@@ -408,6 +402,9 @@ func _outing(kind: String) -> bool:
 	var link: Dictionary = gs.get_village_boss_link(village)
 	var t := now()
 	var before := _clears(kind)
+	if gs.expedition_gate_reason() != "":
+		await _wait(30.0) ## Everyone is down and there is no gold to treat them. Duties may bring some.
+		return false
 	await _tap(3)
 	if kind == "hunt":
 		router.go_village_hunt(village)

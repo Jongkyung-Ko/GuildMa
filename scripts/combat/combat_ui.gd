@@ -57,9 +57,11 @@ var _ally_grid: GridContainer = null
 var _party_list_sig: String = ""
 var _enemy_list_sig: String = ""
 var _big := false
+var _status_panel: Control = null ## Buffs and debuffs of the party. Null in a siege.
 var _notes_at := 0 ## Clock of the effect notes, in milliseconds.
 var _all_label: Label = null
 
+const STATUS_PANEL := preload("res://scripts/combat/status_panel.gd")
 const BOSS_HUD := preload("res://scripts/combat/boss_hud.gd")
 const STANCE_LABELS := {
 	"aggressive": "COMMON_ATTACK",
@@ -356,9 +358,15 @@ func _build() -> void:
 
 	if _manager != null and _manager.get("lord_command") != null:
 		_lord_bar = LORD_BAR.new()
-		_lord_bar.setup(_manager.lord_command, _aim_point, func(text): _manager.log_combat(text))
+		_lord_bar.setup(_manager.lord_command, _aim_point, func(text): _manager.log_combat(text), true)
 		_lord_bar.size_flags_vertical = Control.SIZE_SHRINK_END
-		_bottom_row.add_child(_lord_bar)
+		var room := MarginContainer.new() ## The bar's plate reaches a little past its buttons.
+		room.size_flags_vertical = Control.SIZE_SHRINK_END
+		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		room.add_theme_constant_override("margin_left", 6)
+		room.add_theme_constant_override("margin_bottom", 5)
+		room.add_child(_lord_bar)
+		_bottom_row.add_child(room)
 
 	_boss_hud = BOSS_HUD.new()
 	_boss_hud.name = "BossHud"
@@ -375,6 +383,7 @@ func _build() -> void:
 
 	_layout_chrome()
 	_attach_minimap()
+	_attach_status_panel()
 
 
 ## Battlefield point under the mouse for the lord's aimed skills. Null over the panels.
@@ -488,6 +497,29 @@ func _attach_minimap() -> void:
 		_dir_pad.travel_dir.connect(_on_dir_travel)
 
 
+func _attach_status_panel() -> void:
+	## Under the minimap; at its place in a battle without one. A siege goes without (user decision).
+	if _manager == null or _manager.is_siege_combat():
+		return
+	var top := 72.0
+	for map in [_hunt_mini, _dungeon_mini]:
+		if map != null:
+			top = map.position.y + map.size.y + 6.0
+	_status_panel = STATUS_PANEL.new()
+	_status_panel.name = "StatusPanel"
+	_status_panel.position = Vector2(14, top)
+	_root.add_child(_status_panel)
+
+
+func _refresh_status_panel(pname: String) -> void:
+	if _status_panel == null:
+		return
+	## The travel arrows use this side of the field once the fight is over.
+	_status_panel.visible = pname in ["fighting", "paused"]
+	_status_panel.floor_y = _bottom_row.position.y - 8.0
+	_status_panel.refresh(_manager.get_allies(), _manager.lord_command)
+
+
 func _open_hunt_modal() -> void:
 	if _modal != null and is_instance_valid(_modal):
 		return
@@ -572,6 +604,7 @@ func refresh() -> void:
 	# Rebuild only when membership/selection/stance chrome changes — every-frame
 	# rebuild was destroying row Buttons mid-click so personal stance never opened.
 	_tick_notes(pname)
+	_refresh_status_panel(pname)
 	_sync_unit_list(_party_box, _manager.get_allies(), true)
 	_sync_unit_list(_enemy_box, _manager.get_enemies(), false)
 	if _log:
@@ -748,7 +781,9 @@ func _show_note(row: Node, u: Node) -> void:
 	var l := row.find_child("EffectNote", true, false) as Label
 	if l == null:
 		return
-	var text: String = "" if u.is_dead else u.effect_notes.text()
+	## Notes would hide a royal soldier's only name and bar.
+	var quiet: bool = u.is_dead or (u.is_summon and str(u.summon_kind).begins_with("royal_"))
+	var text: String = "" if quiet else u.effect_notes.text()
 	l.visible = text != ""
 	if l.get_parent() is ProgressBar: ## One-line row.
 		var clear := 0.0 if l.visible else 1.0

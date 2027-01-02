@@ -36,6 +36,7 @@ func _run() -> void:
 	_check_presets()
 	await _check_hunt()
 	await _check_boss()
+	await _check_recovery_and_troops()
 	await _check_guildwar()
 	await _check_siege()
 	if before.is_empty():
@@ -58,10 +59,10 @@ func _check_presets() -> void:
 
 
 ## Every skill learned. `half` keeps the auras low so a command is the higher value.
-func _new_game(level: int, ranks: Dictionary, spec: String = "attack") -> void:
+func _new_game(level: int, ranks: Dictionary, spec: String = "attack", troop: String = "") -> void:
 	gs.new_game(SLOT)
 	gs.get_member_by_id("m_lord")["level"] = level
-	gs.lord_skills = {"ranks": ranks, "spec": spec if ranks.has(L.spec_skill()) else ""}
+	gs.lord_skills = {"ranks": ranks, "spec": spec if ranks.has(L.spec_skill()) else "", "troop": troop}
 	_check("test build is legal at Lv.%d" % level, L.is_valid(gs.lord_skills, level))
 
 
@@ -161,6 +162,8 @@ func _check_hunt() -> void:
 	_check("auras stop with the lord", _near(mate.atk / mate._base_atk, 1.0, 0.005))
 	cmd.new_battle()
 	_check("the last command waits for the fallen lord", cmd.blocked(C.LAST) == "")
+	m._ui._lord_bar._process(0.1)
+	_check("and the group opens by itself", m._ui._lord_bar._pop.visible)
 	for a in m._allies:
 		if not a.is_dead:
 			_drop(a)
@@ -197,7 +200,7 @@ func _check_hunt() -> void:
 
 func _press(bar, n: int) -> void:
 	var e := InputEventKey.new()
-	e.keycode = KEY_1 + n - 1
+	e.keycode = KEY_0 if n == 10 else KEY_1 + n - 1
 	e.pressed = true
 	bar._input(e)
 
@@ -236,6 +239,125 @@ func _check_boss() -> void:
 	_check("boss fight found a boss", not bosses.is_empty())
 	_check("돌격 and 낙뢰 refuse a boss", m.lord_command.blocked(C.CHARGE) == "LORD_BAR_NO_TARGET" and m.lord_command.blocked(C.BOLT) == "LORD_BAR_NO_TARGET")
 	_check("commands still work on a boss fight", m.lord_command.fire(C.COMMAND) == "")
+
+
+## Skills of Lv.70 and above: the recovery auras and the royal soldiers.
+func _late_ranks() -> Dictionary:
+	return {"SK_LRD_001": 20, "SK_LRD_003": 20, "SK_LRD_011": 20, "SK_LRD_004": 20, "SK_LRD_008": 5, "SK_LRD_013": 15, "SK_LRD_012": 15, "SK_LRD_014": 10, "SK_LRD_015": 5,
+		"SK_LRD_016": 10, "SK_LRD_017": 10, "SK_LRD_018": 10, "SK_LRD_019": 20, "SK_LRD_020": 10, "SK_LRD_021": 10, "SK_LRD_022": 15}
+
+
+func _royals(troop: Array) -> Array:
+	return troop.filter(func(a): return a.is_summon and str(a.summon_kind).begins_with("royal_"))
+
+
+func _check_recovery_and_troops() -> void:
+	_new_game(250, _late_ranks(), "attack", "guard")
+	for a in gs.members:
+		a["level"] = 100 if a.job != "lord" else 250
+	var m := await _open_combat({"hunt_id": "beginner_forest"})
+	var cmd = m.lord_command
+	_hold(m._allies + m._enemies)
+	cmd.set_physics_process(false)
+	var lord = cmd.lord()
+	var mate = m._allies.filter(func(a): return a.job == "dps")[0]
+	mate.hp = mate.hp_max * 0.5
+	mate.mp = mate.mp_max * 0.5
+	for _i in 100:
+		cmd._tick_flow(0.1)
+	_check("마나의 샘: 0.6%% a second: %.4f" % (mate.mp / mate.mp_max), _near(mate.mp / mate.mp_max, 0.56, 0.0065))
+	_check("생명의 숨결: 0.5%% a second: %.4f" % mate.hp_ratio(), _near(mate.hp_ratio(), 0.55, 0.0055))
+	_check("승전의 여운: 30%", _near(cmd.rest_frac(), 0.3, 0.001))
+
+	_check("왕실 소환 fires", cmd.fire(C.CALL) == "" and _near(cmd.cooldown_left(C.CALL), 48.0, 0.05) and _near(lord.mp, lord.mp_max * 0.9, 1.0))
+	var guards := _royals(m._allies)
+	_check("two guards, the second at 60%%: %s" % [guards.map(func(g): return int(g.hp_max))], guards.size() == 2 \
+		and _near(guards[0].hp_max, lord.hp_max * 1.5, 1.0) and _near(guards[1].hp_max, lord.hp_max * 1.5 * 0.6, 1.0))
+	_check("half the lord's attack", _near(guards[0]._base_atk, lord._base_atk * 0.5, 0.6))
+	cmd._watch_troop()
+	_check("the auras reach a soldier", _near(guards[0].atk / guards[0]._base_atk, mate.atk / mate._base_atk, 0.005))
+	_check("soldiers do not count for the average", m.lord_mates("atk").size() == m._allies.filter(func(a): return not a.is_summon and a.job != "lord").size())
+	var foe = m._enemies[0]
+	foe.position = guards[0].position + Vector2(40, 0)
+	_hold(guards)
+	guards[0]._try_cast_ready_skill(foe)
+	guards[0]._land_skill_hits(guards[0].ALL_SKILL_HITS)
+	_check("근위병 taunts", foe._taunt_target == guards[0])
+	cmd._tick_royals(39.0)
+	_check("they stay 40 seconds", _royals(m._allies).size() == 2)
+	cmd._tick_royals(1.1)
+	_check("then they leave", _royals(m._allies).is_empty() and cmd._royals.is_empty())
+	_check("왕의 군단 fires", cmd.fire(C.LEGION) == "")
+	var legion := _royals(m._allies)
+	_check("one of each kind at 80%%: %s" % [legion.map(func(g): return g.display_name)], legion.size() == 3 and _near(legion[0].hp_max, lord.hp_max * 1.5 * 0.8, 1.0) \
+		and legion.map(func(g): return g.job) == ["tank", "dps", "healer"])
+	_check("once per battle", cmd.fire(C.LEGION) == "LORD_BAR_LEGION_SPENT")
+	for a in m._allies:
+		if not a.is_summon and a != lord:
+			_drop(a)
+	await _frames(2)
+	_drop(lord)
+	_check("no mana from a fallen lord", _near(cmd.rest_frac(), 0.15, 0.001))
+	cmd.revival_spent = true
+	cmd.last_left = 0.0
+	m._check_end_conditions()
+	_check("soldiers alone do not hold the field", m.get_phase_name() == "defeat")
+
+	_new_game(250, _late_ranks(), "attack", "knight")
+	for a in gs.members:
+		a["level"] = 100 if a.job != "lord" else 250
+	m = await _open_combat({"hunt_id": "beginner_forest"})
+	cmd = m.lord_command
+	for e in m._enemies:
+		e.hp_max = 900000.0
+		e.hp = e.hp_max
+	var bar = m._ui._lord_bar
+	_check("four skills outside, six in the group", bar._slots.values().filter(func(b): return b.is_visible_in_tree()).size() == 4 and not bar._pop.visible)
+	await _frames(3)
+	_shot("lord_bar_closed")
+	bar._more.pressed.emit()
+	await _frames(3)
+	_check("the group opens above the bar", bar._slots.values().all(func(b): return b.is_visible_in_tree()) and bar._pop.get_global_rect().end.y < bar.get_global_rect().position.y \
+		and m._ui._root.get_global_rect().encloses(bar._pop.get_global_rect()))
+	_shot("lord_bar_open")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	bar._input(esc)
+	_check("Esc closes the group", not bar._pop.visible)
+	bar._more.pressed.emit()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	bar.get_viewport().warp_mouse(bar._slots[C.SONG].get_global_rect().get_center())
+	await _frames(3)
+	bar._input(click)
+	_check("a click on the group keeps it open", bar._pop.visible)
+	bar.get_viewport().warp_mouse(Vector2(500, 300))
+	await _frames(3)
+	bar._input(click)
+	_check("a click on the field closes it", not bar._pop.visible)
+	bar._more.pressed.emit()
+	bar._slots[C.CALL].pressed.emit()
+	_check("a used skill closes the group", not bar._pop.visible and cmd.cooldown_left(C.CALL) > 0.0)
+	_press(m._ui._lord_bar, 10)
+	_check("the group button and key 0 call everyone", _royals(m._allies).size() == 5)
+	await create_timer(3.0).timeout
+	_shot("lord_combat_royals")
+	var hurt: float = m._enemies.map(func(e): return e.hp_max - e.hp).reduce(func(a, b): return a + b)
+	_check("the field took damage: %d" % hurt, hurt > 0.0)
+	root.get_window().size = Vector2i(1280, 800)
+	TranslationServer.set_locale("en")
+	await _frames(6)
+	_shot("lord_combat_royals_1280_en")
+	m._ui._lord_bar._more.pressed.emit()
+	await _frames(4)
+	_shot("lord_bar_open_1280_en")
+	m._ui._lord_bar._open_group(false)
+	TranslationServer.set_locale("ko")
+	root.get_window().size = Vector2i(1920, 1080)
+	m._prep_allies_for_next_encounter()
+	_check("the next battle starts without them, ready again", _royals(m._allies).is_empty() and cmd.blocked(C.LEGION) == "" and cmd.blocked(C.CALL) == "")
 
 
 func _check_guildwar() -> void:
@@ -277,6 +399,31 @@ func _check_guildwar() -> void:
 	for a in two:
 		_drop(a)
 	_check("the opponent revives two", theirs.decide() and not two[0].is_dead and not two[1].is_dead and two[0].died_ring.visible)
+
+	## Soldiers on both sides, and half the recovery.
+	for pair in [[mine, "priest"], [theirs, "knight"]]:
+		pair[0].build = {"ranks": _late_ranks(), "spec": "attack", "troop": pair[1]}
+		pair[0]._cds.clear()
+		pair[0].lord().mp = pair[0].lord().mp_max
+	mine.lord().position = f.post_for(mine.lord()) ## The charge above took him to the enemy lord.
+	_check("both lords call soldiers", mine.fire(C.CALL) == "" and theirs.fire(C.LEGION) == "" and _royals(f.living("atk")).size() == 2 and _royals(f.living("def")).size() == 3)
+	await _frames(3)
+	_shot("lord_combat_guildwar_royals")
+	var mine_side := func(a): return a.position.distance_to(mine.lord().position) < a.position.distance_to(theirs.lord().position) * 0.5
+	var their_side := func(a): return a.position.distance_to(theirs.lord().position) < a.position.distance_to(mine.lord().position) * 0.5
+	_check("soldiers stand on their own lord's side", _royals(f.living("atk")).all(mine_side) and _royals(f.living("def")).all(their_side))
+	_check("soldiers are not members", _royals(f.members_of("atk")).is_empty() and _royals(f.members_of("def")).is_empty())
+	var weak = f.living("atk").filter(func(a): return not a.is_summon and not a.is_lord())[0]
+	weak.hp = weak.hp_max * 0.5
+	mine._flow_t = 0.0
+	for _i in 10:
+		mine._tick_flow(1.0)
+	_check("생명의 숨결 is halved in a guild war: %.4f" % weak.hp_ratio(), _near(weak.hp_ratio(), 0.525, 0.0005))
+	mine._dismiss("")
+	theirs._dismiss("")
+	_check("and sends them home", _royals(f.living("atk") + f.living("def")).is_empty())
+	theirs.build = gs.lord_skills
+	mine.build = gs.lord_skills
 
 	_drop(mine.lord())
 	f.on_fallen(mine.lord())
@@ -358,6 +505,26 @@ func _check_siege() -> void:
 	await _frames(2)
 	_shot("lord_combat_siege_bolt")
 	_check("낙뢰 takes the full 10%% in a siege: %.3f" % ((hp - target.hp) / target.hp_max), _near((hp - target.hp) / target.hp_max, 0.1, 0.002))
+
+	## Royal soldiers stand at the lord's gate, on both sides.
+	for pair in [[mine, "guard"], [theirs, "guard"]]:
+		pair[0].build = {"ranks": _late_ranks(), "spec": "attack", "troop": pair[1]}
+		pair[0]._cds.clear()
+		pair[0].lord().mp = pair[0].lord().mp_max
+	_check("both castle sides call soldiers", mine.fire(C.LEGION) == "" and theirs.fire(C.CALL) == "")
+	await _frames(3)
+	var ours := _royals(f.lord_troop("atk"))
+	var hers := _royals(f.lord_troop("def"))
+	_check("they stand at the lords' gates: %d, %d" % [ours.size(), hers.size()], ours.size() == 3 and hers.size() == 2 \
+		and ours.all(func(a): return str(a.gate_id) == str(s._battle.lord_gate)) and hers.all(func(a): return str(a.gate_id) == str(s._battle.def_lord_gate)))
+	_shot("lord_combat_siege_royals")
+	mine._dismiss("")
+	theirs._dismiss("")
+	await create_timer(1.3).timeout
+	_check("and leave the siege", _royals(f.lord_troop("atk") + f.lord_troop("def")).is_empty() and f._summons.is_empty())
+	mine.build = gs.lord_skills
+	mine._cds.clear()
+	mine.lord().mp = mine.lord().mp_max
 
 	## A member falls, leaves the field and comes back.
 	var gone = near.filter(func(a): return a != mine.lord() and not a.is_summon)[0]

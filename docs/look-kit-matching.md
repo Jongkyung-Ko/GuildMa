@@ -15,7 +15,9 @@
 
 - 엘프·오크 키트는 사람 시트와 같은 자리에서 잘려 있어 같은 설정을 쓴다.
 - 소렌·퀼·이솔데·브람·힐다·오린·보스는 1번 프레임 원화의 머리나 장비가 0번과 달라, 0번에서 상체를 1px 내린 그림을 1번으로 쓴다. 종족 키트도 같다.
-- 전투 시트를 바꾸면 `tools/build_race_skill_frames.py`, `tools/build_skill_cast_sheets.py` 순서로 다시 만든다.
+- 보스는 공격·스킬 그림에 모두 있는 붉은 스카프를 대기에도 쓴다(원화 1번 기준). 브람·힐다·오린은 걷기·피격·공격 마무리 프레임에 빠진 방패·칼·망치를 대기 그림에서 옮겨 넣는다(`GEAR`).
+- 전투 시트를 바꾸면 `scripts/tools/build_member_skill_frames.py`(사람 길드원), `tools/build_race_skill_frames.py`(엘프·오크), `tools/build_skill_cast_sheets.py` 순서로 다시 만든다. 사람 길드원 시전은 `capture_member_casts.gd`로 확인한다.
+- 시전 그림의 몸은 `sprite_pivots.json`의 발 기준점에 맞춘다. 그림 폭 가운데에 맞추면 지팡이나 방패 때문에 몸이 밀린다.
 - `validate_sprite_align.gd`가 잘린 단면과 발 밀림을 검사한다. 무기나 방패가 땅에 닿는 시트는 발 밀림 자동 검사에서 빠지므로 `capture_attack_frames.gd` 캡처로 확인한다.
 
 ## 키트 목록

@@ -10,7 +10,13 @@
   20,
   35,
   45,
-  60
+  60,
+  70,
+  75,
+  80,
+  85,
+  90,
+  100
  ],
  "branches": [
   {
@@ -40,6 +46,20 @@
    "x0": 5.6,
    "x1": 5.6,
    "y": 0
+  },
+  {
+   "id": "recovery",
+   "name": "자동 회복",
+   "x0": 1.5,
+   "x1": 2.5,
+   "y": 6
+  },
+  {
+   "id": "summon",
+   "name": "소환",
+   "x0": 3.3,
+   "x1": 4.3,
+   "y": 8
   }
  ],
  "specs": [
@@ -49,7 +69,7 @@
    "x": 0,
    "atk": 10,
    "guard": 10,
-   "icon": "res://assets/icons/skill/lord/spec_balanced.svg"
+   "icon": "res://assets/icons/skill/lord/spec_balanced.png"
   },
   {
    "id": "attack",
@@ -57,7 +77,7 @@
    "x": 1,
    "atk": 14,
    "guard": 6,
-   "icon": "res://assets/icons/skill/lord/spec_attack.svg"
+   "icon": "res://assets/icons/skill/lord/spec_attack.png"
   },
   {
    "id": "defense",
@@ -65,7 +85,7 @@
    "x": 2,
    "atk": 6,
    "guard": 14,
-   "icon": "res://assets/icons/skill/lord/spec_defense.svg"
+   "icon": "res://assets/icons/skill/lord/spec_defense.png"
   }
  ],
  "skills": [
@@ -77,7 +97,7 @@
    "level": 1,
    "x": 0,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_004.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_004.png",
    "desc": "파티의 공격력을 올리는 오라입니다.",
    "effects": [
     {
@@ -103,7 +123,7 @@
    "level": 1,
    "x": 2,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_005.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_005.png",
    "desc": "파티가 받는 피해를 줄이는 오라입니다.",
    "effects": [
     {
@@ -129,7 +149,7 @@
    "level": 10,
    "x": 0,
    "y": 1,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_006.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_006.png",
    "desc": "군주보다 레벨이 낮은 길드원을 이끌어 레벨 차이를 메웁니다.",
    "effects": [
     {
@@ -162,7 +182,7 @@
    "level": 10,
    "x": 2,
    "y": 1,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_007.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_007.png",
    "desc": "파티의 방어력을 올리는 오라입니다.",
    "effects": [
     {
@@ -195,7 +215,7 @@
    "level": 20,
    "x": 1,
    "y": 2,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_008.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_008.png",
    "desc": "균형, 공격, 방어 중 하나를 골라 오라를 강화합니다.",
    "effects": [],
    "requires": [
@@ -221,7 +241,7 @@
    "level": 35,
    "x": 0.5,
    "y": 3,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_009.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_009.png",
    "desc": "군주의 위엄으로 적의 공격력을 낮춥니다.",
    "effects": [
     {
@@ -254,7 +274,7 @@
    "level": 35,
    "x": 1.5,
    "y": 3,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_010.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_010.png",
    "desc": "지휘와 수비를 더 자주 쓸 수 있습니다.",
    "effects": [
     {
@@ -287,7 +307,7 @@
    "level": 1,
    "x": 3.3,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_001.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_001.png",
    "desc": "6초 동안 파티의 공격력을 올리는 커맨드입니다.",
    "effects": [
     {
@@ -317,7 +337,7 @@
    "level": 1,
    "x": 4.3,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_002.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_002.png",
    "desc": "6초 동안 파티의 방어를 굳히는 커맨드입니다.",
    "effects": [
     {
@@ -355,7 +375,7 @@
    "level": 20,
    "x": 3.3,
    "y": 2,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_012.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_012.png",
    "desc": "짧은 무적과 함께 8초 동안 파티의 공격력을 크게 올립니다.",
    "effects": [
     {
@@ -417,7 +437,7 @@
    "level": 20,
    "x": 4.3,
    "y": 2,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_013.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_013.png",
    "desc": "아군 전원의 HP를 회복합니다.",
    "effects": [
     {
@@ -456,7 +476,7 @@
    "level": 45,
    "x": 3.8,
    "y": 4,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_014.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_014.png",
    "desc": "쓰러진 길드원을 부활시킵니다.",
    "effects": [
     {
@@ -511,7 +531,7 @@
    "level": 60,
    "x": 3.8,
    "y": 5,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_015.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_015.png",
    "desc": "쓰러진 군주와 주변 동료가 함께 일어섭니다.",
    "effects": [
     {
@@ -546,7 +566,7 @@
    "level": 1,
    "x": 5.6,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_003.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_003.png",
    "desc": "적 한 명에게 돌진해 최대 HP에 비례한 피해를 줍니다.",
    "effects": [
     {
@@ -576,7 +596,7 @@
    "level": 10,
    "x": 5.6,
    "y": 1,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_011.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_011.png",
    "desc": "고른 위치에 낙뢰를 떨어뜨려 범위 안의 적에게 최대 HP에 비례한 피해를 줍니다.",
    "effects": [
     {
@@ -605,6 +625,246 @@
    },
    "basic": false,
    "note": "보스에게는 통하지 않습니다."
+  },
+  {
+   "id": "SK_LRD_016",
+   "name": "마나의 샘",
+   "branch": "recovery",
+   "max": 10,
+   "level": 70,
+   "x": 0.5,
+   "y": 6,
+   "icon": "res://assets/icons/skill/lord/SK_LRD_016.png",
+   "desc": "전투 중 파티의 MP가 저절로 회복되는 오라입니다.",
+   "effects": [
+    {
+     "label": "초당 최대 MP 회복",
+     "sign": "+",
+     "unit": "%",
+     "first": 0.06,
+     "step": 0.06
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      "SK_LRD_008"
+     ],
+     "rank": 5
+    }
+   ],
+   "mp_pct": 0,
+   "cooldown": 0,
+   "marks": {},
+   "basic": false,
+   "note": ""
+  },
+  {
+   "id": "SK_LRD_017",
+   "name": "생명의 숨결",
+   "branch": "recovery",
+   "max": 10,
+   "level": 70,
+   "x": 1.5,
+   "y": 6,
+   "icon": "res://assets/icons/skill/lord/SK_LRD_017.png",
+   "desc": "전투 중 파티의 HP가 저절로 회복되는 오라입니다.",
+   "effects": [
+    {
+     "label": "초당 최대 HP 회복",
+     "sign": "+",
+     "unit": "%",
+     "first": 0.05,
+     "step": 0.05
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      "SK_LRD_008"
+     ],
+     "rank": 5
+    }
+   ],
+   "mp_pct": 0,
+   "cooldown": 0,
+   "marks": {},
+   "basic": false,
+   "note": "길드전과 공성전에서는 회복량이 절반입니다."
+  },
+  {
+   "id": "SK_LRD_018",
+   "name": "승전의 여운",
+   "branch": "recovery",
+   "max": 10,
+   "level": 75,
+   "x": 1,
+   "y": 7,
+   "icon": "res://assets/icons/skill/lord/SK_LRD_018.png",
+   "desc": "전투가 끝날 때 파티의 MP가 더 많이 회복됩니다.",
+   "effects": [
+    {
+     "label": "전투 후 최대 MP 회복",
+     "sign": "",
+     "unit": "%",
+     "first": 16.5,
+     "step": 1.5
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      "SK_LRD_016",
+      "SK_LRD_017"
+     ],
+     "rank": 5
+    }
+   ],
+   "mp_pct": 0,
+   "cooldown": 0,
+   "marks": {},
+   "basic": false,
+   "note": ""
+  },
+  {
+   "id": "SK_LRD_019",
+   "name": "왕실 소환",
+   "branch": "summon",
+   "max": 20,
+   "level": 80,
+   "x": 4.6,
+   "y": 8,
+   "icon": "res://assets/icons/skill/lord/SK_LRD_019.png",
+   "desc": "왕실 병사 한 종류를 골라 전투에 불러냅니다.",
+   "effects": [
+    {
+     "label": "군주 대비 능력치",
+     "sign": "",
+     "unit": "%",
+     "first": 62,
+     "step": 2
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      "SK_LRD_001",
+      "SK_LRD_002"
+     ],
+     "rank": 10
+    }
+   ],
+   "mp_pct": 10,
+   "cooldown": 60,
+   "marks": {},
+   "basic": false,
+   "note": "보스에게도 통합니다."
+  },
+  {
+   "id": "SK_LRD_020",
+   "name": "소환 숙련",
+   "branch": "summon",
+   "max": 10,
+   "level": 85,
+   "x": 3.6,
+   "y": 9,
+   "icon": "res://assets/icons/skill/lord/SK_LRD_020.png",
+   "desc": "왕실 병사가 더 오래 싸우고 더 자주 나타납니다.",
+   "effects": [
+    {
+     "label": "소환 시간",
+     "sign": "+",
+     "unit": "초",
+     "first": 1,
+     "step": 1
+    },
+    {
+     "label": "왕실 소환 재사용 대기",
+     "sign": "-",
+     "unit": "%",
+     "first": 2,
+     "step": 2
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      "SK_LRD_019"
+     ],
+     "rank": 5
+    }
+   ],
+   "mp_pct": 0,
+   "cooldown": 0,
+   "marks": {},
+   "basic": false,
+   "note": ""
+  },
+  {
+   "id": "SK_LRD_021",
+   "name": "증원",
+   "branch": "summon",
+   "max": 10,
+   "level": 90,
+   "x": 5.6,
+   "y": 10,
+   "icon": "res://assets/icons/skill/lord/SK_LRD_021.png",
+   "desc": "왕실 소환 때 같은 병사가 한 명 더 나타납니다.",
+   "effects": [
+    {
+     "label": "추가 병사 능력치",
+     "sign": "",
+     "unit": "%",
+     "first": 33,
+     "step": 3
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      "SK_LRD_019"
+     ],
+     "rank": 5
+    }
+   ],
+   "mp_pct": 0,
+   "cooldown": 0,
+   "marks": {},
+   "basic": false,
+   "note": ""
+  },
+  {
+   "id": "SK_LRD_022",
+   "name": "왕의 군단",
+   "branch": "summon",
+   "max": 15,
+   "level": 100,
+   "x": 4.6,
+   "y": 11,
+   "icon": "res://assets/icons/skill/lord/SK_LRD_022.png",
+   "desc": "근위병, 돌격 기사, 종군 사제를 한꺼번에 20초 동안 불러냅니다.",
+   "effects": [
+    {
+     "label": "군주 대비 능력치",
+     "sign": "",
+     "unit": "%",
+     "first": 52,
+     "step": 2
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      "SK_LRD_019"
+     ],
+     "rank": 10
+    }
+   ],
+   "mp_pct": 0,
+   "cooldown": 0,
+   "marks": {},
+   "basic": false,
+   "note": "전투마다 한 번 쓸 수 있습니다."
   }
  ],
  "battle": {
@@ -622,7 +882,9 @@
   "song_regen_sec": 5,
   "revive_invuln_sec": 3,
   "last_window_sec": 5,
-  "last_radius": 160
+  "last_radius": 160,
+  "call_sec": 30,
+  "legion_sec": 20
  },
  "ai": {
   "think_sec": 0.5,
@@ -632,7 +894,8 @@
   "song_hp": 0.6,
   "bolt_foes": 2,
   "return_fallen": 2,
-  "contact_range": 160
+  "contact_range": 160,
+  "legion_hp": 0.7
  },
  "presets": {
   "assault": {
@@ -646,6 +909,15 @@
     "SK_LRD_013": 8,
     "SK_LRD_008": 5,
     "SK_LRD_004": 1
+   },
+   "troop": "knight",
+   "late": {
+    "SK_LRD_019": 20,
+    "SK_LRD_020": 10,
+    "SK_LRD_021": 10,
+    "SK_LRD_022": 15,
+    "SK_LRD_016": 10,
+    "SK_LRD_017": 10
    }
   },
   "march": {
@@ -659,6 +931,15 @@
     "SK_LRD_009": 10,
     "SK_LRD_013": 15,
     "SK_LRD_014": 4
+   },
+   "troop": "priest",
+   "late": {
+    "SK_LRD_019": 20,
+    "SK_LRD_020": 10,
+    "SK_LRD_021": 10,
+    "SK_LRD_022": 15,
+    "SK_LRD_016": 10,
+    "SK_LRD_017": 10
    }
   },
   "guardian": {
@@ -673,6 +954,15 @@
     "SK_LRD_014": 10,
     "SK_LRD_005": 5,
     "SK_LRD_015": 5
+   },
+   "troop": "guard",
+   "late": {
+    "SK_LRD_019": 20,
+    "SK_LRD_020": 10,
+    "SK_LRD_021": 10,
+    "SK_LRD_022": 15,
+    "SK_LRD_016": 10,
+    "SK_LRD_017": 10
    }
   }
  },
@@ -686,5 +976,58 @@
   "abysscal": "assault",
   "sylphid": "assault",
   "mordum": "assault"
- }
+ },
+ "troop_skill": "SK_LRD_019",
+ "troops": [
+  {
+   "id": "guard",
+   "name": "근위병",
+   "x": 3.6,
+   "desc": "적을 도발해 공격을 대신 받아 내는 병사입니다.",
+   "icon": "res://assets/icons/skill/lord/troop_guard.png",
+   "job": "tank",
+   "sprite_dir": "res://assets/sprites/characters/motion_drafts/tank_hilda",
+   "hp": 1.5,
+   "atk": 0.5,
+   "matk": 0.5,
+   "def": 1,
+   "move": 110,
+   "range": 42,
+   "skills": [
+    "SK_TNK_002"
+   ]
+  },
+  {
+   "id": "knight",
+   "name": "돌격 기사",
+   "x": 4.6,
+   "desc": "빠르게 달려들어 적을 공격하는 병사입니다.",
+   "icon": "res://assets/icons/skill/lord/troop_knight.png",
+   "job": "dps",
+   "sprite_dir": "res://assets/sprites/characters/motion_drafts/tank_bram",
+   "hp": 0.7,
+   "atk": 1.2,
+   "matk": 1.2,
+   "def": 1,
+   "move": 140,
+   "range": 42,
+   "skills": []
+  },
+  {
+   "id": "priest",
+   "name": "종군 사제",
+   "x": 5.6,
+   "desc": "다친 아군을 치료하는 병사입니다.",
+   "icon": "res://assets/icons/skill/lord/troop_priest.png",
+   "job": "healer",
+   "sprite_dir": "res://assets/sprites/characters/motion_drafts/healer_lune",
+   "hp": 0.7,
+   "atk": 0.5,
+   "matk": 1,
+   "def": 1,
+   "move": 110,
+   "range": 48,
+   "skills": []
+  }
+ ]
 }

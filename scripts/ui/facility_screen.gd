@@ -2,6 +2,7 @@ extends Control
 
 const I18n = preload("res://scripts/core/i18n.gd")
 const TopMenu = preload("res://scripts/ui/top_menu.gd")
+const PATIENT_CARD := preload("res://scripts/ui/patient_card.gd")
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
 const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "warehouse", "accounting", "workshop", "mine"]
 
@@ -688,10 +689,9 @@ func _build_infirmary() -> void:
 	var infirmary_title := tr("COMMON_HOSPITAL") if SceneRouter.hub_kind() == "castle" else tr("COMMON_INFIRMARY")
 	_content.add_child(UIStyle.label(infirmary_title, 20, UIStyle.GOLD_BRIGHT))
 	var unit_cost: int = GameState.heal_gold_cost() if GameState.has_method("heal_gold_cost") else int(GameState.balance.get("heal_gold_cost", 80))
-	_content.add_child(UIStyle.label(
-		tr("FACILITY_ONLY_INJURED_MEMBERS_ARE_SHOWN_TREATMEN") % unit_cost,
-		13, UIStyle.TEXT_DIM
-	))
+	var rule := UIStyle.label(tr("FACILITY_ONLY_INJURED_MEMBERS_ARE_SHOWN_TREATMEN") % unit_cost, 13, UIStyle.TEXT_DIM)
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(rule)
 	var injured: Array = GameState.list_injured_members() if GameState.has_method("list_injured_members") else []
 	if injured.is_empty():
 		_content.add_child(UIStyle.label(tr("FACILITY_NO_ONE_IS_INJURED"), 14, UIStyle.TEXT_DIM))
@@ -699,25 +699,23 @@ func _build_infirmary() -> void:
 	var total: int = injured.size() * unit_cost
 	var all_btn := Button.new()
 	all_btn.text = tr("FACILITY_HEAL_ALL_G") % [injured.size(), total]
-	all_btn.disabled = GameState.gold < total
 	UIStyle.apply_button(all_btn)
 	all_btn.pressed.connect(func():
 		GameState.heal_all_injured()
 	)
 	_content.add_child(all_btn)
 	_content.add_child(UIStyle.label(tr("FACILITY_ONE_BY_ONE"), 14, UIStyle.GOLD_BRIGHT))
+	var patients := HFlowContainer.new()
+	patients.name = "InfirmaryPatients"
+	patients.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	patients.add_theme_constant_override("h_separation", 8)
+	patients.add_theme_constant_override("v_separation", 8)
+	_content.add_child(patients)
 	for m in injured:
-		var mid := str(m.get("id", ""))
-		var job := UIStyle.job_name(str(m.get("job", "")))
-		var btn := Button.new()
-		btn.text = "%s  (%s)  ·  %d G" % I18n.a([str(m.get("name", mid)), job, unit_cost])
-		btn.disabled = GameState.gold < unit_cost
-		btn.focus_mode = Control.FOCUS_NONE
-		UIStyle.apply_button(btn)
-		btn.pressed.connect(func():
-			GameState.heal_member(mid)
-		)
-		_content.add_child(btn)
+		var card := PATIENT_CARD.new()
+		card.setup(m, unit_cost)
+		card.pressed.connect(GameState.heal_member.bind(str(m.get("id", ""))))
+		patients.add_child(card)
 
 
 func _build_accounting() -> void:

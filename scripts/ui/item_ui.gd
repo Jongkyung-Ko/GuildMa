@@ -370,6 +370,8 @@ static func stats_lines(item: Dictionary, enhance: int = 0) -> Array:
 		if str(item.get("category", "")) == "siege" and k == "atk":
 			label = I18n.t("ITEM_SIEGE_ATTACK")
 		lines.append("%s +%d%s" % I18n.a([label, shown, delta]))
+	if item.has("revive_hp_percent"):
+		lines.append(I18n.t("ITEM_REVIVES_ONE") % int(item.revive_hp_percent))
 	var party_buff := str(item.get("party_buff", ""))
 	if party_buff == "invuln":
 		lines.append(I18n.t("ITEM_PARTY_INVINCIBLE_FOR_S_ATTACK_2") % int(item.get("buff_sec", 10)))

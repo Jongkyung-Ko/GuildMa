@@ -19,7 +19,7 @@ const TRAY_RIGHT := 10.0
 const ICON_DIR := "res://assets/items/slots/" ## Made by tools/build_slot_icons.py.
 const HOLD_MSEC := 450
 const POTION_ORDER := [
-	"potion_hp_s", "potion_hp_m", "potion_hp_party",
+	"potion_hp_s", "potion_hp_m", "potion_hp_party", "potion_revive",
 	"potion_mp_s", "potion_mp_m", "potion_mp_party",
 	"elixir_str",
 	"party_invuln", "party_atk_x2", "party_def_x2",
@@ -560,6 +560,7 @@ func _is_usable(item: Dictionary) -> bool:
 	if item.is_empty() or _blocked_here(item):
 		return false
 	return float(item.get("heal", 0)) > 0.0 \
+		or int(item.get("revive_hp_percent", 0)) > 0 \
 		or float(item.get("heal_mp", 0)) > 0.0 \
 		or float(item.get("buff_atk", 0)) > 0.0 \
 		or str(item.get("party_buff", "")) != "" \

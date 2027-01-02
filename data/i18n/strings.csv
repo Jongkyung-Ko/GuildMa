@@ -51,6 +51,10 @@ COMBAT_CANT_SUMMON_RIGHT_NOW,지금은 소환할 수 없습니다,Can't summon r
 COMMON_NO_ALLY_NEEDS_HEALING,회복할 아군이 없습니다,No ally needs healing,没有需要恢复的友军
 COMMON_NO_ALLY_NEEDS_MANA,마나를 회복할 아군이 없습니다,No ally needs mana,没有需要恢复魔力的友军
 COMBAT_USED_ALL_ALLIES_HP,%s 사용 — 아군 전원 HP +%d,%s used — all allies HP +%d,使用 %s — 全体友军 HP +%d
+COMBAT_USED_REVIVE,%s 사용 — %s 일어남 (HP %d),%s used — %s is back up (HP %d),使用 %s — %s 重新站起 (HP %d)
+COMBAT_NO_ONE_IS_DOWN,쓰러진 아군이 없습니다,No ally is down,没有倒下的友军
+ITEM_REVIVES_ONE,빈사 1명 회복 · HP %d%%,Revives one member · HP %d%%,复苏一名濒死成员 · HP %d%%
+GAME_USED_ON_RECOVERED,%s 사용 — %s 회복,%s used — %s recovered,使用 %s — %s 已恢复
 COMBAT_USED_HP,%s 사용 — %s HP +%d,%s used — %s HP +%d,使用 %s — %s HP +%d
 COMBAT_USED_ALL_ALLIES_MP,%s 사용 — 아군 전원 MP +%d,%s used — all allies MP +%d,使用 %s — 全体友军 MP +%d
 COMBAT_USED_MP,%s 사용 — %s MP +%d,%s used — %s MP +%d,使用 %s — %s MP +%d
@@ -410,6 +414,7 @@ GAME_CLEAR_A_TIER_HUNTING_GROUND_FIRST,사냥터 %d티어 이상 클리어 필�
 GAME_DEFEAT_FIRST,%s 처치 후 도전 가능,Defeat %s first,击败 %s 后可挑战
 GAME_LEVELED_UP_LV,%s 레벨 업! (Lv.%d),%s leveled up! (Lv.%d),%s 升级！(Lv.%d)
 COMMON_PARTY_2,%d파티,Party %d,%d队
+GAME_EVERYONE_IS_INJURED,파티 전원이 쓰러져 있습니다. 의무실에서 치료하세요.,Everyone in the party is down. Treat them at the infirmary.,队伍全员濒死。请到医务室治疗。
 GAME_EMPTY_PARTY,빈 파티,Empty party,空队伍
 COMMON_TRAINING_2,훈련 중,Training,训练中
 COMMON_TRAINING_BUSY,훈련장 사용 중(%s),Training ground in use (%s),训练场使用中（%s）
@@ -666,10 +671,10 @@ FACILITY_MEMBERS_G,%s  %d명  ·  %d G,%s  ·  Members %d  ·  %d G,%s  %d人  �
 FACILITY_READY_TO_TRAIN,훈련 가능,Ready to train,可训练
 FACILITY_START_TRAINING,훈련 시작,Start Training,开始训练
 COMMON_INFIRMARY,의무실,Infirmary,医务室
-FACILITY_ONLY_INJURED_MEMBERS_ARE_SHOWN_TREATMEN,부상한 길드원만 표시됩니다. 1인 치료 %d G.,Only injured members are shown. Treatment is %d G each.,仅显示负伤的成员。每人治疗 %d G。
+FACILITY_ONLY_INJURED_MEMBERS_ARE_SHOWN_TREATMEN,부상한 길드원만 표시됩니다. 1인 치료 %d G. 골드가 모자라면 빚(마이너스 골드)으로 치료합니다. 빚이 있는 동안은 다른 데 골드를 쓸 수 없습니다.,Only injured members are shown. Treatment is %d G each. Short on gold? Treatment puts you in debt (negative gold). You cannot spend gold on anything else until it is paid off.,仅显示负伤的成员。每人治疗 %d G。金币不足时可欠款治疗（金币变为负数）。欠款期间金币不能用于其他用途。
 FACILITY_NO_ONE_IS_INJURED,현재 부상 길드원이 없습니다.,No one is injured.,目前没有负伤的成员。
 FACILITY_HEAL_ALL_G,전체 회복 (%d명 · %d G),Heal All (%d · %d G),全部恢复 (%d人 · %d G)
-FACILITY_ONE_BY_ONE,개별 치료,One by one,单独治疗
+FACILITY_ONE_BY_ONE,개별 치료 · 초상화를 누르세요,One by one · tap a portrait,单独治疗 · 点击头像
 FACILITY_TAX_CAN_ONLY_BE_SETTLED_AT,점령한 성의 회계소에서만 세금을 정리할 수 있습니다.,Tax can only be settled at the tax office of a captured castle.,只能在已占领城堡的会计所整理税金。
 FACILITY_TAXES_FROM_TOWNS_UNDER,%s 관할 마을 세금,Taxes from towns under %s,%s 所辖村庄税金
 FACILITY_EVERY_GAME_HOUR_TAX_BUILDS_UP,일정 시간(게임 1시간)마다 성 아래 3개 마을에서 세금이 쌓입니다. 수령하면 이번 정산 주기가 비워집니다.,"Every game hour, tax builds up in the 3 towns under the castle. Collecting it empties the current cycle.",每隔一定时间(游戏1小时)，城堡下属的3个村庄会累积税金。领取后本次结算周期清空。
@@ -1376,6 +1381,8 @@ LORD_TREE_NEXT,다음 단계,Next rank,下一级
 LORD_TREE_COST,최대 MP의 %d%% 소모 · 대기 %d초,Costs %d%% of max MP · Cooldown %ds,消耗最大MP的%d%% · 冷却 %d秒
 LORD_TREE_MARK,%d단계: %s,Rank %d: %s,%d级: %s
 LORD_TREE_ONE_SPEC,오라 특화는 하나만 고를 수 있습니다.,You can choose only one aura specialization.,光环专精只能选择一个。
+LORD_TREE_ONE_TROOP,왕실 병사는 한 종류만 고를 수 있습니다.,You can choose only one kind of royal soldier.,王室士兵只能选择一种。
+LORD_TREE_STAYS,기본 %d초 동안 싸웁니다.,Fights for %d seconds.,基本战斗 %d 秒。
 LORD_TREE_NEED_LEVEL,군주 레벨 %d 필요,Requires lord level %d,需要领主等级 %d
 LORD_TREE_NEED_RANK,%s %d단계 필요,Requires %s at rank %d,需要 %s %d级
 LORD_TREE_OTHERS_NEED_IT,다른 스킬의 조건이라 먼저 그 스킬을 내려야 합니다.,Another skill needs this one. Lower that skill first.,其他技能需要此技能，请先降低该技能。
@@ -1388,6 +1395,7 @@ SKILL_LORD_CHARGE,적 한 명에게 돌진해 그 적 최대 HP의 %s만큼 피�
 LORD_BAR_NOT_LEARNED,아직 배우지 않은 스킬입니다.,Not learned yet.,尚未学会的技能。
 LORD_BAR_NO_BATTLE,전투 중에만 쓸 수 있습니다.,Only usable in battle.,只能在战斗中使用。
 LORD_BAR_REVIVAL_SPENT,이번 전투의 부활을 이미 썼습니다.,The revival of this battle is already used.,本场战斗的复活已用完。
+LORD_BAR_LEGION_SPENT,이번 전투의 왕의 군단을 이미 불렀습니다.,The Royal Legion already came in this battle.,本场战斗已召唤过王之军团。
 LORD_BAR_LORD_STANDS,군주가 쓰러졌을 때 쓸 수 있습니다.,Usable when the lord falls.,领主倒下时才能使用。
 LORD_BAR_LORD_DOWN,군주가 쓰러져 쓸 수 없습니다.,The lord is down.,领主已倒下，无法使用。
 LORD_BAR_STUNNED,군주가 움직일 수 없습니다.,The lord cannot move.,领主无法行动。
@@ -1408,3 +1416,25 @@ LORD_BAR_NAME_5,함성,Shout,战吼
 LORD_BAR_NAME_6,노래,Song,战歌
 LORD_BAR_NAME_7,귀환,Return,归来
 LORD_BAR_NAME_8,최후,Last,最后
+LORD_BAR_NAME_9,소환,Summon,召唤
+LORD_BAR_NAME_10,군단,Legion,军团
+LORD_BAR_MORE,더보기,More,更多
+LORD_BAR_MORE_TIP,나머지 군주 스킬을 엽니다. 숫자 키 5~9와 0은 열지 않아도 쓸 수 있습니다.,Opens the other lord skills. Keys 5-9 and 0 work without opening it.,打开其他领主技能。数字键5~9和0无需打开即可使用。
+STATUS_TITLE,버프·디버프,Effects,增益·减益
+STATUS_OPEN,펼쳐서 걸린 효과 보기,Show active effects,展开查看效果
+STATUS_FOLD,접기,Hide,收起
+STATUS_PARTY,파티 전체,Whole party,全队
+STATUS_NONE,걸린 효과 없음,No active effects,没有效果
+STATUS_MORE,외 %d개,%d more,其他%d项
+STATUS_ALWAYS,상시,Lasting,持续
+STATUS_ATTACK,공격력,ATK,攻击力
+STATUS_DEFENSE,방어력,DEF,防御力
+STATUS_TAKEN,받는 피해,Damage taken,受到伤害
+STATUS_SHIELD,보호막,Barrier,护盾
+STATUS_INVULNERABLE,무적,Invincible,无敌
+STATUS_MOVE,이동 속도,Move speed,移动速度
+STATUS_ASPD,공격 속도,Attack speed,攻击速度
+STATUS_SLOW_IMMUNE,둔화 면역,Slow immune,免疫减速
+STATUS_REGEN,지속 회복,Regeneration,持续恢复
+STATUS_DOT,지속 피해,Damage over time,持续伤害
+STATUS_STUN,기절,Stunned,昏迷

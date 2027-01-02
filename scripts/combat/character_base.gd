@@ -2231,6 +2231,16 @@ func receive_heal(amount: float, _healer: CombatCharacter = null) -> void:
 			_flash_t = 0.14
 
 
+## A trickle of HP without a number or a flash.
+func recover_quietly(amount: float) -> void:
+	if is_dead or amount <= 0.0 or hp >= hp_max:
+		return
+	hp = minf(hp_max, hp + amount)
+	if _hp_bar:
+		_hp_bar.value = hp
+	hp_changed.emit(hp, hp_max)
+
+
 func receive_mp(amount: float) -> void:
 	if is_dead or mp_max <= 0.0:
 		return

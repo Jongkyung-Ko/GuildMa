@@ -8,11 +8,14 @@ extends Node
 ## reach (a siege: those at its gate), lord_mates(side)
 ## for the member data behind the average, lord_fallen(side), lord_revive(side, entry, frac),
 ## lord_lost(side), lord_is_boss(foe), lord_can_strike(lord, foe, from_afar)
-## and lord_step(lord, point).
+## lord_step(lord, point), lord_heal_mult, lord_summon(side, data, index) for a royal soldier and
+## lord_dismiss(who) when its time is up.
 
 const LordSkills = preload("res://scripts/core/lord_skills.gd")
 const Calc = preload("res://scripts/combat/member_stat_calculator.gd")
 const LordFx = preload("res://scripts/combat/lord_fx.gd")
+const SkillCatalog = preload("res://scripts/combat/skill_catalog.gd")
+const RoyalRing = preload("res://scripts/combat/royal_ring.gd")
 
 const COMMAND := "SK_LRD_001"
 const GUARD := "SK_LRD_002"
@@ -23,11 +26,19 @@ const SHOUT := "SK_LRD_012"
 const SONG := "SK_LRD_013"
 const RETURN := "SK_LRD_014"
 const LAST := "SK_LRD_015"
+const SPRING := "SK_LRD_016"
+const BREATH := "SK_LRD_017"
+const REST := "SK_LRD_018"
+const CALL := "SK_LRD_019"
+const DRILL := "SK_LRD_020"
+const RESERVE := "SK_LRD_021"
+const LEGION := "SK_LRD_022"
 ## Order of the buttons and of the number keys.
-const BAR := [COMMAND, GUARD, CHARGE, BOLT, SHOUT, SONG, RETURN, LAST]
+const BAR := [COMMAND, GUARD, CHARGE, BOLT, SHOUT, SONG, RETURN, LAST, CALL, LEGION]
 ## Cast pictures exist for the three core skills; the others borrow one.
 const CAST_LOOK := {
 	COMMAND: COMMAND, GUARD: GUARD, CHARGE: CHARGE, BOLT: COMMAND, SHOUT: COMMAND, SONG: GUARD, RETURN: GUARD, LAST: COMMAND,
+	CALL: COMMAND, LEGION: COMMAND,
 }
 
 signal used(skill_id: String)
@@ -38,11 +49,14 @@ var build: Dictionary = {}
 var level := 1
 var is_player := true
 var revival_spent := false
+var legion_spent := false
 var command_left := 0.0 ## Seconds of "커맨드 중".
 var last_left := 0.0 ## Seconds the last command may still be given.
 
 var _cds: Dictionary = {}
 var _regen: Array = [] ## [{who, left, acc}]
+var _royals: Array = [] ## Soldiers on the field: [{who, left, from}]
+var _flow_t := 0.0
 var _aura: Dictionary = {}
 var _weaken: Dictionary = {}
 var _average: Dictionary = {}
@@ -78,6 +92,8 @@ func begin() -> void:
 ## The next hunt room, dungeon floor or mission section is a battle of its own.
 func new_battle() -> void:
 	revival_spent = false
+	legion_spent = false
+	_dismiss("")
 	command_left = 0.0
 	last_left = 0.0
 	_fell = false
@@ -178,6 +194,8 @@ func blocked(id: String) -> String:
 	if id == RETURN or id == LAST:
 		if revival_spent:
 			return "LORD_BAR_REVIVAL_SPENT"
+	if id == LEGION and legion_spent:
+		return "LORD_BAR_LEGION_SPENT"
 	if id == LAST:
 		_watch_lord()
 		return "" if last_left > 0.0 else "LORD_BAR_LORD_STANDS"
@@ -253,6 +271,10 @@ func fire(id: String, at = null) -> String:
 			_return()
 		LAST:
 			_last()
+		CALL:
+			_call()
+		LEGION:
+			_legion()
 	if id != LAST:
 		who.mp = maxf(0.0, who.mp - mp_cost(id))
 		if id != CHARGE: ## The charge sets its own: a kill can halve it.
@@ -444,6 +466,114 @@ func _last() -> void:
 			_welcome(mate, false)
 
 
+# --- Royal soldiers ---
+
+func _call() -> void:
+	_dismiss(CALL)
+	var share := LordSkills.effect(build, CALL) / 100.0
+	var sec := LordSkills.battle_rule("call_sec") + LordSkills.effect(build, DRILL)
+	var pick := str(build.get("troop", ""))
+	_summon(pick, share, sec, CALL)
+	if LordSkills.rank(build, RESERVE) > 0:
+		_summon(pick, share * LordSkills.effect(build, RESERVE) / 100.0, sec, CALL)
+
+
+func _legion() -> void:
+	legion_spent = true
+	var share := LordSkills.effect(build, LEGION) / 100.0
+	for row in LordSkills.choice_of(CALL).rows:
+		_summon(str(row.id), share, LordSkills.battle_rule("legion_sec"), LEGION)
+
+
+## A soldier is a share of the lord before buffs. The auras reach it like everyone else.
+func _summon(pick: String, share: float, sec: float, from: String) -> void:
+	var row := LordSkills.choice_row(CALL, pick)
+	var who = lord()
+	if row.is_empty() or who == null:
+		return
+	var id := "royal_%s" % pick
+	var data := {
+		"id": id, "summon_item_id": id, "summon_kind": id, "name": str(row.name),
+		"job": str(row.job), "sub_job": "", "sprite_dir": str(row.sprite_dir),
+		"hp": maxf(1.0, who.hp_max * share * float(row.hp)), "mp": who.mp_max,
+		"atk": who._base_atk * share * float(row.atk), "matk": who._base_matk * share * float(row.matk),
+		"def": who._base_def * share * float(row.def), "mdef": who._base_mdef * share * float(row.def),
+		"move": float(row.move), "attack_range": float(row.range), "summon_sec": -1.0, ## This node keeps the time.
+	}
+	var mate = host.lord_summon(side, data, _royals.size())
+	if mate == null:
+		return
+	mate._skill_ids = row.skills.duplicate()
+	_mark_royal(mate)
+	_royals.append({"who": mate, "left": sec, "from": from})
+	mate.show_skill_target("defense_up")
+
+
+## Soldiers borrow member art, so a ring tells them apart. Only a siege also shows names.
+func _mark_royal(mate) -> void:
+	var ring := RoyalRing.new()
+	if side != "atk":
+		ring.color = Color(1.0, 0.38, 0.32)
+	mate.add_child(ring)
+	mate.died.connect(func(_who): ring.hide())
+	if mate.get("died_ring") != null: ## The party ring of a guild war.
+		mate.died_ring.visible = false
+	elif side == "atk" and "siege_side" in mate and mate._name_label != null:
+		mate._name_label.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
+
+
+## Sends the soldiers of one skill home, or all of them with "".
+func _dismiss(from: String) -> void:
+	var kept: Array = []
+	for row in _royals:
+		if from != "" and str(row.from) != from:
+			kept.append(row)
+		elif is_instance_valid(row.who) and not row.who.is_dead:
+			host.lord_dismiss(row.who)
+	_royals = kept
+
+
+func _tick_royals(dt: float) -> void:
+	var kept: Array = []
+	for row in _royals:
+		if not is_instance_valid(row.who) or row.who.is_dead:
+			continue
+		row.left -= dt
+		if row.left > 0.0:
+			kept.append(row)
+		else:
+			host.lord_dismiss(row.who)
+	_royals = kept
+
+
+# --- Recovery auras ---
+
+## Once a second, for the members the lord's auras reach.
+func _tick_flow(dt: float) -> void:
+	_flow_t += dt
+	if _flow_t < 1.0:
+		return
+	_flow_t -= 1.0
+	var hp_share: float = LordSkills.effect(build, BREATH) / 100.0 * host.lord_heal_mult()
+	var mp_share := LordSkills.effect(build, SPRING) / 100.0
+	if (hp_share <= 0.0 and mp_share <= 0.0) or not lord_up():
+		return
+	for ally in host.lord_reach(side):
+		if ally.is_summon:
+			continue
+		if hp_share > 0.0:
+			ally.recover_quietly(ally.hp_max * hp_share)
+		if mp_share > 0.0:
+			ally.receive_mp(ally.mp_max * mp_share)
+
+
+## Share of max MP the party gets back when a battle ends.
+func rest_frac() -> float:
+	if LordSkills.rank(build, REST) > 0 and lord_up():
+		return LordSkills.effect(build, REST) / 100.0
+	return SkillCatalog.mp_restore_frac()
+
+
 func _welcome(who, safe: bool) -> void:
 	_watch_troop()
 	who.show_skill_target("heal")
@@ -457,6 +587,13 @@ func _welcome(who, safe: bool) -> void:
 func holds_defeat() -> bool:
 	_watch_lord()
 	return last_left > 0.0
+
+
+## A revival potion got the lord up without a lord skill.
+func lord_is_back() -> void:
+	last_left = 0.0
+	_fell = false
+	_gave_up = false
 
 
 func _watch_lord() -> void:
@@ -485,6 +622,8 @@ func _physics_process(delta: float) -> void:
 	for id in _cds:
 		_cds[id] = maxf(0.0, float(_cds[id]) - dt)
 	_tick_regen(dt)
+	_tick_royals(dt)
+	_tick_flow(dt)
 	_scan -= dt
 	if _scan <= 0.0:
 		_scan = 0.2
@@ -530,6 +669,8 @@ func decide() -> bool:
 	var health := now / full if full > 0.0 else 1.0
 	if host.lord_fallen(side).size() >= int(LordSkills.ai_rule("return_fallen")) and fire(RETURN) == "":
 		return true
+	if health <= LordSkills.ai_rule("legion_hp") and fire(LEGION) == "":
+		return true
 	if health <= LordSkills.ai_rule("shout_hp") and fire(SHOUT) == "":
 		return true
 	if health <= LordSkills.ai_rule("song_hp") and fire(SONG) == "":
@@ -541,6 +682,8 @@ func decide() -> bool:
 		if _foes_near(spot).size() >= int(LordSkills.ai_rule("bolt_foes")) and fire(BOLT, spot) == "":
 			return true
 	if _in_contact(reach):
+		if fire(CALL) == "":
+			return true
 		if fire(COMMAND) == "":
 			return true
 		return fire(CHARGE) == ""
