@@ -888,6 +888,26 @@ func _spawn_bomb_burst(pos: Vector2) -> void:
 		audio.play_bomb_burst()
 
 
+func _summon_anchor() -> Vector2:
+	for a in _allies:
+		if a != null and is_instance_valid(a) and not bool(a.get("is_summon")):
+			return a.global_position
+	return Vector2(420, 420)
+
+
+func _add_summon(data: Dictionary, at: Vector2) -> Node:
+	var actor: Node = ALLY_SCRIPT.new()
+	actor.name = "Summon_%s" % str(data.get("id", "unit"))
+	_ally_root.add_child(actor)
+	actor.bind_manager(self)
+	actor.setup_summon(data, balance)
+	actor.global_position = CombatFieldBounds.clamp_point(at, actor)
+	actor.died.connect(_on_combatant_died)
+	actor.hp_changed.connect(func(_c, _m): _ui.refresh())
+	_allies.append(actor)
+	return actor
+
+
 func _spawn_item_summon(item: Dictionary) -> void:
 	var factor := _party_level_factor()
 	var data := {
@@ -912,21 +932,7 @@ func _spawn_item_summon(item: Dictionary) -> void:
 	}
 	if float(item.get("summon_sec", 0)) <= 0.0:
 		data["summon_sec"] = -1.0
-	var actor: Node = ALLY_SCRIPT.new()
-	actor.name = "Summon_%s" % str(item.get("id", "unit"))
-	_ally_root.add_child(actor)
-	actor.bind_manager(self)
-	actor.setup_summon(data, balance)
-	var anchor := Vector2(420, 420)
-	for a in _allies:
-		if a != null and is_instance_valid(a) and not bool(a.get("is_summon")):
-			anchor = a.global_position
-			break
-	var slot := _allies.size()
-	actor.global_position = CombatFieldBounds.clamp_point(anchor + Vector2(36.0 + float(slot % 3) * 28.0, -24.0 - float(slot % 2) * 20.0), actor)
-	actor.died.connect(_on_combatant_died)
-	actor.hp_changed.connect(func(_c, _m): _ui.refresh())
-	_allies.append(actor)
+	_add_summon(data, _summon_anchor() + Vector2(36.0 + float(_allies.size() % 3) * 28.0, -24.0 - float(_allies.size() % 2) * 20.0))
 	var hold := float(data.get("summon_sec", -1.0))
 	if hold > 0.0:
 		log_combat(tr("COMBAT_SUMMONED_LASTS_S") % I18n.a([str(item.get("name", "")), hold]))
@@ -1637,6 +1643,23 @@ func lord_is_boss(foe) -> bool:
 
 func lord_can_strike(_lord, _foe, _from_afar: bool) -> bool:
 	return true
+
+
+func lord_heal_mult() -> float:
+	return 1.0
+
+
+## Royal soldiers step out beside the lord, toward the front.
+func lord_summon(side: String, data: Dictionary, index: int):
+	var who = lord_actor(side)
+	if who == null or _ally_root == null:
+		return null
+	return _add_summon(data, who.global_position + Vector2(46.0 + 10.0 * float(index % 2), (float(index % 3) - 1.0) * 44.0))
+
+
+func lord_dismiss(who) -> void:
+	log_combat(tr("COMBAT_S_SUMMON_TIME_IS_OVER") % I18n.a(str(who.display_name)))
+	_release_summon(who)
 
 
 func lord_step(lord, point: Vector2) -> void:
@@ -2422,6 +2445,7 @@ func _settle_party_mp() -> void:
 	## Each finished battle returns a fraction of max MP. Cooldowns reset with the next fight.
 	if GameState == null:
 		return
+	var share: float = lord_command.rest_frac() if lord_command != null else SkillCatalog.mp_restore_frac()
 	for a in _allies:
 		if a == null or not is_instance_valid(a):
 			continue
@@ -2429,11 +2453,11 @@ func _settle_party_mp() -> void:
 			continue
 		if bool(a.get("is_summon")):
 			continue
-		var restored: float = GameState.restore_mp_after_battle(str(a.member_id), float(a.mp), float(a.mp_max))
+		var restored: float = GameState.restore_mp_after_battle(str(a.member_id), float(a.mp), float(a.mp_max), share)
 		a.mp = restored
 		if a.has_method("clear_skill_cooldowns"):
 			a.clear_skill_cooldowns()
-	log_combat(tr("COMBAT_MANA_RESTORED_OF_MAX_MP") % int(round(SkillCatalog.mp_restore_frac() * 100.0)))
+	log_combat(tr("COMBAT_MANA_RESTORED_OF_MAX_MP") % int(round(share * 100.0)))
 
 
 func _party_progress_snapshot() -> Dictionary:

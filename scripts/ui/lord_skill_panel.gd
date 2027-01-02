@@ -23,8 +23,11 @@ const TINT := {
 	"command": Color(1.0, 0.75, 0.35),
 	"ultimate": Color(0.79, 0.61, 1.0),
 	"attack": Color(1.0, 0.48, 0.42),
+	"recovery": Color(0.45, 0.86, 0.58),
+	"summon": Color(0.76, 0.82, 0.92),
 }
 const LOCKED_SHADER := preload("res://shaders/icon_locked.gdshader")
+const PAGE_NAMES := ["Lv.1–60", "Lv.70–100"]
 const MAP_COLUMNS := 6.6  ## Columns run 0 … 5.6, with half a column of margin on both sides.
 const HEAD_H := 30.0
 const LEVEL_W := 52.0
@@ -33,11 +36,13 @@ var _level := 1
 var _saved: Dictionary = {}
 var _draft: Dictionary = {}
 var _picked := "SK_LRD_001"
-var _picked_spec := "balanced"
+var _picks := {"spec": "balanced", "troop": "guard"}  ## Last looked-at row of each choice.
+var _page := 0
+var _tabs: Array = []
 var _phone := false
 var _shell_lock := Vector2.ZERO
 var _map: Control
-var _nodes: Dictionary = {}  ## key → Button. Specialization keys are "spec:<id>".
+var _nodes: Dictionary = {}  ## key → Button. Rows of a choice are "spec:<id>" and "troop:<id>".
 var _detail: VBoxContainer
 var _steps: HBoxContainer
 var _locked_mat: ShaderMaterial
@@ -153,6 +158,12 @@ func _header() -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	head.add_child(_lbl(tr("LORD_TREE_TITLE"), 18, UIStyle.GOLD_BRIGHT))
+	_tabs.clear()
+	for i in PAGE_NAMES.size():
+		var tab := _btn(PAGE_NAMES[i], "LordSkillPage%d" % (i + 1), _show_page.bind(i))
+		tab.toggle_mode = true
+		_tabs.append(tab)
+		head.add_child(tab)
 	_points = _lbl("", 14, INK)
 	_points.name = "LordSkillPoints"
 	_points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -184,11 +195,12 @@ func _build_map() -> void:
 		mark.add_theme_stylebox_override("normal", _plate(Color(0.14, 0.17, 0.27), Color.TRANSPARENT, 5))
 		_map.add_child(mark)
 	for s in LordSkills.skills():
-		if str(s.id) != LordSkills.spec_skill():
+		if LordSkills.choice_of(str(s.id)).is_empty():
 			_add_node(str(s.id), str(s.name), str(s.icon), float(s.x), float(s.y), str(s.branch))
-	var spec := LordSkills.skill(LordSkills.spec_skill())
-	for row in LordSkills.specs():
-		_add_node("spec:%s" % row.id, str(row.name), str(row.icon), float(row.x), float(spec.y), str(spec.branch))
+	for c in LordSkills.choices():
+		var s := LordSkills.skill(str(c.skill))
+		for row in c.rows:
+			_add_node("%s:%s" % [c.key, row.id], str(row.name), str(row.icon), float(row.x), float(s.y), str(s.branch))
 
 
 func _add_node(key: String, title: String, icon: String, x: float, y: float, branch: String) -> void:
@@ -235,9 +247,22 @@ func _add_node(key: String, title: String, icon: String, x: float, y: float, bra
 	_nodes[key] = b
 
 
+func _show_page(page: int) -> void:
+	_page = page
+	_sync()
+
+
+func _page_rows() -> int:
+	return int(LordSkills.data().get("page_rows", 6))
+
+
+## Row 0 is the first row of the open page.
+func _on_page(row: float) -> bool:
+	return int(row) / _page_rows() == _page
+
+
 func _row_h() -> float:
-	var rows: int = LordSkills.data().get("row_levels", []).size()
-	return (_map.size.y - HEAD_H) / float(maxi(rows, 1))
+	return (_map.size.y - HEAD_H) / float(_page_rows())
 
 
 func _orb() -> float:
@@ -246,7 +271,7 @@ func _orb() -> float:
 
 func _center(at: Vector2) -> Vector2:
 	var step := (_map.size.x - LEVEL_W) / MAP_COLUMNS
-	return Vector2(LEVEL_W + (at.x + 0.5) * step, HEAD_H + at.y * _row_h() + 4.0 + _orb() * 0.5)
+	return Vector2(LEVEL_W + (at.x + 0.5) * step, HEAD_H + (at.y - float(_page * _page_rows())) * _row_h() + 4.0 + _orb() * 0.5)
 
 
 func _place_nodes() -> void:
@@ -254,6 +279,10 @@ func _place_nodes() -> void:
 	var step := (_map.size.x - LEVEL_W) / MAP_COLUMNS
 	for key in _nodes:
 		var b: Button = _nodes[key]
+		b.visible = _on_page(b.get_meta("at").y)
+		(b.get_meta("caption") as Label).visible = b.visible
+		if not b.visible:
+			continue
 		var c := _center(b.get_meta("at"))
 		b.size = Vector2(orb, orb)
 		b.position = c - b.size * 0.5
@@ -270,19 +299,21 @@ func _place_nodes() -> void:
 			px -= 1
 			caption.add_theme_font_size_override("font_size", px)
 		caption.size = Vector2(step * 1.04, 20)
-		caption.position = Vector2(c.x - caption.size.x * 0.5, c.y + orb * 0.5 + 1.0)
+		caption.position = Vector2(c.x - caption.size.x * 0.5, c.y + orb * 0.5 - 0.5)
 	for child in _map.get_children():
 		if child.has_meta("row"):
+			child.visible = _on_page(float(child.get_meta("row")))
 			child.size = child.get_minimum_size()
 			child.position = Vector2(10, _center(Vector2(0, float(child.get_meta("row")))).y - child.size.y * 0.5)
 		elif child.has_meta("branch") and child is Label:
 			var branch: Dictionary = child.get_meta("branch")
+			child.visible = _on_page(float(branch.y))
 			var left := _center(Vector2(float(branch.x0), 0)).x - step * 0.5
 			var right := _center(Vector2(float(branch.x1), 0)).x + step * 0.5
 			child.size = Vector2(right - left, 22)
 			child.position = Vector2(left, 2.0)
 			## A branch that starts lower in a shared column is named in the gap above its row.
-			if float(branch.y) > 0.0:
+			if int(branch.y) % _page_rows() > 0:
 				child.position.y = _center(Vector2(0, float(branch.y) - 1.0)).y - 12.0
 	_map.queue_redraw()
 
@@ -290,48 +321,59 @@ func _place_nodes() -> void:
 func _draw_map() -> void:
 	_map.draw_style_box(_plate(MAP_FILL, Color(UIStyle.GOLD, 0.8), 8), Rect2(Vector2.ZERO, _map.size))
 	_strokes.clear()
-	var rows: Array = LordSkills.data().get("row_levels", [])
-	for i in rows.size() - 1:
+	for i in _page_rows() - 1:
 		var y := HEAD_H + float(i + 1) * _row_h()
 		_pixel_line(Vector2(12, y), Vector2(_map.size.x - 12.0, y), RULE, 1)
 	## A short rule on both sides of each branch name.
 	for child in _map.get_children():
-		if child.has_meta("branch") and child is Label:
+		if child.has_meta("branch") and child is Label and child.visible:
 			var tint: Color = TINT.get(str(child.get_meta("branch").id), UIStyle.GOLD)
 			var half: float = child.get_minimum_size().x * 0.5 + 7.0
 			var mid: Vector2 = child.position + child.size * 0.5
 			## A name between two connectors keeps its rules off them.
 			var room: float = child.size.x * 0.5 - 6.0
-			if float(child.get_meta("branch").y) > 0.0:
+			if int(child.get_meta("branch").y) % _page_rows() > 0:
 				room -= (_map.size.x - LEVEL_W) / MAP_COLUMNS * 0.5
 			var end := minf(half + 20.0, room)
 			if end < half + 4.0:
 				continue
 			for way in [-1.0, 1.0]:
 				_map.draw_line(mid + Vector2(half * way, 0), mid + Vector2(end * way, 0), Color(tint, 0.5), 1.0)
-	var spec_id := LordSkills.spec_skill()
-	var spec_y := float(LordSkills.skill(spec_id).y)
-	var has_aura := LordSkills.lock_of(_draft, spec_id, 9999).is_empty()
-	## Trunk: 깃발 and 결속 meet in the middle and lead down to the specialization.
-	var spec := str(_draft.get("spec", ""))
-	_line([Vector2(0, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_004") > 0)
-	_line([Vector2(2, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_005") > 0)
-	_line([Vector2(1, 0), Vector2(1, spec_y)], has_aura)
-	_line([Vector2(0, spec_y), Vector2(1, spec_y)], spec == "balanced")
-	_line([Vector2(2, spec_y), Vector2(1, spec_y)], spec == "defense")
+	if _page == 0:
+		## Trunk: 깃발 and 결속 meet in the middle and lead down to the specialization.
+		var spec_y := float(LordSkills.skill(LordSkills.spec_skill()).y)
+		_line([Vector2(0, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_004") > 0)
+		_line([Vector2(2, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_005") > 0)
+		_line([Vector2(1, 0), Vector2(1, spec_y)], LordSkills.lock_of(_draft, LordSkills.spec_skill(), 9999).is_empty())
+	## The three rows of a choice hang on the middle one.
+	for c in LordSkills.choices():
+		var at := _spot_of(str(c.skill))
+		if str(c.key) == "troop" and _on_page(at.y):
+			for row in c.rows:
+				_hang(Vector2(float(row.x), at.y), at.x, str(_draft.get(c.key, "")) == str(row.id))
+		elif _on_page(at.y):
+			for row in [c.rows[0], c.rows[2]]:
+				_line([Vector2(float(row.x), at.y), at], str(_draft.get(c.key, "")) == str(row.id))
 	for s in LordSkills.skills():
-		if str(s.id) == spec_id:
+		if str(s.id) == LordSkills.spec_skill() or not _on_page(float(s.y)):
 			continue
 		for need in s.requires:
 			## "Any aura" is told in the detail text; four more lines would only tangle the map.
 			if need.any.size() > 2:
 				continue
 			for from_id in need.any:
-				var on: bool = LordSkills.rank(_draft, str(from_id)) >= int(need.rank)
-				var from := Vector2(1, spec_y) if str(from_id) == spec_id else Vector2(float(LordSkills.skill(str(from_id)).x), float(LordSkills.skill(str(from_id)).y))
-				_elbow(from, Vector2(float(s.x), float(s.y)), on)
+				var from := _spot_of(str(from_id))
+				if _on_page(from.y): ## A skill on the other page is named in the detail text.
+					_elbow(from, _spot_of(str(s.id)), LordSkills.rank(_draft, str(from_id)) >= int(need.rank))
 	for path in _strokes:
 		_trace(path, LINE_ON)
+
+
+## Map place of a skill. A choice stands at its middle row.
+func _spot_of(id: String) -> Vector2:
+	var s := LordSkills.skill(id)
+	var c := LordSkills.choice_of(id)
+	return Vector2(float(s.x) if c.is_empty() else float(c.rows[1].x), float(s.y))
 
 
 func _line(points: Array, on: bool) -> void:
@@ -345,10 +387,24 @@ func _line(points: Array, on: bool) -> void:
 func _elbow(from: Vector2, to: Vector2, on: bool) -> void:
 	var a := _center(from)
 	var b := _center(to)
-	a.y += _orb() * 0.5 + 19.0
+	a.y += _orb() * 0.5 + 21.0
+	if from == _spot_of(LordSkills.troop_skill()): ## Starts at the line that joins the three soldiers.
+		a.y = _join_y(from)
 	b.y -= _orb() * 0.5
 	var mid := b.y - 7.0 ## Clear of the rule between two rows.
 	_stroke(PackedVector2Array([a, Vector2(a.x, mid), Vector2(b.x, mid), b]), on)
+
+
+## Height of the line under a row, where its captions end and the next row has not begun.
+func _join_y(at: Vector2) -> float:
+	return _center(at + Vector2(0, 1)).y - _orb() * 0.5 - 7.0
+
+
+## From one of three soldiers down to the line they share.
+func _hang(from: Vector2, to_x: float, on: bool) -> void:
+	var a := _center(from)
+	var y := _join_y(from)
+	_stroke(PackedVector2Array([Vector2(a.x, a.y + _orb() * 0.5 + 21.0), Vector2(a.x, y), Vector2(_center(Vector2(to_x, from.y)).x, y)]), on)
 
 
 func _stroke(path: PackedVector2Array, on: bool) -> void:
@@ -382,16 +438,23 @@ func _pixel_line(a: Vector2, b: Vector2, color: Color, thick: int) -> void:
 # ---- state ----
 
 func _pick(key: String) -> void:
-	if key.begins_with("spec:"):
-		_picked = LordSkills.spec_skill()
-		_picked_spec = key.trim_prefix("spec:")
-	else:
-		_picked = key
+	_picked = _skill_of(key)
+	if key.contains(":"):
+		_picks[key.get_slice(":", 0)] = key.get_slice(":", 1)
 	_sync()
 
 
+## Node key → skill id. "spec:attack" belongs to the specialization.
+func _skill_of(key: String) -> String:
+	for c in LordSkills.choices():
+		if key.begins_with(str(c.key) + ":"):
+			return str(c.skill)
+	return key
+
+
 func _picked_key() -> String:
-	return "spec:%s" % _picked_spec if _picked == LordSkills.spec_skill() else _picked
+	var c := LordSkills.choice_of(_picked)
+	return _picked if c.is_empty() else "%s:%s" % [c.key, _picks[c.key]]
 
 
 func _is_dirty() -> bool:
@@ -407,6 +470,8 @@ func _sync() -> void:
 	_undo_b.disabled = not _is_dirty()
 	_save_b.disabled = not _is_dirty()
 	_reset_b.disabled = LordSkills.spent(_saved) == 0
+	for i in _tabs.size():
+		_tabs[i].set_pressed_no_signal(i == _page)
 	for key in _nodes:
 		_sync_node(key)
 	_place_nodes()
@@ -415,14 +480,13 @@ func _sync() -> void:
 
 func _sync_node(key: String) -> void:
 	var b: Button = _nodes[key]
-	var is_spec: bool = key.begins_with("spec:")
-	var id: String = LordSkills.spec_skill() if is_spec else key
+	var id := _skill_of(key)
+	var c := LordSkills.choice_of(id)
 	var s := LordSkills.skill(id)
 	var r := LordSkills.rank(_draft, id)
-	var chosen := str(_draft.get("spec", ""))
 	var open := LordSkills.lock_of(_draft, id, _level).is_empty()
-	if is_spec and chosen != key.trim_prefix("spec:"):
-		open = open and chosen == ""
+	if not c.is_empty() and str(_draft.get(c.key, "")) != key.get_slice(":", 1):
+		open = open and str(_draft.get(c.key, "")) == ""
 		r = 0
 	var active: bool = r > 0
 	var picked: bool = key == _picked_key()
@@ -473,29 +537,34 @@ func _fill_detail() -> void:
 			box.remove_child(c)
 			c.queue_free()
 	var s := LordSkills.skill(_picked)
+	var c := LordSkills.choice_of(_picked)
 	var is_spec := _picked == LordSkills.spec_skill()
-	var chosen := str(_draft.get("spec", ""))
+	var pick := str(_picks.get(c.get("key", ""), ""))
+	var row := LordSkills.choice_row(_picked, pick)
+	var chosen := str(_draft.get(c.get("key", ""), ""))
 	var r := LordSkills.rank(_draft, _picked)
-	if is_spec and chosen != _picked_spec:
+	if not c.is_empty() and chosen != pick:
 		r = 0
 	var top := int(s.max)
-	var title := str(LordSkills.spec_row(_picked_spec).name) if is_spec else str(s.name)
-	var icon := str(LordSkills.spec_row(_picked_spec).icon) if is_spec else str(s.icon)
+	var title := str(row.get("name", s.name))
+	var icon := str(row.get("icon", s.icon))
 	_detail.add_child(_title_row(tr(title), icon, str(s.branch)))
 	_detail.add_child(_rank_bar(r, top))
 	_detail.add_child(_lbl(tr("LORD_TREE_RANK") % [r, top], 14, INK_DIM))
-	_detail.add_child(_wrapped(tr(str(s.desc)), 14, INK))
-	var effects: Array = LordSkills.spec_effects(_picked_spec) if is_spec else s.effects
+	_detail.add_child(_wrapped(tr(str(row.get("desc", s.desc))), 14, INK))
+	var effects: Array = LordSkills.spec_effects(pick) if is_spec else (s.effects if c.is_empty() else LordSkills.troop_effects(pick))
 	var has_now: bool = r > 0 or bool(s.basic)
 	_detail.add_child(_values(effects, r, top, has_now))
 	if float(s.cooldown) > 0.0:
 		_detail.add_child(_wrapped(tr("LORD_TREE_COST") % [int(s.mp_pct), int(s.cooldown)], 13, INK_DIM))
+	if _picked == LordSkills.troop_skill():
+		_detail.add_child(_wrapped(tr("LORD_TREE_STAYS") % int(LordSkills.battle_rule("call_sec")), 13, INK_DIM))
 	for at in s.marks:
 		var reached := r >= int(at)
 		_detail.add_child(_wrapped(tr("LORD_TREE_MARK") % [int(at), tr(str(s.marks[at]))], 13, UIStyle.OK if reached else INK_DIM))
 	if str(s.note) != "":
 		_detail.add_child(_wrapped(tr(str(s.note)), 13, UIStyle.GOLD))
-	var why := _blocked_text(is_spec, chosen)
+	var why := _blocked_text(c, chosen)
 	if why != "":
 		var lock := _wrapped(why, 14, UIStyle.DANGER)
 		lock.name = "LordSkillLock"
@@ -512,9 +581,9 @@ func _fill_detail() -> void:
 		_steps.add_child(b)
 
 
-func _blocked_text(is_spec: bool, chosen: String) -> String:
-	if is_spec and chosen != "" and chosen != _picked_spec:
-		return tr("LORD_TREE_ONE_SPEC")
+func _blocked_text(c: Dictionary, chosen: String) -> String:
+	if not c.is_empty() and chosen != "" and chosen != str(_picks[c.key]):
+		return tr("LORD_TREE_ONE_SPEC" if str(c.key) == "spec" else "LORD_TREE_ONE_TROOP")
 	var lock := LordSkills.lock_of(_draft, _picked, _level)
 	if lock.has("level"):
 		return tr("LORD_TREE_NEED_LEVEL") % int(lock.level)
@@ -622,7 +691,7 @@ func _step(delta: int) -> void:
 			_draft = less
 	else:
 		for _i in delta:
-			_draft = LordSkills.with_rank(_draft, _picked, 1, _level, _picked_spec)
+			_draft = LordSkills.with_rank(_draft, _picked, 1, _level, str(_picks.get(LordSkills.choice_of(_picked).get("key", ""), "")))
 	_sync()
 
 

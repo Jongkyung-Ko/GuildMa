@@ -2846,3 +2846,37 @@ MP를 꽤 회복한다.,MP를 꽤 회복한다.,Restores a good amount of MP.,�
 부활은 최후의 명령과 합쳐 전투당 1회입니다.,부활은 최후의 명령과 합쳐 전투당 1회입니다.,Shares one revival per battle with Last Command.,与最后的命令共用每场战斗1次的复活机会。
 부활은 용사의 귀환과 합쳐 전투당 1회입니다.,부활은 용사의 귀환과 합쳐 전투당 1회입니다.,Shares one revival per battle with Hero's Return.,与勇者归来共用每场战斗1次的复活机会。
 보스에게는 통하지 않습니다.,보스에게는 통하지 않습니다.,Has no effect on bosses.,对首领无效。
+자동 회복,자동 회복,Recovery,自动恢复
+마나의 샘,마나의 샘,Mana Spring,魔力之泉
+생명의 숨결,생명의 숨결,Breath of Life,生命气息
+승전의 여운,승전의 여운,Afterglow of Victory,胜利余韵
+왕실 소환,왕실 소환,Royal Summons,王室召唤
+소환 숙련,소환 숙련,Summoning Mastery,召唤熟练
+증원,증원,Reinforcements,增援
+왕의 군단,왕의 군단,Royal Legion,王之军团
+근위병,근위병,Royal Guard,近卫兵
+돌격 기사,돌격 기사,Charging Knight,突击骑士
+종군 사제,종군 사제,Field Priest,随军祭司
+전투 중 파티의 MP가 저절로 회복되는 오라입니다.,전투 중 파티의 MP가 저절로 회복되는 오라입니다.,An aura that slowly restores the party's MP in battle.,战斗中自动恢复队伍MP的光环。
+전투 중 파티의 HP가 저절로 회복되는 오라입니다.,전투 중 파티의 HP가 저절로 회복되는 오라입니다.,An aura that slowly restores the party's HP in battle.,战斗中自动恢复队伍HP的光环。
+전투가 끝날 때 파티의 MP가 더 많이 회복됩니다.,전투가 끝날 때 파티의 MP가 더 많이 회복됩니다.,The party gets more MP back when a battle ends.,战斗结束时，队伍恢复更多MP。
+왕실 병사 한 종류를 골라 전투에 불러냅니다.,왕실 병사 한 종류를 골라 전투에 불러냅니다.,Calls one kind of royal soldier into battle.,选择一种王室士兵召唤到战斗中。
+왕실 병사가 더 오래 싸우고 더 자주 나타납니다.,왕실 병사가 더 오래 싸우고 더 자주 나타납니다.,Royal soldiers fight longer and come more often.,王室士兵战斗更久，冷却更短。
+왕실 소환 때 같은 병사가 한 명 더 나타납니다.,왕실 소환 때 같은 병사가 한 명 더 나타납니다.,One more soldier of the same kind answers the Royal Summons.,王室召唤时额外出现一名相同的士兵。
+"근위병, 돌격 기사, 종군 사제를 한꺼번에 20초 동안 불러냅니다.","근위병, 돌격 기사, 종군 사제를 한꺼번에 20초 동안 불러냅니다.","Calls a guard, a knight and a priest together for 20 seconds.",同时召唤近卫兵、突击骑士和随军祭司，持续20秒。
+적을 도발해 공격을 대신 받아 내는 병사입니다.,적을 도발해 공격을 대신 받아 내는 병사입니다.,Taunts enemies and takes their attacks.,嘲讽敌人，代替队友承受攻击的士兵。
+빠르게 달려들어 적을 공격하는 병사입니다.,빠르게 달려들어 적을 공격하는 병사입니다.,Rushes in and strikes enemies.,快速冲锋攻击敌人的士兵。
+다친 아군을 치료하는 병사입니다.,다친 아군을 치료하는 병사입니다.,Heals wounded allies.,治疗受伤队友的士兵。
+초당 최대 MP 회복,초당 최대 MP 회복,Max MP per second,每秒恢复最大MP
+초당 최대 HP 회복,초당 최대 HP 회복,Max HP per second,每秒恢复最大HP
+전투 후 최대 MP 회복,전투 후 최대 MP 회복,Max MP after battle,战斗后恢复最大MP
+군주 대비 능력치,군주 대비 능력치,Share of lord's stats,相对领主的能力值
+군주 대비 HP,군주 대비 HP,Share of lord's HP,相对领主的HP
+군주 대비 공격,군주 대비 공격,Share of lord's attack,相对领主的攻击
+군주 대비 치유력,군주 대비 치유력,Share of lord's healing,相对领主的治疗
+소환 시간,소환 시간,Summon time,召唤时间
+왕실 소환 재사용 대기,왕실 소환 재사용 대기,Royal Summons cooldown,王室召唤冷却
+추가 병사 능력치,추가 병사 능력치,Extra soldier's stats,额外士兵的能力值
+길드전과 공성전에서는 회복량이 절반입니다.,길드전과 공성전에서는 회복량이 절반입니다.,Recovers half as much in guild wars and sieges.,公会战和攻城战中恢复量减半。
+보스에게도 통합니다.,보스에게도 통합니다.,Works on bosses too.,对首领也有效。
+전투마다 한 번 쓸 수 있습니다.,전투마다 한 번 쓸 수 있습니다.,Usable once per battle.,每场战斗可使用一次。

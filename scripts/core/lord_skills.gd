@@ -2,7 +2,8 @@ extends RefCounted
 
 ## Lord skill tree rules: points, unlocks, refunds and the value shown for each rank.
 ## Data: data/design/lord_skills.json. Design: Design_Documents/GuildMaster_Lord_Skill_Design.md.
-## A build is {"ranks": {skill_id: rank}, "spec": "balanced" | "attack" | "defense" | ""}.
+## A build is {"ranks": {skill_id: rank}, "spec": "balanced" | "attack" | "defense" | "",
+## "troop": "guard" | "knight" | "priest" | ""}.
 
 const DATA_PATH := "res://data/design/lord_skills.json"
 
@@ -43,8 +44,35 @@ static func spec_row(id: String) -> Dictionary:
 	return {}
 
 
+static func troop_skill() -> String:
+	return str(data().get("troop_skill", ""))
+
+
+## Skills where one of three has to be picked: [{skill, key, rows}]. `key` is the field of a build.
+static func choices() -> Array:
+	return [
+		{"skill": spec_skill(), "key": "spec", "rows": specs()},
+		{"skill": troop_skill(), "key": "troop", "rows": data().get("troops", [])},
+	]
+
+
+## {} for a skill without a choice.
+static func choice_of(id: String) -> Dictionary:
+	for c in choices():
+		if str(c.skill) == id:
+			return c
+	return {}
+
+
+static func choice_row(id: String, pick: String) -> Dictionary:
+	for row in choice_of(id).get("rows", []):
+		if str(row.id) == pick:
+			return row
+	return {}
+
+
 static func empty_build() -> Dictionary:
-	return {"ranks": {}, "spec": ""}
+	return {"ranks": {}, "spec": "", "troop": ""}
 
 
 static func rank(build: Dictionary, id: String) -> int:
@@ -89,17 +117,16 @@ static func can_add(build: Dictionary, id: String, level: int) -> bool:
 
 
 ## Returns a changed copy, or the same build when the step is not allowed.
-static func with_rank(build: Dictionary, id: String, delta: int, level: int, spec: String = "") -> Dictionary:
+static func with_rank(build: Dictionary, id: String, delta: int, level: int, pick: String = "") -> Dictionary:
 	var next := build.duplicate(true)
-	var is_spec := id == spec_skill()
+	var choice := choice_of(id)
 	if delta > 0:
 		if not can_add(build, id, level):
 			return build
-		if is_spec:
-			var chosen := str(build.get("spec", ""))
-			if spec_row(spec).is_empty() or (rank(build, id) > 0 and chosen != spec):
+		if not choice.is_empty():
+			if choice_row(id, pick).is_empty() or (rank(build, id) > 0 and str(build.get(choice.key, "")) != pick):
 				return build
-			next["spec"] = spec
+			next[choice.key] = pick
 		next.ranks[id] = rank(build, id) + 1
 		return next
 	if rank(build, id) < 1:
@@ -107,8 +134,8 @@ static func with_rank(build: Dictionary, id: String, delta: int, level: int, spe
 	next.ranks[id] = rank(build, id) - 1
 	if int(next.ranks[id]) == 0:
 		next.ranks.erase(id)
-		if is_spec:
-			next["spec"] = ""
+		if not choice.is_empty():
+			next[choice.key] = ""
 	return next if is_valid(next, level) else build
 
 
@@ -122,7 +149,10 @@ static func is_valid(build: Dictionary, level: int) -> bool:
 			return false
 		if r > 0 and not lock_of(build, str(id), level).is_empty():
 			return false
-	return (rank(build, spec_skill()) > 0) == (not spec_row(str(build.get("spec", ""))).is_empty())
+	for c in choices():
+		if (rank(build, str(c.skill)) > 0) == choice_row(str(c.skill), str(build.get(c.key, ""))).is_empty():
+			return false
+	return true
 
 
 ## Saved data of any shape becomes a usable build. A broken one gives its points back.
@@ -134,7 +164,8 @@ static func cleaned(raw: Variant, level: int) -> Dictionary:
 		var r := int(raw.ranks[id])
 		if r != 0:
 			build.ranks[str(id)] = r
-	build["spec"] = str(raw.get("spec", ""))
+	for c in choices():
+		build[c.key] = str(raw.get(c.key, ""))
 	return build if is_valid(build, level) else empty_build()
 
 
@@ -163,6 +194,17 @@ static func spec_effects(spec: String) -> Array:
 	]
 
 
+## Body and arms of a picked royal soldier, as shares of the lord's.
+static func troop_effects(pick: String) -> Array:
+	var row := choice_row(troop_skill(), pick)
+	var share: Dictionary = skill(troop_skill()).effects[0]
+	var out: Array = []
+	for part in [["군주 대비 HP", "hp"], ["군주 대비 치유력", "matk"] if str(row.get("job", "")) == "healer" else ["군주 대비 공격", "atk"]]:
+		var times := float(row.get(part[1], 1.0))
+		out.append({"label": part[0], "sign": "", "unit": "%", "first": float(share.first) * times, "step": float(share.step) * times})
+	return out
+
+
 static func battle_rule(key: String) -> float:
 	return float(data().get("battle", {}).get(key, 0.0))
 
@@ -177,11 +219,13 @@ static func effect(build: Dictionary, id: String, index: int = 0) -> float:
 	return value_at(s.effects[index], rank(build, id), int(s.max))
 
 
-## Seconds. 전장 장악 shortens the two commands.
+## Seconds. 전장 장악 shortens the two commands, 소환 숙련 the royal summon.
 static func cooldown(build: Dictionary, id: String) -> float:
 	var full := float(skill(id).get("cooldown", 0.0))
 	if id == "SK_LRD_001" or id == "SK_LRD_002":
 		full *= 1.0 - effect(build, "SK_LRD_010") / 100.0
+	elif id == troop_skill():
+		full *= 1.0 - effect(build, "SK_LRD_020", 1) / 100.0
 	return full
 
 
@@ -212,14 +256,19 @@ static func opponent_build(castle_id: String, level: int) -> Dictionary:
 	var build := empty_build()
 	while spent(build) < points_total(level):
 		var best := ""
-		var least := INF
-		for id in plan.get("ranks", {}):
-			if not can_add(build, str(id), level):
-				continue
-			var filled := float(rank(build, str(id))) / float(plan.ranks[id])
-			if filled < least:
-				least = filled
-				best = str(id)
+		## The type's own skills first, then the ones of Lv.70 and above.
+		for stage in ["ranks", "late"]:
+			var least := INF
+			var wanted: Dictionary = plan.get(stage, {})
+			for id in wanted:
+				if rank(build, str(id)) >= int(wanted[id]) or not can_add(build, str(id), level):
+					continue
+				var filled := float(rank(build, str(id))) / float(wanted[id])
+				if filled < least:
+					least = filled
+					best = str(id)
+			if best != "":
+				break
 		if best == "":
 			## The type's own skills are full or locked: put the rest wherever it is open.
 			for s in skills():
@@ -228,5 +277,5 @@ static func opponent_build(castle_id: String, level: int) -> Dictionary:
 					break
 		if best == "":
 			break
-		build = with_rank(build, best, 1, level, str(plan.get("spec", "balanced")))
+		build = with_rank(build, best, 1, level, str(plan.get(choice_of(best).get("key", ""), "")))
 	return build

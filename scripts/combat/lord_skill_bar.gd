@@ -1,17 +1,17 @@
 extends Control
 
-## Buttons that fire the lord's skills, the same in every battle. Keys 1-8.
+## Buttons that fire the lord's skills, the same in every battle. Keys 1-9 and 0.
 ## The charge and the lightning wait for a click on the field; pressing them again aims by itself.
 
 const LordSkills = preload("res://scripts/core/lord_skills.gd")
 const LordCommand = preload("res://scripts/combat/lord_command.gd")
 
 const NAMES := ["LORD_BAR_NAME_1", "LORD_BAR_NAME_2", "LORD_BAR_NAME_3", "LORD_BAR_NAME_4",
-	"LORD_BAR_NAME_5", "LORD_BAR_NAME_6", "LORD_BAR_NAME_7", "LORD_BAR_NAME_8"] ## Short names under the buttons.
+	"LORD_BAR_NAME_5", "LORD_BAR_NAME_6", "LORD_BAR_NAME_7", "LORD_BAR_NAME_8", "LORD_BAR_NAME_9", "LORD_BAR_NAME_10"] ## Short names under the buttons.
 const SLOT := Vector2(58, 72)
 const GAP := 4.0
 const AIMED := [LordCommand.CHARGE, LordCommand.BOLT]
-const GROUP_GAP := 8.0 ## Between commands, attacks, bursts and revivals.
+const GROUP_GAP := 8.0 ## Between commands, attacks, bursts, revivals and summons.
 
 var command = null
 ## Returns the battlefield point under the mouse, or null when the mouse is not on the field.
@@ -27,7 +27,8 @@ var _hint: Label
 
 
 static func bar_size() -> Vector2:
-	return Vector2(SLOT.x * 8.0 + GAP * 7.0 + GROUP_GAP * 3.0, SLOT.y)
+	var n := LordCommand.BAR.size()
+	return Vector2(SLOT.x * n + GAP * (n - 1) + GROUP_GAP * (n / 2 - 1), SLOT.y)
 
 
 func setup(p_command, p_aim: Callable, p_tell: Callable) -> void:
@@ -53,7 +54,8 @@ func setup(p_command, p_aim: Callable, p_tell: Callable) -> void:
 	var x := 0.0
 	for i in LordCommand.BAR.size():
 		var id: String = LordCommand.BAR[i]
-		_icons[id] = load(str(LordSkills.skill(id).icon)) as Texture2D
+		var look := LordSkills.choice_row(id, str(command.build.get("troop", ""))) if id == LordCommand.CALL else {}
+		_icons[id] = load(str(look.get("icon", LordSkills.skill(id).icon))) as Texture2D
 		var b := Button.new()
 		b.name = "LordSkill_%d" % (i + 1)
 		b.focus_mode = Control.FOCUS_NONE
@@ -81,6 +83,10 @@ func setup(p_command, p_aim: Callable, p_tell: Callable) -> void:
 
 func _tooltip(id: String) -> String:
 	var s := LordSkills.skill(id)
+	if command != null and id == LordCommand.CALL:
+		var row := LordSkills.choice_row(id, str(command.build.get("troop", "")))
+		if not row.is_empty():
+			return "%s: %s\n%s" % [tr(str(s.name)), tr(str(row.name)), tr(str(row.desc))]
 	return "%s\n%s" % [tr(str(s.name)), tr(str(s.desc))]
 
 
@@ -124,8 +130,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var n: int = event.keycode - KEY_1
-		if n < 0 or n > 7:
+		if n < 0 or n > 8:
 			n = event.keycode - KEY_KP_1
+		if event.keycode == KEY_0 or event.keycode == KEY_KP_0:
+			n = 9
 		if n >= 0 and n < LordCommand.BAR.size():
 			press(LordCommand.BAR[n])
 			get_viewport().set_input_as_handled()
@@ -172,7 +180,7 @@ func _paint(b: Button, id: String, index: int) -> void:
 	var face := Rect2(3, 2, SLOT.x - 6, SLOT.x - 6)
 	var glow: bool = armed == id or (ready and (id == LordCommand.LAST or (id == LordCommand.BOLT and command.in_command())))
 	## The picture has its own colour and thin frame. A lit one gets a bright edge around it.
-	b.draw_texture_rect(_icons[id], face, false, Color.WHITE if ready else (Color(0.5, 0.5, 0.56) if known and command.cooldown_left(id) > 0.0 else (Color(0.36, 0.36, 0.42) if known else Color(0.22, 0.23, 0.30))))
+	b.draw_texture_rect(_icons[id], face, false, Color.WHITE if ready else (Color(0.5, 0.5, 0.56) if known and command.cooldown_left(id) > 0.0 else (Color(0.36, 0.36, 0.42) if known else Color(0.33, 0.34, 0.41))))
 	if glow:
 		var box := StyleBoxFlat.new()
 		box.draw_center = false
@@ -188,7 +196,7 @@ func _paint(b: Button, id: String, index: int) -> void:
 	tab.corner_radius_top_left = 4
 	tab.corner_radius_bottom_right = 5
 	b.draw_style_box(tab, Rect2(face.position + Vector2(2, 2), Vector2(14, 16)))
-	_word(b, font, str(index + 1), Vector2(face.position.x + 5.5, face.position.y + 14.5), 12, Color.WHITE, false)
+	_word(b, font, str((index + 1) % 10), Vector2(face.position.x + 5.5, face.position.y + 14.5), 12, Color.WHITE, false)
 	var left: float = command.last_left if id == LordCommand.LAST and command.last_left > 0.0 else command.cooldown_left(id)
 	if left > 0.0:
 		if id != LordCommand.LAST:
@@ -201,7 +209,7 @@ func _paint(b: Button, id: String, index: int) -> void:
 		_word(b, font, str(int(ceilf(left))), face.get_center() + Vector2(0, 8), 22, Color.WHITE, true)
 	elif why == "LORD_BAR_NO_MP":
 		_word(b, font, "MP", face.get_center() + Vector2(0, 7), 17, Color(0.5, 0.75, 1.0), true)
-	elif why == "LORD_BAR_REVIVAL_SPENT":
+	elif why == "LORD_BAR_REVIVAL_SPENT" or why == "LORD_BAR_LEGION_SPENT":
 		_word(b, font, tr("LORD_BAR_SPENT"), face.get_center() + Vector2(0, 6), 14, UIStyle.TEXT_DIM, true)
 	_word(b, font, tr(NAMES[index]), Vector2(SLOT.x * 0.5, SLOT.y - 5), 12, UIStyle.TEXT if ready or left > 0.0 else UIStyle.TEXT_DIM, true)
 
