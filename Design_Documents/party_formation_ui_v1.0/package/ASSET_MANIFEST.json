@@ -1,0 +1,177 @@
+[
+  {
+    "file": "assets/icons/job/job_leader.png",
+    "category": "job",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/job/job_tank.png",
+    "category": "job",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/job/job_dealer.png",
+    "category": "job",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/job/job_healer.png",
+    "category": "job",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/job/job_mage.png",
+    "category": "job",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/stat/stat_hp.png",
+    "category": "stat",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/stat/stat_atk.png",
+    "category": "stat",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/stat/stat_def.png",
+    "category": "stat",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/skill/skill_slash.png",
+    "category": "skill",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/skill/skill_guard.png",
+    "category": "skill",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/skill/skill_command.png",
+    "category": "skill",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/skill/skill_burst.png",
+    "category": "skill",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/skill/skill_heal.png",
+    "category": "skill",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/skill/skill_arcane.png",
+    "category": "skill",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_cancel.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_trash.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_confirm.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_pause.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_play.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_fast_forward.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_home.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_map.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/icons/action/action_location.png",
+    "category": "action",
+    "size": "256x256",
+    "source": "Generated icon atlas, individually cropped",
+    "notes": "Gold-framed fantasy RPG icon; outer white background flood-removed."
+  },
+  {
+    "file": "assets/frames/ornate_character_card_frame_source.png",
+    "category": "frame",
+    "size": "1263x1536",
+    "source": "User-provided original",
+    "notes": "RGB; checkerboard baked into image, not alpha transparency."
+  },
+  {
+    "file": "references/party_formation_reference.webp",
+    "category": "reference",
+    "size": "1536x864",
+    "source": "User-provided reference",
+    "notes": "Layout reference only."
+  }
+]
