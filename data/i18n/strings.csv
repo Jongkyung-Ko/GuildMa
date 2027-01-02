@@ -1366,6 +1366,8 @@ LORD_TREE_NEXT,다음 단계,Next rank,下一级
 LORD_TREE_COST,최대 MP의 %d%% 소모 · 대기 %d초,Costs %d%% of max MP · Cooldown %ds,消耗最大MP的%d%% · 冷却 %d秒
 LORD_TREE_MARK,%d단계: %s,Rank %d: %s,%d级: %s
 LORD_TREE_ONE_SPEC,오라 특화는 하나만 고를 수 있습니다.,You can choose only one aura specialization.,光环专精只能选择一个。
+LORD_TREE_ONE_TROOP,왕실 병사는 한 종류만 고를 수 있습니다.,You can choose only one kind of royal soldier.,王室士兵只能选择一种。
+LORD_TREE_STAYS,기본 %d초 동안 싸웁니다.,Fights for %d seconds.,基本战斗 %d 秒。
 LORD_TREE_NEED_LEVEL,군주 레벨 %d 필요,Requires lord level %d,需要领主等级 %d
 LORD_TREE_NEED_RANK,%s %d단계 필요,Requires %s at rank %d,需要 %s %d级
 LORD_TREE_OTHERS_NEED_IT,다른 스킬의 조건이라 먼저 그 스킬을 내려야 합니다.,Another skill needs this one. Lower that skill first.,其他技能需要此技能，请先降低该技能。
@@ -1378,6 +1380,7 @@ SKILL_LORD_CHARGE,적 한 명에게 돌진해 그 적 최대 HP의 %s만큼 피�
 LORD_BAR_NOT_LEARNED,아직 배우지 않은 스킬입니다.,Not learned yet.,尚未学会的技能。
 LORD_BAR_NO_BATTLE,전투 중에만 쓸 수 있습니다.,Only usable in battle.,只能在战斗中使用。
 LORD_BAR_REVIVAL_SPENT,이번 전투의 부활을 이미 썼습니다.,The revival of this battle is already used.,本场战斗的复活已用完。
+LORD_BAR_LEGION_SPENT,이번 전투의 왕의 군단을 이미 불렀습니다.,The Royal Legion already came in this battle.,本场战斗已召唤过王之军团。
 LORD_BAR_LORD_STANDS,군주가 쓰러졌을 때 쓸 수 있습니다.,Usable when the lord falls.,领主倒下时才能使用。
 LORD_BAR_LORD_DOWN,군주가 쓰러져 쓸 수 없습니다.,The lord is down.,领主已倒下，无法使用。
 LORD_BAR_STUNNED,군주가 움직일 수 없습니다.,The lord cannot move.,领主无法行动。
@@ -1398,6 +1401,10 @@ LORD_BAR_NAME_5,함성,Shout,战吼
 LORD_BAR_NAME_6,노래,Song,战歌
 LORD_BAR_NAME_7,귀환,Return,归来
 LORD_BAR_NAME_8,최후,Last,最后
+LORD_BAR_NAME_9,소환,Summon,召唤
+LORD_BAR_NAME_10,군단,Legion,军团
+LORD_BAR_MORE,더보기,More,更多
+LORD_BAR_MORE_TIP,나머지 군주 스킬을 엽니다. 숫자 키 5~9와 0은 열지 않아도 쓸 수 있습니다.,Opens the other lord skills. Keys 5-9 and 0 work without opening it.,打开其他领主技能。数字键5~9和0无需打开即可使用。
 STATUS_TITLE,버프·디버프,Effects,增益·减益
 STATUS_OPEN,펼쳐서 걸린 효과 보기,Show active effects,展开查看效果
 STATUS_FOLD,접기,Hide,收起

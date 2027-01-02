@@ -330,9 +330,15 @@ func _build() -> void:
 
 	if _manager != null and _manager.get("lord_command") != null:
 		_lord_bar = LORD_BAR.new()
-		_lord_bar.setup(_manager.lord_command, _aim_point, func(text): _manager.log_combat(text))
+		_lord_bar.setup(_manager.lord_command, _aim_point, func(text): _manager.log_combat(text), true)
 		_lord_bar.size_flags_vertical = Control.SIZE_SHRINK_END
-		_bottom_row.add_child(_lord_bar)
+		var room := MarginContainer.new() ## The bar's plate reaches a little past its buttons.
+		room.size_flags_vertical = Control.SIZE_SHRINK_END
+		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		room.add_theme_constant_override("margin_left", 6)
+		room.add_theme_constant_override("margin_bottom", 5)
+		room.add_child(_lord_bar)
+		_bottom_row.add_child(room)
 
 	_boss_hud = BOSS_HUD.new()
 	_boss_hud.name = "BossHud"
@@ -747,7 +753,9 @@ func _show_note(row: Node, u: Node) -> void:
 	var l := row.find_child("EffectNote", true, false) as Label
 	if l == null:
 		return
-	var text: String = "" if u.is_dead else u.effect_notes.text()
+	## Notes would hide a royal soldier's only name and bar.
+	var quiet: bool = u.is_dead or (u.is_summon and str(u.summon_kind).begins_with("royal_"))
+	var text: String = "" if quiet else u.effect_notes.text()
 	l.visible = text != ""
 	if l.get_parent() is ProgressBar: ## One-line row.
 		var clear := 0.0 if l.visible else 1.0

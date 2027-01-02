@@ -1060,7 +1060,7 @@ func _spawn_summon(uid: String, unit: Dictionary, gate: String, index: int):
 	var fighter = FighterScript.new()
 	fighter.name = "Fighter_%s" % uid
 	fighter.gate_id = gate
-	fighter.siege_side = "atk"
+	fighter.siege_side = str(unit.get("side", "atk"))
 	fighter.field = self
 	actors.add_child(fighter)
 	fighter.bind_manager(self)
@@ -1076,7 +1076,7 @@ func _spawn_summon(uid: String, unit: Dictionary, gate: String, index: int):
 		fighter.attack_range = maxf(fighter.attack_range * 1.9, 180.0)
 	else:
 		fighter.attack_range = maxf(fighter.attack_range * 1.6, 78.0)
-	var spec := {"unit": unit, "gate": gate, "side": "atk", "index": index, "uid": uid}
+	var spec := {"unit": unit, "gate": gate, "side": fighter.siege_side, "index": index, "uid": uid}
 	fighter.home = Zones.clamp_point(_home(spec), fighter._allowed())
 	fighter.position = fighter.home
 	fighter.reset_physics_interpolation()
@@ -1588,6 +1588,32 @@ func lord_can_strike(lord, foe, from_afar: bool) -> bool:
 	return not foe._blocked_by_closed_gate(lord, {"magic": from_afar})
 
 
+func lord_heal_mult() -> float:
+	return 0.5 ## The same half as siege_fighter.receive_heal.
+
+
+## Royal soldiers fight at the gate the lord stands at.
+func lord_summon(side: String, data: Dictionary, _index: int):
+	if battle == null or actors == null:
+		return null
+	_summon_seq += 1
+	var uid := "%s_%d" % [data.id, _summon_seq]
+	var unit := {
+		"uid": uid, "source_id": "", "name": str(data.name), "job": str(data.job), "side": side,
+		"summon": true, "summon_data": data, "hp": float(data.hp), "max_hp": float(data.hp),
+	}
+	var gate := _gate_of_lord(side)
+	var fighter = _spawn_summon(uid, unit, gate, _summons.size())
+	fighters[uid] = fighter
+	_summons[uid] = {"unit": unit, "gate": gate, "index": _summons.size()}
+	_invalidate_gate_cache()
+	return fighter
+
+
+func lord_dismiss(who) -> void:
+	who._die()
+
+
 func lord_step(lord, point: Vector2) -> void:
 	lord.position = Zones.clamp_point(point, lord._allowed())
 
@@ -1637,7 +1663,7 @@ func _sync_full() -> void:
 		want[str(summon_uid)] = {
 			"unit": rec.get("unit", {}),
 			"gate": str(rec.get("gate", battle.lord_gate)),
-			"side": "atk",
+			"side": str(rec.get("unit", {}).get("side", "atk")),
 			"index": int(rec.get("index", 0)),
 		}
 	for gone_uid in dead_summons:

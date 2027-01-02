@@ -176,10 +176,10 @@ static func mitigate(raw: float, resist: float, mit: float = 0.5) -> float:
 	return maxf(1.0, raw - resist * mit)
 
 
-static func restored_mp(current: float, maximum: float) -> float:
+static func restored_mp(current: float, maximum: float, share: float = -1.0) -> float:
 	if maximum <= 0.0:
 		return 0.0
-	var gained := maximum * mp_restore_frac()
+	var gained := maximum * (share if share >= 0.0 else mp_restore_frac())
 	return minf(maximum, maxf(0.0, current) + gained)
 
 

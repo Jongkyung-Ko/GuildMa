@@ -414,9 +414,9 @@ func _apply_job_core_skills(member: Dictionary) -> void:
 	member["skills"] = kit.duplicate()
 
 
-func restore_mp_after_battle(member_id: String, current: float, maximum: float) -> float:
-	## A battle refunds a fraction of max MP. Current MP carries between battles.
-	var restored := SkillCatalog.restored_mp(current, maximum)
+func restore_mp_after_battle(member_id: String, current: float, maximum: float, share: float = -1.0) -> float:
+	## A battle refunds a fraction of max MP, more with a lord skill. Current MP carries between battles.
+	var restored := SkillCatalog.restored_mp(current, maximum, share)
 	var m := get_member_by_id(member_id)
 	if not m.is_empty():
 		m["mp"] = restored

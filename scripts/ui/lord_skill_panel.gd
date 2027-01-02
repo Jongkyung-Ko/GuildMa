@@ -23,8 +23,12 @@ const TINT := {
 	"command": Color(1.0, 0.75, 0.35),
 	"ultimate": Color(0.79, 0.61, 1.0),
 	"attack": Color(1.0, 0.48, 0.42),
+	"recovery": Color(0.45, 0.86, 0.58),
+	"summon": Color(0.76, 0.82, 0.92),
 }
 const LOCKED_SHADER := preload("res://shaders/icon_locked.gdshader")
+const ROWS_IN_VIEW := 5.45  ## The cut row at the bottom shows that the map goes on.
+const LANE := 4.95  ## Column of the long line from the commands down to the royal summons.
 const MAP_COLUMNS := 6.6  ## Columns run 0 … 5.6, with half a column of margin on both sides.
 const HEAD_H := 30.0
 const LEVEL_W := 52.0
@@ -33,11 +37,13 @@ var _level := 1
 var _saved: Dictionary = {}
 var _draft: Dictionary = {}
 var _picked := "SK_LRD_001"
-var _picked_spec := "balanced"
+var _picks := {"spec": "balanced", "troop": "guard"}  ## Last looked-at row of each choice.
+var _scroll: ScrollContainer
+var _scroll_y := 0  ## Kept when the page is rebuilt.
 var _phone := false
 var _shell_lock := Vector2.ZERO
 var _map: Control
-var _nodes: Dictionary = {}  ## key → Button. Specialization keys are "spec:<id>".
+var _nodes: Dictionary = {}  ## key → Button. Rows of a choice are "spec:<id>" and "troop:<id>".
 var _detail: VBoxContainer
 var _steps: HBoxContainer
 var _locked_mat: ShaderMaterial
@@ -118,11 +124,27 @@ func _rebuild() -> void:
 	_map = Control.new()
 	_map.name = "LordSkillMap"
 	_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.draw.connect(_draw_map)
 	_map.resized.connect(_place_nodes)
-	body.add_child(_map)
+	_scroll = ScrollContainer.new()
+	_scroll.name = "LordSkillScroll"
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	var frame := _plate(MAP_FILL, Color(UIStyle.GOLD, 0.8), 8)
+	frame.set_content_margin_all(2)
+	_scroll.add_theme_stylebox_override("panel", frame)
+	for look in [["scroll", Color(0.05, 0.06, 0.11)], ["grabber", Color(UIStyle.GOLD, 0.65)], ["grabber_highlight", UIStyle.GOLD], ["grabber_pressed", UIStyle.GOLD_BRIGHT]]:
+		_scroll.get_v_scroll_bar().add_theme_stylebox_override(look[0], _plate(look[1], Color.TRANSPARENT, 4))
+	_scroll.resized.connect(_size_map)
+	_scroll.get_v_scroll_bar().value_changed.connect(func(v: float):
+		_scroll_y = int(v)
+		_map.queue_redraw()) ## The lines sit on whole screen pixels again.
+	_scroll.add_child(_map)
+	body.add_child(_scroll)
 	_build_map()
+	_scroll.set_deferred("scroll_vertical", _scroll_y)
 
 	var side := PanelContainer.new()
 	side.name = "LordSkillDetail"
@@ -184,11 +206,12 @@ func _build_map() -> void:
 		mark.add_theme_stylebox_override("normal", _plate(Color(0.14, 0.17, 0.27), Color.TRANSPARENT, 5))
 		_map.add_child(mark)
 	for s in LordSkills.skills():
-		if str(s.id) != LordSkills.spec_skill():
+		if LordSkills.choice_of(str(s.id)).is_empty():
 			_add_node(str(s.id), str(s.name), str(s.icon), float(s.x), float(s.y), str(s.branch))
-	var spec := LordSkills.skill(LordSkills.spec_skill())
-	for row in LordSkills.specs():
-		_add_node("spec:%s" % row.id, str(row.name), str(row.icon), float(row.x), float(spec.y), str(spec.branch))
+	for c in LordSkills.choices():
+		var s := LordSkills.skill(str(c.skill))
+		for row in c.rows:
+			_add_node("%s:%s" % [c.key, row.id], str(row.name), str(row.icon), float(row.x), float(s.y), str(s.branch))
 
 
 func _add_node(key: String, title: String, icon: String, x: float, y: float, branch: String) -> void:
@@ -236,8 +259,13 @@ func _add_node(key: String, title: String, icon: String, x: float, y: float, bra
 
 
 func _row_h() -> float:
+	return (_scroll.size.y - HEAD_H) / ROWS_IN_VIEW
+
+
+func _size_map() -> void:
 	var rows: int = LordSkills.data().get("row_levels", []).size()
-	return (_map.size.y - HEAD_H) / float(maxi(rows, 1))
+	_map.custom_minimum_size = Vector2(0, HEAD_H + _row_h() * rows)
+	_place_nodes()
 
 
 func _orb() -> float:
@@ -270,7 +298,7 @@ func _place_nodes() -> void:
 			px -= 1
 			caption.add_theme_font_size_override("font_size", px)
 		caption.size = Vector2(step * 1.04, 20)
-		caption.position = Vector2(c.x - caption.size.x * 0.5, c.y + orb * 0.5 + 1.0)
+		caption.position = Vector2(c.x - caption.size.x * 0.5, c.y + orb * 0.5 - 0.5)
 	for child in _map.get_children():
 		if child.has_meta("row"):
 			child.size = child.get_minimum_size()
@@ -282,16 +310,14 @@ func _place_nodes() -> void:
 			child.size = Vector2(right - left, 22)
 			child.position = Vector2(left, 2.0)
 			## A branch that starts lower in a shared column is named in the gap above its row.
-			if float(branch.y) > 0.0:
+			if int(branch.y) > 0:
 				child.position.y = _center(Vector2(0, float(branch.y) - 1.0)).y - 12.0
 	_map.queue_redraw()
 
 
 func _draw_map() -> void:
-	_map.draw_style_box(_plate(MAP_FILL, Color(UIStyle.GOLD, 0.8), 8), Rect2(Vector2.ZERO, _map.size))
 	_strokes.clear()
-	var rows: Array = LordSkills.data().get("row_levels", [])
-	for i in rows.size() - 1:
+	for i in LordSkills.data().get("row_levels", []).size() - 1:
 		var y := HEAD_H + float(i + 1) * _row_h()
 		_pixel_line(Vector2(12, y), Vector2(_map.size.x - 12.0, y), RULE, 1)
 	## A short rule on both sides of each branch name.
@@ -302,36 +328,52 @@ func _draw_map() -> void:
 			var mid: Vector2 = child.position + child.size * 0.5
 			## A name between two connectors keeps its rules off them.
 			var room: float = child.size.x * 0.5 - 6.0
-			if float(child.get_meta("branch").y) > 0.0:
+			if int(child.get_meta("branch").y) > 0:
 				room -= (_map.size.x - LEVEL_W) / MAP_COLUMNS * 0.5
 			var end := minf(half + 20.0, room)
 			if end < half + 4.0:
 				continue
 			for way in [-1.0, 1.0]:
 				_map.draw_line(mid + Vector2(half * way, 0), mid + Vector2(end * way, 0), Color(tint, 0.5), 1.0)
-	var spec_id := LordSkills.spec_skill()
-	var spec_y := float(LordSkills.skill(spec_id).y)
-	var has_aura := LordSkills.lock_of(_draft, spec_id, 9999).is_empty()
 	## Trunk: 깃발 and 결속 meet in the middle and lead down to the specialization.
-	var spec := str(_draft.get("spec", ""))
+	var spec_y := float(LordSkills.skill(LordSkills.spec_skill()).y)
 	_line([Vector2(0, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_004") > 0)
 	_line([Vector2(2, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_005") > 0)
-	_line([Vector2(1, 0), Vector2(1, spec_y)], has_aura)
-	_line([Vector2(0, spec_y), Vector2(1, spec_y)], spec == "balanced")
-	_line([Vector2(2, spec_y), Vector2(1, spec_y)], spec == "defense")
+	_line([Vector2(1, 0), Vector2(1, spec_y)], LordSkills.lock_of(_draft, LordSkills.spec_skill(), 9999).is_empty())
+	## The three rows of a choice hang on the middle one.
+	for c in LordSkills.choices():
+		var at := _spot_of(str(c.skill))
+		if str(c.key) == "troop":
+			for row in c.rows:
+				_hang(Vector2(float(row.x), at.y), at.x, str(_draft.get(c.key, "")) == str(row.id))
+		else:
+			for row in [c.rows[0], c.rows[2]]:
+				_line([Vector2(float(row.x), at.y), at], str(_draft.get(c.key, "")) == str(row.id))
 	for s in LordSkills.skills():
-		if str(s.id) == spec_id:
+		if str(s.id) == LordSkills.spec_skill():
 			continue
 		for need in s.requires:
 			## "Any aura" is told in the detail text; four more lines would only tangle the map.
 			if need.any.size() > 2:
 				continue
 			for from_id in need.any:
-				var on: bool = LordSkills.rank(_draft, str(from_id)) >= int(need.rank)
-				var from := Vector2(1, spec_y) if str(from_id) == spec_id else Vector2(float(LordSkills.skill(str(from_id)).x), float(LordSkills.skill(str(from_id)).y))
-				_elbow(from, Vector2(float(s.x), float(s.y)), on)
+				var on := LordSkills.rank(_draft, str(from_id)) >= int(need.rank)
+				if str(s.id) == LordSkills.troop_skill():
+					## Into each soldier; once one is chosen, only that way is lit.
+					var chosen := str(_draft.get("troop", ""))
+					for row in LordSkills.choice_of(str(s.id)).rows:
+						_long_way(_spot_of(str(from_id)), Vector2(float(row.x), float(s.y)), on and (chosen == "" or chosen == str(row.id)))
+				else:
+					_elbow(_spot_of(str(from_id)), _spot_of(str(s.id)), on)
 	for path in _strokes:
 		_trace(path, LINE_ON)
+
+
+## Map place of a skill. A choice stands at its middle row.
+func _spot_of(id: String) -> Vector2:
+	var s := LordSkills.skill(id)
+	var c := LordSkills.choice_of(id)
+	return Vector2(float(s.x) if c.is_empty() else float(c.rows[1].x), float(s.y))
 
 
 func _line(points: Array, on: bool) -> void:
@@ -345,10 +387,34 @@ func _line(points: Array, on: bool) -> void:
 func _elbow(from: Vector2, to: Vector2, on: bool) -> void:
 	var a := _center(from)
 	var b := _center(to)
-	a.y += _orb() * 0.5 + 19.0
+	a.y += _orb() * 0.5 + 21.0
+	if from == _spot_of(LordSkills.troop_skill()): ## Starts at the line that joins the three soldiers.
+		a.y = _join_y(from)
 	b.y -= _orb() * 0.5
 	var mid := b.y - 7.0 ## Clear of the rule between two rows.
 	_stroke(PackedVector2Array([a, Vector2(a.x, mid), Vector2(b.x, mid), b]), on)
+
+
+## The summons need a command from the top row. The line runs down a free lane beside the skills between.
+func _long_way(from: Vector2, to: Vector2, on: bool) -> void:
+	var a := _center(from)
+	var b := _center(to)
+	var lane := _center(Vector2(LANE, 0)).x
+	var top := _join_y(from)
+	var low := b.y - _orb() * 0.5 - 7.0
+	_stroke(PackedVector2Array([Vector2(a.x, a.y + _orb() * 0.5 + 21.0), Vector2(a.x, top), Vector2(lane, top), Vector2(lane, low), Vector2(b.x, low), Vector2(b.x, b.y - _orb() * 0.5)]), on)
+
+
+## Height of the line under a row, where its captions end and the next row has not begun.
+func _join_y(at: Vector2) -> float:
+	return _center(at + Vector2(0, 1)).y - _orb() * 0.5 - 7.0
+
+
+## From one of three soldiers down to the line they share.
+func _hang(from: Vector2, to_x: float, on: bool) -> void:
+	var a := _center(from)
+	var y := _join_y(from)
+	_stroke(PackedVector2Array([Vector2(a.x, a.y + _orb() * 0.5 + 21.0), Vector2(a.x, y), Vector2(_center(Vector2(to_x, from.y)).x, y)]), on)
 
 
 func _stroke(path: PackedVector2Array, on: bool) -> void:
@@ -382,16 +448,23 @@ func _pixel_line(a: Vector2, b: Vector2, color: Color, thick: int) -> void:
 # ---- state ----
 
 func _pick(key: String) -> void:
-	if key.begins_with("spec:"):
-		_picked = LordSkills.spec_skill()
-		_picked_spec = key.trim_prefix("spec:")
-	else:
-		_picked = key
+	_picked = _skill_of(key)
+	if key.contains(":"):
+		_picks[key.get_slice(":", 0)] = key.get_slice(":", 1)
 	_sync()
 
 
+## Node key → skill id. "spec:attack" belongs to the specialization.
+func _skill_of(key: String) -> String:
+	for c in LordSkills.choices():
+		if key.begins_with(str(c.key) + ":"):
+			return str(c.skill)
+	return key
+
+
 func _picked_key() -> String:
-	return "spec:%s" % _picked_spec if _picked == LordSkills.spec_skill() else _picked
+	var c := LordSkills.choice_of(_picked)
+	return _picked if c.is_empty() else "%s:%s" % [c.key, _picks[c.key]]
 
 
 func _is_dirty() -> bool:
@@ -415,14 +488,13 @@ func _sync() -> void:
 
 func _sync_node(key: String) -> void:
 	var b: Button = _nodes[key]
-	var is_spec: bool = key.begins_with("spec:")
-	var id: String = LordSkills.spec_skill() if is_spec else key
+	var id := _skill_of(key)
+	var c := LordSkills.choice_of(id)
 	var s := LordSkills.skill(id)
 	var r := LordSkills.rank(_draft, id)
-	var chosen := str(_draft.get("spec", ""))
 	var open := LordSkills.lock_of(_draft, id, _level).is_empty()
-	if is_spec and chosen != key.trim_prefix("spec:"):
-		open = open and chosen == ""
+	if not c.is_empty() and str(_draft.get(c.key, "")) != key.get_slice(":", 1):
+		open = open and str(_draft.get(c.key, "")) == ""
 		r = 0
 	var active: bool = r > 0
 	var picked: bool = key == _picked_key()
@@ -473,29 +545,34 @@ func _fill_detail() -> void:
 			box.remove_child(c)
 			c.queue_free()
 	var s := LordSkills.skill(_picked)
+	var c := LordSkills.choice_of(_picked)
 	var is_spec := _picked == LordSkills.spec_skill()
-	var chosen := str(_draft.get("spec", ""))
+	var pick := str(_picks.get(c.get("key", ""), ""))
+	var row := LordSkills.choice_row(_picked, pick)
+	var chosen := str(_draft.get(c.get("key", ""), ""))
 	var r := LordSkills.rank(_draft, _picked)
-	if is_spec and chosen != _picked_spec:
+	if not c.is_empty() and chosen != pick:
 		r = 0
 	var top := int(s.max)
-	var title := str(LordSkills.spec_row(_picked_spec).name) if is_spec else str(s.name)
-	var icon := str(LordSkills.spec_row(_picked_spec).icon) if is_spec else str(s.icon)
+	var title := str(row.get("name", s.name))
+	var icon := str(row.get("icon", s.icon))
 	_detail.add_child(_title_row(tr(title), icon, str(s.branch)))
 	_detail.add_child(_rank_bar(r, top))
 	_detail.add_child(_lbl(tr("LORD_TREE_RANK") % [r, top], 14, INK_DIM))
-	_detail.add_child(_wrapped(tr(str(s.desc)), 14, INK))
-	var effects: Array = LordSkills.spec_effects(_picked_spec) if is_spec else s.effects
+	_detail.add_child(_wrapped(tr(str(row.get("desc", s.desc))), 14, INK))
+	var effects: Array = LordSkills.spec_effects(pick) if is_spec else (s.effects if c.is_empty() else LordSkills.troop_effects(pick))
 	var has_now: bool = r > 0 or bool(s.basic)
 	_detail.add_child(_values(effects, r, top, has_now))
 	if float(s.cooldown) > 0.0:
 		_detail.add_child(_wrapped(tr("LORD_TREE_COST") % [int(s.mp_pct), int(s.cooldown)], 13, INK_DIM))
+	if _picked == LordSkills.troop_skill():
+		_detail.add_child(_wrapped(tr("LORD_TREE_STAYS") % int(LordSkills.battle_rule("call_sec")), 13, INK_DIM))
 	for at in s.marks:
 		var reached := r >= int(at)
 		_detail.add_child(_wrapped(tr("LORD_TREE_MARK") % [int(at), tr(str(s.marks[at]))], 13, UIStyle.OK if reached else INK_DIM))
 	if str(s.note) != "":
 		_detail.add_child(_wrapped(tr(str(s.note)), 13, UIStyle.GOLD))
-	var why := _blocked_text(is_spec, chosen)
+	var why := _blocked_text(c, chosen)
 	if why != "":
 		var lock := _wrapped(why, 14, UIStyle.DANGER)
 		lock.name = "LordSkillLock"
@@ -512,9 +589,9 @@ func _fill_detail() -> void:
 		_steps.add_child(b)
 
 
-func _blocked_text(is_spec: bool, chosen: String) -> String:
-	if is_spec and chosen != "" and chosen != _picked_spec:
-		return tr("LORD_TREE_ONE_SPEC")
+func _blocked_text(c: Dictionary, chosen: String) -> String:
+	if not c.is_empty() and chosen != "" and chosen != str(_picks[c.key]):
+		return tr("LORD_TREE_ONE_SPEC" if str(c.key) == "spec" else "LORD_TREE_ONE_TROOP")
 	var lock := LordSkills.lock_of(_draft, _picked, _level)
 	if lock.has("level"):
 		return tr("LORD_TREE_NEED_LEVEL") % int(lock.level)
@@ -622,7 +699,7 @@ func _step(delta: int) -> void:
 			_draft = less
 	else:
 		for _i in delta:
-			_draft = LordSkills.with_rank(_draft, _picked, 1, _level, _picked_spec)
+			_draft = LordSkills.with_rank(_draft, _picked, 1, _level, str(_picks.get(LordSkills.choice_of(_picked).get("key", ""), "")))
 	_sync()
 
 

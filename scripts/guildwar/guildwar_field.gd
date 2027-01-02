@@ -183,8 +183,12 @@ func _spawn_summon(item: Dictionary) -> void:
 		"move": float(item.get("summon_move", 110)), "attack_range": float(item.get("summon_range", 40)),
 		"attack_interval": float(item.get("summon_interval", 1.0)), "summon_sec": -1.0,
 	}
+	_add_summon("atk", data, Vector2(front_x("atk") - 60.0, rect.get_center().y))
+
+
+func _add_summon(side: String, data: Dictionary, at: Vector2):
 	var f = FighterScript.new()
-	f.siege_side = "atk"
+	f.siege_side = side
 	f.spot = 2
 	f.field = self
 	add_child(f)
@@ -195,8 +199,9 @@ func _spawn_summon(item: Dictionary) -> void:
 	f.dress()
 	_add_ring(f)
 	fighters.append(f)
-	f.position = clamp_point(Vector2(front_x("atk") - 60.0, rect.get_center().y))
+	f.position = clamp_point(at)
 	f.reset_physics_interpolation()
+	return f
 
 
 static func _summon_kind(item: Dictionary) -> String:
@@ -393,6 +398,24 @@ func lord_is_boss(_foe) -> bool:
 
 func lord_can_strike(_lord, _foe, _from_afar: bool) -> bool:
 	return true
+
+
+func lord_heal_mult() -> float:
+	return heal_mult()
+
+
+## Royal soldiers step out beside the lord, toward the front.
+func lord_summon(side: String, data: Dictionary, index: int):
+	var who = lord_of(side)
+	if who == null:
+		return null
+	var at: Vector2 = who.position + Vector2((60.0 + 12.0 * float(index % 2)) * who.side_dir(), (float(index % 3) - 1.0) * 52.0)
+	return _add_summon(side, data, at)
+
+
+func lord_dismiss(who) -> void:
+	who._die()
+	who.visible = false ## Sent home, not fallen.
 
 
 func lord_step(lord, point: Vector2) -> void:
