@@ -505,6 +505,8 @@ func _attach_status_panel() -> void:
 	for map in [_hunt_mini, _dungeon_mini]:
 		if map != null:
 			top = map.position.y + map.size.y + 6.0
+	if _tactic_btn != null and _tactic_btn.get_parent() == _root:
+		top = _tactic_btn.position.y + _tactic_btn.get_combined_minimum_size().y + 6.0
 	_status_panel = STATUS_PANEL.new()
 	_status_panel.name = "StatusPanel"
 	_status_panel.position = Vector2(14, top)

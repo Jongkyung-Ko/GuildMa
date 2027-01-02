@@ -384,6 +384,14 @@ func _check_party_tactic() -> void:
 	party_tactic = PartyTactics.BALANCED
 
 
+## Someone is back on their feet: the chosen tactic goes on if that was what it lacked.
+func _resume_party_tactic() -> void:
+	if phase == Phase.FIGHTING and party_tactic != chosen_tactic:
+		_start_party_tactic()
+		if party_tactic == chosen_tactic:
+			log_combat(tr("TACTIC_CHOSEN") % I18n.a(tr(PartyTactics.LABELS[party_tactic])))
+
+
 ## The tank who leads tank_push.
 func tactic_tank() -> CombatCharacter:
 	for a in _living_members():
@@ -1742,6 +1750,7 @@ func lord_revive(side: String, entry, frac: float):
 		if _keeps_downed():
 			GameState.clear_member_injured(str(who.member_id))
 			_new_downed.erase(str(who.member_id))
+		_resume_party_tactic()
 	return who
 
 
