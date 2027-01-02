@@ -1398,3 +1398,21 @@ LORD_BAR_NAME_5,함성,Shout,战吼
 LORD_BAR_NAME_6,노래,Song,战歌
 LORD_BAR_NAME_7,귀환,Return,归来
 LORD_BAR_NAME_8,최후,Last,最后
+STATUS_TITLE,버프·디버프,Effects,增益·减益
+STATUS_OPEN,펼쳐서 걸린 효과 보기,Show active effects,展开查看效果
+STATUS_FOLD,접기,Hide,收起
+STATUS_PARTY,파티 전체,Whole party,全队
+STATUS_NONE,걸린 효과 없음,No active effects,没有效果
+STATUS_MORE,외 %d개,%d more,其他%d项
+STATUS_ALWAYS,상시,Lasting,持续
+STATUS_ATTACK,공격력,ATK,攻击力
+STATUS_DEFENSE,방어력,DEF,防御力
+STATUS_TAKEN,받는 피해,Damage taken,受到伤害
+STATUS_SHIELD,보호막,Barrier,护盾
+STATUS_INVULNERABLE,무적,Invincible,无敌
+STATUS_MOVE,이동 속도,Move speed,移动速度
+STATUS_ASPD,공격 속도,Attack speed,攻击速度
+STATUS_SLOW_IMMUNE,둔화 면역,Slow immune,免疫减速
+STATUS_REGEN,지속 회복,Regeneration,持续恢复
+STATUS_DOT,지속 피해,Damage over time,持续伤害
+STATUS_STUN,기절,Stunned,昏迷
