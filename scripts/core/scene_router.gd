@@ -56,22 +56,24 @@ func hub_kind() -> String:
 	return str(get_tree().root.get_meta("hub_kind", "town"))
 
 
-func hub_back_label() -> String:
-	return tr("COMMON_TO_CASTLE") if hub_kind() == "castle" else tr("COMMON_TO_TOWN")
+## The castle the player came from. Empty when that was a town, or the castle is closed now.
+func hub_castle_id() -> String:
+	if hub_kind() != "castle":
+		return ""
+	var cid := str(get_tree().root.get_meta("castle_town_id", ""))
+	return cid if cid != "" and GameState != null and GameState.can_enter_castle(cid) else ""
+
+
+func hub_label() -> String:
+	return "COMMON_TOWN" if hub_castle_id() == "" else "COMMON_CASTLE"
 
 
 func go_hub() -> void:
-	## Facilities opened from an occupied castle return to that castle map.
-	if hub_kind() == "castle":
-		var cid := str(get_tree().root.get_meta("castle_town_id", ""))
-		if cid != "" and GameState != null and GameState.can_enter_castle(cid):
-			go_castle_town(cid)
-			return
-	go_town()
-
-
-func go_home_town() -> void:
-	get_tree().root.set_meta("village_town_id", "elderwood")
+	## Facilities and the world map return to the last castle or town map.
+	var cid := hub_castle_id()
+	if cid != "":
+		go_castle_town(cid)
+		return
 	go_town()
 
 
@@ -86,9 +88,9 @@ func go_village_town(village_id: String) -> void:
 	go_town()
 
 
+## hub_kind stays as it is, so the map can lead back to the castle the player left.
 func go_world_map() -> void:
 	current_facility = ""
-	get_tree().root.set_meta("hub_kind", "town")
 	if GameState and GameState.active_hunt_id != "":
 		GameState.leave_hunt_session()
 	if GameState:
@@ -150,7 +152,7 @@ func go_credits() -> void:
 ## Opens the settings window over the current screen, which stays as it is behind it.
 func go_settings(from_title: bool = true, return_to: String = "") -> void:
 	# Keep whatever BGM is already playing.
-	# return_to: "" | "guild" | "world_map" — the screen to reload when debug mode was switched.
+	# return_to: "" | "guild" | "facility" | "castle" | "siege" | "world_map" — the screen to reload when debug mode was switched.
 	var root := get_tree().root
 	if root.has_node("SettingsWindow"):
 		return
@@ -279,6 +281,8 @@ func go_castle(castle_id: String = "eldria") -> void:
 		go_castle_town(castle_id)
 		return
 	get_tree().root.set_meta("castle_id", castle_id)
+	## This castle has no town map to return to, and an earlier one is not the last place.
+	get_tree().root.set_meta("castle_town_id", "")
 	get_tree().root.set_meta("hub_kind", "castle")
 	_clear_combat_metas()
 	if AudioManager:
