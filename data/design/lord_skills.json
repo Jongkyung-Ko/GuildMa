@@ -49,7 +49,7 @@
    "x": 0,
    "atk": 10,
    "guard": 10,
-   "icon": "res://assets/icons/skill/lord/spec_balanced.svg"
+   "icon": "res://assets/icons/skill/lord/spec_balanced.png"
   },
   {
    "id": "attack",
@@ -57,7 +57,7 @@
    "x": 1,
    "atk": 14,
    "guard": 6,
-   "icon": "res://assets/icons/skill/lord/spec_attack.svg"
+   "icon": "res://assets/icons/skill/lord/spec_attack.png"
   },
   {
    "id": "defense",
@@ -65,7 +65,7 @@
    "x": 2,
    "atk": 6,
    "guard": 14,
-   "icon": "res://assets/icons/skill/lord/spec_defense.svg"
+   "icon": "res://assets/icons/skill/lord/spec_defense.png"
   }
  ],
  "skills": [
@@ -77,7 +77,7 @@
    "level": 1,
    "x": 0,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_004.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_004.png",
    "desc": "파티의 공격력을 올리는 오라입니다.",
    "effects": [
     {
@@ -103,7 +103,7 @@
    "level": 1,
    "x": 2,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_005.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_005.png",
    "desc": "파티가 받는 피해를 줄이는 오라입니다.",
    "effects": [
     {
@@ -129,7 +129,7 @@
    "level": 10,
    "x": 0,
    "y": 1,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_006.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_006.png",
    "desc": "군주보다 레벨이 낮은 길드원을 이끌어 레벨 차이를 메웁니다.",
    "effects": [
     {
@@ -162,7 +162,7 @@
    "level": 10,
    "x": 2,
    "y": 1,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_007.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_007.png",
    "desc": "파티의 방어력을 올리는 오라입니다.",
    "effects": [
     {
@@ -195,7 +195,7 @@
    "level": 20,
    "x": 1,
    "y": 2,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_008.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_008.png",
    "desc": "균형, 공격, 방어 중 하나를 골라 오라를 강화합니다.",
    "effects": [],
    "requires": [
@@ -221,7 +221,7 @@
    "level": 35,
    "x": 0.5,
    "y": 3,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_009.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_009.png",
    "desc": "군주의 위엄으로 적의 공격력을 낮춥니다.",
    "effects": [
     {
@@ -254,7 +254,7 @@
    "level": 35,
    "x": 1.5,
    "y": 3,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_010.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_010.png",
    "desc": "지휘와 수비를 더 자주 쓸 수 있습니다.",
    "effects": [
     {
@@ -287,7 +287,7 @@
    "level": 1,
    "x": 3.3,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_001.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_001.png",
    "desc": "6초 동안 파티의 공격력을 올리는 커맨드입니다.",
    "effects": [
     {
@@ -317,7 +317,7 @@
    "level": 1,
    "x": 4.3,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_002.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_002.png",
    "desc": "6초 동안 파티의 방어를 굳히는 커맨드입니다.",
    "effects": [
     {
@@ -355,7 +355,7 @@
    "level": 20,
    "x": 3.3,
    "y": 2,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_012.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_012.png",
    "desc": "짧은 무적과 함께 8초 동안 파티의 공격력을 크게 올립니다.",
    "effects": [
     {
@@ -417,7 +417,7 @@
    "level": 20,
    "x": 4.3,
    "y": 2,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_013.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_013.png",
    "desc": "아군 전원의 HP를 회복합니다.",
    "effects": [
     {
@@ -456,7 +456,7 @@
    "level": 45,
    "x": 3.8,
    "y": 4,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_014.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_014.png",
    "desc": "쓰러진 길드원을 부활시킵니다.",
    "effects": [
     {
@@ -511,7 +511,7 @@
    "level": 60,
    "x": 3.8,
    "y": 5,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_015.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_015.png",
    "desc": "쓰러진 군주와 주변 동료가 함께 일어섭니다.",
    "effects": [
     {
@@ -546,7 +546,7 @@
    "level": 1,
    "x": 5.6,
    "y": 0,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_003.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_003.png",
    "desc": "적 한 명에게 돌진해 최대 HP에 비례한 피해를 줍니다.",
    "effects": [
     {
@@ -576,7 +576,7 @@
    "level": 10,
    "x": 5.6,
    "y": 1,
-   "icon": "res://assets/icons/skill/lord/SK_LRD_011.svg",
+   "icon": "res://assets/icons/skill/lord/SK_LRD_011.png",
    "desc": "고른 위치에 낙뢰를 떨어뜨려 범위 안의 적에게 최대 HP에 비례한 피해를 줍니다.",
    "effects": [
     {
