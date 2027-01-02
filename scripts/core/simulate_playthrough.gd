@@ -786,11 +786,9 @@ func _mine_and_craft(castle: String) -> void:
 	var dug := now()
 	router.go_castle_town(castle)
 	await _load()
-	for pid in gs.mine_parties_at(castle):
-		await _tap(1)
-	_recall_miners(castle)
+	## The mine sends its parties home when the last stone is out.
 	if not gs.mine_parties_at(castle).is_empty():
-		notes.append("%s 광산 소환 실패" % castle)
+		notes.append("%s 광산에서 파티가 복귀하지 않음" % castle)
 		_say(notes[-1])
 	await _tap(2)
 	for id in ["ring_berserk", "staff_red", "sword_heaven", "shield_summon", "cloak_charm", "potion_grade_up", "potion_grade_up"]:
@@ -811,14 +809,6 @@ func _mine_and_craft(castle: String) -> void:
 	await _load()
 	await _service()
 	_save()
-
-
-## GameState.toggle_mine_party cannot recall anyone: _sync_mine_workers reads the old worker
-## list and sends the party straight back, for good. Empty the rows here so the run can go on.
-func _recall_miners(castle: String) -> void:
-	gs.castle_mine[castle]["parties"] = []
-	gs.mine_workers = []
-	gs._sync_mine_workers()
 
 
 func _earn_or_train() -> void:

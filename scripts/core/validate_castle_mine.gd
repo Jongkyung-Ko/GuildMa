@@ -26,6 +26,30 @@ func _finish() -> void:
 	quit(0 if _failed == 0 else 1)
 
 
+## A recalled party must stay home, also after a save and load. Leaves both parties mining.
+func _check_recall(gs: Node, p1: String, p2: String) -> void:
+	gs.call("toggle_mine_party", p2, "eldria")
+	if gs.call("is_mine_party", p2) or not gs.call("is_mine_party", p1):
+		_fail("recall should free only the recalled party")
+	else:
+		_pass("recalled party leaves the mine")
+	gs.call("save_game")
+	gs.call("load_game", gs.get("current_slot"))
+	if gs.call("mine_parties_at", "eldria") != [p1]:
+		_fail("mining parties changed after loading: %s" % str(gs.call("mine_parties_at", "eldria")))
+	else:
+		_pass("recall survives save and load")
+	## Old saves carry the member list only.
+	gs.set("castle_mine", {})
+	gs.call("_migrate_mine_workers")
+	if gs.call("mine_parties_at", "eldria") != [p1]:
+		_fail("old save lost its mining party")
+	else:
+		_pass("old save keeps its mining party")
+	gs.call("_ensure_castle_mine", "eldria")["remaining"] = int(gs.call("castle_mine_max")) - 3
+	gs.call("toggle_mine_party", p2, "eldria")
+
+
 func _run() -> void:
 	print("=== validate_castle_mine ===")
 	var gs: Node = root.get_node_or_null("/root/GameState")
@@ -102,6 +126,7 @@ func _run() -> void:
 		_fail("eldria remaining should drop by 3, got %d" % int(gs.call("castle_mine_remaining", "eldria")))
 	else:
 		_pass("castle remaining drops with party extraction")
+	_check_recall(gs, p1, p2)
 	gs.call("capture_castle", "lunasil")
 	if int(gs.call("castle_mine_remaining", "lunasil")) != gs.call("castle_mine_max"):
 		_fail("other castle remaining should stay at cap, got %d" % int(gs.call("castle_mine_remaining", "lunasil")))
@@ -117,7 +142,14 @@ func _run() -> void:
 		_fail("depleted remaining changed")
 	else:
 		_pass("depleted mine yields nothing")
+	if gs.call("is_mine_party", p1) or gs.call("is_mine_party", p2):
+		_fail("parties stayed at an empty mine")
+	else:
+		_pass("empty mine sends its parties home")
+	eldria_row = gs.call("_ensure_castle_mine", "eldria")
 	eldria_row["remaining"] = 2
+	gs.call("toggle_mine_party", p1, "eldria")
+	gs.call("toggle_mine_party", p2, "eldria")
 	var before_cap := int(gs.get("mana_stones"))
 	gs.call("advance_game_minutes", 60)
 	var after_cap := int(gs.get("mana_stones"))
@@ -126,6 +158,13 @@ func _run() -> void:
 		_fail("cap should clip yield to remaining 2, got +%d remaining %d" % [after_cap - before_cap, left_cap])
 	else:
 		_pass("hourly yield cannot exceed remaining")
+	if not (gs.call("mine_parties_at", "eldria") as Array).is_empty() or not (gs.get("mine_workers") as Array).is_empty():
+		_fail("parties stayed after digging the last stone")
+	elif not bool(gs.call("set_party_duty", p2, "train", "training")):
+		_fail("returned party cannot take a duty")
+	else:
+		_pass("last stone sends the parties home, free for other duties")
+		gs.call("stop_party_duty", p2)
 
 	gs.set("mana_stones", 120)
 	if not bool(gs.call("craft_workshop_item", "potion_grade_up")):
