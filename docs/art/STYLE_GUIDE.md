@@ -13,6 +13,7 @@ Cohesive world: guild town (warm daylight, blue roofs) vs hunt/combat (cooler fo
 - Villages are alive: trees and flags sway, the fountain runs, birds pass at random (1–7 birds, any direction, 18–75 s apart), chimneys smoke.
   - North: gentle snow. South: ore and lava glint, embers rise. Centre: petals, fireflies or drifting fog.
   - Motion stays calm and never covers a nameplate. Code: `scripts/ui/town_ambience.gd`, `shaders/town_life.gdshaderinc`.
+- Hunting-ground battle backgrounds: one per terrain, 1280×720 (`assets/backgrounds/hunts/`, forest is `combat_bg.png`). Built from the existing paintings by `tools/hunt_backgrounds/build.py`; keep the middle open and put rocks, trees and water at the sides.
 - Combat actor height ≈ 56px; buildings ≈ 130–160px
 - Korean UI: embedded Noto Sans KR (Regular/Bold OTF)
 - Battle fighters (hunt, dungeon, mission) are drawn with `shaders/smooth_sprite.gdshader`: smooth shrinking, soft edges and a dark rim about one screen pixel wide. Do not paint that rim into the PNGs. Its 7x7 look is costly, so it runs only near edges; check `scripts/core/measure_hunt_combat_perf.gd` after changing it.
