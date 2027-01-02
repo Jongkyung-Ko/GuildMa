@@ -2020,11 +2020,11 @@ func raise_stats(add: Dictionary) -> void:
 		## Saved MP was cut to the smaller bar during setup, so read it again.
 		var saved := float(source_member.get("mp", was_mp))
 		mp = mp_max if is_equal_approx(saved, was_mp) else clampf(saved, 0.0, mp_max)
-	atk += float(add.get("atk", 0.0))
-	matk += float(add.get("matk", 0.0))
-	defense += float(add.get("def", 0.0))
-	mdef += float(add.get("mdef", 0.0))
-	commit_base_stats()
+	_base_atk += float(add.get("atk", 0.0))
+	_base_matk += float(add.get("matk", 0.0))
+	_base_def += float(add.get("def", 0.0))
+	_base_mdef += float(add.get("mdef", 0.0))
+	_recompute_buffs() ## Buffs already running stay.
 	if _hp_bar:
 		_hp_bar.max_value = hp_max
 		_hp_bar.value = hp

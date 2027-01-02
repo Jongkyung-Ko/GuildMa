@@ -324,12 +324,25 @@ func _check_siege() -> void:
 	mate._apply_lane_buffs()
 	mine.fire(C.COMMAND)
 	var near: Array = f.lord_reach("atk")
-	var far: Array = near.filter(func(a): return str(a.gate_id) != f._lord_gate() and a.job != "lord")
-	_check("fired skills cover the whole army: %d, %d of them at other gates" % [near.size(), far.size()], not far.is_empty() and near.size() == f.lord_troop("atk").size())
-	_check("the command reaches them", near.all(func(a): return a._buffs.any(func(b): return b.id == C.COMMAND)))
-	_check("auras cover the army", far.all(func(a): return _near(float(a.lord_aura.get("atk", 0.0)), 0.34, 0.001)))
-	far[0]._apply_lane_buffs()
-	_check("지휘 works at another gate: %.3f" % (far[0].atk / far[0]._base_atk), _near(far[0].atk / far[0]._base_atk, 1.45 * (1.0 - L.auras(theirs.build).weaken), 0.005))
+	var far: Array = f.lord_troop("atk").filter(func(a): return not near.has(a))
+	var has_command := func(a): return a._buffs.any(func(b): return b.id == C.COMMAND)
+	_check("lord skills cover one gate: %d in, %d out" % [near.size(), far.size()], near.size() > 1 and not far.is_empty())
+	_check("the command reaches that gate only", near.all(has_command) and not far.any(has_command))
+	_check("so do the auras", near.all(func(a): return _near(float(a.lord_aura.get("atk", 0.0)), 0.34, 0.001)) and far.all(func(a): return not a.lord_aura.has("atk")))
+	_check("and 노련한 지휘", near.any(func(a): return a.job != "lord" and a.hp_max > 900.0) and far.all(func(a): return a.hp_max < 400.0))
+	var foes: Array = f.lord_foes("atk")
+	_check("왕의 위엄 weakens the foes of that gate only", not foes.is_empty() and f.lord_troop("def").all(func(a): return a.lord_aura.has("weaken") == foes.has(a)))
+	## The lord moves: the auras move too, and a running buff survives the level help.
+	var old_gate: String = s._battle.lord_gate
+	var next_gate := str(far[0].gate_id)
+	far[0].apply_item_buff("item_atk_x2", 10.0, {"atk_bonus": 1.0})
+	var was: float = far[0]._base_atk
+	s._battle.lord_gate = next_gate
+	mine._watch_troop()
+	_check("auras follow the lord to another gate", far[0].lord_aura.has("atk") and near.all(func(a): return a == mine.lord() or not a.lord_aura.has("atk")))
+	_check("a running item buff survives", far[0]._base_atk > was and far[0]._buffs.any(func(b): return b.id == "item_atk_x2"))
+	s._battle.lord_gate = old_gate
+	mine._watch_troop()
 	_check("closed gates stop 돌격 and 낙뢰", mine.blocked(C.BOLT) == "LORD_BAR_NO_TARGET")
 	await _frames(3)
 	_shot("lord_combat_siege")
@@ -353,6 +366,9 @@ func _check_siege() -> void:
 	gone._die()
 	await create_timer(1.3).timeout
 	_check("the fallen member is out", s._battle.is_incapacitated(sid))
+	s._battle.lord_gate = next_gate
+	_check("귀환 does not reach another gate", mine.blocked(C.RETURN) == "LORD_BAR_NOBODY_DOWN")
+	s._battle.lord_gate = old_gate
 	await _frames(2)
 	_shot("lord_combat_siege_return")
 	_check("귀환 works in a siege", mine.fire(C.RETURN) == "")
@@ -360,7 +376,7 @@ func _check_siege() -> void:
 	var back: Array = f.fighters.values().filter(func(a): return str(a.source_member.get("id", "")) == sid and not a.is_dead)
 	_check("one fighter is back at 60%%", back.size() == 1 and not s._battle.is_incapacitated(sid) and _near(back[0].hp_ratio(), 0.6, 0.01))
 
-	var guard: Array = f.lord_troop("def").filter(func(a): return a.job != "lord").slice(0, 2)
+	var guard: Array = f.lord_reach("def").filter(func(a): return a.job != "lord").slice(0, 2)
 	for g in guard:
 		g.hp = 0.0
 		g._die()

@@ -4,7 +4,8 @@ extends Node
 ## Used by hunts, dungeons, missions, guild wars and sieges. Rules: GuildMaster_Lord_Skill_Design.md.
 ##
 ## The battle ("host") answers: is_combat_active, get_combat_speed, lord_actor(side), lord_troop(side) for
-## everyone alive on that side, lord_reach(side) for those the lord's fired skills reach, lord_mates(side)
+## everyone alive on that side, lord_reach(side) and lord_foes(side) for the allies and foes the lord's skills
+## reach (a siege: those at its gate), lord_mates(side)
 ## for the member data behind the average, lord_fallen(side), lord_revive(side, entry, frac),
 ## lord_lost(side), lord_is_boss(foe), lord_can_strike(lord, foe, from_afar)
 ## and lord_step(lord, point).
@@ -114,12 +115,16 @@ func _raise(who) -> void:
 ## Newcomers get the help and the aura too. A fallen lord's aura stops.
 func _watch_troop() -> void:
 	var on := lord_up()
+	var near: Array = host.lord_reach(side)
 	for who in host.lord_troop(side):
-		_raise(who)
-		_share_aura(who, _aura if on else {}, ["atk", "def", "guard"])
+		var covered: bool = near.has(who)
+		if covered or str(who.job) == "lord":
+			_raise(who)
+		_share_aura(who, _aura if on and covered else {}, ["atk", "def", "guard"])
 	if not _weaken.is_empty():
+		var foes: Array = host.lord_foes(side)
 		for foe in host.lord_troop("def" if side == "atk" else "atk"):
-			_share_aura(foe, _weaken if on else {}, ["weaken"])
+			_share_aura(foe, _weaken if on and foes.has(foe) else {}, ["weaken"])
 
 
 ## Both lords may touch the same fighter, each with its own keys.
@@ -195,7 +200,7 @@ func blocked(id: String) -> String:
 func strikable() -> Array:
 	var out: Array = []
 	var who = lord()
-	for foe in host.lord_troop("def" if side == "atk" else "atk"):
+	for foe in host.lord_foes(side):
 		if host.lord_is_boss(foe):
 			continue
 		if who != null and not host.lord_can_strike(who, foe, true):
@@ -544,7 +549,7 @@ func decide() -> bool:
 
 func _in_contact(reach: Array) -> bool:
 	var far := LordSkills.ai_rule("contact_range")
-	for foe in host.lord_troop("def" if side == "atk" else "atk"):
+	for foe in host.lord_foes(side):
 		for ally in reach:
 			if ally.position.distance_to(foe.position) <= far:
 				return true

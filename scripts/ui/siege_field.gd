@@ -1469,14 +1469,28 @@ func _on_side(f, side: String) -> bool:
 	return (str(f.siege_side) == "def") == (side == "def")
 
 
-## Auras cover the whole army.
+## Everyone alive on a side, at any gate.
 func lord_troop(side: String) -> Array:
 	return fighters.values().filter(func(f): return f != null and is_instance_valid(f) and not f.is_dead and _on_side(f, side))
 
 
-## Fired skills cover the whole army as well, whichever gate it fights at.
+func _gate_of_lord(side: String) -> String:
+	return _lord_gate() if side == "atk" else str(battle.def_lord_gate)
+
+
+## Every lord skill, auras included, works only at the gate the lord stands at.
 func lord_reach(side: String) -> Array:
-	return lord_troop(side)
+	var gate := _gate_of_lord(side)
+	var out := _living_allies_on(gate) if side == "atk" else _living_defenders_on(gate)
+	var who = lord_actor(side)
+	if who != null and is_instance_valid(who) and not who.is_dead and not out.has(who):
+		out.append(who)
+	return out
+
+
+func lord_foes(side: String) -> Array:
+	var gate := _gate_of_lord(side)
+	return _living_defenders_on(gate) if side == "atk" else _living_allies_on(gate)
 
 
 func lord_mates(side: String) -> Array:
@@ -1495,15 +1509,15 @@ func note_fallen(fighter) -> void:
 						return
 
 
-## Members whose place a reserve has taken stay down.
-func lord_fallen(side: String, radius: float = INF) -> Array:
-	var gate := "" if radius == INF else (_lord_gate() if side == "atk" else str(battle.def_lord_gate))
+## Only those who fell at the lord's gate. Members whose place a reserve has taken stay down.
+func lord_fallen(side: String, _radius: float = INF) -> Array:
+	var gate := _gate_of_lord(side)
 	if side == "def":
-		return _fallen_defenders.filter(func(e): return gate == "" or str(e.gate) == gate)
+		return _fallen_defenders.filter(func(e): return str(e.gate) == gate)
 	var out: Array = []
 	for sid in battle.incapacitated:
 		var snap: Dictionary = battle.incapacitated[sid]
-		if not bool(snap.get("replaced", false)) and (gate == "" or str(snap.get("gate", "")) == gate):
+		if not bool(snap.get("replaced", false)) and str(snap.get("gate", "")) == gate:
 			out.append(sid)
 	return out
 
