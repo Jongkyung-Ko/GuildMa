@@ -90,6 +90,11 @@ var _last_frame_sec: float = 0.0
 const COMBAT_SPEED_STEPS := [1.0, 2.0, 4.0]
 ## Active party stance. Default aggressive per combat plan §3-3.
 var party_stance: String = STANCE_AGGRESSIVE
+## Party tactic the player picked, and the one in force (balanced while the party cannot use it).
+var chosen_tactic: String = PartyTactics.BALANCED
+var party_tactic: String = PartyTactics.BALANCED
+var tank_met_enemy: bool = false ## tank_push: the others may pass once the tank has met the enemy.
+var _tactic_mark: CombatCharacter = null ## The one enemy everyone hits under focus_low.
 ## Per-ally stance overrides (member_id → stance). Cleared when party stance is applied.
 var ally_stances: Dictionary = {}
 ## Ally selected for personal stance chips.
@@ -332,6 +337,120 @@ func get_allies() -> Array:
 
 func get_enemies() -> Array:
 	return _enemies
+
+
+## Hunts, dungeons and missions only. Sieges and guild wars have their own orders.
+func uses_party_tactics() -> bool:
+	return is_hunt_combat() or is_mission_combat() or is_dungeon_combat()
+
+
+func get_party_tactic() -> String:
+	return party_tactic
+
+
+func _living_members() -> Array:
+	return _allies.filter(func(a): return a != null and is_instance_valid(a) and not a.is_dead and not a.is_summon)
+
+
+func tactic_kinds() -> Array:
+	return _living_members().map(func(a): return PartyTactics.kind(a.job, a.sub_job))
+
+
+func set_party_tactic(id: String) -> void:
+	if not uses_party_tactics() or PartyTactics.block_reason(id, tactic_kinds()) != "":
+		return
+	chosen_tactic = PartyTactics.valid(id)
+	party_tactic = chosen_tactic
+	_tactic_mark = null
+	log_combat(tr("TACTIC_CHOSEN") % I18n.a(tr(PartyTactics.LABELS[party_tactic])))
+	if _ui:
+		_ui.refresh()
+
+
+## Each battle starts with the chosen tactic, if the members for it are there.
+func _start_party_tactic() -> void:
+	tank_met_enemy = false
+	_tactic_mark = null
+	party_tactic = PartyTactics.BALANCED
+	if uses_party_tactics() and PartyTactics.block_reason(chosen_tactic, tactic_kinds()) == "":
+		party_tactic = chosen_tactic
+
+
+## A tactic ends when the members it needs have fallen.
+func _check_party_tactic() -> void:
+	if PartyTactics.block_reason(party_tactic, tactic_kinds()) == "":
+		return
+	log_combat(tr("TACTIC_BROKEN") % I18n.a(tr(PartyTactics.LABELS[party_tactic])))
+	party_tactic = PartyTactics.BALANCED
+
+
+## Someone is back on their feet: the chosen tactic goes on if that was what it lacked.
+func _resume_party_tactic() -> void:
+	if phase == Phase.FIGHTING and party_tactic != chosen_tactic:
+		_start_party_tactic()
+		if party_tactic == chosen_tactic:
+			log_combat(tr("TACTIC_CHOSEN") % I18n.a(tr(PartyTactics.LABELS[party_tactic])))
+
+
+## The tank who leads tank_push.
+func tactic_tank() -> CombatCharacter:
+	for a in _living_members():
+		if a.job == "tank":
+			return a
+	return null
+
+
+func nearest_foe(at: Vector2, foes: Array = _enemies) -> CombatCharacter:
+	var best: CombatCharacter = null
+	var best_d := INF
+	for f in foes:
+		if f == null or not is_instance_valid(f) or f.is_dead:
+			continue
+		var d := at.distance_squared_to(f.global_position)
+		if d < best_d:
+			best_d = d
+			best = f
+	return best
+
+
+## Whom this ally attacks under the tactic. Null leaves the usual choice.
+func tactic_target(who: CombatCharacter, foes: Array) -> CombatCharacter:
+	match party_tactic:
+		PartyTactics.TANK_PUSH:
+			## Everyone fights the enemies around the tank, each the one closest to him.
+			var tank := tactic_tank()
+			if tank == null:
+				return null
+			var front := nearest_foe(tank.global_position, foes)
+			if who == tank or who.is_ranged_member():
+				return front
+			var reach := tank.global_position.distance_to(front.global_position) + float(get_tactics_config().get("tank_push", {}).get("front_width", 0.0))
+			return nearest_foe(who.global_position, foes.filter(func(f): return tank.global_position.distance_to(f.global_position) <= reach))
+		PartyTactics.FIRE_RUN:
+			return nearest_foe(who.global_position, foes) if who.is_ranged_member() else null
+		PartyTactics.FOCUS_LOW:
+			if _tactic_mark == null or not is_instance_valid(_tactic_mark) or _tactic_mark.is_dead:
+				_tactic_mark = _weakest_near_party(foes)
+			return _tactic_mark
+	return null
+
+
+## The enemy with the least HP among those near the party, so nobody runs across the field.
+## Of equals, the closest one.
+func _weakest_near_party(foes: Array) -> CombatCharacter:
+	var members := _living_members()
+	if members.is_empty():
+		return null
+	var center := Vector2.ZERO
+	for a in members:
+		center += a.global_position / members.size()
+	var first := nearest_foe(center, foes)
+	var reach := center.distance_to(first.global_position) + float(get_tactics_config().get("focus_low", {}).get("reach", 0.0))
+	var best := first
+	for f: CombatCharacter in foes:
+		if f.hp < best.hp * 0.99 and center.distance_to(f.global_position) <= reach:
+			best = f
+	return best
 
 
 func get_party_stance() -> String:
@@ -1574,6 +1693,7 @@ func _prep_allies_for_next_encounter() -> void:
 		if a.has_signal("hp_changed"):
 			a.hp_changed.emit(a.hp, a.hp_max)
 	_allies = kept_allies
+	_start_party_tactic()
 	if lord_command != null:
 		lord_command.new_battle()
 
@@ -1630,6 +1750,7 @@ func lord_revive(side: String, entry, frac: float):
 		if _keeps_downed():
 			GameState.clear_member_injured(str(who.member_id))
 			_new_downed.erase(str(who.member_id))
+		_resume_party_tactic()
 	return who
 
 
@@ -1835,6 +1956,8 @@ func _spawn_party() -> void:
 		_allies.append(actor)
 		i += 1
 	_apply_saved_combat_stances()
+	chosen_tactic = GameState.party_tactic(GameState.expedition_party_id)
+	_start_party_tactic()
 
 
 func _spawn_enemies() -> void:
@@ -2264,6 +2387,8 @@ func _on_combatant_died(who: Node) -> void:
 	elif who != null and who.has_method("setup_from_enemy"):
 		_accumulate_kill_rewards(who)
 	_check_end_conditions()
+	if phase == Phase.FIGHTING:
+		_check_party_tactic()
 	if who != null and who.has_method("setup_from_enemy") and phase == Phase.FIGHTING:
 		if _barks != null and _barks.has_method("notify_enemy_died"):
 			_barks.notify_enemy_died(who)

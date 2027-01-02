@@ -606,6 +606,22 @@ static func window_style() -> StyleBoxFlat:
 
 
 ## window_style for panels that stay on the battlefield: slightly see-through, almost no shadow.
+static func apply_menu(menu: PopupMenu, font_size: int) -> void:
+	var box := hud_style()
+	box.bg_color.a = 0.98
+	menu.add_theme_stylebox_override("panel", box)
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color(0.29, 0.25, 0.23)
+	hover.set_corner_radius_all(4)
+	menu.add_theme_stylebox_override("hover", hover)
+	menu.add_theme_font_override("font", _ui_style_autoload().ui_font)
+	menu.add_theme_font_size_override("font_size", font_size)
+	menu.add_theme_constant_override("v_separation", 10)
+	menu.add_theme_color_override("font_color", TEXT)
+	menu.add_theme_color_override("font_hover_color", GOLD_BRIGHT)
+	menu.add_theme_color_override("font_disabled_color", Color(TEXT_DIM, 0.75))
+
+
 static func hud_style() -> StyleBoxFlat:
 	var s := window_style()
 	s.bg_color = Color(SHADE, 0.88)
