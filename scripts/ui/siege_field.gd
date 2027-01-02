@@ -6,6 +6,8 @@ const I18n = preload("res://scripts/core/i18n.gd")
 const ItemRules := preload("res://scripts/combat/siege_item_rules.gd")
 const FighterScript := preload("res://scripts/ui/siege_fighter.gd")
 const EngineScript := preload("res://scripts/ui/siege_engine.gd")
+const LordCommandScript := preload("res://scripts/combat/lord_command.gd")
+const LordSkillsScript := preload("res://scripts/core/lord_skills.gd")
 const Zones := preload("res://scripts/ui/siege_zones.gd")
 const BreachFxScript := preload("res://scripts/ui/siege_gate_breach_fx.gd")
 const ZoneOverlay := preload("res://scripts/ui/siege_zone_overlay.gd")
@@ -114,6 +116,9 @@ var _dust_free: Array = []
 ## A puff grows to about this far from its center.
 const DUST_REACH := 320.0
 var _tower_collapsed: bool = false
+var lord_commands: Dictionary = {} ## side → lord_command.gd
+var _fallen_defenders: Array = [] ## [{unit, gate}] in the order they fell.
+var _revive_seq: int = 0
 
 
 func setup(p_battle, p_actors: Node) -> void:
@@ -1064,6 +1069,7 @@ func _spawn_summon(uid: String, unit: Dictionary, gate: String, index: int):
 	fighter.commit_base_stats()
 	if fighter.move_speed < 90.0:
 		fighter.move_speed = 140.0
+		fighter._base_move_speed = 140.0
 	if str(fighter.job) == "dps" and str(fighter.sub_job) == "archer":
 		fighter.attack_range = maxf(fighter.attack_range * 2.2, 220.0)
 	elif str(fighter.job) == "mage":
@@ -1436,6 +1442,142 @@ func _apply_full_heal(fighter, amount: float) -> void:
 				int(round(gained)),
 				"heal"
 			)
+
+
+# --- Lord skills (lord_command.gd) ---
+
+func start_lord_commands() -> void:
+	sync()
+	for side in ["atk", "def"]:
+		if lord_commands.has(side) or lord_actor(side) == null:
+			continue
+		var level := maxi(1, int(lord_actor(side).source_member.get("level", 1)))
+		var build: Dictionary = GameState.lord_build() if side == "atk" else LordSkillsScript.opponent_build(str(battle.castle_id), level)
+		var command = LordCommandScript.new()
+		command.setup(self, side, build, level, side == "atk")
+		add_child(command)
+		lord_commands[side] = command
+	for command in lord_commands.values():
+		command.begin()
+
+
+func lord_actor(side: String):
+	return fighters.get("lord" if side == "atk" else "def_lord")
+
+
+func _on_side(f, side: String) -> bool:
+	return (str(f.siege_side) == "def") == (side == "def")
+
+
+## Auras cover the whole army.
+func lord_troop(side: String) -> Array:
+	return fighters.values().filter(func(f): return f != null and is_instance_valid(f) and not f.is_dead and _on_side(f, side))
+
+
+## Fired skills cover the gate the lord stands at, like the party items.
+func lord_reach(side: String) -> Array:
+	var gate := _lord_gate() if side == "atk" else str(battle.def_lord_gate)
+	var who = lord_actor(side)
+	return lord_troop(side).filter(func(f): return f == who or str(f.gate_id) == gate or (gate == str(battle.TOWER) and _at_keep(f)))
+
+
+func lord_mates(side: String) -> Array:
+	return lord_troop(side).filter(func(f): return str(f.job) != "lord" and not f.is_summon).map(func(f): return f.source_member)
+
+
+func note_fallen(fighter) -> void:
+	if str(fighter.siege_side) != "def" or str(fighter.job) == "lord" or fighter.is_summon:
+		return
+	for uid in fighters:
+		if fighters[uid] == fighter:
+			for gate in battle.defenders:
+				for u in battle.defenders[gate]:
+					if str(u.get("uid", "")) == str(uid):
+						_fallen_defenders.append({"unit": u, "gate": gate})
+						return
+
+
+## Members whose place a reserve has taken stay down.
+func lord_fallen(side: String, radius: float = INF) -> Array:
+	var gate := "" if radius == INF else (_lord_gate() if side == "atk" else str(battle.def_lord_gate))
+	if side == "def":
+		return _fallen_defenders.filter(func(e): return gate == "" or str(e.gate) == gate)
+	var out: Array = []
+	for sid in battle.incapacitated:
+		var snap: Dictionary = battle.incapacitated[sid]
+		if not bool(snap.get("replaced", false)) and (gate == "" or str(snap.get("gate", "")) == gate):
+			out.append(sid)
+	return out
+
+
+func _forget_fighter(uid: String) -> void:
+	var old = fighters.get(uid)
+	if old != null and is_instance_valid(old):
+		old.queue_free()
+	fighters.erase(uid)
+	_invalidate_gate_cache()
+
+
+func lord_revive(side: String, entry, frac: float):
+	var uid := ""
+	if entry is String and entry == "lord":
+		uid = "lord" if side == "atk" else "def_lord"
+		_forget_fighter(uid)
+		if side == "def":
+			battle.def_lord["hp"] = maxf(1.0, float(battle.def_lord.get("max_hp", 1.0)))
+	elif side == "def":
+		_fallen_defenders.erase(entry)
+		_revive_seq += 1
+		var unit: Dictionary = entry.unit.duplicate()
+		_drop_unit_by_uid(str(unit.uid))
+		_forget_fighter(str(unit.uid))
+		uid = "back_%d" % _revive_seq
+		unit["uid"] = uid
+		unit["hp"] = maxf(1.0, float(unit.get("max_hp", 1.0)))
+		battle.defenders[entry.gate].append(unit)
+	else:
+		for key in fighters.keys():
+			var f = fighters[key]
+			if f != null and is_instance_valid(f) and f.is_dead and str(f.source_member.get("id", "")) == str(entry):
+				_forget_fighter(str(key))
+		uid = battle.revive(str(entry))
+		if uid == "":
+			return null
+	sync()
+	var who = fighters.get(uid)
+	if who == null:
+		return null
+	for command in lord_commands.values():
+		command._watch_troop() ## Stats first, then the share of them.
+	who.hp = maxf(1.0, who.hp_max * frac)
+	who.mp = who.mp_max * frac
+	who._hp_bar.value = who.hp
+	who.hp_changed.emit(who.hp, who.hp_max)
+	return who
+
+
+func lord_lost(side: String) -> void:
+	if side == "atk":
+		_forget_fighter("lord")
+		battle.mark_lord_defeated()
+	else:
+		battle.mark_def_lord_defeated()
+
+
+## Castle lords count as bosses here, on both sides.
+func lord_is_boss(foe) -> bool:
+	return str(foe.job) == "lord"
+
+
+## Closed gates stop lord skills like every other attack, also those falling on the keep.
+func lord_can_strike(lord, foe, from_afar: bool) -> bool:
+	if str(lord.siege_side) != "def" and _at_keep(foe) and not any_gate_breached():
+		return false
+	return not foe._blocked_by_closed_gate(lord, {"magic": from_afar})
+
+
+func lord_step(lord, point: Vector2) -> void:
+	lord.position = Zones.clamp_point(point, lord._allowed())
 
 
 func sync() -> void:
@@ -2334,6 +2476,15 @@ func retire_fighter(fighter) -> void:
 		fighters.erase(uid)
 		_summons.erase(uid)
 		_invalidate_gate_cache()
+	var side: String = {"lord": "atk", "def_lord": "def"}.get(uid, "")
+	if lord_commands.has(side) and lord_commands[side].holds_defeat():
+		## The last command may bring the lord back. Until then the spot stays empty.
+		if side == "atk":
+			fighters[uid] = fighter
+			fighter.visible = false
+		else:
+			fighter.queue_free()
+		return
 	if battle != null and uid == "lord":
 		# Keep lord data but mark defeated so counts stay honest.
 		if battle.has_method("mark_lord_defeated"):
@@ -2413,6 +2564,7 @@ func _spawn(uid: String, spec: Dictionary):
 	fighter.commit_base_stats()
 	if fighter.move_speed < 90.0:
 		fighter.move_speed = 140.0
+		fighter._base_move_speed = 140.0
 	if str(fighter.job) == "dps" and str(fighter.sub_job) == "archer":
 		fighter.attack_range = maxf(fighter.attack_range * 2.2, 220.0)
 	elif str(fighter.job) == "mage":

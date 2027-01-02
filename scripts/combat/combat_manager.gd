@@ -27,6 +27,7 @@ const ALLY_SCRIPT := preload("res://scripts/combat/party_member_actor.gd")
 const ENEMY_SCRIPT := preload("res://scripts/combat/enemy_base.gd")
 const BOSS_SCRIPT := preload("res://scripts/combat/boss_actor.gd")
 const MonsterStatCalculatorScript = preload("res://scripts/combat/monster_stat_calculator.gd")
+const LordCommandScript := preload("res://scripts/combat/lord_command.gd")
 const BarkDirectorScript := preload("res://scripts/combat/combat_bark_director.gd")
 
 var balance: Dictionary = {}
@@ -103,6 +104,7 @@ const ALLY_PICK_RADIUS := 56.0
 @onready var _enemy_root: Node2D = $Battlefield/Enemies
 @onready var _ui: CanvasLayer = $UILayer
 var _barks: Node = null
+var lord_command: Node = null ## Null when the lord is not in this party.
 
 
 func _ready() -> void:
@@ -139,6 +141,7 @@ func _ready() -> void:
 	_setup_camera()
 	_spawn_party()
 	_spawn_enemies()
+	_start_lord_command()
 	_ui.setup(self)
 	_setup_barks()
 	if is_siege_combat():
@@ -1504,6 +1507,71 @@ func _prep_allies_for_next_encounter() -> void:
 		if a.has_signal("hp_changed"):
 			a.hp_changed.emit(a.hp, a.hp_max)
 	_allies = kept_allies
+	if lord_command != null:
+		lord_command.new_battle()
+
+
+# --- Lord skills (lord_command.gd) ---
+
+func _start_lord_command() -> void:
+	if lord_actor("atk") == null:
+		return
+	lord_command = LordCommandScript.new()
+	lord_command.setup(self, "atk", GameState.lord_build(), GameState.lord_level(), true)
+	add_child(lord_command)
+	lord_command.begin()
+
+
+func lord_actor(side: String):
+	if side == "atk":
+		for a in _allies:
+			if a != null and is_instance_valid(a) and str(a.job) == "lord" and not a.is_summon:
+				return a
+	return null
+
+
+func lord_troop(side: String) -> Array:
+	return (_allies if side == "atk" else _enemies).filter(func(f): return f != null and is_instance_valid(f) and not f.is_dead)
+
+
+func lord_reach(side: String) -> Array:
+	return lord_troop(side)
+
+
+func lord_mates(_side: String) -> Array:
+	return _allies.filter(func(a): return str(a.job) != "lord" and not a.is_summon).map(func(a): return a.source_member)
+
+
+## Fallen members, first to fall first. With a radius, only those near the lord.
+func lord_fallen(_side: String, radius: float = INF) -> Array:
+	var who = lord_actor("atk")
+	var out := _allies.filter(func(a): return is_instance_valid(a) and a.is_dead and not a.is_summon and a != who \
+		and (who == null or a.position.distance_to(who.position) <= radius))
+	out.sort_custom(func(a, b): return int(a.get_meta("fell_at", 0)) < int(b.get_meta("fell_at", 0)))
+	return out
+
+
+func lord_revive(side: String, entry, frac: float):
+	var who = lord_actor(side) if entry is String else entry
+	if who != null:
+		who.revive(frac)
+	return who
+
+
+func lord_lost(_side: String) -> void:
+	pass ## The others fight on; a wiped party loses by the usual check.
+
+
+func lord_is_boss(foe) -> bool:
+	return foe.get_script() == BOSS_SCRIPT or str(foe.enemy_tier).begins_with("boss")
+
+
+func lord_can_strike(_lord, _foe, _from_afar: bool) -> bool:
+	return true
+
+
+func lord_step(lord, point: Vector2) -> void:
+	lord.position = CombatFieldBounds.clamp_point(point, lord)
 
 
 func room_id_safe() -> String:
@@ -2158,6 +2226,8 @@ func _check_end_conditions() -> void:
 		if a and not a.is_dead and not bool(a.get("is_summon")):
 			allies_alive = true
 			break
+	if not allies_alive and lord_command != null and lord_command.holds_defeat():
+		return
 	if not allies_alive:
 		phase = Phase.DEFEAT
 		Engine.time_scale = 1.0

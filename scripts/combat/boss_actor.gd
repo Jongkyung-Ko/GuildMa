@@ -203,7 +203,8 @@ func _enter_phase(idx: int, silent: bool = false) -> void:
 	phase_label = str(ph.get("label", "phase_%d" % phase_index))
 	## Design v1.2 phase 3 (HP ≤40%): ATK +20%. Applied once when entering final phase.
 	if phase_index == phases.size() - 1 and prev != phase_index and phases.size() >= 3:
-		atk *= 1.2
+		_base_atk *= 1.2
+		_recompute_buffs()
 	if not silent:
 		phase_changed.emit(str(ph.get("id", "p%d" % phase_index)), phase_label)
 		if _manager != null and _manager.has_method("log_combat"):

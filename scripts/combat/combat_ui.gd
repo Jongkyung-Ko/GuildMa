@@ -19,6 +19,7 @@ const MISSION_ADVANCE_PAD := preload("res://scripts/mission/mission_advance_pad.
 const HUNT_RESULT := preload("res://scripts/combat/hunt_battle_result.gd")
 const GUILDWAR_HUD := preload("res://scripts/guildwar/guildwar_hud.gd") ## Face crops, cached by path.
 const ITEM_SLOTS := preload("res://scripts/combat/combat_item_slots.gd")
+const LORD_BAR := preload("res://scripts/combat/lord_skill_bar.gd")
 
 var _manager: Node = null
 var _root: Control
@@ -39,6 +40,7 @@ var _mission_pad: Control = null
 var _boss_hud: Control = null
 var _result_card: Control = null
 var _item_slots: Control = null
+var _lord_bar: Control = null
 var _stance_buttons: Dictionary = {}
 var _focus_label: Label = null
 var _clear_focus_btn: Button = null
@@ -324,6 +326,12 @@ func _build() -> void:
 	_ally_close_btn.pressed.connect(_on_ally_close)
 	_ally_grid.add_child(_ally_close_btn)
 
+	if _manager != null and _manager.get("lord_command") != null:
+		_lord_bar = LORD_BAR.new()
+		_lord_bar.setup(_manager.lord_command, _aim_point, func(text): _manager.log_combat(text))
+		_lord_bar.size_flags_vertical = Control.SIZE_SHRINK_END
+		_bottom_row.add_child(_lord_bar)
+
 	_boss_hud = BOSS_HUD.new()
 	_boss_hud.name = "BossHud"
 	_root.add_child(_boss_hud)
@@ -339,6 +347,14 @@ func _build() -> void:
 
 	_layout_chrome()
 	_attach_minimap()
+
+
+## Battlefield point under the mouse for the lord's aimed skills. Null over the panels.
+func _aim_point():
+	var at := _root.get_global_mouse_position()
+	if at.y < 72.0 or at.y > _bottom_row.position.y or at.x > _right_panel.position.x:
+		return null
+	return _manager.get_global_mouse_position()
 
 
 func _apply_dense_button(btn: Button) -> void:

@@ -161,3 +161,64 @@ static func spec_effects(spec: String) -> Array:
 		{"label": "공격·마법공격", "sign": "+", "unit": "%", "first": float(row.get("atk", 0)) / steps, "step": float(row.get("atk", 0)) / steps},
 		{"label": "받는 피해", "sign": "-", "unit": "%", "first": float(row.get("guard", 0)) / steps, "step": float(row.get("guard", 0)) / steps},
 	]
+
+
+static func battle_rule(key: String) -> float:
+	return float(data().get("battle", {}).get(key, 0.0))
+
+
+static func ai_rule(key: String) -> float:
+	return float(data().get("ai", {}).get(key, 0.0))
+
+
+## Value of a numbered effect of a skill in a build, as shown on the tree page.
+static func effect(build: Dictionary, id: String, index: int = 0) -> float:
+	var s := skill(id)
+	return value_at(s.effects[index], rank(build, id), int(s.max))
+
+
+static func knows(build: Dictionary, id: String) -> bool:
+	return rank(build, id) > 0 or bool(skill(id).get("basic", false))
+
+
+## {atk, def, guard, weaken}: fractions of the always-on auras.
+static func auras(build: Dictionary) -> Dictionary:
+	var out := {
+		"atk": effect(build, "SK_LRD_004"), "guard": effect(build, "SK_LRD_005"),
+		"def": effect(build, "SK_LRD_007"), "weaken": effect(build, "SK_LRD_009"),
+	}
+	var r := rank(build, spec_skill())
+	if r > 0:
+		var rows := spec_effects(str(build.get("spec", "")))
+		out.atk += value_at(rows[0], r, 10)
+		out.guard += value_at(rows[1], r, 10)
+	for key in out:
+		out[key] = float(out[key]) / 100.0
+	return out
+
+
+## The opponent lord's tree: one point per level, spread evenly over its type's build.
+static func opponent_build(castle_id: String, level: int) -> Dictionary:
+	var type := str(data().get("castle_presets", {}).get(castle_id, "guardian"))
+	var plan: Dictionary = data().get("presets", {}).get(type, {})
+	var build := empty_build()
+	while spent(build) < points_total(level):
+		var best := ""
+		var least := INF
+		for id in plan.get("ranks", {}):
+			if not can_add(build, str(id), level):
+				continue
+			var filled := float(rank(build, str(id))) / float(plan.ranks[id])
+			if filled < least:
+				least = filled
+				best = str(id)
+		if best == "":
+			## The type's own skills are full or locked: put the rest wherever it is open.
+			for s in skills():
+				if can_add(build, str(s.id), level):
+					best = str(s.id)
+					break
+		if best == "":
+			break
+		build = with_rank(build, best, 1, level, str(plan.get("spec", "balanced")))
+	return build

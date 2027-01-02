@@ -70,6 +70,7 @@ var _deploy: Control = null
 var _actors: Control = null
 var _field = null
 var _speech = null
+var _lord_bar: Control = null
 var _start_btn: Button = null
 var _press_origin := Vector2.ZERO
 var _drag_moved := false
@@ -124,6 +125,7 @@ const SidePanelsScript := preload("res://scripts/ui/siege_side_panels.gd")
 const BattleScript := preload("res://scripts/ui/siege_battle.gd")
 const DeployScript := preload("res://scripts/ui/siege_deploy_panel.gd")
 const FieldScript := preload("res://scripts/ui/siege_field.gd")
+const LordBarScript := preload("res://scripts/combat/lord_skill_bar.gd")
 const WarmupScript := preload("res://scripts/guildwar/guildwar_warmup.gd")
 const ZoneOverlayScript := preload("res://scripts/ui/siege_zone_overlay.gd")
 
@@ -935,6 +937,7 @@ func _begin_combat() -> void:
 		_field.buffs = _side_panels.buffs
 	_prepare_next_breach(true)
 	_field.fighting = true
+	_start_lord_bar()
 	_field.stagger_reserves = true
 	_perf_last_usec = 0
 	_frame_combat_camera()
@@ -950,6 +953,25 @@ func _begin_combat() -> void:
 	_toast(tr("SIEGE_OPEN_A_GATE_AND_DESTROY_THE"))
 	if _speech:
 		_speech.battle_started()
+
+
+func _start_lord_bar() -> void:
+	_field.start_lord_commands()
+	if _lord_bar != null or not _field.lord_commands.has("atk"):
+		return
+	_lord_bar = LordBarScript.new()
+	_lord_bar.setup(_field.lord_commands.atk, _aim_point, _toast)
+	_lord_bar.scale = Vector2(1.2, 1.2) ## The siege page is laid out on a larger canvas, so text shrinks more.
+	var room := LordBarScript.bar_size() * 1.2
+	_lord_bar.position = Vector2(LEFT_W + (CENTER_W - room.x) * 0.5, TOP_H + MAIN_H - MAP_MESSAGE_H - room.y - 12.0)
+	_lord_bar.z_index = 30
+	_design.add_child(_lord_bar)
+
+
+func _aim_point():
+	if not _map_clip.get_global_rect().has_point(_map_clip.get_global_mouse_position()):
+		return null
+	return _actors.get_local_mouse_position()
 
 
 func _build_timer_hud() -> void:

@@ -256,9 +256,12 @@ func _draw_map() -> void:
 	var spec_y := float(LordSkills.skill(spec_id).y)
 	var has_aura := LordSkills.lock_of(_draft, spec_id, 9999).is_empty()
 	## Trunk: 깃발 and 결속 meet in the middle and lead down to the specialization.
-	_line([Vector2(0, 0), Vector2(1, 0), Vector2(1, spec_y)], has_aura)
-	_line([Vector2(2, 0), Vector2(1, 0)], has_aura)
-	_line([Vector2(0, spec_y), Vector2(2, spec_y)], has_aura)
+	var spec := str(_draft.get("spec", ""))
+	_line([Vector2(0, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_004") > 0)
+	_line([Vector2(2, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_005") > 0)
+	_line([Vector2(1, 0), Vector2(1, spec_y)], has_aura)
+	_line([Vector2(0, spec_y), Vector2(1, spec_y)], spec == "balanced")
+	_line([Vector2(2, spec_y), Vector2(1, spec_y)], spec == "defense")
 	for s in LordSkills.skills():
 		if str(s.id) == spec_id:
 			continue
@@ -409,9 +412,6 @@ func _fill_detail() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	_detail.add_child(row)
-	var notice := _wrapped(tr("LORD_TREE_NOT_IN_BATTLE_YET"), 13, INK_DIM)
-	notice.name = "LordSkillNotice"
-	_detail.add_child(notice)
 
 
 func _blocked_text(is_spec: bool, chosen: String) -> String:
