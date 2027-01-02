@@ -289,10 +289,10 @@
   "res://assets/sprites/skills/frames/members/tank_bram/SK_TNK_001": {
    "sheet": "res://assets/sprites/skills/cast_sheets/tank_bram__SK_TNK_001.png",
    "count": 12,
-   "cols": 11,
+   "cols": 12,
    "pad": 1,
    "cell": [
-    170,
+    161,
     159
    ],
    "size": [
@@ -300,7 +300,7 @@
     520
    ],
    "offset": [
-    164,
+    176,
     180
    ],
    "shrink": 2
@@ -311,7 +311,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    150,
+    151,
     162
    ],
    "size": [
@@ -338,7 +338,7 @@
     520
    ],
    "offset": [
-    112,
+    114,
     104
    ],
    "shrink": 2
@@ -349,7 +349,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    150,
+    148,
     170
    ],
    "size": [
@@ -357,7 +357,7 @@
     520
    ],
    "offset": [
-    160,
+    188,
     176
    ],
    "shrink": 2
@@ -368,7 +368,7 @@
    "cols": 7,
    "pad": 1,
    "cell": [
-    278,
+    289,
     164
    ],
    "size": [
@@ -387,7 +387,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    136,
+    132,
     186
    ],
    "size": [
@@ -395,7 +395,7 @@
     540
    ],
    "offset": [
-    114,
+    148,
     148
    ],
    "shrink": 2
@@ -406,7 +406,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    145,
+    163,
     190
    ],
    "size": [
@@ -414,7 +414,7 @@
     520
    ],
    "offset": [
-    180,
+    186,
     120
    ],
    "shrink": 2
@@ -425,7 +425,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    206,
+    225,
     251
    ],
    "size": [
@@ -433,7 +433,7 @@
     640
    ],
    "offset": [
-    160,
+    166,
     118
    ],
    "shrink": 2
@@ -444,7 +444,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    129,
+    148,
     201
    ],
    "size": [
@@ -452,7 +452,7 @@
     520
    ],
    "offset": [
-    110,
+    116,
     118
    ],
    "shrink": 2
@@ -463,16 +463,16 @@
    "cols": 7,
    "pad": 1,
    "cell": [
-    255,
-    169
+    263,
+    173
    ],
    "size": [
     760,
     520
    ],
    "offset": [
-    88,
-    162
+    82,
+    154
    ],
    "shrink": 2
   },
@@ -482,16 +482,16 @@
    "cols": 7,
    "pad": 1,
    "cell": [
-    255,
-    169
+    265,
+    173
    ],
    "size": [
     760,
     520
    ],
    "offset": [
-    88,
-    162
+    78,
+    154
    ],
    "shrink": 2
   },
@@ -501,16 +501,16 @@
    "cols": 7,
    "pad": 1,
    "cell": [
-    255,
-    169
+    265,
+    173
    ],
    "size": [
     760,
     520
    ],
    "offset": [
-    88,
-    162
+    78,
+    154
    ],
    "shrink": 2
   },
@@ -520,7 +520,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    161,
+    162,
     159
    ],
    "size": [
@@ -547,7 +547,7 @@
     520
    ],
    "offset": [
-    130,
+    132,
     180
    ],
    "shrink": 2
@@ -566,7 +566,7 @@
     520
    ],
    "offset": [
-    112,
+    114,
     104
    ],
    "shrink": 2
@@ -574,19 +574,19 @@
   "res://assets/sprites/skills/frames/members/tank_orin/SK_TNK_001": {
    "sheet": "res://assets/sprites/skills/cast_sheets/tank_orin__SK_TNK_001.png",
    "count": 12,
-   "cols": 12,
+   "cols": 10,
    "pad": 1,
    "cell": [
-    163,
-    143
+    191,
+    162
    ],
    "size": [
     580,
     520
    ],
    "offset": [
-    172,
-    212
+    152,
+    174
    ],
    "shrink": 2
   },
@@ -597,25 +597,25 @@
    "pad": 1,
    "cell": [
     151,
-    150
+    166
    ],
    "size": [
     580,
     520
    ],
    "offset": [
-    132,
-    206
+    150,
+    172
    ],
    "shrink": 2
   },
   "res://assets/sprites/skills/frames/members/tank_orin/SK_TNK_003": {
    "sheet": "res://assets/sprites/skills/cast_sheets/tank_orin__SK_TNK_003.png",
    "count": 12,
-   "cols": 12,
+   "cols": 10,
    "pad": 1,
    "cell": [
-    160,
+    190,
     188
    ],
    "size": [
@@ -623,7 +623,7 @@
     520
    ],
    "offset": [
-    110,
+    98,
     144
    ],
    "shrink": 2
@@ -634,7 +634,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    153,
+    159,
     166
    ],
    "size": [
@@ -642,7 +642,7 @@
     520
    ],
    "offset": [
-    154,
+    156,
     182
    ],
    "shrink": 2
@@ -653,7 +653,7 @@
    "cols": 7,
    "pad": 1,
    "cell": [
-    278,
+    285,
     155
    ],
    "size": [
@@ -672,7 +672,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    138,
+    144,
     182
    ],
    "size": [
@@ -680,7 +680,7 @@
     540
    ],
    "offset": [
-    114,
+    116,
     156
    ],
    "shrink": 2
@@ -688,10 +688,10 @@
   "res://assets/sprites/skills/frames/members/dps_soren/SK_DPS_001": {
    "sheet": "res://assets/sprites/skills/cast_sheets/dps_soren__SK_DPS_001.png",
    "count": 12,
-   "cols": 12,
+   "cols": 11,
    "pad": 1,
    "cell": [
-    154,
+    172,
     171
    ],
    "size": [
@@ -699,7 +699,7 @@
     520
    ],
    "offset": [
-    154,
+    168,
     174
    ],
    "shrink": 2
@@ -707,10 +707,10 @@
   "res://assets/sprites/skills/frames/members/dps_soren/SK_DPS_002": {
    "sheet": "res://assets/sprites/skills/cast_sheets/dps_soren__SK_DPS_002.png",
    "count": 12,
-   "cols": 7,
+   "cols": 6,
    "pad": 1,
    "cell": [
-    279,
+    304,
     168
    ],
    "size": [
@@ -729,7 +729,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    139,
+    156,
     192
    ],
    "size": [
@@ -737,7 +737,7 @@
     540
    ],
    "offset": [
-    112,
+    128,
     136
    ],
    "shrink": 2
@@ -748,7 +748,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    151,
+    156,
     190
    ],
    "size": [
@@ -756,7 +756,7 @@
     520
    ],
    "offset": [
-    172,
+    192,
     120
    ],
    "shrink": 2
@@ -767,7 +767,7 @@
    "cols": 9,
    "pad": 1,
    "cell": [
-    213,
+    218,
     251
    ],
    "size": [
@@ -775,7 +775,7 @@
     640
    ],
    "offset": [
-    152,
+    172,
     118
    ],
    "shrink": 2
@@ -786,7 +786,7 @@
    "cols": 12,
    "pad": 1,
    "cell": [
-    136,
+    141,
     201
    ],
    "size": [
@@ -794,7 +794,7 @@
     520
    ],
    "offset": [
-    102,
+    122,
     118
    ],
    "shrink": 2
@@ -806,15 +806,15 @@
    "pad": 1,
    "cell": [
     135,
-    182
+    173
    ],
    "size": [
     580,
     520
    ],
    "offset": [
-    188,
-    136
+    206,
+    154
    ],
    "shrink": 2
   },
@@ -832,7 +832,7 @@
     640
    ],
    "offset": [
-    168,
+    186,
     154
    ],
    "shrink": 2
@@ -851,7 +851,7 @@
     520
    ],
    "offset": [
-    118,
+    136,
     158
    ],
    "shrink": 2
@@ -859,10 +859,10 @@
   "res://assets/sprites/skills/frames/members/mage_quill/SK_MAG_001": {
    "sheet": "res://assets/sprites/skills/cast_sheets/mage_quill__SK_MAG_001.png",
    "count": 12,
-   "cols": 8,
+   "cols": 7,
    "pad": 1,
    "cell": [
-    240,
+    258,
     173
    ],
    "size": [
@@ -870,7 +870,7 @@
     520
    ],
    "offset": [
-    108,
+    100,
     154
    ],
    "shrink": 2
@@ -878,10 +878,10 @@
   "res://assets/sprites/skills/frames/members/mage_quill/SK_MAG_002": {
    "sheet": "res://assets/sprites/skills/cast_sheets/mage_quill__SK_MAG_002.png",
    "count": 12,
-   "cols": 8,
+   "cols": 7,
    "pad": 1,
    "cell": [
-    240,
+    260,
     173
    ],
    "size": [
@@ -889,7 +889,7 @@
     520
    ],
    "offset": [
-    108,
+    96,
     154
    ],
    "shrink": 2
@@ -897,10 +897,10 @@
   "res://assets/sprites/skills/frames/members/mage_quill/SK_MAG_003": {
    "sheet": "res://assets/sprites/skills/cast_sheets/mage_quill__SK_MAG_003.png",
    "count": 12,
-   "cols": 8,
+   "cols": 7,
    "pad": 1,
    "cell": [
-    240,
+    259,
     173
    ],
    "size": [
@@ -908,7 +908,7 @@
     520
    ],
    "offset": [
-    108,
+    96,
     154
    ],
    "shrink": 2
@@ -919,16 +919,16 @@
    "cols": 7,
    "pad": 1,
    "cell": [
-    262,
-    148
+    269,
+    170
    ],
    "size": [
     760,
     520
    ],
    "offset": [
-    80,
-    204
+    88,
+    160
    ],
    "shrink": 2
   },
@@ -938,16 +938,16 @@
    "cols": 7,
    "pad": 1,
    "cell": [
-    273,
-    149
+    274,
+    170
    ],
    "size": [
     760,
     520
    ],
    "offset": [
-    58,
-    202
+    78,
+    160
    ],
    "shrink": 2
   },
@@ -957,16 +957,16 @@
    "cols": 7,
    "pad": 1,
    "cell": [
-    272,
-    149
+    274,
+    170
    ],
    "size": [
     760,
     520
    ],
    "offset": [
-    58,
-    202
+    78,
+    160
    ],
    "shrink": 2
   },
