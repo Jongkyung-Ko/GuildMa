@@ -42,3 +42,8 @@ Unit poses 384×384, projectiles/VFX 256×256.
 Sources: `tools/item_icon_replacements/siege/motion/*`  
 Doc: `Design_Documents/GuildMaster_Item_Design_v1.2.md` §7.2 / §7.2.1 (v1.2.2)  
 Runtime: `data/items.json` fields `sprite_*`, `move_anim`, `attack_anim`, `projectile_kind`
+
+## Combat deploy (siege map)
+- Left panel siege items summon at **lord gate** via `siege_field.deploy_siege_item`
+- Range = archer siege range × 2 (484px); max 2 concurrent; damages gate for `duration_sec`
+- Captures: `docs/reviews/siege-items/captures/0{1-4}_*.png`
