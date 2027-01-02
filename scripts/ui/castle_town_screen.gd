@@ -9,7 +9,7 @@ const MAP_HUMAN := "res://assets/backgrounds/siege/siege_battlefield_map.png"
 const MAP_ELF := "res://assets/backgrounds/siege/siege_battlefield_map_elf.png"
 const MAP_ORC := "res://assets/backgrounds/siege/siege_battlefield_map_orc.png"
 const MAP_SIZE := Vector2(1671, 941)
-const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
+const TopMenu = preload("res://scripts/ui/top_menu.gd")
 
 ## Pixel hotspots on the 1671×941 castle plate.
 const HOTSPOTS := [
@@ -177,24 +177,12 @@ func _on_hotspot(spot_id: String) -> void:
 
 func _build_hud() -> void:
 	var top := UIStyle.make_panel()
-	top.set_anchors_preset(PRESET_TOP_WIDE)
-	top.offset_left = 12
-	top.offset_right = -12
-	top.offset_top = 8
-	top.offset_bottom = 64
+	TopMenu.place_bar(top)
 	add_child(top)
-
-	var hud_margin := MarginContainer.new()
-	hud_margin.set_anchors_preset(PRESET_FULL_RECT)
-	hud_margin.add_theme_constant_override("margin_left", 12)
-	hud_margin.add_theme_constant_override("margin_right", 12)
-	hud_margin.add_theme_constant_override("margin_top", 6)
-	hud_margin.add_theme_constant_override("margin_bottom", 6)
-	top.add_child(hud_margin)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	hud_margin.add_child(row)
+	top.add_child(row)
 
 	_hud_title = UIStyle.label("", 18, UIStyle.GOLD_BRIGHT)
 	row.add_child(_hud_title)
@@ -207,17 +195,7 @@ func _build_hud() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 
-	var map_btn := Button.new()
-	map_btn.text = "COMMON_WORLD_MAP"
-	UIStyle.apply_button(map_btn)
-	map_btn.pressed.connect(func(): SceneRouter.go_world_map())
-	row.add_child(map_btn)
-
-	var save_btn := Button.new()
-	save_btn.text = "COMMON_SAVE"
-	UIStyle.apply_button(save_btn)
-	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
-	row.add_child(save_btn)
+	TopMenu.add_with_map(row, self, "castle")
 
 	var toast_bar := UIStyle.make_panel()
 	toast_bar.set_anchors_preset(PRESET_BOTTOM_WIDE)

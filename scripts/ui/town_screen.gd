@@ -32,7 +32,7 @@ const AmbienceScript = preload("res://scripts/ui/town_ambience.gd")
 const PlateShader = preload("res://shaders/town_plate.gdshader")
 const GlowShader = preload("res://shaders/town_glow.gdshader")
 const PartyInfoPopupScript = preload("res://scripts/ui/party_info_popup.gd")
-const SaveSlotPanelScript = preload("res://scripts/ui/save_slot_panel.gd")
+const TopMenu = preload("res://scripts/ui/top_menu.gd")
 const TutorialGuide = preload("res://scripts/ui/tutorial_guide.gd")
 ## Seven or more parties switch to small cells in two rows. Twelve fit six to a row.
 const COMPACT_PARTY_MIN := 7
@@ -330,12 +330,7 @@ func _enter_facility(facility_id: String) -> void:
 
 func _build_hud() -> void:
 	var top := UIStyle.make_panel()
-	top.add_theme_stylebox_override("panel", UIStyle.slim_panel_style())
-	top.set_anchors_preset(PRESET_TOP_WIDE)
-	top.offset_left = 12
-	top.offset_right = -12
-	top.offset_top = 8
-	top.offset_bottom = 70
+	TopMenu.place_bar(top)
 	add_child(top)
 
 	var row := HBoxContainer.new()
@@ -359,33 +354,7 @@ func _build_hud() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 
-	var map_btn := Button.new()
-	map_btn.text = "COMMON_WORLD_MAP"
-	UIStyle.apply_slim_button(map_btn)
-	map_btn.pressed.connect(func(): SceneRouter.go_world_map())
-	row.add_child(map_btn)
-
-	var save_btn := Button.new()
-	save_btn.text = "COMMON_SAVE"
-	UIStyle.apply_slim_button(save_btn)
-	save_btn.pressed.connect(func(): SaveSlotPanelScript.open(self, "save"))
-	row.add_child(save_btn)
-
-	var settings_btn := Button.new()
-	settings_btn.text = "COMMON_SETTINGS"
-	UIStyle.apply_slim_button(settings_btn)
-	settings_btn.pressed.connect(func(): SceneRouter.go_settings(false))
-	row.add_child(settings_btn)
-
-	var title_btn := Button.new()
-	title_btn.text = "TOWN_TITLE"
-	UIStyle.apply_slim_button(title_btn)
-	title_btn.pressed.connect(func():
-		GameState.save_game()
-		GameState.is_playing = false
-		SceneRouter.go_title()
-	)
-	row.add_child(title_btn)
+	TopMenu.add_with_map(row, self, "")
 
 	_build_party_status()
 	_toast = UIStyle.label("", 15, UIStyle.TEXT)

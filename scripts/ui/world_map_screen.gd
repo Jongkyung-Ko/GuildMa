@@ -6,6 +6,7 @@ extends Control
 ## Levels follow GuildMaster_Member_Monster_Stats_v1.2.md §4 (hunt) and §5.2 (dungeon boss).
 
 const I18n = preload("res://scripts/core/i18n.gd")
+const TopMenu = preload("res://scripts/ui/top_menu.gd")
 const MARKERS_PATH := "res://data/world/world_map_markers.json"
 const BG_PATH := "res://assets/backgrounds/world_map_background.jpg"
 const LifeShader = preload("res://shaders/world_map_life.gdshader")
@@ -261,11 +262,7 @@ func _paint_map() -> void:
 
 func _build_top_bar() -> void:
 	var top := _make_panel()
-	top.set_anchors_preset(PRESET_TOP_WIDE)
-	top.offset_left = 10
-	top.offset_right = -10
-	top.offset_top = 8
-	top.offset_bottom = 64
+	TopMenu.place_bar(top)
 	add_child(top)
 
 	var row := HBoxContainer.new()
@@ -274,7 +271,6 @@ func _build_top_bar() -> void:
 
 	_world_title = UIStyle.label(tr("COMMON_WORLD_MAP"), 20, UIStyle.GOLD_BRIGHT)
 	row.add_child(_world_title)
-	row.add_child(UIStyle.label(tr("WORLD_CHOOSE_A_TOWN_TO_ENTER_SWORDS"), 13, UIStyle.TEXT_DIM))
 	if GameState:
 		for world in GameState.list_worlds():
 			if typeof(world) != TYPE_DICTIONARY:
@@ -292,30 +288,15 @@ func _build_top_bar() -> void:
 			)
 			row.add_child(btn)
 
+	row.add_child(UIStyle.label(tr("WORLD_CHOOSE_A_TOWN_TO_ENTER_SWORDS"), 13, UIStyle.TEXT_DIM))
+
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 	_refresh_world_title()
 
-	var home_btn := Button.new()
-	home_btn.text = tr("WORLD_TO_HOME_TOWN")
-	_style_button(home_btn)
-	home_btn.pressed.connect(_return_home)
-	row.add_child(home_btn)
-
-	var settings_btn := Button.new()
-	settings_btn.name = "SettingsButton"
-	settings_btn.text = tr("COMMON_SETTINGS")
-	settings_btn.focus_mode = Control.FOCUS_NONE
-	_style_button(settings_btn)
-	settings_btn.pressed.connect(_open_settings)
-	row.add_child(settings_btn)
-
-	var back_btn := Button.new()
-	back_btn.text = tr("COMMON_BACK_TO_TOWN")
-	_style_button(back_btn)
-	back_btn.pressed.connect(_return_home)
-	row.add_child(back_btn)
+	TopMenu.add_with_hub(row, self, "world_map")
+	(row.find_child("SettingsButton", true, false) as Button).pressed.connect(_remember_view)
 
 
 func _build_select_panel() -> void:
@@ -432,10 +413,10 @@ func _build_select_panel() -> void:
 	box.add_child(_guild_btn)
 
 	_travel_btn = Button.new()
-	_travel_btn.text = tr("WORLD_BACK_TO_HOME_TOWN")
+	_travel_btn.text = tr("COMMON_BACK_TO_TOWN" if SceneRouter.hub_castle_id() == "" else "FACILITY_BACK_TO_CASTLE")
 	_travel_btn.custom_minimum_size = Vector2(0, 42)
 	_style_button(_travel_btn)
-	_travel_btn.pressed.connect(_return_home)
+	_travel_btn.pressed.connect(_return_to_hub)
 	box.add_child(_travel_btn)
 
 	_toast = UIStyle.label("", 18, UIStyle.OK)
@@ -870,7 +851,7 @@ func _select_marker(mid: String) -> void:
 	else:
 		_panel_bosses.text = ""
 
-	_travel_btn.text = tr("WORLD_BACK_TO_HOME_TOWN")
+	_travel_btn.text = tr("COMMON_BACK_TO_TOWN" if SceneRouter.hub_castle_id() == "" else "FACILITY_BACK_TO_CASTLE")
 	_travel_btn.disabled = false
 
 	var current_vid := str(get_tree().root.get_meta("village_town_id", _home_id))
@@ -971,10 +952,10 @@ func _enter_siege() -> void:
 	SceneRouter.go_siege(_selected_id, str(get_tree().root.get_meta("village_town_id", _home_id)))
 
 
-func _open_settings() -> void:
+## Switching debug mode in the settings loads this screen again.
+func _remember_view() -> void:
 	get_tree().root.set_meta("world_map_view_id", _world_id)
 	get_tree().root.set_meta("world_map_select_id", _selected_id)
-	SceneRouter.go_settings(false, "world_map")
 
 
 func _open_guild_info() -> void:
@@ -1049,10 +1030,10 @@ func _close_guild_info() -> void:
 		_select_marker(_selected_id)
 
 
-func _return_home() -> void:
+func _return_to_hub() -> void:
 	if AudioManager:
 		AudioManager.play_ui_click()
-	SceneRouter.go_home_town()
+	SceneRouter.go_hub()
 
 
 func _open_village_town() -> void:
@@ -1171,10 +1152,10 @@ func _start_dungeon() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		if _party_menu != null:
 			_close_party_menu()
 		elif _guild_overlay != null and is_instance_valid(_guild_overlay) and _guild_overlay.visible:
 			_close_guild_info()
 		else:
-			_return_home()
-		get_viewport().set_input_as_handled()
+			_return_to_hub()

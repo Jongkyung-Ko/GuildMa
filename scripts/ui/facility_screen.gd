@@ -1,6 +1,7 @@
 extends Control
 
 const I18n = preload("res://scripts/core/i18n.gd")
+const TopMenu = preload("res://scripts/ui/top_menu.gd")
 const FACILITY_ORDER := ["guild", "inn", "shop", "blacksmith", "training", "warehouse", "infirmary", "quest", "gate"]
 const CASTLE_FACILITY_ORDER := ["guild", "infirmary", "blacksmith", "shop", "warehouse", "accounting", "workshop", "mine"]
 
@@ -123,11 +124,7 @@ func _build_shell() -> void:
 
 	# Top HUD
 	var top := UIStyle.make_panel()
-	top.set_anchors_preset(PRESET_TOP_WIDE)
-	top.offset_left = 8
-	top.offset_right = -8
-	top.offset_top = 6
-	top.offset_bottom = 64
+	TopMenu.place_bar(top)
 	add_child(top)
 	var top_row := HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 16)
@@ -140,12 +137,7 @@ func _build_shell() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
-	var town_btn := Button.new()
-	town_btn.name = "BackToTown"
-	town_btn.text = tr("FACILITY_BACK_TO_CASTLE") if SceneRouter.hub_kind() == "castle" else tr("COMMON_BACK_TO_TOWN")
-	UIStyle.apply_button(town_btn)
-	town_btn.pressed.connect(func(): SceneRouter.go_hub())
-	top_row.add_child(town_btn)
+	TopMenu.add_with_hub(top_row, self, "facility")
 
 	# Left nav — every facility shares the rail height, so nothing scrolls at 844×390 / 1280 / 1366.
 	var nav := UIStyle.make_panel()

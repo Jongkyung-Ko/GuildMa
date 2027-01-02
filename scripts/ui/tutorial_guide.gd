@@ -40,7 +40,7 @@ const STEPS := [
 	{"chapter": 0, "id": "duty", "scene": HALL, "find": ["FormationMenuBtn_duty", "NavBtn_duty"], "text": "TUTORIAL_OPEN_DUTY"},
 	{"chapter": 0, "id": "even", "scene": HALL, "find": ["DutyEvenButton"], "text": "TUTORIAL_SHARE_EVENLY"},
 	{"chapter": 0, "id": "shared", "scene": HALL, "find": ["DutyScroll"], "text": "TUTORIAL_SHARE_EVENLY_DONE", "read": true},
-	{"chapter": 0, "id": "town", "scene": HALL, "find": ["FormationMenuBtn_facility", "NavBtn_facility"], "text": "TUTORIAL_BACK_TO_TOWN"},
+	{"chapter": 0, "id": "town", "scene": HALL, "find": ["BackToTown"], "text": "TUTORIAL_BACK_TO_TOWN"},
 	{"chapter": 0, "id": "status", "scene": TOWN, "find": ["PartyStatusPanel"], "text": "TUTORIAL_PARTY_STATUS", "read": true},
 	{"chapter": 1, "id": "quest", "scene": TOWN, "find": ["Hotspot_quest"], "text": "TUTORIAL_OPEN_QUESTS"},
 	{"chapter": 1, "id": "accept", "scene": FACILITY, "find": ["QuestCard_%s/QuestAction"], "text": "TUTORIAL_ACCEPT_QUEST"},
