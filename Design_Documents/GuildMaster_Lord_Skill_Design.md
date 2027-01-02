@@ -264,6 +264,8 @@ C등급 탱커·DPS·힐러·마법사 1명씩, 모두 같은 레벨일 때:
 
 - 네 갈래(패시브 오라, 커맨드·폭발기, 궁극기, 공격기)를 아이콘과 연결선으로 보여 준다.
 - 스킬을 누르면 현재 단계와 다음 단계의 효과를 나란히 보여 준다.
+- 아이콘은 외곽선이 있는 2D 그림에 명암과 문양을 여러 단계로 넣는다. 한 아이콘에 사물 하나를 크게 그리고, 테두리는 얇은 금색 선 하나, 바탕색은 갈래 색(오라 파랑, 커맨드·폭발기 갈색, 궁극기 보라, 공격기 빨강)으로 한다. 3D 질감과 화려한 빛 번짐은 쓰지 않는다. [확정]
+- 배경은 단색이고 연결선은 얇은 선이다. 조건을 채운 길은 옅은 금색, 아직인 길은 회청색이다. 잠긴 스킬은 회색으로, 단계는 아이콘 오른쪽 아래에 보여 준다.
 - **+** 로 찍고 **확정**을 누르면 반영된다. **−** 는 확정하기 전에만 쓸 수 있다.
 - 전체 초기화는 첫 성을 점령하기 전에는 무료, 이후에는 마석 10개다.
 - 기존 저장은 불러올 때 `군주 레벨 − 1` 포인트를 한꺼번에 준다.
@@ -314,6 +316,7 @@ C등급 탱커·DPS·힐러·마법사 1명씩, 모두 같은 레벨일 때:
 | 새 스킬 5종의 전용 시전 그림과 외침 | 없음. 지휘·수비·돌격의 것을 빌려 쓴다 |
 
 - 수치: `data/design/lord_skills.json` · 규칙: `scripts/core/lord_skills.gd` · 화면: `scripts/ui/lord_skill_panel.gd`
+- 아이콘: `assets/icons/skill/lord/` · 만드는 도구: `tools/build_lord_skill_icons.py`
 - 전투: `scripts/combat/lord_command.gd`(규칙·발동·상대 군주), `scripts/combat/lord_skill_bar.gd`(버튼), `scripts/combat/lord_fx.gd`(낙뢰)
 - 검증: `scripts/core/validate_lord_skills.gd`, `scripts/core/validate_lord_combat.gd`
 
