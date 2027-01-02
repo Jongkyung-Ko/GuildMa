@@ -3,6 +3,7 @@
   "hunts": [
     {
       "id": "beginner_forest",
+      "background": "res://assets/backgrounds/combat_bg.png",
       "name": "초보자의 숲",
       "region": "푸른 숲길",
       "blurb": "갈림길이 많은 초보 사냥터. 연결된 통로로만 이동한다.",
@@ -81,6 +82,7 @@
     },
     {
       "id": "blue_meadow",
+      "background": "res://assets/backgrounds/hunts/blue_meadow.png",
       "name": "푸른 초원",
       "region": "초원 지대",
       "blurb": "넓은 초원 미로. 막다른 길과 합류 지점이 섞여 있다.",
@@ -159,6 +161,7 @@
     },
     {
       "id": "twilight_ruins",
+      "background": "res://assets/backgrounds/hunts/twilight_ruins.png",
       "name": "황혼의 폐허",
       "region": "잊힌 성채",
       "blurb": "무너진 성벽 사이로 정예 기사가 순찰한다. 동시 출현이 늘어난다.",
@@ -237,6 +240,7 @@
     },
     {
       "id": "cursed_marsh",
+      "background": "res://assets/backgrounds/hunts/cursed_marsh.png",
       "name": "저주받은 습지",
       "region": "독안개 늪",
       "blurb": "시야가 짧은 습지. 독과 속박이 섞인 고급 사냥터.",
@@ -316,6 +320,7 @@
     },
     {
       "id": "abyss_border",
+      "background": "res://assets/backgrounds/hunts/abyss_border.png",
       "name": "심연의 경계",
       "region": "심층 균열",
       "blurb": "가장 깊은 사냥터. 동시 스폰이 최대치에 달하며 정예가 흔하다.",
@@ -396,6 +401,7 @@
     },
     {
       "id": "abyss_shrine",
+      "background": "res://assets/backgrounds/hunts/abyss_shrine.png",
       "name": "심연 제단",
       "region": "심연 제단",
       "blurb": "독과 약화가 깔린 심연 제단. 마을 6 사냥터.",
@@ -474,6 +480,7 @@
     },
     {
       "id": "ancient_battlefield",
+      "background": "res://assets/backgrounds/hunts/ancient_battlefield.png",
       "name": "고대 전장",
       "region": "고대 전장",
       "blurb": "골렘과 저주받은 기사가 지키는 옛 전쟁터. 마을 7 사냥터.",
@@ -552,6 +559,7 @@
     },
     {
       "id": "storm_ridge",
+      "background": "res://assets/backgrounds/hunts/storm_ridge.png",
       "name": "폭풍 능선",
       "region": "폭풍 능선",
       "blurb": "비룡과 혼돈 술사가 몰아치는 능선. 마을 8 사냥터.",
@@ -630,6 +638,7 @@
     },
     {
       "id": "doom_void",
+      "background": "res://assets/backgrounds/hunts/doom_void.png",
       "name": "종말의 공허",
       "region": "종말의 공허",
       "blurb": "파수병과 공허 사냥꾼이 지키는 끝자락. 마을 9 사냥터.",
@@ -708,6 +717,7 @@
     },
     {
       "id": "elf_beginner_forest",
+      "background": "res://assets/backgrounds/combat_bg.png",
       "name": "실바렌 사냥터",
       "region": "푸른 숲길",
       "blurb": "갈림길이 많은 초보 사냥터. 연결된 통로로만 이동한다.",
@@ -786,6 +796,7 @@
     },
     {
       "id": "elf_blue_meadow",
+      "background": "res://assets/backgrounds/hunts/blue_meadow.png",
       "name": "이슬가 사냥터",
       "region": "초원 지대",
       "blurb": "넓은 초원 미로. 막다른 길과 합류 지점이 섞여 있다.",
@@ -864,6 +875,7 @@
     },
     {
       "id": "elf_twilight_ruins",
+      "background": "res://assets/backgrounds/hunts/twilight_ruins.png",
       "name": "반딧불골 사냥터",
       "region": "잊힌 성채",
       "blurb": "무너진 성벽 사이로 정예 기사가 순찰한다. 동시 출현이 늘어난다.",
@@ -942,6 +954,7 @@
     },
     {
       "id": "elf_cursed_marsh",
+      "background": "res://assets/backgrounds/hunts/cursed_marsh.png",
       "name": "서리잎 사냥터",
       "region": "독안개 늪",
       "blurb": "시야가 짧은 습지. 독과 속박이 섞인 고급 사냥터.",
@@ -1021,6 +1034,7 @@
     },
     {
       "id": "elf_abyss_border",
+      "background": "res://assets/backgrounds/hunts/abyss_border.png",
       "name": "별무리 사냥터",
       "region": "심층 균열",
       "blurb": "가장 깊은 사냥터. 동시 스폰이 최대치에 달하며 정예가 흔하다.",
@@ -1101,6 +1115,7 @@
     },
     {
       "id": "elf_abyss_shrine",
+      "background": "res://assets/backgrounds/hunts/abyss_shrine.png",
       "name": "안개샘 사냥터",
       "region": "심연 제단",
       "blurb": "독과 약화가 깔린 심연 제단. 마을 6 사냥터.",
@@ -1179,6 +1194,7 @@
     },
     {
       "id": "elf_ancient_battlefield",
+      "background": "res://assets/backgrounds/hunts/ancient_battlefield.png",
       "name": "이끼문 사냥터",
       "region": "고대 전장",
       "blurb": "골렘과 저주받은 기사가 지키는 옛 전쟁터. 마을 7 사냥터.",
@@ -1257,6 +1273,7 @@
     },
     {
       "id": "elf_storm_ridge",
+      "background": "res://assets/backgrounds/hunts/storm_ridge.png",
       "name": "덩굴다리 사냥터",
       "region": "폭풍 능선",
       "blurb": "비룡과 혼돈 술사가 몰아치는 능선. 마을 8 사냥터.",
@@ -1335,6 +1352,7 @@
     },
     {
       "id": "elf_doom_void",
+      "background": "res://assets/backgrounds/hunts/doom_void.png",
       "name": "황혼잎 사냥터",
       "region": "종말의 공허",
       "blurb": "파수병과 공허 사냥꾼이 지키는 끝자락. 마을 9 사냥터.",
@@ -1413,6 +1431,7 @@
     },
     {
       "id": "orc_beginner_forest",
+      "background": "res://assets/backgrounds/combat_bg.png",
       "name": "피의깃발 사냥터",
       "region": "푸른 숲길",
       "blurb": "갈림길이 많은 초보 사냥터. 연결된 통로로만 이동한다.",
@@ -1491,6 +1510,7 @@
     },
     {
       "id": "orc_blue_meadow",
+      "background": "res://assets/backgrounds/hunts/blue_meadow.png",
       "name": "뼈문 사냥터",
       "region": "초원 지대",
       "blurb": "넓은 초원 미로. 막다른 길과 합류 지점이 섞여 있다.",
@@ -1569,6 +1589,7 @@
     },
     {
       "id": "orc_twilight_ruins",
+      "background": "res://assets/backgrounds/hunts/twilight_ruins.png",
       "name": "북소리골 사냥터",
       "region": "잊힌 성채",
       "blurb": "무너진 성벽 사이로 정예 기사가 순찰한다. 동시 출현이 늘어난다.",
@@ -1647,6 +1668,7 @@
     },
     {
       "id": "orc_cursed_marsh",
+      "background": "res://assets/backgrounds/hunts/cursed_marsh.png",
       "name": "잿가루 사냥터",
       "region": "독안개 늪",
       "blurb": "시야가 짧은 습지. 독과 속박이 섞인 고급 사냥터.",
@@ -1726,6 +1748,7 @@
     },
     {
       "id": "orc_abyss_border",
+      "background": "res://assets/backgrounds/hunts/abyss_border.png",
       "name": "쇠사슬 사냥터",
       "region": "심층 균열",
       "blurb": "가장 깊은 사냥터. 동시 스폰이 최대치에 달하며 정예가 흔하다.",
@@ -1806,6 +1829,7 @@
     },
     {
       "id": "orc_abyss_shrine",
+      "background": "res://assets/backgrounds/hunts/abyss_shrine.png",
       "name": "늑대이빨 사냥터",
       "region": "심연 제단",
       "blurb": "독과 약화가 깔린 심연 제단. 마을 6 사냥터.",
@@ -1884,6 +1908,7 @@
     },
     {
       "id": "orc_ancient_battlefield",
+      "background": "res://assets/backgrounds/hunts/ancient_battlefield.png",
       "name": "용암목 사냥터",
       "region": "고대 전장",
       "blurb": "골렘과 저주받은 기사가 지키는 옛 전쟁터. 마을 7 사냥터.",
@@ -1962,6 +1987,7 @@
     },
     {
       "id": "orc_storm_ridge",
+      "background": "res://assets/backgrounds/hunts/storm_ridge.png",
       "name": "해골능 사냥터",
       "region": "폭풍 능선",
       "blurb": "비룡과 혼돈 술사가 몰아치는 능선. 마을 8 사냥터.",
@@ -2040,6 +2066,7 @@
     },
     {
       "id": "orc_doom_void",
+      "background": "res://assets/backgrounds/hunts/doom_void.png",
       "name": "검은굴 사냥터",
       "region": "종말의 공허",
       "blurb": "파수병과 공허 사냥꾼이 지키는 끝자락. 마을 9 사냥터.",
