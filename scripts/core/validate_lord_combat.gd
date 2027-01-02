@@ -162,6 +162,8 @@ func _check_hunt() -> void:
 	_check("auras stop with the lord", _near(mate.atk / mate._base_atk, 1.0, 0.005))
 	cmd.new_battle()
 	_check("the last command waits for the fallen lord", cmd.blocked(C.LAST) == "")
+	m._ui._lord_bar._process(0.1)
+	_check("and the group opens by itself", m._ui._lord_bar._pop.visible)
 	for a in m._allies:
 		if not a.is_dead:
 			_drop(a)
@@ -309,9 +311,37 @@ func _check_recovery_and_troops() -> void:
 	for e in m._enemies:
 		e.hp_max = 900000.0
 		e.hp = e.hp_max
-	_press(m._ui._lord_bar, 9)
+	var bar = m._ui._lord_bar
+	_check("four skills outside, six in the group", bar._slots.values().filter(func(b): return b.is_visible_in_tree()).size() == 4 and not bar._pop.visible)
+	await _frames(3)
+	_shot("lord_bar_closed")
+	bar._more.pressed.emit()
+	await _frames(3)
+	_check("the group opens above the bar", bar._slots.values().all(func(b): return b.is_visible_in_tree()) and bar._pop.get_global_rect().end.y < bar.get_global_rect().position.y \
+		and m._ui._root.get_global_rect().encloses(bar._pop.get_global_rect()))
+	_shot("lord_bar_open")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	bar._input(esc)
+	_check("Esc closes the group", not bar._pop.visible)
+	bar._more.pressed.emit()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	bar.get_viewport().warp_mouse(bar._slots[C.SONG].get_global_rect().get_center())
+	await _frames(3)
+	bar._input(click)
+	_check("a click on the group keeps it open", bar._pop.visible)
+	bar.get_viewport().warp_mouse(Vector2(500, 300))
+	await _frames(3)
+	bar._input(click)
+	_check("a click on the field closes it", not bar._pop.visible)
+	bar._more.pressed.emit()
+	bar._slots[C.CALL].pressed.emit()
+	_check("a used skill closes the group", not bar._pop.visible and cmd.cooldown_left(C.CALL) > 0.0)
 	_press(m._ui._lord_bar, 10)
-	_check("keys 9 and 0 call everyone", _royals(m._allies).size() == 5)
+	_check("the group button and key 0 call everyone", _royals(m._allies).size() == 5)
 	await create_timer(3.0).timeout
 	_shot("lord_combat_royals")
 	var hurt: float = m._enemies.map(func(e): return e.hp_max - e.hp).reduce(func(a, b): return a + b)
@@ -320,6 +350,10 @@ func _check_recovery_and_troops() -> void:
 	TranslationServer.set_locale("en")
 	await _frames(6)
 	_shot("lord_combat_royals_1280_en")
+	m._ui._lord_bar._more.pressed.emit()
+	await _frames(4)
+	_shot("lord_bar_open_1280_en")
+	m._ui._lord_bar._open_group(false)
 	TranslationServer.set_locale("ko")
 	root.get_window().size = Vector2i(1920, 1080)
 	m._prep_allies_for_next_encounter()

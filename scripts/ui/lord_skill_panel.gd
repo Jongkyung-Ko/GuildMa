@@ -27,7 +27,8 @@ const TINT := {
 	"summon": Color(0.76, 0.82, 0.92),
 }
 const LOCKED_SHADER := preload("res://shaders/icon_locked.gdshader")
-const PAGE_NAMES := ["Lv.1–60", "Lv.70–100"]
+const ROWS_IN_VIEW := 5.45  ## The cut row at the bottom shows that the map goes on.
+const LANE := 4.95  ## Column of the long line from the commands down to the royal summons.
 const MAP_COLUMNS := 6.6  ## Columns run 0 … 5.6, with half a column of margin on both sides.
 const HEAD_H := 30.0
 const LEVEL_W := 52.0
@@ -37,8 +38,8 @@ var _saved: Dictionary = {}
 var _draft: Dictionary = {}
 var _picked := "SK_LRD_001"
 var _picks := {"spec": "balanced", "troop": "guard"}  ## Last looked-at row of each choice.
-var _page := 0
-var _tabs: Array = []
+var _scroll: ScrollContainer
+var _scroll_y := 0  ## Kept when the page is rebuilt.
 var _phone := false
 var _shell_lock := Vector2.ZERO
 var _map: Control
@@ -123,11 +124,27 @@ func _rebuild() -> void:
 	_map = Control.new()
 	_map.name = "LordSkillMap"
 	_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.draw.connect(_draw_map)
 	_map.resized.connect(_place_nodes)
-	body.add_child(_map)
+	_scroll = ScrollContainer.new()
+	_scroll.name = "LordSkillScroll"
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	var frame := _plate(MAP_FILL, Color(UIStyle.GOLD, 0.8), 8)
+	frame.set_content_margin_all(2)
+	_scroll.add_theme_stylebox_override("panel", frame)
+	for look in [["scroll", Color(0.05, 0.06, 0.11)], ["grabber", Color(UIStyle.GOLD, 0.65)], ["grabber_highlight", UIStyle.GOLD], ["grabber_pressed", UIStyle.GOLD_BRIGHT]]:
+		_scroll.get_v_scroll_bar().add_theme_stylebox_override(look[0], _plate(look[1], Color.TRANSPARENT, 4))
+	_scroll.resized.connect(_size_map)
+	_scroll.get_v_scroll_bar().value_changed.connect(func(v: float):
+		_scroll_y = int(v)
+		_map.queue_redraw()) ## The lines sit on whole screen pixels again.
+	_scroll.add_child(_map)
+	body.add_child(_scroll)
 	_build_map()
+	_scroll.set_deferred("scroll_vertical", _scroll_y)
 
 	var side := PanelContainer.new()
 	side.name = "LordSkillDetail"
@@ -158,12 +175,6 @@ func _header() -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	head.add_child(_lbl(tr("LORD_TREE_TITLE"), 18, UIStyle.GOLD_BRIGHT))
-	_tabs.clear()
-	for i in PAGE_NAMES.size():
-		var tab := _btn(PAGE_NAMES[i], "LordSkillPage%d" % (i + 1), _show_page.bind(i))
-		tab.toggle_mode = true
-		_tabs.append(tab)
-		head.add_child(tab)
 	_points = _lbl("", 14, INK)
 	_points.name = "LordSkillPoints"
 	_points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -247,22 +258,14 @@ func _add_node(key: String, title: String, icon: String, x: float, y: float, bra
 	_nodes[key] = b
 
 
-func _show_page(page: int) -> void:
-	_page = page
-	_sync()
-
-
-func _page_rows() -> int:
-	return int(LordSkills.data().get("page_rows", 6))
-
-
-## Row 0 is the first row of the open page.
-func _on_page(row: float) -> bool:
-	return int(row) / _page_rows() == _page
-
-
 func _row_h() -> float:
-	return (_map.size.y - HEAD_H) / float(_page_rows())
+	return (_scroll.size.y - HEAD_H) / ROWS_IN_VIEW
+
+
+func _size_map() -> void:
+	var rows: int = LordSkills.data().get("row_levels", []).size()
+	_map.custom_minimum_size = Vector2(0, HEAD_H + _row_h() * rows)
+	_place_nodes()
 
 
 func _orb() -> float:
@@ -271,7 +274,7 @@ func _orb() -> float:
 
 func _center(at: Vector2) -> Vector2:
 	var step := (_map.size.x - LEVEL_W) / MAP_COLUMNS
-	return Vector2(LEVEL_W + (at.x + 0.5) * step, HEAD_H + (at.y - float(_page * _page_rows())) * _row_h() + 4.0 + _orb() * 0.5)
+	return Vector2(LEVEL_W + (at.x + 0.5) * step, HEAD_H + at.y * _row_h() + 4.0 + _orb() * 0.5)
 
 
 func _place_nodes() -> void:
@@ -279,10 +282,6 @@ func _place_nodes() -> void:
 	var step := (_map.size.x - LEVEL_W) / MAP_COLUMNS
 	for key in _nodes:
 		var b: Button = _nodes[key]
-		b.visible = _on_page(b.get_meta("at").y)
-		(b.get_meta("caption") as Label).visible = b.visible
-		if not b.visible:
-			continue
 		var c := _center(b.get_meta("at"))
 		b.size = Vector2(orb, orb)
 		b.position = c - b.size * 0.5
@@ -302,69 +301,70 @@ func _place_nodes() -> void:
 		caption.position = Vector2(c.x - caption.size.x * 0.5, c.y + orb * 0.5 - 0.5)
 	for child in _map.get_children():
 		if child.has_meta("row"):
-			child.visible = _on_page(float(child.get_meta("row")))
 			child.size = child.get_minimum_size()
 			child.position = Vector2(10, _center(Vector2(0, float(child.get_meta("row")))).y - child.size.y * 0.5)
 		elif child.has_meta("branch") and child is Label:
 			var branch: Dictionary = child.get_meta("branch")
-			child.visible = _on_page(float(branch.y))
 			var left := _center(Vector2(float(branch.x0), 0)).x - step * 0.5
 			var right := _center(Vector2(float(branch.x1), 0)).x + step * 0.5
 			child.size = Vector2(right - left, 22)
 			child.position = Vector2(left, 2.0)
 			## A branch that starts lower in a shared column is named in the gap above its row.
-			if int(branch.y) % _page_rows() > 0:
+			if int(branch.y) > 0:
 				child.position.y = _center(Vector2(0, float(branch.y) - 1.0)).y - 12.0
 	_map.queue_redraw()
 
 
 func _draw_map() -> void:
-	_map.draw_style_box(_plate(MAP_FILL, Color(UIStyle.GOLD, 0.8), 8), Rect2(Vector2.ZERO, _map.size))
 	_strokes.clear()
-	for i in _page_rows() - 1:
+	for i in LordSkills.data().get("row_levels", []).size() - 1:
 		var y := HEAD_H + float(i + 1) * _row_h()
 		_pixel_line(Vector2(12, y), Vector2(_map.size.x - 12.0, y), RULE, 1)
 	## A short rule on both sides of each branch name.
 	for child in _map.get_children():
-		if child.has_meta("branch") and child is Label and child.visible:
+		if child.has_meta("branch") and child is Label:
 			var tint: Color = TINT.get(str(child.get_meta("branch").id), UIStyle.GOLD)
 			var half: float = child.get_minimum_size().x * 0.5 + 7.0
 			var mid: Vector2 = child.position + child.size * 0.5
 			## A name between two connectors keeps its rules off them.
 			var room: float = child.size.x * 0.5 - 6.0
-			if int(child.get_meta("branch").y) % _page_rows() > 0:
+			if int(child.get_meta("branch").y) > 0:
 				room -= (_map.size.x - LEVEL_W) / MAP_COLUMNS * 0.5
 			var end := minf(half + 20.0, room)
 			if end < half + 4.0:
 				continue
 			for way in [-1.0, 1.0]:
 				_map.draw_line(mid + Vector2(half * way, 0), mid + Vector2(end * way, 0), Color(tint, 0.5), 1.0)
-	if _page == 0:
-		## Trunk: 깃발 and 결속 meet in the middle and lead down to the specialization.
-		var spec_y := float(LordSkills.skill(LordSkills.spec_skill()).y)
-		_line([Vector2(0, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_004") > 0)
-		_line([Vector2(2, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_005") > 0)
-		_line([Vector2(1, 0), Vector2(1, spec_y)], LordSkills.lock_of(_draft, LordSkills.spec_skill(), 9999).is_empty())
+	## Trunk: 깃발 and 결속 meet in the middle and lead down to the specialization.
+	var spec_y := float(LordSkills.skill(LordSkills.spec_skill()).y)
+	_line([Vector2(0, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_004") > 0)
+	_line([Vector2(2, 0), Vector2(1, 0)], LordSkills.rank(_draft, "SK_LRD_005") > 0)
+	_line([Vector2(1, 0), Vector2(1, spec_y)], LordSkills.lock_of(_draft, LordSkills.spec_skill(), 9999).is_empty())
 	## The three rows of a choice hang on the middle one.
 	for c in LordSkills.choices():
 		var at := _spot_of(str(c.skill))
-		if str(c.key) == "troop" and _on_page(at.y):
+		if str(c.key) == "troop":
 			for row in c.rows:
 				_hang(Vector2(float(row.x), at.y), at.x, str(_draft.get(c.key, "")) == str(row.id))
-		elif _on_page(at.y):
+		else:
 			for row in [c.rows[0], c.rows[2]]:
 				_line([Vector2(float(row.x), at.y), at], str(_draft.get(c.key, "")) == str(row.id))
 	for s in LordSkills.skills():
-		if str(s.id) == LordSkills.spec_skill() or not _on_page(float(s.y)):
+		if str(s.id) == LordSkills.spec_skill():
 			continue
 		for need in s.requires:
 			## "Any aura" is told in the detail text; four more lines would only tangle the map.
 			if need.any.size() > 2:
 				continue
 			for from_id in need.any:
-				var from := _spot_of(str(from_id))
-				if _on_page(from.y): ## A skill on the other page is named in the detail text.
-					_elbow(from, _spot_of(str(s.id)), LordSkills.rank(_draft, str(from_id)) >= int(need.rank))
+				var on := LordSkills.rank(_draft, str(from_id)) >= int(need.rank)
+				if str(s.id) == LordSkills.troop_skill():
+					## Into each soldier; once one is chosen, only that way is lit.
+					var chosen := str(_draft.get("troop", ""))
+					for row in LordSkills.choice_of(str(s.id)).rows:
+						_long_way(_spot_of(str(from_id)), Vector2(float(row.x), float(s.y)), on and (chosen == "" or chosen == str(row.id)))
+				else:
+					_elbow(_spot_of(str(from_id)), _spot_of(str(s.id)), on)
 	for path in _strokes:
 		_trace(path, LINE_ON)
 
@@ -393,6 +393,16 @@ func _elbow(from: Vector2, to: Vector2, on: bool) -> void:
 	b.y -= _orb() * 0.5
 	var mid := b.y - 7.0 ## Clear of the rule between two rows.
 	_stroke(PackedVector2Array([a, Vector2(a.x, mid), Vector2(b.x, mid), b]), on)
+
+
+## The summons need a command from the top row. The line runs down a free lane beside the skills between.
+func _long_way(from: Vector2, to: Vector2, on: bool) -> void:
+	var a := _center(from)
+	var b := _center(to)
+	var lane := _center(Vector2(LANE, 0)).x
+	var top := _join_y(from)
+	var low := b.y - _orb() * 0.5 - 7.0
+	_stroke(PackedVector2Array([Vector2(a.x, a.y + _orb() * 0.5 + 21.0), Vector2(a.x, top), Vector2(lane, top), Vector2(lane, low), Vector2(b.x, low), Vector2(b.x, b.y - _orb() * 0.5)]), on)
 
 
 ## Height of the line under a row, where its captions end and the next row has not begun.
@@ -470,8 +480,6 @@ func _sync() -> void:
 	_undo_b.disabled = not _is_dirty()
 	_save_b.disabled = not _is_dirty()
 	_reset_b.disabled = LordSkills.spent(_saved) == 0
-	for i in _tabs.size():
-		_tabs[i].set_pressed_no_signal(i == _page)
 	for key in _nodes:
 		_sync_node(key)
 	_place_nodes()

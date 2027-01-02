@@ -122,10 +122,24 @@ func _check_game() -> void:
 	await _frames(8)
 	_check_layout(panel)
 	_shot(out, "lord_skill_lv100")
-	_button(hall, "LordSkillPage2").pressed.emit()
+	_check("the map is longer than its window", panel._map.size.y > panel._scroll.size.y * 1.5)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.factor = 1.0
+	wheel.position = panel.get_viewport().get_final_transform() * _button(hall, "Node_SK_LRD_001").get_global_rect().get_center()
+	wheel.global_position = wheel.position
+	Input.parse_input_event(wheel)
+	await _frames(3)
+	_check("the wheel scrolls it, also over a skill", panel._scroll.scroll_vertical > 0)
+	panel._scroll.scroll_vertical = 99999
 	_button(hall, "Node_troop_guard").pressed.emit()
 	await _frames(4)
-	_check("the second page shows its own nodes", _button(hall, "Node_SK_LRD_016").is_visible_in_tree() and not _button(hall, "Node_SK_LRD_001").is_visible_in_tree())
+	var at: int = panel._scroll.scroll_vertical
+	gs.state_changed.emit()
+	panel.refresh()
+	await _frames(2)
+	_check("the place on the map stays", at > 0 and panel._scroll.scroll_vertical == at)
 	_check("왕실 소환 can be learned", not _button(hall, "LordSkillPlus").disabled)
 	_button(hall, "LordSkillPlus5").pressed.emit()
 	_button(hall, "Node_SK_LRD_020").pressed.emit()
@@ -134,11 +148,14 @@ func _check_game() -> void:
 	await _frames(4)
 	_check("ten more points drafted with a guard", L.spent(panel._draft) == 95 and panel._draft.troop == "guard")
 	_check_layout(panel)
-	_shot(out, "lord_skill_page2")
+	_shot(out, "lord_skill_bottom")
+	panel._scroll.scroll_vertical = at / 2
+	await _frames(3)
+	_shot(out, "lord_skill_middle")
 	_button(hall, "Node_troop_priest").pressed.emit()
 	_check("another soldier is refused", _button(hall, "LordSkillPlus").disabled)
 	_button(hall, "LordSkillUndo").pressed.emit()
-	_button(hall, "LordSkillPage1").pressed.emit()
+	panel._scroll.scroll_vertical = 0
 	await _frames(2)
 
 	gs.load_game(SLOT)
@@ -169,8 +186,6 @@ func _check_layout(panel: Control) -> void:
 	var map: Control = panel._map
 	var rects: Array = []
 	for c in map.get_children():
-		if not c.visible:
-			continue
 		var r: Rect2 = c.get_rect()
 		if c is Label:
 			var w: float = c.get_minimum_size().x

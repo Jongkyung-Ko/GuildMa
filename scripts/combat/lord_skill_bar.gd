@@ -1,6 +1,7 @@
 extends Control
 
 ## Buttons that fire the lord's skills, the same in every battle. Keys 1-9 and 0.
+## On the hunting ground only the first four stay outside; a group button opens the others above the bar.
 ## The charge and the lightning wait for a click on the field; pressing them again aims by itself.
 
 const LordSkills = preload("res://scripts/core/lord_skills.gd")
@@ -10,6 +11,7 @@ const NAMES := ["LORD_BAR_NAME_1", "LORD_BAR_NAME_2", "LORD_BAR_NAME_3", "LORD_B
 	"LORD_BAR_NAME_5", "LORD_BAR_NAME_6", "LORD_BAR_NAME_7", "LORD_BAR_NAME_8", "LORD_BAR_NAME_9", "LORD_BAR_NAME_10"] ## Short names under the buttons.
 const SLOT := Vector2(58, 72)
 const GAP := 4.0
+const QUICK := 4 ## Buttons outside the group.
 const AIMED := [LordCommand.CHARGE, LordCommand.BOLT]
 const GROUP_GAP := 8.0 ## Between commands, attacks, bursts, revivals and summons.
 
@@ -24,35 +26,34 @@ var _slots: Dictionary = {}
 var _icons: Dictionary = {} ## Kept here: a picture only drawn would be dropped from memory.
 var _seen: Array = []
 var _hint: Label
+var _more: Button = null ## The group button; null when every skill has its own place.
+var _pop: Control = null
 
 
 static func bar_size() -> Vector2:
-	var n := LordCommand.BAR.size()
-	return Vector2(SLOT.x * n + GAP * (n - 1) + GROUP_GAP * (n / 2 - 1), SLOT.y)
+	return _row_size(LordCommand.BAR.size())
 
 
-func setup(p_command, p_aim: Callable, p_tell: Callable) -> void:
+static func _row_size(n: int) -> Vector2:
+	return Vector2(SLOT.x * n + GAP * (n - 1) + GROUP_GAP * ((n + 1) / 2 - 1), SLOT.y)
+
+
+func setup(p_command, p_aim: Callable, p_tell: Callable, grouped: bool = false) -> void:
 	command = p_command
 	aim = p_aim
 	tell = p_tell
 	name = "LordSkillBar"
-	custom_minimum_size = bar_size()
-	size = bar_size()
+	var room := _row_size(QUICK + 1) if grouped else bar_size()
+	custom_minimum_size = room
+	size = room
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var back := Panel.new()
-	back.name = "Backing"
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	back.position = Vector2(-7, -5)
-	back.size = bar_size() + Vector2(14, 10)
-	var plate := StyleBoxFlat.new()
-	plate.bg_color = Color(0.04, 0.05, 0.09, 0.9)
-	plate.border_color = Color(UIStyle.GOLD, 0.45)
-	plate.set_border_width_all(1)
-	plate.set_corner_radius_all(10)
-	back.add_theme_stylebox_override("panel", plate)
-	add_child(back)
+	add_child(_backing(room))
+	if grouped:
+		_add_group(room)
 	var x := 0.0
 	for i in LordCommand.BAR.size():
+		if grouped and i == QUICK:
+			x = 0.0
 		var id: String = LordCommand.BAR[i]
 		var look := LordSkills.choice_row(id, str(command.build.get("troop", ""))) if id == LordCommand.CALL else {}
 		_icons[id] = load(str(look.get("icon", LordSkills.skill(id).icon))) as Texture2D
@@ -67,7 +68,7 @@ func setup(p_command, p_aim: Callable, p_tell: Callable) -> void:
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		b.draw.connect(_paint.bind(b, id, i))
 		b.tooltip_text = _tooltip(id)
-		add_child(b)
+		(_pop if grouped and i >= QUICK else self).add_child(b)
 		_slots[id] = b
 		x += SLOT.x + GAP + (GROUP_GAP if i % 2 == 1 else 0.0)
 	_hint = UIStyle.label("", 14, UIStyle.GOLD_BRIGHT)
@@ -76,9 +77,76 @@ func setup(p_command, p_aim: Callable, p_tell: Callable) -> void:
 	_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.position = Vector2(0, -30)
-	_hint.size = Vector2(bar_size().x, 22)
+	_hint.size = Vector2(room.x, 22)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hint)
+
+
+func _backing(room: Vector2) -> Panel:
+	var back := Panel.new()
+	back.name = "Backing"
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.position = Vector2(-7, -5)
+	back.size = room + Vector2(14, 10)
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.04, 0.05, 0.09, 0.9)
+	plate.border_color = Color(UIStyle.GOLD, 0.45)
+	plate.set_border_width_all(1)
+	plate.set_corner_radius_all(10)
+	back.add_theme_stylebox_override("panel", plate)
+	return back
+
+
+func _add_group(room: Vector2) -> void:
+	_more = Button.new()
+	_more.name = "LordSkillGroup"
+	_more.focus_mode = Control.FOCUS_NONE
+	_more.size = SLOT
+	_more.position = Vector2(room.x - SLOT.x, 0)
+	_more.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_more.tooltip_text = tr("LORD_BAR_MORE_TIP")
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		_more.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_more.pressed.connect(func(): _open_group(not _pop.visible))
+	_more.draw.connect(_paint_group)
+	add_child(_more)
+	var wide := _row_size(LordCommand.BAR.size() - QUICK)
+	_pop = Control.new()
+	_pop.name = "LordSkillPopup"
+	_pop.size = wide
+	_pop.position = Vector2(room.x - wide.x, -wide.y - 18.0) ## Right edges line up.
+	_pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pop.z_index = 20
+	_pop.visible = false
+	_pop.add_child(_backing(wide))
+	add_child(_pop)
+
+
+func _open_group(open: bool) -> void:
+	if _pop == null or _pop.visible == open:
+		return
+	_pop.visible = open
+	_hint.position.y = _pop.position.y - 30.0 if open else -30.0
+	_more.queue_redraw()
+
+
+## Small pictures of four skills inside, and a light when one of them has to be used right now.
+func _paint_group() -> void:
+	var face := Rect2(3, 2, SLOT.x - 6, SLOT.x - 6)
+	var urgent: bool = command.last_left > 0.0
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.13, 0.16, 0.26) if not _pop.visible else Color(0.33, 0.25, 0.09)
+	box.border_color = UIStyle.GOLD_BRIGHT if _pop.visible or urgent else Color(UIStyle.GOLD, 0.8)
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(6)
+	_more.draw_style_box(box, face)
+	var shown := [LordCommand.SHOUT, LordCommand.SONG, LordCommand.RETURN, LordCommand.CALL]
+	for i in shown.size():
+		_more.draw_texture_rect(_icons[shown[i]], Rect2(face.position + Vector2(5.0 + float(i % 2) * 21.5, 5.0 + float(i / 2) * 21.5), Vector2(20.5, 20.5)), false)
+	if not _pop.visible and command.blocked(LordCommand.RETURN) == "": ## Someone is down and can be brought back.
+		_more.draw_circle(Vector2(face.end.x - 4, face.position.y + 4), 6.5, Color(0, 0, 0, 0.8))
+		_more.draw_circle(Vector2(face.end.x - 4, face.position.y + 4), 5.0, UIStyle.OK)
+	_word(_more, UIStyle.ui_font_bold, tr("LORD_BAR_MORE"), Vector2(SLOT.x * 0.5, SLOT.y - 5), 12, UIStyle.TEXT, true)
 
 
 func _tooltip(id: String) -> String:
@@ -118,6 +186,8 @@ func _fire(id: String, at) -> void:
 	var why: String = command.fire(id, at)
 	if why != "":
 		_say(why, id)
+	else:
+		_open_group(false)
 
 
 func _say(why: String, id: String) -> void:
@@ -137,23 +207,35 @@ func _input(event: InputEvent) -> void:
 		if n >= 0 and n < LordCommand.BAR.size():
 			press(LordCommand.BAR[n])
 			get_viewport().set_input_as_handled()
+		elif _pop != null and _pop.visible and event.keycode == KEY_ESCAPE:
+			_open_group(false)
+			get_viewport().set_input_as_handled()
 		elif armed != "" and event.keycode == KEY_ESCAPE:
 			disarm()
 			get_viewport().set_input_as_handled()
 		return
-	if armed == "" or not event is InputEventMouseButton or not event.pressed:
+	if not event is InputEventMouseButton or not event.pressed:
+		return
+	if _pop != null and _pop.visible and not _over_bar():
+		_open_group(false) ## The click itself still goes to the field.
+	if armed == "":
 		return
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		disarm()
 		get_viewport().set_input_as_handled()
 	elif event.button_index == MOUSE_BUTTON_LEFT:
-		for b in _slots.values():
-			if b.get_global_rect().has_point(b.get_global_mouse_position()):
-				return
+		if _over_bar():
+			return
 		var at = aim.call() if aim.is_valid() else null
 		if at != null:
 			_fire(armed, at)
 			get_viewport().set_input_as_handled()
+
+
+## The mouse is on one of the buttons, or on the open group.
+func _over_bar() -> bool:
+	var areas: Array = _slots.values() + ([_more, _pop] if _more != null else [])
+	return areas.any(func(c): return c.is_visible_in_tree() and c.get_global_rect().has_point(c.get_global_mouse_position()))
 
 
 func _process(_delta: float) -> void:
@@ -169,8 +251,12 @@ func _process(_delta: float) -> void:
 	if now == _seen:
 		return
 	_seen = now
+	if command.last_left > 0.0:
+		_open_group(true) ## 최후의 명령 has only five seconds.
 	for b in _slots.values():
 		b.queue_redraw()
+	if _more != null:
+		_more.queue_redraw()
 
 
 func _paint(b: Button, id: String, index: int) -> void:

@@ -330,7 +330,7 @@ func _build() -> void:
 
 	if _manager != null and _manager.get("lord_command") != null:
 		_lord_bar = LORD_BAR.new()
-		_lord_bar.setup(_manager.lord_command, _aim_point, func(text): _manager.log_combat(text))
+		_lord_bar.setup(_manager.lord_command, _aim_point, func(text): _manager.log_combat(text), true)
 		_lord_bar.size_flags_vertical = Control.SIZE_SHRINK_END
 		var room := MarginContainer.new() ## The bar's plate reaches a little past its buttons.
 		room.size_flags_vertical = Control.SIZE_SHRINK_END

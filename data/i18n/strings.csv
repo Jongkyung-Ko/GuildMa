@@ -1403,6 +1403,8 @@ LORD_BAR_NAME_7,귀환,Return,归来
 LORD_BAR_NAME_8,최후,Last,最后
 LORD_BAR_NAME_9,소환,Summon,召唤
 LORD_BAR_NAME_10,군단,Legion,军团
+LORD_BAR_MORE,더보기,More,更多
+LORD_BAR_MORE_TIP,나머지 군주 스킬을 엽니다. 숫자 키 5~9와 0은 열지 않아도 쓸 수 있습니다.,Opens the other lord skills. Keys 5-9 and 0 work without opening it.,打开其他领主技能。数字键5~9和0无需打开即可使用。
 STATUS_TITLE,버프·디버프,Effects,增益·减益
 STATUS_OPEN,펼쳐서 걸린 효과 보기,Show active effects,展开查看效果
 STATUS_FOLD,접기,Hide,收起
