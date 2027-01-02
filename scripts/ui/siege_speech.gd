@@ -37,6 +37,7 @@ var _unit: float = 1.0
 var _dirty: bool = true
 var _nearby_bodies: Array[Rect2] = []
 var _gate_obstacles: Array[Rect2] = []
+var bottom_pad := 0.0 ## Height at the bottom kept for the lord skill bar.
 
 
 func setup(p_screen, p_field) -> void:
@@ -652,7 +653,7 @@ func _layout() -> void:
 			continue
 		var rect: Rect2 = b["panel"]
 		rect.position += shift
-		var bounds := Rect2(Vector2(8, 8) * _unit, size - Vector2(16, 16) * _unit)
+		var bounds := _bubble_bounds()
 		rect.position.x = clampf(rect.position.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x - rect.size.x))
 		rect.position.y = clampf(rect.position.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - rect.size.y))
 		b["panel"] = rect
@@ -675,7 +676,7 @@ func _layout_full() -> void:
 			_dirty = false
 		return
 	_update_scale()
-	var bounds := Rect2(Vector2(8, 8) * _unit, size - Vector2(16, 16) * _unit)
+	var bounds := _bubble_bounds()
 	var zoom_rect := Rect2(size.x - 124.0, 0.0, 124.0, 124.0)
 	var active: Array = []
 	var bodies: Array[Rect2] = []
@@ -943,3 +944,7 @@ func _draw() -> void:
 		for line in b["lines"]:
 			draw_string(font, Vector2(rect.position.x, y + font.get_ascent(fs)), str(line), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, color)
 			y += float(b["line_h"])
+
+
+func _bubble_bounds() -> Rect2:
+	return Rect2(Vector2(8, 8) * _unit, size - Vector2(16, 16) * _unit - Vector2(0, bottom_pad))

@@ -218,7 +218,7 @@ func start_battle() -> void:
 	if field.lord_commands.has("atk"):
 		lord_bar = LordBarScript.new()
 		lord_bar.setup(field.lord_commands.atk, _aim_point, func(text): hud.notice(text))
-		lord_bar.z_index = 101
+		lord_bar.z_index = 160 ## Above speech bubbles (150), below the dialogs (200).
 		add_child(lord_bar)
 		_place_lord_bar()
 
