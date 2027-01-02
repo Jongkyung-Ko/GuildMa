@@ -35,6 +35,7 @@ var enemy_catalog: Dictionary = {}
 var last_bomb_burst_count: int = 0
 var phase: Phase = Phase.FIGHTING
 var _allies: Array = []
+var _new_downed: Array = [] ## Members who went down in this battle.
 var _enemies: Array = []
 var _log_lines: PackedStringArray = PackedStringArray()
 var _camera: Camera2D
@@ -1135,6 +1136,7 @@ func toggle_pause() -> void:
 
 
 func return_to_town() -> void:
+	_report_downed()
 	Engine.time_scale = 1.0
 	_hit_stop_t = 0.0
 	var return_castle := siege_castle_id
@@ -1209,6 +1211,8 @@ func travel_hunt_room(room_id: String) -> void:
 		log_combat(tr("COMBAT_YOU_CANT_MOVE_DURING_BATTLE"))
 		GameState.emit_message(tr("COMMON_YOU_CAN_MOVE_AFTER_THE_BATTLE"), true)
 		return
+	if _party_is_down():
+		return
 	if not GameState.hunt_move_to(room_id):
 		return
 	_hunt_clear_reported = false
@@ -1256,6 +1260,8 @@ func travel_mission_forward() -> void:
 		return
 	GameState.active_mission_quest_id = mission_quest_id
 	GameState.active_mission_village_id = str(run.get("village_id", GameState.active_mission_village_id))
+	if _party_is_down():
+		return
 	if not GameState.advance_mission_tile():
 		return
 	_mission_tile_reported = false
@@ -1308,6 +1314,8 @@ func travel_dungeon_floor(delta: int) -> void:
 	var target := dungeon_floor + delta
 	if delta > 0 and not GameState.dungeon_can_go_next(dungeon_id):
 		GameState.emit_message(tr("COMBAT_DEFEAT_EVERY_ENEMY_ON_THIS_FLOOR"), true)
+		return
+	if _party_is_down():
 		return
 	if not GameState.dungeon_set_floor(dungeon_id, target):
 		return
@@ -1480,9 +1488,40 @@ func _reload_dungeon_floor_encounter() -> void:
 	_ui.refresh()
 
 
+## A fallen member of an expedition stays down until a lord skill or the infirmary brings it back.
+func _keeps_downed() -> bool:
+	return GameState != null and (is_hunt_combat() or is_mission_combat() or is_dungeon_combat())
+
+
+## Nobody is left to fight on. Tells the player why the party cannot move.
+func _party_is_down() -> bool:
+	if not _living_party_allies().is_empty():
+		return false
+	GameState.emit_message(tr("GAME_EVERYONE_IS_INJURED"), true)
+	return true
+
+
+func _mark_downed(who: Node) -> void:
+	var mid := str(who.get("member_id"))
+	if GameState.mark_member_injured(mid, true) and not _new_downed.has(mid):
+		_new_downed.append(mid)
+
+
+## At the end of a battle: who went down in it, and a save.
+func _report_downed(reason: String = "") -> void:
+	if not _keeps_downed():
+		return
+	for a in _allies:
+		if is_instance_valid(a) and a.is_dead and not a.is_summon:
+			_mark_downed(a)
+	GameState.report_members_injured(_new_downed, reason)
+	if not _new_downed.is_empty():
+		log_combat(tr("COMMON_INJURED_TREAT_THEM_AT_THE_INFIRMARY") % _new_downed.size())
+	_new_downed.clear()
+
+
 func _prep_allies_for_next_encounter() -> void:
-	# Revive allies lightly for next fight and clear attack soft-locks.
-	# Capture death BEFORE reset_for_next_encounter() clears is_dead.
+	# Living allies recover a little for the next fight and lose attack soft-locks. The fallen stay down.
 	var kept_allies: Array = []
 	for a in _allies:
 		if a == null or not is_instance_valid(a):
@@ -1496,14 +1535,12 @@ func _prep_allies_for_next_encounter() -> void:
 			kept_allies.append(a)
 			continue
 		kept_allies.append(a)
-		var was_dead: bool = bool(a.get("is_dead")) or float(a.hp) <= 0.0
+		if bool(a.get("is_dead")) or float(a.hp) <= 0.0:
+			continue
 		var hp_before: float = float(a.hp)
 		if a.has_method("reset_for_next_encounter"):
 			a.reset_for_next_encounter()
-		if was_dead:
-			a.hp = maxf(1.0, float(a.hp_max) * 0.35)
-		else:
-			a.hp = minf(float(a.hp_max), hp_before + float(a.hp_max) * 0.15)
+		a.hp = minf(float(a.hp_max), hp_before + float(a.hp_max) * 0.15)
 		if a.has_signal("hp_changed"):
 			a.hp_changed.emit(a.hp, a.hp_max)
 	_allies = kept_allies
@@ -1560,6 +1597,9 @@ func lord_revive(side: String, entry, frac: float):
 	var who = lord_actor(side) if entry is String else entry
 	if who != null:
 		who.revive(frac)
+		if _keeps_downed():
+			GameState.clear_member_injured(str(who.member_id))
+			_new_downed.erase(str(who.member_id))
 	return who
 
 
@@ -1688,6 +1728,7 @@ func _apply_saved_combat_stances() -> void:
 
 
 func _spawn_party() -> void:
+	GameState.begin_expedition_roster()
 	var party: Array = GameState.combat_party_members()
 	if party.is_empty():
 		party = GameState.members.duplicate()
@@ -2169,6 +2210,10 @@ func _on_combatant_died(who: Node) -> void:
 			ally_stances.erase(key)
 	if who != null and bool(who.get("is_summon")):
 		_release_summon(who)
+	elif who != null and _allies.has(who) and _keeps_downed():
+		_mark_downed(who)
+		if phase != Phase.FIGHTING:
+			_report_downed() ## The last foe fell during this member's fall.
 	elif who != null and who.has_method("setup_from_enemy"):
 		_accumulate_kill_rewards(who)
 	_check_end_conditions()
@@ -2285,6 +2330,7 @@ func _grant_victory_rewards() -> void:
 	_last_reward_items = items.duplicate(true)
 	_last_reward_before = before.duplicate(true)
 	_store_battle_result("victory", gold, exp, items, before)
+	_report_downed()
 
 
 func _grant_defeat_rewards() -> void:
@@ -2330,6 +2376,7 @@ func _apply_wipe_injuries() -> void:
 			any_alive = true
 	if any_alive or ids.is_empty():
 		return
+	## Members down since an earlier battle are not reported again.
 	var kind := tr("COMBAT_BATTLE")
 	if is_hunt_combat():
 		kind = tr("COMMON_HUNT")
@@ -2339,6 +2386,9 @@ func _apply_wipe_injuries() -> void:
 		kind = tr("COMMON_MISSION")
 	elif is_siege_combat():
 		kind = tr("COMMON_SIEGE")
+	if _keeps_downed():
+		_report_downed(tr("COMBAT_WIPEOUT") % I18n.a(kind))
+		return
 	var n: int = GameState.mark_members_injured(ids, tr("COMBAT_WIPEOUT") % I18n.a(kind))
 	if n > 0:
 		log_combat(tr("COMMON_INJURED_TREAT_THEM_AT_THE_INFIRMARY") % n)

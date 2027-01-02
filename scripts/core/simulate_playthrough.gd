@@ -408,6 +408,9 @@ func _outing(kind: String) -> bool:
 	var link: Dictionary = gs.get_village_boss_link(village)
 	var t := now()
 	var before := _clears(kind)
+	if gs.expedition_gate_reason() != "":
+		await _wait(30.0) ## Everyone is down and there is no gold to treat them. Duties may bring some.
+		return false
 	await _tap(3)
 	if kind == "hunt":
 		router.go_village_hunt(village)

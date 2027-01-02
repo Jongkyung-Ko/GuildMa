@@ -410,6 +410,7 @@ GAME_CLEAR_A_TIER_HUNTING_GROUND_FIRST,사냥터 %d티어 이상 클리어 필�
 GAME_DEFEAT_FIRST,%s 처치 후 도전 가능,Defeat %s first,击败 %s 后可挑战
 GAME_LEVELED_UP_LV,%s 레벨 업! (Lv.%d),%s leveled up! (Lv.%d),%s 升级！(Lv.%d)
 COMMON_PARTY_2,%d파티,Party %d,%d队
+GAME_EVERYONE_IS_INJURED,파티 전원이 쓰러져 있습니다. 의무실에서 치료하세요.,Everyone in the party is down. Treat them at the infirmary.,队伍全员濒死。请到医务室治疗。
 GAME_EMPTY_PARTY,빈 파티,Empty party,空队伍
 COMMON_TRAINING_2,훈련 중,Training,训练中
 COMMON_TRAINING_BUSY,훈련장 사용 중(%s),Training ground in use (%s),训练场使用中（%s）

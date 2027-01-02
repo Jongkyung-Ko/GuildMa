@@ -206,10 +206,16 @@ func go_mission(quest_id: String) -> Dictionary:
 	return gate
 
 
+func _expedition_refused() -> bool:
+	var reason: String = GameState.expedition_gate_reason() if GameState != null else ""
+	if reason != "":
+		GameState.emit_message(reason, true)
+	return reason != ""
+
+
 ## Hunting-ground maze expedition (node graph). Separate from dungeon floors.
 func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> void:
-	if GameState != null and GameState.is_party_training(GameState.expedition_party_id):
-		GameState.emit_message(tr("COMMON_THE_LORDS_PARTY_IS_TRAINING"), true)
+	if _expedition_refused():
 		return
 	current_facility = ""
 	_clear_combat_metas()
@@ -226,8 +232,7 @@ func go_hunt(hunt_id: String = "beginner_forest", force_new: bool = false) -> vo
 ## Village/gate entry: go straight into combat at the current floor (hunt-like UX).
 ## Vertical ↑/↓ travel happens inside combat; hub is optional debug/legacy only.
 func go_dungeon(dungeon_id: String = "shadow_crypt") -> void:
-	if GameState != null and GameState.is_party_training(GameState.expedition_party_id):
-		GameState.emit_message(tr("COMMON_THE_LORDS_PARTY_IS_TRAINING"), true)
+	if _expedition_refused():
 		return
 	current_facility = ""
 	GameState.ensure_dungeon_progress(dungeon_id)
@@ -246,6 +251,8 @@ func go_dungeon_hub(dungeon_id: String = "shadow_crypt") -> void:
 
 
 func go_dungeon_combat(dungeon_id: String, floor: int) -> void:
+	if _expedition_refused():
+		return
 	current_facility = ""
 	GameState.ensure_dungeon_progress(dungeon_id)
 	if floor > 0:
