@@ -890,7 +890,7 @@ func _on_message(text: String, is_error: bool) -> void:
 
 
 func _format_num(n: int) -> String:
-	var s := str(n)
+	var s := str(absi(n))
 	var out := ""
 	var c := 0
 	for i in range(s.length() - 1, -1, -1):
@@ -899,4 +899,4 @@ func _format_num(n: int) -> String:
 		if c == 3 and i != 0:
 			out = "," + out
 			c = 0
-	return out
+	return ("-" if n < 0 else "") + out

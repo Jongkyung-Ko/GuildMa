@@ -663,6 +663,9 @@ func use_combat_item(item_id: String) -> Dictionary:
 	var summon_role := str(item.get("summon_role", ""))
 	if is_siege_combat() and SiegeItemRules.is_blocked(item):
 		return {"ok": false, "reason": SiegeItemRules.BLOCKED_MESSAGE}
+	var revive_percent := int(item.get("revive_hp_percent", 0))
+	if revive_percent > 0:
+		return _use_revive_potion(item, revive_percent)
 	if heal_amt <= 0.0 and mp_amt <= 0.0 and buff <= 0.0 and party_buff == "" and bomb <= 0.0 and summon_role == "":
 		return {"ok": false, "reason": tr("COMBAT_THIS_ITEM_CANT_BE_USED_IN")}
 	if party_buff != "" or bomb > 0.0 or summon_role != "":
@@ -1105,6 +1108,27 @@ func _party_heal_targets() -> Array:
 			continue
 		out.append(a)
 	return out
+
+
+## Gets the member who fell first back up.
+func _use_revive_potion(item: Dictionary, percent: int) -> Dictionary:
+	if not _keeps_downed() or phase == Phase.DEFEAT:
+		return {"ok": false, "reason": tr("COMBAT_THIS_ITEM_CANT_BE_USED_IN")}
+	var fallen := _allies.filter(func(a): return is_instance_valid(a) and a.is_dead and not a.is_summon)
+	if fallen.is_empty():
+		return {"ok": false, "reason": tr("COMBAT_NO_ONE_IS_DOWN")}
+	fallen.sort_custom(func(a, b): return int(a.get_meta("fell_at", 0)) < int(b.get_meta("fell_at", 0)))
+	if not GameState.remove_item(str(item.id), 1):
+		return {"ok": false, "reason": tr("COMMON_OUT_OF_THAT_ITEM")}
+	var who: Node = lord_revive("atk", fallen[0], percent / 100.0)
+	if lord_command != null and str(who.job) == "lord":
+		lord_command.lord_is_back()
+	who.show_skill_target("heal")
+	log_combat(tr("COMBAT_USED_REVIVE") % I18n.a([str(item.name), str(who.display_name), int(round(who.hp))]))
+	GameState.save_game()
+	if _ui and _ui.has_method("refresh"):
+		_ui.refresh()
+	return {"ok": true, "reason": ""}
 
 
 func _party_mp_targets() -> Array:

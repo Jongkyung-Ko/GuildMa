@@ -437,6 +437,17 @@
       "icon": "res://assets/items/party_health_potion.png"
     },
     {
+      "id": "potion_revive",
+      "name": "소생 물약",
+      "category": "consumable",
+      "rarity": "rare",
+      "price": 600,
+      "desc": "쓰러진 길드원 한 명을 일으킨다. 사냥·던전·미션 중이나 창고에서 쓸 수 있다.",
+      "revive_hp_percent": 30,
+      "slot": "",
+      "icon": "res://assets/items/potion_revive.png"
+    },
+    {
       "id": "potion_mp_party",
       "name": "단체 마나 물약",
       "category": "consumable",

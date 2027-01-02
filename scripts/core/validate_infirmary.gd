@@ -83,15 +83,48 @@ func _run() -> void:
 	else:
 		_pass("individual heal spends gold")
 
-	## Heal-all needs full cost.
+	## Short of gold, treatment still works and leaves a debt. Nothing else can be bought then.
 	gs.call("mark_member_injured", ids[0], true)
 	gs.state_changed.emit()
 	var need: int = int(gs.call("heal_all_gold_cost"))
 	gs.gold = need - 1
-	if bool(gs.call("heal_all_injured")):
-		_fail("heal_all should fail when short on gold")
+	if not bool(gs.call("heal_all_injured")) or gs.gold != -1:
+		_fail("heal_all should leave a debt of 1, gold %d" % gs.gold)
 	else:
-		_pass("heal_all rejects short funds")
+		_pass("heal_all goes into debt")
+	gs.call("mark_member_injured", ids[0], true)
+	if not bool(gs.call("heal_member", ids[0])) or gs.gold != -1 - cost:
+		_fail("heal_member should work in debt, gold %d" % gs.gold)
+	else:
+		_pass("heal_member works in debt")
+	var debt: int = gs.gold
+	if bool(gs.call("buy_item", "potion_hp_s", 1)) or bool(gs.call("start_party_training", str(gs.expedition_party_id))) or gs.gold != debt:
+		_fail("nothing else should be paid for in debt")
+	else:
+		_pass("shop and training refuse a guild in debt")
+	gs.save_game()
+	gs.gold = 0
+	gs.load_game()
+	if gs.gold != debt:
+		_fail("debt should survive save and load")
+	else:
+		_pass("debt survives save and load")
+
+	## Revival potion from storage.
+	gs.gold = 600
+	if not bool(gs.call("buy_item", "potion_revive", 1)) or gs.gold != 0:
+		_fail("the revival potion costs 600 G")
+	elif bool(gs.call("use_warehouse_item", ids[0], "potion_revive")) or int(gs.call("inventory_qty", "potion_revive")) != 1:
+		_fail("a healthy member should not drink it")
+	else:
+		gs.call("mark_member_injured", ids[0], true)
+		if not bool(gs.call("use_warehouse_item", ids[0], "potion_revive")) or int(gs.call("injured_count")) != 0 \
+				or int(gs.call("inventory_qty", "potion_revive")) != 0:
+			_fail("the revival potion should heal an injured member")
+		else:
+			_pass("revival potion heals from storage")
+	gs.call("mark_member_injured", ids[0], true)
+	need = int(gs.call("heal_all_gold_cost"))
 	gs.gold = need
 	if not bool(gs.call("heal_all_injured")):
 		_fail("heal_all should succeed")

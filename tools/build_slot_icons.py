@@ -14,7 +14,7 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets/items/slots"
-USABLE = ("heal", "heal_mp", "buff_atk", "party_buff", "bomb_damage", "summon_role")
+USABLE = ("heal", "revive_hp_percent", "heal_mp", "buff_atk", "party_buff", "bomb_damage", "summon_role")
 
 
 def cut(path: Path) -> Image.Image:

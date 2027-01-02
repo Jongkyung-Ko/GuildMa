@@ -459,6 +459,13 @@ func holds_defeat() -> bool:
 	return last_left > 0.0
 
 
+## A revival potion got the lord up without a lord skill.
+func lord_is_back() -> void:
+	last_left = 0.0
+	_fell = false
+	_gave_up = false
+
+
 func _watch_lord() -> void:
 	if not _started or _fell or _gave_up or lord_up():
 		return

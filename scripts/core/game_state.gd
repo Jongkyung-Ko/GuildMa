@@ -1131,6 +1131,12 @@ func spend_gold(amount: int) -> bool:
 	return true
 
 
+## Treatment is never refused: short of gold, the guild goes into debt. spend_gold() refuses everything else until then.
+func _pay_infirmary(amount: int) -> void:
+	gold -= amount
+	_notify_duty_state_changed()
+
+
 func add_gold(amount: int) -> void:
 	gold += amount
 	state_changed.emit()
@@ -1740,8 +1746,7 @@ func heal_member(member_id: String) -> bool:
 			if not m.get("injured", false):
 				emit_message(tr("GAME_NO_TREATMENT_NEEDED"), true)
 				return false
-			if not spend_gold(cost):
-				return false
+			_pay_infirmary(cost)
 			m["injured"] = false
 			emit_message(tr("GAME_RECOVERED_G") % I18n.a([m["name"], cost]))
 			save_game()
@@ -1757,11 +1762,7 @@ func heal_all_injured() -> bool:
 		emit_message(tr("GAME_NO_INJURED_MEMBERS_TO_TREAT"), true)
 		return false
 	var cost := injured.size() * heal_gold_cost()
-	if gold < cost:
-		emit_message(tr("GAME_NOT_ENOUGH_GOLD_NEED_G") % cost, true)
-		return false
-	if not spend_gold(cost):
-		return false
+	_pay_infirmary(cost)
 	var names: Array[String] = []
 	for m in injured:
 		m["injured"] = false
@@ -6674,11 +6675,28 @@ func use_warehouse_item(member_id: String, item_id: String) -> bool:
 		return false
 	if bool(item.get("grade_up", false)) or item_id == "potion_grade_up":
 		return drink_grade_potion(member_id)
+	if int(item.get("revive_hp_percent", 0)) > 0:
+		return _use_revive_potion(member_id, item)
 	if str(item.get("category", "")) == "consumable":
 		emit_message(tr("GAME_IS_FOR_HUNTS_DUNGEONS_MISSIONS_AND") % I18n.a(str(item.get("name", item_id))), true)
 		return false
 	emit_message(tr("GAME_THAT_ITEM_CANT_BE_USED"), true)
 	return false
+
+
+## Outside battle it clears the injury, like the infirmary.
+func _use_revive_potion(member_id: String, item: Dictionary) -> bool:
+	var m := get_member_by_id(member_id)
+	if not bool(m.get("injured", false)):
+		emit_message(tr("GAME_NO_TREATMENT_NEEDED"), true)
+		return false
+	if not remove_item(str(item.id), 1):
+		return false
+	m["injured"] = false
+	emit_message(tr("GAME_USED_ON_RECOVERED") % I18n.a([str(item.name), str(m.get("name", member_id))]))
+	save_game()
+	state_changed.emit()
+	return true
 
 
 func drink_grade_potion(member_id: String) -> bool:

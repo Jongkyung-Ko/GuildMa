@@ -90,6 +90,12 @@ func _run() -> void:
 	var back: Node = _ally(down)
 	_combat.lord_revive("atk", back, 0.3)
 	_check(not back.is_dead and not _hurt(down), "a lord skill brings the member back and clears the injury")
+	_gs.add_item("potion_revive", 2)
+	_check(not _combat.use_combat_item("potion_revive").ok and _gs.inventory_qty("potion_revive") == 2, "a revival potion is not spent when nobody is down")
+	_fell(back)
+	_check(not _combat._party_heal_targets().has(back), "a health potion cannot reach a fallen member")
+	_check(_combat.use_combat_item("potion_revive").ok and not back.is_dead and not _hurt(down)
+		and absf(back.hp - back.hp_max * 0.3) < 1.0 and _gs.inventory_qty("potion_revive") == 1, "a revival potion gets a member up with 30% HP")
 	_fell(back)
 	_combat._report_downed()
 
