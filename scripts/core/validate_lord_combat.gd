@@ -101,7 +101,7 @@ func _check_hunt() -> void:
 	cmd.set_physics_process(false)
 	var lord = cmd.lord()
 	var mate = m._allies.filter(func(a): return a.job == "dps")[0]
-	var mean: Dictionary = C.average_of(m.lord_mates("atk"))
+	var mean: Dictionary = MemberStatCalculator.average_of(m.lord_mates("atk"))
 	_check("low mates never lower the lord: HP %d, mean %d" % [lord.hp_max, mean.hp], _near(lord.hp_max, 220.0) and mean.hp < 220.0)
 	## Lv.1 members under a Lv.216 lord: 30% of 215 levels.
 	_check("노련한 지휘 raises a low member: HP %d" % mate.hp_max, mate.hp_max > 180.0 + 11.0 * 215.0 * 0.29)
@@ -216,7 +216,20 @@ func _check_boss() -> void:
 		a["level"] = 36
 	var e := await _open_combat({"hunt_id": "beginner_forest"})
 	var who = e.lord_command.lord()
-	_check("Lv.36 lord: HP %d, ATK %d" % [who.hp_max, who.atk], _near(who.hp_max, C.average_of(e.lord_mates("atk")).hp, 1.0) and who.hp_max > 600.0 and who.atk > 45.0 and who.mp == who.mp_max)
+	_check("Lv.36 lord: HP %d, ATK %d" % [who.hp_max, who.atk], _near(who.hp_max, MemberStatCalculator.average_of(e.lord_mates("atk")).hp, 1.0) and who.hp_max > 600.0 and who.atk > 45.0 and who.mp == who.mp_max)
+	## The menus show what the lord fights with, gear included.
+	for item in gs.catalog_items:
+		if str(item.get("slot", "")) == "armor" and gs.get_equipment_bonuses({"equipment": {"armor": item.id}}).def > 0:
+			gs.get_member_by_id("m_lord")["equipment"] = {"weapon": "", "armor": str(item.id), "accessory": ""}
+			break
+	gs.combat_exp_context = {}
+	e = await _open_combat({"hunt_id": "beginner_forest"})
+	who = e.lord_command.lord()
+	var shown: Dictionary = gs.compute_combat_preview(gs.get_member_by_id("m_lord"))
+	_check("the menu shows the battle stats: HP %d MP %d ATK %d DEF %d" % [shown.hp, shown.mp, shown.atk, shown.def], absf(shown.hp - who.hp_max) < 1.0 \
+		and absf(shown.mp - who.mp_max) < 1.0 and absf(shown.atk - who._base_atk) < 1.0 and absf(shown.matk - who._base_matk) < 1.0 and absf(shown.def - who._base_def) < 1.0 and absf(shown.mdef - who._base_mdef) < 1.0)
+	_check("skill texts show the rank in use", SkillCatalog.description("SK_LRD_003", {"ranks": {"SK_LRD_003": 20}, "spec": ""}).contains("20%") and SkillCatalog.description("SK_LRD_001").contains("15%"))
+	_check("a full MP bar shows full", gs.shown_mp({"mp": 220.0}, {"mp": 644, "mp_own": 220.0}) == 644 and gs.shown_mp({"mp": 100.0}, {"mp": 644, "mp_own": 220.0}) == 100)
 	_new_game(216, _all_ranks())
 	var m := await _open_combat({"siege_castle_id": "eldria", "siege_boss_id": "fenrir"})
 	var bosses: Array = m._enemies.filter(func(e): return m.lord_is_boss(e))
@@ -311,12 +324,12 @@ func _check_siege() -> void:
 	mate._apply_lane_buffs()
 	mine.fire(C.COMMAND)
 	var near: Array = f.lord_reach("atk")
-	var far: Array = f.lord_troop("atk").filter(func(a): return not near.has(a))
-	_check("fired skills cover the lord's gate only: %d of %d" % [near.size(), near.size() + far.size()], not near.is_empty() and not far.is_empty())
-	_check("the command reaches them", near.all(func(a): return a._buffs.any(func(b): return b.id == C.COMMAND)) and not far.any(func(a): return a._buffs.any(func(b): return b.id == C.COMMAND)))
+	var far: Array = near.filter(func(a): return str(a.gate_id) != f._lord_gate() and a.job != "lord")
+	_check("fired skills cover the whole army: %d, %d of them at other gates" % [near.size(), far.size()], not far.is_empty() and near.size() == f.lord_troop("atk").size())
+	_check("the command reaches them", near.all(func(a): return a._buffs.any(func(b): return b.id == C.COMMAND)))
 	_check("auras cover the army", far.all(func(a): return _near(float(a.lord_aura.get("atk", 0.0)), 0.34, 0.001)))
 	far[0]._apply_lane_buffs()
-	_check("the siege fighter uses the aura: %.3f" % (far[0].atk / far[0]._base_atk), _near(far[0].atk / far[0]._base_atk, 1.34 * (1.0 - L.auras(theirs.build).weaken), 0.005))
+	_check("지휘 works at another gate: %.3f" % (far[0].atk / far[0]._base_atk), _near(far[0].atk / far[0]._base_atk, 1.45 * (1.0 - L.auras(theirs.build).weaken), 0.005))
 	_check("closed gates stop 돌격 and 낙뢰", mine.blocked(C.BOLT) == "LORD_BAR_NO_TARGET")
 	await _frames(3)
 	_shot("lord_combat_siege")

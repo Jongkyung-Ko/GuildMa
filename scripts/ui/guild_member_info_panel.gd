@@ -2,6 +2,7 @@ extends PartyMemberInfoPanel
 
 ## Guild menu member browser: sortable, filterable roster and compact member details.
 
+const LordSkillsScript = preload("res://scripts/core/lord_skills.gd")
 const CARD_BG := Color("1c2236")
 const CARD_BORDER := Color("655735")
 const GREEN := Color("b9d5b0")
@@ -647,9 +648,7 @@ func _populate_detail(body: VBoxContainer) -> void:
 
 	var hp_max := int(preview.get("hp", 0))
 	var mp_max := int(preview.get("mp", 0))
-	var mp := mp_max
-	if m.has("mp"):
-		mp = int(roundf(clampf(float(m.get("mp", mp_max)), 0.0, float(mp_max))))
+	var mp := int(GameState.shown_mp(m, preview))
 	var vitals := _box(false, 12)
 	body.add_child(vitals)
 	vitals.add_child(_resource("HP", hp_max, hp_max, Color("c94b50")))
@@ -738,16 +737,24 @@ func _populate_detail(body: VBoxContainer) -> void:
 		if not skill.is_empty():
 			title_row.add_child(_text("[%s]" % I18n.a(SkillCatalog.kind_name(key)), 11, 15, Color("d9cfb0")))
 			title_row.add_child(_spacer())
-			title_row.add_child(_text(tr("MEMBER_MP_COOLDOWN_S") % I18n.a([_num(float(skill.get("mp", 0))), _num(float(skill.get("cooldown", 0)))]), 11, 15, Color("a9c4e8")))
+			title_row.add_child(_text(_skill_cost(skill), 11, 15, Color("a9c4e8")))
 		content.add_child(title_row)
-		var desc := _text(_keep_korean_words(SkillCatalog.description(key)), 12, 17, INK)
+		var desc := _text(_keep_korean_words(SkillCatalog.description(key, GameState.lord_build())), 12, 17, INK)
 		desc.name = "SkillDescription"
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		content.add_child(desc)
-		_clickable(card, row, func(): _select_skill(key), SkillCatalog.description(key))
+		_clickable(card, row, func(): _select_skill(key), SkillCatalog.description(key, GameState.lord_build()))
 		skill_list.add_child(card)
 		_skill_cards[key] = card
+
+
+## Lord skills cost a share of max MP; their numbers live in the lord skill tree.
+func _skill_cost(skill: Dictionary) -> String:
+	var lord := LordSkillsScript.skill(str(skill.get("id", "")))
+	if lord.is_empty():
+		return tr("MEMBER_MP_COOLDOWN_S") % I18n.a([_num(float(skill.get("mp", 0))), _num(float(skill.get("cooldown", 0)))])
+	return tr("MEMBER_MP_COOLDOWN_S") % I18n.a(["%d%%" % int(lord.mp_pct), _num(LordSkillsScript.cooldown(GameState.lord_build(), str(lord.id)))])
 
 
 func _keep_korean_words(value: String) -> String:
@@ -925,7 +932,7 @@ func _update_demo_description() -> void:
 	if is_instance_valid(_demo_view):
 		var desc := _demo_view.get_node_or_null("DemoDescription") as Label
 		if desc:
-			desc.text = _keep_korean_words(SkillCatalog.description(_selected_skill))
+			desc.text = _keep_korean_words(SkillCatalog.description(_selected_skill, GameState.lord_build()))
 
 
 func _set_animation(show_animation: bool) -> void:

@@ -177,6 +177,14 @@ static func effect(build: Dictionary, id: String, index: int = 0) -> float:
 	return value_at(s.effects[index], rank(build, id), int(s.max))
 
 
+## Seconds. 전장 장악 shortens the two commands.
+static func cooldown(build: Dictionary, id: String) -> float:
+	var full := float(skill(id).get("cooldown", 0.0))
+	if id == "SK_LRD_001" or id == "SK_LRD_002":
+		full *= 1.0 - effect(build, "SK_LRD_010") / 100.0
+	return full
+
+
 static func knows(build: Dictionary, id: String) -> bool:
 	return rank(build, id) > 0 or bool(skill(id).get("basic", false))
 

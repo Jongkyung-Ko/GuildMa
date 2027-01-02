@@ -3428,6 +3428,7 @@ func compute_combat_preview(member: Dictionary) -> Dictionary:
 	return {
 		"hp": int(detail.get("hp", 0)),
 		"mp": int(detail.get("mp", 0)),
+		"mp_own": float(detail.get("mp_own", 0)),
 		"atk": int(detail.get("atk", 0)),
 		"matk": int(detail.get("matk", 0)),
 		"def": int(detail.get("def", 0)),
@@ -3489,12 +3490,36 @@ func get_equipment_bonuses(member: Dictionary, override_equip: Dictionary = {}) 
 	return totals
 
 
-func compute_combat_power_detail(member: Dictionary, override_equip: Dictionary = {}) -> Dictionary:
+## The others in the party of the player's lord, whose mean stats the lord fights with.
+func lord_party_mates() -> Array:
+	var out: Array = []
+	var party := member_party_kind("m_lord")
+	if party == "":
+		return out
+	for mid in get_guild_party(party):
+		var m := get_member_by_id(str(mid))
+		if not m.is_empty() and str(m.get("job", "")) != "lord" and not is_mine_worker(str(mid)):
+			out.append(m)
+	return out
+
+
+## MP left, for display. A full bar stays full when the party mean made it longer.
+func shown_mp(member: Dictionary, preview: Dictionary) -> int:
+	var full := float(preview.get("mp", 0))
+	var left := float(member.get("mp", full))
+	if is_equal_approx(left, float(preview.get("mp_own", full))):
+		left = full
+	return int(roundf(clampf(left, 0.0, full)))
+
+
+## mates: used for a lord only. The player's lord takes its own party when none are given.
+func compute_combat_power_detail(member: Dictionary, override_equip: Dictionary = {}, mates: Array = []) -> Dictionary:
 	if member.is_empty():
 		return {}
 	var bal := _combat_balance if not _combat_balance.is_empty() else _read_json("res://data/combat/balance_combat.json")
 	var bonus := get_equipment_bonuses(member, override_equip)
-	return CombatPowerCalculatorScript.compute(member, bal, bonus, CombatPowerConfigScript.get_config())
+	return CombatPowerCalculatorScript.compute(member, bal, bonus, CombatPowerConfigScript.get_config(),
+		lord_party_mates() if mates.is_empty() and str(member.get("id", "")) == "m_lord" else mates)
 
 
 func get_member_combat_power(member_id: String) -> int:
@@ -5580,9 +5605,10 @@ func castle_guild_total_cp(castle_id: String) -> int:
 	if not player_owns_castle(castle_id):
 		roster = get_occupying_members(castle_id)
 		roster.append(get_occupying_lord(castle_id))
+	var mates: Array = roster.filter(func(m): return str(m.get("job", "")) != "lord")
 	var total := 0
 	for m in roster:
-		total += get_member_combat_power_value(m)
+		total += int(compute_combat_power_detail(m, {}, [] if str(m.get("id", "")) == "m_lord" else mates).get("cp", 0))
 	return total
 
 

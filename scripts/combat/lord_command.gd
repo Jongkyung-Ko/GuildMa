@@ -17,7 +17,6 @@ const COMMAND := "SK_LRD_001"
 const GUARD := "SK_LRD_002"
 const CHARGE := "SK_LRD_003"
 const VETERAN := "SK_LRD_006"
-const CONTROL := "SK_LRD_010"
 const BOLT := "SK_LRD_011"
 const SHOUT := "SK_LRD_012"
 const SONG := "SK_LRD_013"
@@ -70,7 +69,7 @@ func setup(p_host, p_side: String, p_build: Dictionary, p_level: int, p_player: 
 ## Call once everyone who fights from the start stands on the field.
 func begin() -> void:
 	_started = true
-	_average = average_of(host.lord_mates(side))
+	_average = Calc.average_of(host.lord_mates(side))
 	new_battle()
 	_watch_troop()
 
@@ -88,27 +87,13 @@ func new_battle() -> void:
 
 # --- Stats ---
 
-## Mean stats without gear. Empty when nobody else fights.
-static func average_of(mates: Array) -> Dictionary:
-	var out := {"hp": 0.0, "atk": 0.0, "matk": 0.0, "def": 0.0, "mdef": 0.0}
-	if mates.is_empty():
-		return {}
-	for m in mates:
-		var row: Dictionary = Calc.compute_member(m)
-		for key in out:
-			out[key] += float(row.get(key, 0.0)) / float(mates.size())
-	return out
-
-
 func _raise(who) -> void:
 	if who.has_meta("lord_raised") or bool(who.is_summon):
 		return
 	who.set_meta("lord_raised", true)
 	var add := {}
 	if who.job == "lord":
-		var own: Dictionary = Calc.compute_member(who.source_member)
-		for key in _average:
-			add[key] = maxf(0.0, float(_average[key]) - float(own.get(key, 0.0)))
+		add = Calc.lord_gain(who.source_member, _average)
 	else:
 		var src: Dictionary = who.source_member
 		var gap := level - int(src.get("level", level))
@@ -165,10 +150,7 @@ func in_command() -> bool:
 
 
 func cooldown_of(id: String) -> float:
-	var full := float(LordSkills.skill(id).get("cooldown", 0.0))
-	if id == COMMAND or id == GUARD:
-		full *= 1.0 - LordSkills.effect(build, CONTROL) / 100.0
-	return full
+	return LordSkills.cooldown(build, id)
 
 
 func cooldown_left(id: String) -> float:

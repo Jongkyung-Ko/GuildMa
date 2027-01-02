@@ -1474,11 +1474,9 @@ func lord_troop(side: String) -> Array:
 	return fighters.values().filter(func(f): return f != null and is_instance_valid(f) and not f.is_dead and _on_side(f, side))
 
 
-## Fired skills cover the gate the lord stands at, like the party items.
+## Fired skills cover the whole army as well, whichever gate it fights at.
 func lord_reach(side: String) -> Array:
-	var gate := _lord_gate() if side == "atk" else str(battle.def_lord_gate)
-	var who = lord_actor(side)
-	return lord_troop(side).filter(func(f): return f == who or str(f.gate_id) == gate or (gate == str(battle.TOWER) and _at_keep(f)))
+	return lord_troop(side)
 
 
 func lord_mates(side: String) -> Array:
