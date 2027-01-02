@@ -37,6 +37,7 @@ https://jongkyung-ko.github.io/GuildMa/
 | 능력치·몬스터·보스 | `GuildMaster_Member_Monster_Stats_v1.2.md` |
 | 경험치·레벨 | `GuildMaster_Leveling_Balance_v1.0.md` |
 | 스킬 | `GuildMaster_Skill_Design.md` |
+| 파티 작전(전투 위치·대상) | `GuildMaster_Party_Tactics_v1.0.md` |
 | 군주 스킬 트리 | `GuildMaster_Lord_Skill_Design.md` |
 | 미션 의뢰 | `GuildMaster_Mission_Quest_v1.0.md` |
 | 여관·영입 | `GuildMaster_Inn_Scouts_v1.0.md` |

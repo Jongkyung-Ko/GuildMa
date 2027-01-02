@@ -84,6 +84,8 @@ var _member_grid: GridContainer
 var _slot_hosts: Array = []  ## Controls for slots 0..4
 var _lbl_count: Label
 var _lbl_cp: Label
+var _tactic_option: OptionButton
+var _formation_hint: Label ## Says why the tactic cannot be used, when it cannot.
 var _lbl_live_cp: Label
 var _lbl_live_cp_delta: Label
 var _lbl_front: Label
@@ -967,7 +969,30 @@ func _build_placement_column() -> Control:
 	_lbl_live_cp_delta.visible = false
 	title_row.add_child(_lbl_live_cp_delta)
 	vb.add_child(title_row)
-	vb.add_child(_lbl(tr("PARTY_PICK_TWO_SWAP_PLACES_X_REMOVE"), 11 if not _dense else 10, INK))
+	var hint_row := HBoxContainer.new()
+	hint_row.add_theme_constant_override("separation", 8)
+	var hint := _lbl(tr("PARTY_PICK_TWO_SWAP_PLACES_X_REMOVE"), 11 if not _dense else 10, INK)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hint.clip_text = true
+	hint_row.add_child(hint)
+	_formation_hint = hint
+	_tactic_option = OptionButton.new()
+	_tactic_option.name = "PartyTacticOption"
+	_tactic_option.focus_mode = Control.FOCUS_NONE
+	_tactic_option.fit_to_longest_item = false
+	_style_policy_option(_tactic_option)
+	var menu := _tactic_option.get_popup()
+	UIStyle.apply_menu(menu, 13)
+	## Opens in line with the right end of its button, inside the panel.
+	menu.about_to_popup.connect(func():
+		menu.reset_size()
+		menu.set_position.call_deferred(Vector2i(_tactic_option.get_screen_transform() * Vector2(_tactic_option.size.x - menu.size.x, _tactic_option.size.y + 4))))
+	_tactic_option.item_selected.connect(func(i: int):
+		GameState.set_party_tactic(party_kind, PartyTactics.ORDER[i])
+		_refresh_tactic())
+	hint_row.add_child(_tactic_option)
+	vb.add_child(hint_row)
 
 	var stage := Control.new()
 	stage.name = "FormationStage"
@@ -1037,7 +1062,25 @@ func _build_placement_column() -> Control:
 	return col
 
 
+## A saved tactic stays chosen when this party cannot use it, and the reason shows beside it.
+func _refresh_tactic() -> void:
+	if _tactic_option == null or not is_instance_valid(_tactic_option):
+		return
+	var kinds := _draft_members().map(func(mid): return PartyTactics.member_kind(GameState.get_member_by_id(mid)))
+	var chosen := GameState.party_tactic(party_kind)
+	PartyTactics.fill_menu(_tactic_option.get_popup(), kinds, chosen, tr)
+	_tactic_option.select(PartyTactics.ORDER.find(chosen))
+	_tactic_option.text = tr("TACTIC_BUTTON") % I18n.a(tr(PartyTactics.LABELS[chosen]))
+	var why := PartyTactics.block_reason(chosen, kinds)
+	_formation_hint.text = tr("PARTY_PICK_TWO_SWAP_PLACES_X_REMOVE") if why == "" else tr("TACTIC_BLOCKED") % I18n.a(tr(why))
+	_formation_hint.add_theme_color_override("font_color", INK if why == "" else UIStyle.DANGER)
+	_formation_hint.tooltip_text = _formation_hint.text
+	_formation_hint.mouse_filter = Control.MOUSE_FILTER_PASS
+	_tactic_option.tooltip_text = tr(PartyTactics.HINTS[chosen])
+
+
 func _refresh_policies() -> void:
+	_refresh_tactic()
 	for i in _slot_hosts.size():
 		var host: Control = _slot_hosts[i]
 		if host == null or not is_instance_valid(host):

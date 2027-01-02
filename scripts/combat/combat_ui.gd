@@ -41,6 +41,8 @@ var _boss_hud: Control = null
 var _result_card: Control = null
 var _item_slots: Control = null
 var _lord_bar: Control = null
+var _tactic_btn: Button = null ## Null in battles without party tactics.
+var _tactic_menu: PopupMenu = null
 var _stance_buttons: Dictionary = {}
 var _focus_label: Label = null
 var _clear_focus_btn: Button = null
@@ -124,6 +126,32 @@ func _build() -> void:
 	var tactics_wrap := HBoxContainer.new()
 	tactics_wrap.add_theme_constant_override("separation", 6)
 	top_row.add_child(tactics_wrap)
+	if _manager.uses_party_tactics():
+		_tactic_btn = Button.new()
+		_tactic_btn.name = "PartyTacticButton"
+		_tactic_btn.focus_mode = Control.FOCUS_NONE
+		_apply_bar_button(_tactic_btn)
+		_tactic_menu = PopupMenu.new()
+		UIStyle.apply_menu(_tactic_menu, 20 if _big else 16)
+		_tactic_btn.add_child(_tactic_menu)
+		_tactic_menu.id_pressed.connect(func(i: int): _manager.set_party_tactic(PartyTactics.ORDER[i]))
+		_tactic_btn.pressed.connect(_open_tactic_menu)
+		## As wide as the longest name, so the bar does not shift.
+		for id in PartyTactics.ORDER:
+			_tactic_btn.text = _tactic_caption(id)
+			_tactic_btn.custom_minimum_size.x = maxf(_tactic_btn.custom_minimum_size.x, _tactic_btn.get_combined_minimum_size().x)
+		if I18n.current() == "en" or _big:
+			## The bar is full here, so the button goes below the minimap.
+			_root.add_child(_tactic_btn)
+			var below := 72.0
+			if _manager.is_hunt_combat():
+				below += 168.0 + 8.0
+			elif _manager.is_dungeon_combat():
+				below += 220.0 + 8.0
+			_tactic_btn.position = Vector2(14, below)
+		else:
+			tactics_wrap.add_child(_tactic_btn)
+			tactics_wrap.add_child(UIStyle.hairline(0.3, true))
 	_all_label = UIStyle.label(tr("COMMON_ALL"), 18 if _big else 15, UIStyle.TEXT_DIM)
 	tactics_wrap.add_child(_all_label)
 	_stance_buttons.clear()
@@ -1102,6 +1130,11 @@ func _stance_tooltip(stance_id: String) -> String:
 
 func _refresh_tactics(pname: String) -> void:
 	var fighting := pname == "fighting" or pname == "paused"
+	if _tactic_btn != null:
+		var tactic := str(_manager.get_party_tactic())
+		_tactic_btn.text = _tactic_caption(tactic)
+		_tactic_btn.tooltip_text = tr(PartyTactics.HINTS[tactic])
+		_tactic_btn.disabled = not fighting
 	_all_label.add_theme_color_override("font_color", Color(UIStyle.TEXT_DIM, 1.0 if fighting else 0.6))
 	var stance := "aggressive"
 	if _manager != null and _manager.has_method("get_party_stance"):
@@ -1168,6 +1201,17 @@ func _refresh_ally_panel(fighting: bool) -> void:
 			"font_color",
 			UIStyle.TEXT_DIM if not has_override else UIStyle.TEXT
 		)
+
+
+func _tactic_caption(id: String) -> String:
+	return tr("TACTIC_BUTTON") % I18n.a(tr(PartyTactics.LABELS[id])) + " ▼"
+
+
+func _open_tactic_menu() -> void:
+	PartyTactics.fill_menu(_tactic_menu, _manager.tactic_kinds(), _manager.get_party_tactic(), tr)
+	var at := _tactic_btn.get_screen_transform() * Vector2(0, _tactic_btn.size.y + 14) ## Clear of the bar's edge.
+	_tactic_menu.reset_size()
+	_tactic_menu.popup(Rect2i(Vector2i(at), Vector2i.ZERO))
 
 
 func _on_stance_pressed(stance_id: String) -> void:

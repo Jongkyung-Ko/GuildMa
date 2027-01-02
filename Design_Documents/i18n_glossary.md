@@ -139,6 +139,11 @@
 | 방어 | Defend | 防御 |
 | 치유우선 | Heal First | 治疗优先 |
 | 후퇴 | Retreat | 撤退 |
+| 작전 | Tactic | 作战 |
+| 균형 공격 | Balanced | 均衡进攻 |
+| 탱커 푸쉬 | Tank Push | 坦克推进 |
+| 파이어 앤 런 | Fire and Run | 边打边退 |
+| 일점사 | Focus Down | 集火 |
 
 ## 스킬
 

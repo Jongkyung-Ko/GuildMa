@@ -933,6 +933,21 @@ PARTY_BACK_2,후열 (2명),Back (2),后排 (2人)
 PARTY_FORMATION,진형 변경,Formation,更改阵型
 PARTY_AUTO_ASSIGN,전원 자동 배정,Auto Assign,全员自动分配
 PARTY_DONE,편성 완료,Done,编组完成
+TACTIC_BUTTON,작전: %s,Tactic: %s,作战: %s
+TACTIC_BALANCED,균형 공격,Balanced,均衡进攻
+TACTIC_TANK_PUSH,탱커 푸쉬,Tank Push,坦克推进
+TACTIC_FIRE_RUN,파이어 앤 런,Fire and Run,边打边退
+TACTIC_FOCUS_LOW,일점사,Focus Down,集火
+TACTIC_BALANCED_HINT,각자 가까운 적을 공격합니다.,Everyone attacks the enemy closest to them.,各自攻击最近的敌人。
+TACTIC_TANK_PUSH_HINT,탱커가 앞장서서 도발하고 나머지는 그 옆과 뒤에서 같은 적을 공격합니다.,"The tank leads and taunts. The others hit the same enemy from his side and rear.",坦克在前方嘲讽，其他人在其两侧和后方攻击同一敌人。
+TACTIC_FIRE_RUN_HINT,원거리 멤버가 쏘고 피하기를 되풀이합니다.,Ranged members keep shooting and moving away.,远程成员反复射击并移动。
+TACTIC_FOCUS_LOW_HINT,모두 체력이 가장 적은 적 하나를 함께 공격합니다.,Everyone attacks the one enemy with the least HP.,全员一起攻击生命值最低的一个敌人。
+TACTIC_BLOCKED,이 작전을 쓸 수 없음: %s,Tactic unavailable: %s,无法使用此作战: %s
+TACTIC_NEEDS_TANK,탱커 필요,needs a tank,需要坦克
+TACTIC_NEEDS_RANGED,마법사·궁수 2명 필요,needs 2 mages or archers,需要2名法师或弓手
+TACTIC_NEEDS_DAMAGE,딜러·마법사 2명 필요,needs 2 DPS or mages,需要2名输出或法师
+TACTIC_CHOSEN,작전 변경 — %s,Tactic — %s,作战变更 — %s
+TACTIC_BROKEN,작전 중단 — %s에 필요한 멤버가 쓰러져 균형 공격으로 바꿉니다.,Tactic over — a member %s needs has fallen. Back to Balanced.,作战中断 — %s所需的成员倒下，改为均衡进攻。
 PARTY_S_BATTLE_POLICY,%s 전투방침,%s's battle policy,%s 战斗方针
 PARTY_REMOVE_FROM_PARTY,파티에서 제외,Remove from party,移出队伍
 PARTY_SAVE_THIS_SETUP_BEFORE_ADDING_TO,현재 편성을 저장한 뒤 다른 파티에 추가하세요.,Save this setup before adding to another party.,请先保存当前编组再加入其他队伍。

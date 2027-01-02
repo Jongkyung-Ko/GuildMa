@@ -58,6 +58,9 @@ var crit_chance: float = 0.05
 var cc_duration_mult: float = 1.0
 ## Item summons fight on the ally team. Monster summons keep enemy art.
 var is_summon: bool = false
+## Fire and run: direction of flight and time until the next look around.
+var _run_dir := Vector2.ZERO
+var _run_t := 0.0
 var summon_item_id: String = ""
 ## Shared across world variants. A dragon stays one summon even if the item id differs.
 var summon_kind: String = ""
@@ -1138,6 +1141,9 @@ func _physics_process(delta: float) -> void:
 			_play_anim("idle")
 		return
 
+	if _tick_tactic_move(target, delta):
+		return
+
 	var desired := _desired_slot_position(target)
 	var to_slot := desired - global_position
 	var slot_dist := to_slot.length()
@@ -1231,11 +1237,149 @@ func _face_toward(who: CombatCharacter) -> void:
 
 func _desired_slot_position(target: CombatCharacter) -> Vector2:
 	var ang := preferred_angle
+	match _tactic():
+		PartyTactics.TANK_PUSH:
+			if job != "tank":
+				ang = _push_angle(target)
+		PartyTactics.FOCUS_LOW:
+			if not is_ranged_member():
+				ang = _ring_angle(target)
 	if team == Team.ENEMY:
 		ang = preferred_angle + formation_slot * 0.55
 	var pos := target.global_position + Vector2(cos(ang), sin(ang)) * _effective_preferred_radius()
 	# Clamp the chase/attack *target* into the dynamic safe rect (not only post-move).
 	return CombatFieldBounds.clamp_point(pos, self)
+
+
+## Archers, mages and healers.
+func is_ranged_member() -> bool:
+	return job in ["mage", "healer"] or sub_job == "archer"
+
+
+## Party tactic for this actor. Empty for enemies, summons and battles without tactics.
+func _tactic() -> String:
+	if team != Team.ALLY or is_summon or _manager == null or not _manager.has_method("get_party_tactic"):
+		return ""
+	return str(_manager.get_party_tactic())
+
+
+## Tank push: melee stand beside the tank, the others behind him, as seen from the enemy.
+func _push_angle(target: CombatCharacter) -> float:
+	var tank: CombatCharacter = _manager.tactic_tank()
+	if tank == null:
+		return preferred_angle
+	var order := 0
+	for a in _manager.get_allies():
+		if a == self:
+			break
+		if a.job != "tank" and not a.is_summon and a.is_ranged_member() == is_ranged_member():
+			order += 1
+	var cfg: Dictionary = _tactics_cfg().get("tank_push", {})
+	var spread := float(cfg.get("rear_angle" if is_ranged_member() else "flank_angle", 0.0))
+	var side := 1.0 if order % 2 == 0 else -1.0
+	return (tank.global_position - target.global_position).angle() + side * spread * (1.0 + float(order / 2))
+
+
+## Focus down: melee stand evenly around the one enemy, or they would push each other out of reach.
+func _ring_angle(target: CombatCharacter) -> float:
+	var ring: Array = _manager.get_allies().filter(func(a): return not a.is_dead and not a.is_summon and not a.is_ranged_member())
+	return (ring[0].global_position - target.global_position).angle() + TAU * ring.find(self) / ring.size()
+
+
+## Movement that the party tactic decides. True when this frame is done.
+func _tick_tactic_move(target: CombatCharacter, delta: float) -> bool:
+	match _tactic():
+		PartyTactics.TANK_PUSH:
+			return job != "tank" and _wait_behind_tank(target, delta)
+		PartyTactics.FIRE_RUN:
+			return is_ranged_member() and _fire_and_run(target, delta)
+	return false
+
+
+## Nobody passes the tank before he first meets the enemy. Enemies in reach are still fought.
+func _wait_behind_tank(target: CombatCharacter, delta: float) -> bool:
+	var tank: CombatCharacter = _manager.tactic_tank()
+	if _manager.tank_met_enemy or tank == null or global_position.distance_to(target.global_position) <= attack_range:
+		return false
+	var front: CombatCharacter = _manager.nearest_foe(tank.global_position)
+	if front == null:
+		return false
+	var to_front := front.global_position - tank.global_position
+	var cfg: Dictionary = _tactics_cfg().get("tank_push", {})
+	if to_front.length() <= tank.attack_range * float(cfg.get("met_range_mult", 1.0)):
+		_manager.tank_met_enemy = true
+		return false
+	var back := float(cfg.get("rear_gap" if is_ranged_member() else "flank_gap", 0.0))
+	var side := to_front.normalized().orthogonal() * (1.0 if formation_slot % 2 == 0 else -1.0) * MIN_SEPARATION * 0.5
+	_walk_to(CombatFieldBounds.clamp_point(tank.global_position - to_front.normalized() * back + side, self), delta)
+	return true
+
+
+## Shoots whenever ready, and spends the time between shots keeping away from the nearest enemy.
+func _fire_and_run(target: CombatCharacter, delta: float) -> bool:
+	var dist := global_position.distance_to(target.global_position)
+	if _can_start_attack():
+		if dist > attack_range:
+			return false
+		velocity = Vector2.ZERO
+		_face_toward(target)
+		_attack_or_skill(target)
+		return true
+	var cfg: Dictionary = _tactics_cfg().get("fire_run", {})
+	var safe := attack_range * float(cfg.get("safe_range_mult", 0.0))
+	var threat: CombatCharacter = _manager.nearest_foe(global_position)
+	if threat == null or global_position.distance_to(threat.global_position) >= safe:
+		_run_t = 0.0
+		_walk_to(global_position, delta)
+		return true
+	_run_t -= delta
+	if _run_t <= 0.0:
+		_run_t = float(cfg.get("rethink_sec", 0.2))
+		_run_dir = _escape_dir(safe, float(cfg.get("step", 80.0)))
+	_walk_to(CombatFieldBounds.clamp_point(global_position + _run_dir * 40.0, self), delta)
+	return true
+
+
+func _is_chased() -> bool:
+	var foe: CombatCharacter = _manager.nearest_foe(global_position)
+	var near := attack_range * float(_tactics_cfg().get("fire_run", {}).get("chased_range_mult", 0.0))
+	return foe != null and foe._move_slow_t <= 0.0 and global_position.distance_to(foe.global_position) <= near
+
+
+## Looks one and two steps ahead in every direction, so a wall or corner is left in time.
+func _escape_dir(safe: float, step: float) -> Vector2:
+	var best := Vector2.ZERO
+	var best_score := -INF
+	for i in 16:
+		var dir := Vector2.from_angle(TAU * i / 16.0)
+		var near := CombatFieldBounds.clamp_point(global_position + dir * step, self)
+		var far := CombatFieldBounds.clamp_point(global_position + dir * step * 2.0, self)
+		var score := dir.dot(_run_dir) * step * 0.25
+		for spot: Vector2 in [near, far]:
+			var foe: CombatCharacter = _manager.nearest_foe(spot)
+			score += minf(spot.distance_to(foe.global_position), safe) if foe != null else safe
+		## Ground lost to the edge counts against a direction.
+		score -= (step * 2.0 - global_position.distance_to(far)) * 0.5
+		if score > best_score:
+			best_score = score
+			best = dir
+	return best
+
+
+func _walk_to(spot: Vector2, delta: float) -> void:
+	var to := spot - global_position
+	velocity = to.normalized() * move_speed if to.length() > SLOT_ARRIVE else Vector2.ZERO
+	_apply_separation(delta)
+	move_and_slide()
+	_clamp_to_field()
+	if _anim_state == AnimState.HIT:
+		return
+	var walking := to.length() > SLOT_ARRIVE
+	if walking and absf(to.x) > 1.0:
+		_face_right = to.x > 0.0
+		_apply_facing()
+	_set_anim_state(AnimState.WALK if walking else AnimState.IDLE)
+	_play_anim("walk" if walking else "idle")
 
 
 func _party_stance() -> String:
@@ -1309,6 +1453,10 @@ func _apply_separation(_delta: float) -> void:
 	elif team == Team.ENEMY and _manager.has_method("get_enemies"):
 		mates = _manager.get_enemies()
 	var push := Vector2.ZERO
+	## Tactics that send several melee members at one enemy let them stand closer, or they hold each other out of reach.
+	var close_gap := MIN_SEPARATION
+	if not is_ranged_member() and _tactic() in [PartyTactics.TANK_PUSH, PartyTactics.FOCUS_LOW]:
+		close_gap = float(_tactics_cfg().get("melee_gap", MIN_SEPARATION))
 	for m in mates:
 		var other := m as CombatCharacter
 		if other == null or other == self or other.is_dead:
@@ -1318,12 +1466,13 @@ func _apply_separation(_delta: float) -> void:
 		if d < 0.001:
 			delta_pos = Vector2(0, 1 if formation_slot >= other.formation_slot else -1)
 			d = 1.0
-		if d >= MIN_SEPARATION:
+		var gap := MIN_SEPARATION if close_gap == MIN_SEPARATION or other.is_ranged_member() else close_gap
+		if d >= gap:
 			continue
-		var strength := ((MIN_SEPARATION - d) / MIN_SEPARATION)
+		var strength := ((gap - d) / gap)
 		push += delta_pos.normalized() * strength * move_speed * SEPARATION_STRENGTH
-		if d < MIN_SEPARATION * 0.8:
-			global_position += delta_pos.normalized() * minf(5.0, (MIN_SEPARATION - d) * 0.3)
+		if d < gap * 0.8:
+			global_position += delta_pos.normalized() * minf(5.0, (gap - d) * 0.3)
 	if push.length() > 0.0:
 		velocity += push
 
@@ -1385,6 +1534,10 @@ func _find_target() -> CombatCharacter:
 		alive.append(c)
 	if alive.is_empty():
 		return null
+	if _tactic() != "":
+		var ordered: CombatCharacter = _manager.tactic_target(self, alive)
+		if ordered != null:
+			return ordered
 	# Nearest living foe (stable; avoids slot-forced far targets delaying attacks)
 	var best: CombatCharacter = null
 	var best_d := INF
@@ -2571,6 +2724,14 @@ func _skill_ids_for_stance() -> Array:
 func _skill_stance_score(skill_id: String, stance: String) -> int:
 	var skill := SkillCatalog.get_skill(skill_id)
 	var kind := str(skill.get("kind", ""))
+	match _tactic():
+		PartyTactics.TANK_PUSH:
+			if job == "tank" and kind == "taunt":
+				return 100
+		PartyTactics.FIRE_RUN:
+			## Slow the one who gives chase.
+			if skill.has("slow_mult") and job == "mage" and _is_chased():
+				return 100
 	match stance:
 		"defensive":
 			if kind in ["taunt", "guard", "shield", "buff_party"]:

@@ -2801,6 +2801,19 @@ func set_member_combat_stance(member_id: String, stance: String) -> bool:
 	return true
 
 
+## Tactic this party starts its hunts, dungeons and missions with.
+func party_tactic(pid: String) -> String:
+	return PartyTactics.valid(str(_party_by_id(pid).get("tactic", "")))
+
+
+func set_party_tactic(pid: String, id: String) -> void:
+	var party := _party_by_id(pid)
+	if party.is_empty() or party_tactic(pid) == PartyTactics.valid(id):
+		return
+	party["tactic"] = PartyTactics.valid(id)
+	save_game()
+
+
 func get_member_by_id(member_id: String) -> Dictionary:
 	for m in members:
 		if str(m.get("id", "")) == member_id:
@@ -3630,6 +3643,7 @@ func _blank_party(pid: String) -> Dictionary:
 	return {
 		"id": pid,
 		"member_ids": [],
+		"tactic": PartyTactics.BALANCED,
 		"duty": "",
 		"duty_target": "",
 		"duty_village": "",
@@ -3715,6 +3729,7 @@ func _load_guild_parties(raw) -> void:
 			for key2 in ["duty_total_min", "duty_left_min", "duty_design", "duty_rec_level"]:
 				party[key2] = int(entry.get(key2, party[key2]))
 			party["duty_repeat"] = bool(entry.get("duty_repeat", false))
+			party["tactic"] = PartyTactics.valid(str(entry.get("tactic", "")))
 			party["train_status"] = str(entry.get("train_status", "idle"))
 			party["train_village"] = str(entry.get("train_village", ""))
 			party["train_total_min"] = int(entry.get("train_total_min", 0))

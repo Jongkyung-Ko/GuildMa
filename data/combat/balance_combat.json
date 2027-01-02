@@ -38,7 +38,25 @@
     "radius_mult_defensive": 1.28,
     "retreat_duration": 3.0,
     "retreat_move_mult": 1.25,
-    "retreat_damage_taken_mult": 0.35
+    "retreat_damage_taken_mult": 0.35,
+    "melee_gap": 60,
+    "tank_push": {
+      "front_width": 140,
+      "met_range_mult": 1.3,
+      "flank_gap": 60,
+      "rear_gap": 120,
+      "flank_angle": 1.9,
+      "rear_angle": 0.35
+    },
+    "focus_low": {
+      "reach": 120
+    },
+    "fire_run": {
+      "safe_range_mult": 0.85,
+      "chased_range_mult": 0.5,
+      "step": 80,
+      "rethink_sec": 0.2
+    }
   },
   "projectile_travel": 0.35,
   "move_speed_mult": 1.4,
